@@ -29,6 +29,7 @@ pub mod shown_field;
 pub mod slider;
 pub mod step_box;
 pub mod step_dot;
+pub mod switch;
 pub mod text_edit;
 pub mod theme;
 pub mod thumbnail;
