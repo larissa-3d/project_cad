@@ -69,7 +69,10 @@ impl Profiles {
         &self.active
     }
 
-    fn active_index(&self) -> usize {
+    /// Where the profile in use stands among `names`: the first one when the
+    /// name written down as in use is no profile's, whose settings are then
+    /// the ones in use.
+    pub fn active_index(&self) -> usize {
         self.profiles
             .iter()
             .position(|profile| profile.name == self.active)

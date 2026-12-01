@@ -28,10 +28,7 @@ pub(super) fn section(
         .enumerate()
         .map(|(at, key)| (profile(lang, key), at))
         .collect();
-    let mut chosen = names
-        .iter()
-        .position(|key| *key == active)
-        .unwrap_or(usize::MAX);
+    let mut chosen = profiles.active_index();
     if choice(ui, &mut chosen, &shown) {
         touched |= profiles.switch_to(&names[chosen]);
     }
@@ -45,7 +42,8 @@ pub(super) fn section(
             &lang.t("settings.profiles.name_hint"),
         );
         if ui.button(lang.t("settings.profiles.duplicate")).clicked() {
-            touched |= duplicate_active(profiles, editor, lang);
+            let typed = std::mem::take(&mut editor.new_profile_name);
+            touched |= duplicate_active(profiles, editor, lang, &typed);
         }
         ui.add_enabled_ui(removable(profiles), |ui| {
             if ui.button(lang.t("settings.profiles.remove")).clicked() {
@@ -92,28 +90,27 @@ pub(super) fn section(
     touched
 }
 
-/// Copies the profile in use under the name typed on the « Profils » page, or
-/// « {name} (copie) » when none was, and puts the copy in use. The page's
-/// button and the header's both do it.
+/// Copies the profile in use under `typed`, or « {name} (copie) » when it is
+/// blank, and puts the copy in use. The page hands it the name typed in its
+/// field; the header, nothing.
 pub(super) fn duplicate_active(
     profiles: &mut Profiles,
     editor: &mut SettingsEditor,
     lang: &Catalogue,
+    typed: &str,
 ) -> bool {
-    let name = if editor.new_profile_name.trim().is_empty() {
-        lang.t_with(
+    let name = match typed.trim() {
+        "" => lang.t_with(
             "settings.profiles.copy_of",
             &[("name", &profile(lang, profiles.active_name()))],
-        )
-    } else {
-        editor.new_profile_name.trim().to_string()
+        ),
+        typed => typed.to_owned(),
     };
     let created = profiles.duplicate_active(&name);
     editor.notice = Some(lang.t_with(
         "settings.profiles.created",
         &[("name", &profile(lang, &created))],
     ));
-    editor.new_profile_name.clear();
     true
 }
 

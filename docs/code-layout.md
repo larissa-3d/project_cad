@@ -54,10 +54,16 @@ crates/app/src/
 ├── ui/                  primitives: egui, and nothing of the workspace
 ├── lang/                what a key says, one file per language
 ├── wording/             which key a case earns, one module per source below
+├── ports/               what the shell asks of the platform: its file dialogs
+├── adapters/            the disk, the clock, the window's place, the dialogs
 └── screens/<mode>/
     ├── state.rs         the presenter — holds, decides, never draws
     └── view.rs          the drawing, through ui/ primitives
 ```
+
+The shell's port is `ports/file_dialogs.rs`: the preferences ask it where to
+export a profile and which file to import, and a test plays the dialogs in
+place of the platform's through `CaoApp::with_file_dialogs`.
 
 `wording/` is where a named case from a lower crate becomes a sentence:
 `wording/shortcuts.rs` says how a `Key` and a `Chord` read, `wording/toolbar.rs`
@@ -221,9 +227,11 @@ rule reads as a way of staying there, not as a split still to make.
 Three consequences:
 
 - **A folder appears only where the role exists.** `cao_part` earned a `ports/`
-  and an `adapters/` with #42, `cao_prefs` with #43, and no other crate holds
-  either. A context moving is a flat `git mv` per file, and earns its folders
-  when a port gives it a role to name.
+  and an `adapters/` with #42, `cao_prefs` with #43, and `cao_app` a `ports/`
+  with #746, for the platform's file dialogs, beside the `adapters/` it held
+  for the disk, the clock and the window's place. No other crate holds either.
+  A context moving is a flat `git mv` per file, and earns its folders when a
+  port gives it a role to name.
 - **A folder never straddles two contexts.** A `model/` holding both a `Theme`
   and an `Operation` is not a folder that needs subheadings; it is two crates
   that have not been separated. That is what `cao_core` was, and

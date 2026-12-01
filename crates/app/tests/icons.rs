@@ -40,12 +40,16 @@
 //! is loaded under — `bytes://icon/new-sketch.svg`.
 //!
 //! Closes #746 — the whole transcription is in
-//! `crates/app/tests/the_preferences.rs`; this bullet is the section icons'.
+//! `crates/app/tests/the_preferences.rs`; these bullets are the icons'.
 //! - A 210 px navigation on the left lists « Profils », « Vue 3D »,
 //!   « Esquisse », « Navigation », « Apparence », « Raccourcis » and « Barre
 //!   d'outils », each with its icon. The seven icons are added to
 //!   `docs/redesign/icons/` and to `icons.md` —
 //!   `the_seven_section_icons_are_drawn_listed_and_declared`
+//! - The header carries on the left the `preferences` icon and « Préférences »
+//!   — the icon painted inside the title, at its left, before its name —
+//!   `the_header_wears_the_preferences_icon_at_the_left_of_its_title`; asked
+//!   for in review, the icon having first been left to be looked at
 //!
 //! Their ids were decided when the work opened, the issue naming none: after
 //! the sections as the code calls them — `profiles`, `viewport`, `sketching`,
@@ -190,6 +194,22 @@ fn a_sketch_s_eye_is_drawn_open_while_shown_and_shut_while_hidden() {
 }
 
 #[test]
+fn the_header_wears_the_preferences_icon_at_the_left_of_its_title() {
+    let mut app = driver::open("the_header_wears_the_preferences_icon");
+    driver::click_exactly(&mut app, "⚙ Préférences");
+
+    let title = the_title_of_the_preferences(&app);
+    let painted = painted_within(&app, title);
+    let icon = painted.icon("preferences");
+    assert_beside(icon, painted.text_holding("Préférences"), "Préférences");
+    assert!(
+        icon.left() - title.left() <= AT_THE_LEFT,
+        "the title of the preferences spans {title:?} and wears its icon at {icon:?}, not \
+         at its left",
+    );
+}
+
+#[test]
 fn the_seven_section_icons_are_drawn_listed_and_declared() {
     let mut app = driver::open("the_seven_section_icons_are_drawn_listed_and_declared");
     driver::click_exactly(&mut app, "⚙ Préférences");
@@ -255,6 +275,27 @@ const SECTION_ICONS: [(&str, &str); 7] = [
     ("Raccourcis", "shortcuts"),
     ("Barre d'outils", "toolbar"),
 ];
+
+/// How far inside its title's left edge the title's icon may start, in points.
+const AT_THE_LEFT: f32 = 2.0;
+
+/// Where the title of the preferences stands: the text of their window
+/// reading exactly « Préférences ».
+fn the_title_of_the_preferences(app: &driver::App) -> egui::Rect {
+    let window = app
+        .query_all_by_role(Role::Window)
+        .find(|node| node.accesskit_node().label().as_deref() == Some("Préférences"))
+        .expect("the preferences are open");
+    window
+        .children_recursive()
+        .find(|node| {
+            let read = node.accesskit_node();
+            read.bounding_box().is_some()
+                && read.label().or_else(|| read.value()).as_deref() == Some("Préférences")
+        })
+        .map(|node| node.rect())
+        .expect("the preferences write their title")
+}
 
 fn redesign() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/redesign")

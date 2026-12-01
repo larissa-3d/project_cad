@@ -244,6 +244,27 @@ pub fn open_with_profiles(test: &str, profiles: &cao_prefs::Profiles) -> App {
     launched(laid_out_with(test, profiles), SCREEN)
 }
 
+/// The same, the profile written down as in use being `active` whatever
+/// `profiles` say — a name no profile carries, as a file edited by hand or
+/// written by another version would hold.
+pub fn open_with_an_unknown_profile_in_use(
+    test: &str,
+    profiles: &cao_prefs::Profiles,
+    active: &str,
+) -> App {
+    let at = laid_out_with(test, profiles);
+    let file = at.config.join("settings.json");
+    let written = std::fs::read_to_string(&file).expect("the profiles just written");
+    let in_use = format!("\"active\": \"{}\"", profiles.active_name());
+    assert!(
+        written.contains(&in_use),
+        "the profiles are not written with {in_use}: {written}",
+    );
+    let rewritten = written.replacen(&in_use, &format!("\"active\": \"{active}\""), 1);
+    std::fs::write(&file, rewritten).expect("the profile in use is written over");
+    launched(at, SCREEN)
+}
+
 /// The same, the platform's file dialogs played by `dialogs`.
 pub fn open_with_profiles_and_dialogs(
     test: &str,

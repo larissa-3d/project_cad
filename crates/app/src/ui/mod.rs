@@ -14,6 +14,7 @@ pub mod floating_panel;
 pub mod formula_field;
 pub mod history_line;
 pub mod icon;
+pub mod key_button;
 pub mod line_button;
 pub mod logo;
 pub mod navigation_entry;

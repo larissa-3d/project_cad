@@ -14,6 +14,7 @@ use crate::lang::Catalogue;
 use crate::ports::file_dialogs::FileDialogs;
 use crate::ui::icon::{self, Icon};
 use crate::ui::navigation_entry::navigation_entry;
+use crate::ui::quiet_note::quiet_note;
 use crate::ui::segmented::{Segment, segmented};
 
 /// The navigation's width, its margins included: R2 of
@@ -32,6 +33,10 @@ const PAGE_MARGIN: Margin = Margin::symmetric(26, 22);
 /// the same mockup draws it.
 const HEADER_HEIGHT: f32 = 52.0;
 const HEADER_MARGIN: Margin = Margin::symmetric(18, 0);
+
+/// What the line saying how an action went keeps clear around it, under the
+/// header: the header's ends, and a little room above and below.
+const NOTICE_MARGIN: Margin = Margin::symmetric(18, 6);
 
 /// Which part of the preferences is open.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -98,8 +103,9 @@ pub struct SettingsEditor {
     notice: Option<String>,
 }
 
-/// Draws the preferences: the header across the top, the sections listed down
-/// the left, the open one's page beside them. Returns true when something
+/// Draws the preferences: the header across the top, under it how the last
+/// action went, the sections listed down the left, the open one's page beside
+/// them. Returns true when something
 /// changed and the profiles should be written back to disk; `open` turns false
 /// when the header's cross is pressed. A profile is shared through `dialogs`.
 pub fn show(
@@ -118,6 +124,12 @@ pub fn show(
             header::header(ui, profiles, editor, lang, open, dialogs)
         })
         .inner;
+    if let Some(notice) = &editor.notice {
+        egui::Panel::top("settings_notice")
+            .resizable(false)
+            .frame(Frame::NONE.inner_margin(NOTICE_MARGIN))
+            .show(ui, |ui| quiet_note(ui, notice));
+    }
     egui::Panel::left("settings_navigation")
         .exact_size(NAVIGATION_WIDTH)
         .resizable(false)
@@ -156,7 +168,7 @@ fn page(
     editor: &mut SettingsEditor,
     lang: &Catalogue,
 ) -> bool {
-    let touched = match editor.section {
+    match editor.section {
         Section::Profiles => profiles::section(ui, profiles, editor, lang),
         Section::Viewport => viewport::section(ui, profiles, lang),
         Section::Sketching => sketching::section(ui, profiles, lang),
@@ -164,13 +176,7 @@ fn page(
         Section::Appearance => appearance::section(ui, profiles, lang),
         Section::Shortcuts => shortcuts::section(ui, profiles, editor, lang),
         Section::Toolbar => toolbar::section(ui, profiles, editor, lang),
-    };
-
-    if let Some(notice) = &editor.notice {
-        ui.separator();
-        ui.weak(notice);
     }
-    touched
 }
 
 /// An exclusive choice drawn as a segmented selector: each option named as the

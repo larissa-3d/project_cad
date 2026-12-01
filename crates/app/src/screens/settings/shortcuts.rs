@@ -1,6 +1,7 @@
 use cao_prefs::{Chord, Command, Key, Modifier, Profiles};
 
 use crate::lang::Catalogue;
+use crate::ui::key_button::key_button;
 
 use super::{SettingsEditor, labelled_choice};
 
@@ -44,9 +45,8 @@ pub(super) fn section(
                     .map(|chord| crate::wording::shortcuts::chord(lang, chord))
                     .unwrap_or_else(|| "—".to_string())
             };
-            let mut asked = recording;
-            if ui.toggle_value(&mut asked, label).clicked() {
-                editor.recording = asked.then_some(command);
+            if key_button(ui, &label, recording).clicked() {
+                editor.recording = (!recording).then_some(command);
             }
             if ui.button(lang.t("settings.shortcuts.unbind")).clicked() {
                 profiles.active_mut().shortcuts.unbind(command);

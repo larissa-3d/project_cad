@@ -18,8 +18,9 @@
 //!   « Importer… », « Supprimer » and ✕. ✕ closes the window —
 //!   `the_header_reads_preferences_then_the_profile_list_the_four_actions_and_the_cross`
 //!   for the order, `the_profile_list_shows_the_active_profile_and_choosing_one_makes_it_active`,
-//!   `the_cross_closes_the_preferences`; the icon is drawn and not announced,
-//!   so it is looked at, in the last bullet
+//!   `the_cross_closes_the_preferences`; the icon is read off the frame, by
+//!   `the_header_wears_the_preferences_icon_at_the_left_of_its_title` in
+//!   `crates/app/tests/icons.rs`, under its own block
 //! - « Supprimer » is greyed on « Par défaut » and acts on the active profile
 //!   otherwise — `delete_is_greyed_on_the_default_profile`,
 //!   `delete_removes_the_active_profile_and_no_other`. « Dupliquer » creates
@@ -80,9 +81,37 @@
 //!   « Supprimer » and the new controls are looked at in « To try it ». What is
 //!   tested with no window: the navigation state (the active section), the
 //!   header's profile actions, the language key of each section, and the
-//!   presence of the seven icons. Read here as: the size and the greyed state
-//!   are also announced, so they are held above as well; the radius and the
-//!   header's icon are looked at with the rest
+//!   presence of the seven icons. Read here as: the size, the greyed state and
+//!   the header's icon can be read with no window, so they are held above as
+//!   well; the radius is looked at with the rest
+//! - found in review: what an export or an import says stands in view, in or
+//!   under the header, even on a page that runs below the window's edge —
+//!   `the_notice_of_an_export_stands_in_view_above_a_long_page`, and for a
+//!   file that is no profile
+//!   `a_refused_import_says_so_in_view_above_a_long_page`
+//! - found in review: the header's « Dupliquer » names the copy « {name}
+//!   (copie) » whatever was typed on the « Profils » page, whose field belongs
+//!   to that page's own « Dupliquer l'actif » —
+//!   `the_header_s_duplicate_ignores_a_name_typed_on_the_profiles_page`
+//! - found in review: the key being recorded is drawn by no selectable label,
+//!   `toggle_value` included — held by the source scan above — and still
+//!   records the next key, a second click letting it go —
+//!   `a_shortcut_s_button_records_the_next_key_and_a_second_click_lets_it_go`
+//! - found in review: the 210 px held closer — the first entry 190 wide, the
+//!   page's padding of 26 starting past 210 —
+//!   `the_navigation_s_entries_stand_190_points_wide_and_the_page_begins_past_210`
+//! - found in review: with a profile in use that no profile carries, the
+//!   header's list and the « Profils » page show the same one, or neither —
+//!   `the_header_and_the_profiles_page_agree_on_an_unknown_profile_in_use`
+//! - What must not break, pinned in review: the « Profils » page keeps its own
+//!   « Dupliquer l'actif », with the name typed or as a copy —
+//!   `the_profiles_page_duplicates_under_the_typed_name_or_as_a_copy`; its
+//!   « Supprimer l'actif », greyed on « Par défaut » —
+//!   `the_profiles_page_deletes_the_active_profile_but_never_the_default`;
+//!   « Tout remettre par défaut », on the profile in use alone —
+//!   `resetting_everything_touches_only_the_active_profile_and_says_so`; and
+//!   its export and import through a typed path —
+//!   `the_profiles_page_exports_and_imports_through_a_typed_path`
 //!
 //! The driver reads the window as the node of role `Window` named
 //! « Préférences », and a section's entry as the one button named exactly as
@@ -660,21 +689,461 @@ fn each_choice_writes_the_field_its_selectable_label_wrote() {
     );
 }
 
+#[test]
+fn the_notice_of_an_export_stands_in_view_above_a_long_page() {
+    let test = "the_notice_of_an_export_stands_in_view";
+    let destination = shared_folder(test).join(format!("atelier.{PROFILE_EXTENSION}"));
+    let dialogs = driver::Dialogs::answering(Some(destination.clone()), None);
+    let mut app = driver::open_with_profiles_and_dialogs(test, &three_profiles(WORKSHOP), &dialogs);
+    driver::click_exactly(&mut app, "⚙ Préférences");
+    on_a_page_taller_than_the_window(&mut app);
+
+    press(&mut app, "Exporter…");
+
+    assert_said_in_view_above_the_page(&app, &format!("Écrit dans {}", destination.display()));
+}
+
+#[test]
+fn a_refused_import_says_so_in_view_above_a_long_page() {
+    let test = "a_refused_import_says_so_in_view";
+    let source = shared_folder(test).join(format!("draft.{PROFILE_EXTENSION}"));
+    let dialogs = driver::Dialogs::answering(None, Some(source.clone()));
+    let mut app = driver::open_with_profiles_and_dialogs(test, &three_profiles(WORKSHOP), &dialogs);
+    std::fs::write(&source, "this is no profile").expect("a file that is no profile");
+    driver::click_exactly(&mut app, "⚙ Préférences");
+    on_a_page_taller_than_the_window(&mut app);
+
+    press(&mut app, "Importer…");
+
+    assert_said_in_view_above_the_page(&app, UNREADABLE);
+    let names = saved_names(test);
+    assert_eq!(
+        names,
+        [cao_prefs::DEFAULT_PROFILE, WORKSHOP, OFFICE],
+        "a file that is no profile imported, the profiles are {names:?}",
+    );
+}
+
+#[test]
+fn the_header_s_duplicate_ignores_a_name_typed_on_the_profiles_page() {
+    let test = "the_header_s_duplicate_ignores_a_typed_name";
+    let mut app = preferences_with(test, &three_profiles(WORKSHOP));
+    driver::type_into(&mut app, NAME_FIELD, "Essai");
+    click_the_entry(&mut app, "Navigation");
+
+    press(&mut app, "Dupliquer");
+
+    let names = saved_names(test);
+    assert_eq!(
+        names,
+        [
+            cao_prefs::DEFAULT_PROFILE,
+            WORKSHOP,
+            OFFICE,
+            "Atelier (copie)"
+        ],
+        "« Essai » typed on the « Profils » page, then the header's « Dupliquer » pressed \
+         from « Navigation », the profiles are {names:?}",
+    );
+}
+
+#[test]
+fn a_shortcut_s_button_records_the_next_key_and_a_second_click_lets_it_go() {
+    let test = "a_shortcut_s_button_records_the_next_key";
+    let mut app = the_preferences(test);
+    click_the_entry(&mut app, "Raccourcis");
+    let bound = the_chord_of(&app, SELECT_ALL)
+        .unwrap_or_else(|| panic!("« {SELECT_ALL} » shows no chord on its row"));
+
+    click_the_chord_of(&mut app, SELECT_ALL);
+    assert_eq!(
+        (
+            the_chord_of(&app, SELECT_ALL),
+            is_recording(&app, SELECT_ALL)
+        ),
+        (Some(RECORDING.to_owned()), true),
+        "the chord of « {SELECT_ALL} » clicked, its button does not wait for a key",
+    );
+
+    click_the_chord_of(&mut app, SELECT_ALL);
+    assert_eq!(
+        (
+            the_chord_of(&app, SELECT_ALL),
+            is_recording(&app, SELECT_ALL)
+        ),
+        (Some(bound.clone()), false),
+        "clicked a second time, the button of « {SELECT_ALL} » does not let go and read \
+         « {bound} » again",
+    );
+
+    click_the_chord_of(&mut app, SELECT_ALL);
+    driver::press(&mut app, egui::Key::Q);
+    assert_eq!(
+        (
+            the_chord_of(&app, SELECT_ALL),
+            is_recording(&app, SELECT_ALL)
+        ),
+        (Some("Q".to_owned()), false),
+        "Q pressed while « {SELECT_ALL} » waited for a key, its button does not read it",
+    );
+    let saved = driver::saved_settings(test)
+        .shortcuts
+        .chord_for(cao_prefs::Command::SelectAll);
+    assert_eq!(
+        saved,
+        Some(cao_prefs::Chord::new(cao_prefs::Key::Q)),
+        "Q recorded for « {SELECT_ALL} », the profile binds it to {saved:?}",
+    );
+}
+
+#[test]
+fn the_navigation_s_entries_stand_190_points_wide_and_the_page_begins_past_210() {
+    let app = the_preferences("the_navigation_s_entries_stand_190_points_wide");
+    let window = the_window(&app);
+    let entry = the_entry(&app, "Profils")
+        .expect("the navigation lists « Profils »")
+        .rect();
+
+    assert!(
+        entry.width() >= NAVIGATION - 2.0 * NAVIGATION_PADDING - FRAME,
+        "« Profils » stands {} wide, where the navigation's 210 less its padding of 10 on \
+         either side leaves 190",
+        entry.width(),
+    );
+    let page = where_the_page_begins(&app, entry.top());
+    let wanted = window.left() + NAVIGATION + PAGE_PADDING;
+    assert!(
+        (page - wanted).abs() <= PAGE_WITHIN,
+        "the page's first widget starts at x = {page}, where the navigation's 210 and the \
+         page's padding of 26 put it at x = {wanted}",
+    );
+}
+
+#[test]
+fn the_header_and_the_profiles_page_agree_on_an_unknown_profile_in_use() {
+    let test = "the_header_and_the_profiles_page_agree";
+    let mut app =
+        driver::open_with_an_unknown_profile_in_use(test, &three_profiles(WORKSHOP), "Ghost");
+    driver::click_exactly(&mut app, "⚙ Préférences");
+
+    let listed = chosen_in_the_list(&app).filter(|shown| !shown.is_empty());
+    let lit: Vec<String> = [DEFAULT, WORKSHOP, OFFICE]
+        .into_iter()
+        .filter(|name| {
+            the_control(&app, Role::Button, name, 0)
+                .is_some_and(|button| button.accesskit_node().toggled() == Some(Toggled::True))
+        })
+        .map(str::to_owned)
+        .collect();
+    let agree = match &listed {
+        None => lit.is_empty(),
+        Some(shown) => lit == [shown.clone()],
+    };
+    assert!(
+        agree,
+        "with a profile no one has written down as in use, the « Profil » list shows \
+         {listed:?} and the « Profils » page lights {lit:?}",
+    );
+}
+
+#[test]
+fn the_profiles_page_duplicates_under_the_typed_name_or_as_a_copy() {
+    let test = "the_profiles_page_duplicates";
+    let mut app = preferences_with(test, &three_profiles(WORKSHOP));
+
+    press(&mut app, "Dupliquer l'actif");
+    driver::type_into(&mut app, NAME_FIELD, "Essai");
+    press(&mut app, "Dupliquer l'actif");
+
+    let names = saved_names(test);
+    assert_eq!(
+        names,
+        [
+            cao_prefs::DEFAULT_PROFILE,
+            WORKSHOP,
+            OFFICE,
+            "Atelier (copie)",
+            "Essai"
+        ],
+        "« Dupliquer l'actif » pressed with no name typed, then with « Essai », the profiles \
+         are {names:?}",
+    );
+}
+
+#[test]
+fn the_profiles_page_deletes_the_active_profile_but_never_the_default() {
+    for (active, greyed, left) in [
+        (
+            cao_prefs::DEFAULT_PROFILE,
+            true,
+            &[cao_prefs::DEFAULT_PROFILE, WORKSHOP, OFFICE][..],
+        ),
+        (WORKSHOP, false, &[cao_prefs::DEFAULT_PROFILE, OFFICE][..]),
+    ] {
+        let test = format!("the_profiles_page_deletes_with_{active}");
+        let mut app = preferences_with(&test, &three_profiles(active));
+
+        let disabled = the_button(&app, "Supprimer l'actif")
+            .map(|delete| delete.accesskit_node().is_disabled());
+        assert_eq!(
+            disabled,
+            Some(greyed),
+            "with « {} » in use, « Supprimer l'actif » is greyed: {disabled:?}",
+            shown(active),
+        );
+        press(&mut app, "Supprimer l'actif");
+        let names = saved_names(&test);
+        assert_eq!(
+            names,
+            left,
+            "« Supprimer l'actif » pressed with « {} » in use, the profiles are {names:?}",
+            shown(active),
+        );
+    }
+}
+
+#[test]
+fn resetting_everything_touches_only_the_active_profile_and_says_so() {
+    let test = "resetting_everything_touches_only_the_active_profile";
+    let mut set_apart = cao_prefs::Settings::default();
+    set_apart.viewport.grid_snap = !set_apart.viewport.grid_snap;
+    let mut profiles = cao_prefs::Profiles::default();
+    *profiles.active_mut() = set_apart.clone();
+    profiles.add(cao_prefs::Profile::new(WORKSHOP, set_apart.clone()));
+    let mut app = preferences_with(test, &profiles);
+
+    press(&mut app, "↺ Tout remettre par défaut");
+
+    let mut saved = driver::saved_profiles(test);
+    assert!(
+        saved.active_name() == WORKSHOP && *saved.active() == cao_prefs::Settings::default(),
+        "« Tout remettre par défaut » pressed with « {WORKSHOP} » in use, « {} » is in use \
+         and does not hold the original values",
+        saved.active_name(),
+    );
+    saved.switch_to(cao_prefs::DEFAULT_PROFILE);
+    assert!(
+        *saved.active() == set_apart,
+        "« Tout remettre par défaut » pressed with « {WORKSHOP} » in use, « {DEFAULT} » was \
+         reset too",
+    );
+    let said = format!("Profil « {WORKSHOP} » remis à ses valeurs d'origine.");
+    assert!(
+        says_in_the_preferences(&app, &said),
+        "the reset done, the preferences do not say « {said} »: they read {:?}",
+        texts_in_the_preferences(&app),
+    );
+}
+
+#[test]
+fn the_profiles_page_exports_and_imports_through_a_typed_path() {
+    let test = "the_profiles_page_exports_through_a_typed_path";
+    let destination = shared_folder(test).join(format!("atelier.{PROFILE_EXTENSION}"));
+    let mut app = preferences_with(test, &three_profiles(WORKSHOP));
+    driver::type_into(&mut app, PATH_FIELD, &destination.display().to_string());
+
+    press(&mut app, "Exporter");
+
+    let written = cao_prefs::Profile::import(&DiskFiles, &destination).map(|read| read.name);
+    assert_eq!(
+        written.as_ref().ok().map(String::as_str),
+        Some(WORKSHOP),
+        "« Exporter » with « {WORKSHOP} » in use, {} holds {written:?}",
+        destination.display(),
+    );
+    let said = format!("Écrit dans {}", destination.display());
+    assert!(
+        says_in_the_preferences(&app, &said),
+        "the export done, the preferences do not say « {said} »: they read {:?}",
+        texts_in_the_preferences(&app),
+    );
+
+    let test = "the_profiles_page_imports_through_a_typed_path";
+    let source = shared_folder(test).join(format!("chantier.{PROFILE_EXTENSION}"));
+    let mut app = preferences_with(test, &three_profiles(cao_prefs::DEFAULT_PROFILE));
+    cao_prefs::Profile::new(SITE, cao_prefs::Settings::default())
+        .export(&DiskFiles, &source)
+        .expect("a profile someone shared, to import");
+    driver::type_into(&mut app, PATH_FIELD, &source.display().to_string());
+
+    press(&mut app, "Importer");
+
+    let names = saved_names(test);
+    assert_eq!(
+        names,
+        [cao_prefs::DEFAULT_PROFILE, WORKSHOP, OFFICE, SITE],
+        "« Importer » given the path of « {SITE} », the profiles are {names:?}",
+    );
+    let said = format!("Profil « {SITE} » importé.");
+    assert!(
+        says_in_the_preferences(&app, &said),
+        "the import done, the preferences do not say « {said} »: they read {:?}",
+        texts_in_the_preferences(&app),
+    );
+}
+
+/// The fields of the « Profils » page, by what they wait for.
+const NAME_FIELD: &str = "nom du profil";
+const PATH_FIELD: &str = "chemin d'un fichier .caoprofile";
+
+/// What the preferences say of a file that holds no profile.
+const UNREADABLE: &str = "Le contenu de ce fichier de réglages n'a pas pu être traité.";
+
+/// A command whose row the shortcuts' page lists, and what its button reads
+/// while it waits for a key.
+const SELECT_ALL: &str = "Tout sélectionner";
+const RECORDING: &str = "… appuyez sur une touche";
+
+/// The navigation's padding on either side, and the page's on its left, as
+/// `docs/redesign/source/preferences.html` draws them; and how far the page's
+/// first widget may stand from where they put it — a widget's own margin.
+const NAVIGATION_PADDING: f32 = 10.0;
+const PAGE_PADDING: f32 = 26.0;
+const PAGE_WITHIN: f32 = 6.0;
+
+/// Opens « Raccourcis », whose list runs far below the window's edge, and
+/// checks it does: a message written at the foot of that page is out of view.
+fn on_a_page_taller_than_the_window(app: &mut driver::App) {
+    click_the_entry(app, "Raccourcis");
+    let window = the_window(app);
+    let lowest = in_the_preferences(app)
+        .iter()
+        .filter(|node| node.accesskit_node().bounding_box().is_some())
+        .map(|node| node.rect().bottom())
+        .fold(f32::MIN, f32::max);
+    assert!(
+        lowest > window.bottom(),
+        "« Raccourcis » ends at y = {lowest}, inside the window ending at y = {}: it no \
+         longer runs below it",
+        window.bottom(),
+    );
+}
+
+/// The preferences say `said` where it can be read: inside the window, and
+/// above the navigation and the page — in or under the header, never at the
+/// foot of a page that scrolls.
+fn assert_said_in_view_above_the_page(app: &driver::App, said: &str) {
+    let window = the_window(app);
+    let navigation = the_entry(app, "Profils")
+        .expect("the navigation lists « Profils »")
+        .rect()
+        .top();
+    let at = in_the_preferences(app)
+        .into_iter()
+        .find(|node| {
+            let read = node.accesskit_node();
+            read.bounding_box().is_some()
+                && read
+                    .label()
+                    .or_else(|| read.value())
+                    .is_some_and(|text| text.contains(said))
+        })
+        .map(|node| node.rect())
+        .unwrap_or_else(|| {
+            panic!(
+                "the preferences do not say « {said} »: they read {:?}",
+                texts_in_the_preferences(app),
+            )
+        });
+    assert!(
+        window.contains_rect(at) && at.bottom() <= navigation + FRAME,
+        "« {said} » stands at {at:?}: out of the window {window:?}, or below the top of the \
+         navigation and the page, y = {navigation}",
+    );
+}
+
+/// The leftmost edge of what the open page shows, below the header and past
+/// the navigation's entries: what is laid inside the window from the top of
+/// the navigation down, but the entries and the window's own resize handles.
+fn where_the_page_begins(app: &driver::App, navigation: f32) -> f32 {
+    in_the_preferences(app)
+        .iter()
+        .filter(|node| {
+            let read = node.accesskit_node();
+            read.bounding_box().is_some()
+                && read.role() != Role::Splitter
+                && !SECTIONS
+                    .iter()
+                    .any(|(section, _)| read.label().as_deref() == Some(section))
+        })
+        .map(|node| node.rect())
+        .filter(|rect| rect.top() >= navigation)
+        .map(|rect| rect.left())
+        .fold(f32::MAX, f32::min)
+}
+
+/// The button on the row of `command` in the shortcuts' page, between its name
+/// and « Retirer »: what it reads.
+fn the_chord_of(app: &driver::App, command: &str) -> Option<String> {
+    the_chord_button(app, command).and_then(|button| button.accesskit_node().label())
+}
+
+fn is_recording(app: &driver::App, command: &str) -> bool {
+    the_chord_button(app, command)
+        .is_some_and(|button| button.accesskit_node().toggled() == Some(Toggled::True))
+}
+
+fn click_the_chord_of(app: &mut driver::App, command: &str) {
+    the_chord_button(app, command)
+        .unwrap_or_else(|| panic!("« {command} » has no chord button on its row"))
+        .scroll_to_me();
+    app.run();
+    the_chord_button(app, command)
+        .expect("the chord button just brought into view")
+        .click_accesskit();
+    app.run();
+}
+
+fn the_chord_button<'tree>(
+    app: &'tree driver::App,
+    command: &str,
+) -> Option<egui_kittest::Node<'tree>> {
+    let nodes = in_the_preferences(app);
+    let name = nodes
+        .iter()
+        .find(|node| {
+            let read = node.accesskit_node();
+            read.bounding_box().is_some()
+                && read.label().or_else(|| read.value()).as_deref() == Some(command)
+        })?
+        .rect();
+    nodes
+        .into_iter()
+        .filter(|node| {
+            let read = node.accesskit_node();
+            read.role() == Role::Button
+                && read.bounding_box().is_some()
+                && read.label().as_deref() != Some("Retirer")
+        })
+        .filter(|button| {
+            let rect = button.rect();
+            (rect.center().y - name.center().y).abs() < ON_THE_ROW && rect.left() >= name.right()
+        })
+        .min_by(|one, other| one.rect().left().total_cmp(&other.rect().left()))
+}
+
+/// How far apart two centres may stand and still be on one row, in points.
+const ON_THE_ROW: f32 = 4.0;
+
 /// A screen with room for the preferences at their full size, and one without.
 const ROOMY: egui::Vec2 = egui::vec2(1600.0, 1000.0);
 const CRAMPED: egui::Vec2 = egui::vec2(900.0, 600.0);
 
 /// What drew a setting before the redesign: a checkbox, and the labels and
-/// radio buttons an exclusive choice was made of — `Button::selectable` being
-/// `selectable_label` under another name.
-const OLD_CONTROLS: [&str; 7] = [
+/// radio buttons an exclusive choice was made of. `selectable(` catches
+/// `Button::selectable`, and `toggle_value(` and `SelectableLabel` are egui's
+/// selectable label under two more names, which no section may reach for
+/// either — the key being recorded among them.
+const OLD_CONTROLS: [&str; 9] = [
     "checkbox(",
     "Checkbox::new(",
     "selectable_label(",
     "selectable_value(",
+    "SelectableLabel",
+    "selectable(",
+    "toggle_value(",
     "radio_value(",
     "radio(",
-    "Button::selectable(",
 ];
 
 /// Every source of the preferences' screen but the toolbar's, which #747

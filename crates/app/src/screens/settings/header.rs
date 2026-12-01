@@ -52,15 +52,12 @@ pub(super) fn header(
                 }
             }
             if secondary_button(ui, true, &lang.t("settings.header.duplicate")).clicked() {
-                touched |= duplicate_active(profiles, editor, lang);
+                touched |= duplicate_active(profiles, editor, lang, "");
             }
 
             let names: Vec<String> = profiles.names().map(str::to_owned).collect();
             let shown: Vec<String> = names.iter().map(|name| profile(lang, name)).collect();
-            let chosen = names
-                .iter()
-                .position(|name| name == profiles.active_name())
-                .unwrap_or(0);
+            let chosen = profiles.active_index();
             let label = lang.t("settings.header.profile");
             if let Some(picked) = drop_down(ui, &label, &shown, chosen) {
                 touched |= profiles.switch_to(&names[picked]);
