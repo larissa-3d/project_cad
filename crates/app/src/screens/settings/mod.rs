@@ -14,6 +14,7 @@ use crate::lang::Catalogue;
 use crate::ports::file_dialogs::FileDialogs;
 use crate::ui::icon::{self, Icon};
 use crate::ui::navigation_entry::navigation_entry;
+use crate::ui::segmented::{Segment, segmented};
 
 /// The navigation's width, its margins included: R2 of
 /// `docs/redesign/preferences.md`.
@@ -170,4 +171,45 @@ fn page(
         ui.weak(notice);
     }
     touched
+}
+
+/// An exclusive choice drawn as a segmented selector: each option named as the
+/// user reads it, the one equal to `current` standing out. Writes the one
+/// clicked, and says whether one was.
+fn choice<T: Copy + PartialEq>(
+    ui: &mut egui::Ui,
+    current: &mut T,
+    options: &[(impl AsRef<str>, T)],
+) -> bool {
+    let segments: Vec<Segment<'_>> = options
+        .iter()
+        .map(|(name, _)| Segment {
+            label: name.as_ref(),
+            enabled: true,
+            tag: None,
+        })
+        .collect();
+    let chosen = options
+        .iter()
+        .position(|(_, value)| value == current)
+        .unwrap_or(usize::MAX);
+    let picked = segmented(ui, &segments, chosen);
+    if let Some(picked) = picked {
+        *current = options[picked].1;
+    }
+    picked.is_some()
+}
+
+/// The same choice, `label` before it on its row.
+fn labelled_choice<T: Copy + PartialEq>(
+    ui: &mut egui::Ui,
+    label: &str,
+    current: &mut T,
+    options: &[(impl AsRef<str>, T)],
+) -> bool {
+    ui.horizontal(|ui| {
+        ui.label(label);
+        choice(ui, current, options)
+    })
+    .inner
 }

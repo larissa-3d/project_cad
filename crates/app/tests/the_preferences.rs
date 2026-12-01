@@ -8,7 +8,10 @@
 //!   when the screen is smaller —
 //!   `the_preferences_open_1120_by_760_where_the_screen_holds_them`,
 //!   `the_preferences_shrink_to_fit_a_screen_smaller_than_they_are`; the
-//!   radius is looked at, in the last bullet
+//!   radius is looked at, in the last bullet. The second passed before the
+//!   window was redrawn: egui 0.36 holds a window inside the area it is
+//!   constrained to, and caps its size there, so the shrink is egui's and the
+//!   test pins that it stays
 //! - The header carries on the left the `preferences` icon and « Préférences ».
 //!   On the right it carries the « Profil » list (the active profile shown;
 //!   choosing one makes it active), then « Dupliquer », « Exporter… »,
@@ -53,13 +56,22 @@
 //!   exclusive choice drawn with `selectable_label` becomes a segmented
 //!   selector (C6), and every tree-shaped list uses the tree rows (C10) —
 //!   `the_six_sections_draw_no_checkbox_and_no_selectable_label`, which reads
-//!   the sections' source; which control took each place is looked at, in the
-//!   last bullet
+//!   the sections' source for `checkbox(`, `selectable_label(` and the other
+//!   ways egui draws either; which control took each place is looked at, in
+//!   the last bullet. Decided when the work opened: the toolbar's section is
+//!   left out, #747 redrawing it; the « Profils » page's profiles are an
+//!   exclusive choice and become a segmented selector; the shortcuts' key being
+//!   recorded is a button drawn selected, not a label. Which list is
+//!   tree-shaped the issue does not say, so the tree rows are looked at
 //! - No setting changes name, value or scope: the same fields of `Profile` are
 //!   written in the same places —
 //!   `each_switch_writes_the_field_its_checkbox_wrote`,
 //!   `each_choice_writes_the_field_its_selectable_label_wrote`, both written
-//!   against the checkboxes and labels of today and passing before the change
+//!   against the checkboxes and labels of today and passing before the change.
+//!   Each control is found by the name it is announced with, which a switch
+//!   and a segment keep; each click must leave its field reading what it read
+//!   before the redesign, and every other field as it was. Both were seen to
+//!   fail with a control writing the wrong field or the wrong value
 //! - No `Color32` is written out: every colour is a token of `ui/theme` — no
 //!   test: in this file; held for the whole of `cao_app` by
 //!   `a_colour_of_the_shell_is_written_in_its_theme_and_nowhere_else`, in
@@ -497,6 +509,425 @@ fn cancelling_either_dialog_changes_nothing_and_says_nothing() {
         after, before,
         "both dialogs cancelled, what the preferences read changed",
     );
+}
+
+#[test]
+fn the_preferences_open_1120_by_760_where_the_screen_holds_them() {
+    let mut app = driver::open_on("the_preferences_open_1120_by_760", ROOMY);
+    driver::click_exactly(&mut app, "⚙ Préférences");
+
+    let window = the_window(&app);
+    assert!(
+        (window.width() - 1120.0).abs() <= FRAME && (window.height() - 760.0).abs() <= FRAME,
+        "on a screen of {ROOMY:?}, the preferences open {:?}, where the design draws them \
+         1120 × 760",
+        window.size(),
+    );
+}
+
+#[test]
+fn the_preferences_shrink_to_fit_a_screen_smaller_than_they_are() {
+    let mut app = driver::open_on("the_preferences_shrink_to_fit", CRAMPED);
+    driver::click_exactly(&mut app, "⚙ Préférences");
+
+    let screen = app.ctx.content_rect();
+    let window = the_window(&app);
+    assert!(
+        screen.expand(FRAME).contains_rect(window),
+        "on a screen of {screen:?}, the preferences span {window:?}, past its edges",
+    );
+    let cross = the_button(&app, "Fermer").map(|cross| cross.rect());
+    assert!(
+        cross.is_some_and(|cross| screen.contains_rect(cross)),
+        "on a screen of {screen:?}, « Fermer » stands at {cross:?}, out of reach",
+    );
+}
+
+#[test]
+fn the_six_sections_draw_no_checkbox_and_no_selectable_label() {
+    let mut still_drawn = Vec::new();
+
+    for file in sources_of_the_sections() {
+        let source = std::fs::read_to_string(&file).expect("a section's source reads");
+        for (at, line) in source.lines().enumerate() {
+            let code = line.split("//").next().unwrap_or_default();
+            if OLD_CONTROLS.iter().any(|old| code.contains(old)) {
+                let path = file
+                    .strip_prefix(env!("CARGO_MANIFEST_DIR"))
+                    .unwrap_or(&file);
+                still_drawn.push(format!("{}:{}: {}", path.display(), at + 1, line.trim()));
+            }
+        }
+    }
+
+    assert!(
+        still_drawn.is_empty(),
+        "the sections still draw a control the redesign replaced — a checkbox is a switch \
+         (C7), an exclusive choice a segmented selector (C6):\n{}",
+        still_drawn.join("\n"),
+    );
+}
+
+#[test]
+fn each_switch_writes_the_field_its_checkbox_wrote() {
+    let test = "each_switch_writes_the_field_its_checkbox_wrote";
+    let mut app = the_preferences(test);
+    let mut before = driver::saved_settings(test);
+    let mut wrong = Vec::new();
+
+    for switch in switches() {
+        click_the_entry(&mut app, switch.page);
+        click_the_control(&mut app, Role::CheckBox, switch.name, 0);
+
+        let after = driver::saved_settings(test);
+        if (switch.reads)(&after) == (switch.reads)(&before) {
+            wrong.push(format!(
+                "« {} » clicked, {} still reads {}",
+                switch.name,
+                switch.field,
+                (switch.reads)(&after),
+            ));
+        }
+        let mut only_its_field = before.clone();
+        (switch.takes)(&mut only_its_field, &after);
+        if only_its_field != after {
+            wrong.push(format!(
+                "« {} » clicked, something other than {} changed",
+                switch.name, switch.field,
+            ));
+        }
+        before = after;
+    }
+
+    assert!(
+        wrong.is_empty(),
+        "the switches of the preferences:\n{}",
+        wrong.join("\n"),
+    );
+}
+
+#[test]
+fn each_choice_writes_the_field_its_selectable_label_wrote() {
+    let test = "each_choice_writes_the_field_its_selectable_label_wrote";
+    let mut app = preferences_with(test, &three_profiles(cao_prefs::DEFAULT_PROFILE));
+    let mut before = driver::saved_settings(test);
+    let mut wrong = Vec::new();
+
+    for choice in choices() {
+        click_the_entry(&mut app, choice.page);
+        for &(name, wanted) in choice.options {
+            click_the_control(&mut app, Role::Button, name, choice.nth);
+
+            let after = driver::saved_settings(test);
+            let reads = (choice.reads)(&after);
+            if reads != wanted {
+                wrong.push(format!(
+                    "« {name} » chosen, {} reads {reads}, where it reads {wanted}",
+                    choice.field,
+                ));
+            }
+            let mut only_its_field = before.clone();
+            (choice.takes)(&mut only_its_field, &after);
+            if only_its_field != after {
+                wrong.push(format!(
+                    "« {name} » chosen, something other than {} changed",
+                    choice.field,
+                ));
+            }
+            before = after;
+        }
+    }
+
+    click_the_entry(&mut app, "Profils");
+    for (name, key) in [
+        (WORKSHOP, WORKSHOP),
+        (OFFICE, OFFICE),
+        (DEFAULT, cao_prefs::DEFAULT_PROFILE),
+    ] {
+        click_the_control(&mut app, Role::Button, name, 0);
+        let in_use = driver::saved_profiles(test).active_name().to_owned();
+        if in_use != key {
+            wrong.push(format!(
+                "« {name} » chosen on the « Profils » page, the profile in use is {in_use:?}"
+            ));
+        }
+    }
+
+    assert!(
+        wrong.is_empty(),
+        "the choices of the preferences:\n{}",
+        wrong.join("\n"),
+    );
+}
+
+/// A screen with room for the preferences at their full size, and one without.
+const ROOMY: egui::Vec2 = egui::vec2(1600.0, 1000.0);
+const CRAMPED: egui::Vec2 = egui::vec2(900.0, 600.0);
+
+/// What drew a setting before the redesign: a checkbox, and the labels and
+/// radio buttons an exclusive choice was made of — `Button::selectable` being
+/// `selectable_label` under another name.
+const OLD_CONTROLS: [&str; 7] = [
+    "checkbox(",
+    "Checkbox::new(",
+    "selectable_label(",
+    "selectable_value(",
+    "radio_value(",
+    "radio(",
+    "Button::selectable(",
+];
+
+/// Every source of the preferences' screen but the toolbar's, which #747
+/// redraws, and but tests.
+fn sources_of_the_sections() -> Vec<PathBuf> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/screens/settings");
+    let mut found = Vec::new();
+    let mut pending = vec![root];
+    while let Some(folder) = pending.pop() {
+        let Ok(entries) = std::fs::read_dir(&folder) else {
+            continue;
+        };
+        for path in entries.flatten().map(|entry| entry.path()) {
+            let name = path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or("");
+            if name.starts_with("toolbar") || name == "tests.rs" || name == "tests" {
+                continue;
+            }
+            if path.is_dir() {
+                pending.push(path);
+            } else if path.extension().is_some_and(|extension| extension == "rs") {
+                found.push(path);
+            }
+        }
+    }
+    found.sort();
+    found
+}
+
+/// A setting turned on and off, as the user finds it and as the profile keeps
+/// it: the field it reads, and how to take that field alone from another
+/// profile.
+struct Switch {
+    page: &'static str,
+    name: &'static str,
+    field: &'static str,
+    reads: fn(&cao_prefs::Settings) -> bool,
+    takes: fn(&mut cao_prefs::Settings, &cao_prefs::Settings),
+}
+
+fn switches() -> [Switch; 5] {
+    [
+        Switch {
+            page: "Vue 3D",
+            name: "Aimantation sur la grille",
+            field: "viewport.grid_snap",
+            reads: |settings| settings.viewport.grid_snap,
+            takes: |settings, from| settings.viewport.grid_snap = from.viewport.grid_snap,
+        },
+        Switch {
+            page: "Vue 3D",
+            name: "Afficher la barre d'échelle",
+            field: "viewport.ruler_visible",
+            reads: |settings| settings.viewport.ruler_visible,
+            takes: |settings, from| settings.viewport.ruler_visible = from.viewport.ruler_visible,
+        },
+        Switch {
+            page: "Esquisse",
+            name: "Poser une règle pour 0°, 90° et 180°",
+            field: "sketching.exact_angles_lay_rules",
+            reads: |settings| settings.sketching.exact_angles_lay_rules,
+            takes: |settings, from| {
+                settings.sketching.exact_angles_lay_rules = from.sketching.exact_angles_lay_rules
+            },
+        },
+        Switch {
+            page: "Navigation",
+            name: "Le pincement zoome",
+            field: "viewport.trackpad.pinch_zooms",
+            reads: |settings| settings.viewport.trackpad.pinch_zooms,
+            takes: |settings, from| {
+                settings.viewport.trackpad.pinch_zooms = from.viewport.trackpad.pinch_zooms
+            },
+        },
+        Switch {
+            page: "Apparence",
+            name: "Rouvrir à la dernière taille",
+            field: "reopen_at_last_size",
+            reads: |settings| settings.reopen_at_last_size,
+            takes: |settings, from| settings.reopen_at_last_size = from.reopen_at_last_size,
+        },
+    ]
+}
+
+/// One exclusive choice: the page it is on, which of the page's groups whose
+/// options share their names it is — the first drawn is 0 — the field it
+/// writes, read as text, and each option with what the field reads once it is
+/// chosen.
+struct Choice {
+    page: &'static str,
+    nth: usize,
+    field: &'static str,
+    reads: fn(&cao_prefs::Settings) -> String,
+    takes: fn(&mut cao_prefs::Settings, &cao_prefs::Settings),
+    options: &'static [(&'static str, &'static str)],
+}
+
+const GESTURES: &[(&str, &str)] = &[
+    ("Orbiter", "Orbit"),
+    ("Zoomer", "Zoom"),
+    ("Rien", "Ignore"),
+    ("Déplacer", "Pan"),
+];
+
+const KINDS: &[(&str, &str)] = &[
+    ("Dégradé linéaire", "Linear"),
+    ("Dégradé radial", "Radial"),
+    ("Uni", "Solid"),
+];
+
+const CORNERS: &[(&str, &str)] = &[
+    ("↖", "TopLeft"),
+    ("↗", "TopRight"),
+    ("↘", "BottomRight"),
+    ("↙", "BottomLeft"),
+];
+
+fn choices() -> [Choice; 9] {
+    [
+        Choice {
+            page: "Vue 3D",
+            nth: 0,
+            field: "viewport.cube_corner",
+            reads: |settings| format!("{:?}", settings.viewport.cube_corner),
+            takes: |settings, from| settings.viewport.cube_corner = from.viewport.cube_corner,
+            options: CORNERS,
+        },
+        Choice {
+            page: "Vue 3D",
+            nth: 1,
+            field: "viewport.ruler_corner",
+            reads: |settings| format!("{:?}", settings.viewport.ruler_corner),
+            takes: |settings, from| settings.viewport.ruler_corner = from.viewport.ruler_corner,
+            options: CORNERS,
+        },
+        Choice {
+            page: "Vue 3D",
+            nth: 0,
+            field: "viewport.unit",
+            reads: |settings| format!("{:?}", settings.viewport.unit),
+            takes: |settings, from| settings.viewport.unit = from.viewport.unit,
+            options: &[
+                ("µm", "Fixed(Micrometer)"),
+                ("mm", "Fixed(Millimeter)"),
+                ("cm", "Fixed(Centimeter)"),
+                ("m", "Fixed(Meter)"),
+                ("km", "Fixed(Kilometer)"),
+                ("Auto", "Auto"),
+            ],
+        },
+        Choice {
+            page: "Navigation",
+            nth: 0,
+            field: "viewport.navigation",
+            reads: |settings| format!("{:?}", settings.viewport.navigation),
+            takes: |settings, from| settings.viewport.navigation = from.viewport.navigation,
+            options: &[
+                ("SolidWorks", "SolidWorks"),
+                ("Blender", "Blender"),
+                ("Fusion 360", "Fusion360"),
+            ],
+        },
+        Choice {
+            page: "Navigation",
+            nth: 0,
+            field: "viewport.trackpad.scroll",
+            reads: |settings| format!("{:?}", settings.viewport.trackpad.scroll),
+            takes: |settings, from| {
+                settings.viewport.trackpad.scroll = from.viewport.trackpad.scroll
+            },
+            options: GESTURES,
+        },
+        Choice {
+            page: "Navigation",
+            nth: 1,
+            field: "viewport.trackpad.shift_scroll",
+            reads: |settings| format!("{:?}", settings.viewport.trackpad.shift_scroll),
+            takes: |settings, from| {
+                settings.viewport.trackpad.shift_scroll = from.viewport.trackpad.shift_scroll
+            },
+            options: GESTURES,
+        },
+        Choice {
+            page: "Apparence",
+            nth: 0,
+            field: "theme.background",
+            reads: |settings| kind_of(&settings.theme.background).to_owned(),
+            takes: |settings, from| settings.theme.background = from.theme.background.clone(),
+            options: KINDS,
+        },
+        Choice {
+            page: "Apparence",
+            nth: 1,
+            field: "theme.sketch_background",
+            reads: |settings| kind_of(&settings.theme.sketch_background).to_owned(),
+            takes: |settings, from| {
+                settings.theme.sketch_background = from.theme.sketch_background.clone()
+            },
+            options: KINDS,
+        },
+        Choice {
+            page: "Raccourcis",
+            nth: 0,
+            field: "shortcuts.let_go",
+            reads: |settings| format!("{:?}", settings.shortcuts.let_go),
+            takes: |settings, from| settings.shortcuts.let_go = from.shortcuts.let_go,
+            options: &[("Maj", "Shift"), ("Alt", "Alt"), ("Cmd", "Command")],
+        },
+    ]
+}
+
+fn kind_of(background: &cao_prefs::Background) -> &'static str {
+    match background {
+        cao_prefs::Background::Solid(_) => "Solid",
+        cao_prefs::Background::Linear { .. } => "Linear",
+        cao_prefs::Background::Radial { .. } => "Radial",
+    }
+}
+
+/// Brings the `nth` control of the preferences of that role and exactly that
+/// name into view, and clicks it as a screen reader would: the page scrolls,
+/// and much of it stands below the window's edge.
+fn click_the_control(app: &mut driver::App, role: Role, name: &str, nth: usize) {
+    the_control(app, role, name, nth)
+        .unwrap_or_else(|| {
+            panic!(
+                "the preferences hold no {role:?} « {name} » number {nth}; they name {:?}",
+                names_in_the_preferences(app),
+            )
+        })
+        .scroll_to_me();
+    app.run();
+    the_control(app, role, name, nth)
+        .expect("the control just brought into view")
+        .click_accesskit();
+    app.run();
+}
+
+fn the_control<'tree>(
+    app: &'tree driver::App,
+    role: Role,
+    name: &str,
+    nth: usize,
+) -> Option<egui_kittest::Node<'tree>> {
+    in_the_preferences(app)
+        .into_iter()
+        .filter(|node| {
+            let read = node.accesskit_node();
+            read.role() == role && read.label().as_deref() == Some(name)
+        })
+        .nth(nth)
 }
 
 /// What the « Par défaut » profile is called on screen; its key is `default`.

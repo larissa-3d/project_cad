@@ -3,32 +3,34 @@ use cao_prefs::config::{NavigationPreset, TrackpadGesture};
 
 use crate::lang::Catalogue;
 use crate::ui::slider::slider;
+use crate::ui::switch::switch;
+
+use super::labelled_choice;
 
 pub(super) fn section(ui: &mut egui::Ui, profiles: &mut Profiles, lang: &Catalogue) -> bool {
     let before = profiles.active().viewport;
     let config = &mut profiles.active_mut().viewport;
 
     ui.heading(lang.t("settings.navigation.mouse"));
-    ui.horizontal_wrapped(|ui| {
-        ui.label(lang.t("settings.navigation.preset"));
-        for preset in [
-            NavigationPreset::Fusion360,
-            NavigationPreset::SolidWorks,
-            NavigationPreset::Blender,
-        ] {
-            let name = lang.t(match preset {
-                NavigationPreset::Fusion360 => "settings.navigation.preset.fusion360",
-                NavigationPreset::SolidWorks => "settings.navigation.preset.solidworks",
-                NavigationPreset::Blender => "settings.navigation.preset.blender",
-            });
-            if ui
-                .selectable_label(config.navigation == preset, name)
-                .clicked()
-            {
-                config.navigation = preset;
-            }
-        }
-    });
+    labelled_choice(
+        ui,
+        &lang.t("settings.navigation.preset"),
+        &mut config.navigation,
+        &[
+            (
+                lang.t("settings.navigation.preset.fusion360"),
+                NavigationPreset::Fusion360,
+            ),
+            (
+                lang.t("settings.navigation.preset.solidworks"),
+                NavigationPreset::SolidWorks,
+            ),
+            (
+                lang.t("settings.navigation.preset.blender"),
+                NavigationPreset::Blender,
+            ),
+        ],
+    );
     slider(
         ui,
         &mut config.orbit_sensitivity,
@@ -56,9 +58,10 @@ pub(super) fn section(ui: &mut egui::Ui, profiles: &mut Profiles, lang: &Catalog
         &mut config.trackpad.shift_scroll,
         lang,
     );
-    ui.checkbox(
+    switch(
+        ui,
         &mut config.trackpad.pinch_zooms,
-        lang.t("settings.navigation.pinch_zooms"),
+        &lang.t("settings.navigation.pinch_zooms"),
     );
     slider(
         ui,
@@ -77,23 +80,19 @@ pub(super) fn section(ui: &mut egui::Ui, profiles: &mut Profiles, lang: &Catalog
 }
 
 fn gesture_picker(ui: &mut egui::Ui, label: &str, gesture: &mut TrackpadGesture, lang: &Catalogue) {
-    ui.horizontal_wrapped(|ui| {
-        ui.label(label);
-        for (key, value) in [
-            ("settings.navigation.gesture.pan", TrackpadGesture::Pan),
-            ("settings.navigation.gesture.orbit", TrackpadGesture::Orbit),
-            ("settings.navigation.gesture.zoom", TrackpadGesture::Zoom),
-            (
+    let named = |key: &str, value| (lang.t(key), value);
+    labelled_choice(
+        ui,
+        label,
+        gesture,
+        &[
+            named("settings.navigation.gesture.pan", TrackpadGesture::Pan),
+            named("settings.navigation.gesture.orbit", TrackpadGesture::Orbit),
+            named("settings.navigation.gesture.zoom", TrackpadGesture::Zoom),
+            named(
                 "settings.navigation.gesture.ignore",
                 TrackpadGesture::Ignore,
             ),
-        ] {
-            if ui
-                .selectable_label(*gesture == value, lang.t(key))
-                .clicked()
-            {
-                *gesture = value;
-            }
-        }
-    });
+        ],
+    );
 }

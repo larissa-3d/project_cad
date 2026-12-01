@@ -2,7 +2,7 @@ use cao_prefs::{Chord, Command, Key, Modifier, Profiles};
 
 use crate::lang::Catalogue;
 
-use super::SettingsEditor;
+use super::{SettingsEditor, labelled_choice};
 
 pub(super) fn section(
     ui: &mut egui::Ui,
@@ -44,8 +44,9 @@ pub(super) fn section(
                     .map(|chord| crate::wording::shortcuts::chord(lang, chord))
                     .unwrap_or_else(|| "—".to_string())
             };
-            if ui.selectable_label(recording, label).clicked() {
-                editor.recording = if recording { None } else { Some(command) };
+            let mut asked = recording;
+            if ui.toggle_value(&mut asked, label).clicked() {
+                editor.recording = asked.then_some(command);
             }
             if ui.button(lang.t("settings.shortcuts.unbind")).clicked() {
                 profiles.active_mut().shortcuts.unbind(command);
@@ -56,17 +57,18 @@ pub(super) fn section(
 
     ui.add_space(8.0);
     ui.heading(lang.t("settings.shortcuts.gestures"));
-    ui.horizontal(|ui| {
-        ui.label(lang.t("settings.shortcuts.let_go"));
-        for modifier in Modifier::ALL {
-            let chosen = profiles.active().shortcuts.let_go == modifier;
-            let name = crate::wording::shortcuts::modifier(lang, modifier);
-            if ui.selectable_label(chosen, name).clicked() {
-                profiles.active_mut().shortcuts.let_go = modifier;
-                touched = true;
-            }
-        }
+    let modifiers = Modifier::ALL.map(|modifier| {
+        (
+            crate::wording::shortcuts::modifier(lang, modifier),
+            modifier,
+        )
     });
+    touched |= labelled_choice(
+        ui,
+        &lang.t("settings.shortcuts.let_go"),
+        &mut profiles.active_mut().shortcuts.let_go,
+        &modifiers,
+    );
 
     ui.add_space(10.0);
     if ui.button(lang.t("settings.shortcuts.reset")).clicked() {

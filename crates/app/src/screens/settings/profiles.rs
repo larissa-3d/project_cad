@@ -8,7 +8,7 @@ use crate::lang::Catalogue;
 use crate::ui::text_edit::text_edit;
 use crate::wording::settings::profile;
 
-use super::SettingsEditor;
+use super::{SettingsEditor, choice};
 
 pub(super) fn section(
     ui: &mut egui::Ui,
@@ -23,16 +23,18 @@ pub(super) fn section(
 
     let names: Vec<String> = profiles.names().map(str::to_string).collect();
     let active = profiles.active_name().to_string();
-    ui.horizontal_wrapped(|ui| {
-        for key in &names {
-            if ui
-                .selectable_label(*key == active, profile(lang, key))
-                .clicked()
-            {
-                touched |= profiles.switch_to(key);
-            }
-        }
-    });
+    let shown: Vec<(String, usize)> = names
+        .iter()
+        .enumerate()
+        .map(|(at, key)| (profile(lang, key), at))
+        .collect();
+    let mut chosen = names
+        .iter()
+        .position(|key| *key == active)
+        .unwrap_or(usize::MAX);
+    if choice(ui, &mut chosen, &shown) {
+        touched |= profiles.switch_to(&names[chosen]);
+    }
 
     ui.add_space(8.0);
     ui.horizontal(|ui| {
