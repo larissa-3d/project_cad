@@ -14,6 +14,8 @@ pub struct Icon {
 pub enum IconSize {
     /// A large ribbon button.
     Large,
+    /// An entry of a navigation down the side of a window.
+    Navigation,
     /// A small button, or a line of the tree.
     Small,
     /// A row of a menu or a list.
@@ -24,6 +26,7 @@ impl IconSize {
     pub fn points(self) -> f32 {
         match self {
             Self::Large => 22.0,
+            Self::Navigation => 16.0,
             Self::Small => 15.0,
             Self::Row => 14.0,
         }
@@ -77,6 +80,7 @@ macro_rules! embedded {
 }
 
 embedded! {
+    APPEARANCE = "appearance";
     ARC_BY_CENTRE = "arc-by-centre";
     ARC_BY_ENDS = "arc-by-ends";
     BODY_HIDDEN = "body-hidden";
@@ -134,12 +138,14 @@ embedded! {
     MEASURE = "measure";
     MIDPOINT = "midpoint";
     MIRROR = "mirror";
+    NAVIGATION = "navigation";
     NEW_SKETCH = "new-sketch";
     PARALLEL = "parallel";
     PART = "part";
     PERPENDICULAR = "perpendicular";
     POINT = "point";
     PREFERENCES = "preferences";
+    PROFILES = "profiles";
     RECTANGLE = "rectangle";
     RECTANGULAR_PATTERN = "rectangular-pattern";
     REDO = "redo";
@@ -147,6 +153,8 @@ embedded! {
     REVOLUTION = "revolution";
     SECTION_VIEW = "section-view";
     SELECT = "select";
+    SHORTCUTS = "shortcuts";
+    SKETCHING = "sketching";
     SPLIT = "split";
     STL_COARSE = "stl-coarse";
     STL_FINE = "stl-fine";
@@ -155,9 +163,11 @@ embedded! {
     STL_NORMAL = "stl-normal";
     SWAP_CHAMFER_SIDES = "swap-chamfer-sides";
     TANGENT = "tangent";
+    TOOLBAR = "toolbar";
     TRIM = "trim";
     UNDO = "undo";
     VARIABLES = "variables";
+    VIEWPORT = "viewport";
     WARNING = "warning";
 }
 

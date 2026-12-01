@@ -12,10 +12,15 @@ impl CaoApp {
         let mut open = true;
         let mut touched = false;
 
+        // The navigation and the page keep margins of their own, the
+        // navigation running flush to the window's edge; the title keeps the
+        // window's.
+        let style = ui.ctx().global_style();
         egui::Window::new(self.remembered.lang().t("app.settings_window"))
             .open(&mut open)
-            .default_size([720.0, 560.0])
-            .vscroll(true)
+            .default_size([930.0, 560.0])
+            .frame(egui::Frame::window(&style).inner_margin(0))
+            .title_frame(egui::Frame::window(&style))
             .show(ui.ctx(), |ui| {
                 let (profiles, lang) = self.remembered.profiles_and_lang();
                 touched = screens::settings::show(ui, profiles, &mut self.settings_editor, lang);

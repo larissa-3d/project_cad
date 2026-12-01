@@ -616,7 +616,7 @@
   "settings.profile.default": "Par défaut",
 
   "settings.section.profiles": "Profils",
-  "settings.section.viewport": "Viewport",
+  "settings.section.viewport": "Vue 3D",
   "settings.section.sketching": "Esquisse",
   "settings.sketching.exact_angles_lay_rules": "Poser une règle pour 0°, 90° et 180°",
   "settings.sketching.exact_angles_lay_rules_hint": "Un angle tapé à 0° ou 180° pose « Parallèle », à 90° « Perpendiculaire », au lieu d'une cote. L'angle droit que l'outil ligne pose de lui-même devient aussi « Perpendiculaire ».",

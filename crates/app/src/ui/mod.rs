@@ -14,6 +14,7 @@ pub mod history_line;
 pub mod icon;
 pub mod line_button;
 pub mod logo;
+pub mod navigation_entry;
 pub mod number_field;
 pub mod panel_toggle;
 pub mod pill;

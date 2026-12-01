@@ -7,8 +7,23 @@ mod toolbar;
 mod viewport;
 
 use cao_prefs::{Command, Path, Profiles};
+use egui::{Frame, Margin, ScrollArea};
 
 use crate::lang::Catalogue;
+use crate::ui::icon::{self, Icon};
+use crate::ui::navigation_entry::navigation_entry;
+
+/// The navigation's width, its margins included: R2 of
+/// `docs/redesign/preferences.md`.
+const NAVIGATION_WIDTH: f32 = 210.0;
+
+/// What the navigation keeps clear around its entries, and how far apart they
+/// stand, as `docs/redesign/source/preferences.html` draws them.
+const NAVIGATION_MARGIN: Margin = Margin::symmetric(10, 14);
+const ENTRY_SPACING: f32 = 2.0;
+
+/// What a page keeps clear of its edges, as the same mockup draws it.
+const PAGE_MARGIN: Margin = Margin::symmetric(26, 22);
 
 /// Which part of the preferences is open.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -45,6 +60,18 @@ impl Section {
             Self::Toolbar => "settings.section.toolbar",
         })
     }
+
+    fn icon(self) -> Icon {
+        match self {
+            Self::Profiles => icon::PROFILES,
+            Self::Viewport => icon::VIEWPORT,
+            Self::Sketching => icon::SKETCHING,
+            Self::Navigation => icon::NAVIGATION,
+            Self::Appearance => icon::APPEARANCE,
+            Self::Shortcuts => icon::SHORTCUTS,
+            Self::Toolbar => icon::TOOLBAR,
+        }
+    }
 }
 
 /// What the preferences screen remembers between frames: which section is open,
@@ -63,7 +90,8 @@ pub struct SettingsEditor {
     notice: Option<String>,
 }
 
-/// Draws the preferences. Returns true when something changed and the profiles
+/// Draws the preferences: the sections listed down the left, the open one's
+/// page beside them. Returns true when something changed and the profiles
 /// should be written back to disk.
 pub fn show(
     ui: &mut egui::Ui,
@@ -71,30 +99,52 @@ pub fn show(
     editor: &mut SettingsEditor,
     lang: &Catalogue,
 ) -> bool {
-    let mut touched = false;
+    egui::Panel::left("settings_navigation")
+        .exact_size(NAVIGATION_WIDTH)
+        .resizable(false)
+        .frame(Frame::NONE.inner_margin(NAVIGATION_MARGIN))
+        .show(ui, |ui| sections(ui, editor, lang));
+    egui::CentralPanel::no_frame()
+        .show(ui, |ui| {
+            ScrollArea::vertical()
+                .auto_shrink(false)
+                .show(ui, |ui| {
+                    Frame::NONE
+                        .inner_margin(PAGE_MARGIN)
+                        .show(ui, |ui| page(ui, profiles, editor, lang))
+                        .inner
+                })
+                .inner
+        })
+        .inner
+}
 
-    ui.horizontal_wrapped(|ui| {
-        for section in Section::ALL {
-            if ui
-                .selectable_label(editor.section == section, section.label(lang))
-                .clicked()
-            {
-                editor.section = section;
-                editor.notice = None;
-            }
+fn sections(ui: &mut egui::Ui, editor: &mut SettingsEditor, lang: &Catalogue) {
+    ui.spacing_mut().item_spacing.y = ENTRY_SPACING;
+    for section in Section::ALL {
+        let open = editor.section == section;
+        if navigation_entry(ui, section.icon(), &section.label(lang), open).clicked() {
+            editor.section = section;
+            editor.notice = None;
         }
-    });
-    ui.separator();
-
-    match editor.section {
-        Section::Profiles => touched |= profiles::section(ui, profiles, editor, lang),
-        Section::Viewport => touched |= viewport::section(ui, profiles, lang),
-        Section::Sketching => touched |= sketching::section(ui, profiles, lang),
-        Section::Navigation => touched |= navigation::section(ui, profiles, lang),
-        Section::Appearance => touched |= appearance::section(ui, profiles, lang),
-        Section::Shortcuts => touched |= shortcuts::section(ui, profiles, editor, lang),
-        Section::Toolbar => touched |= toolbar::section(ui, profiles, editor, lang),
     }
+}
+
+fn page(
+    ui: &mut egui::Ui,
+    profiles: &mut Profiles,
+    editor: &mut SettingsEditor,
+    lang: &Catalogue,
+) -> bool {
+    let touched = match editor.section {
+        Section::Profiles => profiles::section(ui, profiles, editor, lang),
+        Section::Viewport => viewport::section(ui, profiles, lang),
+        Section::Sketching => sketching::section(ui, profiles, lang),
+        Section::Navigation => navigation::section(ui, profiles, lang),
+        Section::Appearance => appearance::section(ui, profiles, lang),
+        Section::Shortcuts => shortcuts::section(ui, profiles, editor, lang),
+        Section::Toolbar => toolbar::section(ui, profiles, editor, lang),
+    };
 
     if let Some(notice) = &editor.notice {
         ui.separator();
