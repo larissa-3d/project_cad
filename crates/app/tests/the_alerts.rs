@@ -1207,7 +1207,7 @@ fn the_alert_colours_are_set_and_reset_in_preferences_appearance() {
     ] {
         wrong.extend(not_shown_in(&mut app, row, wanted));
     }
-    driver::click_exactly(&mut app, "Close window");
+    driver::close_the_preferences(&mut app);
     let face_lost = ink_and_patch(&app, "face perdue");
     if face_lost != Some((tokens::STATE_WARNING_TEXT, tokens::STATE_WARNING_BACKGROUND)) {
         wrong.push(format!(

@@ -227,9 +227,11 @@ fn clicked(ctx: &egui::Context, on: &mut bool, at: egui::Pos2) -> bool {
         vec![button(false)],
         Vec::new(),
     ];
-    frames.into_iter().fold(false, |changed, events| {
-        painted(ctx, on, events).changed || changed
-    })
+    let said: Vec<bool> = frames
+        .into_iter()
+        .map(|events| painted(ctx, on, events).changed)
+        .collect();
+    said.contains(&true)
 }
 
 /// One frame of the switch, hearing `events`.

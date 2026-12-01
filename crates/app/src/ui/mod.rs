@@ -3,7 +3,9 @@ pub mod alerts_button;
 pub mod badge;
 pub mod card;
 pub mod chip;
+pub mod close_button;
 pub mod dashed;
+pub mod drop_down;
 pub mod dropping;
 pub mod empty_state;
 pub mod eye;
@@ -36,6 +38,7 @@ pub mod theme;
 pub mod thumbnail;
 pub mod tool_button;
 pub mod tree_row;
+pub mod window_title;
 
 /// What every primitive draws with: the theme, and the icons.
 pub fn install(ctx: &egui::Context) {

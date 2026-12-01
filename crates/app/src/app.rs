@@ -35,6 +35,8 @@ pub struct CaoApp {
     /// What takes a part's picture. Nothing when the platform gave no GPU.
     painter: Option<crate::picture::Painter>,
     window: WindowKeeper,
+    /// The platform's file dialogs, through which a profile is shared.
+    file_dialogs: Box<dyn crate::ports::file_dialogs::FileDialogs>,
 }
 
 impl CaoApp {
@@ -75,6 +77,7 @@ impl CaoApp {
             explorer,
             painter,
             window,
+            file_dialogs: Box::new(crate::adapters::file_dialogs::NativeFileDialogs),
         };
         if let Some(part) = opening {
             app.open_part(part);

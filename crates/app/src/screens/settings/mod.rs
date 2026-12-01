@@ -1,4 +1,5 @@
 mod appearance;
+mod header;
 mod navigation;
 mod profiles;
 mod shortcuts;
@@ -10,6 +11,7 @@ use cao_prefs::{Command, Path, Profiles};
 use egui::{Frame, Margin, ScrollArea};
 
 use crate::lang::Catalogue;
+use crate::ports::file_dialogs::FileDialogs;
 use crate::ui::icon::{self, Icon};
 use crate::ui::navigation_entry::navigation_entry;
 
@@ -24,6 +26,11 @@ const ENTRY_SPACING: f32 = 2.0;
 
 /// What a page keeps clear of its edges, as the same mockup draws it.
 const PAGE_MARGIN: Margin = Margin::symmetric(26, 22);
+
+/// How tall the header stands, and what it keeps clear at its two ends, as
+/// the same mockup draws it.
+const HEADER_HEIGHT: f32 = 52.0;
+const HEADER_MARGIN: Margin = Margin::symmetric(18, 0);
 
 /// Which part of the preferences is open.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -90,21 +97,32 @@ pub struct SettingsEditor {
     notice: Option<String>,
 }
 
-/// Draws the preferences: the sections listed down the left, the open one's
-/// page beside them. Returns true when something changed and the profiles
-/// should be written back to disk.
+/// Draws the preferences: the header across the top, the sections listed down
+/// the left, the open one's page beside them. Returns true when something
+/// changed and the profiles should be written back to disk; `open` turns false
+/// when the header's cross is pressed. A profile is shared through `dialogs`.
 pub fn show(
     ui: &mut egui::Ui,
     profiles: &mut Profiles,
     editor: &mut SettingsEditor,
     lang: &Catalogue,
+    open: &mut bool,
+    dialogs: &dyn FileDialogs,
 ) -> bool {
+    let touched = egui::Panel::top("settings_header")
+        .exact_size(HEADER_HEIGHT)
+        .resizable(false)
+        .frame(Frame::NONE.inner_margin(HEADER_MARGIN))
+        .show(ui, |ui| {
+            header::header(ui, profiles, editor, lang, open, dialogs)
+        })
+        .inner;
     egui::Panel::left("settings_navigation")
         .exact_size(NAVIGATION_WIDTH)
         .resizable(false)
         .frame(Frame::NONE.inner_margin(NAVIGATION_MARGIN))
         .show(ui, |ui| sections(ui, editor, lang));
-    egui::CentralPanel::no_frame()
+    let paged = egui::CentralPanel::no_frame()
         .show(ui, |ui| {
             ScrollArea::vertical()
                 .auto_shrink(false)
@@ -116,7 +134,8 @@ pub fn show(
                 })
                 .inner
         })
-        .inner
+        .inner;
+    touched || paged
 }
 
 fn sections(ui: &mut egui::Ui, editor: &mut SettingsEditor, lang: &Catalogue) {

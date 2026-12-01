@@ -1,4 +1,5 @@
 use super::CaoApp;
+use crate::ports::file_dialogs::FileDialogs;
 use crate::screens;
 
 impl CaoApp {
@@ -12,23 +13,30 @@ impl CaoApp {
         let mut open = true;
         let mut touched = false;
 
-        // The navigation and the page keep margins of their own, the
-        // navigation running flush to the window's edge; the title keeps the
-        // window's.
-        let style = ui.ctx().global_style();
+        // The header stands in for egui's title bar, and with the navigation
+        // and the page keeps margins of its own, flush to the window's edges.
+        let frame = egui::Frame::window(&ui.ctx().global_style()).inner_margin(0);
         egui::Window::new(self.remembered.lang().t("app.settings_window"))
-            .open(&mut open)
-            .default_size([930.0, 560.0])
-            .frame(egui::Frame::window(&style).inner_margin(0))
-            .title_frame(egui::Frame::window(&style))
+            .title_bar(false)
+            .default_size([1120.0, 760.0])
+            .frame(frame)
             .show(ui.ctx(), |ui| {
                 let (profiles, lang) = self.remembered.profiles_and_lang();
-                touched = screens::settings::show(ui, profiles, &mut self.settings_editor, lang);
+                let editor = &mut self.settings_editor;
+                let dialogs = self.file_dialogs.as_ref();
+                touched = screens::settings::show(ui, profiles, editor, lang, &mut open, dialogs);
             });
 
         self.settings_open = open;
         if touched {
             self.save_settings();
         }
+    }
+
+    /// The same application, sharing its profiles through `dialogs` rather
+    /// than through the platform's own.
+    pub fn with_file_dialogs(mut self, dialogs: impl FileDialogs + 'static) -> Self {
+        self.file_dialogs = Box::new(dialogs);
+        self
     }
 }

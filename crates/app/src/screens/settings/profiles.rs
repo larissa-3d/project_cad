@@ -1,3 +1,5 @@
+use std::path::{Path, PathBuf};
+
 use cao_prefs::Profiles;
 use cao_prefs::settings::{DEFAULT_PROFILE, PROFILE_EXTENSION, Profile};
 
@@ -41,25 +43,11 @@ pub(super) fn section(
             &lang.t("settings.profiles.name_hint"),
         );
         if ui.button(lang.t("settings.profiles.duplicate")).clicked() {
-            let name = if editor.new_profile_name.trim().is_empty() {
-                lang.t_with(
-                    "settings.profiles.copy_of",
-                    &[("name", &profile(lang, &active))],
-                )
-            } else {
-                editor.new_profile_name.trim().to_string()
-            };
-            let created = profiles.duplicate_active(&name);
-            editor.notice = Some(lang.t_with(
-                "settings.profiles.created",
-                &[("name", &profile(lang, &created))],
-            ));
-            editor.new_profile_name.clear();
-            touched = true;
+            touched |= duplicate_active(profiles, editor, lang);
         }
-        ui.add_enabled_ui(active != DEFAULT_PROFILE, |ui| {
+        ui.add_enabled_ui(removable(profiles), |ui| {
             if ui.button(lang.t("settings.profiles.remove")).clicked() {
-                touched |= profiles.remove(&active);
+                touched |= remove_active(profiles);
             }
         });
     });
@@ -77,28 +65,12 @@ pub(super) fn section(
             ),
         );
         if ui.button(lang.t("settings.profiles.export")).clicked() {
-            let path = std::path::PathBuf::from(editor.profile_path.trim());
-            match profiles.active_profile().export(&DiskFiles, &path) {
-                Ok(()) => {
-                    editor.notice = Some(lang.t_with(
-                        "settings.profiles.written",
-                        &[("path", &path.display().to_string())],
-                    ));
-                }
-                Err(err) => editor.notice = Some(crate::wording::storage::say(lang, &err)),
-            }
+            let path = PathBuf::from(editor.profile_path.trim());
+            export_active(profiles, editor, lang, &path);
         }
         if ui.button(lang.t("settings.profiles.import")).clicked() {
-            let path = std::path::PathBuf::from(editor.profile_path.trim());
-            match Profile::import(&DiskFiles, &path) {
-                Ok(profile) => {
-                    let name = profiles.add(profile);
-                    editor.notice =
-                        Some(lang.t_with("settings.profiles.imported", &[("name", &name)]));
-                    touched = true;
-                }
-                Err(err) => editor.notice = Some(crate::wording::storage::say(lang, &err)),
-            }
+            let path = PathBuf::from(editor.profile_path.trim());
+            touched |= import(profiles, editor, lang, &path);
         }
     });
 
@@ -116,4 +88,75 @@ pub(super) fn section(
     }
 
     touched
+}
+
+/// Copies the profile in use under the name typed on the « Profils » page, or
+/// « {name} (copie) » when none was, and puts the copy in use. The page's
+/// button and the header's both do it.
+pub(super) fn duplicate_active(
+    profiles: &mut Profiles,
+    editor: &mut SettingsEditor,
+    lang: &Catalogue,
+) -> bool {
+    let name = if editor.new_profile_name.trim().is_empty() {
+        lang.t_with(
+            "settings.profiles.copy_of",
+            &[("name", &profile(lang, profiles.active_name()))],
+        )
+    } else {
+        editor.new_profile_name.trim().to_string()
+    };
+    let created = profiles.duplicate_active(&name);
+    editor.notice = Some(lang.t_with(
+        "settings.profiles.created",
+        &[("name", &profile(lang, &created))],
+    ));
+    editor.new_profile_name.clear();
+    true
+}
+
+/// Whether the profile in use may be deleted: every one but the default.
+pub(super) fn removable(profiles: &Profiles) -> bool {
+    profiles.active_name() != DEFAULT_PROFILE
+}
+
+pub(super) fn remove_active(profiles: &mut Profiles) -> bool {
+    let active = profiles.active_name().to_owned();
+    profiles.remove(&active)
+}
+
+/// Writes the profile in use to `path`, and says where, or what went wrong.
+pub(super) fn export_active(
+    profiles: &Profiles,
+    editor: &mut SettingsEditor,
+    lang: &Catalogue,
+    path: &Path,
+) {
+    editor.notice = Some(match profiles.active_profile().export(&DiskFiles, path) {
+        Ok(()) => lang.t_with(
+            "settings.profiles.written",
+            &[("path", &path.display().to_string())],
+        ),
+        Err(err) => crate::wording::storage::say(lang, &err),
+    });
+}
+
+/// Adds the profile written at `path` and puts it in use, and says which, or
+/// what went wrong. Returns whether one was added.
+pub(super) fn import(
+    profiles: &mut Profiles,
+    editor: &mut SettingsEditor,
+    lang: &Catalogue,
+    path: &Path,
+) -> bool {
+    let (notice, added) = match Profile::import(&DiskFiles, path) {
+        Ok(profile) => {
+            let name = profiles.add(profile);
+            let said = lang.t_with("settings.profiles.imported", &[("name", &name)]);
+            (said, true)
+        }
+        Err(err) => (crate::wording::storage::say(lang, &err), false),
+    };
+    editor.notice = Some(notice);
+    added
 }

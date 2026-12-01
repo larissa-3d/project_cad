@@ -80,9 +80,28 @@
 //! the shortcuts' list the commands, « Esquisse » among them. A page is told by
 //! one thing only it shows, a button, a slider or a switch, which the driver
 //! reads by name.
+//!
+//! The header is read inside that window, under which egui lays every widget
+//! it holds — the home screen beneath has a « Supprimer » of its own. Its title
+//! is a text reading exactly « Préférences »; the profile list, the node of
+//! role `ComboBox` named « Profil », whose value is the profile it shows; each
+//! action, the one button named exactly so. « Dupliquer » and « Supprimer » are
+//! not the « Dupliquer l'actif » and « Supprimer l'actif » of the « Profils »
+//! page, which stay beside the name field and do the same. A profile is chosen
+//! in the list away from that page, which lists the profiles as buttons too.
+//!
+//! The platform's file dialogs are played by the driver's `Dialogs`, handed to
+//! the application through `CaoApp::with_file_dialogs` in place of the
+//! platform's: each answers what the test gave it, and keeps what it was asked.
+//! Cancelling is a dialog answering nothing. The test that cancels checks the
+//! dialogs were asked first, or a button that did nothing would pass it.
 
 mod driver;
 
+use std::path::{Path, PathBuf};
+
+use cao_app::adapters::files::DiskFiles;
+use cao_prefs::PROFILE_EXTENSION;
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::kittest::{NodeT, Queryable};
 
@@ -188,6 +207,337 @@ fn clicking_a_section_opens_it_and_lights_it_alone() {
     }
 }
 
+#[test]
+fn the_header_reads_preferences_then_the_profile_list_the_four_actions_and_the_cross() {
+    let app = the_preferences("the_header_reads_preferences_then_the_profile_list");
+    let window = the_window(&app);
+    let button = |named: &str| the_button(&app, named).map(|button| button.rect());
+    let header = [
+        ("« Préférences »", the_title(&app)),
+        (
+            "« Profil » list",
+            the_profile_list(&app).map(|list| list.rect()),
+        ),
+        ("« Dupliquer »", button("Dupliquer")),
+        ("« Exporter… »", button("Exporter…")),
+        ("« Importer… »", button("Importer…")),
+        ("« Supprimer »", button("Supprimer")),
+        ("« Fermer »", button("Fermer")),
+    ];
+    let mut wrong: Vec<String> = header
+        .iter()
+        .filter(|(_, at)| at.is_none())
+        .map(|(named, _)| {
+            format!(
+                "the preferences hold no {named}; they name {:?}",
+                names_in_the_preferences(&app),
+            )
+        })
+        .collect();
+
+    let found: Vec<(&str, egui::Rect)> = header
+        .iter()
+        .filter_map(|(named, at)| at.map(|at| (*named, at)))
+        .collect();
+    for pair in found.windows(2) {
+        let ((before, its), (after, at)) = (pair[0], pair[1]);
+        if at.left() < its.right() - FRAME {
+            wrong.push(format!(
+                "{after} starts at x = {}, not right of {before}, which ends at x = {}",
+                at.left(),
+                its.right(),
+            ));
+        }
+    }
+
+    match the_entry(&app, "Profils") {
+        None => wrong.push("the navigation has no « Profils » to stand above".to_owned()),
+        Some(entry) => {
+            let navigation = entry.rect().top();
+            for (named, at) in found
+                .iter()
+                .filter(|(_, at)| at.bottom() > navigation + FRAME)
+            {
+                wrong.push(format!(
+                    "{named} reaches down to y = {}, past the top of the navigation, y = {navigation}",
+                    at.bottom(),
+                ));
+            }
+        }
+    }
+
+    if let Some(title) = header[0]
+        .1
+        .filter(|title| title.left() > window.left() + EDGE)
+    {
+        wrong.push(format!(
+            "« Préférences » starts at x = {}, not at the window's left, x = {}",
+            title.left(),
+            window.left(),
+        ));
+    }
+    if let Some(cross) = header[6]
+        .1
+        .filter(|cross| cross.right() < window.right() - EDGE)
+    {
+        wrong.push(format!(
+            "« Fermer » ends at x = {}, not at the window's right, x = {}",
+            cross.right(),
+            window.right(),
+        ));
+    }
+
+    assert!(
+        wrong.is_empty(),
+        "the header of the preferences:\n{}",
+        wrong.join("\n"),
+    );
+}
+
+#[test]
+fn the_profile_list_shows_the_active_profile_and_choosing_one_makes_it_active() {
+    let test = "the_profile_list_shows_the_active_profile";
+    let mut app = preferences_with(test, &three_profiles(cao_prefs::DEFAULT_PROFILE));
+    click_the_entry(&mut app, "Apparence");
+
+    let shown = chosen_in_the_list(&app);
+    assert_eq!(
+        shown.as_deref(),
+        Some(DEFAULT),
+        "with « {DEFAULT} » in use, the « Profil » list shows {shown:?}",
+    );
+
+    choose_in_the_list(&mut app, WORKSHOP);
+    let shown = chosen_in_the_list(&app);
+    assert_eq!(
+        shown.as_deref(),
+        Some(WORKSHOP),
+        "« {WORKSHOP} » chosen, the « Profil » list shows {shown:?}",
+    );
+    let in_use = driver::saved_profiles(test).active_name().to_owned();
+    assert_eq!(
+        in_use, WORKSHOP,
+        "« {WORKSHOP} » chosen in the list, the profile written down as in use is {in_use:?}",
+    );
+}
+
+#[test]
+fn the_cross_closes_the_preferences() {
+    let mut app = the_preferences("the_cross_closes_the_preferences");
+
+    press(&mut app, "Fermer");
+
+    assert!(
+        the_window_if_open(&app).is_none(),
+        "« Fermer » pressed, the preferences are still open",
+    );
+}
+
+#[test]
+fn delete_is_greyed_on_the_default_profile() {
+    for (active, greyed) in [(cao_prefs::DEFAULT_PROFILE, true), (WORKSHOP, false)] {
+        let test = format!("delete_is_greyed_on_the_default_profile_with_{active}");
+        let app = preferences_with(&test, &three_profiles(active));
+
+        let delete = the_button(&app, "Supprimer").unwrap_or_else(|| {
+            panic!(
+                "the preferences hold no « Supprimer »; they name {:?}",
+                names_in_the_preferences(&app),
+            )
+        });
+        assert_eq!(
+            delete.accesskit_node().is_disabled(),
+            greyed,
+            "with « {} » in use, « Supprimer » is greyed: {}",
+            shown(active),
+            delete.accesskit_node().is_disabled(),
+        );
+    }
+}
+
+#[test]
+fn delete_removes_the_active_profile_and_no_other() {
+    let test = "delete_removes_the_active_profile_and_no_other";
+    let mut app = preferences_with(test, &three_profiles(WORKSHOP));
+
+    press(&mut app, "Supprimer");
+
+    let left = saved_names(test);
+    assert_eq!(
+        left,
+        [cao_prefs::DEFAULT_PROFILE, OFFICE],
+        "« Supprimer » pressed with « {WORKSHOP} » in use, the profiles left are {left:?}",
+    );
+}
+
+#[test]
+fn duplicate_with_no_name_typed_makes_a_copy_named_after_the_active_profile() {
+    let test = "duplicate_with_no_name_typed_makes_a_copy";
+    let mut app = preferences_with(test, &three_profiles(WORKSHOP));
+
+    press(&mut app, "Dupliquer");
+
+    let names = saved_names(test);
+    assert_eq!(
+        names,
+        [
+            cao_prefs::DEFAULT_PROFILE,
+            WORKSHOP,
+            OFFICE,
+            "Atelier (copie)"
+        ],
+        "« Dupliquer » pressed with « {WORKSHOP} » in use and no name typed, the profiles \
+         are {names:?}",
+    );
+}
+
+#[test]
+fn export_writes_the_active_profile_where_the_save_dialog_says() {
+    let test = "export_writes_the_active_profile_where_the_save_dialog_says";
+    let destination = shared_folder(test).join(format!("atelier.{PROFILE_EXTENSION}"));
+    let dialogs = driver::Dialogs::answering(Some(destination.clone()), None);
+    let mut app = driver::open_with_profiles_and_dialogs(test, &three_profiles(WORKSHOP), &dialogs);
+    driver::click_exactly(&mut app, "⚙ Préférences");
+
+    press(&mut app, "Exporter…");
+
+    assert_eq!(
+        dialogs.asked(),
+        [driver::Asked::Save(PROFILE_EXTENSION.to_owned())],
+        "« Exporter… » pressed, the dialogs were asked {:?}",
+        dialogs.asked(),
+    );
+    let written = cao_prefs::Profile::import(&DiskFiles, &destination).map(|read| read.name);
+    assert_eq!(
+        written.as_ref().ok().map(String::as_str),
+        Some(WORKSHOP),
+        "« Exporter… » with « {WORKSHOP} » in use, {} holds {written:?}",
+        destination.display(),
+    );
+    let said = format!("Écrit dans {}", destination.display());
+    assert!(
+        says_in_the_preferences(&app, &said),
+        "« Exporter… » done, the preferences do not say « {said} »: they read {:?}",
+        texts_in_the_preferences(&app),
+    );
+}
+
+#[test]
+fn import_adds_the_profile_the_open_dialog_names() {
+    let test = "import_adds_the_profile_the_open_dialog_names";
+    let source = shared_folder(test).join(format!("chantier.{PROFILE_EXTENSION}"));
+    let dialogs = driver::Dialogs::answering(None, Some(source.clone()));
+    let mut app = driver::open_with_profiles_and_dialogs(
+        test,
+        &three_profiles(cao_prefs::DEFAULT_PROFILE),
+        &dialogs,
+    );
+    cao_prefs::Profile::new(SITE, cao_prefs::Settings::default())
+        .export(&DiskFiles, &source)
+        .expect("a profile someone shared, to import");
+    driver::click_exactly(&mut app, "⚙ Préférences");
+
+    press(&mut app, "Importer…");
+
+    assert_eq!(
+        dialogs.asked(),
+        [driver::Asked::Open(PROFILE_EXTENSION.to_owned())],
+        "« Importer… » pressed, the dialogs were asked {:?}",
+        dialogs.asked(),
+    );
+    let names = saved_names(test);
+    assert_eq!(
+        names,
+        [cao_prefs::DEFAULT_PROFILE, WORKSHOP, OFFICE, SITE],
+        "« Importer… » answered with « {SITE} », the profiles are {names:?}",
+    );
+    let said = format!("Profil « {SITE} » importé.");
+    assert!(
+        says_in_the_preferences(&app, &said),
+        "« Importer… » done, the preferences do not say « {said} »: they read {:?}",
+        texts_in_the_preferences(&app),
+    );
+}
+
+#[test]
+fn cancelling_either_dialog_changes_nothing_and_says_nothing() {
+    let test = "cancelling_either_dialog_changes_nothing_and_says_nothing";
+    let dialogs = driver::Dialogs::answering(None, None);
+    let mut app = driver::open_with_profiles_and_dialogs(test, &three_profiles(WORKSHOP), &dialogs);
+    driver::click_exactly(&mut app, "⚙ Préférences");
+    let before = texts_in_the_preferences(&app);
+
+    press(&mut app, "Exporter…");
+    press(&mut app, "Importer…");
+
+    let profile = PROFILE_EXTENSION.to_owned();
+    assert_eq!(
+        dialogs.asked(),
+        [
+            driver::Asked::Save(profile.clone()),
+            driver::Asked::Open(profile)
+        ],
+        "« Exporter… » then « Importer… » pressed, the dialogs were asked {:?}",
+        dialogs.asked(),
+    );
+    let saved = driver::saved_profiles(test);
+    let names = saved_names(test);
+    assert!(
+        names == [cao_prefs::DEFAULT_PROFILE, WORKSHOP, OFFICE] && saved.active_name() == WORKSHOP,
+        "both dialogs cancelled, the profiles are {names:?}, « {} » in use",
+        saved.active_name(),
+    );
+    let shared = profiles_written_in(&shared_folder(test));
+    assert!(
+        shared.is_empty(),
+        "both dialogs cancelled, a profile was written all the same: {shared:?}",
+    );
+    let after = texts_in_the_preferences(&app);
+    assert_eq!(
+        after, before,
+        "both dialogs cancelled, what the preferences read changed",
+    );
+}
+
+/// What the « Par défaut » profile is called on screen; its key is `default`.
+const DEFAULT: &str = "Par défaut";
+const WORKSHOP: &str = "Atelier";
+const OFFICE: &str = "Bureau";
+/// A profile someone else made, which only an import brings in.
+const SITE: &str = "Chantier";
+
+/// How far from the window's side the header's two ends may stand, in points:
+/// the mockup's padding of 18, with room for the window's frame.
+const EDGE: f32 = 40.0;
+
+/// « Atelier » and « Bureau » beside « Par défaut », `active` in use.
+fn three_profiles(active: &str) -> cao_prefs::Profiles {
+    let mut profiles = cao_prefs::Profiles::default();
+    for name in [WORKSHOP, OFFICE] {
+        profiles.add(cao_prefs::Profile::new(
+            name,
+            cao_prefs::Settings::default(),
+        ));
+    }
+    profiles.switch_to(active);
+    profiles
+}
+
+fn shown(profile: &str) -> &str {
+    if profile == cao_prefs::DEFAULT_PROFILE {
+        DEFAULT
+    } else {
+        profile
+    }
+}
+
+fn saved_names(test: &str) -> Vec<String> {
+    driver::saved_profiles(test)
+        .names()
+        .map(str::to_owned)
+        .collect()
+}
+
 /// The application on its home screen, the preferences opened from there.
 fn the_preferences(test: &str) -> driver::App {
     let mut app = driver::open(test);
@@ -195,16 +545,165 @@ fn the_preferences(test: &str) -> driver::App {
     app
 }
 
-fn the_window(app: &driver::App) -> egui::Rect {
-    app.get_all_by_role(Role::Window)
+/// The same, with these profiles saved before the application opened.
+fn preferences_with(test: &str, profiles: &cao_prefs::Profiles) -> driver::App {
+    let mut app = driver::open_with_profiles(test, profiles);
+    driver::click_exactly(&mut app, "⚙ Préférences");
+    app
+}
+
+fn the_window_if_open(app: &driver::App) -> Option<egui_kittest::Node<'_>> {
+    app.query_all_by_role(Role::Window)
         .find(|node| node.accesskit_node().label().as_deref() == Some("Préférences"))
+}
+
+fn the_window_node(app: &driver::App) -> egui_kittest::Node<'_> {
+    the_window_if_open(app).unwrap_or_else(|| {
+        panic!(
+            "no window is named « Préférences »; the screen names {:?}",
+            driver::on_screen(app),
+        )
+    })
+}
+
+fn the_window(app: &driver::App) -> egui::Rect {
+    the_window_node(app).rect()
+}
+
+/// Every node egui laid inside the preferences window.
+fn in_the_preferences(app: &driver::App) -> Vec<egui_kittest::Node<'_>> {
+    the_window_node(app).children_recursive().collect()
+}
+
+/// Every text of the preferences, as a name or as a label's value — the
+/// notice under the page is a label's.
+fn texts_in_the_preferences(app: &driver::App) -> Vec<String> {
+    in_the_preferences(app)
+        .iter()
+        .filter_map(|node| {
+            let read = node.accesskit_node();
+            read.label().or_else(|| read.value())
+        })
+        .collect()
+}
+
+fn says_in_the_preferences(app: &driver::App, said: &str) -> bool {
+    texts_in_the_preferences(app)
+        .iter()
+        .any(|text| text.contains(said))
+}
+
+/// The folder a profile is shared through in `test`: its documents, which the
+/// driver makes afresh each run.
+fn shared_folder(test: &str) -> PathBuf {
+    driver::locations_of(test)
+        .documents
+        .expect("the driver gives every test a documents folder")
+}
+
+/// The profiles written in `folder`, by the file's extension.
+fn profiles_written_in(folder: &Path) -> Vec<PathBuf> {
+    std::fs::read_dir(folder)
+        .map(|entries| {
+            entries
+                .flatten()
+                .map(|entry| entry.path())
+                .filter(|path| {
+                    path.extension()
+                        .is_some_and(|extension| extension == PROFILE_EXTENSION)
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn names_in_the_preferences(app: &driver::App) -> Vec<String> {
+    in_the_preferences(app)
+        .iter()
+        .filter_map(|node| node.accesskit_node().label())
+        .collect()
+}
+
+/// Where a text of the window reads exactly « Préférences ».
+fn the_title(app: &driver::App) -> Option<egui::Rect> {
+    in_the_preferences(app)
+        .into_iter()
+        .find(|node| {
+            let read = node.accesskit_node();
+            read.label().or_else(|| read.value()).as_deref() == Some("Préférences")
+        })
         .map(|node| node.rect())
+}
+
+fn the_profile_list(app: &driver::App) -> Option<egui_kittest::Node<'_>> {
+    in_the_preferences(app).into_iter().find(|node| {
+        let read = node.accesskit_node();
+        read.role() == Role::ComboBox && read.label().as_deref() == Some("Profil")
+    })
+}
+
+fn chosen_in_the_list(app: &driver::App) -> Option<String> {
+    the_profile_list(app)
         .unwrap_or_else(|| {
             panic!(
-                "no window is named « Préférences »; the screen names {:?}",
-                driver::on_screen(app),
+                "the preferences hold no « Profil » list; they name {:?}",
+                names_in_the_preferences(app),
             )
         })
+        .accesskit_node()
+        .value()
+}
+
+/// Opens the « Profil » list and takes `name` from it: the one button of the
+/// screen so named, which asks for the « Profils » page to be closed.
+fn choose_in_the_list(app: &mut driver::App, name: &str) {
+    the_profile_list(app)
+        .unwrap_or_else(|| panic!("the preferences hold no « Profil » list"))
+        .click();
+    app.run();
+    {
+        let offered: Vec<egui_kittest::Node<'_>> = app
+            .query_all_by_role(Role::Button)
+            .filter(|node| node.accesskit_node().label().as_deref() == Some(name))
+            .collect();
+        assert_eq!(
+            offered.len(),
+            1,
+            "the open « Profil » list offers {} buttons « {name} »; the screen names {:?}",
+            offered.len(),
+            driver::on_screen(app),
+        );
+        offered[0].click();
+    }
+    app.run();
+}
+
+/// Presses the one button of the preferences named exactly so.
+fn press(app: &mut driver::App, named: &str) {
+    the_button(app, named)
+        .unwrap_or_else(|| {
+            panic!(
+                "the preferences hold no « {named} »; they name {:?}",
+                names_in_the_preferences(app),
+            )
+        })
+        .click();
+    app.run();
+}
+
+/// The one button of the preferences named exactly so, wherever it stands in
+/// them.
+fn the_button<'tree>(app: &'tree driver::App, named: &str) -> Option<egui_kittest::Node<'tree>> {
+    let mut so_named = in_the_preferences(app).into_iter().filter(|node| {
+        let read = node.accesskit_node();
+        read.role() == Role::Button && read.label().as_deref() == Some(named)
+    });
+    let button = so_named.next();
+    assert!(
+        so_named.next().is_none(),
+        "the preferences hold more than one button named « {named} »",
+    );
+    button
 }
 
 /// The one button named exactly as the section is within the navigation: the

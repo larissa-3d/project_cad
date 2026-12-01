@@ -717,6 +717,12 @@
   "settings.appearance.window": "Fenêtre",
   "settings.appearance.reopen_at_last_size": "Rouvrir à la dernière taille",
 
+  "settings.header.profile": "Profil",
+  "settings.header.duplicate": "Dupliquer",
+  "settings.header.export": "Exporter…",
+  "settings.header.import": "Importer…",
+  "settings.header.remove": "Supprimer",
+
   "settings.profiles.intro": "Chaque profil est un jeu de réglages complet. Ce qui est modifié ailleurs va dans le profil actif.",
   "settings.profiles.name_hint": "nom du profil",
   "settings.profiles.duplicate": "Dupliquer l'actif",
