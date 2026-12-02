@@ -337,7 +337,8 @@ found [`exact-kernel-failures.md`](exact-kernel-failures.md).
 | Viewport and navigation settings | `prefs/src/config.rs` | `ViewportConfig`, `Binding`, `NavigationPreset` |
 | Colours and gradients of the viewport | `prefs/src/theme.rs` | `Theme`, `Background`, `Rgba`, `Stop` — the chrome's own colours are `app/src/ui/theme.rs` |
 | Keyboard shortcuts | `prefs/src/shortcuts.rs` | `Shortcuts`, `Chord`, `Key`, `Modifier` |
-| Toolbar | `prefs/src/toolbar.rs` | `ToolbarLayout`, `Item`, `Edge` |
+| Toolbar | `prefs/src/toolbar.rs` | `ToolbarLayout`, `Item`, `Edge`, `GroupSize` |
+| Where a toolbar entry may go: moved between two siblings or onto a group, never within itself, only a group at the root; where « Ajouter » puts a command; the commands the bar does not hold | `prefs/src/toolbar.rs` | `Landing`, `ToolbarLayout::move_to`, `insert`, `add`, `commands_outside`, `resize` |
 | Which buttons a fresh installation shows | `prefs/src/toolbar/standard.rs` | `impl Default for ToolbarLayout` |
 
 What they do: [`history.md`](history.md),
@@ -499,6 +500,7 @@ What it does: [`render.md`](render.md), [`viewport.md`](viewport.md).
 | A framed row of tools standing over a view at a given point, kept inside it | `app/src/ui/floating_bar.rs` | `floating_row` |
 | A bar of tools over a view, against its bottom right corner: its buttons, a menu button, a separator and a reading in figures kept in a room of its own; in a view too narrow for it, its buttons shed their names and keys into their tooltips, then its reading goes | `app/src/ui/floating_bar.rs`, `app/src/screens/view_bar/view.rs` | `floating_bar`, `bar_button`, `bar_menu`, `bar_separator`, `bar_reading`, `TOP_ABOVE_THE_EDGE`; `BarForm::fitting`, `bar_button_words`, `bar_menu_words`, `bar_reading_width`; `form` |
 | Settings screen | `app/src/screens/settings/` | `show(...)`, one file per section; `choice`, `labelled_choice` an exclusive setting drawn as a segmented selector; `header.rs` the header — the profile in use and what can be done with it, shared with the « Profils » page (`duplicate_active`, `remove_active`), and the cross |
+| The « Barre d'outils » page of the preferences: what is selected after each action, a drag or an « Ajouter », the tree's rows with their type and key, the sizes offered to a group, the commands outside the bar narrowed by the search with no regard to case or accents | `app/src/screens/settings/toolbar/state.rs`, `app/src/screens/settings/toolbar/view.rs` | `ToolbarEditor`, `TreeRow`, `SizeChoice`, `Family`; `section` |
 | Start menu: the title, then the « Nouveau » card beside the recent parts | `app/src/screens/start_menu.rs` | `show(...)` → `StartMenuAction` |
 | The recent parts, « N pièces » on the right of their title and nothing there while there is none, the empty card then saying none was opened and how to make one, else a card holding the lines, a thin rule between two; a recent part's line: its picture, its name over « folder · N esquisses · N extrusions », the hour it was opened in monospace and a › chevron, a click anywhere on it opening the part; the folder read below the parts folder, the root as the parts folder and a folder outside it by its whole path; what each part holds, from its archive's index, and its picture read in one glance at its file once its line changes, never every frame nor for a line left as it was (#745) | `app/src/screens/start_menu/state.rs`, `app/src/screens/start_menu/view.rs`, `app/src/wording/library.rs` | `StartMenu::follow`, `StartMenu::lines`, `StartMenu::lines_counted`, `StartMenu::picture_of`, `RecentLine`; `show`, `recent_line`; `where_a_part_lies` |
 | The « Nouveau » card of the home screen, drawn whole: « Type », the name, where the part goes and « Créer ↵ », which ↵ in the name field does too; the folder is the one chosen in the column, else a pick of « Choisir… » until the column's selection changes or the folder leaves the library; « Choisir… » offers the root first, then each folder by its depth, in a list that scrolls | `app/src/screens/new_card/state.rs`, `app/src/screens/new_card/view.rs`, `app/src/screens/explorer/state.rs`, `app/src/wording/library.rs` | `NewCard::folder`, `NewCard::make`, `folders_offered`; `show`; `Explorer::chosen_folder`, `Explorer::is_a_folder`; `folder`, `parts_folder` |
@@ -521,7 +523,7 @@ What it does: [`render.md`](render.md), [`viewport.md`](viewport.md).
 | What a face of the orientation cube is called | `app/src/wording/cube.rs` | `face` |
 | What a profile is called | `app/src/wording/settings.rs` | `profile` |
 | What a key and a chord are called | `app/src/wording/shortcuts.rs` | `chord` |
-| What a toolbar placement and a tree entry are called | `app/src/wording/toolbar.rs` | `edge`, `item` |
+| What a toolbar placement, a tree entry, its type and a group's size are called | `app/src/wording/toolbar.rs` | `edge`, `item`, `kind`, `size` |
 | What went wrong with a part file | `app/src/wording/part_file.rs` | `say` |
 | What went wrong with the settings | `app/src/wording/storage.rs` | `say` |
 | The three ways the disk can refuse | `app/src/wording/file.rs` | `absent`, `refused`, `interrupted` |
@@ -643,7 +645,16 @@ lives.
   - `crates/app/src/screens/viewport/input/mod.rs`;
   - `crates/app/src/screens/viewport/input/resizing.rs`;
   - `crates/app/src/screens/viewport/input/symmetric_line.rs`;
-  - `crates/app/src/screens/settings/`;
+  - `crates/app/src/screens/settings/appearance.rs`;
+  - `crates/app/src/screens/settings/header.rs`;
+  - `crates/app/src/screens/settings/mod.rs`;
+  - `crates/app/src/screens/settings/navigation.rs`;
+  - `crates/app/src/screens/settings/profiles.rs`;
+  - `crates/app/src/screens/settings/shortcuts.rs`;
+  - `crates/app/src/screens/settings/sketching.rs`;
+  - `crates/app/src/screens/settings/toolbar/mod.rs`;
+  - `crates/app/src/screens/settings/toolbar/view.rs`;
+  - `crates/app/src/screens/settings/viewport.rs`;
   - `crates/app/src/screens/extrusion/view.rs`;
   - `crates/app/src/screens/annotations.rs`;
   - `crates/app/src/screens/start_menu.rs`;

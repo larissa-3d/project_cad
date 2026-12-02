@@ -40,6 +40,15 @@ pub enum GroupSize {
     Menu,
 }
 
+impl GroupSize {
+    pub const ALL: [Self; 4] = [
+        Self::Large,
+        Self::SmallTwoRows,
+        Self::SmallThreeRows,
+        Self::Menu,
+    ];
+}
+
 /// One entry of the toolbar.
 ///
 /// A group holds other entries, groups included, as deep as the user cares to
@@ -305,19 +314,29 @@ impl ToolbarLayout {
     }
 
     pub fn rename(&mut self, path: &[usize], name: String) -> bool {
-        let Some(&last) = path.last() else {
-            return false;
-        };
-        let Some(items) = self.siblings_mut(path) else {
-            return false;
-        };
-        match items.get_mut(last) {
+        match self.at_mut(path) {
             Some(Item::Group { name: existing, .. }) => {
                 *existing = name;
                 true
             }
             _ => false,
         }
+    }
+
+    /// Sets how the group at `path` is drawn; nothing happens to anything else.
+    pub fn resize(&mut self, path: &[usize], size: GroupSize) -> bool {
+        match self.at_mut(path) {
+            Some(Item::Group { size: existing, .. }) => {
+                *existing = size;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn at_mut(&mut self, path: &[usize]) -> Option<&mut Item> {
+        let &last = path.last()?;
+        self.siblings_mut(path)?.get_mut(last)
     }
 }
 

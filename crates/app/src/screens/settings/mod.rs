@@ -7,7 +7,7 @@ mod sketching;
 mod toolbar;
 mod viewport;
 
-use cao_prefs::{Command, Path, Profiles};
+use cao_prefs::{Command, Profiles};
 use egui::{Frame, Margin, ScrollArea};
 
 use crate::lang::Catalogue;
@@ -93,12 +93,11 @@ impl Section {
 #[derive(Default)]
 pub struct SettingsEditor {
     section: Section,
-    /// The toolbar entry being worked on.
-    selected: Path,
+    /// The toolbar entry being worked on, and what is typed beside the tree.
+    toolbar: toolbar::ToolbarEditor,
     /// The command waiting for a key to be pressed.
     recording: Option<Command>,
     new_profile_name: String,
-    new_group_name: String,
     profile_path: String,
     notice: Option<String>,
 }
@@ -175,7 +174,7 @@ fn page(
         Section::Navigation => navigation::section(ui, profiles, lang),
         Section::Appearance => appearance::section(ui, profiles, lang),
         Section::Shortcuts => shortcuts::section(ui, profiles, editor, lang),
-        Section::Toolbar => toolbar::section(ui, profiles, editor, lang),
+        Section::Toolbar => toolbar::section(ui, profiles, &mut editor.toolbar, lang),
     }
 }
 
