@@ -3,7 +3,8 @@
 //! chosen yet greyed with a word after its name.
 
 use egui::{
-    FontId, Frame, Margin, Rect, Response, Sense, Stroke, Ui, WidgetInfo, WidgetType, pos2, vec2,
+    Align, FontId, Frame, Layout, Margin, Rect, Response, Sense, Stroke, Ui, WidgetInfo,
+    WidgetType, pos2, vec2,
 };
 
 use crate::ui::theme::tokens::{
@@ -15,6 +16,14 @@ use crate::ui::theme::tokens::{
 /// How tall a segment stands: C6's 24 px, taken to 28 on a card as wide as the
 /// home screen's.
 const HEIGHT: f32 = 28.0;
+
+/// What the frame keeps clear around the segments, and its border.
+const FRAME_MARGIN: i8 = 2;
+const FRAME_BORDER: f32 = 1.0;
+
+/// How tall the whole selector stands, its frame included: what a row has to
+/// be for a word beside it to stand on the segments' middle.
+pub const OUTER_HEIGHT: f32 = HEIGHT + 2.0 * (FRAME_MARGIN as f32 + FRAME_BORDER);
 
 /// What a segment keeps clear on either side, as
 /// `docs/redesign/source/home.html` draws it.
@@ -41,11 +50,15 @@ pub fn segmented(ui: &mut Ui, segments: &[Segment<'_>], chosen: usize) -> Option
     let mut clicked = None;
     Frame::new()
         .fill(BACKGROUND_FIELD)
-        .stroke(Stroke::new(1.0, BORDER_GROUP))
+        .stroke(Stroke::new(FRAME_BORDER, BORDER_GROUP))
         .corner_radius(RADIUS_CONTROL)
-        .inner_margin(Margin::same(2))
+        .inner_margin(Margin::same(FRAME_MARGIN))
         .show(ui, |ui| {
-            ui.horizontal(|ui| {
+            // As tall as a segment from the start: a plain row is laid out as
+            // tall as a button and grows downwards, which hangs the segments
+            // below the middle of a row they are centred in.
+            let row = vec2(ui.available_width(), HEIGHT);
+            ui.allocate_ui_with_layout(row, Layout::left_to_right(Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
                 for (at, segment) in segments.iter().enumerate() {
                     let one = ui.add_enabled_ui(segment.enabled, |ui| {

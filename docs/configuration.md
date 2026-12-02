@@ -164,7 +164,11 @@ depth.
 
 The editor allows selecting an entry, moving it up, moving it down, taking it
 into the group just above, taking it back out, removing it, creating groups,
-renaming them, and adding any command from the palette.
+renaming them, choosing how a group is drawn, and dragging an entry between two
+others or onto a group. The commands the bar does not hold are listed beside
+it, searchable by name, each added with « Ajouter » or dragged into the tree.
+Only a group stands at the top of the tree: a command or a separator let go
+there is refused.
 
 The groups of the standard bar are stored under keys too — `sketch`,
 `drawing`, `circles`, `constraints`, `edit`, `extrusion` — and the interface
@@ -174,9 +178,9 @@ words, and the interface hands them back untouched.
 A saved bar is **taken as it is**, and so are saved shortcuts: a button the
 user removed stays removed, a key they unbound stays free. A command added to
 the software later reaches a saved profile only when the user asks for it —
-from the palette with « Ajouter une commande dans la sélection (ou à la racine) »,
-by giving it a key under « Préférences » › « Raccourcis », or by starting over
-from « ↺ Barre par défaut » or « ↺ Raccourcis par défaut ».
+from « Commandes hors de la barre », by giving it a key under « Préférences » ›
+« Raccourcis », or by starting over from « Réinitialiser la barre d'outils » or
+« ↺ Raccourcis par défaut ».
 
 A place for the **logo** already exists, with its text, until there is a
 picture to put there.

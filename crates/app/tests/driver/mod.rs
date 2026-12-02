@@ -1332,6 +1332,42 @@ pub fn the_moved_commands_put_back() -> cao_prefs::Settings {
     settings
 }
 
+/// Whether the preferences' toolbar page offers this command to be put on the
+/// bar: its name standing on the row of an « Ajouter » in the list of the
+/// commands outside the bar. A command the bar holds is listed nowhere there,
+/// so no row of the tree can be taken for it.
+pub fn offered_outside_the_bar(app: &App, name: &str) -> bool {
+    use egui::accesskit::Role;
+
+    let Some(window) = app
+        .query_all_by_role(Role::Window)
+        .find(|node| node.accesskit_node().label().as_deref() == Some("Préférences"))
+    else {
+        return false;
+    };
+    let laid: Vec<(Role, Option<String>, egui::Rect)> = window
+        .children_recursive()
+        .filter(|node| node.accesskit_node().bounding_box().is_some())
+        .map(|node| {
+            let read = node.accesskit_node();
+            (
+                read.role(),
+                read.label().or_else(|| read.value()),
+                node.rect(),
+            )
+        })
+        .collect();
+    laid.iter()
+        .filter(|(role, said, _)| *role == Role::Button && said.as_deref() == Some("Ajouter"))
+        .any(|(_, _, add)| {
+            laid.iter().any(|(_, said, at)| {
+                said.as_deref() == Some(name)
+                    && (at.center().y - add.center().y).abs() <= 4.0
+                    && at.right() <= add.left() + 1.0
+            })
+        })
+}
+
 pub fn click_in_the_bar(app: &mut App, label: &str) {
     let node = the_bar_s(app, label);
     within_reach(label, node.rect().center(), app.ctx.content_rect());
