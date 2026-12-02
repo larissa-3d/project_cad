@@ -81,6 +81,53 @@ impl Item {
 /// the shortest road to editing the wrong thing.
 pub type Path = Vec<usize>;
 
+/// Where a dragged entry is let go.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Landing {
+    /// The insertion line: the parent's path, then the rank the entry takes,
+    /// read in the tree as it stands while dragging; the rank may equal the
+    /// number of siblings.
+    Between(Path),
+    /// On a group: the entry becomes its last child.
+    Onto(Path),
+}
+
+impl Landing {
+    /// The group the entry goes into; empty for the root.
+    fn group(&self) -> &[usize] {
+        match self {
+            Self::Between(path) => &path[..path.len().saturating_sub(1)],
+            Self::Onto(path) => path,
+        }
+    }
+
+    /// The same place, once the entry at `gone` has been taken out of the tree.
+    fn without(self, gone: &[usize]) -> Self {
+        let shift = |mut path: Path| {
+            if let Some((&rank, parent)) = gone.split_last()
+                && path.len() > parent.len()
+                && path.starts_with(parent)
+                && path[parent.len()] > rank
+            {
+                path[parent.len()] -= 1;
+            }
+            path
+        };
+        match self {
+            Self::Between(path) => Self::Between(shift(path)),
+            Self::Onto(path) => Self::Onto(shift(path)),
+        }
+    }
+}
+
+fn holds(items: &[Item], command: Command) -> bool {
+    items.iter().any(|item| match item {
+        Item::Command(held) => *held == command,
+        Item::Group { items, .. } => holds(items, command),
+        Item::Separator => false,
+    })
+}
+
 /// The toolbar as the user has arranged it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ToolbarLayout {
@@ -131,6 +178,67 @@ impl ToolbarLayout {
         };
         items.push(item);
         true
+    }
+
+    /// Moves an entry where it is let go, and returns where it ended up.
+    /// Nothing changes when it would go within itself, or a command or a
+    /// separator would go at the root.
+    pub fn move_to(&mut self, from: &[usize], to: Landing) -> Option<Path> {
+        if to.group().starts_with(from) {
+            return None;
+        }
+        let mut moved = self.clone();
+        let item = moved.remove(from)?;
+        let path = moved.insert(item, to.without(from))?;
+        *self = moved;
+        Some(path)
+    }
+
+    /// Puts a new entry where it is let go, and returns where it ended up.
+    /// Only a group may go at the root.
+    pub fn insert(&mut self, item: Item, at: Landing) -> Option<Path> {
+        let (mut path, rank) = match at {
+            Landing::Between(mut path) => {
+                let rank = path.pop()?;
+                (path, Some(rank))
+            }
+            Landing::Onto(path) if !path.is_empty() => (path, None),
+            Landing::Onto(_) => return None,
+        };
+        if path.is_empty() && !matches!(item, Item::Group { .. }) {
+            return None;
+        }
+        let items = self.children_at_mut(&path)?;
+        let rank = rank.unwrap_or(items.len());
+        if rank > items.len() {
+            return None;
+        }
+        items.insert(rank, item);
+        path.push(rank);
+        Some(path)
+    }
+
+    /// Adds an entry at the end of the selected group, or of the group holding
+    /// the selection, or with nothing selected of the first group of the bar.
+    pub fn add(&mut self, item: Item, near: &[usize]) -> Option<Path> {
+        let group = match self.at(near) {
+            Some(Item::Group { .. }) => near.to_vec(),
+            Some(_) => near[..near.len() - 1].to_vec(),
+            None => vec![
+                self.items
+                    .iter()
+                    .position(|item| matches!(item, Item::Group { .. }))?,
+            ],
+        };
+        self.insert(item, Landing::Onto(group))
+    }
+
+    /// The commands held nowhere in the bar, in the order of `Command::ALL`.
+    pub fn commands_outside(&self) -> Vec<Command> {
+        Command::ALL
+            .into_iter()
+            .filter(|&command| !holds(&self.items, command))
+            .collect()
     }
 
     fn children_at_mut(&mut self, path: &[usize]) -> Option<&mut Vec<Item>> {
