@@ -179,16 +179,6 @@ impl ToolbarLayout {
         (last < items.len()).then(|| items.remove(last))
     }
 
-    /// Adds an entry as the last child of the group at `path`, or at the end of
-    /// the toolbar when `path` is empty.
-    pub fn push_into(&mut self, path: &[usize], item: Item) -> bool {
-        let Some(items) = self.children_at_mut(path) else {
-            return false;
-        };
-        items.push(item);
-        true
-    }
-
     /// Moves an entry where it is let go, and returns where it ended up.
     /// Nothing changes when it would go within itself, or a command or a
     /// separator would go at the root.
@@ -295,22 +285,12 @@ impl ToolbarLayout {
         Some(moved)
     }
 
-    /// Moves an entry out of its group, to just after it.
+    /// Moves an entry out of its group, to just after it. A command or a
+    /// separator held by a tab stays where it is: the root takes groups only.
     pub fn unnest(&mut self, path: &[usize]) -> Option<Path> {
-        if path.len() < 2 {
-            return None;
-        }
-        let item = self.remove(path)?;
-
-        let mut parent = path.to_vec();
-        parent.pop();
-        let &parent_rank = parent.last()?;
-        let items = self.siblings_mut(&parent)?;
-        items.insert(parent_rank + 1, item);
-
-        let mut moved = parent;
-        *moved.last_mut()? = parent_rank + 1;
-        Some(moved)
+        let (_, group) = path.split_last()?;
+        let (&rank, above) = group.split_last()?;
+        self.move_to(path, Landing::Between([above, &[rank + 1]].concat()))
     }
 
     pub fn rename(&mut self, path: &[usize], name: String) -> bool {

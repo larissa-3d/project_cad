@@ -13,7 +13,19 @@
 //!   `a_command_s_row_carries_the_key_the_profile_binds_to_it`. Decided when
 //!   the work was opened: a command and a separator read no type, and a
 //!   top-level group reads « onglet » whatever its size. The icon is the
-//!   drawing's
+//!   drawing's. Found in review: each row says what it stands for, a group or
+//!   which command, so that the drawing never reads the bar again for a row
+//!   built before an action changed it — the first test above
+//! - A node is dragged: an insertion line appears between two siblings of any
+//!   level and dropping there puts the node there; dropping on a group makes it
+//!   that group's last child — found in review, the share decided here: where
+//!   a drop lands on a row, from how far down it is let go — the line above
+//!   over its top fifth, the rest of a group the group itself, the rest of any
+//!   other row split at its middle between the line above and the line below —
+//!   `where_a_drop_lands_on_a_row_depends_on_how_far_down_it_is_let_go`; and
+//!   whether a drop would be taken, asked of a copy of the bar so that a mark
+//!   is drawn only where it would —
+//!   `a_drop_is_accepted_only_where_it_would_be_taken_and_asking_changes_nothing`
 //! - The actions keep their effect: « Grouper » (nest), « Dégrouper »
 //!   (unnest), ↑, ↓, « Renommer », « + Séparateur », « Retirer ». All are
 //!   disabled while nothing is selected —
@@ -664,11 +676,185 @@ fn the_tree_lists_every_node_in_order_a_tab_first_then_what_it_holds() {
         ],
     );
 
+    let what: Vec<(Vec<usize>, bool, Option<Command>)> = rows
+        .iter()
+        .map(|row| (row.path.clone(), row.group, row.command))
+        .filter(|(path, _, _)| [vec![0, 0], vec![0, 0, 0], vec![1, 0, 1]].contains(path))
+        .collect();
+    assert_eq!(
+        what,
+        [
+            (vec![0, 0], true, None),
+            (vec![0, 0, 0], false, Some(Command::Undo)),
+            (vec![1, 0, 1], false, None),
+        ],
+        "a row does not say what it stands for: the group a1, the command Undo, a separator",
+    );
+
     let default = editor.rows(&ToolbarLayout::default(), &Shortcuts::default(), &lang);
     assert_eq!(
         default.first().map(|row| row.name.as_str()),
         Some("Esquisse"),
         "a group of the default bar is not read under its name",
+    );
+}
+
+#[test]
+fn where_a_drop_lands_on_a_row_depends_on_how_far_down_it_is_let_go() {
+    let rows =
+        ToolbarEditor::default().rows(&two_tabs(), &Shortcuts::default(), &Catalogue::french());
+    let row = |path: &[usize]| {
+        rows.iter()
+            .find(|row| row.path == path)
+            .unwrap_or_else(|| panic!("no row at {path:?}"))
+    };
+    let (top, bottom) = (100.0, 120.0);
+
+    for (path, y, expected, what) in [
+        (
+            vec![0, 0, 1],
+            101.0,
+            Landing::Between(vec![0, 0, 1]),
+            "Redo, its top fifth",
+        ),
+        (
+            vec![0, 0, 1],
+            108.0,
+            Landing::Between(vec![0, 0, 1]),
+            "Redo, its upper half",
+        ),
+        (
+            vec![0, 0, 1],
+            112.0,
+            Landing::Between(vec![0, 0, 2]),
+            "Redo, its lower half",
+        ),
+        (
+            vec![0, 0, 1],
+            119.0,
+            Landing::Between(vec![0, 0, 2]),
+            "Redo, its bottom",
+        ),
+        (
+            vec![0, 1, 1, 1],
+            115.0,
+            Landing::Between(vec![0, 1, 1, 2]),
+            "ArcByCenter, the last of a2x, its lower half",
+        ),
+        (
+            vec![0, 1],
+            101.0,
+            Landing::Between(vec![0, 1]),
+            "the group a2, its top fifth",
+        ),
+        (
+            vec![0, 1],
+            108.0,
+            Landing::Onto(vec![0, 1]),
+            "the group a2, its upper half",
+        ),
+        (
+            vec![0, 1],
+            119.0,
+            Landing::Onto(vec![0, 1]),
+            "the group a2, its bottom",
+        ),
+        (
+            vec![1, 0, 1],
+            115.0,
+            Landing::Between(vec![1, 0, 2]),
+            "a separator, its lower half",
+        ),
+    ] {
+        assert_eq!(
+            row(&path).landing(top, bottom, y),
+            expected,
+            "let go at y = {y} on {what}, the row standing from {top} to {bottom}",
+        );
+    }
+}
+
+#[test]
+fn a_drop_is_accepted_only_where_it_would_be_taken_and_asking_changes_nothing() {
+    let bar = two_tabs();
+    let smart = Carried::Command(Command::DimensionAuto);
+    let a2 = Carried::Node(vec![0, 1]);
+    let undo = Carried::Node(vec![0, 0, 0]);
+
+    for (carried, at, taken, what) in [
+        (
+            &smart,
+            Landing::Between(vec![0, 0, 1]),
+            true,
+            "a command, between Undo and Redo",
+        ),
+        (
+            &smart,
+            Landing::Onto(vec![0, 1]),
+            true,
+            "a command, onto the group a2",
+        ),
+        (
+            &smart,
+            Landing::Between(vec![1]),
+            false,
+            "a command, between the two tabs",
+        ),
+        (
+            &smart,
+            Landing::Between(vec![2]),
+            false,
+            "a command, after the last tab",
+        ),
+        (
+            &undo,
+            Landing::Between(vec![1, 0, 1]),
+            true,
+            "Undo, into b1",
+        ),
+        (
+            &undo,
+            Landing::Between(vec![1]),
+            false,
+            "Undo, between the two tabs",
+        ),
+        (
+            &a2,
+            Landing::Onto(vec![1, 0]),
+            true,
+            "the group a2, onto b1",
+        ),
+        (
+            &a2,
+            Landing::Between(vec![1]),
+            true,
+            "the group a2, between the two tabs",
+        ),
+        (
+            &a2,
+            Landing::Onto(vec![0, 1]),
+            false,
+            "the group a2, onto itself",
+        ),
+        (
+            &a2,
+            Landing::Onto(vec![0, 1, 1]),
+            false,
+            "the group a2, onto a2x within it",
+        ),
+        (
+            &a2,
+            Landing::Between(vec![0, 1, 0]),
+            false,
+            "the group a2, above its own first child",
+        ),
+    ] {
+        assert_eq!(accepts(&bar, carried, &at), taken, "{what}");
+    }
+    assert_eq!(
+        bar,
+        two_tabs(),
+        "asking where a drop would be taken changed the bar"
     );
 }
 

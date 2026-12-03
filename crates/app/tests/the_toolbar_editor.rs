@@ -59,7 +59,17 @@
 //!   stroke across the tree between the two rows, which was not there before
 //!   the drag —
 //!   `an_insertion_line_is_drawn_between_two_rows_while_a_node_is_carried_over_it`;
-//!   its colour and thickness are looked at in « To try it »
+//!   its colour and thickness are looked at in « To try it ». Found in review:
+//!   the lower half of a command row is the line below it, the only way to
+//!   land after a group's last child, and the rest of a group row is the group
+//!   — `where_a_node_lands_follows_how_far_down_the_row_it_is_let_go`, the
+//!   decision itself held with no window by the presenter's tests; the rows
+//!   stand flush, so that no strip between two belongs to neither —
+//!   `the_rows_of_the_tree_stand_flush_one_under_the_other`; a release where
+//!   two rows meet lands between them —
+//!   `a_node_let_go_on_the_boundary_between_two_rows_lands_between_them`; and
+//!   the line does not jump as the pointer crosses that boundary —
+//!   `the_insertion_line_stands_still_across_the_boundary_between_two_rows`
 //! - Dropping a group into itself or one of its descendants is refused: the bar
 //!   does not change. A moved node stays selected at its new place — the second
 //!   half by `a_node_dragged_onto_a_group_becomes_its_last_child_and_stays_selected`;
@@ -116,6 +126,13 @@
 //!   `the_toolbar_page_shows_the_keys_and_records_none`: the keys are shown,
 //!   none is a button, and a key pressed after a click on one changes no
 //!   shortcut; the « Raccourcis » section is where a key is edited
+//! - found in review: selecting a row, a group or a command, moves no row of
+//!   the tree — `selecting_a_row_moves_no_row_of_the_tree`
+//! - found in review: no mark is drawn where the drop would be refused — a
+//!   command over the line between two tabs, a group over itself or over a
+//!   row within it — `no_mark_is_drawn_where_the_drop_would_be_refused`,
+//!   which first sees the outline drawn where the drop would be taken; the
+//!   rule itself with no window, by the presenter's tests
 
 mod driver;
 
@@ -918,6 +935,271 @@ fn horizontal_strokes_within(app: &driver::App, band: egui::Rect) -> Vec<egui::R
     }
     found
 }
+
+#[test]
+fn the_rows_of_the_tree_stand_flush_one_under_the_other() {
+    let app = the_toolbar_page("the_rows_of_the_tree_stand_flush", drag_bar());
+
+    let rows = DRAG_BAR_ROWS.map(|name| the_row_s_rect(&app, name));
+    let apart: Vec<String> = rows
+        .windows(2)
+        .zip(DRAG_BAR_ROWS.windows(2))
+        .filter(|(pair, _)| (pair[1].top() - pair[0].bottom()).abs() > 1.0)
+        .map(|(pair, names)| {
+            format!(
+                "« {} » ends at {}, « {} » starts at {}",
+                names[0],
+                pair[0].bottom(),
+                names[1],
+                pair[1].top(),
+            )
+        })
+        .collect();
+    assert!(
+        apart.is_empty(),
+        "a strip between two rows belongs to neither, and a drop there is lost:\n{}",
+        apart.join("\n"),
+    );
+}
+
+#[test]
+fn a_node_let_go_on_the_boundary_between_two_rows_lands_between_them() {
+    let test = "a_node_let_go_on_the_boundary_between_two_rows";
+    let mut app = the_toolbar_page(test, drag_bar());
+    let (undo, line, circle) = (
+        the_row_s_rect(&app, "Annuler"),
+        the_row_s_rect(&app, "Ligne"),
+        the_row_s_rect(&app, "Cercle"),
+    );
+
+    let boundary = egui::pos2(line.center().x, (line.bottom() + circle.top()) / 2.0);
+    driver::drag_and_drop(&mut app, undo.center(), boundary);
+
+    let mut expected = drag_bar().toolbar;
+    expected.move_to(&[0, 1, 0], Landing::Between(vec![0, 0, 1]));
+    assert_eq!(
+        driver::saved_settings(test).toolbar,
+        expected,
+        "« Annuler », let go where « Ligne » meets « Cercle », is not between them",
+    );
+}
+
+#[test]
+fn the_insertion_line_stands_still_across_the_boundary_between_two_rows() {
+    let mut app = the_toolbar_page("the_insertion_line_stands_still", drag_bar());
+    let (undo, line, circle) = (
+        the_row_s_rect(&app, "Annuler"),
+        the_row_s_rect(&app, "Ligne"),
+        the_row_s_rect(&app, "Cercle"),
+    );
+    let around = egui::Rect::from_x_y_ranges(
+        the_window(&app).left() + NAVIGATION..=the_window(&app).right(),
+        line.center().y..=circle.center().y,
+    );
+
+    carry(&mut app, undo.center());
+    let mut drawn_at = Vec::new();
+    for y in [line.bottom() - 1.0, circle.top() + 1.0] {
+        app.hover_at(egui::pos2(line.center().x, y));
+        app.run();
+        let strokes = horizontal_strokes_within(&app, around);
+        assert_eq!(
+            strokes.len(),
+            1,
+            "« Annuler » carried at y = {y}, between « Ligne » and « Cercle »: {strokes:?}",
+        );
+        drawn_at.push(strokes[0].center().y);
+    }
+
+    assert!(
+        (drawn_at[0] - drawn_at[1]).abs() <= 1.0,
+        "the line between « Ligne » and « Cercle » jumps from {} to {} as the pointer crosses \
+         where they meet",
+        drawn_at[0],
+        drawn_at[1],
+    );
+}
+
+/// Takes what lies under `from` and starts carrying it, the button held.
+fn carry(app: &mut driver::App, from: egui::Pos2) {
+    app.hover_at(from);
+    app.run();
+    app.drag_at(from);
+    app.run();
+    app.hover_at(from + egui::vec2(12.0, 12.0));
+    app.run();
+}
+
+#[test]
+fn selecting_a_row_moves_no_row_of_the_tree() {
+    let mut app = the_toolbar_page("selecting_a_row_moves_no_row", drag_bar());
+    let before = the_row_s_rect(&app, "Ligne").top();
+
+    for (selected, what) in [
+        ("Dessin", "the group « Dessin »"),
+        ("Cercle", "the command « Cercle »"),
+    ] {
+        select(&mut app, selected);
+        let after = the_row_s_rect(&app, "Ligne").top();
+        assert!(
+            (after - before).abs() <= 1.0,
+            "{what} selected, « Ligne » moved from y = {before} to y = {after}",
+        );
+    }
+}
+
+#[test]
+fn where_a_node_lands_follows_how_far_down_the_row_it_is_let_go() {
+    for (case, row, down, landing, what) in [
+        (
+            "below_a_command",
+            "Ligne",
+            0.75,
+            Landing::Between(vec![0, 0, 1]),
+            "in the lower half of « Ligne »: after it",
+        ),
+        (
+            "below_the_last_child",
+            "Ajout de matière",
+            0.75,
+            Landing::Between(vec![1, 0, 1]),
+            "in the lower half of « Ajout de matière », the last of « Matière »: last in it",
+        ),
+        (
+            "low_on_a_group",
+            "Dessin",
+            0.9,
+            Landing::Onto(vec![0, 0]),
+            "on the bottom of the group « Dessin »: into it",
+        ),
+        (
+            "above_a_command",
+            "Cercle",
+            0.4,
+            Landing::Between(vec![0, 0, 1]),
+            "in the upper half of « Cercle », past its top fifth: before it",
+        ),
+    ] {
+        let test = format!("where_a_node_lands_{case}");
+        let mut app = the_toolbar_page(&test, drag_bar());
+        let (undo, onto) = (the_row_s_rect(&app, "Annuler"), the_row_s_rect(&app, row));
+
+        let at = egui::pos2(onto.center().x, onto.top() + onto.height() * down);
+        driver::drag_and_drop(&mut app, undo.center(), at);
+
+        let mut expected = drag_bar().toolbar;
+        expected.move_to(&[0, 1, 0], landing);
+        assert_eq!(
+            driver::saved_settings(&test).toolbar,
+            expected,
+            "« Annuler » let go {what}",
+        );
+    }
+}
+
+#[test]
+fn no_mark_is_drawn_where_the_drop_would_be_refused() {
+    let mut onto_a_group = the_toolbar_page("no_mark_where_refused_control", drag_bar());
+    let (undo, drawing) = (
+        the_row_s_rect(&onto_a_group, "Annuler"),
+        the_row_s_rect(&onto_a_group, "Dessin"),
+    );
+    carry(&mut onto_a_group, undo.center());
+    onto_a_group.hover_at(drawing.center());
+    onto_a_group.run();
+    assert!(
+        !outlines_around(&onto_a_group, drawing).is_empty(),
+        "the premise: « Annuler » carried onto « Dessin », which takes it, outlines it",
+    );
+
+    let mut between_tabs = the_toolbar_page("no_mark_where_refused_between_tabs", drag_bar());
+    let (line, undo, extrusion) = (
+        the_row_s_rect(&between_tabs, "Ligne"),
+        the_row_s_rect(&between_tabs, "Annuler"),
+        the_row_s_rect(&between_tabs, "Extrusion"),
+    );
+    let above_the_tab = egui::Rect::from_x_y_ranges(
+        the_window(&between_tabs).left() + NAVIGATION..=the_window(&between_tabs).right(),
+        undo.center().y..=extrusion.center().y,
+    );
+    carry(&mut between_tabs, line.center());
+    between_tabs.hover_at(on_the_line_above(extrusion));
+    between_tabs.run();
+    assert!(
+        horizontal_strokes_within(&between_tabs, above_the_tab).is_empty(),
+        "« Ligne », a command, carried over the line between two tabs where it would be refused, \
+         and a line is drawn there",
+    );
+
+    let mut within_itself = the_toolbar_page("no_mark_where_refused_within_itself", drag_bar());
+    let (drawing, line) = (
+        the_row_s_rect(&within_itself, "Dessin"),
+        the_row_s_rect(&within_itself, "Ligne"),
+    );
+    let around_the_line = egui::Rect::from_x_y_ranges(
+        the_window(&within_itself).left() + NAVIGATION..=the_window(&within_itself).right(),
+        line.top() - ON_THE_ROW..=line.bottom() + ON_THE_ROW,
+    );
+    carry(&mut within_itself, drawing.center());
+    within_itself.hover_at(drawing.center());
+    within_itself.run();
+    assert!(
+        outlines_around(&within_itself, drawing).is_empty(),
+        "the group « Dessin », carried over itself, is outlined as if it would go into itself",
+    );
+    within_itself.hover_at(egui::pos2(
+        line.center().x,
+        line.top() + line.height() * 0.75,
+    ));
+    within_itself.run();
+    assert!(
+        horizontal_strokes_within(&within_itself, around_the_line).is_empty(),
+        "the group « Dessin », carried over « Ligne » within it, is shown a line to go to",
+    );
+}
+
+/// Every rectangle the last frame stroked around `row`: its top, its bottom
+/// and its left within a few points of the row's, reaching at least the row's
+/// right — the outline of a group taking what is let go, which may run on
+/// over what stands beside its name.
+fn outlines_around(app: &driver::App, row: egui::Rect) -> Vec<egui::Rect> {
+    let mut found = Vec::new();
+    let mut pending: Vec<&egui::Shape> = app
+        .output()
+        .shapes
+        .iter()
+        .map(|clipped| &clipped.shape)
+        .collect();
+    while let Some(shape) = pending.pop() {
+        match shape {
+            egui::Shape::Vec(group) => pending.extend(group),
+            egui::Shape::Rect(rect)
+                if rect.stroke.width > 0.0
+                    && (rect.rect.top() - row.top()).abs() <= ON_THE_ROW
+                    && (rect.rect.bottom() - row.bottom()).abs() <= ON_THE_ROW
+                    && (rect.rect.left() - row.left()).abs() <= ON_THE_ROW
+                    && rect.rect.right() >= row.right() - ON_THE_ROW =>
+            {
+                found.push(rect.rect);
+            }
+            _ => {}
+        }
+    }
+    found
+}
+
+/// The rows of `drag_bar`, top to bottom.
+const DRAG_BAR_ROWS: [&str; 9] = [
+    "Esquisse",
+    "Dessin",
+    "Ligne",
+    "Cercle",
+    "Édition",
+    "Annuler",
+    "Extrusion",
+    "Matière",
+    "Ajout de matière",
+];
 
 /// A bar of nine rows, which the tree shows whole:
 ///

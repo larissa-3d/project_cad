@@ -34,12 +34,19 @@
 //!   does not change —
 //!   `a_group_let_go_within_itself_is_refused_and_the_bar_does_not_change`. A
 //!   moved node stays selected at its new place — the place is the path the
-//!   move returns, `a_moved_node_is_found_at_the_path_the_move_returns`; that
-//!   the selection takes it is the screen's
+//!   move returns, even when the node's own departure shifts where it goes:
+//!   further down the same list, into a later sibling, past the last tab —
+//!   `a_node_moved_past_its_own_place_is_found_at_the_path_the_move_returns`;
+//!   that the selection takes it is the screen's
 //! - Top-level entries are groups only: dropping a command or a separator at
 //!   the root is refused —
 //!   `a_command_or_a_separator_let_go_at_the_root_is_refused`, and a group is
-//!   not — `a_group_let_go_between_two_tabs_becomes_a_tab`
+//!   not — `a_group_let_go_between_two_tabs_becomes_a_tab`. Found in review:
+//!   « Dégrouper » held to the same rule — a command or a separator held by a
+//!   tab does not come out to the root,
+//!   `a_command_or_a_separator_held_by_a_tab_does_not_come_out_to_the_root`,
+//!   and anything else comes out just after the group holding it, as before —
+//!   `an_entry_comes_back_out_next_to_the_group_holding_it`
 //! - The right-hand list shows only the commands absent from the tree, under
 //!   their family. A command added to the bar leaves the list; a command
 //!   removed from the bar comes back to it — which commands are outside, in
@@ -107,12 +114,51 @@ fn nesting_goes_as_deep_as_asked() {
 }
 
 #[test]
-fn an_entry_comes_back_out_next_to_its_group() {
-    let mut layout = layout();
-    assert_eq!(layout.unnest(&[1, 0]), Some(vec![2]));
-    assert_eq!(layout.at(&[2]), Some(&Item::Command(Command::Redo)));
-    assert_eq!(layout.at(&[3]), Some(&Item::Command(Command::NewSketch)));
-    assert_eq!(layout.unnest(&[0]), None, "already at the root");
+fn an_entry_comes_back_out_next_to_the_group_holding_it() {
+    let mut bar = two_tabs();
+    assert_eq!(bar.unnest(&[0, 1, 1]), Some(vec![0, 2]), "a2x out of a2");
+    assert!(
+        matches!(bar.at(&[0, 2]), Some(Item::Group { name, .. }) if name == "a2x"),
+        "a2x is not just after a2: {:?}",
+        bar.at(&[0, 2]),
+    );
+    assert_eq!(bar.unnest(&[0, 0, 0]), Some(vec![0, 1]), "Undo out of a1");
+    assert_eq!(bar.at(&[0, 1]), Some(&Item::Command(Command::Undo)));
+    assert_eq!(bar.unnest(&[0]), None, "already at the root");
+}
+
+#[test]
+fn a_command_or_a_separator_held_by_a_tab_does_not_come_out_to_the_root() {
+    let tab = || ToolbarLayout {
+        items: vec![Item::group(
+            "T",
+            vec![
+                Item::Command(Command::Undo),
+                Item::Separator,
+                Item::group("g", vec![Item::Command(Command::Redo)]),
+            ],
+        )],
+        ..ToolbarLayout::default()
+    };
+    let mut out = tab();
+    assert_eq!(
+        out.unnest(&[0, 2]),
+        Some(vec![1]),
+        "the group g comes out of its tab, a tab of its own",
+    );
+
+    for (path, what) in [
+        (vec![0, 0], "the command Undo"),
+        (vec![0, 1], "the separator"),
+    ] {
+        let mut bar = tab();
+        assert_eq!(
+            bar.unnest(&path),
+            None,
+            "{what}, held by the tab T, came out to the root"
+        );
+        assert_eq!(bar, tab(), "{what} was refused, and the bar changed");
+    }
 }
 
 #[test]
@@ -128,7 +174,10 @@ fn an_entry_can_be_taken_out_and_put_back() {
         .remove(&[1, 0])
         .expect("the command inside the group");
     assert_eq!(taken, Item::Command(Command::Redo));
-    assert!(layout.push_into(&[1], taken));
+    assert_eq!(
+        layout.insert(taken, Landing::Onto(vec![1])),
+        Some(vec![1, 0])
+    );
     assert_eq!(layout.at(&[1, 0]), Some(&Item::Command(Command::Redo)));
 }
 
@@ -563,10 +612,8 @@ fn a_group_let_go_within_itself_is_refused_and_the_bar_does_not_change() {
     }
 }
 
-/// The moves whose own departure shifts the place they go to: further down
-/// the same list, into a later sibling, past the last tab.
 #[test]
-fn a_moved_node_is_found_at_the_path_the_move_returns() {
+fn a_node_moved_past_its_own_place_is_found_at_the_path_the_move_returns() {
     for (from, landing, expected) in [
         (
             vec![0, 0, 0],
@@ -682,7 +729,10 @@ fn a_command_put_in_the_bar_is_no_longer_outside_and_comes_back_once_taken_out()
         "a command the bar does not hold is outside it",
     );
 
-    assert!(bar.push_into(&[0, 0], Item::Command(C::DimensionAuto)));
+    assert_eq!(
+        bar.insert(Item::Command(C::DimensionAuto), Landing::Onto(vec![0, 0])),
+        Some(vec![0, 0, 3]),
+    );
     assert!(
         !outside(&bar, C::DimensionAuto),
         "put in the group a1, and still outside the bar",
@@ -696,7 +746,10 @@ fn a_command_put_in_the_bar_is_no_longer_outside_and_comes_back_once_taken_out()
         "taken out of the bar, and not outside it",
     );
 
-    assert!(bar.push_into(&[1, 0], Item::Command(C::Undo)));
+    assert_eq!(
+        bar.insert(Item::Command(C::Undo), Landing::Onto(vec![1, 0])),
+        Some(vec![1, 0, 2]),
+    );
     assert_eq!(bar.remove(&[0, 0, 0]), Some(Item::Command(C::Undo)));
     assert!(
         !outside(&bar, C::Undo),

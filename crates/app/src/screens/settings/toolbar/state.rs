@@ -42,13 +42,60 @@ pub struct Listed {
 }
 
 /// A node of the tree as it reads: its name, what kind of group it is, and the
-/// key the profile binds to it.
+/// key the profile binds to it; and what it stands for, so that the drawing
+/// never reads the bar again for a row built before an action changed it.
 #[derive(Debug, PartialEq)]
 pub struct TreeRow {
     pub path: Path,
     pub name: String,
     pub kind: Option<String>,
     pub key: Option<String>,
+    /// Whether the row is a group, a tab included.
+    pub group: bool,
+    /// The command the row stands for; none for a group or a separator.
+    pub command: Option<Command>,
+}
+
+impl TreeRow {
+    /// Where something let go at the height `y` over this row, drawn from
+    /// `top` to `bottom`, lands: the line above it over its top fifth; the
+    /// rest of a group is the group itself; the rest of any other row is split
+    /// at its middle between the line above it and the line below it.
+    pub fn landing(&self, top: f32, bottom: f32, y: f32) -> Landing {
+        let height = bottom - top;
+        let mut path = self.path.clone();
+        if y <= top + height / 5.0 {
+            return Landing::Between(path);
+        }
+        if self.group {
+            return Landing::Onto(path);
+        }
+        if y >= top + height / 2.0
+            && let Some(rank) = path.last_mut()
+        {
+            *rank += 1;
+        }
+        Landing::Between(path)
+    }
+}
+
+/// What a drag carries onto the tree. One type for both kinds, because egui
+/// takes a payload out before it looks at its type: a row asking for a node
+/// first would throw a command away.
+#[derive(Debug)]
+pub enum Carried {
+    Node(Path),
+    Command(Command),
+}
+
+/// Whether `carried`, let go at `at`, would be taken: asked of a copy of
+/// `bar`, which is left as it was.
+pub fn accepts(bar: &ToolbarLayout, carried: &Carried, at: &Landing) -> bool {
+    let mut trial = bar.clone();
+    match carried {
+        Carried::Node(from) => trial.move_to(from, at.clone()).is_some(),
+        Carried::Command(command) => trial.insert(Item::Command(*command), at.clone()).is_some(),
+    }
 }
 
 impl ToolbarEditor {
@@ -73,12 +120,7 @@ impl ToolbarEditor {
     /// Takes the selection out of its group, to just after it. A command or a
     /// separator does not come out of a tab: the root takes groups only.
     pub fn ungroup(&mut self, bar: &mut ToolbarLayout) {
-        let mut after = self.selected.clone();
-        after.pop();
-        if let Some(rank) = after.last_mut() {
-            *rank += 1;
-            self.follow(bar.move_to(&self.selected, Landing::Between(after)));
-        }
+        self.follow(bar.unnest(&self.selected));
     }
 
     pub fn move_up(&mut self, bar: &mut ToolbarLayout) {
@@ -213,17 +255,19 @@ fn rows_of(
 ) {
     for (rank, item) in items.iter().enumerate() {
         let path = [within, &[rank]].concat();
-        let key = match item {
-            Item::Command(command) => keys
-                .chord_for(*command)
-                .map(|chord| wording::shortcuts::chord(lang, chord)),
+        let command = match item {
+            Item::Command(command) => Some(*command),
             _ => None,
         };
         rows.push(TreeRow {
             path: path.clone(),
             name: wording::toolbar::item(lang, item),
             kind: wording::toolbar::kind(lang, item, within.is_empty()),
-            key,
+            key: command
+                .and_then(|command| keys.chord_for(command))
+                .map(|chord| wording::shortcuts::chord(lang, chord)),
+            group: matches!(item, Item::Group { .. }),
+            command,
         });
         if let Item::Group { items, .. } = item {
             rows_of(items, &path, keys, lang, rows);

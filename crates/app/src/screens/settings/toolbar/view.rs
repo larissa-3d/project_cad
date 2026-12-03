@@ -1,4 +1,4 @@
-use cao_prefs::{Command, Edge, Item, Landing, Path, Profiles, ToolbarLayout};
+use cao_prefs::{Edge, Landing, Profiles, ToolbarLayout};
 use egui::{Align, Id, Layout, Rect, ScrollArea, Sense, Ui};
 
 use crate::lang::Catalogue;
@@ -14,7 +14,7 @@ use crate::ui::tree_row::{self, tree_row};
 use crate::wording;
 
 use super::super::{choice, labelled_choice};
-use super::state::{Listed, ToolbarEditor, TreeRow};
+use super::state::{Carried, Listed, ToolbarEditor, TreeRow, accepts};
 
 /// How tall the tree and the list stand at the most before they scroll.
 const PANE_HEIGHT: f32 = 380.0;
@@ -24,14 +24,6 @@ const NAME_WIDTH: f32 = 140.0;
 
 /// What stands between two blocks of the page.
 const BLOCK_SPACING: f32 = 12.0;
-
-/// What a drag carries onto the tree. One type for both kinds, because egui
-/// takes a payload out before it looks at its type: a row asking for a node
-/// first would throw a command away.
-enum Carried {
-    Node(Path),
-    Command(Command),
-}
 
 /// What an action on the selection does to the bar.
 type Action = fn(&mut ToolbarEditor, &mut ToolbarLayout);
@@ -128,22 +120,25 @@ fn the_bar(
             editor.add_group(layout, lang);
         }
     });
-    if let Some(sizes) = editor.size_choice(layout, lang) {
-        let mut size = sizes.current;
-        if choice(ui, &mut size, &sizes.options) {
-            editor.choose_size(layout, size);
-        }
-    }
 
     ScrollArea::vertical()
         .id_salt("toolbar_tree")
         .max_height(PANE_HEIGHT)
         .auto_shrink([false, true])
         .show(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
             for row in rows {
                 node(ui, layout, editor, row);
             }
         });
+
+    // Under the tree, so that selecting a group moves none of its rows.
+    if let Some(sizes) = editor.size_choice(layout, lang) {
+        let mut size = sizes.current;
+        if choice(ui, &mut size, &sizes.options) {
+            editor.choose_size(layout, size);
+        }
+    }
 }
 
 /// One node of the tree: selected by a click, taken away by a drag, and
@@ -155,11 +150,6 @@ fn node(ui: &mut Ui, layout: &mut ToolbarLayout, editor: &mut ToolbarEditor, row
     } else {
         TEXT_PRIMARY
     };
-    let (command, group) = match layout.at(&row.path) {
-        Some(Item::Command(command)) => (Some(*command), false),
-        Some(Item::Group { .. }) => (None, true),
-        _ => (None, false),
-    };
     let drawn = tree_row(
         ui,
         tree_row::TreeRow {
@@ -167,7 +157,7 @@ fn node(ui: &mut Ui, layout: &mut ToolbarLayout, editor: &mut ToolbarEditor, row
             depth: row.path.len().saturating_sub(1),
             selected,
             value: row.kind.as_deref().or(row.key.as_deref()),
-            icon: command.map(|command| (icons::of(command), ink)),
+            icon: row.command.map(|command| (icons::of(command), ink)),
             icon_size: Some(IconSize::Row),
             ..Default::default()
         },
@@ -188,68 +178,28 @@ fn node(ui: &mut Ui, layout: &mut ToolbarLayout, editor: &mut ToolbarEditor, row
         response.dnd_set_drag_payload(Carried::Node(row.path.clone()));
     }
 
-    if response.dnd_hover_payload::<Carried>().is_none() {
-        return;
-    }
-    let Some(pointer) = ui.ctx().pointer_latest_pos() else {
+    let (Some(carried), Some(pointer)) = (
+        response.dnd_hover_payload::<Carried>(),
+        ui.ctx().pointer_latest_pos(),
+    ) else {
         return;
     };
-    let spot = Spot::of(response.rect, pointer.y, group);
-    spot.mark(ui, response.rect);
-    if let Some(carried) = response.dnd_release_payload::<Carried>() {
-        let at = spot.landing(row.path);
+    let rect = response.rect;
+    let at = row.landing(rect.top(), rect.bottom(), pointer.y);
+    if !accepts(layout, &carried, &at) {
+        return;
+    }
+    match &at {
+        Landing::Onto(_) => outline(ui, rect),
+        Landing::Between(path) if *path == row.path => {
+            insertion_line(ui, rect.x_range(), rect.top())
+        }
+        Landing::Between(_) => insertion_line(ui, rect.x_range(), rect.bottom()),
+    }
+    if response.dnd_release_payload::<Carried>().is_some() {
         match carried.as_ref() {
             Carried::Node(from) => editor.drop_node(layout, from, at),
             Carried::Command(command) => editor.drop_command(layout, *command, at),
-        }
-    }
-}
-
-/// Where on a row something is let go.
-#[derive(Clone, Copy)]
-enum Spot {
-    /// On the line above the row.
-    Above,
-    /// Into the row, a group.
-    Into,
-    /// On the line below the row.
-    Below,
-}
-
-impl Spot {
-    /// The line above a row is taken over the row's top fifth; the rest of a
-    /// group is the group itself, and the rest of any other row is split in
-    /// two between the lines above and below it.
-    fn of(row: Rect, y: f32, group: bool) -> Self {
-        if y <= row.top() + row.height() / 5.0 {
-            Self::Above
-        } else if group {
-            Self::Into
-        } else if y < row.center().y {
-            Self::Above
-        } else {
-            Self::Below
-        }
-    }
-
-    fn landing(self, mut path: Path) -> Landing {
-        match self {
-            Self::Above => Landing::Between(path),
-            Self::Into => Landing::Onto(path),
-            Self::Below => {
-                if let Some(rank) = path.last_mut() {
-                    *rank += 1;
-                }
-                Landing::Between(path)
-            }
-        }
-    }
-
-    fn mark(self, ui: &Ui, row: Rect) {
-        match self {
-            Self::Above => insertion_line(ui, row.x_range(), row.top()),
-            Self::Into => outline(ui, row),
-            Self::Below => insertion_line(ui, row.x_range(), row.bottom()),
         }
     }
 }
