@@ -3,7 +3,10 @@ use cao_prefs::config::{LengthUnit, UnitDisplay, ViewportCorner};
 
 use crate::lang::Catalogue;
 use crate::ui::slider::{slider, slider_saying};
+use crate::ui::switch::switch;
 use crate::wording;
+
+use super::labelled_choice;
 
 pub(super) fn section(ui: &mut egui::Ui, profiles: &mut Profiles, lang: &Catalogue) -> bool {
     let before = profiles.active().viewport;
@@ -36,7 +39,11 @@ pub(super) fn section(ui: &mut egui::Ui, profiles: &mut Profiles, lang: &Catalog
         12.0..=160.0,
         &lang.t("settings.viewport.grid_spacing"),
     );
-    ui.checkbox(&mut config.grid_snap, lang.t("settings.viewport.grid_snap"));
+    switch(
+        ui,
+        &mut config.grid_snap,
+        &lang.t("settings.viewport.grid_snap"),
+    );
     slider(
         ui,
         &mut config.grid_snap_divisions,
@@ -58,38 +65,30 @@ pub(super) fn section(ui: &mut egui::Ui, profiles: &mut Profiles, lang: &Catalog
 
     ui.add_space(10.0);
     ui.heading(lang.t("settings.viewport.ruler"));
-    ui.checkbox(
+    switch(
+        ui,
         &mut config.ruler_visible,
-        lang.t("settings.viewport.ruler_visible"),
+        &lang.t("settings.viewport.ruler_visible"),
     );
     corner_picker(
         ui,
         &lang.t("settings.viewport.corner"),
         &mut config.ruler_corner,
     );
-    ui.horizontal(|ui| {
-        ui.label(lang.t("settings.viewport.unit"));
-        let mut automatic = matches!(config.unit, UnitDisplay::Auto);
-        if ui
-            .selectable_label(automatic, lang.t("settings.viewport.unit_auto"))
-            .clicked()
-        {
-            config.unit = UnitDisplay::Auto;
-            automatic = true;
-        }
-        for unit in [
-            LengthUnit::Micrometer,
-            LengthUnit::Millimeter,
-            LengthUnit::Centimeter,
-            LengthUnit::Meter,
-            LengthUnit::Kilometer,
-        ] {
-            let chosen = !automatic && config.unit == UnitDisplay::Fixed(unit);
-            if ui.selectable_label(chosen, unit.suffix()).clicked() {
-                config.unit = UnitDisplay::Fixed(unit);
-            }
-        }
-    });
+    let fixed = |unit: LengthUnit| (unit.suffix().to_owned(), UnitDisplay::Fixed(unit));
+    labelled_choice(
+        ui,
+        &lang.t("settings.viewport.unit"),
+        &mut config.unit,
+        &[
+            (lang.t("settings.viewport.unit_auto"), UnitDisplay::Auto),
+            fixed(LengthUnit::Micrometer),
+            fixed(LengthUnit::Millimeter),
+            fixed(LengthUnit::Centimeter),
+            fixed(LengthUnit::Meter),
+            fixed(LengthUnit::Kilometer),
+        ],
+    );
 
     slider_saying(
         ui,
@@ -116,17 +115,15 @@ pub(super) fn section(ui: &mut egui::Ui, profiles: &mut Profiles, lang: &Catalog
 }
 
 fn corner_picker(ui: &mut egui::Ui, label: &str, corner: &mut ViewportCorner) {
-    ui.horizontal_wrapped(|ui| {
-        ui.label(label);
-        for (name, value) in [
+    labelled_choice(
+        ui,
+        label,
+        corner,
+        &[
             ("↖", ViewportCorner::TopLeft),
             ("↗", ViewportCorner::TopRight),
             ("↙", ViewportCorner::BottomLeft),
             ("↘", ViewportCorner::BottomRight),
-        ] {
-            if ui.selectable_label(*corner == value, name).clicked() {
-                *corner = value;
-            }
-        }
-    });
+        ],
+    );
 }

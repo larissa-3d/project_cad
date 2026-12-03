@@ -38,8 +38,31 @@
 //! An icon is read off the frame's shapes: the textured rectangle `egui::Image`
 //! paints, named by the file it was drawn from, which is the name its texture
 //! is loaded under — `bytes://icon/new-sketch.svg`.
+//!
+//! Closes #746 — the whole transcription is in
+//! `crates/app/tests/the_preferences.rs`; these bullets are the icons'.
+//! - A 210 px navigation on the left lists « Profils », « Vue 3D »,
+//!   « Esquisse », « Navigation », « Apparence », « Raccourcis » and « Barre
+//!   d'outils », each with its icon. The seven icons are added to
+//!   `docs/redesign/icons/` and to `icons.md` —
+//!   `the_seven_section_icons_are_drawn_listed_and_declared`
+//! - The header carries on the left the `preferences` icon and « Préférences »
+//!   — the icon painted inside the title, at its left, before its name —
+//!   `the_header_wears_the_preferences_icon_at_the_left_of_its_title`; asked
+//!   for in review, the icon having first been left to be looked at
+//!
+//! Their ids were decided when the work opened, the issue naming none: after
+//! the sections as the code calls them — `profiles`, `viewport`, `sketching`,
+//! `navigation`, `appearance`, `shortcuts`, `toolbar`. Drawn is read as above,
+//! off the texture an entry of the navigation paints, which only an icon
+//! declared in `ui/icon.rs` is loaded under and only an SVG that parses
+//! fills; listed, as a row of `icons.md` opening on the id and closing on the
+//! name shown.
 
 mod driver;
+
+use std::fs;
+use std::path::{Path, PathBuf};
 
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::kittest::{NodeT, Queryable};
@@ -168,6 +191,129 @@ fn a_sketch_s_eye_is_drawn_open_while_shown_and_shut_while_hidden() {
         driver::click_exactly(&mut app, called);
         button_wearing(&app, then);
     }
+}
+
+#[test]
+fn the_header_wears_the_preferences_icon_at_the_left_of_its_title() {
+    let mut app = driver::open("the_header_wears_the_preferences_icon");
+    driver::click_exactly(&mut app, "⚙ Préférences");
+
+    let title = the_title_of_the_preferences(&app);
+    let painted = painted_within(&app, title);
+    let icon = painted.icon("preferences");
+    assert_beside(icon, painted.text_holding("Préférences"), "Préférences");
+    assert!(
+        icon.left() - title.left() <= AT_THE_LEFT,
+        "the title of the preferences spans {title:?} and wears its icon at {icon:?}, not \
+         at its left",
+    );
+}
+
+#[test]
+fn the_seven_section_icons_are_drawn_listed_and_declared() {
+    let mut app = driver::open("the_seven_section_icons_are_drawn_listed_and_declared");
+    driver::click_exactly(&mut app, "⚙ Préférences");
+    let listed = fs::read_to_string(redesign().join("icons.md"))
+        .expect("docs/redesign/icons.md is where every icon is listed");
+    let mut wrong = Vec::new();
+
+    for (section, id) in SECTION_ICONS {
+        match fs::read_to_string(redesign().join("icons").join(format!("{id}.svg"))) {
+            Ok(svg) if drawn_as_the_others(&svg) => {}
+            Ok(svg) => wrong.push(format!(
+                "`{id}.svg` is not drawn on the 24 grid with a stroke of 1.6 in currentColor: {svg}"
+            )),
+            Err(_) => wrong.push(format!("docs/redesign/icons/ holds no `{id}.svg`")),
+        }
+
+        let opens = format!("| `{id}` |");
+        let closes = format!("| « {section} » |");
+        if !listed
+            .lines()
+            .any(|row| row.starts_with(&opens) && row.trim_end().ends_with(&closes))
+        {
+            wrong.push(format!(
+                "icons.md has no row for `{id}`, shown as « {section} »"
+            ));
+        }
+
+        match a_button_named(&app, section) {
+            None => wrong.push(format!(
+                "the preferences have no button named « {section} »; the screen names {:?}",
+                driver::on_screen(&app),
+            )),
+            Some(entry) => {
+                let worn: Vec<String> = painted_within(&app, entry)
+                    .icons
+                    .into_iter()
+                    .map(|(drawn, _)| drawn)
+                    .collect();
+                if !worn.iter().any(|drawn| drawn == id) {
+                    wrong.push(format!(
+                        "« {section} » wears {worn:?}, where it wears `{id}`"
+                    ));
+                }
+            }
+        }
+    }
+
+    assert!(
+        wrong.is_empty(),
+        "the icons of the preferences' sections:\n{}",
+        wrong.join("\n"),
+    );
+}
+
+/// The seven sections of the preferences, in the navigation's order, each with
+/// the id of the icon its entry wears.
+const SECTION_ICONS: [(&str, &str); 7] = [
+    ("Profils", "profiles"),
+    ("Vue 3D", "viewport"),
+    ("Esquisse", "sketching"),
+    ("Navigation", "navigation"),
+    ("Apparence", "appearance"),
+    ("Raccourcis", "shortcuts"),
+    ("Barre d'outils", "toolbar"),
+];
+
+/// How far inside its title's left edge the title's icon may start, in points.
+const AT_THE_LEFT: f32 = 2.0;
+
+/// Where the title of the preferences stands: the text of their window
+/// reading exactly « Préférences ».
+fn the_title_of_the_preferences(app: &driver::App) -> egui::Rect {
+    let window = app
+        .query_all_by_role(Role::Window)
+        .find(|node| node.accesskit_node().label().as_deref() == Some("Préférences"))
+        .expect("the preferences are open");
+    window
+        .children_recursive()
+        .find(|node| {
+            let read = node.accesskit_node();
+            read.bounding_box().is_some()
+                && read.label().or_else(|| read.value()).as_deref() == Some("Préférences")
+        })
+        .map(|node| node.rect())
+        .expect("the preferences write their title")
+}
+
+fn redesign() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/redesign")
+}
+
+/// Drawn as `icons.md` asks of every icon: on a 24 × 24 grid, with a stroke
+/// of 1.6, in the colour of the text of the widget that wears it.
+fn drawn_as_the_others(svg: &str) -> bool {
+    svg.contains(r#"viewBox="0 0 24 24""#)
+        && svg.contains(r#"stroke-width="1.6""#)
+        && svg.contains("currentColor")
+}
+
+/// The button of that name, if the screen has one.
+fn a_button_named(app: &driver::App, name: &str) -> Option<egui::Rect> {
+    app.query_all_by_label(name)
+        .find(|node| node.accesskit_node().role() == Role::Button)
+        .map(|node| node.rect())
 }
 
 /// The sizes `docs/redesign/icons.md` draws an icon at, in points: a small

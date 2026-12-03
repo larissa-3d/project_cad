@@ -646,7 +646,7 @@ fn a_preferences_error_stays_while_a_plane_is_being_chosen() {
     unbind.scroll_to_me();
     unbind.click_accesskit();
     app.run();
-    driver::click_exactly(&mut app, "Close window");
+    driver::close_the_preferences(&mut app);
     let raised = settings_errors_said(&app, test);
     for point in [driver::ON_THE_YZ_PLANE, driver::ON_THE_YZ_PLANE / 2.0] {
         hover_at_world_point(&mut app, point);

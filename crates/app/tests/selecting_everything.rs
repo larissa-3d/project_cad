@@ -435,7 +435,7 @@ fn a_rebound_select_all_takes_everything_from_its_new_key() {
     );
 
     driver::press(&mut app, egui::Key::Q);
-    driver::click_exactly(&mut app, "Close window");
+    driver::close_the_preferences(&mut app);
     delete_over_the_drawing(&mut app);
     driver::open_the_history(&mut app);
 
