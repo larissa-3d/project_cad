@@ -58,6 +58,15 @@
 //! declared in `ui/icon.rs` is loaded under and only an SVG that parses
 //! fills; listed, as a row of `icons.md` opening on the id and closing on the
 //! name shown.
+//!
+//! Closes #747 — the whole transcription is in
+//! `crates/app/tests/the_toolbar_editor.rs`; this bullet is the icons'.
+//! - Each node carries its icon — a command's row of the tree of « Barre
+//!   d'outils » wears its command's icon, the one its ribbon button wears, at a
+//!   row's size left of its name —
+//!   `a_command_s_row_of_the_toolbar_tree_wears_its_icon_beside_its_name`. A
+//!   group's row is left to be looked at: a group is not a command, and the
+//!   issue names no icon for one
 
 mod driver;
 
@@ -163,6 +172,32 @@ fn a_menu_entry_shows_its_icon_beside_its_name() {
     assert_beside(icon, painted.text_holding(name), name);
     assert_drawn_at(icon, ROW, name);
 }
+
+#[test]
+fn a_command_s_row_of_the_toolbar_tree_wears_its_icon_beside_its_name() {
+    let mut app = driver::open("a_command_s_row_of_the_toolbar_tree_wears_its_icon");
+    driver::click_exactly(&mut app, "⚙ Préférences");
+    driver::click_exactly(&mut app, "Barre d'outils");
+    let page = app
+        .query_all_by_role(Role::Window)
+        .find(|node| node.accesskit_node().label().as_deref() == Some("Préférences"))
+        .expect("the preferences, open")
+        .rect()
+        .left()
+        + NAVIGATION;
+
+    for (name, id) in [("Nouvelle esquisse", "new-sketch"), ("Ligne", "line")] {
+        let row = the_button_named(&app, name);
+        let band = egui::Rect::from_x_y_ranges(page..=row.right(), row.y_range());
+        let painted = painted_within(&app, band);
+        let icon = painted.icon(id);
+        assert_beside(icon, painted.text_holding(name), name);
+        assert_drawn_at(icon, ROW, name);
+    }
+}
+
+/// The preferences' navigation, in points: their page starts past it.
+const NAVIGATION: f32 = 210.0;
 
 #[test]
 fn a_sketch_s_eye_is_drawn_open_while_shown_and_shut_while_hidden() {

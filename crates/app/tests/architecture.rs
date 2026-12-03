@@ -118,11 +118,20 @@ const NO_NET_HEADING: &str = "## What has no net";
 /// coverage report — it says a change here is caught by nothing local, which a
 /// test driving the whole application from outside does not make false.
 /// `docs/code-map.md` carries the argument beside the list.
-const PLACES_ALLOWED_TO_HAVE_NO_NET: [&str; 11] = [
+const PLACES_ALLOWED_TO_HAVE_NO_NET: [&str; 20] = [
     "crates/app/src/screens/annotations.rs",
     "crates/app/src/screens/extrusion/view.rs",
     "crates/app/src/screens/mod.rs",
-    "crates/app/src/screens/settings/",
+    "crates/app/src/screens/settings/appearance.rs",
+    "crates/app/src/screens/settings/header.rs",
+    "crates/app/src/screens/settings/mod.rs",
+    "crates/app/src/screens/settings/navigation.rs",
+    "crates/app/src/screens/settings/profiles.rs",
+    "crates/app/src/screens/settings/shortcuts.rs",
+    "crates/app/src/screens/settings/sketching.rs",
+    "crates/app/src/screens/settings/toolbar/mod.rs",
+    "crates/app/src/screens/settings/toolbar/view.rs",
+    "crates/app/src/screens/settings/viewport.rs",
     "crates/app/src/screens/start_menu.rs",
     "crates/app/src/screens/viewport/input/mod.rs",
     "crates/app/src/screens/viewport/input/resizing.rs",

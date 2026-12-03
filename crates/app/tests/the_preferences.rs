@@ -56,11 +56,11 @@
 //! - In the six sections not mocked, every checkbox becomes a switch, every
 //!   exclusive choice drawn with `selectable_label` becomes a segmented
 //!   selector (C6), and every tree-shaped list uses the tree rows (C10) —
-//!   `the_six_sections_draw_no_checkbox_and_no_selectable_label`, which reads
+//!   `the_sections_draw_no_checkbox_and_no_selectable_label`, which reads
 //!   the sections' source for `checkbox(`, `selectable_label(` and the other
 //!   ways egui draws either; which control took each place is looked at, in
 //!   the last bullet. Decided when the work opened: the toolbar's section is
-//!   left out, #747 redrawing it; the « Profils » page's profiles are an
+//!   left out, #747 redrawing it — and read since #747 redrew it; the « Profils » page's profiles are an
 //!   exclusive choice and become a segmented selector; the shortcuts' key being
 //!   recorded is a button drawn selected, not a label. Which list is
 //!   tree-shaped the issue does not say, so the tree rows are looked at
@@ -162,7 +162,7 @@ const SECTIONS: [(&str, &str); 7] = [
     ("Navigation", "Vitesse de rotation"),
     ("Apparence", "Couleurs par défaut"),
     ("Raccourcis", "Raccourcis par défaut"),
-    ("Barre d'outils", "Barre par défaut"),
+    ("Barre d'outils", "Réinitialiser la barre d'outils"),
 ];
 
 #[test]
@@ -573,7 +573,7 @@ fn the_preferences_shrink_to_fit_a_screen_smaller_than_they_are() {
 }
 
 #[test]
-fn the_six_sections_draw_no_checkbox_and_no_selectable_label() {
+fn the_sections_draw_no_checkbox_and_no_selectable_label() {
     let mut still_drawn = Vec::new();
 
     for file in sources_of_the_sections() {
@@ -1146,8 +1146,8 @@ const OLD_CONTROLS: [&str; 9] = [
     "radio(",
 ];
 
-/// Every source of the preferences' screen but the toolbar's, which #747
-/// redraws, and but tests.
+/// Every source of the preferences' screen but tests — the toolbar's
+/// included since #747 redrew it.
 fn sources_of_the_sections() -> Vec<PathBuf> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/screens/settings");
     let mut found = Vec::new();
@@ -1161,7 +1161,7 @@ fn sources_of_the_sections() -> Vec<PathBuf> {
                 .file_name()
                 .and_then(|name| name.to_str())
                 .unwrap_or("");
-            if name.starts_with("toolbar") || name == "tests.rs" || name == "tests" {
+            if name == "tests.rs" || name == "tests" {
                 continue;
             }
             if path.is_dir() {

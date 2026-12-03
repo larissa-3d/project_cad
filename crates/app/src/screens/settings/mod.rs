@@ -7,15 +7,15 @@ mod sketching;
 mod toolbar;
 mod viewport;
 
-use cao_prefs::{Command, Path, Profiles};
-use egui::{Frame, Margin, ScrollArea};
+use cao_prefs::{Command, Profiles};
+use egui::{Align, Frame, Layout, Margin, ScrollArea};
 
 use crate::lang::Catalogue;
 use crate::ports::file_dialogs::FileDialogs;
 use crate::ui::icon::{self, Icon};
 use crate::ui::navigation_entry::navigation_entry;
 use crate::ui::quiet_note::quiet_note;
-use crate::ui::segmented::{Segment, segmented};
+use crate::ui::segmented::{self, Segment, segmented};
 
 /// The navigation's width, its margins included: R2 of
 /// `docs/redesign/preferences.md`.
@@ -93,12 +93,11 @@ impl Section {
 #[derive(Default)]
 pub struct SettingsEditor {
     section: Section,
-    /// The toolbar entry being worked on.
-    selected: Path,
+    /// The toolbar entry being worked on, and what is typed beside the tree.
+    toolbar: toolbar::ToolbarEditor,
     /// The command waiting for a key to be pressed.
     recording: Option<Command>,
     new_profile_name: String,
-    new_group_name: String,
     profile_path: String,
     notice: Option<String>,
 }
@@ -175,7 +174,7 @@ fn page(
         Section::Navigation => navigation::section(ui, profiles, lang),
         Section::Appearance => appearance::section(ui, profiles, lang),
         Section::Shortcuts => shortcuts::section(ui, profiles, editor, lang),
-        Section::Toolbar => toolbar::section(ui, profiles, editor, lang),
+        Section::Toolbar => toolbar::section(ui, profiles, &mut editor.toolbar, lang),
     }
 }
 
@@ -206,14 +205,17 @@ fn choice<T: Copy + PartialEq>(
     picked.is_some()
 }
 
-/// The same choice, `label` before it on its row.
+/// The same choice, `label` before it on its row, the two centred on one
+/// line: a plain row is laid out as tall as a button, and would hang the
+/// label above the segments' middle.
 fn labelled_choice<T: Copy + PartialEq>(
     ui: &mut egui::Ui,
     label: &str,
     current: &mut T,
     options: &[(impl AsRef<str>, T)],
 ) -> bool {
-    ui.horizontal(|ui| {
+    let row = egui::vec2(ui.available_width(), segmented::OUTER_HEIGHT);
+    ui.allocate_ui_with_layout(row, Layout::left_to_right(Align::Center), |ui| {
         ui.label(label);
         choice(ui, current, options)
     })

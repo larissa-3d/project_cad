@@ -41,6 +41,17 @@
 //!   no test: it stays where it is, in `crates/prefs/src/shortcuts/tests.rs`
 //! - The tests pinning the adoption go — no test: they are removed, and the
 //!   tests of the first two bullets say the opposite
+//!
+//! Closes #747 — the whole transcription is in
+//! `crates/app/tests/the_toolbar_editor.rs`; this bullet is the profile's.
+//! - The saved profile reads and writes the edited layout; an older profile is
+//!   overwritten or ignored, no migration — every field the toolbar editor
+//!   writes, read back as it was left —
+//!   `a_toolbar_edited_in_every_field_the_editor_writes_reads_back_as_left`,
+//!   which passes before the editor is redrawn, as a thing that must not break
+//!   should; no migration is written, and
+//!   `a_default_profile_saved_with_the_old_ribbon_takes_the_new_one_at_load`
+//!   stands for a settings file of another version
 
 use std::path::Path;
 
@@ -49,7 +60,7 @@ use crate::adapters::InMemoryFiles;
 use crate::command::Command;
 use crate::shortcuts::{Chord, Key, Shortcuts};
 use crate::theme::{Background, Rgba, Stop};
-use crate::toolbar::{Item, ToolbarLayout};
+use crate::toolbar::{Edge, GroupSize, Item, ToolbarLayout};
 
 /// Where the platform says things go. A test never asks the machine it runs
 /// on, so nothing it writes can land in a developer's own configuration.
@@ -450,4 +461,48 @@ fn a_shortcut_moved_to_another_key_and_a_rearranged_toolbar_read_back_as_left() 
 
     assert_eq!(read.active().shortcuts, left.shortcuts);
     assert_eq!(read.active().toolbar, left.toolbar);
+}
+
+#[test]
+fn a_toolbar_edited_in_every_field_the_editor_writes_reads_back_as_left() {
+    let at = at();
+    let files = InMemoryFiles::default();
+    let mut profiles = Profiles::default();
+    profiles.active_mut().toolbar = ToolbarLayout {
+        edge: Edge::Floating,
+        show_logo: false,
+        logo_text: "Atelier".to_string(),
+        show_labels: false,
+        items: vec![Item::group(
+            "sketch",
+            vec![
+                Item::Group {
+                    name: "dimensions".to_string(),
+                    size: GroupSize::Menu,
+                    items: vec![
+                        Item::Command(Command::DimensionAuto),
+                        Item::Separator,
+                        Item::Command(Command::ToolDimension),
+                    ],
+                },
+                Item::Group {
+                    name: "edit".to_string(),
+                    size: GroupSize::SmallThreeRows,
+                    items: vec![Item::Command(Command::Undo)],
+                },
+            ],
+        )],
+    };
+    let left = profiles.active().toolbar.clone();
+
+    profiles
+        .save(&files, &at)
+        .expect("the settings are written");
+    let read = Profiles::load(&files, &at);
+
+    assert_eq!(
+        read.active().toolbar,
+        left,
+        "the toolbar read back is not the one the editor left",
+    );
 }

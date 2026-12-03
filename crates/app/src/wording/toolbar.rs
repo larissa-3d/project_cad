@@ -1,4 +1,4 @@
-use cao_prefs::{Command, Edge, Item};
+use cao_prefs::{Command, Edge, GroupSize, Item};
 
 use crate::lang::Catalogue;
 use crate::wording::command;
@@ -61,6 +61,33 @@ pub fn item(lang: &Catalogue, item: &Item) -> String {
         Item::Group { name, .. } => group(lang, name),
         Item::Separator => lang.t("toolbar.separator"),
     }
+}
+
+/// What a group of the toolbar tree is, beside its name: a tab at the top
+/// whatever its size, below it a group or a menu with the number of entries
+/// it holds directly. A command and a separator say nothing.
+pub fn kind(lang: &Catalogue, item: &Item, top_level: bool) -> Option<String> {
+    let Item::Group { size, items, .. } = item else {
+        return None;
+    };
+    if top_level {
+        return Some(lang.t("toolbar.kind.tab"));
+    }
+    let key = match size {
+        GroupSize::Menu => "toolbar.kind.menu",
+        _ => "toolbar.kind.group",
+    };
+    Some(lang.t_with(key, &[("count", &items.len().to_string())]))
+}
+
+/// The only place a `GroupSize` is turned into a name.
+pub fn size(lang: &Catalogue, size: GroupSize) -> String {
+    lang.t(match size {
+        GroupSize::Large => "toolbar.size.large",
+        GroupSize::SmallTwoRows => "toolbar.size.small_two_rows",
+        GroupSize::SmallThreeRows => "toolbar.size.small_three_rows",
+        GroupSize::Menu => "toolbar.size.menu",
+    })
 }
 
 #[cfg(test)]

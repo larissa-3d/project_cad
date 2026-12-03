@@ -190,7 +190,7 @@
 //! - The « Par défaut » profile takes this ribbon; a profile Tom created keeps
 //!   its own until « Réinitialiser la barre d'outils » —
 //!   `resetting_the_toolbar_gives_the_profile_the_default_ribbon`, the button
-//!   still reading « ↺ Barre par défaut » until #747 renames it; the load in
+//!   reading « Réinitialiser la barre d'outils » since #747; the load in
 //!   `crates/prefs/src/profiles/tests.rs` by
 //!   `a_default_profile_saved_with_the_old_ribbon_takes_the_new_one_at_load` and
 //!   `a_profile_the_user_created_keeps_its_own_toolbar_across_a_save_and_a_load`
@@ -1862,12 +1862,9 @@ fn the_four_moved_commands_can_be_put_back_from_the_preferences() {
     driver::press_with_command(&mut app, egui::Key::Comma);
     driver::click_exactly(&mut app, "Barre d'outils");
     for name in ["Recadrer", "Vue en coupe", "Matière devant", "Terminer"] {
-        let offered = app
-            .query_all_by_label(name)
-            .any(|node| node.accesskit_node().role() == Role::Button);
         assert!(
-            offered,
-            "the palette does not offer « {name} » to put on the toolbar: {:?}",
+            driver::offered_outside_the_bar(&app, name),
+            "the list of the commands outside the bar does not offer « {name} »: {:?}",
             driver::on_screen(&app),
         );
     }
@@ -1904,7 +1901,7 @@ fn resetting_the_toolbar_gives_the_profile_the_default_ribbon() {
 
     driver::press_with_command(&mut app, egui::Key::Comma);
     driver::click_exactly(&mut app, "Barre d'outils");
-    driver::click_the_button(&mut app, "↺ Barre par défaut");
+    driver::click_the_button(&mut app, "Réinitialiser la barre d'outils");
 
     assert_eq!(
         driver::saved_settings(test).toolbar,

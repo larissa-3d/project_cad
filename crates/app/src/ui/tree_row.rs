@@ -47,6 +47,8 @@ pub struct TreeRow<'a> {
     pub eye: Option<Eye<'a>>,
     /// A picture before the name, in its own colour.
     pub icon: Option<(Icon, Color32)>,
+    /// The picture's size, when not a line of the tree's.
+    pub icon_size: Option<IconSize>,
     /// A click on it asks nothing: it reads as text, not as a button.
     pub inert: bool,
 }
@@ -196,12 +198,13 @@ fn paint(ui: &Ui, row: &TreeRow<'_>, area: Rect, response: &Response) {
         );
     }
     if let Some((drawn, color)) = row.icon {
-        let side = IconSize::Small.points();
+        let size = icon_size(row);
+        let side = size.points();
         let at = Rect::from_min_size(
             pos2(area.left() + CHEVRON_BOX, middle - side / 2.0),
             vec2(side, side),
         );
-        drawn.image(IconSize::Small).tint(color).paint_at(ui, at);
+        drawn.image(size).tint(color).paint_at(ui, at);
     }
     painter.text(
         pos2(area.left() + CHEVRON_BOX + pictured(row), middle),
@@ -215,7 +218,11 @@ fn paint(ui: &Ui, row: &TreeRow<'_>, area: Rect, response: &Response) {
 /// How far the name stands past the chevron to leave room for the icon.
 fn pictured(row: &TreeRow<'_>) -> f32 {
     row.icon
-        .map_or(0.0, |_| IconSize::Small.points() + SPACING_S)
+        .map_or(0.0, |_| icon_size(row).points() + SPACING_S)
+}
+
+fn icon_size(row: &TreeRow<'_>) -> IconSize {
+    row.icon_size.unwrap_or(IconSize::Small)
 }
 
 fn name_font() -> FontId {
