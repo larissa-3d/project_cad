@@ -338,7 +338,7 @@ impl Sketch {
             whole,
         } = self.cut();
 
-        let mut ends = Vec::new();
+        let mut ends: Vec<(usize, usize)> = Vec::new();
         let mut from = Vec::new();
         let mut heading = Vec::new();
         let mut borders = Borders::default();
@@ -348,6 +348,11 @@ impl Sketch {
             for (start, end) in pieces(curve, cut) {
                 if let Some(edge) = borders.along_straight(start, end, from.len()) {
                     also_named(&mut from[edge], *id);
+                    let chord = places[ends[2 * edge].1] - places[ends[2 * edge].0];
+                    let aside = |way: DVec2| way.normalize().perp_dot(chord).abs();
+                    if aside(way) < aside(heading[edge]) {
+                        heading[edge] = way * way.dot(chord).signum();
+                    }
                     continue;
                 }
                 ends.push((start, end));

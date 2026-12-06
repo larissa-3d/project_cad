@@ -321,6 +321,9 @@
 //!   through a rectangle's corner, touching the side that ends there, holds
 //!   its three areas —
 //!   `a_circle_brought_through_a_rectangle_s_corner_along_its_side_keeps_its_three_areas`
+//! - Found by the campaign comparison: seed 30000012, mode `shares` 0,80,0,
+//!   which held on `main`, is read alike when its curves are laid again in
+//!   another order — `a_rectangle_its_mirror_and_a_circle_an_ellipse_and_arcs_on_its_corner_are_read_alike_reordered`
 
 // The drawing, the rules and the shrinking are the campaign's; this file only
 // lays drawings and holds them.
@@ -2408,6 +2411,70 @@ fn a_circle_brought_through_a_rectangle_s_corner_along_its_side_keeps_its_three_
         Gesture::Drag {
             from: [293.3004733688409, 314.3280309992009],
             to: [324.8361674312839, 345.8637250616439],
+        },
+    ]);
+}
+
+#[test]
+fn a_rectangle_its_mirror_and_a_circle_an_ellipse_and_arcs_on_its_corner_are_read_alike_reordered()
+{
+    random_sketches::holds(&[
+        Gesture::Rectangle {
+            corner: [2.0, 0.999959],
+            opposite: [3.5, 4.5],
+            construction: false,
+        },
+        Gesture::Chain {
+            through: vec![[0.0, 8.0], [9.0, 2.0]],
+            closed: false,
+            construction: false,
+        },
+        Gesture::Mirror {
+            of: vec![[3.5, 2.5], [3.0, 4.5], [2.0, 2.5]],
+            axis: Axis::V,
+        },
+        Gesture::Ellipse {
+            centre: [2.75, 2.7499795000000002],
+            reach: [3.5, 2.7499795000000002],
+            across: 1.7500205,
+            construction: false,
+        },
+        Gesture::Arc {
+            centre: [2.0, 0.999959],
+            start: [-1.0, 0.999959],
+            degrees: 270.0,
+            construction: false,
+        },
+        Gesture::Circle {
+            centre: [2.75, 2.7499795000000002],
+            radius: 1.7500204999999998,
+            construction: false,
+        },
+        Gesture::Circle {
+            centre: [2.75, 2.7499795000000002],
+            radius: 1.7500204999999998,
+            construction: false,
+        },
+        Gesture::Arc {
+            centre: [2.75, 2.7499795000000002],
+            start: [2.75, 4.5],
+            degrees: 60.0,
+            construction: false,
+        },
+        Gesture::Rule {
+            rule: cao_sketch::Rule::Coincident,
+            clicks: vec![[2.0, 4.5], [0.0, 0.0]],
+        },
+        Gesture::Rule {
+            rule: cao_sketch::Rule::Coincident,
+            clicks: vec![[3.504490166442015, 1.3862728934118294], [0.0, 8.0]],
+        },
+        Gesture::Rule {
+            rule: cao_sketch::Rule::Perpendicular,
+            clicks: vec![
+                [0.5100058981171911, 0.5565058132957],
+                [0.0, -6.343359997811891],
+            ],
         },
     ]);
 }

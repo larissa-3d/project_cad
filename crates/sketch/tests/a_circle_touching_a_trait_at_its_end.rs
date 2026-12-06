@@ -15,6 +15,12 @@
 //!   `a_side_split_clear_of_the_circle_it_touches_at_its_end_keeps_the_three_areas`
 //! - Seed 30002653 of #501's campaign, mode `shares` 0,80,0, holds — no test:
 //!   not in this file; `what_random_sketches_found.rs` holds its five gestures
+//! - Found by the campaign comparison: seed 30000012, mode `shares` 0,80,0,
+//!   reads its areas alike in any order — no test: not in this file;
+//!   `what_random_sketches_found.rs` holds its eleven gestures. Here, the
+//!   traits it settles into: one ending a hair past another it crosses, so
+//!   that the short piece between the crossing and that end is both traits'
+//!   — `a_piece_two_traits_share_closes_the_same_areas_whichever_is_drawn_first`
 
 use cao_sketch::{Sketch, WorkPlane};
 use glam::DVec2;
@@ -138,4 +144,84 @@ fn a_side_split_clear_of_the_circle_it_touches_at_its_end_keeps_the_three_areas(
         (1e-2, Some(0.3)),
         (1e-2, Some(0.1)),
     ]);
+}
+
+/// The traits and the ellipse seed 30000012 settles into: a trait ending at
+/// `end`, a hair past where it crosses one that runs on to the origin, a
+/// third leaving that end along the second, a fourth coming down to the
+/// origin a hair on the other side, and an ellipse whose end of axis stands
+/// on the bundle. `crossing_first` draws the trait that ends a hair past the
+/// crossing before the one it crosses.
+fn a_short_piece_shared_by_two_traits(crossing_first: bool) -> Sketch {
+    let end = DVec2::new(7.944697826893676e-12, 1.31385865240339);
+    let top = DVec2::new(5.050978569095016e-7, 4.305708402244766);
+    let ending = [DVec2::new(0.4341032494445424, 6.106337258294472e-12), end];
+    let crossed = [top, DVec2::ZERO];
+    let mut traits = vec![
+        ending,
+        [end, top],
+        crossed,
+        [
+            DVec2::new(-5.050847713563061e-7, 4.305708402239828),
+            DVec2::ZERO,
+        ],
+    ];
+    if !crossing_first {
+        traits.swap(0, 2);
+    }
+    let mut sketch = Sketch::new(WorkPlane::XY);
+    let mut points: Vec<(DVec2, cao_sketch::PointId)> = Vec::new();
+    let mut point = |sketch: &mut Sketch, at: DVec2| match points.iter().find(|(p, _)| *p == at) {
+        Some((_, id)) => *id,
+        None => {
+            let id = sketch.add_point(at);
+            points.push((at, id));
+            id
+        }
+    };
+    for [from, to] in traits {
+        let (from, to) = (point(&mut sketch, from), point(&mut sketch, to));
+        sketch.add_segment(from, to);
+    }
+    let centre = point(
+        &mut sketch,
+        DVec2::new(1.8169373531677204, 2.8304572691767507),
+    );
+    let first = [
+        DVec2::new(3.63387445376747, 2.85113101101083),
+        DVec2::new(2.5255274013247183e-7, 2.809783527330739),
+    ]
+    .map(|at| point(&mut sketch, at));
+    let second = [
+        DVec2::new(1.8350541091833292, 1.238243996131797),
+        DVec2::new(1.798820597136827, 4.422670542228656),
+    ]
+    .map(|at| point(&mut sketch, at));
+    sketch.add_ellipse(centre, first, second);
+    sketch
+}
+
+fn areas(sketch: &Sketch) -> Vec<f64> {
+    let mut found: Vec<f64> = sketch
+        .regions()
+        .iter()
+        .map(|region| region.area())
+        .collect();
+    found.sort_by(f64::total_cmp);
+    found
+}
+
+#[test]
+fn a_piece_two_traits_share_closes_the_same_areas_whichever_is_drawn_first() {
+    let crossing_first = areas(&a_short_piece_shared_by_two_traits(true));
+    let crossed_first = areas(&a_short_piece_shared_by_two_traits(false));
+    assert!(
+        crossing_first.len() == crossed_first.len()
+            && crossing_first
+                .iter()
+                .zip(&crossed_first)
+                .all(|(one, other)| (one - other).abs() <= 1e-12 + 1e-9 * one.abs()),
+        "the same areas whichever trait is drawn first: the one ending past the crossing first \
+         {crossing_first:?}, the one it crosses first {crossed_first:?}",
+    );
 }
