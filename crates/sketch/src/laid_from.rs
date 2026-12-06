@@ -243,6 +243,23 @@ impl Constraint {
     pub(crate) fn is_the_same_as(self, other: Self) -> bool {
         self.normalised() == other.normalised()
     }
+
+    /// The same tangency laid from the curve, for one laid from the trait:
+    /// how it lands when the trait cannot stay where it was clicked (#1160).
+    pub(crate) fn laid_from_the_curve(self) -> Option<Self> {
+        let mut rule = self;
+        match &mut rule {
+            Self::Tangent { from, .. }
+            | Self::ArcTangent { from, .. }
+            | Self::EllipseTangent { from, .. }
+                if *from == LaidFrom::Trait =>
+            {
+                *from = LaidFrom::Curve;
+            }
+            _ => return None,
+        }
+        Some(rule)
+    }
 }
 
 impl LaidFrom {

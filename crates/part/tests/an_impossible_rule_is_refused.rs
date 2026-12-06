@@ -255,6 +255,15 @@
 //!   the slot, its radius free or typed —
 //!   `a_tangency_to_one_arc_of_a_slot_carries_the_whole_slot_in_every_click_order_and_direction`,
 //!   `a_tangency_to_one_arc_of_a_slot_whose_far_radius_is_typed_carries_the_whole_slot_in_every_click_order_and_direction`
+//! - Also, from the review: the same slot tied to the outside lands in both
+//!   click orders, a tangency picked trait first and refused retried as if the
+//!   arc had been picked first, with both radii, both sides, the tangency and
+//!   the tie kept — the slot already tangent to a free circle beside it —
+//!   `a_tangency_to_one_arc_of_a_slot_already_tangent_to_a_circle_lands_in_every_click_order_and_direction`;
+//!   a distance typed from a corner of the slot to a free point —
+//!   `a_tangency_to_one_arc_of_a_slot_held_at_a_typed_distance_from_a_point_lands_in_every_click_order_and_direction`;
+//!   a trait of typed length from the origin to a corner of the slot —
+//!   `a_tangency_to_one_arc_of_a_slot_tied_to_the_origin_by_a_typed_trait_lands_in_every_click_order_and_direction`
 //! - Also, from the review: a tangency never turns or moves a fixed element,
 //!   even with the radius typed, and is refused with the drawing unchanged —
 //!   a fixed circle of typed diameter and a fixed trait 1 off its rim —
@@ -3134,8 +3143,13 @@ fn a_tangency_the_circle_tool_lays_shares_the_gap_with_the_radius_as_it_always_h
 }
 
 /// Two arcs of radius 10 about (20, 20) and (60, 20), joined top and bottom by
-/// two traits, and a free upright trait at x = −20, the last trait.
-fn a_slot_and_a_free_trait(far_radius_typed: bool, upwards: bool) -> PartDocument {
+/// two traits, `tie` laid to the outside, and a free upright trait at x = −20,
+/// the last trait.
+fn a_slot_and_a_free_trait(
+    far_radius_typed: bool,
+    tie: &dyn Fn(&mut PartDocument),
+    upwards: bool,
+) -> PartDocument {
     let mut document = a_blank_sketch();
     for (centre, start, end) in [
         ((20.0, 20.0), (20.0, 30.0), (20.0, 10.0)),
@@ -3165,6 +3179,7 @@ fn a_slot_and_a_free_trait(far_radius_typed: bool, upwards: bool) -> PartDocumen
             10.0,
         );
     }
+    tie(&mut document);
     let (low, high) = (DVec2::new(-20.0, 0.0), DVec2::new(-20.0, 40.0));
     let (start, end) = if upwards { (low, high) } else { (high, low) };
     document.apply(Operation::AddSegment {
@@ -3176,12 +3191,16 @@ fn a_slot_and_a_free_trait(far_radius_typed: bool, upwards: bool) -> PartDocumen
     document
 }
 
-fn complaints_about_the_slot(far_radius_typed: bool) -> Vec<String> {
+fn complaints_about_the_slot(
+    far_radius_typed: bool,
+    tie: &dyn Fn(&mut PartDocument),
+    still_tied: &dyn Fn(&Sketch) -> Option<String>,
+) -> Vec<String> {
     let near = Element::Arc(cao_sketch::ArcId(0));
     let mut complaints = Vec::new();
     for (upwards, direction) in [(true, "upwards"), (false, "downwards")] {
         for order in [Picked::TraitFirst, Picked::CurveFirst] {
-            let mut document = a_slot_and_a_free_trait(far_radius_typed, upwards);
+            let mut document = a_slot_and_a_free_trait(far_radius_typed, tie, upwards);
             let free = last_trait(&document.sketches()[0]);
             let mut found: Vec<String> =
                 what_the_tangency_breaks(&mut document, near, free, order, Expected::Lands)
@@ -3211,6 +3230,7 @@ fn complaints_about_the_slot(far_radius_typed: bool) -> Vec<String> {
                     found.push(format!("the slot's side {side:?} is {length} long, not 40"));
                 }
             }
+            found.extend(still_tied(sketch));
             for complaint in found {
                 complaints.push(format!("drawn {direction}, {order:?}: {complaint}"));
             }
@@ -3221,7 +3241,7 @@ fn complaints_about_the_slot(far_radius_typed: bool) -> Vec<String> {
 
 #[test]
 fn a_tangency_to_one_arc_of_a_slot_carries_the_whole_slot_in_every_click_order_and_direction() {
-    let complaints = complaints_about_the_slot(false);
+    let complaints = complaints_about_the_slot(false, &|_| {}, &|_| None);
 
     assert!(complaints.is_empty(), "{complaints:#?}");
 }
@@ -3229,7 +3249,7 @@ fn a_tangency_to_one_arc_of_a_slot_carries_the_whole_slot_in_every_click_order_a
 #[test]
 fn a_tangency_to_one_arc_of_a_slot_whose_far_radius_is_typed_carries_the_whole_slot_in_every_click_order_and_direction()
  {
-    let complaints = complaints_about_the_slot(true);
+    let complaints = complaints_about_the_slot(true, &|_| {}, &|_| None);
 
     assert!(complaints.is_empty(), "{complaints:#?}");
 }
@@ -3320,6 +3340,109 @@ fn a_tangency_between_a_fixed_circle_of_typed_diameter_and_a_level_trait_from_a_
         },
         ["from the fixed point", "to the fixed point"],
         Expected::Refused,
+    );
+
+    assert!(complaints.is_empty(), "{complaints:#?}");
+}
+
+fn the_slot_s_lower_left_corner(document: &PartDocument) -> PointId {
+    document.sketches()[0].arcs()[0].end
+}
+
+#[test]
+fn a_tangency_to_one_arc_of_a_slot_already_tangent_to_a_circle_lands_in_every_click_order_and_direction()
+ {
+    let circle = cao_sketch::CircleId(0);
+    let complaints = complaints_about_the_slot(
+        false,
+        &|document| {
+            document.apply(Operation::AddCircle {
+                sketch: 0,
+                center: PointRef::New(DVec2::new(40.0, 0.0)),
+                radius: 10.0,
+                rim: Vec::new(),
+                construction: false,
+            });
+            a_tangency_landed(document, circle, SegmentId(0));
+        },
+        &|sketch| {
+            let (centre, radius) = the_round_curve(sketch, Element::Circle(circle));
+            let (start, end) = sketch.endpoints(SegmentId(0));
+            let across = (end - start).normalize().perp_dot(centre - start).abs();
+            let tolerance =
+                cao_sketch::precision::drawing_size(sketch) * cao_sketch::precision::SOLVED;
+            ((across - radius).abs() >= tolerance).then(|| {
+                format!(
+                    "the circle beside the slot lies {across} from its bottom side, \
+                     not one radius {radius}"
+                )
+            })
+        },
+    );
+
+    assert!(complaints.is_empty(), "{complaints:#?}");
+}
+
+#[test]
+fn a_tangency_to_one_arc_of_a_slot_held_at_a_typed_distance_from_a_point_lands_in_every_click_order_and_direction()
+ {
+    let typed = DVec2::new(20.0, 10.0).distance(DVec2::new(40.0, -20.0));
+    let complaints = complaints_about_the_slot(
+        false,
+        &|document| {
+            let corner = the_slot_s_lower_left_corner(document);
+            let free = a_point_held_on(document, (40.0, -20.0), Vec::new());
+            a_distance_typed(document, corner, free, typed);
+        },
+        &|sketch| {
+            let corner = sketch.arcs()[0].end;
+            let free = sketch
+                .dimensions()
+                .iter()
+                .find_map(|dimension| match dimension.target {
+                    DimensionTarget::Distance { to, .. } => Some(to),
+                    _ => None,
+                })
+                .expect("the typed distance is kept");
+            let apart = sketch.point(corner).distance(sketch.point(free));
+            ((apart - typed).abs() > 1e-6).then(|| {
+                format!("the corner lies {apart} from the free point, not the {typed} typed")
+            })
+        },
+    );
+
+    assert!(complaints.is_empty(), "{complaints:#?}");
+}
+
+#[test]
+fn a_tangency_to_one_arc_of_a_slot_tied_to_the_origin_by_a_typed_trait_lands_in_every_click_order_and_direction()
+ {
+    let typed = DVec2::new(20.0, 10.0).length();
+    let tie = SegmentId(2);
+    let complaints = complaints_about_the_slot(
+        false,
+        &|document| {
+            let corner = the_slot_s_lower_left_corner(document);
+            document.apply(Operation::AddSegment {
+                sketch: 0,
+                start: PointRef::Existing(PointId(0)),
+                end: PointRef::Existing(corner),
+                construction: false,
+            });
+            a_value_typed(document, DimensionTarget::Length(tie), typed);
+        },
+        &|sketch| {
+            let (start, end) = sketch.endpoints(tie);
+            let length = sketch.segment_length(tie);
+            let corner = sketch.point(sketch.arcs()[0].end);
+            let off = start.length() + end.distance(corner);
+            ((length - typed).abs() > 1e-6 || off > 1e-6).then(|| {
+                format!(
+                    "the tie runs {start} to {end}, {length} long, the corner at {corner}: \
+                     not {typed} from the origin to the corner"
+                )
+            })
+        },
     );
 
     assert!(complaints.is_empty(), "{complaints:#?}");
