@@ -17,15 +17,20 @@ use crate::crossing::{
 };
 use crate::ellipsing::EllipseDraft;
 
+use super::half_edge::Bend;
 use super::off_by;
 
+/// `heading` and `radius` are read off the drawing, which a weld never moves,
+/// and not off the two vertices.
 pub(super) enum Curve {
     Straight {
         from: usize,
         to: usize,
+        heading: DVec2,
     },
     Bent {
         centre: DVec2,
+        radius: f64,
         from: usize,
         to: usize,
     },
@@ -45,13 +50,27 @@ pub(super) enum Curve {
 }
 
 impl Curve {
-    pub(super) fn is_straight(&self) -> bool {
-        matches!(self, Curve::Straight { .. })
+    pub(super) fn heading(&self) -> Option<DVec2> {
+        match self {
+            Curve::Straight { heading, .. } => Some(*heading),
+            _ => None,
+        }
+    }
+
+    /// What a curved one bends along, and a place on it as drawn.
+    pub(super) fn drawn(&self) -> Option<(Bend, DVec2)> {
+        match self {
+            Curve::Straight { .. } => None,
+            Curve::Bent { centre, radius, .. } => {
+                Some((Bend::Round(*centre), *centre + DVec2::X * *radius))
+            }
+            Curve::Oval { drawn, .. } => Some((Bend::Oval(*drawn), drawn.at(0.0))),
+        }
     }
 
     pub(super) fn ends(&self) -> (usize, usize) {
         match self {
-            Curve::Straight { from, to }
+            Curve::Straight { from, to, .. }
             | Curve::Bent { from, to, .. }
             | Curve::Oval { from, to, .. } => (*from, *to),
         }
@@ -74,7 +93,9 @@ impl Curve {
     fn draft(&self, places: &[DVec2]) -> Option<ArcDraft> {
         match self {
             Curve::Straight { .. } | Curve::Oval { .. } => None,
-            Curve::Bent { centre, from, to } => Some(ArcDraft {
+            Curve::Bent {
+                centre, from, to, ..
+            } => Some(ArcDraft {
                 centre: *centre,
                 start: places[*from],
                 end: places[*to],

@@ -193,6 +193,7 @@ fn broken(round: &Round, places: &mut Vec<DVec2>) -> Vec<Curve> {
     (0..vertices.len())
         .map(|step| Curve::Bent {
             centre: round.centre,
+            radius: round.radius,
             from: vertices[step],
             to: vertices[(step + 1) % vertices.len()],
         })
@@ -342,8 +343,8 @@ impl Sketch {
         let mut heading = Vec::new();
         let mut borders = Borders::default();
         let named = || drawn.iter().zip(&curves).zip(&cuts);
-        for ((id, curve), cut) in named().filter(|((_, it), _)| it.is_straight()) {
-            let (whole_from, whole_to) = curve.ends();
+        let straight = named().filter_map(|((id, it), cut)| Some((id, it, cut, it.heading()?)));
+        for (id, curve, cut, way) in straight {
             for (start, end) in pieces(curve, cut) {
                 if let Some(edge) = borders.along_straight(start, end, from.len()) {
                     also_named(&mut from[edge], *id);
@@ -352,20 +353,18 @@ impl Sketch {
                 ends.push((start, end));
                 ends.push((end, start));
                 from.push(vec![*id]);
-                heading.push(places[whole_to] - places[whole_from]);
+                heading.push(way);
             }
         }
 
         let split = ends.len();
         let mut bent = Vec::new();
-        let curved = named().filter_map(|((id, curve), cut)| match curve {
-            Curve::Straight { .. } => None,
-            Curve::Bent { centre, .. } => Some((*id, Bend::Round(*centre), curve, cut)),
-            Curve::Oval { drawn, .. } => Some((*id, Bend::Oval(*drawn), curve, cut)),
-        });
-        for (id, bend, curve, cut) in curved {
+        let curved =
+            named().filter_map(|((id, curve), cut)| Some((*id, curve.drawn()?, curve, cut)));
+        for (id, drawn, curve, cut) in curved {
+            let bend = drawn.0;
             for (start, end) in pieces(curve, cut) {
-                if let Some(edge) = borders.along_curved(bend, (start, end), &places, from.len()) {
+                if let Some(edge) = borders.along_curved(drawn, (start, end), &places, from.len()) {
                     also_named(&mut from[edge], id);
                     continue;
                 }

@@ -39,19 +39,22 @@ pub(super) fn sides_and_cuts(
         let (Some(from), Some(to)) = (from, to) else {
             continue;
         };
-        curves.push(Curve::Straight { from, to });
+        let heading = sketch.point(segment.end) - sketch.point(segment.start);
+        curves.push(Curve::Straight { from, to, heading });
         names.push(CurveId::Segment(id));
     }
     for cut in drawn.iter().filter(|cut| cut.fits && !cut.construction) {
         curves.push(match cut.curve {
             CutCurve::Arc(arc) => Curve::Bent {
                 centre: arc.centre,
+                radius: arc.centre.distance(arc.start),
                 from: vertex_for(places, arc.start),
                 to: vertex_for(places, arc.end),
             },
             CutCurve::Straight { from, to } => Curve::Straight {
                 from: vertex_for(places, from),
                 to: vertex_for(places, to),
+                heading: to - from,
             },
         });
         names.push(CurveId::Corner(cut.id));
@@ -69,6 +72,7 @@ pub(super) fn sides_and_cuts(
         };
         curves.push(Curve::Bent {
             centre: sketch.point(arc.center),
+            radius: sketch.point(arc.center).distance(sketch.point(arc.start)),
             from,
             to,
         });
