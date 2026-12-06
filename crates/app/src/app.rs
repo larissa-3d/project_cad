@@ -16,11 +16,13 @@ use crate::shortcuts::shortcuts_pressed;
 use crate::{MSAA_SAMPLES, adapters::files::DiskFiles, autosave::Autosave, wording};
 use crate::{commands, export};
 mod library_column;
+mod native_options;
 pub mod on_screen;
 mod put_away;
 mod settings_window;
 
 pub use crate::screens::viewport::EDGE_REACH;
+pub use native_options::native_options;
 
 pub struct CaoApp {
     screen: Screen,
@@ -60,7 +62,10 @@ impl CaoApp {
         }
 
         let painter = crate::picture::Painter::new(cc.wgpu_render_state.as_ref());
-        let remembered = Remembered::read(locations);
+        let mut remembered = Remembered::read(locations);
+        let error = remembered
+            .take_unsaved_at_launch()
+            .map(|err| wording::storage::say(remembered.lang(), &err));
         let explorer = Explorer::at(remembered.projects_dir().unwrap_or_default());
         let window = WindowKeeper::open(
             cc,
@@ -73,7 +78,7 @@ impl CaoApp {
             settings_open: false,
             settings_editor: crate::screens::settings::SettingsEditor::default(),
             start_menu: Default::default(),
-            error: None,
+            error,
             explorer,
             painter,
             window,

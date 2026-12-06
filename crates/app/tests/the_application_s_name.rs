@@ -1,10 +1,11 @@
 //! The name a user meets the application under: Larissa 3D.
 //!
 //! Closes #1146.
-//! - The window opens titled « Larissa 3D » — `the_window_opens_titled_larissa_3d`,
-//!   read off the name `main.rs` hands `eframe::run_native`: the window and the
-//!   name the system knows the application by are both made from it, at a
-//!   launch the headless driver does not go through
+//! - The window opens titled « Larissa 3D » — `the_window_opens_titled_larissa_3d`;
+//!   found in review: read off the options `cao_app::app::native_options`
+//!   builds for `main.rs`, the title and the name the system knows the window
+//!   by both set there, rather than off the source of `main.rs`, which a
+//!   `with_title` added beside the name would have fooled
 //! - the built binary carries the new name — no test: `[[bin]]` in
 //!   `crates/app/Cargo.toml` is read by cargo and by nothing that asserts; no
 //!   test of this workspace pins the binary's name today, `gate.rs` included
@@ -26,6 +27,24 @@
 //!   at the next launch and pointing into `Larissa 3D`, a recent part outside
 //!   `CAO` left as it was —
 //!   `the_recent_parts_under_cao_follow_it_into_larissa_3d`
+//! - found in review: the rule that settles the parts folder is tried on files
+//!   held in memory, a rename the system refuses leaving `CAO` the parts
+//!   folder, the recents untouched and nothing made under `Larissa 3D` — no
+//!   test: held beside the rule, in `crates/app/src/remembered/tests.rs`,
+//!   under its own `Closes #1146`
+//! - found in review: the recent list is written at launch only when the
+//!   rename moved one of its entries — a list that cannot be read is never
+//!   written over by an empty one —
+//!   `a_recent_list_that_cannot_be_read_is_not_written_over_at_the_rename`;
+//!   a rename with no recent part under `CAO` writes nothing —
+//!   `a_rename_with_no_recent_part_under_cao_leaves_the_recent_list_as_it_was`
+//! - found in review: a recent list the system refuses to write at the rename
+//!   is reported as the other writes are —
+//!   `a_recent_list_the_system_refuses_to_write_at_the_rename_is_said`
+//! - found in review: an installation whose saved logo reads « CAO », the old
+//!   default, reads « Larissa 3D »; a logo text of the user's own stays — no
+//!   test: held where the settings are read, in
+//!   `crates/prefs/src/profiles/tests.rs`, under its own `Closes #1146`
 //! - decided with the human: with both standing, nothing moves and
 //!   `Larissa 3D` is the one used —
 //!   `with_both_folders_standing_nothing_moves_and_larissa_3d_is_used`
@@ -51,19 +70,32 @@ const NAME: &str = "Larissa 3D";
 
 #[test]
 fn the_window_opens_titled_larissa_3d() {
-    let main = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/main.rs"))
-        .expect("the application's entry point is read");
-    let handed = main
-        .split_once("eframe::run_native(")
-        .map(|(_, after)| after)
-        .and_then(|after| after.split_once(','))
-        .map(|(name, _)| name.trim())
-        .expect("main.rs opens its window with eframe::run_native");
+    let options = cao_app::app::native_options();
 
     assert_eq!(
-        handed,
-        format!("\"{NAME}\""),
-        "the window opens under {handed} rather than « {NAME} »",
+        options.viewport.title.as_deref(),
+        Some(NAME),
+        "the window opens under another title",
+    );
+    assert!(
+        options
+            .viewport
+            .app_id
+            .as_deref()
+            .is_some_and(|id| !id.is_empty()),
+        "the window gives the system no name to know it by: {:?}",
+        options.viewport.app_id,
+    );
+    assert_eq!(
+        options.viewport.inner_size,
+        Some(egui::vec2(1280.0, 800.0)),
+        "the window no longer opens at the size it did",
+    );
+    assert_eq!(options.multisampling, cao_app::MSAA_SAMPLES);
+    assert_eq!(
+        options.depth_buffer,
+        cao_render::SceneRenderer::DEPTH_BITS,
+        "the window no longer asks for the depth the renderer needs",
     );
 }
 
@@ -214,6 +246,112 @@ fn the_recent_parts_under_cao_follow_it_into_larissa_3d() {
 }
 
 #[test]
+fn a_recent_list_that_cannot_be_read_is_not_written_over_at_the_rename() {
+    let test = "a_recent_list_that_cannot_be_read_is_not_written_over_at_the_rename";
+    let recents = recents_file(test);
+    let _app = driver::open_over_documents(test, |documents| {
+        lay(&documents.join("CAO/Support.caopart"), b"PK support");
+        lay(&recents, b"{ not a recent list");
+    });
+
+    assert!(
+        documents_of(test)
+            .join(NAME)
+            .join("Support.caopart")
+            .is_file(),
+        "the folder « CAO » was not renamed, and this test reads nothing",
+    );
+    assert_eq!(
+        fs::read(&recents).ok(),
+        Some(b"{ not a recent list".to_vec()),
+        "a recent list nobody could read was written over at the rename",
+    );
+}
+
+#[test]
+fn a_rename_with_no_recent_part_under_cao_leaves_the_recent_list_as_it_was() {
+    let test = "a_rename_with_no_recent_part_under_cao_leaves_the_recent_list_as_it_was";
+    let recents = recents_file(test);
+    let written = std::cell::RefCell::new(Vec::new());
+    let _app = driver::open_over_documents(test, |documents| {
+        lay(&documents.join("CAO/Support.caopart"), b"PK support");
+        let elsewhere = documents.join("Ailleurs/Platine.caopart");
+        lay(&elsewhere, b"PK platine");
+        let mut list = cao_prefs::RecentList::default();
+        list.push(
+            elsewhere,
+            "Platine",
+            "2026-11-02T09:00:00Z".parse().expect("a date"),
+        );
+        let compact = serde_json::to_vec(&list).expect("a recent list is plain values");
+        lay(&recents, &compact);
+        *written.borrow_mut() = compact;
+    });
+
+    assert!(
+        documents_of(test)
+            .join(NAME)
+            .join("Support.caopart")
+            .is_file(),
+        "the folder « CAO » was not renamed, and this test reads nothing",
+    );
+    assert_eq!(
+        fs::read(&recents).ok(),
+        Some(written.into_inner()),
+        "the recent list was written again at a rename that moved none of its parts",
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_recent_list_the_system_refuses_to_write_at_the_rename_is_said() {
+    use std::os::unix::fs::PermissionsExt;
+
+    struct WritableAgain(std::path::PathBuf);
+    impl Drop for WritableAgain {
+        fn drop(&mut self) {
+            let _ = fs::set_permissions(&self.0, fs::Permissions::from_mode(0o755));
+        }
+    }
+
+    let test = "a_recent_list_the_system_refuses_to_write_at_the_rename_is_said";
+    let config = driver::locations_of(test).config;
+    let _writable_again = WritableAgain(config.clone());
+    let app = driver::open_over_documents(test, |documents| {
+        let support = documents.join("CAO/Support.caopart");
+        lay(&support, b"PK support");
+        let mut list = cao_prefs::RecentList::default();
+        list.push(
+            support,
+            "Support",
+            "2026-11-02T09:00:00Z".parse().expect("a date"),
+        );
+        list.save(
+            &cao_app::adapters::files::DiskFiles,
+            &driver::locations_of(test),
+        )
+        .expect("the recent parts are written where the application reads them");
+        fs::set_permissions(&config, fs::Permissions::from_mode(0o555))
+            .expect("the settings folder is made read-only");
+    });
+
+    assert!(
+        documents_of(test)
+            .join(NAME)
+            .join("Support.caopart")
+            .is_file(),
+        "the folder « CAO » was not renamed, and this test reads nothing",
+    );
+    assert!(
+        driver::said(&app)
+            .iter()
+            .any(|said| said.contains("recents.json")),
+        "the recent list could not be written and nothing says so: {:?}",
+        driver::said(&app),
+    );
+}
+
+#[test]
 fn with_both_folders_standing_nothing_moves_and_larissa_3d_is_used() {
     let test = "with_both_folders_standing_nothing_moves_and_larissa_3d_is_used";
     let app = driver::open_over_documents(test, |documents| {
@@ -265,6 +403,10 @@ fn documents_of(test: &str) -> std::path::PathBuf {
     driver::locations_of(test)
         .documents
         .expect("the driver gives every run a documents folder")
+}
+
+fn recents_file(test: &str) -> std::path::PathBuf {
+    driver::locations_of(test).config.join("recents.json")
 }
 
 fn lay(path: &Path, bytes: &[u8]) {
