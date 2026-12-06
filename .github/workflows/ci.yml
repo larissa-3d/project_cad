@@ -57,5 +57,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: github.ref == 'refs/heads/main'
         with:
-          name: cao-windows
-          path: target/x86_64-pc-windows-gnu/release/cao.exe
+          name: larissa-3d-windows
+          path: target/x86_64-pc-windows-gnu/release/larissa-3d.exe

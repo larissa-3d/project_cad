@@ -16,7 +16,7 @@ fn a_platform_with_a_documents_folder_keeps_the_parts_in_it() {
 
     assert_eq!(
         default_projects_dir(&at),
-        PathBuf::from("/home/tom/Documents/CAO"),
+        PathBuf::from("/home/tom/Documents/Larissa 3D"),
     );
 }
 

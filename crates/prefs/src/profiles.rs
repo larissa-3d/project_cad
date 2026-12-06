@@ -49,11 +49,23 @@ impl Profiles {
         if !files.exists(&path) {
             return Ok(Self::default());
         }
-        let profiles: Self = serde_json::from_slice(&files.read(&path)?)?;
+        let mut profiles: Self = serde_json::from_slice(&files.read(&path)?)?;
         if profiles.version != SETTINGS_VERSION || profiles.profiles.is_empty() {
             return Ok(Self::default());
         }
+        profiles.rename_the_earlier_logo();
         Ok(profiles)
+    }
+
+    /// The logo every installation before Larissa 3D was given, which nobody
+    /// chose: it follows the new default.
+    fn rename_the_earlier_logo(&mut self) {
+        for profile in &mut self.profiles {
+            let logo = &mut profile.settings.toolbar.logo_text;
+            if logo == "CAO" {
+                *logo = Settings::default().toolbar.logo_text;
+            }
+        }
     }
 
     pub fn save(&self, files: &impl Files, at: &Locations) -> Result<(), StorageError> {

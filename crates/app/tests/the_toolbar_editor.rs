@@ -223,10 +223,16 @@ fn the_logo_text_is_typed_beside_the_logo_switch() {
     let field = in_the_page(&app)
         .into_iter()
         .find(|node| {
-            node.accesskit_node().role() == Role::TextInput && said(node).as_deref() == Some("CAO")
+            node.accesskit_node().role() == Role::TextInput
+                && said(node).as_deref() == Some("Larissa 3D")
         })
         .map(|node| node.rect())
-        .unwrap_or_else(|| panic!("no field holds the logo's text « CAO »: {:?}", texts(&app)));
+        .unwrap_or_else(|| {
+            panic!(
+                "no field holds the logo's text « Larissa 3D »: {:?}",
+                texts(&app)
+            )
+        });
     assert!(
         on_the_row_of(logo, field) && field.left() >= logo.left(),
         "the logo's text stands at {field:?}, not beside « Logo » at {logo:?}",

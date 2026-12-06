@@ -65,7 +65,7 @@ community leaders through GitHub:
 * on the content itself (comment, issue, pull request), with GitHub's
   **Report content** option in its menu; or
 * for anything else, with a message to a maintainer of the
-  [helix-3d](https://github.com/helix-3d) organization, from their GitHub
+  [larissa-3d](https://github.com/larissa-3d) organization, from their GitHub
   profile.
 
 All complaints will be reviewed and investigated promptly and fairly.

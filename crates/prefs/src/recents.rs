@@ -76,6 +76,19 @@ impl RecentList {
         }
     }
 
+    /// Points every entry inside the folder `from` at the same place inside
+    /// `to`, as when the folder itself was renamed. Says whether any did.
+    pub fn folder_moved(&mut self, from: &Path, to: &Path) -> bool {
+        let mut moved = false;
+        for entry in &mut self.entries {
+            if let Ok(inside) = entry.path.strip_prefix(from) {
+                entry.path = to.join(inside);
+                moved = true;
+            }
+        }
+        moved
+    }
+
     /// Drops entries whose file is no longer where it was opened from.
     pub fn prune_missing(&mut self, files: &impl Files) {
         self.entries.retain(|e| files.exists(&e.path));

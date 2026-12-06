@@ -42,6 +42,15 @@
 //! - The tests pinning the adoption go — no test: they are removed, and the
 //!   tests of the first two bullets say the opposite
 //!
+//! Closes #1146 — the whole transcription is in
+//! `crates/app/tests/the_application_s_name.rs`; these bullets are the
+//! settings' share.
+//! - found in review: a logo saved reading « CAO », the old default, reads
+//!   « Larissa 3D » at load, in every profile —
+//!   `a_logo_saved_reading_cao_reads_larissa_3d_at_load`
+//! - found in review: a logo text of the user's own stays as it was written —
+//!   `a_logo_text_of_the_user_s_own_reads_back_as_written`
+//!
 //! Closes #747 — the whole transcription is in
 //! `crates/app/tests/the_toolbar_editor.rs`; this bullet is the profile's.
 //! - The saved profile reads and writes the edited layout; an older profile is
@@ -505,4 +514,52 @@ fn a_toolbar_edited_in_every_field_the_editor_writes_reads_back_as_left() {
         left,
         "the toolbar read back is not the one the editor left",
     );
+}
+
+#[test]
+fn a_logo_saved_reading_cao_reads_larissa_3d_at_load() {
+    let at = at();
+    let files = InMemoryFiles::default();
+    let mut profiles = Profiles::default();
+    profiles.active_mut().toolbar.logo_text = "CAO".to_string();
+    let mut own = Settings::default();
+    own.toolbar.logo_text = "CAO".to_string();
+    own.toolbar.show_logo = false;
+    profiles.add(Profile::new("Workshop", own));
+    profiles
+        .save(&files, &at)
+        .expect("the settings are written");
+
+    let mut read = Profiles::load(&files, &at);
+
+    assert_eq!(read.active_name(), "Workshop");
+    assert_eq!(read.active().toolbar.logo_text, "Larissa 3D");
+    assert!(
+        !read.active().toolbar.show_logo,
+        "the profile lost its own logo switch on the way"
+    );
+    assert!(read.switch_to(DEFAULT_PROFILE));
+    assert_eq!(read.active().toolbar.logo_text, "Larissa 3D");
+}
+
+#[test]
+fn a_logo_text_of_the_user_s_own_reads_back_as_written() {
+    let at = at();
+    let files = InMemoryFiles::default();
+    let mut profiles = Profiles::default();
+    for own in ["cao", "CAO 2", " CAO", "Atelier"] {
+        let mut settings = Settings::default();
+        settings.toolbar.logo_text = own.to_string();
+        profiles.add(Profile::new(own, settings));
+    }
+    profiles
+        .save(&files, &at)
+        .expect("the settings are written");
+
+    let mut read = Profiles::load(&files, &at);
+
+    for own in ["cao", "CAO 2", " CAO", "Atelier"] {
+        assert!(read.switch_to(own), "the profile {own:?} was lost");
+        assert_eq!(read.active().toolbar.logo_text, own);
+    }
 }
