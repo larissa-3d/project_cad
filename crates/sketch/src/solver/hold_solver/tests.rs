@@ -29,15 +29,23 @@
 //! - A solve never reports `Solved` while a hold on an arc or an ellipse is
 //!   untrue, the point laid at the curve's centre — a free point on an arc —
 //!   `a_free_point_held_on_an_arc_laid_at_its_centre_comes_out_to_the_curve`;
-//!   the fixed origin an arc runs through, its centre then laid on V —
-//!   `an_arc_through_the_origin_whose_centre_is_laid_on_v_comes_off_the_origin`,
-//!   or the whole arc slid until its centre is on the origin —
+//!   the fixed origin an arc runs through, the whole arc slid until its centre
+//!   is on the origin —
 //!   `an_arc_through_the_origin_slid_until_its_centre_is_on_the_origin_comes_off_it`;
 //!   a free point on an ellipse —
 //!   `a_free_point_held_on_an_ellipse_laid_at_its_centre_comes_out_to_the_curve`;
-//!   and the fixed origin an ellipse runs through, the whole ellipse slid until
-//!   its centre is on the origin —
-//!   `an_ellipse_through_the_origin_slid_until_its_centre_is_on_the_origin_comes_off_it`
+//!   the fixed origin an ellipse runs through, the whole ellipse slid until its
+//!   centre is on the origin —
+//!   `an_ellipse_through_the_origin_slid_until_its_centre_is_on_the_origin_comes_off_it`;
+//!   and an ellipse whose first axis ends on the fixed origin, held on it, its
+//!   centre then laid on the axis across — refused rather than reported
+//!   `Solved` off the curve, though a solution exists, which is left to a
+//!   follow-up —
+//!   `an_ellipse_through_the_origin_whose_centre_is_put_on_the_origin_by_an_axis_never_reports_solved_off_it`
+//! - Also, from the review, a guard rather than an answer: the fixed origin an
+//!   arc runs through, its centre then laid on V, comes off the origin — laying
+//!   the centre reshapes the arc, which never brings the centre there —
+//!   `an_arc_through_the_origin_whose_centre_is_laid_on_v_comes_off_the_origin`
 
 use glam::DVec2;
 
@@ -510,4 +518,57 @@ fn an_ellipse_through_the_origin_slid_until_its_centre_is_on_the_origin_comes_of
         sketch.point(origin),
     );
     not_collapsed(&sketch, ellipse);
+}
+
+/// An ellipse 6 across and 4 high whose first axis runs from a corner of its
+/// own laid on the origin, the origin held on the curve: lying along U, or
+/// along V when `upright`.
+fn an_ellipse_whose_first_axis_ends_on_the_origin(
+    sketch: &mut Sketch,
+    upright: bool,
+) -> (EllipseId, PointId) {
+    let turned = |place: DVec2| match upright {
+        true => DVec2::new(place.y, place.x),
+        false => place,
+    };
+    let centre = sketch.add_point(turned(DVec2::new(3.0, 0.0)));
+    let first = [
+        sketch.add_point(DVec2::ZERO),
+        sketch.add_point(turned(DVec2::new(6.0, 0.0))),
+    ];
+    let second = [
+        sketch.add_point(turned(DVec2::new(3.0, -2.0))),
+        sketch.add_point(turned(DVec2::new(3.0, 2.0))),
+    ];
+    let ellipse = sketch.add_ellipse(centre, first, second);
+    sketch.hold(PointId(0), Support::Ellipse(ellipse));
+    (ellipse, centre)
+}
+
+#[test]
+fn an_ellipse_through_the_origin_whose_centre_is_put_on_the_origin_by_an_axis_never_reports_solved_off_it()
+ {
+    let mut astray = Vec::new();
+    for (upright, axis) in [(false, SketchAxis::V), (true, SketchAxis::U)] {
+        let mut sketch = Sketch::new(WorkPlane::XY);
+        let (ellipse, centre) =
+            an_ellipse_whose_first_axis_ends_on_the_origin(&mut sketch, upright);
+        sketch.add_constraint(Constraint::OnAxis {
+            point: centre,
+            axis,
+        });
+
+        let outcome = sketch.solve(SCALE);
+
+        let origin = sketch.point(PointId(0));
+        let off = sketch.distance_to_ellipse(ellipse, origin);
+        if outcome == SolveOutcome::Solved && off > drawing_size(&sketch) * SOLVED {
+            astray.push(format!(
+                "centre on {axis:?}: the solve reports Solved with the origin at {origin}, {off} \
+                 off the ellipse about {}",
+                sketch.point(centre),
+            ));
+        }
+    }
+    assert!(astray.is_empty(), "{}", astray.join("\n"));
 }

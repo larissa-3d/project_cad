@@ -288,9 +288,14 @@
 //!   refused —
 //!   `parallel_to_v_brings_a_point_held_on_an_arc_onto_its_curve_without_collapsing_the_arc`
 //! - A solve never reports `Solved` while a hold on an arc or an ellipse is
-//!   untrue, the point laid at the curve's centre — no test: the solve is the
-//!   sketch's, held there for a free point and for the fixed origin on an arc
-//!   and on an ellipse, in `crates/sketch/src/solver/hold_solver/tests.rs`
+//!   untrue, the point laid at the curve's centre — an ellipse whose first
+//!   axis ends on the origin, held on it, its centre then put on the axis
+//!   across, is refused with the drawing unchanged or keeps the origin on its
+//!   curve —
+//!   `the_centre_of_an_ellipse_through_the_origin_put_on_the_axis_across_is_refused_or_keeps_the_origin_on_it`;
+//!   the solve itself is held at the sketch's level, for a free point and for
+//!   the fixed origin on an arc and on an ellipse, in
+//!   `crates/sketch/src/solver/hold_solver/tests.rs`
 
 use cao_part::{DimensionOutcome, Operation, Outcome, PartDocument, PartState, PointRef};
 use cao_sketch::{
@@ -3677,4 +3682,73 @@ fn parallel_to_v_brings_a_point_held_on_an_arc_onto_its_curve_without_collapsing
         radius > 1.5,
         "the arc drawn with a radius of 3 collapsed to {radius}, its centre now at {centre}",
     );
+}
+
+/// An ellipse 6 across and 4 high whose first axis runs from a corner of its
+/// own laid on the origin, along U or along V when `upright`, the origin held
+/// on the curve by « Coïncidence ».
+fn an_ellipse_whose_first_axis_ends_on_the_origin(upright: bool) -> PartDocument {
+    let turned = |x: f64, y: f64| match upright {
+        true => DVec2::new(y, x),
+        false => DVec2::new(x, y),
+    };
+    let mut document = a_blank_sketch();
+    document.apply(Operation::AddEllipse {
+        sketch: 0,
+        center: PointRef::New(turned(3.0, 0.0)),
+        first: [PointRef::New(DVec2::ZERO), PointRef::New(turned(6.0, 0.0))],
+        second: [
+            PointRef::New(turned(3.0, -2.0)),
+            PointRef::New(turned(3.0, 2.0)),
+        ],
+        construction: false,
+        drawn: None,
+    });
+    landed(
+        &mut document,
+        Rule::Coincident,
+        &[
+            RulePick::Element(Element::Point(PointId(0))),
+            RulePick::Element(Element::Ellipse(EllipseId(0))),
+        ],
+    );
+    document
+}
+
+#[test]
+fn the_centre_of_an_ellipse_through_the_origin_put_on_the_axis_across_is_refused_or_keeps_the_origin_on_it()
+ {
+    for (upright, axis) in [(false, SketchAxis::V), (true, SketchAxis::U)] {
+        let document = an_ellipse_whose_first_axis_ends_on_the_origin(upright);
+        let ellipse = EllipseId(0);
+        let rule = Constraint::OnAxis {
+            point: document.sketches()[0].ellipses()[ellipse.0].center,
+            axis,
+        };
+
+        let mut laid = document.clone();
+        let outcome = laid.apply(Operation::Constrain {
+            sketch: 0,
+            constraint: rule,
+        });
+
+        if outcome == Some(Outcome::RuleRefused) {
+            refused_with_the_drawing_unchanged(document, rule, Some(Element::Ellipse(ellipse)));
+            continue;
+        }
+        assert_eq!(
+            outcome, None,
+            "the centre on {axis:?} was neither laid nor refused"
+        );
+        let sketch = &laid.sketches()[0];
+        assert!(sketch.carries(rule), "the rule is kept");
+        let origin = sketch.point(PointId(0));
+        let off = sketch.distance_to_ellipse(ellipse, origin);
+        let tolerance = cao_sketch::precision::drawing_size(sketch) * cao_sketch::precision::SOLVED;
+        assert!(
+            off < tolerance,
+            "the centre on {axis:?} lands with the origin at {origin}, {off} off the ellipse about {}",
+            sketch.point(sketch.ellipses()[ellipse.0].center),
+        );
+    }
 }
