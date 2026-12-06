@@ -55,6 +55,9 @@ pub(crate) struct Crossed {
     pub(crate) ends: Vec<(usize, usize)>,
     pub(crate) split: usize,
     pub(crate) curves: Vec<CurvedHalfEdge>,
+    /// The way each straight edge runs, read off the whole trait it was cut
+    /// out of: a weld moves its two vertices, never the trait.
+    pub(crate) heading: Vec<DVec2>,
     /// Which curves of the drawing each edge was cut out of, read for either
     /// of its halves at half the half-edge's number: one, or every curve lying
     /// along that stretch, in order. It is what lets a face walk say which
@@ -336,9 +339,11 @@ impl Sketch {
 
         let mut ends = Vec::new();
         let mut from = Vec::new();
+        let mut heading = Vec::new();
         let mut borders = Borders::default();
         let named = || drawn.iter().zip(&curves).zip(&cuts);
         for ((id, curve), cut) in named().filter(|((_, it), _)| it.is_straight()) {
+            let (whole_from, whole_to) = curve.ends();
             for (start, end) in pieces(curve, cut) {
                 if let Some(edge) = borders.along_straight(start, end, from.len()) {
                     also_named(&mut from[edge], *id);
@@ -347,6 +352,7 @@ impl Sketch {
                 ends.push((start, end));
                 ends.push((end, start));
                 from.push(vec![*id]);
+                heading.push(places[whole_to] - places[whole_from]);
             }
         }
 
@@ -377,6 +383,7 @@ impl Sketch {
             ends,
             split,
             curves: bent,
+            heading,
             from,
             whole,
         }

@@ -36,6 +36,7 @@ impl Sketch {
             ends,
             split,
             curves,
+            heading,
             from: cut_from,
             whole,
         } = self.crossed();
@@ -59,7 +60,8 @@ impl Sketch {
         let departure = |half: usize| -> DVec2 {
             let from = places[ends[half].0];
             match half.checked_sub(split) {
-                None => places[ends[half].1] - from,
+                None if half.is_multiple_of(2) => heading[half / 2],
+                None => -heading[half / 2],
                 Some(curved) => curves[curved].departure(from),
             }
         };
@@ -93,12 +95,9 @@ impl Sketch {
                 // +0.0, and a tangent computed through sines lands on -0.0
                 // where a segment's direction lands on +0.0 — read apart,
                 // the bending no longer puts the two in order.
-                //
-                // Each half is read where it stands one weld along, a curve
-                // having turned that much further: a run leaning into a curve
-                // by less comes out of it on the vertex it left, and touches
-                // it there rather than crossing.
-                let ahead = off_by(places[ends[half].0]) * bending(half);
+                // Each is read one weld along, where a curve has turned on.
+                let most = std::f64::consts::FRAC_PI_4;
+                let ahead = (off_by(places[ends[half].0]) * bending(half)).clamp(-most, most);
                 let angle = (departure(half).to_angle() + ahead).rem_euclid(std::f64::consts::TAU);
                 let round = (std::f64::consts::TAU / THE_SAME_WAY).round();
                 (
