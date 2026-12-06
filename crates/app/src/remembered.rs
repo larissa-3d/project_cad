@@ -14,6 +14,7 @@ use crate::lang::Catalogue;
 /// remembered then lasts as long as the window and nothing is written.
 pub struct Remembered {
     at: Option<Locations>,
+    projects: Option<PathBuf>,
     pub profiles: Profiles,
     recents: RecentList,
     lang: Catalogue,
@@ -35,6 +36,7 @@ impl Remembered {
             )
         });
         Self {
+            projects: at.as_ref().map(settled_projects_dir),
             at,
             profiles,
             recents,
@@ -66,7 +68,7 @@ impl Remembered {
 
     /// Where new parts land, or nothing when the platform offers nowhere.
     pub fn projects_dir(&self) -> Option<PathBuf> {
-        self.at.as_ref().map(cao_prefs::default_projects_dir)
+        self.projects.clone()
     }
 
     /// Whether the platform offered nowhere at all, in which case nothing is
@@ -103,5 +105,23 @@ impl Remembered {
         self.at
             .as_ref()
             .and_then(|at| self.recents.save(&DiskFiles, at).err())
+    }
+}
+
+/// The parts folder, `CAO` from an earlier version renamed into it first when
+/// it stands alone. A rename the disk refuses leaves the parts where they were.
+fn settled_projects_dir(at: &Locations) -> PathBuf {
+    let projects = cao_prefs::default_projects_dir(at);
+    let Some(earlier) = cao_prefs::earlier_projects_dir(at) else {
+        return projects;
+    };
+    if cao_part::Files::exists(&DiskFiles, &projects)
+        || !cao_part::Files::exists(&DiskFiles, &earlier)
+    {
+        return projects;
+    }
+    match cao_part::Folders::rename(&DiskFiles, &earlier, &projects) {
+        Ok(()) => projects,
+        Err(_) => earlier,
     }
 }

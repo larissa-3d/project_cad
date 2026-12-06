@@ -24,7 +24,7 @@ mod window_place;
 pub use adapters::InMemoryFiles;
 pub use command::{Command, CommandFamily};
 pub use config::ViewportConfig;
-pub use locations::{Locations, default_projects_dir};
+pub use locations::{Locations, default_projects_dir, earlier_projects_dir};
 pub use ports::{FileError, Files};
 pub use profiles::Profiles;
 pub use recents::{MAX_RECENTS, RecentEntry, RecentList};

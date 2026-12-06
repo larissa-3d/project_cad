@@ -3,10 +3,10 @@
 //! it (`docs/redesign/part-screen.md` P1 and P3).
 //!
 //! Closes #726.
-//! - the tab row: the « CAO » logo, shown by default on a fresh install, then
-//!   the tabs « Esquisse », « Extrusion », « Export », then exactly two panel
-//!   toggles « Pièce » and « Variables », a separator, and « Préférences »; no
-//!   « Historique » toggle, no « Fichiers » toggle on the part screen —
+//! - the tab row: the logo, « Larissa 3D » since #1146, shown by default on a
+//!   fresh install, then the tabs « Esquisse », « Extrusion », « Export »,
+//!   then exactly two panel toggles « Pièce » and « Variables », a separator,
+//!   and « Préférences »; no « Historique » toggle, no « Fichiers » toggle on the part screen —
 //!   `a_fresh_install_reads_the_logo_the_three_tabs_then_part_variables_and_preferences`,
 //!   and the separator by
 //!   `a_separator_stands_between_the_variables_and_the_preferences`
@@ -135,7 +135,7 @@ fn a_fresh_install_reads_the_logo_the_three_tabs_then_part_variables_and_prefere
     assert_eq!(
         the_tab_row(&app),
         [
-            "CAO",
+            "Larissa 3D",
             "Esquisse",
             "Extrusion",
             "Export",

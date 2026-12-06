@@ -217,6 +217,21 @@ pub fn open_remembering_parts(test: &str, parts: Vec<RecentPart>) -> App {
     app
 }
 
+/// The application on the default window, its documents folder laid out by
+/// `lay` before it opens, as a user who had put things there would find it.
+pub fn open_over_documents(test: &str, lay: impl FnOnce(&std::path::Path)) -> App {
+    let at = laid_out(test, cao_prefs::Settings::default());
+    lay(at
+        .documents
+        .as_deref()
+        .expect("the driver gives every run a documents folder"));
+    let mut app = launched(at, SCREEN);
+    app.ctx
+        .data_mut(|data| data.insert_temp(held_canvas(), HeldCanvas));
+    hold_the_canvas(&mut app);
+    app
+}
+
 /// The application opened for `test` once more, on the default window, over
 /// everything the last one left behind: what a user who quit would find on
 /// starting it again.

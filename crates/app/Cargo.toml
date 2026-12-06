@@ -41,5 +41,5 @@ name = "cao_app"
 path = "src/lib.rs"
 
 [[bin]]
-name = "cao"
+name = "larissa-3d"
 path = "src/main.rs"

@@ -22,7 +22,7 @@ fn main() -> eframe::Result<()> {
     };
 
     eframe::run_native(
-        "CAO",
+        "Larissa 3D",
         options,
         Box::new(|cc| Ok(Box::new(app::CaoApp::new(cc, locations, opening)))),
     )
