@@ -96,7 +96,10 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// 35: a face a chamfer or a fillet step parts in one cut and takes a piece of
 /// whole in another keeps its number whichever edge is named first, where it
 /// answered to a piece number in one order (#954).
-const REBUILT_BY: u32 = 35;
+/// 36: a tangency keeps the curve's radius whichever was clicked first,
+/// moving the trait or the centre instead, where it shared the gap with the
+/// radius when the trait came first (#1160).
+const REBUILT_BY: u32 = 36;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {

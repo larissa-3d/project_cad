@@ -21,7 +21,9 @@ impl Sketch {
         if self.on_its_own_centre(rule, |a, b| a == b) {
             return LengthOutcome::BestEffort;
         }
-        if let Constraint::Tangent { circle, .. } = rule {
+        if let Constraint::Tangent { circle, from, .. } = rule
+            && from != LaidFrom::Nowhere
+        {
             self.held.sizes.push(circle);
         }
         let landed = self.lay_rule_sized(rule, millimeters_per_unit);
@@ -31,7 +33,7 @@ impl Sketch {
 
     fn lay_rule_sized(&mut self, rule: Constraint, millimeters_per_unit: f64) -> LengthOutcome {
         let drawn = self.clone();
-        let size = drawn.tangent_radius(rule);
+        let size = drawn.kept_radius(rule);
         let scale = drawn.drawing_size();
         let mut refused = None;
         for leaning in [None, Some(1.0), Some(-1.0)] {
@@ -40,7 +42,7 @@ impl Sketch {
                 break;
             }
             let kept = size
-                .zip(self.tangent_radius(rule))
+                .zip(self.kept_radius(rule))
                 .is_none_or(|(was, now)| (was - now).abs() < scale * crate::precision::SOLVED);
             if landed != LengthOutcome::BestEffort && kept {
                 return landed;
@@ -72,6 +74,9 @@ impl Sketch {
         self.add_constraint(rule);
         let landed = match self.meet_in_order(rule, millimeters_per_unit) {
             Some(landed) => landed,
+            None if self.kept_radius(rule).is_some() => {
+                self.land_held(rule.laid_from(), Landing::Rule(rule), millimeters_per_unit)
+            }
             None => self.land(rule.laid_from(), Landing::Rule(rule), millimeters_per_unit),
         };
         // A rule may place a point before any solve, onto a curve's own centre.
@@ -183,8 +188,9 @@ impl Sketch {
             (LaidFrom::Trait, false, true) => LaidFrom::Curve,
             _ => from,
         };
+        let stuck = fixed(&side) && fixed(&curve);
         let brought = leaning
-            .filter(|_| side.iter().all(|point| !curve.contains(point)))
+            .filter(|_| !stuck && side.iter().all(|point| !curve.contains(point)))
             .zip(self.tangent_radius(rule));
         let across = match (grazing, brought) {
             (Some(radius), _) => normal * (off - radius * off.signum()),
@@ -195,7 +201,11 @@ impl Sketch {
             return false;
         }
         let (moving, shift) = match from {
-            LaidFrom::Trait => (curve, -span * past - across),
+            LaidFrom::Trait if brought.is_some() => {
+                let carried = self.carried_with(&curve, &side, &pinned);
+                (carried, -span * past - across)
+            }
+            LaidFrom::Trait => (curve, -span * past),
             LaidFrom::Curve => (side, span * past + across),
             LaidFrom::Nowhere | LaidFrom::Point => return false,
         };
@@ -203,6 +213,32 @@ impl Sketch {
             self.move_point(point, self.point(point) + shift);
         }
         brought.is_some()
+    }
+
+    /// The curve's own points and every point joined to them by traits, so
+    /// that a length or an angle tied to the curve comes with it — unless that
+    /// takes in the trait it comes to or anything fixed: then it comes alone.
+    fn carried_with(&self, curve: &[PointId], side: &[PointId], pinned: &[bool]) -> Vec<PointId> {
+        let groups = self.groups_joined(false);
+        let tied: Vec<PointId> = self
+            .live_points()
+            .map(|(point, _)| point)
+            .filter(|point| curve.iter().any(|own| groups[own.0] == groups[point.0]))
+            .collect();
+        let held = tied.iter().any(|point| {
+            side.contains(point) || pinned[point.0] || self.is_held(Element::Point(*point))
+        });
+        match held {
+            true => curve.to_vec(),
+            false => tied,
+        }
+    }
+
+    /// The radius a tangency keeps while it lands: none for one laid from
+    /// nowhere, as the circle tool lays its own, which shares the gap with it.
+    fn kept_radius(&self, rule: Constraint) -> Option<f64> {
+        rule.laid_from()?;
+        self.tangent_radius(rule)
     }
 
     fn tangent_radius(&self, rule: Constraint) -> Option<f64> {
