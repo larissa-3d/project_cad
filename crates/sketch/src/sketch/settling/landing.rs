@@ -20,21 +20,36 @@ impl Sketch {
             return LengthOutcome::BestEffort;
         }
         let drawn = self.clone();
-        match self.lay_rule_leaning(rule, 1.0, millimeters_per_unit) {
-            (LengthOutcome::BestEffort, true) => {
-                *self = drawn;
-                self.lay_rule_leaning(rule, -1.0, millimeters_per_unit).0
-            }
-            (landed, _) => landed,
+        let (landed, _) = self.lay_rule_leaning(rule, None, millimeters_per_unit);
+        if landed != LengthOutcome::BestEffort {
+            return landed;
         }
+        let refused = std::mem::replace(self, drawn.clone());
+        let size = drawn.tangent_radius(rule);
+        let scale = drawn.drawing_size();
+        for leaning in [1.0, -1.0] {
+            let (landed, pushed) = self.lay_rule_leaning(rule, Some(leaning), millimeters_per_unit);
+            if !pushed {
+                break;
+            }
+            let kept = size
+                .zip(self.tangent_radius(rule))
+                .is_some_and(|(was, now)| (was - now).abs() < scale * crate::precision::SOLVED);
+            if landed != LengthOutcome::BestEffort && kept {
+                return landed;
+            }
+            *self = drawn.clone();
+        }
+        *self = refused;
+        LengthOutcome::BestEffort
     }
 
-    /// The same, a curve whose centre stands on the trait's line brought to
-    /// brush it from the side `leaning` names; and whether one was.
+    /// The same, a trait the curve's centre stands on the line of pushed off
+    /// it towards `leaning`, if given; and whether one was.
     fn lay_rule_leaning(
         &mut self,
         rule: Constraint,
-        leaning: f64,
+        leaning: Option<f64>,
         millimeters_per_unit: f64,
     ) -> (LengthOutcome, bool) {
         let scale = self.drawing_size();
@@ -84,9 +99,9 @@ impl Sketch {
     /// solver: its corner and its sides belong to a shape a slide would break.
     ///
     /// A circle or an arc whose centre stands on the trait's line has no side
-    /// to brush it from, and the solver would close the gap through the radius:
-    /// the trait is brought across by one radius, towards `leaning`.
-    fn bring_alongside(&mut self, rule: Constraint, leaning: f64) -> bool {
+    /// to brush it from: given a `leaning`, a trait clicked second is brought
+    /// across by one radius that way. The curve is never pushed.
+    fn bring_alongside(&mut self, rule: Constraint, leaning: Option<f64>) -> bool {
         let (centre, curve, segment, from, grazing) = match rule {
             Constraint::Tangent {
                 circle,
@@ -145,18 +160,6 @@ impl Sketch {
         let normal = span.perp() / length_squared.sqrt();
         let off = normal.dot(centre - start);
         let side = self.points_it_leans_on(Element::Segment(segment));
-        let astride = (off.abs() < self.drawing_size() * crate::precision::SAME
-            && side.iter().all(|point| !curve.contains(point)))
-        .then(|| self.tangent_radius(rule))
-        .flatten();
-        let across = match (grazing, astride) {
-            (Some(radius), _) => normal * (off - radius * off.signum()),
-            (None, Some(radius)) => -normal * radius * leaning,
-            (None, None) => DVec2::ZERO,
-        };
-        if past == 0.0 && astride.is_none() {
-            return false;
-        }
         let pinned = self.pinned_points();
         let fixed = |points: &[PointId]| {
             points
@@ -168,8 +171,23 @@ impl Sketch {
             (LaidFrom::Trait, false, true) => LaidFrom::Curve,
             _ => from,
         };
+        let astride = leaning
+            .filter(|_| {
+                from == LaidFrom::Curve
+                    && off.abs() < self.drawing_size() * crate::precision::SAME
+                    && side.iter().all(|point| !curve.contains(point))
+            })
+            .zip(self.tangent_radius(rule));
+        let across = match (grazing, astride) {
+            (Some(radius), _) => normal * (off - radius * off.signum()),
+            (None, Some((leaning, radius))) => -normal * radius * leaning,
+            (None, None) => DVec2::ZERO,
+        };
+        if past == 0.0 && astride.is_none() {
+            return false;
+        }
         let (moving, shift) = match from {
-            LaidFrom::Trait => (curve, -span * past - across),
+            LaidFrom::Trait => (curve, -span * past),
             LaidFrom::Curve => (side, span * past + across),
             LaidFrom::Nowhere | LaidFrom::Point => return false,
         };

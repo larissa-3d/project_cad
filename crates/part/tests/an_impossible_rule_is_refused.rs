@@ -186,8 +186,15 @@
 //! - Rescoped (2026-12-06): where a trait merely ends at the circle's centre,
 //!   held on nothing there, the trait moves away and the radius stays as
 //!   drawn — `a_tangency_to_a_trait_merely_ending_at_the_circle_s_centre_moves_the_trait_away`;
-//!   so it does from a free point laid on the centre, the simpler drawing the
-//!   issue cites — `a_tangency_to_a_free_trait_from_a_point_on_the_circle_s_centre_moves_the_trait_away`;
+//!   picked the trait first, the same tangency is refused with nothing moved
+//!   or lands with the radius kept, never a shrunk circle kept as a step —
+//!   `a_tangency_picked_trait_first_to_a_trait_merely_ending_at_the_circle_s_centre_never_shrinks_the_circle`;
+//!   and a tangency that landed before lands as it did, so that a part opened
+//!   again replays to the same drawing —
+//!   `a_tangency_picked_trait_first_to_a_circle_whose_centre_it_merely_crosses_lands_as_it_always_has`
+//! - Also, pinning what already held before the fix: a free trait from a point
+//!   laid on the centre, the simpler drawing the issue cites, moves away —
+//!   `a_tangency_to_a_free_trait_from_a_point_on_the_circle_s_centre_moves_the_trait_away`;
 //!   and a circle whose centre only stands on an ellipse's moves off its axis —
 //!   `a_tangency_between_a_circle_and_the_axis_of_an_ellipse_standing_on_its_centre_lands`
 
@@ -2191,8 +2198,9 @@ fn a_tangency_landed(
 }
 
 /// The circle made tangent to `segment`, as the tool lays it: the rule lands,
-/// the trait's line lies one radius from the centre, and the circle keeps its
-/// size and its place, as do the origin's neighbours nothing asked to move.
+/// the trait's line lies one radius from the centre, the circle keeps its size
+/// and its centre, and the origin stays where it is. Where the trait's own ends
+/// go is the solver's to choose.
 fn the_trait_moves_away_from_the_circle_s_centre(mut document: PartDocument, segment: SegmentId) {
     let circle = cao_sketch::CircleId(0);
     let before = document.sketches()[0].clone();
@@ -2304,4 +2312,84 @@ fn a_tangency_between_a_circle_and_the_axis_of_an_ellipse_standing_on_its_centre
         (across - round.radius).abs() < 1e-6,
         "the axis lies {across} from the circle's centre, not one radius"
     );
+}
+
+#[test]
+fn a_tangency_picked_trait_first_to_a_trait_merely_ending_at_the_circle_s_centre_never_shrinks_the_circle()
+ {
+    let mut document = a_trait_merely_ending_at_the_circle_s_centre();
+    let circle = cao_sketch::CircleId(0);
+    let before = document.sketches()[0].clone();
+    let drawn = before.circle(circle).radius;
+    let recorded = steps(&document);
+    let rule = the_rule(
+        &document,
+        Rule::Tangent,
+        &[
+            RulePick::Element(Element::Segment(SegmentId(1))),
+            RulePick::Element(Element::Circle(circle)),
+        ],
+    );
+
+    let outcome = document.apply(Operation::Constrain {
+        sketch: 0,
+        constraint: rule,
+    });
+
+    let sketch = &document.sketches()[0];
+    let radius = sketch.circle(circle).radius;
+    match outcome {
+        Some(Outcome::RuleRefused) => {
+            assert!(
+                sketch
+                    .points()
+                    .iter()
+                    .zip(before.points())
+                    .all(|(now, was)| now.distance(*was) < 1e-9),
+                "refused, and yet the drawing moved"
+            );
+            assert_eq!(steps(&document), recorded, "refused, and yet a step");
+        }
+        None => {
+            assert!(
+                (radius - drawn).abs() < 1e-9,
+                "landed as a step with the radius {drawn} brought to {radius}"
+            );
+            assert_eq!(steps(&document), recorded + 1, "the rule is a step");
+        }
+        other => panic!("{rule:?} gave {other:?}"),
+    }
+}
+
+#[test]
+fn a_tangency_picked_trait_first_to_a_circle_whose_centre_it_merely_crosses_lands_as_it_always_has()
+{
+    let circle = cao_sketch::CircleId(0);
+    let document = a_tangency_with_a_trait_merely_crossing_the_centre_lands(
+        a_free_circle(),
+        Element::Circle(circle),
+    );
+
+    let sketch = &document.sketches()[0];
+    let round = sketch.circle(circle);
+    let (start, end) = sketch.endpoints(last_trait(sketch));
+    assert!(
+        (round.radius - 12.5).abs() < 1e-6,
+        "the radius lands at {}, where it always landed at 12.5",
+        round.radius
+    );
+    for (what, now, was) in [
+        (
+            "the centre",
+            sketch.point(round.center),
+            DVec2::new(12.5, 25.0),
+        ),
+        ("the trait's start", start, DVec2::new(0.0, 0.0)),
+        ("the trait's end", end, DVec2::new(40.0, 30.0)),
+    ] {
+        assert!(
+            now.distance(was) < 1e-6,
+            "{what} lands at {now}, where it always landed at {was}"
+        );
+    }
 }
