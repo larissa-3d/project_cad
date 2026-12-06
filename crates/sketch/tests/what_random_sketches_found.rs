@@ -2144,7 +2144,7 @@ fn a_tangency_between_a_circle_and_the_axis_of_an_ellipse_of_the_same_centre_is_
 
 #[test]
 fn a_tangency_to_a_trait_from_a_rim_point_straight_above_or_below_the_centre_is_refused() {
-    random_sketches::holds(&[
+    let mut gestures = vec![
         Gesture::Circle {
             centre: [0.0, 6.0],
             radius: 3.0,
@@ -2159,11 +2159,38 @@ fn a_tangency_to_a_trait_from_a_rim_point_straight_above_or_below_the_centre_is_
             rule: cao_sketch::Rule::Parallel,
             clicks: vec![[1.5, 3.0], [0.0, -6.5]],
         },
-        Gesture::Rule {
-            rule: cao_sketch::Rule::Tangent,
-            clicks: vec![[2.866009467376818, 6.886560619984019], [0.5, 3.0]],
-        },
-    ]);
+    ];
+    let sketch = laid(&gestures);
+    let circle = sketch.circle(cao_sketch::CircleId(0));
+    let centre = sketch.point(circle.center);
+    let (origin, corner) = sketch.endpoints(cao_sketch::SegmentId(0));
+    let (_, foot) = sketch.endpoints(cao_sketch::SegmentId(1));
+    assert!(
+        (origin.x - corner.x).abs() < 1e-6
+            && centre.x.abs() < 1e-6
+            && (corner.distance(centre) - circle.radius).abs() < 1e-6,
+        "the trait from the origin stands upright and ends on the rim, straight above or below \
+         the centre: {origin} to {corner}, the circle about {centre}, radius {}",
+        circle.radius
+    );
+    gestures.push(Gesture::Rule {
+        rule: cao_sketch::Rule::Tangent,
+        clicks: vec![
+            (centre - DVec2::X * circle.radius).into(),
+            ((corner + foot) / 2.0).into(),
+        ],
+    });
+
+    random_sketches::holds(&gestures);
+    let tried = random_sketches::promises_of(&gestures);
+    assert!(
+        tried.last().is_some_and(|last| last
+            .promises
+            .iter()
+            .any(|promise| matches!(promise, random_sketches::Promise::Refused { .. }))),
+        "the tangency was not tried and refused: {:?}",
+        tried.last()
+    );
 }
 
 #[test]

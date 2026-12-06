@@ -5,13 +5,22 @@
 //!   trait stays where it is — `a_point_laid_at_the_middle_comes_to_the_trait`
 //! - a point already at the middle stays there when the trait's length is
 //!   retyped — `a_point_at_the_middle_stays_there_when_the_length_changes`
+//!
+//! Closes #1159.
+//! - Also, from the review: a point held on a circle and on a fixed trait
+//!   through its centre, laid on the centre, comes out to the rim along the
+//!   trait whatever way the trait runs —
+//!   `a_point_held_on_a_circle_and_a_trait_through_its_centre_laid_at_the_centre_comes_out_along_the_trait`
 
 use glam::DVec2;
 
 use crate::LengthOutcome;
 use crate::constraints::{Constraint, DimensionTarget};
+use crate::holding::Support;
 use crate::plane::WorkPlane;
-use crate::sketch::Sketch;
+use crate::precision::{SOLVED, drawing_size};
+use crate::sketch::{Element, Sketch};
+use crate::solver::SolveOutcome;
 
 const SCALE: f64 = 1.0;
 
@@ -161,4 +170,49 @@ fn a_line_of_no_length_tangent_to_a_fillet_asks_nothing() {
         "a point of the drawing turned to nothing: {:?}",
         sketch.points(),
     );
+}
+
+#[test]
+fn a_point_held_on_a_circle_and_a_trait_through_its_centre_laid_at_the_centre_comes_out_along_the_trait()
+ {
+    let mut astray = Vec::new();
+    for direction in [
+        DVec2::Y,
+        DVec2::X,
+        DVec2::new(1.0, 1.0),
+        DVec2::new(1.0, -2.0),
+        DVec2::new(1.0, -1.0),
+    ] {
+        let along = direction.normalize();
+        let middle = DVec2::new(0.0, 6.0);
+        let mut sketch = Sketch::new(WorkPlane::XY);
+        let centre = sketch.add_point(middle);
+        let circle = sketch.add_circle(centre, 3.0);
+        let start = sketch.add_point(middle - 5.0 * along);
+        let end = sketch.add_point(middle + 5.0 * along);
+        let segment = sketch.add_segment(start, end);
+        for element in [Element::Point(centre), Element::Segment(segment)] {
+            sketch.add_constraint(Constraint::Fixed { element });
+        }
+        let point = sketch.add_point(middle);
+        sketch.hold(point, Support::Circle(circle));
+        sketch.hold(point, Support::Segment(segment));
+
+        let outcome = sketch.solve(SCALE);
+
+        let at = sketch.point(point);
+        let radius = sketch.circle(circle).radius;
+        let off_the_rim = (at.distance(sketch.point(centre)) - radius).abs();
+        let off_the_trait = (at - middle).perp_dot(along).abs();
+        let tolerance = drawing_size(&sketch) * SOLVED;
+        if outcome != SolveOutcome::Solved || off_the_rim > tolerance || off_the_trait > tolerance {
+            astray.push(format!(
+                "along {direction}: {outcome:?}, the point at {at}, {off_the_rim} off the rim \
+                 of radius {radius} and {off_the_trait} off the trait, where {} or {} hold both",
+                middle + radius * along,
+                middle - radius * along,
+            ));
+        }
+    }
+    assert!(astray.is_empty(), "{}", astray.join("\n"));
 }

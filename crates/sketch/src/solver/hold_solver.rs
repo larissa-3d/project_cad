@@ -1,8 +1,6 @@
 //! The equations a rule holding a point asks of the solver, kept apart from
 //! the rest so they do not crowd out `solver.rs`.
 
-use std::f64::consts::FRAC_1_SQRT_2;
-
 use glam::DVec2;
 
 use crate::arc::ArcId;
@@ -14,9 +12,9 @@ use crate::sketch::{CircleId, PointId, SegmentId, Sketch};
 
 mod on_a_cut;
 
-/// Which way a point lying on its circle's centre is sent back to the rim. A
-/// rule along an axis is what lays a point there, and would pull it straight back.
-const OFF_EVERY_AXIS: DVec2 = DVec2::new(FRAC_1_SQRT_2, FRAC_1_SQRT_2);
+/// Which way a point lying on its circle's centre and on no trait is sent back
+/// to the rim: one radian, an angle no tool draws, so no rule lies across it.
+const OFF_EVERY_DRAWN_ANGLE: DVec2 = DVec2::new(0.540_302_305_868_139_8, 0.841_470_984_807_896_5);
 
 impl Sketch {
     /// What a rule holding a point asks of the drawing.
@@ -214,19 +212,49 @@ impl Sketch {
         }
         let reach = self.point(point) - self.point(round.center);
         let length = reach.length();
-        let unit = match length < 1e-9 {
-            true => OFF_EVERY_AXIS,
-            false => reach / length,
-        };
-
         let mut equation = Equation::new(self.variables());
         equation.error = length - round.radius;
+        if length < 1e-9 {
+            equation.add(point, self.way_out_of_a_centre(point));
+            return Some(equation);
+        }
+        let unit = reach / length;
         equation.add(point, unit);
         equation.add(round.center, -unit);
         if let Some(column) = self.radius_column(circle) {
             equation.add_radius(column, -1.0);
         }
         Some(equation)
+    }
+
+    /// Which way a point lying on its circle's centre goes back to the rim,
+    /// the circle left as drawn: along a trait it lies on or ends, which the
+    /// rules on that trait let it slide along, and away from the trait's far
+    /// end when it ends one.
+    fn way_out_of_a_centre(&self, point: PointId) -> DVec2 {
+        let place = self.point(point);
+        let lying_on = self.constraints().iter().filter_map(|rule| match *rule {
+            Constraint::OnSegment {
+                point: held,
+                segment,
+                ..
+            } if held == point => self
+                .segments()
+                .get(segment.0)
+                .map(|line| self.point(line.end) - self.point(line.start)),
+            _ => None,
+        });
+        let ending = self.live_segments().filter_map(|(_, line)| {
+            match (line.start == point, line.end == point) {
+                (true, false) => Some(place - self.point(line.end)),
+                (false, true) => Some(place - self.point(line.start)),
+                _ => None,
+            }
+        });
+        lying_on
+            .chain(ending)
+            .find_map(|span| span.try_normalize())
+            .unwrap_or(OFF_EVERY_DRAWN_ANGLE)
     }
 
     /// A point held on the circle an arc is a piece of: as far from the centre
