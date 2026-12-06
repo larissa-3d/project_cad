@@ -5,6 +5,7 @@ use glam::DVec2;
 
 use super::{LengthOutcome, PointId, Sketch};
 
+mod carried;
 mod fixed_gives;
 mod give;
 mod joins;

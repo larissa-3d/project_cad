@@ -215,25 +215,6 @@ impl Sketch {
         brought.is_some()
     }
 
-    /// The curve's own points and every point joined to them by traits, so
-    /// that a length or an angle tied to the curve comes with it — unless that
-    /// takes in the trait it comes to or anything fixed: then it comes alone.
-    fn carried_with(&self, curve: &[PointId], side: &[PointId], pinned: &[bool]) -> Vec<PointId> {
-        let groups = self.groups_joined(false);
-        let tied: Vec<PointId> = self
-            .live_points()
-            .map(|(point, _)| point)
-            .filter(|point| curve.iter().any(|own| groups[own.0] == groups[point.0]))
-            .collect();
-        let held = tied.iter().any(|point| {
-            side.contains(point) || pinned[point.0] || self.is_held(Element::Point(*point))
-        });
-        match held {
-            true => curve.to_vec(),
-            false => tied,
-        }
-    }
-
     /// The radius a tangency keeps while it lands: none for one laid from
     /// nowhere, as the circle tool lays its own, which shares the gap with it.
     fn kept_radius(&self, rule: Constraint) -> Option<f64> {

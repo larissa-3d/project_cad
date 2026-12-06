@@ -249,6 +249,19 @@
 //!   two- and three-tangent modes lay theirs, is out of this issue and still
 //!   shares the gap with the radius as on `main` —
 //!   `a_tangency_the_circle_tool_lays_shares_the_gap_with_the_radius_as_it_always_has`
+//! - Also, from the review: a slot of two arcs r 10 joined by two traits, made
+//!   tangent at its near arc to a free trait, lands in both click orders with
+//!   both arcs' radii and both traits' lengths kept, the far arc carried with
+//!   the slot, its radius free or typed —
+//!   `a_tangency_to_one_arc_of_a_slot_carries_the_whole_slot_in_every_click_order_and_direction`,
+//!   `a_tangency_to_one_arc_of_a_slot_whose_far_radius_is_typed_carries_the_whole_slot_in_every_click_order_and_direction`
+//! - Also, from the review: a tangency never turns or moves a fixed element,
+//!   even with the radius typed, and is refused with the drawing unchanged —
+//!   a fixed circle of typed diameter and a fixed trait 1 off its rim —
+//!   `a_tangency_between_a_fixed_circle_of_typed_diameter_and_a_fixed_trait_off_its_rim_is_refused_in_every_click_order_and_direction`;
+//!   a fixed circle of typed diameter and a level trait of typed length from a
+//!   fixed point —
+//!   `a_tangency_between_a_fixed_circle_of_typed_diameter_and_a_level_trait_from_a_fixed_point_is_refused_in_every_click_order_and_direction`
 
 use cao_part::{DimensionOutcome, Operation, Outcome, PartDocument, PartState, PointRef};
 use cao_sketch::{
@@ -3118,4 +3131,196 @@ fn a_tangency_the_circle_tool_lays_shares_the_gap_with_the_radius_as_it_always_h
         "the radius {drawn} takes its share of the {gap} gap as it always has, got {radius}, \
          the trait pushed to {across}"
     );
+}
+
+/// Two arcs of radius 10 about (20, 20) and (60, 20), joined top and bottom by
+/// two traits, and a free upright trait at x = −20, the last trait.
+fn a_slot_and_a_free_trait(far_radius_typed: bool, upwards: bool) -> PartDocument {
+    let mut document = a_blank_sketch();
+    for (centre, start, end) in [
+        ((20.0, 20.0), (20.0, 30.0), (20.0, 10.0)),
+        ((60.0, 20.0), (60.0, 10.0), (60.0, 30.0)),
+    ] {
+        document.apply(Operation::AddArc {
+            sketch: 0,
+            center: PointRef::New(DVec2::from(centre)),
+            start: PointRef::New(DVec2::from(start)),
+            end: PointRef::New(DVec2::from(end)),
+            construction: false,
+        });
+    }
+    let arcs = document.sketches()[0].arcs().to_vec();
+    for (start, end) in [(arcs[0].end, arcs[1].start), (arcs[1].end, arcs[0].start)] {
+        document.apply(Operation::AddSegment {
+            sketch: 0,
+            start: PointRef::Existing(start),
+            end: PointRef::Existing(end),
+            construction: false,
+        });
+    }
+    if far_radius_typed {
+        a_value_typed(
+            &mut document,
+            DimensionTarget::ArcRadius(cao_sketch::ArcId(1)),
+            10.0,
+        );
+    }
+    let (low, high) = (DVec2::new(-20.0, 0.0), DVec2::new(-20.0, 40.0));
+    let (start, end) = if upwards { (low, high) } else { (high, low) };
+    document.apply(Operation::AddSegment {
+        sketch: 0,
+        start: PointRef::New(start),
+        end: PointRef::New(end),
+        construction: false,
+    });
+    document
+}
+
+fn complaints_about_the_slot(far_radius_typed: bool) -> Vec<String> {
+    let near = Element::Arc(cao_sketch::ArcId(0));
+    let mut complaints = Vec::new();
+    for (upwards, direction) in [(true, "upwards"), (false, "downwards")] {
+        for order in [Picked::TraitFirst, Picked::CurveFirst] {
+            let mut document = a_slot_and_a_free_trait(far_radius_typed, upwards);
+            let free = last_trait(&document.sketches()[0]);
+            let mut found: Vec<String> =
+                what_the_tangency_breaks(&mut document, near, free, order, Expected::Lands)
+                    .into_iter()
+                    .collect();
+            let sketch = &document.sketches()[0];
+            let far = sketch.arcs()[1];
+            for (end, reach) in [
+                (
+                    "start",
+                    sketch.point(far.start).distance(sketch.point(far.center)),
+                ),
+                (
+                    "end",
+                    sketch.point(far.end).distance(sketch.point(far.center)),
+                ),
+            ] {
+                if (reach - 10.0).abs() > 1e-6 {
+                    found.push(format!(
+                        "the far arc's {end} lies {reach} from its centre, not 10"
+                    ));
+                }
+            }
+            for side in [SegmentId(0), SegmentId(1)] {
+                let length = sketch.segment_length(side);
+                if (length - 40.0).abs() > 1e-6 {
+                    found.push(format!("the slot's side {side:?} is {length} long, not 40"));
+                }
+            }
+            for complaint in found {
+                complaints.push(format!("drawn {direction}, {order:?}: {complaint}"));
+            }
+        }
+    }
+    complaints
+}
+
+#[test]
+fn a_tangency_to_one_arc_of_a_slot_carries_the_whole_slot_in_every_click_order_and_direction() {
+    let complaints = complaints_about_the_slot(false);
+
+    assert!(complaints.is_empty(), "{complaints:#?}");
+}
+
+#[test]
+fn a_tangency_to_one_arc_of_a_slot_whose_far_radius_is_typed_carries_the_whole_slot_in_every_click_order_and_direction()
+ {
+    let complaints = complaints_about_the_slot(true);
+
+    assert!(complaints.is_empty(), "{complaints:#?}");
+}
+
+fn a_fixed_circle_of_typed_diameter(document: &mut PartDocument) -> Element {
+    document.apply(Operation::AddCircle {
+        sketch: 0,
+        center: PointRef::New(DVec2::new(20.0, 20.0)),
+        radius: 5.0,
+        rim: Vec::new(),
+        construction: false,
+    });
+    let circle = cao_sketch::CircleId(0);
+    a_value_typed(document, DimensionTarget::Diameter(circle), 10.0);
+    fixed(document, Element::Circle(circle));
+    Element::Circle(circle)
+}
+
+#[test]
+fn a_tangency_between_a_fixed_circle_of_typed_diameter_and_a_fixed_trait_off_its_rim_is_refused_in_every_click_order_and_direction()
+ {
+    let complaints = complaints_in_every_order(
+        |rightwards| {
+            let mut document = a_blank_sketch();
+            let circle = a_fixed_circle_of_typed_diameter(&mut document);
+            let (left, right) = (DVec2::new(10.0, 26.0), DVec2::new(30.0, 26.0));
+            let (start, end) = if rightwards {
+                (left, right)
+            } else {
+                (right, left)
+            };
+            document.apply(Operation::AddSegment {
+                sketch: 0,
+                start: PointRef::New(start),
+                end: PointRef::New(end),
+                construction: false,
+            });
+            fixed(&mut document, Element::Segment(SegmentId(0)));
+            (document, circle, SegmentId(0))
+        },
+        ["rightwards", "leftwards"],
+        Expected::Refused,
+    );
+
+    assert!(complaints.is_empty(), "{complaints:#?}");
+}
+
+#[test]
+fn a_tangency_between_a_fixed_circle_of_typed_diameter_and_a_level_trait_from_a_fixed_point_is_refused_in_every_click_order_and_direction()
+ {
+    let complaints = complaints_in_every_order(
+        |from_the_fixed_point| {
+            let mut document = a_blank_sketch();
+            let circle = a_fixed_circle_of_typed_diameter(&mut document);
+            let anchor = a_point_held_on(&mut document, (10.0, 30.0), Vec::new());
+            fixed(&mut document, Element::Point(anchor));
+            let other = PointRef::New(DVec2::new(30.0, 30.0));
+            let (start, end) = if from_the_fixed_point {
+                (PointRef::Existing(anchor), other)
+            } else {
+                (other, PointRef::Existing(anchor))
+            };
+            document.apply(Operation::AddSegment {
+                sketch: 0,
+                start,
+                end,
+                construction: false,
+            });
+            landed(
+                &mut document,
+                Rule::Parallel,
+                &the_trait_and_the_axis(SketchAxis::U),
+            );
+            let typed = document.apply(Operation::SetDimension {
+                sketch: 0,
+                target: DimensionTarget::Length(SegmentId(0)),
+                value: 20.0.into(),
+                placement: None,
+            });
+            assert_eq!(
+                typed,
+                Some(Outcome::Dimension(DimensionOutcome::Geometry(
+                    LengthOutcome::Exact
+                ))),
+                "the trait's length does not land"
+            );
+            (document, circle, SegmentId(0))
+        },
+        ["from the fixed point", "to the fixed point"],
+        Expected::Refused,
+    );
+
+    assert!(complaints.is_empty(), "{complaints:#?}");
 }
