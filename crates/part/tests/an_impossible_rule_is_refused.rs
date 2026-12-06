@@ -186,9 +186,11 @@
 //! - Rescoped (2026-12-06): where a trait merely ends at the circle's centre,
 //!   held on nothing there, the trait moves away and the radius stays as
 //!   drawn — `a_tangency_to_a_trait_merely_ending_at_the_circle_s_centre_moves_the_trait_away`;
-//!   picked the trait first, the same tangency is refused with nothing moved
-//!   or lands with the radius kept, never a shrunk circle kept as a step —
-//!   `a_tangency_picked_trait_first_to_a_trait_merely_ending_at_the_circle_s_centre_never_shrinks_the_circle`;
+//!   picked the trait first, that trait drawn out from the centre to its
+//!   foot, the tangency is refused with nothing moved, as before the fix, or
+//!   lands with the radius kept, never a shrunk circle kept as a step; the
+//!   same trait drawn from its foot in to the centre is not held here —
+//!   `a_tangency_picked_trait_first_to_a_trait_drawn_out_from_the_circle_s_centre_never_shrinks_the_circle`;
 //!   and a tangency that landed before lands as it did, so that a part opened
 //!   again replays to the same drawing —
 //!   `a_tangency_picked_trait_first_to_a_circle_whose_centre_it_merely_crosses_lands_as_it_always_has`
@@ -2315,7 +2317,7 @@ fn a_tangency_between_a_circle_and_the_axis_of_an_ellipse_standing_on_its_centre
 }
 
 #[test]
-fn a_tangency_picked_trait_first_to_a_trait_merely_ending_at_the_circle_s_centre_never_shrinks_the_circle()
+fn a_tangency_picked_trait_first_to_a_trait_drawn_out_from_the_circle_s_centre_never_shrinks_the_circle()
  {
     let mut document = a_trait_merely_ending_at_the_circle_s_centre();
     let circle = cao_sketch::CircleId(0);
