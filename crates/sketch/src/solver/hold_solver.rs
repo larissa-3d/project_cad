@@ -12,6 +12,9 @@ use crate::sketch::{CircleId, PointId, SegmentId, Sketch};
 
 mod on_a_cut;
 
+/// Where a point on its circle's centre is pushed out: one radian, an angle no tool draws.
+const OFF_EVERY_DRAWN_ANGLE: DVec2 = DVec2::new(0.540_302_305_868_139_8, 0.841_470_984_807_896_5);
+
 impl Sketch {
     /// What a rule holding a point asks of the drawing.
     ///
@@ -208,13 +211,14 @@ impl Sketch {
         }
         let reach = self.point(point) - self.point(round.center);
         let length = reach.length();
-        if length < 1e-9 {
-            return None;
-        }
-        let unit = reach / length;
-
         let mut equation = Equation::new(self.variables());
         equation.error = length - round.radius;
+        if length < 1e-9 {
+            equation.add(point, OFF_EVERY_DRAWN_ANGLE);
+            equation.add(round.center, -OFF_EVERY_DRAWN_ANGLE);
+            return Some(equation);
+        }
+        let unit = reach / length;
         equation.add(point, unit);
         equation.add(round.center, -unit);
         if let Some(column) = self.radius_column(circle) {
