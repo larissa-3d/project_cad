@@ -235,8 +235,8 @@
 //!   `a_tangency_to_a_trait_through_an_arc_s_centre_lands_with_the_radius_kept_in_every_click_order_and_direction`
 //! - Also, from the review: an arc whose start ends a trait typed 25 long
 //!   lands in both click orders with its radius, the tangency and the typed
-//!   length kept, the arc and the trait moving together, whether the free
-//!   trait passes above the arc or through its centre —
+//!   length kept, whether the free trait passes above the arc or through its
+//!   centre —
 //!   `a_tangency_to_an_arc_tied_to_a_trait_of_typed_length_lands_with_the_radius_and_the_length_kept_in_every_click_order_and_direction`
 //! - Also, from the review: where only the radius or what is fixed could move,
 //!   the tangency is refused with the drawing unchanged and nothing fixed
@@ -251,19 +251,24 @@
 //!   `a_tangency_the_circle_tool_lays_shares_the_gap_with_the_radius_as_it_always_has`
 //! - Also, from the review: a slot of two arcs r 10 joined by two traits, made
 //!   tangent at its near arc to a free trait, lands in both click orders with
-//!   both arcs' radii and both traits' lengths kept, the far arc carried with
-//!   the slot, its radius free or typed —
-//!   `a_tangency_to_one_arc_of_a_slot_carries_the_whole_slot_in_every_click_order_and_direction`,
-//!   `a_tangency_to_one_arc_of_a_slot_whose_far_radius_is_typed_carries_the_whole_slot_in_every_click_order_and_direction`
+//!   both arcs' radii and both traits' lengths kept, the far arc's radius free
+//!   or typed; picked trait first, the rule is kept as laid from the trait, so
+//!   that a replay takes the same path —
+//!   `a_tangency_to_one_arc_of_a_slot_lands_with_both_radii_and_both_sides_kept_in_every_click_order_and_direction`,
+//!   `a_tangency_to_one_arc_of_a_slot_whose_far_radius_is_typed_lands_with_both_radii_and_both_sides_kept_in_every_click_order_and_direction`
 //! - Also, from the review: the same slot tied to the outside lands in both
-//!   click orders, a tangency picked trait first and refused retried as if the
-//!   arc had been picked first, with both radii, both sides, the tangency and
-//!   the tie kept — the slot already tangent to a free circle beside it —
+//!   click orders with both radii, both sides, the tangency and the tie
+//!   kept — the slot already tangent to a free circle beside it —
 //!   `a_tangency_to_one_arc_of_a_slot_already_tangent_to_a_circle_lands_in_every_click_order_and_direction`;
 //!   a distance typed from a corner of the slot to a free point —
 //!   `a_tangency_to_one_arc_of_a_slot_held_at_a_typed_distance_from_a_point_lands_in_every_click_order_and_direction`;
 //!   a trait of typed length from the origin to a corner of the slot —
 //!   `a_tangency_to_one_arc_of_a_slot_tied_to_the_origin_by_a_typed_trait_lands_in_every_click_order_and_direction`
+//! - Also, from the review: a full ellipse with a free trait through its
+//!   centre, picked trait first, lands as it does picked ellipse first — the
+//!   ellipse as drawn and the trait brought to touch it, the rule kept as laid
+//!   from the trait —
+//!   `a_tangency_picked_trait_first_to_an_ellipse_a_trait_crosses_through_its_centre_lands_with_the_ellipse_as_drawn`
 //! - Also, from the review: a tangency never turns or moves a fixed element,
 //!   even with the radius typed, and is refused with the drawing unchanged —
 //!   a fixed circle of typed diameter and a fixed trait 1 off its rim —
@@ -2611,7 +2616,7 @@ fn a_solve_never_reports_solved_while_a_point_held_on_a_circle_sits_at_its_centr
     );
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum Picked {
     TraitFirst,
     CurveFirst,
@@ -3207,6 +3212,19 @@ fn complaints_about_the_slot(
                     .into_iter()
                     .collect();
             let sketch = &document.sketches()[0];
+            let kept_from = sketch.constraints().iter().find_map(|held| match *held {
+                Constraint::ArcTangent {
+                    arc, segment, from, ..
+                } if Element::Arc(arc) == near && segment == free => Some(from),
+                _ => None,
+            });
+            if order == Picked::TraitFirst
+                && kept_from.is_some_and(|from| from != cao_sketch::LaidFrom::Trait)
+            {
+                found.push(format!(
+                    "the tangency picked trait first is kept as laid from {kept_from:?}"
+                ));
+            }
             let far = sketch.arcs()[1];
             for (end, reach) in [
                 (
@@ -3240,14 +3258,15 @@ fn complaints_about_the_slot(
 }
 
 #[test]
-fn a_tangency_to_one_arc_of_a_slot_carries_the_whole_slot_in_every_click_order_and_direction() {
+fn a_tangency_to_one_arc_of_a_slot_lands_with_both_radii_and_both_sides_kept_in_every_click_order_and_direction()
+ {
     let complaints = complaints_about_the_slot(false, &|_| {}, &|_| None);
 
     assert!(complaints.is_empty(), "{complaints:#?}");
 }
 
 #[test]
-fn a_tangency_to_one_arc_of_a_slot_whose_far_radius_is_typed_carries_the_whole_slot_in_every_click_order_and_direction()
+fn a_tangency_to_one_arc_of_a_slot_whose_far_radius_is_typed_lands_with_both_radii_and_both_sides_kept_in_every_click_order_and_direction()
  {
     let complaints = complaints_about_the_slot(true, &|_| {}, &|_| None);
 
@@ -3446,4 +3465,96 @@ fn a_tangency_to_one_arc_of_a_slot_tied_to_the_origin_by_a_typed_trait_lands_in_
     );
 
     assert!(complaints.is_empty(), "{complaints:#?}");
+}
+
+#[test]
+fn a_tangency_picked_trait_first_to_an_ellipse_a_trait_crosses_through_its_centre_lands_with_the_ellipse_as_drawn()
+ {
+    let mut document = a_blank_sketch();
+    document.apply(Operation::AddEllipse {
+        sketch: 0,
+        center: PointRef::New(DVec2::new(20.0, 15.0)),
+        first: [
+            PointRef::New(DVec2::new(-20.0, 15.0)),
+            PointRef::New(DVec2::new(60.0, 15.0)),
+        ],
+        second: [
+            PointRef::New(DVec2::new(20.0, -5.0)),
+            PointRef::New(DVec2::new(20.0, 35.0)),
+        ],
+        construction: false,
+        drawn: None,
+    });
+    document.apply(Operation::AddSegment {
+        sketch: 0,
+        start: PointRef::New(DVec2::new(0.0, 0.0)),
+        end: PointRef::New(DVec2::new(40.0, 30.0)),
+        construction: false,
+    });
+    let ellipse = EllipseId(0);
+    let segment = last_trait(&document.sketches()[0]);
+    let rule = the_rule(
+        &document,
+        Rule::Tangent,
+        &[
+            RulePick::Element(Element::Segment(segment)),
+            RulePick::Element(Element::Ellipse(ellipse)),
+        ],
+    );
+    let before = document.sketches()[0].clone();
+    let shape = before.ellipses()[0];
+    let ellipse_points = [shape.center]
+        .into_iter()
+        .chain([shape.first, shape.second].into_iter().flat_map(|axis| {
+            let side = before.segments()[axis.0];
+            [side.start, side.end]
+        }))
+        .collect::<Vec<_>>();
+    let recorded = steps(&document);
+
+    let outcome = document.apply(Operation::Constrain {
+        sketch: 0,
+        constraint: rule,
+    });
+
+    assert_eq!(outcome, None, "{rule:?} was refused");
+    assert_eq!(steps(&document), recorded + 1, "the rule is a step");
+    let sketch = &document.sketches()[0];
+    let kept = sketch.constraints().iter().find_map(|held| match *held {
+        Constraint::EllipseTangent {
+            ellipse: on,
+            segment: along,
+            from,
+            ..
+        } if on == ellipse && along == segment => Some(from),
+        _ => None,
+    });
+    assert_eq!(
+        kept,
+        Some(cao_sketch::LaidFrom::Trait),
+        "the tangency is kept as laid from the trait clicked first"
+    );
+    for point in ellipse_points {
+        assert!(
+            sketch.point(point).distance(before.point(point)) < 1e-9,
+            "the ellipse's {point:?} moved from {} to {}",
+            before.point(point),
+            sketch.point(point)
+        );
+    }
+    let half = |axis: SegmentId| {
+        let (from, to) = sketch.endpoints(axis);
+        (to - from) / 2.0
+    };
+    let (start, end) = sketch.endpoints(segment);
+    let normal = (end - start).normalize().perp();
+    let across = normal.dot(sketch.point(shape.center) - start).abs();
+    let reach = normal
+        .dot(half(shape.first))
+        .hypot(normal.dot(half(shape.second)));
+    let tolerance = cao_sketch::precision::drawing_size(sketch) * cao_sketch::precision::SOLVED;
+    assert!(
+        (across - reach).abs() < tolerance,
+        "the trait's line lies {across} from the ellipse's centre, where touching it is {reach}"
+    );
 }
