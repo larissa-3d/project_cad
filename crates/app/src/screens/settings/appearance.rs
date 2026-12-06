@@ -4,6 +4,9 @@ use crate::lang::Catalogue;
 use crate::screens::theme_colours::{self, painted};
 use crate::ui::badge::Level;
 use crate::ui::slider::slider;
+use crate::ui::switch::switch;
+
+use super::choice;
 
 pub(super) fn section(ui: &mut egui::Ui, profiles: &mut Profiles, lang: &Catalogue) -> bool {
     let before = profiles.active().theme.clone();
@@ -162,50 +165,51 @@ pub(super) fn section(ui: &mut egui::Ui, profiles: &mut Profiles, lang: &Catalog
 
     ui.add_space(10.0);
     ui.heading(lang.t("settings.appearance.window"));
-    let reopening_toggled = ui
-        .checkbox(
-            &mut profiles.active_mut().reopen_at_last_size,
-            lang.t("settings.appearance.reopen_at_last_size"),
-        )
-        .changed();
+    let reopening_toggled = switch(
+        ui,
+        &mut profiles.active_mut().reopen_at_last_size,
+        &lang.t("settings.appearance.reopen_at_last_size"),
+    )
+    .changed();
 
     reopening_toggled || before != profiles.active().theme
 }
 
 /// The background editor: the kind of gradient, then its stops.
 fn background_editor(ui: &mut egui::Ui, background: &mut Background, lang: &Catalogue) {
-    ui.horizontal_wrapped(|ui| {
-        let kinds = [
-            ("settings.appearance.kind.solid", 0usize),
-            ("settings.appearance.kind.linear", 1),
-            ("settings.appearance.kind.radial", 2),
-        ];
-        let current = match background {
-            Background::Solid(_) => 0,
-            Background::Linear { .. } => 1,
-            Background::Radial { .. } => 2,
+    let current = match background {
+        Background::Solid(_) => 0,
+        Background::Linear { .. } => 1,
+        Background::Radial { .. } => 2,
+    };
+    let mut kind = current;
+    choice(
+        ui,
+        &mut kind,
+        &[
+            (lang.t("settings.appearance.kind.solid"), 0usize),
+            (lang.t("settings.appearance.kind.linear"), 1),
+            (lang.t("settings.appearance.kind.radial"), 2),
+        ],
+    );
+    if kind != current {
+        // The colours already chosen are kept across a change of kind:
+        // starting from black again every time would make trying the three of
+        // them tedious.
+        let stops = keep_stops(background);
+        *background = match kind {
+            0 => Background::Solid(stops[0].color),
+            1 => Background::Linear {
+                angle_degrees: 0.0,
+                stops,
+            },
+            _ => Background::Radial {
+                center: [0.5, 0.5],
+                radius: 0.75,
+                stops,
+            },
         };
-        for (name, kind) in kinds {
-            if ui.selectable_label(current == kind, lang.t(name)).clicked() && current != kind {
-                // The colours already chosen are kept across a change of kind:
-                // starting from black again every time would make trying the
-                // three of them tedious.
-                let stops = keep_stops(background);
-                *background = match kind {
-                    0 => Background::Solid(stops[0].color),
-                    1 => Background::Linear {
-                        angle_degrees: 0.0,
-                        stops,
-                    },
-                    _ => Background::Radial {
-                        center: [0.5, 0.5],
-                        radius: 0.75,
-                        stops,
-                    },
-                };
-            }
-        }
-    });
+    }
 
     match background {
         Background::Solid(color) => color_row(ui, &lang.t("settings.appearance.color"), color),

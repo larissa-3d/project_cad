@@ -13,13 +13,19 @@ pub struct Locations {
     pub documents: Option<PathBuf>,
 }
 
-/// Where new parts land by default: `<Documents>/CAO` when the platform offers
-/// a documents folder, otherwise beside the application's own data.
+/// Where new parts land by default: `<Documents>/Larissa 3D` when the platform
+/// offers a documents folder, otherwise beside the application's own data.
 pub fn default_projects_dir(at: &Locations) -> PathBuf {
     match &at.documents {
-        Some(documents) => documents.join("CAO"),
+        Some(documents) => documents.join("Larissa 3D"),
         None => at.data.join("projects"),
     }
+}
+
+/// The parts folder versions before Larissa 3D made in the documents, to be
+/// renamed into [`default_projects_dir`] once when it stands alone.
+pub fn earlier_projects_dir(at: &Locations) -> Option<PathBuf> {
+    at.documents.as_ref().map(|documents| documents.join("CAO"))
 }
 
 #[cfg(test)]

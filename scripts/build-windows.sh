@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."
 
 cargo build --release -p cao_app --target "$TARGET"
 
-OUT="target/$TARGET/release/cao.exe"
+OUT="target/$TARGET/release/larissa-3d.exe"
 echo
 echo "Exécutable : $OUT"
 ls -lh "$OUT" | awk '{print "Taille     : " $5}'

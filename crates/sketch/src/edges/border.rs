@@ -60,15 +60,23 @@ impl Borders {
     /// the same order along the same curve is that border.
     ///
     /// A straight piece and a curved one joining the same two vertices are two
-    /// borders, a lens between them, and are never held against each other.
+    /// borders, a lens between them — unless the curve never stands one place
+    /// off the straight piece, where the lens is narrower than any place the
+    /// graph tells apart and the two are one border.
     pub(super) fn along_curved(
         &mut self,
-        bend: Bend,
+        (bend, through): (Bend, DVec2),
         (start, end): (usize, usize),
         places: &[DVec2],
         edge: usize,
     ) -> Option<usize> {
-        let through = places[start];
+        let chord = places[start].lerp(places[end], 0.5);
+        let middle = halfway((bend, through), places[start], places[end]);
+        if let Some(known) = self.straight.get(&(start.min(end), start.max(end)))
+            && middle.distance(chord) <= off_by(chord)
+        {
+            return Some(*known);
+        }
         let along = self.curved.entry((start, end)).or_default();
         if let Some((_, known)) = along
             .iter()
@@ -157,6 +165,15 @@ fn is_the_curve(one: (Bend, DVec2), other: (Bend, DVec2)) -> bool {
         }
         _ => ellipse_of(one).is_the_curve(&ellipse_of(other)),
     }
+}
+
+/// The place halfway round a curve, counter-clockwise from `start` to `end`:
+/// on a short piece, the one standing furthest off its chord.
+fn halfway(curve: (Bend, DVec2), start: DVec2, end: DVec2) -> DVec2 {
+    let drawn = ellipse_of(curve);
+    let from = drawn.turn_on(start);
+    let sweep = (drawn.turn_on(end) - from).rem_euclid(std::f64::consts::TAU);
+    drawn.at(from + sweep / 2.0)
 }
 
 /// The ellipse a curve runs along: a circle being one whose two axes both

@@ -36,7 +36,8 @@
 //!   `with_no_recent_part_the_card_says_none_was_opened_and_how_to_make_one`;
 //!   the dashed frame is looked at, in the last bullet
 //! - The header shows « CAO » large in amber above today's subtitle,
-//!   unchanged — `the_header_reads_cao_above_today_s_subtitle`, « large » read
+//!   unchanged; the name reads « Larissa 3D » since #1146 —
+//!   `the_header_reads_the_application_s_name_above_today_s_subtitle`, « large » read
 //!   as at least twice as tall as the subtitle, the mockup's 52 px standing
 //!   about three times its subtitle; the amber is looked at, in the last bullet
 //! - A recent part moved or deleted outside the app behaves as today —
@@ -340,8 +341,8 @@ fn a_recent_part_that_does_not_open_still_says_what_it_holds() {
 }
 
 #[test]
-fn the_header_reads_cao_above_today_s_subtitle() {
-    let app = driver::open_remembering_parts("the_header_reads_cao", Vec::new());
+fn the_header_reads_the_application_s_name_above_today_s_subtitle() {
+    let app = driver::open_remembering_parts("the_header_reads_the_application_s_name", Vec::new());
     let read = |text: &str| {
         driver::where_it_reads(&app, text).unwrap_or_else(|| {
             panic!(
@@ -350,17 +351,17 @@ fn the_header_reads_cao_above_today_s_subtitle() {
             )
         })
     };
-    let cao = read("CAO");
+    let name = read("Larissa 3D");
     let subtitle = read("Nouvelle pièce ou reprise d'une pièce récente");
 
     assert!(
-        cao.bottom() <= subtitle.top(),
-        "« CAO » at {cao:?} does not stand above its subtitle, at {subtitle:?}",
+        name.bottom() <= subtitle.top(),
+        "« Larissa 3D » at {name:?} does not stand above its subtitle, at {subtitle:?}",
     );
     assert!(
-        cao.height() >= 2.0 * subtitle.height(),
-        "« CAO » is {} points tall and its subtitle {}: the title is not large",
-        cao.height(),
+        name.height() >= 2.0 * subtitle.height(),
+        "« Larissa 3D » is {} points tall and its subtitle {}: the title is not large",
+        name.height(),
         subtitle.height(),
     );
 }

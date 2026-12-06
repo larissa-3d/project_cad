@@ -217,6 +217,21 @@ pub fn open_remembering_parts(test: &str, parts: Vec<RecentPart>) -> App {
     app
 }
 
+/// The application on the default window, its documents folder laid out by
+/// `lay` before it opens, as a user who had put things there would find it.
+pub fn open_over_documents(test: &str, lay: impl FnOnce(&std::path::Path)) -> App {
+    let at = laid_out(test, cao_prefs::Settings::default());
+    lay(at
+        .documents
+        .as_deref()
+        .expect("the driver gives every run a documents folder"));
+    let mut app = launched(at, SCREEN);
+    app.ctx
+        .data_mut(|data| data.insert_temp(held_canvas(), HeldCanvas));
+    hold_the_canvas(&mut app);
+    app
+}
+
 /// The application opened for `test` once more, on the default window, over
 /// everything the last one left behind: what a user who quit would find on
 /// starting it again.
@@ -238,17 +253,118 @@ fn opened(test: &str, size: egui::Vec2, settings: cao_prefs::Settings) -> App {
     launched(at, size)
 }
 
+/// The application on the default window, on its home screen, these profiles
+/// already saved, as a user who had made them would open it.
+pub fn open_with_profiles(test: &str, profiles: &cao_prefs::Profiles) -> App {
+    launched(laid_out_with(test, profiles), SCREEN)
+}
+
+/// The same, the profile written down as in use being `active` whatever
+/// `profiles` say — a name no profile carries, as a file edited by hand or
+/// written by another version would hold.
+pub fn open_with_an_unknown_profile_in_use(
+    test: &str,
+    profiles: &cao_prefs::Profiles,
+    active: &str,
+) -> App {
+    let at = laid_out_with(test, profiles);
+    let file = at.config.join("settings.json");
+    let written = std::fs::read_to_string(&file).expect("the profiles just written");
+    let in_use = format!("\"active\": \"{}\"", profiles.active_name());
+    assert!(
+        written.contains(&in_use),
+        "the profiles are not written with {in_use}: {written}",
+    );
+    let rewritten = written.replacen(&in_use, &format!("\"active\": \"{active}\""), 1);
+    std::fs::write(&file, rewritten).expect("the profile in use is written over");
+    launched(at, SCREEN)
+}
+
+/// The same, the platform's file dialogs played by `dialogs`.
+pub fn open_with_profiles_and_dialogs(
+    test: &str,
+    profiles: &cao_prefs::Profiles,
+    dialogs: &Dialogs,
+) -> App {
+    launched_with(laid_out_with(test, profiles), SCREEN, Some(dialogs.clone()))
+}
+
+/// The platform's file dialogs as a test plays them: the save dialog answers
+/// what it was given to answer, the open dialog likewise, `None` being a
+/// dialog cancelled, and every question asked is kept, in order.
+#[derive(Clone, Default)]
+pub struct Dialogs(std::sync::Arc<std::sync::Mutex<Played>>);
+
+#[derive(Default)]
+struct Played {
+    saving: Option<PathBuf>,
+    opening: Option<PathBuf>,
+    asked: Vec<Asked>,
+}
+
+/// A question a dialog was asked: which dialog, and the extension it offered.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Asked {
+    Save(String),
+    Open(String),
+}
+
+impl Dialogs {
+    pub fn answering(saving: Option<PathBuf>, opening: Option<PathBuf>) -> Self {
+        Self(std::sync::Arc::new(std::sync::Mutex::new(Played {
+            saving,
+            opening,
+            asked: Vec::new(),
+        })))
+    }
+
+    pub fn asked(&self) -> Vec<Asked> {
+        self.played().asked.clone()
+    }
+
+    fn played(&self) -> std::sync::MutexGuard<'_, Played> {
+        self.0
+            .lock()
+            .expect("no test thread panicked while a dialog answered")
+    }
+}
+
+impl cao_app::ports::file_dialogs::FileDialogs for Dialogs {
+    fn save_to(&self, _suggested: &str, extension: &str) -> Option<PathBuf> {
+        let mut played = self.played();
+        played.asked.push(Asked::Save(extension.to_owned()));
+        played.saving.clone()
+    }
+
+    fn open_from(&self, extension: &str) -> Option<PathBuf> {
+        let mut played = self.played();
+        played.asked.push(Asked::Open(extension.to_owned()));
+        played.opening.clone()
+    }
+}
+
+/// The profiles the application opened for `test` has written down, as the
+/// next start would read them.
+pub fn saved_profiles(test: &str) -> cao_prefs::Profiles {
+    cao_prefs::Profiles::load(&cao_app::adapters::files::DiskFiles, &locations_of(test))
+}
+
 /// A fresh place for `test` to keep what it writes, these settings already
 /// saved in it.
 fn laid_out(test: &str, settings: cao_prefs::Settings) -> Locations {
+    let mut profiles = cao_prefs::Profiles::default();
+    *profiles.active_mut() = settings;
+    laid_out_with(test, &profiles)
+}
+
+/// The same, with these profiles saved rather than the default one alone.
+fn laid_out_with(test: &str, profiles: &cao_prefs::Profiles) -> Locations {
     static OLD_RUNS_SWEPT: std::sync::Once = std::sync::Once::new();
     OLD_RUNS_SWEPT.call_once(sweep_runs_older_than_a_day);
     let root = root_of(test);
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("documents")).expect("a place to keep the parts");
     let at = locations_of(test);
-    let mut profiles = cao_prefs::Profiles::default();
-    *profiles.active_mut() = settings;
     profiles
         .save(&cao_app::adapters::files::DiskFiles, &at)
         .expect("the settings are written where the app reads them");
@@ -256,6 +372,12 @@ fn laid_out(test: &str, settings: cao_prefs::Settings) -> Locations {
 }
 
 fn launched(at: Locations, size: egui::Vec2) -> App {
+    launched_with(at, size, None)
+}
+
+/// The application launched, its file dialogs played by `dialogs` when there
+/// are some.
+fn launched_with(at: Locations, size: egui::Vec2, dialogs: Option<Dialogs>) -> App {
     let mut app = Harness::builder()
         .with_size(size)
         // What a refusal names blinks for three seconds, asking for frame
@@ -268,7 +390,11 @@ fn launched(at: Locations, size: egui::Vec2) -> App {
                 "no renderer was asked for, so these tests run without a GPU adapter",
             );
             cc.egui_ctx.add_plugin(TheMinimumAsked::default());
-            CaoApp::new(cc, Some(at), None)
+            let app = CaoApp::new(cc, Some(at), None);
+            match dialogs {
+                Some(dialogs) => app.with_file_dialogs(dialogs),
+                None => app,
+            }
         });
     app.run();
     app
@@ -383,6 +509,30 @@ pub fn click_exactly(app: &mut App, label: &str) {
     let node = app.get_by_label(label);
     within_reach(label, node.rect().center(), app.ctx.content_rect());
     node.click();
+    app.run();
+    hold_the_canvas(app);
+}
+
+/// Closes the preferences by the cross of their header: the « Fermer » inside
+/// the window of that name, never the « Fermer » of a tool's panel, which may
+/// stand open beside it.
+pub fn close_the_preferences(app: &mut App) {
+    {
+        let window = app
+            .query_all_by_role(egui::accesskit::Role::Window)
+            .find(|node| node.accesskit_node().label().as_deref() == Some("Préférences"))
+            .unwrap_or_else(|| panic!("the preferences are not open: {:?}", on_screen(app)));
+        let cross = window
+            .children_recursive()
+            .find(|node| {
+                let read = node.accesskit_node();
+                read.role() == egui::accesskit::Role::Button
+                    && read.label().as_deref() == Some("Fermer")
+            })
+            .unwrap_or_else(|| panic!("the preferences have no « Fermer » in their header"));
+        within_reach("Fermer", cross.rect().center(), app.ctx.content_rect());
+        cross.click();
+    }
     app.run();
     hold_the_canvas(app);
 }
@@ -1195,6 +1345,42 @@ pub fn the_moved_commands_put_back() -> cao_prefs::Settings {
         );
     }
     settings
+}
+
+/// Whether the preferences' toolbar page offers this command to be put on the
+/// bar: its name standing on the row of an « Ajouter » in the list of the
+/// commands outside the bar. A command the bar holds is listed nowhere there,
+/// so no row of the tree can be taken for it.
+pub fn offered_outside_the_bar(app: &App, name: &str) -> bool {
+    use egui::accesskit::Role;
+
+    let Some(window) = app
+        .query_all_by_role(Role::Window)
+        .find(|node| node.accesskit_node().label().as_deref() == Some("Préférences"))
+    else {
+        return false;
+    };
+    let laid: Vec<(Role, Option<String>, egui::Rect)> = window
+        .children_recursive()
+        .filter(|node| node.accesskit_node().bounding_box().is_some())
+        .map(|node| {
+            let read = node.accesskit_node();
+            (
+                read.role(),
+                read.label().or_else(|| read.value()),
+                node.rect(),
+            )
+        })
+        .collect();
+    laid.iter()
+        .filter(|(role, said, _)| *role == Role::Button && said.as_deref() == Some("Ajouter"))
+        .any(|(_, _, add)| {
+            laid.iter().any(|(_, said, at)| {
+                said.as_deref() == Some(name)
+                    && (at.center().y - add.center().y).abs() <= 4.0
+                    && at.right() <= add.left() + 1.0
+            })
+        })
 }
 
 pub fn click_in_the_bar(app: &mut App, label: &str) {

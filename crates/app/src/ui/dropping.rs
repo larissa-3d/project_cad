@@ -1,7 +1,8 @@
 //! A name dragged from where it is listed and dropped into a field: taken by
 //! a grip beside it, and put in where it lands — in place of the text
 //! selected or of a plain number, or else at the point of the text nearest
-//! the drop. And a row dragged onto another, carrying the path it stands for.
+//! the drop. And a row dragged onto another, carrying the path it stands for,
+//! with the marks of where it would go: into a row, or between two.
 
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -35,13 +36,24 @@ pub fn take_a_dropped_path(ui: &egui::Ui, target: &egui::Response) -> Option<Pat
         .map(|dropped| dropped.0.clone())
 }
 
-fn outline(ui: &egui::Ui, rect: egui::Rect) {
+/// Marks `rect` as where what is carried would go into.
+pub fn outline(ui: &egui::Ui, rect: egui::Rect) {
     ui.painter().rect_stroke(
         rect,
         2.0,
         ui.visuals().selection.stroke,
         egui::StrokeKind::Outside,
     );
+}
+
+/// How thick the line marking a place between two rows is drawn.
+const INSERTION_WIDTH: f32 = 2.0;
+
+/// Marks where what is carried would go between two rows: a line `across`,
+/// at the height `y`.
+pub fn insertion_line(ui: &egui::Ui, across: egui::Rangef, y: f32) {
+    let stroke = egui::Stroke::new(INSERTION_WIDTH, ui.visuals().selection.stroke.color);
+    ui.painter().hline(across, y, stroke);
 }
 
 /// The mark a row is taken by.

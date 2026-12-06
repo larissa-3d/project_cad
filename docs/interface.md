@@ -8,7 +8,7 @@ See also: [sketch](sketch.md) · [history](history.md)
 ┌──────────────────────────────────────────────┐
 │ ⌂ Accueil / part / (view)  (• message…)      │  title bar
 ├──────────────────────────────────────────────┤
-│ CAO Esquisse Extrusion Export  Pièce Var. ┊ ⚙│  logo, tabs, then the panels
+│ Larissa 3D Esquisse Extrusion… Pièce Var. ┊ ⚙│  logo, tabs, then the panels
 │ ─────────────────────────────────────────────│
 │ Nouvelle esquisse │ Dessin… │ Édition…       │  entries of the open tab
 ├──────────┬───────────────────────────────────┤
@@ -36,9 +36,9 @@ At the bottom right of the view, the view bar carries « Recadrer », « Vue en
 coupe », « Matière devant » and the cursor's coordinates; see
 [viewport.md](viewport.md).
 
-The « CAO » logo heads the tab row on a fresh install; the toolbar section of
-the preferences switches it off. Right of the tabs stand the toggles of the
-« Pièce » and « Variables » panels, a separator, and « Préférences ».
+The « Larissa 3D » logo heads the tab row on a fresh install; the toolbar
+section of the preferences switches it off. Right of the tabs stand the toggles
+of the « Pièce » and « Variables » panels, a separator, and « Préférences ».
 
 ## The toolbar goes where the user wants it
 

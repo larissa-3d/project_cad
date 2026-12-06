@@ -289,7 +289,7 @@
 //!   seeds 30000491, 30001541, 30005567 and 30005683, mode `shares` 0,80,0,
 //!   are refused with the drawing as it was —
 //!   `a_tangency_between_a_circle_and_the_axis_of_an_ellipse_of_the_same_centre_is_refused`,
-//!   `a_tangency_to_a_free_trait_ending_at_the_circle_s_centre_is_refused`,
+//!   `a_tangency_to_a_trait_from_a_rim_point_straight_above_or_below_the_centre_is_refused`,
 //!   `collinear_bringing_a_trait_tangent_to_a_circle_through_its_centre_is_refused`,
 //!   `an_arc_s_end_made_one_with_its_mirror_s_is_refused_rather_than_shrinking_them`
 //! - The five cases above hold in #501's campaign: the drag of seed 31000310
@@ -312,6 +312,18 @@
 //!   fifth gesture makes two corners of a rectangle one and lays the start of
 //!   a half-turn held on its side onto the half-turn's centre, holds whole as
 //!   drawn — `a_half_turn_on_a_rectangle_folded_corner_to_corner_keeps_its_areas`
+//!
+//! Closes #1075.
+//! - A circle touching a trait at the trait's end meets it at that end, and
+//!   every area it closes is kept — no test: not in this file;
+//!   `a_circle_touching_a_trait_at_its_end.rs` holds it on the curves alone
+//! - Seed 30002653, mode `shares` 0,80,0, whose rules and drag leave a circle
+//!   through a rectangle's corner, touching the side that ends there, holds
+//!   its three areas —
+//!   `a_circle_brought_through_a_rectangle_s_corner_along_its_side_keeps_its_three_areas`
+//! - Found by the campaign comparison: seed 30000012, mode `shares` 0,80,0,
+//!   which held on `main`, is read alike when its curves are laid again in
+//!   another order — `a_rectangle_its_mirror_and_a_circle_an_ellipse_and_arcs_on_its_corner_are_read_alike_reordered`
 
 // The drawing, the rules and the shrinking are the campaign's; this file only
 // lays drawings and holds them.
@@ -2131,8 +2143,8 @@ fn a_tangency_between_a_circle_and_the_axis_of_an_ellipse_of_the_same_centre_is_
 }
 
 #[test]
-fn a_tangency_to_a_free_trait_ending_at_the_circle_s_centre_is_refused() {
-    random_sketches::holds(&[
+fn a_tangency_to_a_trait_from_a_rim_point_straight_above_or_below_the_centre_is_refused() {
+    let mut gestures = vec![
         Gesture::Circle {
             centre: [0.0, 6.0],
             radius: 3.0,
@@ -2147,11 +2159,38 @@ fn a_tangency_to_a_free_trait_ending_at_the_circle_s_centre_is_refused() {
             rule: cao_sketch::Rule::Parallel,
             clicks: vec![[1.5, 3.0], [0.0, -6.5]],
         },
-        Gesture::Rule {
-            rule: cao_sketch::Rule::Tangent,
-            clicks: vec![[2.866009467376818, 6.886560619984019], [0.5, 3.0]],
-        },
-    ]);
+    ];
+    let sketch = laid(&gestures);
+    let circle = sketch.circle(cao_sketch::CircleId(0));
+    let centre = sketch.point(circle.center);
+    let (origin, corner) = sketch.endpoints(cao_sketch::SegmentId(0));
+    let (_, foot) = sketch.endpoints(cao_sketch::SegmentId(1));
+    assert!(
+        (origin.x - corner.x).abs() < 1e-6
+            && centre.x.abs() < 1e-6
+            && (corner.distance(centre) - circle.radius).abs() < 1e-6,
+        "the trait from the origin stands upright and ends on the rim, straight above or below \
+         the centre: {origin} to {corner}, the circle about {centre}, radius {}",
+        circle.radius
+    );
+    gestures.push(Gesture::Rule {
+        rule: cao_sketch::Rule::Tangent,
+        clicks: vec![
+            (centre - DVec2::X * circle.radius).into(),
+            ((corner + foot) / 2.0).into(),
+        ],
+    });
+
+    random_sketches::holds(&gestures);
+    let tried = random_sketches::promises_of(&gestures);
+    assert!(
+        tried.last().is_some_and(|last| last
+            .promises
+            .iter()
+            .any(|promise| matches!(promise, random_sketches::Promise::Refused { .. }))),
+        "the tangency was not tried and refused: {:?}",
+        tried.last()
+    );
 }
 
 #[test]
@@ -2370,6 +2409,98 @@ fn a_half_turn_on_a_rectangle_folded_corner_to_corner_keeps_its_areas() {
             clicks: vec![
                 [-9.527587556853724, -0.9629252925700684],
                 [-9.583678341036075, -3.212226033673803],
+            ],
+        },
+    ]);
+}
+
+#[test]
+fn a_circle_brought_through_a_rectangle_s_corner_along_its_side_keeps_its_three_areas() {
+    random_sketches::holds(&[
+        Gesture::Rectangle {
+            corner: [0.0, 90.0],
+            opposite: [75.0, 270.0],
+            construction: false,
+        },
+        Gesture::Circle {
+            centre: [210.0, 270.0],
+            radius: 150.0,
+            construction: false,
+        },
+        Gesture::Rule {
+            rule: cao_sketch::Rule::Parallel,
+            clicks: vec![[38.0, 270.0], [-244.0, 0.0]],
+        },
+        Gesture::Rule {
+            rule: cao_sketch::Rule::Coincident,
+            clicks: vec![[0.0, 270.0], [353.3004733688409, 314.3280309992009]],
+        },
+        Gesture::Drag {
+            from: [293.3004733688409, 314.3280309992009],
+            to: [324.8361674312839, 345.8637250616439],
+        },
+    ]);
+}
+
+#[test]
+fn a_rectangle_its_mirror_and_a_circle_an_ellipse_and_arcs_on_its_corner_are_read_alike_reordered()
+{
+    random_sketches::holds(&[
+        Gesture::Rectangle {
+            corner: [2.0, 0.999959],
+            opposite: [3.5, 4.5],
+            construction: false,
+        },
+        Gesture::Chain {
+            through: vec![[0.0, 8.0], [9.0, 2.0]],
+            closed: false,
+            construction: false,
+        },
+        Gesture::Mirror {
+            of: vec![[3.5, 2.5], [3.0, 4.5], [2.0, 2.5]],
+            axis: Axis::V,
+        },
+        Gesture::Ellipse {
+            centre: [2.75, 2.7499795000000002],
+            reach: [3.5, 2.7499795000000002],
+            across: 1.7500205,
+            construction: false,
+        },
+        Gesture::Arc {
+            centre: [2.0, 0.999959],
+            start: [-1.0, 0.999959],
+            degrees: 270.0,
+            construction: false,
+        },
+        Gesture::Circle {
+            centre: [2.75, 2.7499795000000002],
+            radius: 1.7500204999999998,
+            construction: false,
+        },
+        Gesture::Circle {
+            centre: [2.75, 2.7499795000000002],
+            radius: 1.7500204999999998,
+            construction: false,
+        },
+        Gesture::Arc {
+            centre: [2.75, 2.7499795000000002],
+            start: [2.75, 4.5],
+            degrees: 60.0,
+            construction: false,
+        },
+        Gesture::Rule {
+            rule: cao_sketch::Rule::Coincident,
+            clicks: vec![[2.0, 4.5], [0.0, 0.0]],
+        },
+        Gesture::Rule {
+            rule: cao_sketch::Rule::Coincident,
+            clicks: vec![[3.504490166442015, 1.3862728934118294], [0.0, 8.0]],
+        },
+        Gesture::Rule {
+            rule: cao_sketch::Rule::Perpendicular,
+            clicks: vec![
+                [0.5100058981171911, 0.5565058132957],
+                [0.0, -6.343359997811891],
             ],
         },
     ]);

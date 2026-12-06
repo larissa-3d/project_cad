@@ -7,6 +7,7 @@ mod export;
 mod lang;
 mod panels;
 mod picture;
+pub mod ports;
 mod remembered;
 mod screens;
 mod shortcuts;

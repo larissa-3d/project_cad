@@ -30,7 +30,7 @@ Then:
 ./scripts/build-windows.sh
 ```
 
-The executable comes out at `target/x86_64-pc-windows-gnu/release/cao.exe`
+The executable comes out at `target/x86_64-pc-windows-gnu/release/larissa-3d.exe`
 (~29 MB). It depends on nothing but the system DLLs of Windows — no mingw DLL
 to carry alongside: the `.exe` on its own is enough, copied onto the Windows
 machine and double-clicked.
@@ -71,7 +71,7 @@ or not. Four jobs in parallel: formatting (`cargo fmt --all --check`), Clippy
 (`cargo test --workspace`), and the cross-compilation to Windows through the
 very same `scripts/build-windows.sh` as above.
 
-That last job **publishes the executable as an artefact** (`cao-windows`), but
+That last job **publishes the executable as an artefact** (`larissa-3d-windows`), but
 only from `main`: keeping one `.exe` per branch push would serve nobody and
 fill the quota.
 

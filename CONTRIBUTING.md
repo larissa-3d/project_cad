@@ -1,6 +1,6 @@
-# Contributing to CAO
+# Contributing to Larissa 3D
 
-Thank you for wanting to help. CAO is a young 3D design program, and it grows by
+Thank you for wanting to help. Larissa 3D is a young 3D design program, and it grows by
 small steps, each one argued in an issue before it is written. This page says
 how to take part without wasting your time.
 
@@ -30,7 +30,7 @@ and say so in it**, so that two people do not do the same work.
 ## Building
 
 ```sh
-git clone git@github.com:helix-3d/project_cad.git
+git clone git@github.com:larissa-3d/project_cad.git
 cd project_cad
 git config core.hooksPath .githooks
 cargo run -p cao_app

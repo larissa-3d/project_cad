@@ -88,6 +88,8 @@ services/    what coordinates a model and its ports
 
 ```
 ui/                  primitives: egui, and nothing of the workspace
+ports/               what the shell asks of the platform: its file dialogs
+adapters/            the disk, the clock, the window's place, the dialogs
 screens/<mode>/
 ├── state.rs         the presenter — holds, decides, never draws
 └── view.rs          the drawing, through ui/ primitives
@@ -167,9 +169,11 @@ The folders above belong to the **context**, not to the crate that happens to
 hold it. Three consequences:
 
 - **A folder appears only where the role exists.** `cao_part` earned a `ports/`
-  and an `adapters/` with #42, and no other crate holds either. A context moving
-  is a flat `git mv` per file, and earns its folders when a port gives it a role
-  to name.
+  and an `adapters/` with #42, `cao_prefs` with #43, and `cao_app` a `ports/`
+  with #746, for the platform's file dialogs, beside the `adapters/` it held for
+  the disk, the clock and the window's place. No other crate holds either. A
+  context moving is a flat `git mv` per file, and earns its folders when a port
+  gives it a role to name.
 - **A folder never straddles two contexts.** A `model/` holding both a `Theme`
   and an `Operation` is not a folder that needs subheadings — it is two crates
   that have not been separated yet, and it is the signal to separate them.
@@ -279,9 +283,13 @@ fn open_part<R: PartRepository>(repo: &R, path: &Path) -> Result<PartState, Stor
 Generic rather than `dyn` while there is one implementation at a time: no
 indirection at the call, and the compiler sees everything.
 
-**`Files` is the only one of these that exists** — `crates/part/src/ports/`,
-with `DiskFiles` in the shell and `InMemoryFiles` beside the trait. The rest of
-this section describes the target, not the state.
+**Two ports exist.** `Files` — `crates/part/src/ports/`, with `DiskFiles` in
+the shell and `InMemoryFiles` beside the trait. `FileDialogs` —
+`crates/app/src/ports/file_dialogs.rs`, with `NativeFileDialogs` (`rfd`) in
+`crates/app/src/adapters/`: the shell holds it as a `Box<dyn FileDialogs>`,
+since a test swaps in its own through `CaoApp::with_file_dialogs` after the
+application is built. The rest of this section describes the target, not the
+state.
 
 ### When not to add a port
 

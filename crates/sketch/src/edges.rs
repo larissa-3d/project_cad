@@ -55,6 +55,9 @@ pub(crate) struct Crossed {
     pub(crate) ends: Vec<(usize, usize)>,
     pub(crate) split: usize,
     pub(crate) curves: Vec<CurvedHalfEdge>,
+    /// The way each straight edge runs, read off the whole trait it was cut
+    /// out of: a weld moves its two vertices, never the trait.
+    pub(crate) heading: Vec<DVec2>,
     /// Which curves of the drawing each edge was cut out of, read for either
     /// of its halves at half the half-edge's number: one, or every curve lying
     /// along that stretch, in order. It is what lets a face walk say which
@@ -190,6 +193,7 @@ fn broken(round: &Round, places: &mut Vec<DVec2>) -> Vec<Curve> {
     (0..vertices.len())
         .map(|step| Curve::Bent {
             centre: round.centre,
+            radius: round.radius,
             from: vertices[step],
             to: vertices[(step + 1) % vertices.len()],
         })
@@ -334,32 +338,38 @@ impl Sketch {
             whole,
         } = self.cut();
 
-        let mut ends = Vec::new();
+        let mut ends: Vec<(usize, usize)> = Vec::new();
         let mut from = Vec::new();
+        let mut heading = Vec::new();
         let mut borders = Borders::default();
         let named = || drawn.iter().zip(&curves).zip(&cuts);
-        for ((id, curve), cut) in named().filter(|((_, it), _)| it.is_straight()) {
+        let straight = named().filter_map(|((id, it), cut)| Some((id, it, cut, it.heading()?)));
+        for (id, curve, cut, way) in straight {
             for (start, end) in pieces(curve, cut) {
                 if let Some(edge) = borders.along_straight(start, end, from.len()) {
                     also_named(&mut from[edge], *id);
+                    let chord = places[ends[2 * edge].1] - places[ends[2 * edge].0];
+                    let aside = |way: DVec2| way.normalize().perp_dot(chord).abs();
+                    if aside(way) < aside(heading[edge]) {
+                        heading[edge] = way * way.dot(chord).signum();
+                    }
                     continue;
                 }
                 ends.push((start, end));
                 ends.push((end, start));
                 from.push(vec![*id]);
+                heading.push(way);
             }
         }
 
         let split = ends.len();
         let mut bent = Vec::new();
-        let curved = named().filter_map(|((id, curve), cut)| match curve {
-            Curve::Straight { .. } => None,
-            Curve::Bent { centre, .. } => Some((*id, Bend::Round(*centre), curve, cut)),
-            Curve::Oval { drawn, .. } => Some((*id, Bend::Oval(*drawn), curve, cut)),
-        });
-        for (id, bend, curve, cut) in curved {
+        let curved =
+            named().filter_map(|((id, curve), cut)| Some((*id, curve.drawn()?, curve, cut)));
+        for (id, drawn, curve, cut) in curved {
+            let bend = drawn.0;
             for (start, end) in pieces(curve, cut) {
-                if let Some(edge) = borders.along_curved(bend, (start, end), &places, from.len()) {
+                if let Some(edge) = borders.along_curved(drawn, (start, end), &places, from.len()) {
                     also_named(&mut from[edge], id);
                     continue;
                 }
@@ -377,6 +387,7 @@ impl Sketch {
             ends,
             split,
             curves: bent,
+            heading,
             from,
             whole,
         }

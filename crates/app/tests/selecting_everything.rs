@@ -404,13 +404,9 @@ fn select_all_is_offered_in_the_toolbar_palette() {
     driver::press_with_command(&mut app, egui::Key::Comma);
     driver::click_exactly(&mut app, "Barre d'outils");
 
-    let offered = app
-        .query_all_by_label("Tout sélectionner")
-        .any(|node| node.accesskit_node().role() == egui::accesskit::Role::Button);
-
     assert!(
-        offered,
-        "the palette offers « Tout sélectionner » to put on the toolbar: {:?}",
+        driver::offered_outside_the_bar(&app, "Tout sélectionner"),
+        "the list of the commands outside the bar does not offer « Tout sélectionner »: {:?}",
         driver::on_screen(&app),
     );
 }
@@ -435,7 +431,7 @@ fn a_rebound_select_all_takes_everything_from_its_new_key() {
     );
 
     driver::press(&mut app, egui::Key::Q);
-    driver::click_exactly(&mut app, "Close window");
+    driver::close_the_preferences(&mut app);
     delete_over_the_drawing(&mut app);
     driver::open_the_history(&mut app);
 

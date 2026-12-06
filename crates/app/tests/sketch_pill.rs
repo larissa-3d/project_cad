@@ -1107,7 +1107,7 @@ fn unbind_in_the_preferences(app: &mut driver::App, command: &str) {
         .unwrap_or_else(|| panic!("no « Retirer » stands on the row of « {command} » at {row:?}"))
         .click_accesskit();
     app.run();
-    driver::click_exactly(app, "Close window");
+    driver::close_the_preferences(app);
 }
 
 /// The names of the two buttons that finish the sketch, the ribbon's and the

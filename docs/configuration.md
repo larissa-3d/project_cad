@@ -10,16 +10,35 @@ neither be kept nor shared.
 
 ## The preferences screen
 
-The ⚙ button of the toolbar, or `Cmd/Ctrl + ,`. Six sections:
+The ⚙ button of the toolbar, or `Cmd/Ctrl + ,`. The preferences open in a
+window of 1120 × 760, reduced to fit a smaller screen:
+
+- **The header** carries the profile in use, chosen from the « Profil » list,
+  and what can be done with it. « Dupliquer » makes a copy named « {name}
+  (copie) ». « Exporter… » asks the platform's save dialog where to write the
+  profile, and « Importer… » its open dialog which file to read; cancelling
+  either does nothing. « Supprimer » deletes the profile in use, and is greyed
+  on « Par défaut ». ✕ closes the window.
+- **Under the header**, a quiet line says what the last of these actions did,
+  or why it failed. It stays in view whatever the page, and goes when another
+  section is opened.
+- **The navigation** on the left lists the seven sections, each with its icon;
+  the page of the one open stands beside it and scrolls.
 
 | Section | What is set there |
 | --- | --- |
-| **Profils** | Switch, duplicate, delete, import, export, reset everything |
-| **Viewport** | Orientation cube, grid and magnets, ruler, camera bounds |
+| **Profils** | Switch, duplicate under a typed name, delete, import and export through a typed path, reset everything |
+| **Vue 3D** | Orientation cube, grid and magnets, ruler, camera bounds |
+| **Esquisse** | Whether an angle typed at 0°, 90° or 180° lays a rule rather than a dimension |
 | **Navigation** | Mouse habits, sensitivities, trackpad gestures |
 | **Apparence** | The two backgrounds, every colour and width, and whether the window reopens at its last size |
 | **Raccourcis** | The key of each command |
 | **Barre d'outils** | The place, the logo, and the arrangement of the buttons |
+
+A setting turned on or off is a switch; a choice among a few is a segmented
+selector. When the profile written down as in use is no profile's — a file
+edited by hand — the settings of the first profile are the ones in use, and
+both the « Profil » list and the « Profils » page show that one.
 
 Everything is applied at once and written to disk in the same breath: there is
 no "apply" button, so no setting lost because a window was closed.
@@ -42,7 +61,9 @@ everything else: what is saved, what is reset, what is handed to somebody.
 
 A profile exports to a `.caoprofile` file (JSON), and imports from such a file
 — somebody else's included. An imported profile arrives as one more profile, it
-replaces nothing.
+replaces nothing. The header asks the platform's dialogs for the file, the
+extension added to a name typed without it; the « Profils » page takes a path
+typed in its field.
 
 Every field has a default value, so **a profile written by a version that knew
 fewer settings still loads**: the ones it does not know keep their original
@@ -143,7 +164,11 @@ depth.
 
 The editor allows selecting an entry, moving it up, moving it down, taking it
 into the group just above, taking it back out, removing it, creating groups,
-renaming them, and adding any command from the palette.
+renaming them, choosing how a group is drawn, and dragging an entry between two
+others or onto a group. The commands the bar does not hold are listed beside
+it, searchable by name, each added with « Ajouter » or dragged into the tree.
+Only a group stands at the top of the tree: a command or a separator let go
+there is refused.
 
 The groups of the standard bar are stored under keys too — `sketch`,
 `drawing`, `circles`, `constraints`, `edit`, `extrusion` — and the interface
@@ -153,9 +178,9 @@ words, and the interface hands them back untouched.
 A saved bar is **taken as it is**, and so are saved shortcuts: a button the
 user removed stays removed, a key they unbound stays free. A command added to
 the software later reaches a saved profile only when the user asks for it —
-from the palette with « Ajouter une commande dans la sélection (ou à la racine) »,
-by giving it a key under « Préférences » › « Raccourcis », or by starting over
-from « ↺ Barre par défaut » or « ↺ Raccourcis par défaut ».
+from « Commandes hors de la barre », by giving it a key under « Préférences » ›
+« Raccourcis », or by starting over from « Réinitialiser la barre d'outils » or
+« ↺ Raccourcis par défaut ».
 
 A place for the **logo** already exists, with its text, until there is a
 picture to put there.

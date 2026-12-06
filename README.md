@@ -1,4 +1,4 @@
-# CAO
+# Larissa 3D
 
 A 3D design program (in the manner of SolidWorks / Fusion 360) written entirely
 in Rust, meant to be modular and cross-platform from the start.

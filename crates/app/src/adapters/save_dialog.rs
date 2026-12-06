@@ -27,7 +27,7 @@ pub fn with_step_extension(path: PathBuf) -> PathBuf {
     with_extension_among(path, &["step", "stp"])
 }
 
-fn with_extension_among(path: PathBuf, kept: &[&str]) -> PathBuf {
+pub(super) fn with_extension_among(path: PathBuf, kept: &[&str]) -> PathBuf {
     let ends_in_one = path
         .extension()
         .is_some_and(|extension| kept.iter().any(|kept| extension.eq_ignore_ascii_case(kept)));

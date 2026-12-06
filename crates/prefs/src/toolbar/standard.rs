@@ -12,7 +12,7 @@ impl Default for ToolbarLayout {
         Self {
             edge: Edge::Top,
             show_logo: true,
-            logo_text: "CAO".to_string(),
+            logo_text: "Larissa 3D".to_string(),
             show_labels: true,
             items: vec![
                 Item::group(
