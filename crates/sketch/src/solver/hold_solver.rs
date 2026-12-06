@@ -12,7 +12,7 @@ use crate::sketch::{CircleId, PointId, SegmentId, Sketch};
 
 mod on_a_cut;
 
-/// Where a point on its circle's centre is pushed out: one radian, an angle no tool draws.
+/// Where a point on its curve's centre is pushed out: one radian, an angle no tool draws.
 const OFF_EVERY_DRAWN_ANGLE: DVec2 = DVec2::new(0.540_302_305_868_139_8, 0.841_470_984_807_896_5);
 
 impl Sketch {
@@ -174,7 +174,19 @@ impl Sketch {
         let by_place = s_place * (2.0 * s) + t_place * (2.0 * t);
         let steepness = by_place.length();
         if steepness < 1e-12 {
-            return None;
+            let measure = DVec2::new(
+                s_place.dot(OFF_EVERY_DRAWN_ANGLE),
+                t_place.dot(OFF_EVERY_DRAWN_ANGLE),
+            )
+            .length();
+            if measure < 1e-12 {
+                return None;
+            }
+            let mut equation = Equation::new(self.variables());
+            equation.error = -1.0 / measure;
+            equation.add(point, OFF_EVERY_DRAWN_ANGLE);
+            equation.add(oval.center, -OFF_EVERY_DRAWN_ANGLE);
+            return Some(equation);
         }
         let to_length = 1.0 / steepness;
 
@@ -237,13 +249,17 @@ impl Sketch {
         let centre = self.point(curve.center);
         let (out, along) = (self.point(point) - centre, self.point(curve.start) - centre);
         let (reach, radius) = (out.length(), along.length());
-        if reach < 1e-9 || radius < 1e-9 {
+        if radius < 1e-9 {
             return None;
         }
-        let (out, along) = (out / reach, along / radius);
-
         let mut equation = Equation::new(self.variables());
         equation.error = reach - radius;
+        if reach < 1e-9 {
+            equation.add(point, OFF_EVERY_DRAWN_ANGLE);
+            equation.add(curve.center, -OFF_EVERY_DRAWN_ANGLE);
+            return Some(equation);
+        }
+        let (out, along) = (out / reach, along / radius);
         equation.add(point, out);
         equation.add(curve.start, -along);
         equation.add(curve.center, along - out);

@@ -281,6 +281,16 @@
 //!   a fixed circle of typed diameter and a level trait of typed length from a
 //!   fixed point —
 //!   `a_tangency_between_a_fixed_circle_of_typed_diameter_and_a_level_trait_from_a_fixed_point_is_refused_in_every_click_order_and_direction`
+//!
+//! Closes #1163.
+//! - #1159's drawing with an arc in place of the circle, after « Parallèle »,
+//!   has its point on the arc within the solver's tolerance, or the rule is
+//!   refused —
+//!   `parallel_to_v_brings_a_point_held_on_an_arc_onto_its_curve_without_collapsing_the_arc`
+//! - A solve never reports `Solved` while a hold on an arc or an ellipse is
+//!   untrue, the point laid at the curve's centre — no test: the solve is the
+//!   sketch's, held there for a free point and for the fixed origin on an arc
+//!   and on an ellipse, in `crates/sketch/src/solver/hold_solver/tests.rs`
 
 use cao_part::{DimensionOutcome, Operation, Outcome, PartDocument, PartState, PointRef};
 use cao_sketch::{
@@ -3608,4 +3618,63 @@ fn a_tangency_to_a_trait_cutting_an_arc_off_its_centre_keeps_the_arc_on_the_side
     }
 
     assert!(complaints.is_empty(), "{complaints:#?}");
+}
+
+#[test]
+fn parallel_to_v_brings_a_point_held_on_an_arc_onto_its_curve_without_collapsing_the_arc() {
+    let mut document = a_blank_sketch();
+    document.apply(Operation::AddArc {
+        sketch: 0,
+        center: PointRef::New(DVec2::new(0.0, 6.0)),
+        start: PointRef::New(DVec2::new(-3.0, 6.0)),
+        end: PointRef::New(DVec2::new(0.0, 9.0)),
+        construction: false,
+    });
+    let arc = cao_sketch::ArcId(0);
+    let held = a_point_held_on(&mut document, (3.0, 6.0), vec![Support::Arc(arc)]);
+    document.apply(Operation::AddSegment {
+        sketch: 0,
+        start: PointRef::Existing(PointId(0)),
+        end: PointRef::Existing(held),
+        construction: false,
+    });
+    let rule = the_rule(
+        &document,
+        Rule::Parallel,
+        &the_trait_and_the_axis(SketchAxis::V),
+    );
+    let recorded = steps(&document);
+
+    let mut laid = document.clone();
+    let outcome = laid.apply(Operation::Constrain {
+        sketch: 0,
+        constraint: rule,
+    });
+
+    if outcome == Some(Outcome::RuleRefused) {
+        refused_with_the_drawing_unchanged(document, rule, Some(Element::Arc(arc)));
+        return;
+    }
+    assert_eq!(outcome, None, "the parallel was neither laid nor refused");
+    let sketch = &laid.sketches()[0];
+    assert!(sketch.carries(rule), "the rule is kept");
+    assert_eq!(steps(&laid), recorded + 1, "the rule is a step");
+    let (start, end) = sketch.endpoints(SegmentId(0));
+    assert!(
+        (start.x - end.x).abs() < 1e-6,
+        "the trait stands upright: {start} to {end}"
+    );
+    let centre = sketch.point(sketch.arc(arc).center);
+    let radius = sketch.arc_radius(arc);
+    let reach = sketch.point(held).distance(centre);
+    let tolerance = cao_sketch::precision::drawing_size(sketch) * cao_sketch::precision::SOLVED;
+    assert!(
+        (reach - radius).abs() < tolerance,
+        "the point held on the arc lies {reach} from its centre, at {}, not one radius {radius}",
+        sketch.point(held),
+    );
+    assert!(
+        radius > 1.5,
+        "the arc drawn with a radius of 3 collapsed to {radius}, its centre now at {centre}",
+    );
 }
