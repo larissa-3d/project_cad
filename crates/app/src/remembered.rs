@@ -26,6 +26,7 @@ impl Remembered {
         let mut recents = place
             .and_then(|at| RecentList::load(&DiskFiles, at).ok())
             .unwrap_or_default();
+        let projects = place.map(|at| settled_projects_dir(at, &mut recents));
         recents.prune_missing(&DiskFiles);
         let profiles = place.map_or_else(Profiles::default, |at| Profiles::load(&DiskFiles, at));
         let lang = place.map_or_else(Catalogue::french, |at| {
@@ -36,7 +37,7 @@ impl Remembered {
             )
         });
         Self {
-            projects: at.as_ref().map(settled_projects_dir),
+            projects,
             at,
             profiles,
             recents,
@@ -109,8 +110,9 @@ impl Remembered {
 }
 
 /// The parts folder, `CAO` from an earlier version renamed into it first when
-/// it stands alone. A rename the disk refuses leaves the parts where they were.
-fn settled_projects_dir(at: &Locations) -> PathBuf {
+/// it stands alone, its recent parts following. A rename the disk refuses
+/// leaves the parts where they were.
+fn settled_projects_dir(at: &Locations, recents: &mut RecentList) -> PathBuf {
     let projects = cao_prefs::default_projects_dir(at);
     let Some(earlier) = cao_prefs::earlier_projects_dir(at) else {
         return projects;
@@ -121,7 +123,11 @@ fn settled_projects_dir(at: &Locations) -> PathBuf {
         return projects;
     }
     match cao_part::Folders::rename(&DiskFiles, &earlier, &projects) {
-        Ok(()) => projects,
+        Ok(()) => {
+            recents.folder_moved(&earlier, &projects);
+            recents.save(&DiskFiles, at).ok();
+            projects
+        }
         Err(_) => earlier,
     }
 }

@@ -22,6 +22,10 @@
 //! - decided with the human: at launch, a `CAO` folder standing alone is
 //!   renamed `Larissa 3D` once, its parts following, nothing copied nor lost —
 //!   `a_cao_folder_left_by_an_earlier_version_becomes_larissa_3d_with_its_parts`
+//! - found in review: the recent parts follow the renamed folder, still listed
+//!   at the next launch and pointing into `Larissa 3D`, a recent part outside
+//!   `CAO` left as it was —
+//!   `the_recent_parts_under_cao_follow_it_into_larissa_3d`
 //! - decided with the human: with both standing, nothing moves and
 //!   `Larissa 3D` is the one used —
 //!   `with_both_folders_standing_nothing_moves_and_larissa_3d_is_used`
@@ -145,6 +149,67 @@ fn a_cao_folder_left_by_an_earlier_version_becomes_larissa_3d_with_its_parts() {
         !driver::rows_of_the_file_list_reading(&app, "Support").is_empty(),
         "the library's column does not list the part that moved: {:?}",
         driver::on_screen(&app),
+    );
+}
+
+#[test]
+fn the_recent_parts_under_cao_follow_it_into_larissa_3d() {
+    let test = "the_recent_parts_under_cao_follow_it_into_larissa_3d";
+    let at = driver::locations_of(test);
+    let documents = documents_of(test);
+    let outside = documents.join("CAO ancien/Platine.caopart");
+    let first = driver::open_over_documents(test, |documents| {
+        let files = cao_app::adapters::files::DiskFiles;
+        let opened_at: chrono::DateTime<chrono::Utc> =
+            "2026-11-02T09:00:00Z".parse().expect("a date");
+        let mut recents = cao_prefs::RecentList::default();
+        for (lies_at, name) in [
+            (outside.clone(), "Platine"),
+            (documents.join("CAO/Brides/Bride.caopart"), "Bride"),
+            (documents.join("CAO/Support.caopart"), "Support"),
+        ] {
+            fs::create_dir_all(lies_at.parent().expect("a folder holds the part"))
+                .expect("the part's folder is made");
+            cao_part::PartDocument::new(name, opened_at)
+                .put_away(&files, &lies_at, opened_at)
+                .expect("the part is written");
+            recents.push(lies_at, name, opened_at);
+        }
+        recents
+            .save(&files, &at)
+            .expect("the recent parts are written where the application reads them");
+    });
+    drop(first);
+
+    let again = driver::open_again(test);
+
+    for name in ["Support", "Bride", "Platine"] {
+        assert!(
+            driver::among_the_recent_parts(&again, name).is_some(),
+            "« {name} » is no longer among the recent parts at the next launch: {:?}",
+            driver::on_screen(&again),
+        );
+    }
+    let remembered: Vec<_> = cao_prefs::RecentList::load(&cao_app::adapters::files::DiskFiles, &at)
+        .expect("the recent parts are read back")
+        .entries()
+        .iter()
+        .map(|entry| (entry.name.clone(), entry.path.clone()))
+        .collect();
+    assert_eq!(
+        remembered,
+        [
+            (
+                "Support".to_string(),
+                documents.join(NAME).join("Support.caopart")
+            ),
+            (
+                "Bride".to_string(),
+                documents.join(NAME).join("Brides/Bride.caopart")
+            ),
+            ("Platine".to_string(), outside),
+        ],
+        "the recent parts do not point where their files went",
     );
 }
 
