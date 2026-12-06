@@ -19,10 +19,29 @@ impl Sketch {
         if self.on_its_own_centre(rule, |a, b| a == b) {
             return LengthOutcome::BestEffort;
         }
+        let drawn = self.clone();
+        match self.lay_rule_leaning(rule, 1.0, millimeters_per_unit) {
+            (LengthOutcome::BestEffort, true) => {
+                *self = drawn;
+                self.lay_rule_leaning(rule, -1.0, millimeters_per_unit).0
+            }
+            (landed, _) => landed,
+        }
+    }
+
+    /// The same, a curve whose centre stands on the trait's line brought to
+    /// brush it from the side `leaning` names; and whether one was.
+    fn lay_rule_leaning(
+        &mut self,
+        rule: Constraint,
+        leaning: f64,
+        millimeters_per_unit: f64,
+    ) -> (LengthOutcome, bool) {
         let scale = self.drawing_size();
         let small_already = crate::precision::collapsed_reaches(self, scale);
+        let mut astride = false;
         if !self.carries(rule) && self.holds_up(rule) {
-            self.bring_alongside(rule);
+            astride = self.bring_alongside(rule, leaning);
             self.turn_onto_the_axis(rule);
         }
         self.add_constraint(rule);
@@ -32,8 +51,8 @@ impl Sketch {
         };
         // A rule may place a point before any solve, onto a curve's own centre.
         match crate::precision::has_shrunk_a_curve(&small_already, self, scale) {
-            true => LengthOutcome::BestEffort,
-            false => landed,
+            true => (LengthOutcome::BestEffort, astride),
+            false => (landed, astride),
         }
     }
 
@@ -63,7 +82,11 @@ impl Sketch {
     /// solver left to close the gap would turn the line about its far end and
     /// carry the touch past it. A fillet clicked after the line is left to the
     /// solver: its corner and its sides belong to a shape a slide would break.
-    fn bring_alongside(&mut self, rule: Constraint) {
+    ///
+    /// A circle or an arc whose centre stands on the trait's line has no side
+    /// to brush it from, and the solver would close the gap through the radius:
+    /// the trait is brought across by one radius, towards `leaning`.
+    fn bring_alongside(&mut self, rule: Constraint, leaning: f64) -> bool {
         let (centre, curve, segment, from, grazing) = match rule {
             Constraint::Tangent {
                 circle,
@@ -104,28 +127,36 @@ impl Sketch {
                 from: from @ LaidFrom::Curve,
             } => {
                 let Some(CutCurve::Arc(arc)) = self.drawn_cut(cut).map(|drawn| drawn.curve) else {
-                    return;
+                    return false;
                 };
                 let radius = arc.centre.distance(arc.start);
                 (arc.centre, Vec::new(), segment, from, Some(radius))
             }
-            _ => return,
+            _ => return false,
         };
         let (start, end) = self.endpoints(segment);
         let span = end - start;
         let length_squared = span.length_squared();
         if length_squared < 1e-18 {
-            return;
+            return false;
         }
         let along = (centre - start).dot(span) / length_squared;
         let past = along - along.clamp(0.0, 1.0);
-        if past == 0.0 {
-            return;
-        }
         let normal = span.perp() / length_squared.sqrt();
         let off = normal.dot(centre - start);
-        let across = grazing.map_or(DVec2::ZERO, |radius| normal * (off - radius * off.signum()));
         let side = self.points_it_leans_on(Element::Segment(segment));
+        let astride = (off.abs() < self.drawing_size() * crate::precision::SAME
+            && side.iter().all(|point| !curve.contains(point)))
+        .then(|| self.tangent_radius(rule))
+        .flatten();
+        let across = match (grazing, astride) {
+            (Some(radius), _) => normal * (off - radius * off.signum()),
+            (None, Some(radius)) => -normal * radius * leaning,
+            (None, None) => DVec2::ZERO,
+        };
+        if past == 0.0 && astride.is_none() {
+            return false;
+        }
         let pinned = self.pinned_points();
         let fixed = |points: &[PointId]| {
             points
@@ -138,12 +169,21 @@ impl Sketch {
             _ => from,
         };
         let (moving, shift) = match from {
-            LaidFrom::Trait => (curve, -span * past),
+            LaidFrom::Trait => (curve, -span * past - across),
             LaidFrom::Curve => (side, span * past + across),
-            LaidFrom::Nowhere | LaidFrom::Point => return,
+            LaidFrom::Nowhere | LaidFrom::Point => return false,
         };
         for point in moving {
             self.move_point(point, self.point(point) + shift);
+        }
+        astride.is_some()
+    }
+
+    fn tangent_radius(&self, rule: Constraint) -> Option<f64> {
+        match rule {
+            Constraint::Tangent { circle, .. } => Some(self.circle(circle).radius),
+            Constraint::ArcTangent { arc, .. } => Some(self.arc_radius(arc)),
+            _ => None,
         }
     }
 
