@@ -44,8 +44,8 @@ impl Sketch {
         LengthOutcome::BestEffort
     }
 
-    /// The same, a trait the curve's centre stands on the line of pushed off
-    /// it towards `leaning`, if given; and whether one was.
+    /// The same, a trait whose line cuts the curve pushed off to brush it
+    /// towards `leaning`, if given; and whether one was.
     fn lay_rule_leaning(
         &mut self,
         rule: Constraint,
@@ -98,9 +98,10 @@ impl Sketch {
     /// carry the touch past it. A fillet clicked after the line is left to the
     /// solver: its corner and its sides belong to a shape a slide would break.
     ///
-    /// A circle or an arc whose centre stands on the trait's line has no side
-    /// to brush it from: given a `leaning`, a trait clicked second is brought
-    /// across by one radius that way. The curve is never pushed.
+    /// A circle or an arc the trait's line cuts through cannot brush it unless
+    /// the trait or the radius gives: given a `leaning`, a trait clicked second
+    /// is brought to one radius from the centre on that side. The curve is
+    /// never pushed.
     fn bring_alongside(&mut self, rule: Constraint, leaning: Option<f64>) -> bool {
         let (centre, curve, segment, from, grazing) = match rule {
             Constraint::Tangent {
@@ -172,15 +173,12 @@ impl Sketch {
             _ => from,
         };
         let astride = leaning
-            .filter(|_| {
-                from == LaidFrom::Curve
-                    && off.abs() < self.drawing_size() * crate::precision::SAME
-                    && side.iter().all(|point| !curve.contains(point))
-            })
-            .zip(self.tangent_radius(rule));
+            .filter(|_| from == LaidFrom::Curve && side.iter().all(|point| !curve.contains(point)))
+            .zip(self.tangent_radius(rule))
+            .filter(|(_, radius)| off.abs() < *radius);
         let across = match (grazing, astride) {
             (Some(radius), _) => normal * (off - radius * off.signum()),
-            (None, Some((leaning, radius))) => -normal * radius * leaning,
+            (None, Some((leaning, radius))) => normal * (off - radius * leaning),
             (None, None) => DVec2::ZERO,
         };
         if past == 0.0 && astride.is_none() {

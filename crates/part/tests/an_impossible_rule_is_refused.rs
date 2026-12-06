@@ -186,6 +186,11 @@
 //! - Rescoped (2026-12-06): where a trait merely ends at the circle's centre,
 //!   held on nothing there, the trait moves away and the radius stays as
 //!   drawn — `a_tangency_to_a_trait_merely_ending_at_the_circle_s_centre_moves_the_trait_away`;
+//!   so it does as the app lays it, the centre clicked on V keeping the
+//!   cursor's height a hair above the corner, and with the gap a thousandth of
+//!   the radius, the move not tied to the solver's tolerances —
+//!   `a_tangency_to_a_trait_ending_a_hair_off_the_circle_s_centre_moves_the_trait_away`,
+//!   `a_tangency_to_a_trait_ending_a_thousandth_of_the_radius_off_the_circle_s_centre_moves_the_trait_away`;
 //!   picked the trait first, that trait drawn out from the centre to its
 //!   foot, the tangency is refused with nothing moved, as before the fix, or
 //!   lands with the radius kept, never a shrunk circle kept as a step; the
@@ -2394,4 +2399,68 @@ fn a_tangency_picked_trait_first_to_a_circle_whose_centre_it_merely_crosses_land
             "{what} lands at {now}, where it always landed at {was}"
         );
     }
+}
+
+/// The app's own gestures for seed 30001541's shape: a circle of radius 50
+/// whose centre, clicked on V, keeps the cursor's height `75 + gap`; a trait
+/// from the origin to (25, 75) and on to (50, 0) held on U, the corner held on
+/// nothing; the first trait made parallel to V, which brings the corner onto V
+/// at 75, `gap` below the centre.
+fn a_trait_ending_a_gap_off_the_circle_s_centre(gap: f64) -> PartDocument {
+    let mut document = a_blank_sketch();
+    let centre = a_point_held_on(
+        &mut document,
+        (0.0, 75.0 + gap),
+        vec![Support::Axis(SketchAxis::V)],
+    );
+    document.apply(Operation::AddCircle {
+        sketch: 0,
+        center: PointRef::Existing(centre),
+        radius: 50.0,
+        rim: Vec::new(),
+        construction: false,
+    });
+    let corner = a_point_held_on(&mut document, (25.0, 75.0), Vec::new());
+    let foot = a_point_held_on(
+        &mut document,
+        (50.0, 0.0),
+        vec![Support::Axis(SketchAxis::U)],
+    );
+    for (start, end) in [(PointId(0), corner), (corner, foot)] {
+        document.apply(Operation::AddSegment {
+            sketch: 0,
+            start: PointRef::Existing(start),
+            end: PointRef::Existing(end),
+            construction: false,
+        });
+    }
+    landed(
+        &mut document,
+        Rule::Parallel,
+        &the_trait_and_the_axis(SketchAxis::V),
+    );
+    let sketch = &document.sketches()[0];
+    let off = sketch.point(corner).distance(sketch.point(centre));
+    assert!(
+        (off - gap).abs() < gap * 1e-3,
+        "the parallel brings the corner {gap} below the centre, got {off} off it"
+    );
+    document
+}
+
+#[test]
+fn a_tangency_to_a_trait_ending_a_hair_off_the_circle_s_centre_moves_the_trait_away() {
+    the_trait_moves_away_from_the_circle_s_centre(
+        a_trait_ending_a_gap_off_the_circle_s_centre(2.2e-5),
+        SegmentId(1),
+    );
+}
+
+#[test]
+fn a_tangency_to_a_trait_ending_a_thousandth_of_the_radius_off_the_circle_s_centre_moves_the_trait_away()
+ {
+    the_trait_moves_away_from_the_circle_s_centre(
+        a_trait_ending_a_gap_off_the_circle_s_centre(50.0 * 1e-3),
+        SegmentId(1),
+    );
 }
