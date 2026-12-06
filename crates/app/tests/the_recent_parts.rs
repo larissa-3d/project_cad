@@ -44,6 +44,30 @@
 //!   `a_recent_part_moved_or_deleted_outside_the_app_still_shows_and_says_its_file_is_gone`
 //! - no test: the amber, the dashed frame, the 64 × 48 proportions and the
 //!   monospace date are looked at in « To try it ».
+//!
+//! Closes #1166.
+//! - A test opens the home screen on 1280 × 800 with one recent part at the
+//!   root of the parts folder holding nothing, and finds the detail's rect and
+//!   the date's rect disjoint, the date right of the detail —
+//!   `a_recent_part_s_date_stands_right_of_its_detail_on_the_default_window`
+//! - The same test holds on a 700 pt wide window, and with the part in
+//!   `Projets clients/Atelier Dupont/Brides/` at 1280 × 800 — amended on the
+//!   issue on 2026-12-06: at 700 pt the date goes under the detail —
+//!   `a_recent_part_s_date_goes_under_its_detail_when_narrow_and_right_of_it_from_a_deep_folder`
+//! - On the narrow window the detail's full text is still on screen — every
+//!   word of « Dossier des pièces · 0 esquisse · 0 extrusion » readable in the
+//!   accessibility tree within the line, none of it under the date — amended
+//!   on the issue on 2026-12-06: at 700 pt the date goes under the detail —
+//!   `on_a_narrow_window_a_recent_part_s_detail_is_read_whole_within_its_line_clear_of_its_date`
+//! - The chevron is still the rightmost thing on the line and a click on it
+//!   still opens the part —
+//!   `the_chevron_stays_the_rightmost_thing_on_a_recent_line_and_a_click_on_it_opens_the_part`
+//! - The tests of `the_recent_parts.rs` stay green — no test: the gate runs
+//!   them, this file being the one they live in
+//! - Visible to the user: yes — the pull request carries a « To try it »:
+//!   narrow the window with a part in a subfolder among the recents, and watch
+//!   the date stay clear of the line's text — no test: it is the pull
+//!   request's « To try it », looked at by a human
 
 mod driver;
 
@@ -633,6 +657,303 @@ fn a_recent_part_reads_its_folder_below_the_parts_folder_and_the_root_as_the_par
         "a recent part does not say where it lies below the parts folder — the \
          root as the parts folder, a part outside it by the folder it is really \
          in:\n  {}",
+        wrong.join("\n  "),
+    );
+}
+
+const A_NARROW_WINDOW: egui::Vec2 = egui::vec2(700.0, 800.0);
+
+const OPENED_AT: &str = "2026-11-05T15:32:00Z";
+
+/// The application on a window of this size, remembering one part named
+/// « Support » that holds nothing, laid in this folder below the parts folder
+/// — `""` for its root.
+fn one_empty_part_in(test: &str, size: egui::Vec2, folder: &str) -> driver::App {
+    let opened_at = at(OPENED_AT);
+    driver::open_on_remembering_parts(
+        test,
+        size,
+        vec![driver::RecentPart {
+            lies_at: PathBuf::from(folder).join("Support.caopart"),
+            part: PartDocument::new("Support", opened_at),
+            opened_at,
+        }],
+    )
+}
+
+/// The date a recent line opened at `OPENED_AT` reads, in the reader's zone.
+fn the_date_read() -> String {
+    at(OPENED_AT)
+        .with_timezone(&cao_app::adapters::clock::reader_zone())
+        .format("%d/%m/%Y %H:%M")
+        .to_string()
+}
+
+/// The one button that is the recent line of this part: the whole line, its
+/// chevron included.
+fn the_recent_line(app: &driver::App, name: &str) -> egui::Rect {
+    let recents = driver::where_it_reads(app, "Pièces récentes")
+        .expect("the recent parts are titled")
+        .left()
+        - 24.0;
+    let buttons: Vec<egui::Rect> = app
+        .query_all_by_role(egui::accesskit::Role::Button)
+        .filter(|node| {
+            node.accesskit_node().label().as_deref() == Some(name) && node.rect().left() >= recents
+        })
+        .map(|node| node.rect())
+        .collect();
+    match buttons[..] {
+        [line] => line,
+        _ => panic!("no single recent line is a button named « {name} »: {buttons:?}"),
+    }
+}
+
+/// Every text and image standing inside this line, the line's own button
+/// aside, by what it reads and where.
+fn standing_in(app: &driver::App, line: egui::Rect) -> Vec<(String, egui::Rect)> {
+    app.get_all_by(|_| true)
+        .filter(|node| node.accesskit_node().bounding_box().is_some())
+        .filter(|node| node.rect() != line && line.expand(0.5).contains_rect(node.rect()))
+        .map(|node| {
+            let read = node.accesskit_node();
+            let said = read
+                .label()
+                .or_else(|| read.value())
+                .unwrap_or_else(|| format!("{:?}", read.role()));
+            (said, node.rect())
+        })
+        .collect()
+}
+
+/// Where a text reading exactly this stands inside this line.
+fn read_in(app: &driver::App, line: egui::Rect, text: &str) -> Option<egui::Rect> {
+    standing_in(app, line)
+        .into_iter()
+        .find_map(|(said, at)| (said == text).then_some(at))
+}
+
+/// Where the detail, the date and the chevron of « Support »'s recent line
+/// stand, each read whole inside the line, or what the line reads instead.
+struct OnTheLine {
+    line: egui::Rect,
+    name: egui::Rect,
+    detail: egui::Rect,
+    date: egui::Rect,
+    chevron: egui::Rect,
+}
+
+fn on_the_line(app: &driver::App, detail: &str) -> Result<OnTheLine, String> {
+    let line = the_recent_line(app, "Support");
+    let date = the_date_read();
+    match (
+        read_in(app, line, "Support"),
+        read_in(app, line, detail),
+        read_in(app, line, &date),
+        read_in(app, line, "›"),
+    ) {
+        (Some(name), Some(detail), Some(date), Some(chevron)) => Ok(OnTheLine {
+            line,
+            name,
+            detail,
+            date,
+            chevron,
+        }),
+        _ => Err(format!(
+            "the line at {line:?} does not read all of « Support », « {detail} », « {date} » \
+             and « › »: it reads {:?}",
+            standing_in(app, line),
+        )),
+    }
+}
+
+/// What is wrong with where the detail and the date of « Support »'s recent
+/// line stand, or `None` when the date stands clear right of the detail.
+fn the_date_over_the_detail(app: &driver::App, detail: &str) -> Option<String> {
+    let read = match on_the_line(app, detail) {
+        Ok(read) => read,
+        Err(wrong) => return Some(wrong),
+    };
+    (read.detail.right() > read.date.left() || read.detail.intersects(read.date)).then(|| {
+        format!(
+            "« {detail} » at {:?} runs {} pt past the left of the date at {:?}, on a line at \
+             {:?} reading {:?}",
+            read.detail,
+            read.detail.right() - read.date.left(),
+            read.date,
+            read.line,
+            standing_in(app, read.line),
+        )
+    })
+}
+
+/// What is wrong with where the date of « Support »'s recent line stands, or
+/// `None` when it stands under its name and its detail, left of its chevron,
+/// meeting neither.
+fn the_date_not_under_the_detail(app: &driver::App, detail: &str) -> Option<String> {
+    let read = match on_the_line(app, detail) {
+        Ok(read) => read,
+        Err(wrong) => return Some(wrong),
+    };
+    let under = read.date.top() >= read.detail.bottom() && read.date.top() >= read.name.bottom();
+    let clear = !read.date.intersects(read.detail) && !read.date.intersects(read.name);
+    let left_of_the_chevron = read.date.right() <= read.chevron.left();
+    (!(under && clear && left_of_the_chevron)).then(|| {
+        format!(
+            "the date at {:?} does not stand under the name at {:?} and « {detail} » at {:?}, \
+             clear of both and left of the chevron at {:?}, on a line at {:?} reading {:?}",
+            read.date,
+            read.name,
+            read.detail,
+            read.chevron,
+            read.line,
+            standing_in(app, read.line),
+        )
+    })
+}
+
+#[test]
+fn a_recent_part_s_date_stands_right_of_its_detail_on_the_default_window() {
+    let app = one_empty_part_in(
+        "a_recent_part_s_date_stands_right_of_its_detail_on_the_default_window",
+        driver::SCREEN,
+        "",
+    );
+
+    let wrong = the_date_over_the_detail(&app, "Dossier des pièces · 0 esquisse · 0 extrusion");
+
+    assert!(
+        wrong.is_none(),
+        "on 1280 × 800, a recent part at the root of the parts folder holding nothing has \
+         its date drawn over its detail rather than right of it: {}",
+        wrong.unwrap_or_default(),
+    );
+}
+
+#[test]
+fn a_recent_part_s_date_goes_under_its_detail_when_narrow_and_right_of_it_from_a_deep_folder() {
+    let narrow = one_empty_part_in(
+        "a_recent_part_s_date_stays_clear_of_its_detail_on_a_narrow_window",
+        A_NARROW_WINDOW,
+        "",
+    );
+    let deep = one_empty_part_in(
+        "a_recent_part_s_date_stays_clear_of_its_detail_from_a_deep_folder",
+        driver::SCREEN,
+        "Projets clients/Atelier Dupont/Brides",
+    );
+
+    let wrong: Vec<String> = [
+        the_date_not_under_the_detail(&narrow, "Dossier des pièces · 0 esquisse · 0 extrusion")
+            .map(|wrong| {
+                format!("700 × 800, at the root, too narrow for the date beside: {wrong}")
+            }),
+        the_date_over_the_detail(
+            &deep,
+            "Projets clients / Atelier Dupont / Brides · 0 esquisse · 0 extrusion",
+        )
+        .map(|wrong| format!("1280 × 800, in « Projets clients/Atelier Dupont/Brides »: {wrong}")),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+
+    assert!(
+        wrong.is_empty(),
+        "a recent part's date is drawn over its detail, rather than right of it where the \
+         line has room and under it where it has none:\n  {}",
+        wrong.join("\n  "),
+    );
+}
+
+#[test]
+fn on_a_narrow_window_a_recent_part_s_detail_is_read_whole_within_its_line_clear_of_its_date() {
+    let app = one_empty_part_in(
+        "on_a_narrow_window_a_recent_part_s_detail_is_read_whole",
+        A_NARROW_WINDOW,
+        "",
+    );
+    let detail = "Dossier des pièces · 0 esquisse · 0 extrusion";
+    let line = the_recent_line(&app, "Support");
+    let screen = app.ctx.content_rect();
+
+    let read = read_in(&app, line, detail);
+
+    let mut wrong = Vec::new();
+    match read {
+        None => wrong.push(format!(
+            "the line at {line:?} does not read « {detail} » whole: it reads {:?}",
+            standing_in(&app, line),
+        )),
+        Some(at) if !screen.contains_rect(at) => wrong.push(format!(
+            "« {detail} » at {at:?} runs off the window, {screen:?}"
+        )),
+        Some(_) => {}
+    }
+    wrong.extend(the_date_not_under_the_detail(&app, detail));
+
+    assert!(
+        wrong.is_empty(),
+        "on a 700 pt wide window, a recent part's detail is not read whole on screen, \
+         within its line, with its date under it and clear of it:\n  {}",
+        wrong.join("\n  "),
+    );
+}
+
+#[test]
+fn the_chevron_stays_the_rightmost_thing_on_a_recent_line_and_a_click_on_it_opens_the_part() {
+    let mut wrong = Vec::new();
+    for (test, size, folder) in [
+        (
+            "the_chevron_stays_the_rightmost_thing_on_the_default_window",
+            driver::SCREEN,
+            "",
+        ),
+        (
+            "the_chevron_stays_the_rightmost_thing_on_a_narrow_window",
+            A_NARROW_WINDOW,
+            "",
+        ),
+        (
+            "the_chevron_stays_the_rightmost_thing_from_a_deep_folder",
+            driver::SCREEN,
+            "Projets clients/Atelier Dupont/Brides",
+        ),
+    ] {
+        let case = format!("{} × {}, in « {folder} »", size.x, size.y);
+        let mut app = one_empty_part_in(test, size, folder);
+        let line = the_recent_line(&app, "Support");
+        let Some(chevron) = read_in(&app, line, "›") else {
+            wrong.push(format!(
+                "{case}: the line ends on no chevron, reading {:?}",
+                standing_in(&app, line),
+            ));
+            continue;
+        };
+        let past_it: Vec<(String, egui::Rect)> = standing_in(&app, line)
+            .into_iter()
+            .filter(|(said, at)| said != "›" && at.right() > chevron.left() + 0.5)
+            .collect();
+        if !past_it.is_empty() {
+            wrong.push(format!(
+                "{case}: the chevron at {chevron:?} is not the rightmost thing on its line, \
+                 {past_it:?} reaching past its left"
+            ));
+        }
+
+        driver::click_at(&mut app, chevron.center());
+
+        if !a_part_is_open(&app) {
+            wrong.push(format!(
+                "{case}: a click on the chevron opens nothing, showing {:?}",
+                driver::on_screen(&app),
+            ));
+        }
+    }
+
+    assert!(
+        wrong.is_empty(),
+        "a recent line does not end on a chevron that opens its part:\n  {}",
         wrong.join("\n  "),
     );
 }

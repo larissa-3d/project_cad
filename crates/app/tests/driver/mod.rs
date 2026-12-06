@@ -193,6 +193,11 @@ pub struct RecentPart {
 /// folder and among its recent parts, the first given the most recently
 /// opened, as a user who had opened them before would find it.
 pub fn open_remembering_parts(test: &str, parts: Vec<RecentPart>) -> App {
+    open_on_remembering_parts(test, SCREEN, parts)
+}
+
+/// The same, on a window of this size.
+pub fn open_on_remembering_parts(test: &str, size: egui::Vec2, parts: Vec<RecentPart>) -> App {
     let files = cao_app::adapters::files::DiskFiles;
     let at = laid_out(test, cao_prefs::Settings::default());
     let library = cao_prefs::default_projects_dir(&at);
@@ -210,7 +215,7 @@ pub fn open_remembering_parts(test: &str, parts: Vec<RecentPart>) -> App {
     recents
         .save(&files, &at)
         .expect("the recent parts are written where the application reads them");
-    let mut app = launched(at, SCREEN);
+    let mut app = launched(at, size);
     app.ctx
         .data_mut(|data| data.insert_temp(held_canvas(), HeldCanvas));
     hold_the_canvas(&mut app);

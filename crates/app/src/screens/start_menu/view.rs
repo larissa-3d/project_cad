@@ -14,6 +14,10 @@ use crate::ui::thumbnail::framed_thumbnail;
 /// How wide and how high a recent part's picture is drawn left of its name.
 const THUMBNAIL: egui::Vec2 = egui::vec2(64.0, 48.0);
 
+/// How many rows a recent part's detail may wrap to beside its date before the
+/// date goes under it instead.
+const DETAIL_ROWS_BESIDE_THE_DATE: usize = 2;
+
 pub fn show(
     ui: &mut egui::Ui,
     menu: &mut StartMenu,
@@ -77,21 +81,44 @@ pub fn show(
 }
 
 /// The part's picture, its name over where it lies and what it holds, the hour
-/// it was opened and a chevron on the right. Says whether the line was
-/// clicked, anywhere on it.
+/// it was opened and a chevron on the right — the hour under the rest when what
+/// the part holds would not fit beside it. Says whether the line was clicked,
+/// anywhere on it.
 fn recent_line(ui: &mut egui::Ui, menu: &StartMenu, line: &RecentLine) -> bool {
     line_button(ui, &line.path, &line.name, |ui| {
-        ui.horizontal(|ui| {
-            let picture = menu.picture_of(&line.path).map(crate::picture::pixels);
-            framed_thumbnail(ui, "recent_thumbnail", THUMBNAIL, picture);
-            ui.vertical(|ui| {
-                ui.label(&line.name);
-                ui.weak(&line.detail);
+        let laid = |text: &str, style: egui::TextStyle, width: f32| {
+            let (font, colour) = (style.resolve(ui.style()), ui.visuals().text_color());
+            ui.fonts_mut(|fonts| fonts.layout(text.to_owned(), font, colour, width))
+        };
+        let chevron = laid("›", egui::TextStyle::Body, f32::INFINITY).size().x;
+        let date = laid(&line.opened, egui::TextStyle::Monospace, f32::INFINITY)
+            .size()
+            .x;
+        let gap = ui.spacing().item_spacing.x;
+        let column = ui.available_width() - THUMBNAIL.x - gap - chevron - gap;
+        let beside = column - date - gap;
+        let date_beside = beside > 0.0
+            && laid(&line.detail, egui::TextStyle::Body, beside).rows.len()
+                <= DETAIL_ROWS_BESIDE_THE_DATE;
+        ui.vertical(|ui| {
+            ui.horizontal(|ui| {
+                let picture = menu.picture_of(&line.path).map(crate::picture::pixels);
+                framed_thumbnail(ui, "recent_thumbnail", THUMBNAIL, picture);
+                ui.vertical(|ui| {
+                    ui.set_max_width(if date_beside { beside } else { column });
+                    ui.label(&line.name);
+                    ui.weak(&line.detail);
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.weak("›");
+                    if date_beside {
+                        ui.monospace(&line.opened);
+                    }
+                });
             });
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.weak("›");
+            if !date_beside {
                 ui.monospace(&line.opened);
-            });
+            }
         });
     })
     .clicked()
