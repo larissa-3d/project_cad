@@ -153,7 +153,7 @@
 //!   seed 30001541 and the « Colinéaire » of seed 30005567 that brings a trait
 //!   already tangent to a circle through its centre, laid as the seeds lay
 //!   them —
-//!   `a_tangency_to_a_free_trait_ending_at_the_circle_s_centre_is_refused`,
+//!   `a_tangency_to_a_trait_from_a_rim_point_straight_above_or_below_the_centre_is_refused`,
 //!   `collinear_bringing_a_trait_tangent_to_a_circle_through_its_centre_is_refused`;
 //!   the campaign's own cases are held in `cao_sketch`, in
 //!   `crates/sketch/tests/what_random_sketches_found.rs`, and the merges of
@@ -181,7 +181,7 @@
 //!   the radius there, which is upright, so the trait must lie flat on U and
 //!   the upright trait from the origin collapses —
 //!   `a_tangency_between_a_circle_and_the_axis_of_an_ellipse_of_the_same_centre_is_refused`,
-//!   `a_tangency_to_a_free_trait_ending_at_the_circle_s_centre_is_refused`
+//!   `a_tangency_to_a_trait_from_a_rim_point_straight_above_or_below_the_centre_is_refused`
 //! - Every other test of #1072 stays green — no test: the gate runs them
 //! - Rescoped (2026-12-06): where a trait merely ends at the circle's centre,
 //!   held on nothing there, the trait moves away and the radius stays as
@@ -2027,7 +2027,7 @@ fn a_point_held_on(document: &mut PartDocument, at: (f64, f64), on: Vec<Support>
 }
 
 #[test]
-fn a_tangency_to_a_free_trait_ending_at_the_circle_s_centre_is_refused() {
+fn a_tangency_to_a_trait_from_a_rim_point_straight_above_or_below_the_centre_is_refused() {
     let mut document = a_blank_sketch();
     let centre = a_point_held_on(
         &mut document,
@@ -2065,6 +2065,14 @@ fn a_tangency_to_a_free_trait_ending_at_the_circle_s_centre_is_refused() {
         &mut document,
         Rule::Parallel,
         &the_trait_and_the_axis(SketchAxis::V),
+    );
+    let sketch = &document.sketches()[0];
+    let (end, middle) = (sketch.point(corner), sketch.point(centre));
+    let radius = sketch.circle(cao_sketch::CircleId(0)).radius;
+    assert!(
+        end.x.abs() < 1e-6 && middle.x.abs() < 1e-6 && (end.distance(middle) - radius).abs() < 1e-6,
+        "the corner {end} stands on the rim, straight above or below the centre {middle}, \
+         radius {radius}"
     );
 
     let rule = the_rule(
@@ -2523,6 +2531,48 @@ fn parallel_to_v_never_leaves_a_point_held_on_a_circle_off_its_rim() {
     assert!(
         (reach - round.radius).abs() < tolerance,
         "the point held on the circle lies {reach} from its centre, at {}, not one radius {}",
+        sketch.point(held),
+        round.radius
+    );
+}
+
+#[test]
+fn a_solve_never_reports_solved_while_a_point_held_on_a_circle_sits_at_its_centre() {
+    let mut document = a_blank_sketch();
+    let centre = a_point_held_on(&mut document, (0.0, 6.0), Vec::new());
+    document.apply(Operation::AddCircle {
+        sketch: 0,
+        center: PointRef::Existing(centre),
+        radius: 3.0,
+        rim: Vec::new(),
+        construction: false,
+    });
+    let circle = cao_sketch::CircleId(0);
+    let held = a_point_held_on(&mut document, (3.0, 6.0), vec![Support::Circle(circle)]);
+    document.apply(Operation::AddSegment {
+        sketch: 0,
+        start: PointRef::Existing(PointId(0)),
+        end: PointRef::Existing(held),
+        construction: false,
+    });
+    let upright = the_rule(
+        &document,
+        Rule::Parallel,
+        &the_trait_and_the_axis(SketchAxis::V),
+    );
+    let mut sketch = document.sketches()[0].clone();
+    sketch.move_point(held, DVec2::new(0.0, 6.0));
+    sketch.add_constraint(upright);
+
+    let outcome = sketch.solve(1.0);
+
+    let round = sketch.circle(circle);
+    let reach = sketch.point(held).distance(sketch.point(round.center));
+    let tolerance = cao_sketch::precision::drawing_size(&sketch) * cao_sketch::precision::SOLVED;
+    assert!(
+        outcome != cao_sketch::SolveOutcome::Solved || (reach - round.radius).abs() < tolerance,
+        "the solve reports {outcome:?} with the point held on the circle {reach} from its centre, \
+         at {}, not one radius {}",
         sketch.point(held),
         round.radius
     );

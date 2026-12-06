@@ -289,7 +289,7 @@
 //!   seeds 30000491, 30001541, 30005567 and 30005683, mode `shares` 0,80,0,
 //!   are refused with the drawing as it was —
 //!   `a_tangency_between_a_circle_and_the_axis_of_an_ellipse_of_the_same_centre_is_refused`,
-//!   `a_tangency_to_a_free_trait_ending_at_the_circle_s_centre_is_refused`,
+//!   `a_tangency_to_a_trait_from_a_rim_point_straight_above_or_below_the_centre_is_refused`,
 //!   `collinear_bringing_a_trait_tangent_to_a_circle_through_its_centre_is_refused`,
 //!   `an_arc_s_end_made_one_with_its_mirror_s_is_refused_rather_than_shrinking_them`
 //! - The five cases above hold in #501's campaign: the drag of seed 31000310
@@ -2143,7 +2143,7 @@ fn a_tangency_between_a_circle_and_the_axis_of_an_ellipse_of_the_same_centre_is_
 }
 
 #[test]
-fn a_tangency_to_a_free_trait_ending_at_the_circle_s_centre_is_refused() {
+fn a_tangency_to_a_trait_from_a_rim_point_straight_above_or_below_the_centre_is_refused() {
     random_sketches::holds(&[
         Gesture::Circle {
             centre: [0.0, 6.0],
