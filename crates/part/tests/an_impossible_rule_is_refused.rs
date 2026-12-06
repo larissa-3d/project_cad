@@ -204,6 +204,13 @@
 //!   `a_tangency_to_a_free_trait_from_a_point_on_the_circle_s_centre_moves_the_trait_away`;
 //!   and a circle whose centre only stands on an ellipse's moves off its axis —
 //!   `a_tangency_between_a_circle_and_the_axis_of_an_ellipse_standing_on_its_centre_lands`
+//!
+//! Closes #1159.
+//! - The drawing above, after « Parallèle », has its point on the circle
+//!   within the solver's tolerance, or the rule is refused —
+//!   `parallel_to_v_never_leaves_a_point_held_on_a_circle_off_its_rim`
+//! - A solve never reports `Solved` while a hold on a circle is untrue —
+//!   `a_solve_never_reports_solved_while_a_point_held_on_a_circle_sits_at_its_centre`
 
 use cao_part::{DimensionOutcome, Operation, Outcome, PartDocument, PartState, PointRef};
 use cao_sketch::{
@@ -2462,5 +2469,61 @@ fn a_tangency_to_a_trait_ending_a_thousandth_of_the_radius_off_the_circle_s_cent
     the_trait_moves_away_from_the_circle_s_centre(
         a_trait_ending_a_gap_off_the_circle_s_centre(50.0 * 1e-3),
         SegmentId(1),
+    );
+}
+
+#[test]
+fn parallel_to_v_never_leaves_a_point_held_on_a_circle_off_its_rim() {
+    let mut document = a_blank_sketch();
+    let centre = a_point_held_on(&mut document, (0.0, 6.0), Vec::new());
+    document.apply(Operation::AddCircle {
+        sketch: 0,
+        center: PointRef::Existing(centre),
+        radius: 3.0,
+        rim: Vec::new(),
+        construction: false,
+    });
+    let circle = cao_sketch::CircleId(0);
+    let held = a_point_held_on(&mut document, (3.0, 6.0), vec![Support::Circle(circle)]);
+    document.apply(Operation::AddSegment {
+        sketch: 0,
+        start: PointRef::Existing(PointId(0)),
+        end: PointRef::Existing(held),
+        construction: false,
+    });
+    let rule = the_rule(
+        &document,
+        Rule::Parallel,
+        &the_trait_and_the_axis(SketchAxis::V),
+    );
+    let recorded = steps(&document);
+
+    let mut laid = document.clone();
+    let outcome = laid.apply(Operation::Constrain {
+        sketch: 0,
+        constraint: rule,
+    });
+
+    if outcome == Some(Outcome::RuleRefused) {
+        refused_with_the_drawing_unchanged(document, rule, Some(Element::Circle(circle)));
+        return;
+    }
+    assert_eq!(outcome, None, "the parallel was neither laid nor refused");
+    let sketch = &laid.sketches()[0];
+    assert!(sketch.carries(rule), "the rule is kept");
+    assert_eq!(steps(&laid), recorded + 1, "the rule is a step");
+    let (start, end) = sketch.endpoints(SegmentId(0));
+    assert!(
+        (start.x - end.x).abs() < 1e-6,
+        "the trait stands upright: {start} to {end}"
+    );
+    let round = sketch.circle(circle);
+    let reach = sketch.point(held).distance(sketch.point(round.center));
+    let tolerance = cao_sketch::precision::drawing_size(sketch) * cao_sketch::precision::SOLVED;
+    assert!(
+        (reach - round.radius).abs() < tolerance,
+        "the point held on the circle lies {reach} from its centre, at {}, not one radius {}",
+        sketch.point(held),
+        round.radius
     );
 }

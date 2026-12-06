@@ -1,6 +1,8 @@
 //! The equations a rule holding a point asks of the solver, kept apart from
 //! the rest so they do not crowd out `solver.rs`.
 
+use std::f64::consts::FRAC_1_SQRT_2;
+
 use glam::DVec2;
 
 use crate::arc::ArcId;
@@ -11,6 +13,10 @@ use crate::holding::Support;
 use crate::sketch::{CircleId, PointId, SegmentId, Sketch};
 
 mod on_a_cut;
+
+/// Which way a point lying on its circle's centre is sent back to the rim. A
+/// rule along an axis is what lays a point there, and would pull it straight back.
+const OFF_EVERY_AXIS: DVec2 = DVec2::new(FRAC_1_SQRT_2, FRAC_1_SQRT_2);
 
 impl Sketch {
     /// What a rule holding a point asks of the drawing.
@@ -208,10 +214,10 @@ impl Sketch {
         }
         let reach = self.point(point) - self.point(round.center);
         let length = reach.length();
-        if length < 1e-9 {
-            return None;
-        }
-        let unit = reach / length;
+        let unit = match length < 1e-9 {
+            true => OFF_EVERY_AXIS,
+            false => reach / length,
+        };
 
         let mut equation = Equation::new(self.variables());
         equation.error = length - round.radius;
