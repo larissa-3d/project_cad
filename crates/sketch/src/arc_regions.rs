@@ -1,7 +1,7 @@
 use glam::DVec2;
 
-use crate::edges::Crossed;
 use crate::edges::half_edge::Bend;
+use crate::edges::{Crossed, off_by};
 use crate::naming::CurveId;
 use crate::regions::{Outline, signed_area};
 use crate::sketch::Sketch;
@@ -93,7 +93,13 @@ impl Sketch {
                 // +0.0, and a tangent computed through sines lands on -0.0
                 // where a segment's direction lands on +0.0 — read apart,
                 // the bending no longer puts the two in order.
-                let angle = departure(half).to_angle().rem_euclid(std::f64::consts::TAU);
+                //
+                // Each half is read where it stands one weld along, a curve
+                // having turned that much further: a run leaning into a curve
+                // by less comes out of it on the vertex it left, and touches
+                // it there rather than crossing.
+                let ahead = off_by(places[ends[half].0]) * bending(half);
+                let angle = (departure(half).to_angle() + ahead).rem_euclid(std::f64::consts::TAU);
                 let round = (std::f64::consts::TAU / THE_SAME_WAY).round();
                 (
                     (angle / THE_SAME_WAY).round().rem_euclid(round) as i64,

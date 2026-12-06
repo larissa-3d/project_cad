@@ -312,6 +312,15 @@
 //!   fifth gesture makes two corners of a rectangle one and lays the start of
 //!   a half-turn held on its side onto the half-turn's centre, holds whole as
 //!   drawn — `a_half_turn_on_a_rectangle_folded_corner_to_corner_keeps_its_areas`
+//!
+//! Closes #1075.
+//! - A circle touching a trait at the trait's end meets it at that end, and
+//!   every area it closes is kept — no test: not in this file;
+//!   `a_circle_touching_a_trait_at_its_end.rs` holds it on the curves alone
+//! - Seed 30002653, mode `shares` 0,80,0, whose rules and drag leave a circle
+//!   through a rectangle's corner, touching the side that ends there, holds
+//!   its three areas —
+//!   `a_circle_brought_through_a_rectangle_s_corner_along_its_side_keeps_its_three_areas`
 
 // The drawing, the rules and the shrinking are the campaign's; this file only
 // lays drawings and holds them.
@@ -2371,6 +2380,34 @@ fn a_half_turn_on_a_rectangle_folded_corner_to_corner_keeps_its_areas() {
                 [-9.527587556853724, -0.9629252925700684],
                 [-9.583678341036075, -3.212226033673803],
             ],
+        },
+    ]);
+}
+
+#[test]
+fn a_circle_brought_through_a_rectangle_s_corner_along_its_side_keeps_its_three_areas() {
+    random_sketches::holds(&[
+        Gesture::Rectangle {
+            corner: [0.0, 90.0],
+            opposite: [75.0, 270.0],
+            construction: false,
+        },
+        Gesture::Circle {
+            centre: [210.0, 270.0],
+            radius: 150.0,
+            construction: false,
+        },
+        Gesture::Rule {
+            rule: cao_sketch::Rule::Parallel,
+            clicks: vec![[38.0, 270.0], [-244.0, 0.0]],
+        },
+        Gesture::Rule {
+            rule: cao_sketch::Rule::Coincident,
+            clicks: vec![[0.0, 270.0], [353.3004733688409, 314.3280309992009]],
+        },
+        Gesture::Drag {
+            from: [293.3004733688409, 314.3280309992009],
+            to: [324.8361674312839, 345.8637250616439],
         },
     ]);
 }
