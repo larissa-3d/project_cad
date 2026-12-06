@@ -733,22 +733,26 @@ fn read_in(app: &driver::App, line: egui::Rect, text: &str) -> Option<egui::Rect
         .find_map(|(said, at)| (said == text).then_some(at))
 }
 
-/// Where the detail, the date and the chevron of « Support »'s recent line
-/// stand, each read whole inside the line, or what the line reads instead.
+/// Where the name, the detail, the date and the chevron of « Support »'s
+/// recent line stand, each read whole inside the line, the detail being its
+/// text joined with « · ».
 struct OnTheLine {
     line: egui::Rect,
     name: egui::Rect,
-    detail: egui::Rect,
+    detail: (String, egui::Rect),
     date: egui::Rect,
     chevron: egui::Rect,
 }
 
-fn on_the_line(app: &driver::App, detail: &str) -> Result<OnTheLine, String> {
+/// What the recent line of « Support » holds, or what it reads instead.
+fn on_the_line(app: &driver::App) -> Result<OnTheLine, String> {
     let line = the_recent_line(app, "Support");
     let date = the_date_read();
+    let detail = the_detail_of(app, "Support")
+        .and_then(|said| read_in(app, line, &said).map(|at| (said, at)));
     match (
         read_in(app, line, "Support"),
-        read_in(app, line, detail),
+        detail,
         read_in(app, line, &date),
         read_in(app, line, "›"),
     ) {
@@ -760,8 +764,8 @@ fn on_the_line(app: &driver::App, detail: &str) -> Result<OnTheLine, String> {
             chevron,
         }),
         _ => Err(format!(
-            "the line at {line:?} does not read all of « Support », « {detail} », « {date} » \
-             and « › »: it reads {:?}",
+            "the line at {line:?} does not read all of « Support », a detail joined with « · », \
+             « {date} » and « › »: it reads {:?}",
             standing_in(app, line),
         )),
     }
@@ -769,17 +773,17 @@ fn on_the_line(app: &driver::App, detail: &str) -> Result<OnTheLine, String> {
 
 /// What is wrong with where the detail and the date of « Support »'s recent
 /// line stand, or `None` when the date stands clear right of the detail.
-fn the_date_over_the_detail(app: &driver::App, detail: &str) -> Option<String> {
-    let read = match on_the_line(app, detail) {
+fn the_date_over_the_detail(app: &driver::App) -> Option<String> {
+    let read = match on_the_line(app) {
         Ok(read) => read,
         Err(wrong) => return Some(wrong),
     };
-    (read.detail.right() > read.date.left() || read.detail.intersects(read.date)).then(|| {
+    let (said, detail) = &read.detail;
+    (detail.right() > read.date.left() || detail.intersects(read.date)).then(|| {
         format!(
-            "« {detail} » at {:?} runs {} pt past the left of the date at {:?}, on a line at \
-             {:?} reading {:?}",
-            read.detail,
-            read.detail.right() - read.date.left(),
+            "« {said} » at {detail:?} runs {} pt past the left of the date at {:?}, on a line \
+             at {:?} reading {:?}",
+            detail.right() - read.date.left(),
             read.date,
             read.line,
             standing_in(app, read.line),
@@ -790,27 +794,30 @@ fn the_date_over_the_detail(app: &driver::App, detail: &str) -> Option<String> {
 /// What is wrong with where the date of « Support »'s recent line stands, or
 /// `None` when it stands under its name and its detail, left of its chevron,
 /// meeting neither.
-fn the_date_not_under_the_detail(app: &driver::App, detail: &str) -> Option<String> {
-    let read = match on_the_line(app, detail) {
+fn the_date_not_under_the_detail(app: &driver::App) -> Option<String> {
+    let read = match on_the_line(app) {
         Ok(read) => read,
         Err(wrong) => return Some(wrong),
     };
-    let under = read.date.top() >= read.detail.bottom() && read.date.top() >= read.name.bottom();
-    let clear = !read.date.intersects(read.detail) && !read.date.intersects(read.name);
+    let (said, detail) = &read.detail;
+    let under = read.date.top() >= detail.bottom() && read.date.top() >= read.name.bottom();
+    let clear = !read.date.intersects(*detail) && !read.date.intersects(read.name);
     let left_of_the_chevron = read.date.right() <= read.chevron.left();
     (!(under && clear && left_of_the_chevron)).then(|| {
         format!(
-            "the date at {:?} does not stand under the name at {:?} and « {detail} » at {:?}, \
-             clear of both and left of the chevron at {:?}, on a line at {:?} reading {:?}",
+            "the date at {:?} does not stand under the name at {:?} and « {said} » at \
+             {detail:?}, clear of both and left of the chevron at {:?}, on a line at {:?} \
+             reading {:?}",
             read.date,
             read.name,
-            read.detail,
             read.chevron,
             read.line,
             standing_in(app, read.line),
         )
     })
 }
+
+const A_DEEP_FOLDER: &str = "Projets clients/Atelier Dupont/Brides";
 
 #[test]
 fn a_recent_part_s_date_stands_right_of_its_detail_on_the_default_window() {
@@ -820,7 +827,7 @@ fn a_recent_part_s_date_stands_right_of_its_detail_on_the_default_window() {
         "",
     );
 
-    let wrong = the_date_over_the_detail(&app, "Dossier des pièces · 0 esquisse · 0 extrusion");
+    let wrong = the_date_over_the_detail(&app);
 
     assert!(
         wrong.is_none(),
@@ -832,27 +839,29 @@ fn a_recent_part_s_date_stands_right_of_its_detail_on_the_default_window() {
 
 #[test]
 fn a_recent_part_s_date_goes_under_its_detail_when_narrow_and_right_of_it_from_a_deep_folder() {
-    let narrow = one_empty_part_in(
-        "a_recent_part_s_date_stays_clear_of_its_detail_on_a_narrow_window",
-        A_NARROW_WINDOW,
-        "",
-    );
-    let deep = one_empty_part_in(
-        "a_recent_part_s_date_stays_clear_of_its_detail_from_a_deep_folder",
-        driver::SCREEN,
-        "Projets clients/Atelier Dupont/Brides",
-    );
-
+    let under = |test: &str, size: egui::Vec2, folder: &str, why: &str| {
+        the_date_not_under_the_detail(&one_empty_part_in(test, size, folder))
+            .map(|wrong| format!("{} × {}, in « {folder} », {why}: {wrong}", size.x, size.y))
+    };
     let wrong: Vec<String> = [
-        the_date_not_under_the_detail(&narrow, "Dossier des pièces · 0 esquisse · 0 extrusion")
-            .map(|wrong| {
-                format!("700 × 800, at the root, too narrow for the date beside: {wrong}")
-            }),
-        the_date_over_the_detail(
-            &deep,
-            "Projets clients / Atelier Dupont / Brides · 0 esquisse · 0 extrusion",
-        )
-        .map(|wrong| format!("1280 × 800, in « Projets clients/Atelier Dupont/Brides »: {wrong}")),
+        under(
+            "a_recent_part_s_date_goes_under_its_detail_on_a_narrow_window",
+            A_NARROW_WINDOW,
+            "",
+            "with no room for the detail beside the date",
+        ),
+        under(
+            "a_recent_part_s_date_goes_under_a_deep_folder_s_detail_wrapping_in_three_rows",
+            egui::vec2(1100.0, 800.0),
+            A_DEEP_FOLDER,
+            "where the detail would take three rows beside the date",
+        ),
+        the_date_over_the_detail(&one_empty_part_in(
+            "a_recent_part_s_date_stands_right_of_a_deep_folder_s_detail",
+            driver::SCREEN,
+            A_DEEP_FOLDER,
+        ))
+        .map(|wrong| format!("1280 × 800, in « {A_DEEP_FOLDER} »: {wrong}")),
     ]
     .into_iter()
     .flatten()
@@ -861,7 +870,7 @@ fn a_recent_part_s_date_goes_under_its_detail_when_narrow_and_right_of_it_from_a
     assert!(
         wrong.is_empty(),
         "a recent part's date is drawn over its detail, rather than right of it where the \
-         line has room and under it where it has none:\n  {}",
+         detail fits beside it in two rows and under it where it does not:\n  {}",
         wrong.join("\n  "),
     );
 }
@@ -890,7 +899,7 @@ fn on_a_narrow_window_a_recent_part_s_detail_is_read_whole_within_its_line_clear
         )),
         Some(_) => {}
     }
-    wrong.extend(the_date_not_under_the_detail(&app, detail));
+    wrong.extend(the_date_not_under_the_detail(&app));
 
     assert!(
         wrong.is_empty(),
@@ -917,7 +926,7 @@ fn the_chevron_stays_the_rightmost_thing_on_a_recent_line_and_a_click_on_it_open
         (
             "the_chevron_stays_the_rightmost_thing_from_a_deep_folder",
             driver::SCREEN,
-            "Projets clients/Atelier Dupont/Brides",
+            A_DEEP_FOLDER,
         ),
     ] {
         let case = format!("{} × {}, in « {folder} »", size.x, size.y);
