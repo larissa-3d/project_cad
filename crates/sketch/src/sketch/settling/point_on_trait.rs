@@ -139,7 +139,10 @@ impl Sketch {
 
     /// Brings the second thing clicked to the first, each way it can be
     /// placed in turn, the first held. `first` is the point, or what it is
-    /// laid on. Whether one landed; when not, the drawing is as it was.
+    /// laid on. Each way is tried again with the points held on two things
+    /// loosened: those the placing carried along one of them are left to
+    /// settle onto both rather than held where it dropped them (#1076).
+    /// Whether one landed; when not, the drawing is as it was.
     fn meet(
         &mut self,
         point: PointId,
@@ -218,6 +221,7 @@ impl Sketch {
                     self.give_back(kept);
                     break;
                 }
+                held.retain(|placed| !loosened.contains(placed));
                 held.extend(stays.iter().copied());
                 self.held.loosened = loosened;
                 if let Element::Circle(circle) = element {
