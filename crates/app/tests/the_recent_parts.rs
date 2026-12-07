@@ -87,6 +87,18 @@
 //!   both columns side by side, « Pièces récentes » moves under « Nouveau » and
 //!   each column takes the full width —
 //!   `the_recent_parts_go_under_the_new_card_across_the_width_when_narrow_and_beside_it_on_the_default_window`
+//! - Also, from the review: the flip between stacked and side by side is held
+//!   from both sides, the columns stacked at 750 pt and side by side at 880
+//!   pt, clear of each other and the folder read whole on each —
+//!   `on_either_side_of_where_the_columns_flip_they_stand_clear_of_each_other_and_the_folder_reads_whole`
+//! - Also, from the review, decided: every recent part stays reachable, the
+//!   stacked home screen scrolling as a whole — at 700 × 500 with ten recent
+//!   parts, the wheel over the home screen brings the last one's line inside
+//!   the window, and a click on it opens it —
+//!   `on_a_short_stacked_home_screen_the_last_recent_part_is_scrolled_to_and_opens`
+//! - Also, from the review: a name being typed in « Nom » keeps the keyboard
+//!   when the window narrows across the flip —
+//!   `the_name_being_typed_keeps_the_keyboard_when_the_window_narrows_until_the_columns_stack`
 
 mod driver;
 
@@ -1159,58 +1171,212 @@ fn the_columns(app: &driver::App) -> TheColumns {
     }
 }
 
-#[test]
-fn the_recent_parts_go_under_the_new_card_across_the_width_when_narrow_and_beside_it_on_the_default_window()
- {
+/// What keeps « Pièces récentes » from standing under « Nouveau », each across
+/// the whole width.
+fn not_stacked(app: &driver::App) -> Vec<String> {
+    let at = the_columns(app);
+    let room = app.ctx.content_rect().right() - at.new.left();
     let mut wrong = Vec::new();
-
-    let narrow = one_empty_part_in(
-        "the_recent_parts_go_under_the_new_card_when_narrow",
-        A_WINDOW_TOO_NARROW_FOR_TWO_COLUMNS,
-        "",
-    );
-    let at = the_columns(&narrow);
-    let room = narrow.ctx.content_rect().right() - at.new.left();
     if at.recents.top() < at.create.bottom() {
         wrong.push(format!(
-            "700 × 800: « Pièces récentes » at {:?} is not under the card « Créer ↵ » ends at {:?}",
+            "« Pièces récentes » at {:?} is not under the card « Créer ↵ » ends at {:?}",
             at.recents, at.create,
         ));
     }
     if (at.recents.left() - at.new.left()).abs() > 1.0 {
         wrong.push(format!(
-            "700 × 800: « Pièces récentes » at {:?} does not start where « Nouveau » does, at {:?}",
+            "« Pièces récentes » at {:?} does not start where « Nouveau » does, at {:?}",
             at.recents, at.new,
         ));
     }
     for (what, rect) in [("« Créer ↵ »", at.create), ("the recent line", at.line)] {
         if rect.width() < 0.75 * room {
             wrong.push(format!(
-                "700 × 800: {what} at {rect:?} takes {} pt of the {room} pt from « Nouveau » to \
-                 the window's right, not the full width",
+                "{what} at {rect:?} takes {} pt of the {room} pt from « Nouveau » to the \
+                 window's right, not the full width",
                 rect.width(),
             ));
         }
     }
+    wrong
+}
 
+/// What keeps « Pièces récentes » from standing beside « Nouveau ».
+fn not_side_by_side(app: &driver::App) -> Option<String> {
+    let at = the_columns(app);
+    ((at.recents.top() - at.new.top()).abs() > 1.0 || at.recents.left() < at.create.right()).then(
+        || {
+            format!(
+                "« Pièces récentes » at {:?} does not stand level with « Nouveau » at {:?} and \
+                 right of the card « Créer ↵ » ends at {:?}",
+                at.recents, at.new, at.create,
+            )
+        },
+    )
+}
+
+#[test]
+fn the_recent_parts_go_under_the_new_card_across_the_width_when_narrow_and_beside_it_on_the_default_window()
+ {
+    let narrow = one_empty_part_in(
+        "the_recent_parts_go_under_the_new_card_when_narrow",
+        A_WINDOW_TOO_NARROW_FOR_TWO_COLUMNS,
+        "",
+    );
     let wide = one_empty_part_in(
         "the_recent_parts_stand_beside_the_new_card_on_the_default_window",
         driver::SCREEN,
         "",
     );
-    let at = the_columns(&wide);
-    if (at.recents.top() - at.new.top()).abs() > 1.0 || at.recents.left() < at.create.right() {
-        wrong.push(format!(
-            "1280 × 800: « Pièces récentes » at {:?} does not stand level with « Nouveau » at {:?} \
-             and right of the card « Créer ↵ » ends at {:?}",
-            at.recents, at.new, at.create,
-        ));
-    }
+    let wrong: Vec<String> = not_stacked(&narrow)
+        .into_iter()
+        .map(|wrong| format!("700 × 800: {wrong}"))
+        .chain(not_side_by_side(&wide).map(|wrong| format!("1280 × 800: {wrong}")))
+        .collect();
 
     assert!(
         wrong.is_empty(),
         "« Pièces récentes » does not go under « Nouveau », each across the whole width, where \
          the window is too narrow for both side by side, and beside it where it is not:\n  {}",
         wrong.join("\n  "),
+    );
+}
+
+/// The widest window that stacks, short of where the columns stand side by
+/// side, and the narrowest that does not: the flip lies between.
+const JUST_BELOW_THE_FLIP: egui::Vec2 = egui::vec2(750.0, 800.0);
+const JUST_ABOVE_THE_FLIP: egui::Vec2 = egui::vec2(880.0, 800.0);
+
+#[test]
+fn on_either_side_of_where_the_columns_flip_they_stand_clear_of_each_other_and_the_folder_reads_whole()
+ {
+    let below = one_empty_part_in(
+        "the_columns_stack_just_below_the_flip",
+        JUST_BELOW_THE_FLIP,
+        "",
+    );
+    let above = one_empty_part_in(
+        "the_columns_stand_side_by_side_just_above_the_flip",
+        JUST_ABOVE_THE_FLIP,
+        "",
+    );
+    let mut wrong: Vec<String> = Vec::new();
+    for (size, app, layout) in [
+        (JUST_BELOW_THE_FLIP, &below, not_stacked(&below)),
+        (
+            JUST_ABOVE_THE_FLIP,
+            &above,
+            not_side_by_side(&above).into_iter().collect(),
+        ),
+    ] {
+        wrong.extend(
+            layout
+                .into_iter()
+                .chain(the_name_field_over_the_recent_line(app))
+                .chain(the_folder_not_read_whole(app))
+                .map(|wrong| format!("{} × {}: {wrong}", size.x, size.y)),
+        );
+    }
+
+    assert!(
+        wrong.is_empty(),
+        "on either side of where the home screen's columns go from stacked to side by side, \
+         they run into each other or cut the folder short:\n  {}",
+        wrong.join("\n  "),
+    );
+}
+
+/// A window too narrow for the two columns, and too short for the card and ten
+/// recent parts under it.
+const NARROW_AND_SHORT: egui::Vec2 = egui::vec2(700.0, 500.0);
+
+/// The application on this window, remembering ten parts « Pièce 01 » to
+/// « Pièce 10 », « Pièce 01 » the most recently opened.
+fn ten_recent_parts(test: &str, size: egui::Vec2) -> driver::App {
+    let opened_at = at(OPENED_AT);
+    let parts = (1..=10)
+        .map(|rank| {
+            let name = format!("Pièce {rank:02}");
+            driver::RecentPart {
+                lies_at: PathBuf::from(format!("{name}.caopart")),
+                part: PartDocument::new(&name, opened_at),
+                opened_at: opened_at - chrono::Duration::minutes(rank),
+            }
+        })
+        .collect();
+    driver::open_on_remembering_parts(test, size, parts)
+}
+
+/// Where the recent line named this stands, right of where the library's
+/// column ends, if it is in the tree at all.
+fn a_recent_line(app: &driver::App, name: &str) -> Option<egui::Rect> {
+    let library = driver::where_it_reads(app, "Toutes les pièces")?.left() + 300.0;
+    app.query_all_by_role(egui::accesskit::Role::Button)
+        .filter(|node| node.accesskit_node().label().as_deref() == Some(name))
+        .map(|node| node.rect())
+        .find(|at| at.left() >= library)
+}
+
+#[test]
+fn on_a_short_stacked_home_screen_the_last_recent_part_is_scrolled_to_and_opens() {
+    let mut app = ten_recent_parts(
+        "on_a_short_stacked_home_screen_the_last_recent_part_is_scrolled_to",
+        NARROW_AND_SHORT,
+    );
+    let window = app.ctx.content_rect();
+    let home = egui::pos2(500.0, window.center().y);
+    let last = "Pièce 10";
+
+    let mut turns = 0;
+    while turns < 40 && !a_recent_line(&app, last).is_some_and(|at| window.contains_rect(at)) {
+        app.hover_at(home);
+        app.event(egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: egui::vec2(0.0, -100.0),
+            phase: egui::TouchPhase::Move,
+            modifiers: egui::Modifiers::NONE,
+        });
+        app.run();
+        turns += 1;
+    }
+    let line = a_recent_line(&app, last);
+    let Some(line) = line.filter(|at| window.contains_rect(*at)) else {
+        panic!(
+            "on 700 × 500, with ten recent parts, the wheel turned {turns} times over the home \
+             screen at {home:?} never brings « {last} »'s recent line inside the window \
+             {window:?}: it stands at {line:?}, « Pièces récentes » at {:?}",
+            driver::where_it_reads(&app, "Pièces récentes"),
+        );
+    };
+
+    driver::click_at(&mut app, line.center());
+
+    assert!(
+        a_part_is_open(&app),
+        "on 700 × 500, « {last} »'s recent line, scrolled into the window at {line:?}, opens \
+         nothing when clicked, showing {:?}",
+        driver::on_screen(&app),
+    );
+}
+
+#[test]
+fn the_name_being_typed_keeps_the_keyboard_when_the_window_narrows_until_the_columns_stack() {
+    let mut app = one_empty_part_in(
+        "the_name_being_typed_keeps_the_keyboard_when_the_columns_stack",
+        A_NARROW_WINDOW,
+        "",
+    );
+    driver::type_beside(&mut app, "Nom :", "Plat");
+
+    app.set_size(A_WINDOW_TOO_NARROW_FOR_TWO_COLUMNS);
+    app.run();
+    app.event(egui::Event::Text("ine".to_owned()));
+    app.run();
+
+    let held = driver::field_beside(&app, "Nom :");
+    assert_eq!(
+        held, "Platine",
+        "a name typed in « Nom » on a 900 pt window, the window narrowed to 700 pt where the \
+         columns stack, does not take the next letters typed: the field holds « {held} »",
     );
 }
