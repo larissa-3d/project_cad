@@ -133,10 +133,11 @@ impl Sketch {
     /// length along the ray from the centre: how far the point stands past the
     /// curve in its own direction, which stays the size of the drawing however
     /// near the centre it comes (#1170). Its slope holds the curve's reach in
-    /// that direction still, which is exact on the curve. On the centre itself
-    /// the ray is sent out at one radian and the ellipse pushed off whole: its
-    /// centre alone, pulled back into its axes by the ellipse's own rows,
-    /// would land past the point and swing from side to side.
+    /// that direction still, which is exact on the curve: the full slope, with
+    /// how that reach turns, was tried and shrank the axes instead. On the
+    /// centre itself the ray is sent out at one radian and the ellipse pushed
+    /// off whole: its centre alone, pulled back into its axes by the ellipse's
+    /// own rows, would land past the point and swing from side to side.
     ///
     /// The axes are read off their own traits, both of them: the ellipse's own
     /// rows keep them square. An axis laid out from the centre — the second
