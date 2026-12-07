@@ -296,6 +296,19 @@
 //!   the solve itself is held at the sketch's level, for a free point and for
 //!   the fixed origin on an arc and on an ellipse, in
 //!   `crates/sketch/src/solver/hold_solver/tests.rs`
+//!
+//! Closes #1167.
+//! - The drawing above lands in both click orders with the arc's radius 10
+//!   kept and the tangency true — the trait fixed —
+//!   `a_tangency_to_the_rounded_corner_of_a_free_outline_against_a_fixed_trait_lands_with_the_radius_kept_in_every_click_order_and_direction`;
+//!   the trait of a typed length standing on a fixed foot, held upright so
+//!   that, like the fixed one, it cannot move —
+//!   `a_tangency_to_the_rounded_corner_of_a_free_outline_against_an_upright_of_typed_length_on_a_fixed_foot_lands_with_the_radius_kept_in_every_click_order_and_direction`;
+//!   left free to turn about its foot it already lands, the trait turning,
+//!   and keeps landing —
+//!   `a_tangency_to_the_rounded_corner_of_a_free_outline_against_a_trait_of_typed_length_free_to_turn_on_a_fixed_foot_lands_with_the_radius_kept_in_every_click_order_and_direction`
+//! - The tests of #1160 stay green — no test: they are the ones above, under
+//!   `Closes #1160.`, and the gate runs them
 
 use cao_part::{DimensionOutcome, Operation, Outcome, PartDocument, PartState, PointRef};
 use cao_sketch::{
@@ -3751,4 +3764,147 @@ fn the_centre_of_an_ellipse_through_the_origin_put_on_the_axis_across_is_refused
             sketch.point(sketch.ellipses()[ellipse.0].center),
         );
     }
+}
+
+#[derive(Clone, Copy, Debug)]
+enum Wall {
+    Fixed,
+    TypedOnAFixedFoot { upright: bool },
+}
+
+/// An outline from (10, 10) to (50, 50), nothing typed or fixed, its top
+/// right corner rounded by an arc r 10 about (40, 40), and a trait from
+/// (60, 0) to (60, 60), held as `wall` says.
+fn a_free_outline_rounded_at_a_corner_and_an_upright(
+    wall: Wall,
+    upwards: bool,
+) -> (PartDocument, SegmentId) {
+    let mut document = a_blank_sketch();
+    document.apply(Operation::AddArc {
+        sketch: 0,
+        center: PointRef::New(DVec2::new(40.0, 40.0)),
+        start: PointRef::New(DVec2::new(50.0, 40.0)),
+        end: PointRef::New(DVec2::new(40.0, 50.0)),
+        construction: false,
+    });
+    let arc = document.sketches()[0].arcs()[0];
+    let corners: Vec<PointId> = [(10.0, 50.0), (10.0, 10.0), (50.0, 10.0)]
+        .into_iter()
+        .map(|at| a_point_held_on(&mut document, at, Vec::new()))
+        .collect();
+    let around = [arc.end, corners[0], corners[1], corners[2], arc.start];
+    for side in around.windows(2) {
+        document.apply(Operation::AddSegment {
+            sketch: 0,
+            start: PointRef::Existing(side[0]),
+            end: PointRef::Existing(side[1]),
+            construction: false,
+        });
+    }
+    let (foot, head) = (DVec2::new(60.0, 0.0), DVec2::new(60.0, 60.0));
+    let (start, end) = if upwards { (foot, head) } else { (head, foot) };
+    document.apply(Operation::AddSegment {
+        sketch: 0,
+        start: PointRef::New(start),
+        end: PointRef::New(end),
+        construction: false,
+    });
+    let upright = last_trait(&document.sketches()[0]);
+    match wall {
+        Wall::Fixed => fixed(&mut document, Element::Segment(upright)),
+        Wall::TypedOnAFixedFoot { upright: held } => {
+            a_value_typed(&mut document, DimensionTarget::Length(upright), 60.0);
+            let segment = document.sketches()[0].segments()[upright.0];
+            let foot = if upwards { segment.start } else { segment.end };
+            fixed(&mut document, Element::Point(foot));
+            if held {
+                landed(
+                    &mut document,
+                    Rule::Parallel,
+                    &[
+                        RulePick::Element(Element::Segment(upright)),
+                        RulePick::Axis(SketchAxis::V),
+                    ],
+                );
+            }
+        }
+    }
+    (document, upright)
+}
+
+fn complaints_about_the_rounded_corner(wall: Wall) -> Vec<String> {
+    let corner = Element::Arc(cao_sketch::ArcId(0));
+    let mut complaints = Vec::new();
+    for (upwards, direction) in [(true, "upwards"), (false, "downwards")] {
+        for order in [Picked::TraitFirst, Picked::CurveFirst] {
+            let (mut document, upright) =
+                a_free_outline_rounded_at_a_corner_and_an_upright(wall, upwards);
+            let before = document.sketches()[0].clone();
+            let mut found: Vec<String> =
+                what_the_tangency_breaks(&mut document, corner, upright, order, Expected::Lands)
+                    .into_iter()
+                    .collect();
+            let sketch = &document.sketches()[0];
+            let arc = sketch.arcs()[0];
+            for (end, at) in [("start", arc.start), ("end", arc.end)] {
+                let reach = sketch.point(at).distance(sketch.point(arc.center));
+                if (reach - 10.0).abs() > 1e-6 {
+                    found.push(format!(
+                        "the arc's {end} lies {reach} from its centre, not 10"
+                    ));
+                }
+            }
+            let segment = sketch.segments()[upright.0];
+            let held: Vec<PointId> = match (wall, upwards) {
+                (Wall::Fixed, _) => vec![segment.start, segment.end],
+                (Wall::TypedOnAFixedFoot { .. }, true) => vec![segment.start],
+                (Wall::TypedOnAFixedFoot { .. }, false) => vec![segment.end],
+            };
+            for point in held {
+                let (now, was) = (sketch.point(point), before.point(point));
+                if now.distance(was) > 1e-9 {
+                    found.push(format!("the fixed {point:?} went from {was} to {now}"));
+                }
+            }
+            if matches!(wall, Wall::TypedOnAFixedFoot { upright: true }) {
+                let (start, end) = sketch.endpoints(upright);
+                if (end.x - start.x).abs() > 1e-6 {
+                    found.push(format!("the upright leans, from {start} to {end}"));
+                }
+            }
+            let length = sketch.segment_length(upright);
+            if (length - 60.0).abs() > 1e-6 {
+                found.push(format!("the upright is {length} long, not 60"));
+            }
+            for complaint in found {
+                complaints.push(format!("drawn {direction}, {order:?}: {complaint}"));
+            }
+        }
+    }
+    complaints
+}
+
+#[test]
+fn a_tangency_to_the_rounded_corner_of_a_free_outline_against_a_fixed_trait_lands_with_the_radius_kept_in_every_click_order_and_direction()
+ {
+    let complaints = complaints_about_the_rounded_corner(Wall::Fixed);
+
+    assert!(complaints.is_empty(), "{complaints:#?}");
+}
+
+#[test]
+fn a_tangency_to_the_rounded_corner_of_a_free_outline_against_an_upright_of_typed_length_on_a_fixed_foot_lands_with_the_radius_kept_in_every_click_order_and_direction()
+ {
+    let complaints = complaints_about_the_rounded_corner(Wall::TypedOnAFixedFoot { upright: true });
+
+    assert!(complaints.is_empty(), "{complaints:#?}");
+}
+
+#[test]
+fn a_tangency_to_the_rounded_corner_of_a_free_outline_against_a_trait_of_typed_length_free_to_turn_on_a_fixed_foot_lands_with_the_radius_kept_in_every_click_order_and_direction()
+ {
+    let complaints =
+        complaints_about_the_rounded_corner(Wall::TypedOnAFixedFoot { upright: false });
+
+    assert!(complaints.is_empty(), "{complaints:#?}");
 }

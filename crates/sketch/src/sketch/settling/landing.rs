@@ -7,7 +7,6 @@ use super::turned_whole::Turned;
 use super::{Kept, Landing, LengthOutcome, Sketch};
 use crate::constraints::{Constraint, DimensionTarget};
 use crate::corner_cut::CutCurve;
-use crate::equation::Equation;
 use crate::laid_from::LaidFrom;
 use crate::resizing::Curved;
 use crate::sketch::{Element, PointId};
@@ -18,27 +17,46 @@ impl Sketch {
     /// clicked first: the trait or the centre moves instead, and the rule is
     /// refused when neither can (#1160). One the trait cannot stay for lands
     /// as if the curve had been clicked first, and is kept as it was clicked.
+    /// An arc's size is held by the solver only when neither way lands
+    /// without (#1167).
     pub fn lay_rule(&mut self, rule: Constraint, millimeters_per_unit: f64) -> LengthOutcome {
         if self.on_its_own_centre(rule, |a, b| a == b) {
             return LengthOutcome::BestEffort;
         }
-        if let Constraint::Tangent { circle, from, .. } = rule
-            && from != LaidFrom::Nowhere
-        {
-            self.held.sizes.push(circle);
-        }
+        self.hold_the_size(rule);
         let drawn = self.clone();
-        let mut landed = self.lay_rule_sized(rule, rule, millimeters_per_unit);
-        if landed == LengthOutcome::BestEffort
-            && let Some(curve_first) = rule.laid_from_the_curve()
-        {
+        let mut landed = self.lay_rule_either_way(rule, millimeters_per_unit);
+        if landed == LengthOutcome::BestEffort {
             let refused = std::mem::replace(self, drawn);
-            landed = self.lay_rule_sized(rule, curve_first, millimeters_per_unit);
+            if self.hold_the_arc_size(rule) {
+                landed = self.lay_rule_either_way(rule, millimeters_per_unit);
+            }
             if landed == LengthOutcome::BestEffort {
                 *self = refused;
             }
         }
-        self.held.sizes.clear();
+        self.let_go_of_the_sizes();
+        landed
+    }
+
+    fn lay_rule_either_way(
+        &mut self,
+        rule: Constraint,
+        millimeters_per_unit: f64,
+    ) -> LengthOutcome {
+        let drawn = self.clone();
+        let landed = self.lay_rule_sized(rule, rule, millimeters_per_unit);
+        let Some(curve_first) = rule.laid_from_the_curve() else {
+            return landed;
+        };
+        if landed != LengthOutcome::BestEffort {
+            return landed;
+        }
+        let refused = std::mem::replace(self, drawn);
+        let landed = self.lay_rule_sized(rule, curve_first, millimeters_per_unit);
+        if landed == LengthOutcome::BestEffort {
+            *self = refused;
+        }
         landed
     }
 
@@ -377,15 +395,5 @@ impl Sketch {
             .filter(|(owner, _)| *owner == groups[Sketch::ORIGIN.0])
             .map(|(_, ends)| ends)
             .collect()
-    }
-
-    /// Takes the correction away from the sizes of the circles held while a
-    /// rule lands: a pin speaks of a point, and a circle's size is not one.
-    pub(crate) fn hold_sizes(&self, equation: &mut Equation) {
-        for circle in &self.held.sizes {
-            if let Some(column) = self.radius_column(*circle) {
-                equation.gradient[column] = 0.0;
-            }
-        }
     }
 }

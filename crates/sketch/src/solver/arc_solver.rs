@@ -77,10 +77,17 @@ impl Sketch {
             return equations;
         };
         // Growing the arc — moving its start out from the centre — closes
-        // the gap just as surely as moving the centre does.
+        // the gap just as surely as moving the centre does. An arc whose size
+        // is held comes whole instead: moved alone, the centre would land on
+        // an end and leave the arc no radius to keep.
         let reach = self.point(drawn.start) - self.point(drawn.center);
         let length = reach.length();
-        if length > 1e-9 {
+        if self.held_arc_size(arc).is_some() {
+            let centre = drawn.center.0 * 2;
+            let whole = DVec2::new(equation.gradient[centre], equation.gradient[centre + 1]);
+            equation.add(drawn.start, whole);
+            equation.add(drawn.end, whole);
+        } else if length > 1e-9 {
             let unit = reach / length;
             let sign = -self.side_of(drawn.center, segment);
             equation.add(drawn.start, unit * sign);
@@ -142,7 +149,7 @@ impl Sketch {
 
     /// An arc told how big to be: the same length equation its own roundness
     /// already reads the radius off, since an arc keeps no size of its own.
-    pub(super) fn arc_radius_equation(&self, id: ArcId, target: f64) -> Option<Equation> {
+    pub(crate) fn arc_radius_equation(&self, id: ArcId, target: f64) -> Option<Equation> {
         let arc = *self.arcs().get(id.0)?;
         self.length_equation(arc.center, arc.start, target)
     }

@@ -7,6 +7,7 @@ use super::{LengthOutcome, PointId, Sketch};
 
 mod fixed_gives;
 mod give;
+mod held_size;
 mod joins;
 mod kept;
 mod landing;
@@ -36,7 +37,7 @@ pub(crate) enum Settled {
 
 /// What the user is holding while a drag lasts: points the solver reads as
 /// immovable, and the lines the drag keeps where they lie — or, while a rule
-/// lands, what it was laid from, circles' sizes included — and the fixed points
+/// lands, what it was laid from, curves' sizes included — and the fixed points
 /// let go of while a value only they stand in the way of lands — and the free
 /// point a value typed leaves where it is, which stays as a fixed point does
 /// for as long as the value lands. Nothing to save: it lives only as long as
@@ -46,6 +47,7 @@ pub(crate) struct Held {
     pub(crate) points: Vec<PointId>,
     pub(crate) lines: Vec<Kept>,
     pub(crate) sizes: Vec<super::CircleId>,
+    pub(crate) arcs: Vec<(crate::arc::ArcId, f64)>,
     pub(crate) released: Vec<PointId>,
     pub(crate) stays: Vec<PointId>,
     /// Points held on two things that cannot follow either alone: what holds
