@@ -99,7 +99,10 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// 36: a tangency keeps the curve's radius whichever was clicked first,
 /// moving the trait or the centre instead, where it shared the gap with the
 /// radius when the trait came first (#1160).
-const REBUILT_BY: u32 = 36;
+/// 37: a point held on a circle, an arc or an ellipse and laid on its centre is
+/// sent back to the curve, where its hold dropped out and the point stayed on
+/// the centre (#1159, #1163).
+const REBUILT_BY: u32 = 37;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {
