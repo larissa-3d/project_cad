@@ -316,6 +316,11 @@
 //!   fixed, against the fixed trait or the upright of typed length, is held
 //!   in both click orders and directions —
 //!   `a_tangency_to_the_rounded_corner_of_a_squared_outline_on_a_fixed_corner_never_turns_the_arc_s_sweep_in_every_click_order_and_direction`
+//! - Also, from the mutants: the same free outline against a fixed trait
+//!   turned 30° off the upright, so that the arc comes to it across both
+//!   axes, lands in both click orders and directions with the radius 10, the
+//!   tangency and the sweep kept and the trait unmoved —
+//!   `a_tangency_to_the_rounded_corner_of_a_free_outline_against_a_fixed_trait_aslant_lands_with_the_radius_and_the_sweep_kept_in_every_click_order_and_direction`
 
 use cao_part::{DimensionOutcome, Operation, Outcome, PartDocument, PartState, PointRef};
 use cao_sketch::{
@@ -3777,6 +3782,7 @@ fn the_centre_of_an_ellipse_through_the_origin_put_on_the_axis_across_is_refused
 #[derive(Clone, Copy, Debug)]
 enum Wall {
     Fixed,
+    FixedAslant,
     TypedOnAFixedFoot { upright: bool },
 }
 
@@ -3788,7 +3794,8 @@ enum Outline {
 
 /// An outline from (10, 10) to (50, 50), held as `outline` says, its top
 /// right corner rounded by an arc r 10 about (40, 40), and a trait from
-/// (60, 0) to (60, 60), held as `wall` says.
+/// (60, 0) to (60, 60), held as `wall` says — or, aslant, 60 long and
+/// turned 30° off the upright, 20 from the arc's centre across its curve.
 fn an_outline_rounded_at_a_corner_and_an_upright(
     outline: Outline,
     wall: Wall,
@@ -3834,7 +3841,14 @@ fn an_outline_rounded_at_a_corner_and_an_upright(
         }
         fixed(&mut document, Element::Point(corners[1]));
     }
-    let (foot, head) = (DVec2::new(60.0, 0.0), DVec2::new(60.0, 60.0));
+    let (foot, head) = match wall {
+        Wall::FixedAslant => {
+            let across = DVec2::from_angle(30f64.to_radians());
+            let middle = DVec2::new(40.0, 40.0) + across * 20.0;
+            (middle - across.perp() * 30.0, middle + across.perp() * 30.0)
+        }
+        _ => (DVec2::new(60.0, 0.0), DVec2::new(60.0, 60.0)),
+    };
     let (start, end) = if upwards { (foot, head) } else { (head, foot) };
     document.apply(Operation::AddSegment {
         sketch: 0,
@@ -3844,7 +3858,7 @@ fn an_outline_rounded_at_a_corner_and_an_upright(
     });
     let upright = last_trait(&document.sketches()[0]);
     match wall {
-        Wall::Fixed => fixed(&mut document, Element::Segment(upright)),
+        Wall::Fixed | Wall::FixedAslant => fixed(&mut document, Element::Segment(upright)),
         Wall::TypedOnAFixedFoot { upright: held } => {
             a_value_typed(&mut document, DimensionTarget::Length(upright), 60.0);
             let segment = document.sketches()[0].segments()[upright.0];
@@ -3905,7 +3919,7 @@ fn complaints_about_the_rounded_corner(outline: Outline, wall: Wall) -> Vec<Stri
             }
             let segment = sketch.segments()[upright.0];
             let held: Vec<PointId> = match (wall, upwards) {
-                (Wall::Fixed, _) => vec![segment.start, segment.end],
+                (Wall::Fixed | Wall::FixedAslant, _) => vec![segment.start, segment.end],
                 (Wall::TypedOnAFixedFoot { .. }, true) => vec![segment.start],
                 (Wall::TypedOnAFixedFoot { .. }, false) => vec![segment.end],
             };
@@ -3992,6 +4006,14 @@ fn a_tangency_to_the_rounded_corner_of_a_squared_outline_on_a_fixed_corner_never
             complaints.push(format!("against {against}, {complaint}"));
         }
     }
+
+    assert!(complaints.is_empty(), "{complaints:#?}");
+}
+
+#[test]
+fn a_tangency_to_the_rounded_corner_of_a_free_outline_against_a_fixed_trait_aslant_lands_with_the_radius_and_the_sweep_kept_in_every_click_order_and_direction()
+ {
+    let complaints = complaints_about_the_rounded_corner(Outline::Free, Wall::FixedAslant);
 
     assert!(complaints.is_empty(), "{complaints:#?}");
 }
