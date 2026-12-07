@@ -139,10 +139,9 @@ impl Sketch {
 
     /// Brings the second thing clicked to the first, each way it can be
     /// placed in turn, the first held. `first` is the point, or what it is
-    /// laid on. Each way is tried again with the points held on two things
-    /// loosened: those the placing carried along one of them are left to
-    /// settle onto both rather than held where it dropped them (#1076).
-    /// Whether one landed; when not, the drawing is as it was.
+    /// laid on. Whether one landed; when not, the drawing is as it was. A
+    /// point held on two things, pinned where a curve brought whole dropped
+    /// it, may sit on one and never reach the other (#1076).
     fn meet(
         &mut self,
         point: PointId,
@@ -221,7 +220,10 @@ impl Sketch {
                     self.give_back(kept);
                     break;
                 }
-                held.retain(|placed| !loosened.contains(placed));
+                if let Placing::CurveBrought { .. } = placing {
+                    let carried = self.points_held_on(element);
+                    held.retain(|placed| !(loosened.contains(placed) && carried.contains(placed)));
+                }
                 held.extend(stays.iter().copied());
                 self.held.loosened = loosened;
                 if let Element::Circle(circle) = element {
