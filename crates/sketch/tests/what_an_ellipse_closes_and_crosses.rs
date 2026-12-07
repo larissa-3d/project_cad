@@ -330,3 +330,95 @@ fn a_circle_drawn_inside_an_ellipse_against_its_short_axis_leaves_the_three_area
         );
     }
 }
+
+fn measures_of(sketch: &Sketch) -> Vec<f64> {
+    let mut measures: Vec<f64> = sketch.regions().iter().map(|area| area.area()).collect();
+    measures.sort_by(f64::total_cmp);
+    measures
+}
+
+fn measured_as(found: &[f64], wanted: &[f64]) -> bool {
+    const TOLERANCE: f64 = 1e-9;
+    found.len() == wanted.len()
+        && found
+            .iter()
+            .zip(wanted)
+            .all(|(found, wanted)| (found - wanted).abs() < TOLERANCE)
+}
+
+#[test]
+fn two_ellipses_sharing_their_major_axis_a_hair_apart_across_it_close_the_inner_one_and_the_two_slivers_between_them()
+ {
+    let (long, short) = (2.5, 0.75);
+    let wrong: Vec<String> = [1e-5, 3e-5, 1e-4, 2e-4, 3e-4, 5e-4, 1e-3]
+        .into_iter()
+        .filter_map(|apart: f64| {
+            let mut sketch = Sketch::new(WorkPlane::XY);
+            let centre = sketch.add_point(DVec2::ZERO);
+            let west = sketch.add_point(DVec2::new(-long, 0.0));
+            let east = sketch.add_point(DVec2::new(long, 0.0));
+            for across in [short, short + apart] {
+                let south = sketch.add_point(DVec2::new(0.0, -across));
+                let north = sketch.add_point(DVec2::new(0.0, across));
+                sketch.add_ellipse(centre, [west, east], [south, north]);
+            }
+            let sliver = std::f64::consts::PI * long * apart / 2.0;
+            let inner = std::f64::consts::PI * long * short;
+            let found = measures_of(&sketch);
+            (!measured_as(&found, &[sliver, sliver, inner])).then(|| {
+                format!(
+                    "{apart} apart: {found:?}, not {:?}",
+                    [sliver, sliver, inner]
+                )
+            })
+        })
+        .collect();
+    assert!(
+        wrong.is_empty(),
+        "the inner ellipse and the two slivers between it and the outer one are three areas, \
+         whatever the hair between their minor axes:\n{}",
+        wrong.join("\n")
+    );
+}
+
+#[test]
+fn two_ellipses_sharing_one_end_of_their_major_axis_and_a_hair_apart_at_the_other_close_the_inner_one_and_the_two_slivers_between_them()
+ {
+    let mut sketch = Sketch::new(WorkPlane::XY);
+    let mut point = |x: f64, y: f64| sketch.add_point(DVec2::new(x, y));
+    let centre = point(4.972742666140263, 5.729203359560798);
+    let shared_end = point(7.119415343220244, 4.451288529276188);
+    let outer_end = point(2.8260699890408114, 7.0071181898199075);
+    let inner_end = point(2.826069989075727, 7.007118189848905);
+    let outer_across = [
+        point(4.588952320290001, 5.084502922819891),
+        point(5.356533012015022, 6.373903796301708),
+    ];
+    let inner_across = [
+        point(4.589100118102671, 5.084751197231072),
+        point(5.35638521419409, 6.373655521891836),
+    ];
+    sketch.add_ellipse(centre, [outer_end, shared_end], outer_across);
+    sketch.add_ellipse(centre, [inner_end, shared_end], inner_across);
+
+    let area_of = |ends: [DVec2; 2], across: [DVec2; 2]| {
+        std::f64::consts::PI * ends[0].distance(ends[1]) * across[0].distance(across[1]) / 4.0
+    };
+    let place = |id: cao_sketch::PointId| sketch.point(id);
+    let outer = area_of(
+        [place(outer_end), place(shared_end)],
+        outer_across.map(place),
+    );
+    let inner = area_of(
+        [place(inner_end), place(shared_end)],
+        inner_across.map(place),
+    );
+    let sliver = (outer - inner) / 2.0;
+    let found = measures_of(&sketch);
+    assert!(
+        measured_as(&found, &[sliver, sliver, inner]),
+        "the inner ellipse and the two slivers between it and the outer one are three areas, \
+         {:?}, not {found:?}",
+        [sliver, sliver, inner]
+    );
+}

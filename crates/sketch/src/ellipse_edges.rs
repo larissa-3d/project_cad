@@ -11,7 +11,7 @@ use glam::DVec2;
 use crate::arcing::ArcDraft;
 use crate::corner_cut::PulledEnds;
 use crate::crossing::ellipse::{
-    where_arc_crosses_ellipse, where_circle_crosses_ellipse, where_ellipses_cross,
+    STEPS, where_arc_crosses_ellipse, where_circle_crosses_ellipse, where_ellipses_cross,
     where_segment_crosses_ellipse,
 };
 use crate::ellipse::EllipseId;
@@ -67,6 +67,19 @@ impl Oval {
         (-ROUND_THE_CURVE..=sweep + ROUND_THE_CURVE).contains(&along)
     }
 
+    /// Whether a meeting found at one turn is the one already standing at the
+    /// other: the two lie within a step of the hunt, and the other ellipse is
+    /// within `touch` of this one at the second and halfway to it. Two curves
+    /// grazing with nearly the same bend are flat against each other there,
+    /// and the hunt lands anywhere along that stretch.
+    fn one_meeting(&self, far: &Oval, turn: f64, other: f64, touch: f64) -> bool {
+        let apart = (other - turn + 0.5).rem_euclid(1.0) - 0.5;
+        apart.abs() <= 1.0 / STEPS as f64
+            && [turn + apart * 0.5, other]
+                .into_iter()
+                .all(|at| far.drawn.distance(self.place_at(at)) <= touch)
+    }
+
     /// How far round its turn the ellipse stands at a place on it.
     fn turn_at(&self, place: DVec2) -> f64 {
         self.drawn.turn_on(place) / std::f64::consts::TAU
@@ -99,14 +112,22 @@ impl Sketch {
             .collect();
 
         for index in 0..ovals.len() {
-            let mut turns = self.turns_through_the_oval(&ovals[index], touch);
+            let known = self.turns_through_the_oval(&ovals[index], touch);
+            let mut turns = known.clone();
             for (other, far) in ovals.iter().enumerate() {
                 if other != index {
-                    let found = where_ellipses_cross(ovals[index].drawn, far.drawn, touch);
+                    let near = &ovals[index];
+                    let found = where_ellipses_cross(near.drawn, far.drawn, touch);
                     turns.extend(
                         found
                             .into_iter()
-                            .filter_map(|(near, there)| far.holds_the_turn(there).then_some(near)),
+                            .filter(|(_, there)| far.holds_the_turn(*there))
+                            .map(|(here, _)| here)
+                            .filter(|here| {
+                                !known
+                                    .iter()
+                                    .any(|at| near.one_meeting(far, *here, *at, touch))
+                            }),
                     );
                 }
             }
@@ -162,3 +183,6 @@ impl Sketch {
         turns
     }
 }
+
+#[cfg(test)]
+mod tests;

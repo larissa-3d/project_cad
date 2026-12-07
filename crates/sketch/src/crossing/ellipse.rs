@@ -21,7 +21,7 @@ use crate::ellipsing::EllipseDraft;
 /// a crossing pair sharing one step is still seen — as long as the gap keeps
 /// to one extremum per two steps, the width of the stretch an extremum is
 /// refined over, which conics against conics do.
-const STEPS: usize = 256;
+pub(crate) const STEPS: usize = 256;
 
 /// How many times the stretch holding a meeting is shrunk. The bisection
 /// halves it: forty turns take a step of a whole ellipse below a trillionth
@@ -176,7 +176,9 @@ fn hunted(oval: EllipseDraft, off_by: impl Fn(DVec2) -> f64, touch: f64) -> Vec<
 /// rather than the two the drawing shows. Beyond `touch` and on the far side
 /// of the samples round it, it is a crossing pair no sample fell between, and
 /// each of the two is closed in on by halving. Everything else is the plain
-/// sign change a crossing leaves, halved as ever.
+/// sign change a crossing leaves, halved as ever — save next to an end of the
+/// stretch already standing on the other curve: that meeting is the end, and
+/// the sign rounding gives it there is no crossing a hair further on.
 fn hunted_along(
     oval: EllipseDraft,
     from: f64,
@@ -196,6 +198,10 @@ fn hunted_along(
     // stretch past its first, and a tangency standing there is still one.
     let closed = sweep >= std::f64::consts::TAU;
     let mut taken = vec![false; steps];
+    if !closed {
+        taken[0] = off[0].abs() <= touch;
+        taken[steps - 1] = off[steps].abs() <= touch;
+    }
 
     let mut found = Vec::new();
     let turning = (1..steps)
