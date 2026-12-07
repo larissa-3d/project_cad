@@ -354,6 +354,10 @@
 //! - The test drives the drawing through the tools, or replays the ops they
 //!   record — no test: it is how the test above is written, replaying the ops
 //!   « Cercle » and « Ligne » record, the trait's end held on the rim
+//! - Also, from the review: the same drawing with « Fixe » on the circle and
+//!   on the trait, nothing left to move, is refused in both click orders with
+//!   the drawing unchanged —
+//!   `a_tangency_to_a_fixed_trait_whose_end_is_held_on_the_rim_of_a_fixed_circle_is_refused_in_both_click_orders`
 
 use cao_part::{DimensionOutcome, Operation, Outcome, PartDocument, PartState, PointRef};
 use cao_sketch::{
@@ -4292,6 +4296,29 @@ fn a_tangency_to_a_trait_whose_end_is_held_on_the_circle_s_rim_lands_touching_at
         let origin = sketch.point(PointId(0));
         if origin.length() >= solved {
             complaints.push(format!("{order:?}: the fixed origin moved to {origin}"));
+        }
+    }
+
+    assert!(complaints.is_empty(), "{complaints:#?}");
+}
+
+#[test]
+fn a_tangency_to_a_fixed_trait_whose_end_is_held_on_the_rim_of_a_fixed_circle_is_refused_in_both_click_orders()
+ {
+    let circle = Element::Circle(cao_sketch::CircleId(0));
+    let mut complaints = Vec::new();
+    for order in [Picked::TraitFirst, Picked::CurveFirst] {
+        let (mut document, _, _) = a_trait_ending_held_on_a_circle_s_rim();
+        fixed(&mut document, circle);
+        fixed(&mut document, Element::Segment(SegmentId(0)));
+        if let Some(complaint) = what_the_tangency_breaks(
+            &mut document,
+            circle,
+            SegmentId(0),
+            order,
+            Expected::Refused,
+        ) {
+            complaints.push(format!("{order:?}: {complaint}"));
         }
     }
 
