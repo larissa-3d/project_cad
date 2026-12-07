@@ -11,7 +11,7 @@
 
 mod driver;
 
-use cao_sketch::{ArcId, Constraint, SegmentId};
+use cao_sketch::{ArcId, Constraint, Element, SegmentId};
 use glam::DVec2;
 
 const ON_THE_TRAIT: DVec2 = DVec2::new(80.0, 70.0);
@@ -51,6 +51,7 @@ fn what_the_tangency_leaves(test: &str, order: [DVec2; 2]) -> Vec<String> {
         "Ligne (L)",
         &[DVec2::new(80.0, -40.0), DVec2::new(80.0, 80.0)],
     );
+    with_a_rule(&mut app, "Fixe", &[ON_THE_TRAIT]);
     with_a_tool(
         &mut app,
         "Arc",
@@ -71,7 +72,6 @@ fn what_the_tangency_leaves(test: &str, order: [DVec2; 2]) -> Vec<String> {
             DVec2::new(60.0, 40.0),
         ],
     );
-    with_a_rule(&mut app, "Fixe", &[ON_THE_TRAIT]);
     with_a_rule(&mut app, "Tangence", &order);
     let part = driver::the_part_put_away(&mut app, test, "Équerre");
 
@@ -91,6 +91,24 @@ fn what_the_tangency_leaves(test: &str, order: [DVec2; 2]) -> Vec<String> {
             sketch.arcs().len()
         )];
     }
+    let shape = sketch.arcs()[0];
+    let (first, last) = (sketch.segments()[1], sketch.segments()[4]);
+    if first.start != shape.end || last.end != shape.start {
+        found.push(format!(
+            "the outline is not joined to the arc: it runs from {:?} to {:?}, the arc from {:?} \
+             to {:?}",
+            first.start, last.end, shape.start, shape.end
+        ));
+    }
+    let wall_fixed = Constraint::Fixed {
+        element: Element::Segment(wall),
+    };
+    if !sketch.constraints().contains(&wall_fixed) {
+        found.push(format!(
+            "the first trait is not fixed: the part holds {:?}",
+            sketch.constraints()
+        ));
+    }
     let squares = sketch
         .constraints()
         .iter()
@@ -109,7 +127,6 @@ fn what_the_tangency_leaves(test: &str, order: [DVec2; 2]) -> Vec<String> {
             sketch.constraints()
         ));
     }
-    let shape = sketch.arcs()[0];
     let centre = sketch.point(shape.center);
     for (end, at) in [("start", shape.start), ("end", shape.end)] {
         let reach = sketch.point(at).distance(centre);

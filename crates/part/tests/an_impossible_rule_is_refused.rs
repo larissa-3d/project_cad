@@ -3904,6 +3904,45 @@ fn an_outline_rounded_at_a_corner_and_an_upright(
     (document, upright)
 }
 
+/// What the arc lost once the tangency is laid, against the drawing `before`:
+/// its sweep, its `radius` at either end, or the place of a point `held`.
+fn what_the_rounded_corner_lost(
+    before: &Sketch,
+    sketch: &Sketch,
+    radius: f64,
+    held: &[PointId],
+) -> Vec<String> {
+    let mut found = Vec::new();
+    let arc = sketch.arcs()[0];
+    let (drawn, sweep) = (
+        before.arc_sweep(cao_sketch::ArcId(0)),
+        sketch.arc_sweep(cao_sketch::ArcId(0)),
+    );
+    if (sweep - drawn).abs() > 1e-6 {
+        found.push(format!(
+            "the arc sweeps {sweep} rad, not the {drawn} drawn, its centre gone from {} to {}",
+            before.point(arc.center),
+            sketch.point(arc.center)
+        ));
+    }
+    for (end, at) in [("start", arc.start), ("end", arc.end)] {
+        let reach = sketch.point(at).distance(sketch.point(arc.center));
+        if (reach - radius).abs() > 1e-6 {
+            found.push(format!(
+                "the arc's {end} lies {reach} from its centre {}, not {radius}",
+                sketch.point(arc.center)
+            ));
+        }
+    }
+    for &point in held {
+        let (now, was) = (sketch.point(point), before.point(point));
+        if now.distance(was) > 1e-9 {
+            found.push(format!("the fixed {point:?} went from {was} to {now}"));
+        }
+    }
+    found
+}
+
 fn complaints_about_the_rounded_corner(outline: Outline, wall: Wall) -> Vec<String> {
     let corner = Element::Arc(cao_sketch::ArcId(0));
     let mut complaints = Vec::new();
@@ -3921,27 +3960,6 @@ fn complaints_about_the_rounded_corner(outline: Outline, wall: Wall) -> Vec<Stri
                     .into_iter()
                     .collect();
             let sketch = &document.sketches()[0];
-            let arc = sketch.arcs()[0];
-            let (drawn, sweep) = (
-                before.arc_sweep(cao_sketch::ArcId(0)),
-                sketch.arc_sweep(cao_sketch::ArcId(0)),
-            );
-            if (sweep - drawn).abs() > 1e-6 {
-                found.push(format!(
-                    "the arc sweeps {sweep} rad, not the {drawn} drawn, its centre gone from {} \
-                     to {}",
-                    before.point(arc.center),
-                    sketch.point(arc.center)
-                ));
-            }
-            for (end, at) in [("start", arc.start), ("end", arc.end)] {
-                let reach = sketch.point(at).distance(sketch.point(arc.center));
-                if (reach - 10.0).abs() > 1e-6 {
-                    found.push(format!(
-                        "the arc's {end} lies {reach} from its centre, not 10"
-                    ));
-                }
-            }
             let segment = sketch.segments()[upright.0];
             let held: Vec<PointId> = match (wall, upwards) {
                 (Wall::Fixed | Wall::FixedAslant, _) => vec![segment.start, segment.end],
@@ -3952,12 +3970,7 @@ fn complaints_about_the_rounded_corner(outline: Outline, wall: Wall) -> Vec<Stri
                 Outline::Free => held,
                 Outline::SquaredOnAFixedCorner => [held, vec![sketch.segments()[1].end]].concat(),
             };
-            for point in held {
-                let (now, was) = (sketch.point(point), before.point(point));
-                if now.distance(was) > 1e-9 {
-                    found.push(format!("the fixed {point:?} went from {was} to {now}"));
-                }
-            }
+            found.extend(what_the_rounded_corner_lost(&before, sketch, 10.0, &held));
             if matches!(wall, Wall::TypedOnAFixedFoot { upright: true }) {
                 let (start, end) = sketch.endpoints(upright);
                 if (end.x - start.x).abs() > 1e-6 {
@@ -4044,10 +4057,10 @@ fn a_tangency_to_the_rounded_corner_of_a_free_outline_against_a_fixed_trait_asla
 }
 
 /// The operations the tools record, click for click: « Ligne » from (80, −40)
-/// to (80, 80); « Arc » about (40, 40) from (60, 40) to (40, 60); « Ligne »
-/// from the arc's end round (−20, 60), (−20, −20), (60, −20) back onto its
-/// start, a « Perpendiculaire » laid at each corner as the tool lays it; then
-/// « Fixe » on the first trait.
+/// to (80, 80), then « Fixe » on it; « Arc » about (40, 40) from (60, 40) to
+/// (40, 60); « Ligne » from the arc's end round (−20, 60), (−20, −20),
+/// (60, −20) back onto its start, a « Perpendiculaire » laid at each corner as
+/// the tool lays it.
 fn the_outline_the_tools_draw_rounded_beside_a_fixed_trait() -> PartDocument {
     let mut document = a_blank_sketch();
     document.apply(Operation::AddSegment {
@@ -4056,6 +4069,7 @@ fn the_outline_the_tools_draw_rounded_beside_a_fixed_trait() -> PartDocument {
         end: PointRef::New(DVec2::new(80.0, 80.0)),
         construction: false,
     });
+    fixed(&mut document, Element::Segment(SegmentId(0)));
     let (centre, start, end) = (
         DVec2::new(40.0, 40.0),
         DVec2::new(60.0, 40.0),
@@ -4096,7 +4110,6 @@ fn the_outline_the_tools_draw_rounded_beside_a_fixed_trait() -> PartDocument {
         }
         previous = Some(drawn);
     }
-    fixed(&mut document, Element::Segment(SegmentId(0)));
     document
 }
 
@@ -4120,30 +4133,13 @@ fn a_tangency_to_the_rounded_corner_of_the_outline_the_tools_draw_against_a_fixe
                 .into_iter()
                 .collect();
         let sketch = &document.sketches()[0];
-        let arc = sketch.arcs()[0];
-        for (end, at) in [("start", arc.start), ("end", arc.end)] {
-            let reach = sketch.point(at).distance(sketch.point(arc.center));
-            if (reach - 20.0).abs() > 1e-6 {
-                found.push(format!(
-                    "the arc's {end} lies {reach} from its centre, not 20 — the centre at {}",
-                    sketch.point(arc.center)
-                ));
-            }
-        }
-        let (drawn, sweep) = (
-            before.arc_sweep(cao_sketch::ArcId(0)),
-            sketch.arc_sweep(cao_sketch::ArcId(0)),
-        );
-        if (sweep - drawn).abs() > 1e-6 {
-            found.push(format!("the arc sweeps {sweep} rad, not the {drawn} drawn"));
-        }
         let segment = sketch.segments()[wall.0];
-        for point in [segment.start, segment.end] {
-            let (now, was) = (sketch.point(point), before.point(point));
-            if now.distance(was) > 1e-9 {
-                found.push(format!("the fixed {point:?} went from {was} to {now}"));
-            }
-        }
+        found.extend(what_the_rounded_corner_lost(
+            &before,
+            sketch,
+            20.0,
+            &[segment.start, segment.end],
+        ));
         for (side, drawn) in sides {
             let length = sketch.segment_length(side);
             if (length - drawn).abs() > 1e-6 {
