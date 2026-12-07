@@ -346,6 +346,14 @@
 //!   V and upright with its centre on U, its axes as drawn, to a millionth,
 //!   as « What it should do » asks —
 //!   `the_centre_of_an_ellipse_through_the_origin_put_on_the_axis_across_lands_with_the_origin_on_it`
+//!
+//! Closes #1179.
+//! - The drawing above lands in both click orders, the trait's end on the rim
+//!   and tangent there, with the radius 60 kept —
+//!   `a_tangency_to_a_trait_whose_end_is_held_on_the_circle_s_rim_lands_touching_at_that_end_in_both_click_orders`
+//! - The test drives the drawing through the tools, or replays the ops they
+//!   record — no test: it is how the test above is written, replaying the ops
+//!   « Cercle » and « Ligne » record, the trait's end held on the rim
 
 use cao_part::{DimensionOutcome, Operation, Outcome, PartDocument, PartState, PointRef};
 use cao_sketch::{
@@ -4209,4 +4217,83 @@ fn the_centre_of_an_ellipse_through_the_origin_put_on_the_axis_across_lands_with
         }
     }
     assert!(astray.is_empty(), "{}", astray.join("\n"));
+}
+
+fn a_trait_ending_held_on_a_circle_s_rim() -> (PartDocument, PointId, PointId) {
+    let mut document = a_blank_sketch();
+    document.apply(Operation::AddCircle {
+        sketch: 0,
+        center: PointRef::New(DVec2::new(50.0, 40.0)),
+        radius: 60.0,
+        rim: vec![PointRef::New(DVec2::new(50.0, 100.0))],
+        construction: false,
+    });
+    let rim_point = PointId(document.sketches()[0].points().len() - 1);
+    document.apply(Operation::AddSegment {
+        sketch: 0,
+        start: PointRef::New(DVec2::new(-20.0, -15.0)),
+        end: PointRef::Held {
+            at: DVec2::new(98.0, 76.0),
+            on: vec![Support::Circle(cao_sketch::CircleId(0))],
+        },
+        construction: false,
+    });
+    let sketch = &document.sketches()[0];
+    let end = sketch.segments()[0].end;
+    assert!(
+        sketch
+            .holds_on(end)
+            .contains(&Support::Circle(cao_sketch::CircleId(0)))
+            && sketch
+                .holds_on(rim_point)
+                .contains(&Support::Circle(cao_sketch::CircleId(0))),
+        "the trait's end and the rim point are held on the circle as the tools lay them"
+    );
+    (document, end, rim_point)
+}
+
+#[test]
+fn a_tangency_to_a_trait_whose_end_is_held_on_the_circle_s_rim_lands_touching_at_that_end_in_both_click_orders()
+ {
+    let circle = Element::Circle(cao_sketch::CircleId(0));
+    let mut complaints = Vec::new();
+    for order in [Picked::TraitFirst, Picked::CurveFirst] {
+        let (mut document, end, rim_point) = a_trait_ending_held_on_a_circle_s_rim();
+        if let Some(complaint) =
+            what_the_tangency_breaks(&mut document, circle, SegmentId(0), order, Expected::Lands)
+        {
+            complaints.push(format!("{order:?}: {complaint}"));
+            continue;
+        }
+        let sketch = &document.sketches()[0];
+        let (centre, radius) = the_round_curve(sketch, circle);
+        let size = cao_sketch::precision::drawing_size(sketch);
+        let solved = size * cao_sketch::precision::SOLVED;
+        let (start, finish) = sketch.endpoints(SegmentId(0));
+        let along = (finish - start).normalize();
+        let foot = start + along * along.dot(centre - start);
+        let touch = sketch.point(end);
+        for (name, point) in [
+            ("the trait's end", touch),
+            ("the rim point", sketch.point(rim_point)),
+        ] {
+            let off = (point.distance(centre) - radius).abs();
+            if off >= solved {
+                complaints.push(format!(
+                    "{order:?}: {name} {point} stands {off} off the rim of radius {radius} about {centre}"
+                ));
+            }
+        }
+        if foot.distance(touch) >= size * cao_sketch::precision::USE {
+            complaints.push(format!(
+                "{order:?}: the trait touches the circle at {foot}, not at its end {touch}"
+            ));
+        }
+        let origin = sketch.point(PointId(0));
+        if origin.length() >= solved {
+            complaints.push(format!("{order:?}: the fixed origin moved to {origin}"));
+        }
+    }
+
+    assert!(complaints.is_empty(), "{complaints:#?}");
 }

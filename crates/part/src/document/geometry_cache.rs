@@ -110,7 +110,9 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// 40: a « Coïncidence » that brings a curve whole lets the point it carries
 /// settle onto both things it is held on, where it stayed where the curve
 /// dropped it and the rule was refused or laid the wrong way round (#1076).
-const REBUILT_BY: u32 = 40;
+/// 41: a tangency to a circle a trait's end is held on brings the two together
+/// at that end before it lands, where it was refused (#1179).
+const REBUILT_BY: u32 = 41;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {
