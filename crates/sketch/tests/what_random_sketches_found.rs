@@ -350,10 +350,11 @@
 //!   and 30004047, which a last bit of glibc's libm made lose an area on
 //!   Linux only —
 //!   `seed_30004047_holding_a_point_where_a_tangency_touches_keeps_its_areas`;
-//!   that drawing shrunk to its five curves, laid bit for bit so that every
-//!   platform reads the same numbers, is held in
-//!   `curves_lying_along_each_other.rs` —
-//!   `an_ellipse_grazing_three_traits_along_one_line_leaves_five_areas_whichever_end_the_first_is_drawn_from`
+//!   that drawing shrunk to its five curves is held in
+//!   `curves_lying_along_each_other.rs`, where every platform trips alike:
+//!   what trips it — two traits about 1e-11 apart crossing at about
+//!   1.5e-12 rad — is plain arithmetic, while the ellipses beside them go
+//!   through sin, cos and atan2 — `two_traits_a_hair_off_parallel_crossing_beside_two_ellipses_keep_the_loop_they_border_whichever_end_one_is_drawn_from`
 //! - #417's welded tangencies and `crossed_circles.rs` stay green, and a point
 //!   standing on a single curve still breaks it there —
 //!   `a_point_standing_on_a_single_circle_is_a_corner_of_the_disc_s_outline`;

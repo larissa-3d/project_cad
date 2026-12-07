@@ -241,7 +241,9 @@ fn an_arc_drawn_along_a_round_ellipse_keeps_every_rule() {
     ]);
 }
 
-fn three_traits_along_one_line_an_ellipse_grazes(first_drawn_from_the_origin: bool) -> Sketch {
+fn three_traits_two_a_hair_off_parallel_beside_two_ellipses(
+    first_drawn_from_the_origin: bool,
+) -> Sketch {
     let mut sketch = Sketch::new(WorkPlane::XY);
     let mut point = |x: f64, y: f64| sketch.add_point(DVec2::new(x, y));
     let reaching_the_origin = point(7.199066868744332, 5.880411681797874);
@@ -275,11 +277,11 @@ fn three_traits_along_one_line_an_ellipse_grazes(first_drawn_from_the_origin: bo
 }
 
 #[test]
-fn an_ellipse_grazing_three_traits_along_one_line_leaves_five_areas_whichever_end_the_first_is_drawn_from()
+fn two_traits_a_hair_off_parallel_crossing_beside_two_ellipses_keep_the_loop_they_border_whichever_end_one_is_drawn_from()
  {
     let measures = |first_drawn_from_the_origin: bool| {
         let mut measures: Vec<f64> =
-            three_traits_along_one_line_an_ellipse_grazes(first_drawn_from_the_origin)
+            three_traits_two_a_hair_off_parallel_beside_two_ellipses(first_drawn_from_the_origin)
                 .regions()
                 .iter()
                 .map(|area| area.area())
@@ -296,7 +298,8 @@ fn an_ellipse_grazing_three_traits_along_one_line_leaves_five_areas_whichever_en
                 .iter()
                 .zip(&from)
                 .all(|(towards, from)| (towards - from).abs() < TOLERANCE),
-        "the curves close five areas, measured alike whichever end the first trait is drawn from: \
-         drawn towards the origin {towards:?}, drawn from it {from:?}"
+        "the traits and the two ellipses close five areas, the loop where two traits cross a \
+         hair off parallel among them, measured alike whichever end the first trait is drawn \
+         from: drawn towards the origin {towards:?}, drawn from it {from:?}"
     );
 }
