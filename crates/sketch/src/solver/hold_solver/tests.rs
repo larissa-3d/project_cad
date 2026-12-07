@@ -46,6 +46,22 @@
 //!   arc runs through, its centre then laid on V, comes off the origin — laying
 //!   the centre reshapes the arc, which never brings the centre there —
 //!   `an_arc_through_the_origin_whose_centre_is_laid_on_v_comes_off_the_origin`
+//!
+//! Closes #1170.
+//! - The ellipses slid to 1e-3, 1e-6 and 1e-9 from the fixed origin come out
+//!   `Solved` with the origin on the ellipse and the axes within a small
+//!   factor of their drawn length — the small factor read as each semi-axis
+//!   between half and twice its drawn length, decided on the night run, and
+//!   held tighter than that floor, from the review: the axes come out as
+//!   drawn, to a millionth —
+//!   `an_ellipse_through_the_origin_slid_to_a_hair_from_its_centre_is_solved_onto_it_with_its_axes_as_drawn`
+//! - The axis-aligned ellipse with its centre laid on V lands with the origin
+//!   on the ellipse — the drawing along U with its centre on V, and the same
+//!   drawing upright with its centre on U, its axes as drawn, to a
+//!   millionth, as « What it should do » asks —
+//!   `an_ellipse_through_the_origin_whose_centre_is_put_on_the_axis_across_is_solved_with_the_origin_on_it`;
+//!   through the part, the rule landing rather than refused, in
+//!   `crates/part/tests/an_impossible_rule_is_refused.rs`
 
 use glam::DVec2;
 
@@ -568,6 +584,82 @@ fn an_ellipse_through_the_origin_whose_centre_is_put_on_the_origin_by_an_axis_ne
                  off the ellipse about {}",
                 sketch.point(centre),
             ));
+        }
+    }
+    assert!(astray.is_empty(), "{}", astray.join("\n"));
+}
+
+#[test]
+fn an_ellipse_through_the_origin_slid_to_a_hair_from_its_centre_is_solved_onto_it_with_its_axes_as_drawn()
+ {
+    let mut astray = Vec::new();
+    for hair in [1e-3, 1e-6, 1e-9] {
+        let mut sketch = Sketch::new(WorkPlane::XY);
+        let origin = PointId(0);
+        let reach = DVec2::new(3.0 * 1.0_f64.cos(), 2.0 * 1.0_f64.sin());
+        let (ellipse, points) = an_ellipse_about(&mut sketch, -reach);
+        sketch.hold(origin, Support::Ellipse(ellipse));
+        let slide = reach - reach.normalize() * hair;
+        for point in points {
+            sketch.move_point(point, sketch.point(point) + slide);
+        }
+
+        let outcome = sketch.solve(SCALE);
+
+        let off = sketch.distance_to_ellipse(ellipse, sketch.point(origin));
+        let tolerance = drawing_size(&sketch) * SOLVED;
+        if outcome != SolveOutcome::Solved || off >= tolerance {
+            astray.push(format!(
+                "{hair} from the centre: the solve reports {outcome:?} with the origin {off} off \
+                 the ellipse about {}",
+                sketch.point(points[0]),
+            ));
+        }
+        let oval = sketch.ellipses()[ellipse.0];
+        for (axis, drawn) in [(oval.first, 6.0), (oval.second, 4.0)] {
+            let length = sketch.segment_length(axis);
+            if ((length - drawn) / drawn).abs() > 1e-6 {
+                astray.push(format!(
+                    "{hair} from the centre: the axis drawn {drawn} long comes out {length}",
+                ));
+            }
+        }
+    }
+    assert!(astray.is_empty(), "{}", astray.join("\n"));
+}
+
+#[test]
+fn an_ellipse_through_the_origin_whose_centre_is_put_on_the_axis_across_is_solved_with_the_origin_on_it()
+ {
+    let mut astray = Vec::new();
+    for (upright, axis) in [(false, SketchAxis::V), (true, SketchAxis::U)] {
+        let mut sketch = Sketch::new(WorkPlane::XY);
+        let (ellipse, centre) =
+            an_ellipse_whose_first_axis_ends_on_the_origin(&mut sketch, upright);
+        sketch.add_constraint(Constraint::OnAxis {
+            point: centre,
+            axis,
+        });
+
+        let outcome = sketch.solve(SCALE);
+
+        let origin = sketch.point(PointId(0));
+        let off = sketch.distance_to_ellipse(ellipse, origin);
+        if outcome != SolveOutcome::Solved || off >= drawing_size(&sketch) * SOLVED {
+            astray.push(format!(
+                "centre on {axis:?}: the solve reports {outcome:?} with the origin at {origin}, \
+                 {off} off the ellipse about {}",
+                sketch.point(centre),
+            ));
+        }
+        let oval = sketch.ellipses()[ellipse.0];
+        for (held, drawn) in [(oval.first, 6.0), (oval.second, 4.0)] {
+            let length = sketch.segment_length(held);
+            if ((length - drawn) / drawn).abs() > 1e-6 {
+                astray.push(format!(
+                    "centre on {axis:?}: the axis drawn {drawn} long comes out {length}",
+                ));
+            }
         }
     }
     assert!(astray.is_empty(), "{}", astray.join("\n"));

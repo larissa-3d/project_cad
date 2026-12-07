@@ -105,7 +105,9 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// 38: a tangency to an arc that both click orders refused is tried again with
 /// the arc's size held, the arc coming to the trait whole, where it was
 /// refused (#1167).
-const REBUILT_BY: u32 = 38;
+/// 39: a point held on an ellipse close to its centre is brought onto it in
+/// steps of the drawing's size, where the ellipse was stretched (#1170).
+const REBUILT_BY: u32 = 39;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {

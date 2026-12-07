@@ -321,6 +321,17 @@
 //!   axes, lands in both click orders and directions with the radius 10, the
 //!   tangency and the sweep kept and the trait unmoved —
 //!   `a_tangency_to_the_rounded_corner_of_a_free_outline_against_a_fixed_trait_aslant_lands_with_the_radius_and_the_sweep_kept_in_every_click_order_and_direction`
+//!
+//! Closes #1170.
+//! - The ellipses slid to 1e-3, 1e-6 and 1e-9 from the fixed origin come out
+//!   `Solved` with the origin on the ellipse and the axes within a small
+//!   factor of their drawn length — no test: it is a solve with no rule laid,
+//!   held at the sketch's level in `crates/sketch/src/solver/hold_solver/tests.rs`
+//! - The axis-aligned ellipse with its centre laid on V lands with the origin
+//!   on the ellipse — the rule landing, not refused, along U with its centre on
+//!   V and upright with its centre on U, its axes as drawn, to a millionth,
+//!   as « What it should do » asks —
+//!   `the_centre_of_an_ellipse_through_the_origin_put_on_the_axis_across_lands_with_the_origin_on_it`
 
 use cao_part::{DimensionOutcome, Operation, Outcome, PartDocument, PartState, PointRef};
 use cao_sketch::{
@@ -4016,4 +4027,48 @@ fn a_tangency_to_the_rounded_corner_of_a_free_outline_against_a_fixed_trait_asla
     let complaints = complaints_about_the_rounded_corner(Outline::Free, Wall::FixedAslant);
 
     assert!(complaints.is_empty(), "{complaints:#?}");
+}
+
+#[test]
+fn the_centre_of_an_ellipse_through_the_origin_put_on_the_axis_across_lands_with_the_origin_on_it()
+{
+    let mut astray = Vec::new();
+    for (upright, axis) in [(false, SketchAxis::V), (true, SketchAxis::U)] {
+        let mut document = an_ellipse_whose_first_axis_ends_on_the_origin(upright);
+        let ellipse = EllipseId(0);
+        let rule = Constraint::OnAxis {
+            point: document.sketches()[0].ellipses()[ellipse.0].center,
+            axis,
+        };
+        let recorded = steps(&document);
+
+        let outcome = document.apply(Operation::Constrain {
+            sketch: 0,
+            constraint: rule,
+        });
+
+        let sketch = &document.sketches()[0];
+        let origin = sketch.point(PointId(0));
+        let off = sketch.distance_to_ellipse(ellipse, origin);
+        let tolerance = cao_sketch::precision::drawing_size(sketch) * cao_sketch::precision::SOLVED;
+        let laid = outcome.is_none() && sketch.carries(rule) && steps(&document) == recorded + 1;
+        if !laid || off >= tolerance {
+            astray.push(format!(
+                "the centre on {axis:?}: {outcome:?}, the rule kept {}, with the origin at \
+                 {origin}, {off} off the ellipse about {}",
+                sketch.carries(rule),
+                sketch.point(sketch.ellipses()[ellipse.0].center),
+            ));
+        }
+        let oval = sketch.ellipses()[ellipse.0];
+        for (held, drawn) in [(oval.first, 6.0), (oval.second, 4.0)] {
+            let length = sketch.segment_length(held);
+            if ((length - drawn) / drawn).abs() > 1e-6 {
+                astray.push(format!(
+                    "the centre on {axis:?}: the axis drawn {drawn} long comes out {length}",
+                ));
+            }
+        }
+    }
+    assert!(astray.is_empty(), "{}", astray.join("\n"));
 }
