@@ -6,6 +6,7 @@ use glam::DVec2;
 use super::Sketch;
 use crate::constraints::Constraint;
 use crate::corner_cut::CutCurve;
+use crate::holding::Support;
 use crate::laid_from::LaidFrom;
 use crate::resizing::Curved;
 use crate::sketch::{Element, PointId};
@@ -15,7 +16,8 @@ impl Sketch {
     /// trait: holding the first clicked, nothing would bring the other along
     /// the trait, and the tangency could not land. The second one clicked is
     /// slid along the trait first, just far enough for the curve's centre to
-    /// stand over it — that is part of coming to the first. When only the
+    /// stand over it, or over the end held on the circle if one is (#1179) —
+    /// that is part of coming to the first. When only the
     /// second is fixed or stands on the origin, the first is slid instead; a
     /// fillet, which cannot be slid, is then left to the solver (#1040).
     ///
@@ -86,10 +88,13 @@ impl Sketch {
             return false;
         }
         let along = (centre - start).dot(span) / length_squared;
-        let past = along - along.clamp(0.0, 1.0);
+        let side = self.points_it_leans_on(Element::Segment(segment));
+        let past = along
+            - self
+                .end_held_on(rule, &side)
+                .unwrap_or(along.clamp(0.0, 1.0));
         let normal = span.perp() / length_squared.sqrt();
         let off = normal.dot(centre - start);
-        let side = self.points_it_leans_on(Element::Segment(segment));
         let pinned = self.pinned_points();
         let fixed = |points: &[PointId]| {
             points
@@ -125,6 +130,18 @@ impl Sketch {
             self.move_point(point, self.point(point) + shift);
         }
         brought.is_some()
+    }
+
+    /// How far along the trait its end held on the circle `rule` touches
+    /// stands, if one is: the only place a tangency can brush it.
+    fn end_held_on(&self, rule: Constraint, ends: &[PointId]) -> Option<f64> {
+        let Constraint::Tangent { circle, .. } = rule else {
+            return None;
+        };
+        ends.iter()
+            .zip([0.0, 1.0])
+            .find(|(end, _)| self.holds_on(**end).contains(&Support::Circle(circle)))
+            .map(|(_, along)| along)
     }
 
     fn ends_a_trait(&self, points: &[PointId]) -> bool {
