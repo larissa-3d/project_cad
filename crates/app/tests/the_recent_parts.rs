@@ -52,12 +52,15 @@
 //!   `a_recent_part_s_date_stands_right_of_its_detail_on_the_default_window`
 //! - The same test holds on a 700 pt wide window, and with the part in
 //!   `Projets clients/Atelier Dupont/Brides/` at 1280 × 800 — amended on the
-//!   issue on 2026-12-06: at 700 pt the date goes under the detail —
+//!   issue on 2026-12-06: at 700 pt the date goes under the detail — reversed
+//!   by #1168: at 700 pt the columns stack; the narrow case is read at 900 pt —
 //!   `a_recent_part_s_date_goes_under_its_detail_when_narrow_and_right_of_it_from_a_deep_folder`
 //! - On the narrow window the detail's full text is still on screen — every
 //!   word of « Dossier des pièces · 0 esquisse · 0 extrusion » readable in the
 //!   accessibility tree within the line, none of it under the date — amended
 //!   on the issue on 2026-12-06: at 700 pt the date goes under the detail —
+//!   reversed by #1168: at 700 pt the columns stack; the narrow case is read at
+//!   900 pt —
 //!   `on_a_narrow_window_a_recent_part_s_detail_is_read_whole_within_its_line_clear_of_its_date`
 //! - The chevron is still the rightmost thing on the line and a click on it
 //!   still opens the part —
@@ -68,6 +71,22 @@
 //!   narrow the window with a part in a subfolder among the recents, and watch
 //!   the date stay clear of the line's text — no test: it is the pull
 //!   request's « To try it », looked at by a human
+//!
+//! Closes #1168.
+//! - A test opens the home screen at 700 × 800 with one recent part and finds
+//!   the « Nom » field's rect and the recent part's line rect disjoint, and the
+//!   folder button's text read whole —
+//!   `on_a_narrow_window_the_name_field_stands_clear_of_the_recent_line_and_the_folder_reads_whole`;
+//!   the folder's text is « Dossier des pièces », whole in the accessibility
+//!   tree however cut it is on screen, so « read whole » is read off the
+//!   painted text: its rect inside its clip, inside its field, and under no
+//!   other widget
+//! - The same holds at 1280 × 800 —
+//!   `on_the_default_window_the_name_field_stands_clear_of_the_recent_line_and_the_folder_reads_whole`
+//! - Decided on the issue on 2026-12-07: where the window is too narrow for
+//!   both columns side by side, « Pièces récentes » moves under « Nouveau » and
+//!   each column takes the full width —
+//!   `the_recent_parts_go_under_the_new_card_across_the_width_when_narrow_and_beside_it_on_the_default_window`
 
 mod driver;
 
@@ -661,7 +680,12 @@ fn a_recent_part_reads_its_folder_below_the_parts_folder_and_the_root_as_the_par
     );
 }
 
-const A_NARROW_WINDOW: egui::Vec2 = egui::vec2(700.0, 800.0);
+/// Narrow enough for the home screen's two columns to stack.
+const A_WINDOW_TOO_NARROW_FOR_TWO_COLUMNS: egui::Vec2 = egui::vec2(700.0, 800.0);
+
+/// The columns still side by side, a recent line too narrow for its detail
+/// beside its date.
+const A_NARROW_WINDOW: egui::Vec2 = egui::vec2(900.0, 800.0);
 
 const OPENED_AT: &str = "2026-11-05T15:32:00Z";
 
@@ -903,7 +927,7 @@ fn on_a_narrow_window_a_recent_part_s_detail_is_read_whole_within_its_line_clear
 
     assert!(
         wrong.is_empty(),
-        "on a 700 pt wide window, a recent part's detail is not read whole on screen, \
+        "on a 900 pt wide window, a recent part's detail is not read whole on screen, \
          within its line, with its date under it and clear of it:\n  {}",
         wrong.join("\n  "),
     );
@@ -963,6 +987,230 @@ fn the_chevron_stays_the_rightmost_thing_on_a_recent_line_and_a_click_on_it_open
     assert!(
         wrong.is_empty(),
         "a recent line does not end on a chevron that opens its part:\n  {}",
+        wrong.join("\n  "),
+    );
+}
+
+/// What is wrong with where the « Nom » field and « Support »'s recent line
+/// stand, or `None` when no part of one lies over the other.
+fn the_name_field_over_the_recent_line(app: &driver::App) -> Option<String> {
+    let field = driver::the_field_beside(app, "Nom :").rect();
+    let line = the_recent_line(app, "Support");
+    let shared = field.intersect(line);
+    (shared.width() > 0.0 && shared.height() > 0.0).then(|| {
+        format!(
+            "the « Nom » field at {field:?} and the recent line at {line:?} share {shared:?}, \
+             the line reading {:?}",
+            standing_in(app, line),
+        )
+    })
+}
+
+/// Every text the last frame painted reading exactly this: where it was
+/// painted, and the rect it was clipped to.
+fn painted_reading(app: &driver::App, text: &str) -> Vec<(egui::Rect, egui::Rect)> {
+    let mut found = Vec::new();
+    for clipped in &app.output().shapes {
+        let mut pending = vec![&clipped.shape];
+        while let Some(shape) = pending.pop() {
+            match shape {
+                egui::Shape::Vec(group) => pending.extend(group),
+                egui::Shape::Text(painted) if painted.galley.text() == text => {
+                    found.push((shape.visual_bounding_rect(), clipped.clip_rect));
+                }
+                _ => {}
+            }
+        }
+    }
+    found
+}
+
+/// What keeps « Dossier des pièces », in the field « Enregistrer dans » shows,
+/// from being read whole on screen, or `None` when it is.
+fn the_folder_not_read_whole(app: &driver::App) -> Option<String> {
+    let shown = "Dossier des pièces";
+    let Some(field) = driver::where_it_reads(app, shown) else {
+        return Some(format!(
+            "no field reads « {shown} », the screen reading {:?}",
+            driver::on_screen(app),
+        ));
+    };
+    let (text, clip) = match painted_reading(app, shown)[..] {
+        [painted] => painted,
+        ref painted => {
+            return Some(format!(
+                "« {shown} » is painted {} times, at {painted:?}, rather than once",
+                painted.len(),
+            ));
+        }
+    };
+    if !clip.expand(0.5).contains_rect(text) {
+        return Some(format!(
+            "« {shown} » is painted at {text:?} but clipped to {clip:?}, cut {} pt short, in \
+             its field at {field:?}",
+            text.right() - clip.right(),
+        ));
+    }
+    let screen = app.ctx.content_rect();
+    let mut wrong = Vec::new();
+    if !field.expand(0.5).contains_rect(text) {
+        wrong.push(format!(
+            "it is painted at {text:?}, outside its field at {field:?}"
+        ));
+    }
+    if !screen.contains_rect(text) {
+        wrong.push(format!(
+            "it is painted at {text:?}, off the window {screen:?}"
+        ));
+    }
+    let over_it: Vec<(String, egui::Rect)> = app
+        .get_all_by(|_| true)
+        .filter(|node| node.accesskit_node().bounding_box().is_some())
+        .map(|node| {
+            let read = node.accesskit_node();
+            let said = read
+                .label()
+                .or_else(|| read.value())
+                .unwrap_or_else(|| format!("{:?}", read.role()));
+            (said, node.rect())
+        })
+        .filter(|(_, at)| *at != field && !at.contains_rect(field))
+        .filter(|(_, at)| {
+            let shared = at.intersect(text);
+            shared.width() > 0.0 && shared.height() > 0.0
+        })
+        .collect();
+    if !over_it.is_empty() {
+        wrong.push(format!("it is painted at {text:?}, under {over_it:?}"));
+    }
+    (!wrong.is_empty()).then(|| format!("« {shown} »: {}", wrong.join("; ")))
+}
+
+fn the_home_columns_apart(test: &str, size: egui::Vec2) -> Vec<String> {
+    let app = one_empty_part_in(test, size, "");
+    [
+        the_name_field_over_the_recent_line(&app),
+        the_folder_not_read_whole(&app),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
+}
+
+#[test]
+fn on_a_narrow_window_the_name_field_stands_clear_of_the_recent_line_and_the_folder_reads_whole() {
+    let wrong = the_home_columns_apart(
+        "on_a_narrow_window_the_name_field_stands_clear_of_the_recent_line",
+        A_WINDOW_TOO_NARROW_FOR_TWO_COLUMNS,
+    );
+
+    assert!(
+        wrong.is_empty(),
+        "on 700 × 800, with one recent part, the home screen's columns run into each other:\n  {}",
+        wrong.join("\n  "),
+    );
+}
+
+#[test]
+fn on_the_default_window_the_name_field_stands_clear_of_the_recent_line_and_the_folder_reads_whole()
+{
+    let wrong = the_home_columns_apart(
+        "on_the_default_window_the_name_field_stands_clear_of_the_recent_line",
+        driver::SCREEN,
+    );
+
+    assert!(
+        wrong.is_empty(),
+        "on 1280 × 800, with one recent part, the home screen's columns run into each other:\n  {}",
+        wrong.join("\n  "),
+    );
+}
+
+/// Where « Nouveau » is titled, where « Créer ↵ » ends its card, where
+/// « Pièces récentes » is titled and where « Support »'s recent line stands.
+struct TheColumns {
+    new: egui::Rect,
+    create: egui::Rect,
+    recents: egui::Rect,
+    line: egui::Rect,
+}
+
+fn the_columns(app: &driver::App) -> TheColumns {
+    let titled = |text: &str| {
+        driver::where_it_reads(app, text).unwrap_or_else(|| {
+            panic!(
+                "nothing reads « {text} », the screen reading {:?}",
+                driver::on_screen(app),
+            )
+        })
+    };
+    let create = app
+        .get(
+            egui_kittest::kittest::by()
+                .role(egui::accesskit::Role::Button)
+                .label("Créer ↵"),
+        )
+        .rect();
+    TheColumns {
+        new: titled("Nouveau"),
+        create,
+        recents: titled("Pièces récentes"),
+        line: the_recent_line(app, "Support"),
+    }
+}
+
+#[test]
+fn the_recent_parts_go_under_the_new_card_across_the_width_when_narrow_and_beside_it_on_the_default_window()
+ {
+    let mut wrong = Vec::new();
+
+    let narrow = one_empty_part_in(
+        "the_recent_parts_go_under_the_new_card_when_narrow",
+        A_WINDOW_TOO_NARROW_FOR_TWO_COLUMNS,
+        "",
+    );
+    let at = the_columns(&narrow);
+    let room = narrow.ctx.content_rect().right() - at.new.left();
+    if at.recents.top() < at.create.bottom() {
+        wrong.push(format!(
+            "700 × 800: « Pièces récentes » at {:?} is not under the card « Créer ↵ » ends at {:?}",
+            at.recents, at.create,
+        ));
+    }
+    if (at.recents.left() - at.new.left()).abs() > 1.0 {
+        wrong.push(format!(
+            "700 × 800: « Pièces récentes » at {:?} does not start where « Nouveau » does, at {:?}",
+            at.recents, at.new,
+        ));
+    }
+    for (what, rect) in [("« Créer ↵ »", at.create), ("the recent line", at.line)] {
+        if rect.width() < 0.75 * room {
+            wrong.push(format!(
+                "700 × 800: {what} at {rect:?} takes {} pt of the {room} pt from « Nouveau » to \
+                 the window's right, not the full width",
+                rect.width(),
+            ));
+        }
+    }
+
+    let wide = one_empty_part_in(
+        "the_recent_parts_stand_beside_the_new_card_on_the_default_window",
+        driver::SCREEN,
+        "",
+    );
+    let at = the_columns(&wide);
+    if (at.recents.top() - at.new.top()).abs() > 1.0 || at.recents.left() < at.create.right() {
+        wrong.push(format!(
+            "1280 × 800: « Pièces récentes » at {:?} does not stand level with « Nouveau » at {:?} \
+             and right of the card « Créer ↵ » ends at {:?}",
+            at.recents, at.new, at.create,
+        ));
+    }
+
+    assert!(
+        wrong.is_empty(),
+        "« Pièces récentes » does not go under « Nouveau », each across the whole width, where \
+         the window is too narrow for both side by side, and beside it where it is not:\n  {}",
         wrong.join("\n  "),
     );
 }
