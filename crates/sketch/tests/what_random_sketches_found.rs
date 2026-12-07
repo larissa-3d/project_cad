@@ -337,7 +337,7 @@
 //!   `a_circle_s_centre_put_on_a_circle_it_is_joined_to_keeps_both_rules`,
 //!   `a_small_circle_s_centre_put_on_a_larger_one_it_is_joined_to_keeps_both_rules`
 //!
-//! Part of #1073; seed 30004047 still breaks its areas on Linux.
+//! Closes #1073.
 //! - Seed 30003389 gives its two areas (the disc and the four-sided shape) in
 //!   each of the campaign's four layings, the quarter turn included, its touch
 //!   point kept: the issue's three gestures, laid as drawn, reordered,
@@ -345,10 +345,16 @@
 //!   `a_point_kept_where_a_side_touches_a_circle_leaves_both_areas_whichever_way_the_drawing_lies`
 //! - The issue's 30 listed seeds pass the campaign's area check (`Moved`), or
 //!   each one still failing is shown to belong to another family and is named
-//!   on #1047 — 29 of the 30 pass on every platform,
-//!   `the_seeds_holding_a_point_where_a_tangency_touches_keep_their_areas`;
-//!   30004047 passes on macOS arm64 and breaks on Linux x86_64, ignored —
-//!   `seed_30004047_holding_a_point_where_a_tangency_touches_keeps_its_areas`
+//!   on #1047 — 29 of the 30 on every platform,
+//!   `the_seeds_holding_a_point_where_a_tangency_touches_keep_their_areas`,
+//!   and 30004047, which a last bit of glibc's libm made lose an area on
+//!   Linux only —
+//!   `seed_30004047_holding_a_point_where_a_tangency_touches_keeps_its_areas`;
+//!   that drawing shrunk to its five curves is held in
+//!   `curves_lying_along_each_other.rs`, where every platform trips alike:
+//!   what trips it — two traits about 1e-11 apart crossing at about
+//!   1.5e-12 rad — is plain arithmetic, while the ellipses beside them go
+//!   through sin, cos and atan2 — `two_traits_a_hair_off_parallel_crossing_beside_two_ellipses_keep_the_loop_they_border_whichever_end_one_is_drawn_from`
 //! - #417's welded tangencies and `crossed_circles.rs` stay green, and a point
 //!   standing on a single curve still breaks it there —
 //!   `a_point_standing_on_a_single_circle_is_a_corner_of_the_disc_s_outline`;
@@ -2795,7 +2801,6 @@ fn the_seeds_holding_a_point_where_a_tangency_touches_keep_their_areas() {
 }
 
 #[test]
-#[ignore = "passes on macOS arm64, breaks on Linux x86_64 in CI: Moved(Relaid { how: Reordered, areas: (43, 42) }) after gesture 14 — #1073 stays open for it"]
 fn seed_30004047_holding_a_point_where_a_tangency_touches_keeps_its_areas() {
     random_sketches::holds(&drawn_in(30004047, &TOUCH_POINT_MODE));
 }

@@ -18,7 +18,7 @@ use crate::crossing::{
 use crate::ellipsing::EllipseDraft;
 
 use super::half_edge::Bend;
-use super::off_by;
+use super::{held, off_by};
 
 /// `heading` and `radius` are read off the drawing, which a weld never moves,
 /// and not off the two vertices.
@@ -194,6 +194,7 @@ pub(super) fn between(
             places[that.0],
             places[that.1],
         )
+        .filter(|_| !an_end_stands_on_the_other(first, second, places))
         .into_iter()
         .collect(),
         (None, Some(curve)) => {
@@ -207,6 +208,14 @@ pub(super) fn between(
         }
         (Some(near), Some(far)) => where_arcs_cross(near, far, touch),
     }
+}
+
+/// The stretch from such an end to a crossing stays within `off_by` of the other
+/// trait, a sliver the graph cannot see, and `cut_through` already cuts at that end.
+fn an_end_stands_on_the_other(first: &Curve, second: &Curve, places: &[DVec2]) -> bool {
+    let on = |curve: &Curve, end: usize| curve.fraction_at(places, places[end]).is_some_and(held);
+    let (this, that) = (first.ends(), second.ends());
+    on(first, that.0) || on(first, that.1) || on(second, this.0) || on(second, this.1)
 }
 
 /// The same where one of the two is a run of an ellipse, whose crossings are

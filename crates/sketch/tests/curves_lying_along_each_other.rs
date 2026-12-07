@@ -18,6 +18,8 @@ mod random_sketches;
 
 use std::f64::consts::SQRT_2;
 
+use cao_sketch::{Sketch, WorkPlane};
+use glam::DVec2;
 use random_sketches::Gesture;
 
 fn rectangle(corner: [f64; 2], opposite: [f64; 2]) -> Gesture {
@@ -237,4 +239,67 @@ fn an_arc_drawn_along_a_round_ellipse_keeps_every_rule() {
         ellipse([0.0, 0.0], [2.0, 0.0], 2.0),
         arc([0.0, 0.0], [SQRT_2, -SQRT_2], 180.0),
     ]);
+}
+
+fn three_traits_two_a_hair_off_parallel_beside_two_ellipses(
+    first_drawn_from_the_origin: bool,
+) -> Sketch {
+    let mut sketch = Sketch::new(WorkPlane::XY);
+    let mut point = |x: f64, y: f64| sketch.add_point(DVec2::new(x, y));
+    let reaching_the_origin = point(7.199066868744332, 5.880411681797874);
+    let start = point(4.7742536545152605, 3.8997522142420262);
+    let short_end = point(7.225218991459977, 5.901773512539603);
+    let long_end = point(10.38426965403854, 8.48217993997902);
+    let crossing = [
+        point(8.0, 6.0),
+        point(8.0, 7.5),
+        point(8.0, 4.5),
+        point(5.0, 6.0),
+        point(11.0, 6.0),
+    ];
+    let grazing = [
+        point(4.850830326175952, 6.9111377658174735),
+        point(4.270184772067486, 6.743019905765697),
+        point(5.431475880257571, 7.07925562588872),
+        point(5.53759029551069, 4.539205820143878),
+        point(4.16407035685962, 9.28306971150462),
+    ];
+    match first_drawn_from_the_origin {
+        true => sketch.add_segment(Sketch::ORIGIN, reaching_the_origin),
+        false => sketch.add_segment(reaching_the_origin, Sketch::ORIGIN),
+    };
+    sketch.add_segment(short_end, start);
+    sketch.add_segment(start, long_end);
+    for [centre, first, first_end, second, second_end] in [crossing, grazing] {
+        sketch.add_ellipse(centre, [first, first_end], [second, second_end]);
+    }
+    sketch
+}
+
+#[test]
+fn two_traits_a_hair_off_parallel_crossing_beside_two_ellipses_keep_the_loop_they_border_whichever_end_one_is_drawn_from()
+ {
+    let measures = |first_drawn_from_the_origin: bool| {
+        let mut measures: Vec<f64> =
+            three_traits_two_a_hair_off_parallel_beside_two_ellipses(first_drawn_from_the_origin)
+                .regions()
+                .iter()
+                .map(|area| area.area())
+                .collect();
+        measures.sort_by(f64::total_cmp);
+        measures
+    };
+    let (towards, from) = (measures(false), measures(true));
+    const TOLERANCE: f64 = 1e-9;
+    assert!(
+        towards.len() == 5
+            && from.len() == 5
+            && towards
+                .iter()
+                .zip(&from)
+                .all(|(towards, from)| (towards - from).abs() < TOLERANCE),
+        "the traits and the two ellipses close five areas, the loop where two traits cross a \
+         hair off parallel among them, measured alike whichever end the first trait is drawn \
+         from: drawn towards the origin {towards:?}, drawn from it {from:?}"
+    );
 }
