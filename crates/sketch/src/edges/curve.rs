@@ -194,7 +194,7 @@ pub(super) fn between(
             places[that.0],
             places[that.1],
         )
-        .filter(|_| !along_each_other(first, second, places))
+        .filter(|_| !an_end_stands_on_the_other(first, second, places))
         .into_iter()
         .collect(),
         (None, Some(curve)) => {
@@ -210,13 +210,9 @@ pub(super) fn between(
     }
 }
 
-/// Whether an end of either of two straight traits stands on the other.
-///
-/// Where it does, the two meet at that end, and each is already cut there.
-/// Any crossing found between them besides is one at an angle so shallow that
-/// where it falls along them is rounding, and it moves with the way a trait
-/// was drawn.
-fn along_each_other(first: &Curve, second: &Curve, places: &[DVec2]) -> bool {
+/// The stretch from such an end to a crossing stays within `off_by` of the other
+/// trait, a sliver the graph cannot see, and `cut_through` already cuts at that end.
+fn an_end_stands_on_the_other(first: &Curve, second: &Curve, places: &[DVec2]) -> bool {
     let on = |curve: &Curve, end: usize| curve.fraction_at(places, places[end]).is_some_and(held);
     let (this, that) = (first.ends(), second.ends());
     on(first, that.0) || on(first, that.1) || on(second, this.0) || on(second, this.1)
