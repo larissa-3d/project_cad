@@ -361,22 +361,29 @@
 //!   the welded tangencies and the crossed circles are held by their own
 //!   tests, which the same gate runs
 //!
-//! Part of #1074; the 30003146 gesture list still breaks its areas on Linux.
-//! - An ellipse touching a trait, a circle or another ellipse meets it at one
-//!   vertex, and the areas are what the curves enclose — no test: not in this
-//!   file; #1161 fixed it in the walk, and the drawings below hold it in CI
-//! - The body's two gesture lists, mode `shares` 0,80,0, leave no place out of
-//!   the areas — 30002755 on every platform,
-//!   `a_rectangle_s_side_made_tangent_to_a_round_ellipse_leaves_no_place_inside_it_out_of_the_areas`;
-//!   30003146 passes on macOS arm64 and breaks on Linux x86_64, ignored —
-//!   `two_ellipses_a_hair_apart_touching_at_both_ends_of_their_major_axis_leave_no_place_between_them_out_of_the_areas`
-//! - The two seeds and the seven of the family keep their areas; 30000067 and
-//!   30004369 are other families and stay out —
+//! Closes #1074.
+//! - The gesture list 30003146 (two ellipses of one centre and one major axis,
+//!   their minor axes 3e-4 apart, touching at both ends of the major one)
+//!   keeps its areas in every laying of the campaign, on Linux as on macOS.
+//!   Its test, ignored by #1178, runs again and is green in CI —
+//!   `two_ellipses_a_hair_apart_touching_at_both_ends_of_their_major_axis_leave_no_place_between_them_out_of_the_areas`;
+//!   moved by (3, -2) on Linux, its two ellipses alone lose the inner one in
+//!   the walk while the reckoning counts three areas. Laid directly, that
+//!   drawing and its twin with both ends shared break on every platform, held
+//!   in `what_an_ellipse_closes_and_crosses.rs` —
+//!   `two_ellipses_sharing_one_end_of_their_major_axis_and_a_hair_apart_at_the_other_close_the_inner_one_and_the_two_slivers_between_them`,
+//!   `two_ellipses_sharing_their_major_axis_a_hair_apart_across_it_close_the_inner_one_and_the_two_slivers_between_them`
+//! - The gesture list 30002755 and the nine seeds #1178 replays stay green —
+//!   `a_rectangle_s_side_made_tangent_to_a_round_ellipse_leaves_no_place_inside_it_out_of_the_areas`,
 //!   `the_seeds_of_an_ellipse_touching_without_crossing_keep_their_areas`
 //! - #419's ellipses, `curves_lying_along_each_other.rs` and
 //!   `crossed_circles.rs` stay green, and an ellipse crossing a trait near its
 //!   touch still meets it twice — no test: held by their own tests, which the
-//!   same gate runs
+//!   same gate runs; the crossing pair by
+//!   `a_real_crossing_is_two_crossings_for_every_pair_at_every_turn` in
+//!   `a_tangency_is_one_touch.rs` and
+//!   `a_crossing_pair_no_sample_falls_between_is_still_two_crossings` in
+//!   `crates/sketch/src/crossing/ellipse/tests.rs`
 //!
 //! Closes #1079.
 //! - Whether the walk or the reckoning misreads the drawing is known, and the
@@ -2920,7 +2927,6 @@ fn two_ellipses_a_hair_apart_touching_at_both_ends_of_their_major_axis() -> Vec<
 }
 
 #[test]
-#[ignore = "passes on macOS arm64, breaks on Linux x86_64 in CI: Moved(Relaid { how: Moved((3, -2)), areas: (7, 6) }) after gesture 8 — #1074 reopened for it"]
 fn two_ellipses_a_hair_apart_touching_at_both_ends_of_their_major_axis_leave_no_place_between_them_out_of_the_areas()
  {
     random_sketches::holds(&two_ellipses_a_hair_apart_touching_at_both_ends_of_their_major_axis());
