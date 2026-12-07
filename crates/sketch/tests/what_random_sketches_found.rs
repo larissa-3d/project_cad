@@ -324,6 +324,18 @@
 //! - Found by the campaign comparison: seed 30000012, mode `shares` 0,80,0,
 //!   which held on `main`, is read alike when its curves are laid again in
 //!   another order — `a_rectangle_its_mirror_and_a_circle_an_ellipse_and_arcs_on_its_corner_are_read_alike_reordered`
+//!
+//! Closes #1076.
+//! - Seeds 31002819 and 30002765 as recorded in the body: after the second
+//!   « Coïncidence », the rule lands, the second circle's centre is on the
+//!   first circle, and the merged point is on both rims, to the solver's
+//!   tolerance. Any place on the first circle will do —
+//!   `a_circle_s_centre_put_on_a_circle_it_is_joined_to_leaves_the_join_on_both_rims`,
+//!   `a_small_circle_s_centre_put_on_a_larger_one_it_is_joined_to_leaves_the_join_on_both_rims`
+//! - A solve never reports a « Coïncidence » kept while it is untrue:
+//!   `TellsTheTruth` holds for both seeds —
+//!   `a_circle_s_centre_put_on_a_circle_it_is_joined_to_keeps_both_rules`,
+//!   `a_small_circle_s_centre_put_on_a_larger_one_it_is_joined_to_keeps_both_rules`
 
 // The drawing, the rules and the shrinking are the campaign's; this file only
 // lays drawings and holds them.
@@ -2504,4 +2516,130 @@ fn a_rectangle_its_mirror_and_a_circle_an_ellipse_and_arcs_on_its_corner_are_rea
             ],
         },
     ]);
+}
+
+fn a_circle_s_centre_put_on_a_circle_it_is_joined_to() -> Vec<Gesture> {
+    vec![
+        Gesture::Circle {
+            centre: [0.0, 35.0],
+            radius: 20.0,
+            construction: false,
+        },
+        Gesture::Circle {
+            centre: [35.0, 35.0],
+            radius: 15.0,
+            construction: false,
+        },
+        Gesture::Rule {
+            rule: cao_sketch::Rule::Coincident,
+            clicks: vec![[20.0, 35.0], [49.33004733688409, 39.43280309992009]],
+        },
+        Gesture::Rule {
+            rule: cao_sketch::Rule::Coincident,
+            clicks: vec![[35.0, 35.0], [19.10672978251212, 40.91040413322679]],
+        },
+    ]
+}
+
+fn a_small_circle_s_centre_put_on_a_larger_one_it_is_joined_to() -> Vec<Gesture> {
+    vec![
+        Gesture::Circle {
+            centre: [0.0, 8.0],
+            radius: 1.0,
+            construction: false,
+        },
+        Gesture::Circle {
+            centre: [3.0, 8.0],
+            radius: 4.0,
+            construction: false,
+        },
+        Gesture::Rule {
+            rule: cao_sketch::Rule::Coincident,
+            clicks: vec![[0.955336489125606, 8.29552020666134], [7.0, 8.0]],
+        },
+        Gesture::Rule {
+            rule: cao_sketch::Rule::Coincident,
+            clicks: vec![[0.0, 8.0], [6.866009467376818, 8.886560619984019]],
+        },
+    ]
+}
+
+/// How far a settled drawing may stand from a rule, against how far it
+/// reaches: the campaign's `HELD`.
+const HELD: f64 = 1e-7;
+
+/// Lays `gestures`, whose last rule puts the centre of circle `moved` on the
+/// other circle, and ends the test unless that rule landed with the centre on
+/// the other rim and a point besides the centres on both rims.
+fn lands_with_the_join_on_both_rims(gestures: &[Gesture], moved: usize) {
+    let last = random_sketches::promises_of(gestures)
+        .pop()
+        .expect("the drawing has gestures");
+    assert!(
+        !last
+            .promises
+            .iter()
+            .any(|promise| matches!(promise, random_sketches::Promise::Refused { .. })),
+        "the second Coincident rule was refused"
+    );
+    let sketch = laid(gestures);
+    let circles: Vec<(DVec2, f64)> = sketch
+        .live_circles()
+        .map(|(_, circle)| (sketch.point(circle.center), circle.radius))
+        .collect();
+    assert_eq!(circles.len(), 2, "the drawing no longer holds two circles");
+    let reach = sketch
+        .live_points()
+        .map(|(_, at)| at.length())
+        .fold(1.0, f64::max);
+    let held = HELD * reach;
+    let off_rim = |at: DVec2, (centre, radius): (DVec2, f64)| (at.distance(centre) - radius).abs();
+
+    let centre = circles[moved].0;
+    let off = off_rim(centre, circles[1 - moved]);
+    assert!(
+        off <= held,
+        "the centre at {centre} stands {off} off the other circle"
+    );
+
+    let join = sketch
+        .live_points()
+        .map(|(_, at)| at)
+        .filter(|at| {
+            circles
+                .iter()
+                .all(|(centre, _)| at.distance(*centre) > held)
+        })
+        .map(|at| (at, off_rim(at, circles[0]).max(off_rim(at, circles[1]))))
+        .min_by(|(_, one), (_, other)| one.total_cmp(other));
+    match join {
+        Some((at, off)) => assert!(
+            off <= held,
+            "no point besides the centres is on both rims: the nearest, at {at}, stands {off} off one"
+        ),
+        None => panic!("no point besides the centres is left in the drawing"),
+    }
+}
+
+#[test]
+fn a_circle_s_centre_put_on_a_circle_it_is_joined_to_leaves_the_join_on_both_rims() {
+    lands_with_the_join_on_both_rims(&a_circle_s_centre_put_on_a_circle_it_is_joined_to(), 1);
+}
+
+#[test]
+fn a_small_circle_s_centre_put_on_a_larger_one_it_is_joined_to_leaves_the_join_on_both_rims() {
+    lands_with_the_join_on_both_rims(
+        &a_small_circle_s_centre_put_on_a_larger_one_it_is_joined_to(),
+        0,
+    );
+}
+
+#[test]
+fn a_circle_s_centre_put_on_a_circle_it_is_joined_to_keeps_both_rules() {
+    random_sketches::holds(&a_circle_s_centre_put_on_a_circle_it_is_joined_to());
+}
+
+#[test]
+fn a_small_circle_s_centre_put_on_a_larger_one_it_is_joined_to_keeps_both_rules() {
+    random_sketches::holds(&a_small_circle_s_centre_put_on_a_larger_one_it_is_joined_to());
 }

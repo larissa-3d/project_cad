@@ -107,7 +107,10 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// refused (#1167).
 /// 39: a point held on an ellipse close to its centre is brought onto it in
 /// steps of the drawing's size, where the ellipse was stretched (#1170).
-const REBUILT_BY: u32 = 39;
+/// 40: a « Coïncidence » that brings a curve whole lets the point it carries
+/// settle onto both things it is held on, where it stayed where the curve
+/// dropped it and the rule was refused or laid the wrong way round (#1076).
+const REBUILT_BY: u32 = 40;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {
