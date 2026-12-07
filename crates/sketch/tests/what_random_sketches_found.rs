@@ -354,6 +354,34 @@
 //!   `a_point_standing_on_a_single_circle_is_a_corner_of_the_disc_s_outline`;
 //!   the welded tangencies and the crossed circles are held by their own
 //!   tests, which the same gate runs
+//!
+//! Part of #1074; the 30003146 gesture list still breaks its areas on Linux.
+//! - An ellipse touching a trait, a circle or another ellipse meets it at one
+//!   vertex, and the areas are what the curves enclose — no test: not in this
+//!   file; #1161 fixed it in the walk, and the drawings below hold it in CI
+//! - The body's two gesture lists, mode `shares` 0,80,0, leave no place out of
+//!   the areas — 30002755 on every platform,
+//!   `a_rectangle_s_side_made_tangent_to_a_round_ellipse_leaves_no_place_inside_it_out_of_the_areas`;
+//!   30003146 passes on macOS arm64 and breaks on Linux x86_64, ignored —
+//!   `two_ellipses_a_hair_apart_touching_at_both_ends_of_their_major_axis_leave_no_place_between_them_out_of_the_areas`
+//! - The two seeds and the seven of the family keep their areas; 30000067 and
+//!   30004369 are other families and stay out —
+//!   `the_seeds_of_an_ellipse_touching_without_crossing_keep_their_areas`
+//! - #419's ellipses, `curves_lying_along_each_other.rs` and
+//!   `crossed_circles.rs` stay green, and an ellipse crossing a trait near its
+//!   touch still meets it twice — no test: held by their own tests, which the
+//!   same gate runs
+//!
+//! Closes #1079.
+//! - Whether the walk or the reckoning misreads the drawing is known, and the
+//!   one at fault is fixed — no test: it was the walk, fixed by #1161, as
+//!   bisected on the issue
+//! - The gesture list above holds in #501's campaign, as a test in
+//!   `what_random_sketches_found.rs`: the full drag, the hand stopped at y
+//!   2.25, and seed 30001030, mode `shares` 0,80,0 —
+//!   `an_arc_touching_an_ellipse_at_both_minor_vertices_its_start_dragged_the_whole_way_keeps_its_areas`,
+//!   `an_arc_touching_an_ellipse_at_both_minor_vertices_its_start_stopped_short_keeps_its_areas`,
+//!   `the_seed_of_an_arc_touching_an_ellipse_at_both_minor_vertices_keeps_its_areas`
 
 // The drawing, the rules and the shrinking are the campaign's; this file only
 // lays drawings and holds them.
@@ -2797,5 +2825,197 @@ fn a_point_standing_on_a_single_circle_is_a_corner_of_the_disc_s_outline() {
             .any(|corner| corner.distance(on_the_rim) < TOLERANCE),
         "the outline passes through {on_the_rim:?} as one of its corners: {:?}",
         areas[0].outline.points
+    );
+}
+
+const SHARES_MODE: Mode = Mode::Shares {
+    dimensions: 0,
+    rules: 80,
+    constrained: 0,
+};
+
+fn seeds_breaking_the_areas(seeds: &[u64]) -> Vec<String> {
+    seeds
+        .iter()
+        .filter_map(|seed| {
+            random_sketches::played(&drawn_in(*seed, &SHARES_MODE))
+                .err()
+                .map(|(after, flaw)| format!("seed {seed} after gesture {after}: {flaw:?}"))
+        })
+        .collect()
+}
+
+fn a_rectangle_s_side_made_tangent_to_a_round_ellipse() -> Vec<Gesture> {
+    vec![
+        Gesture::Chain {
+            through: vec![[-4.0, 0.0], [9.0, 5.0]],
+            closed: false,
+            construction: false,
+        },
+        Gesture::Ellipse {
+            centre: [9.0, 2.0],
+            reach: [9.707106781186548, 1.2928932188134525],
+            across: 1.0,
+            construction: false,
+        },
+        Gesture::Rectangle {
+            corner: [3.0, 4.0],
+            opposite: [0.0, -1.0],
+            construction: false,
+        },
+        Gesture::Rule {
+            rule: cao_sketch::Rule::Tangent,
+            clicks: vec![[0.0, 2.0], [9.0, 3.0]],
+        },
+    ]
+}
+
+#[test]
+fn a_rectangle_s_side_made_tangent_to_a_round_ellipse_leaves_no_place_inside_it_out_of_the_areas() {
+    random_sketches::holds(&a_rectangle_s_side_made_tangent_to_a_round_ellipse());
+}
+
+fn two_ellipses_a_hair_apart_touching_at_both_ends_of_their_major_axis() -> Vec<Gesture> {
+    vec![
+        Gesture::Rectangle {
+            corner: [0.0, 9.0],
+            opposite: [5.0, 10.5],
+            construction: false,
+        },
+        Gesture::Point { at: [2.5, 10.5] },
+        Gesture::Ellipse {
+            centre: [2.5, 9.75],
+            reach: [5.0, 9.75],
+            across: 0.75,
+            construction: false,
+        },
+        Gesture::Mirror {
+            of: vec![[2.5, 9.0], [2.5, 10.5]],
+            axis: Axis::Trait([2.5, 9.75]),
+        },
+        Gesture::Ellipse {
+            centre: [2.5, 9.75],
+            reach: [5.0, 9.75],
+            across: 0.75,
+            construction: false,
+        },
+        Gesture::Erase { at: [3.0, 9.0] },
+        Gesture::Rule {
+            rule: cao_sketch::Rule::Collinear,
+            clicks: vec![[3.0, 10.5], [-8.0, 0.0]],
+        },
+        Gesture::Rule {
+            rule: cao_sketch::Rule::Parallel,
+            clicks: vec![
+                [0.0, -8.812587134140179],
+                [-0.028766705561837247, 4.500000000002752],
+            ],
+        },
+    ]
+}
+
+#[test]
+#[ignore = "passes on macOS arm64, breaks on Linux x86_64 in CI: Moved(Relaid { how: Moved((3, -2)), areas: (7, 6) }) after gesture 8 — #1074 reopened for it"]
+fn two_ellipses_a_hair_apart_touching_at_both_ends_of_their_major_axis_leave_no_place_between_them_out_of_the_areas()
+ {
+    random_sketches::holds(&two_ellipses_a_hair_apart_touching_at_both_ends_of_their_major_axis());
+}
+
+const ELLIPSE_TOUCH_SEEDS: [u64; 9] = [
+    30002755, 30003146, 30000050, 30000236, 30000269, 30000280, 30000344, 30000352, 30000353,
+];
+
+#[test]
+fn the_seeds_of_an_ellipse_touching_without_crossing_keep_their_areas() {
+    let broken = seeds_breaking_the_areas(&ELLIPSE_TOUCH_SEEDS);
+    assert!(
+        broken.is_empty(),
+        "{} of {} seeds break the areas:\n{}",
+        broken.len(),
+        ELLIPSE_TOUCH_SEEDS.len(),
+        broken.join("\n")
+    );
+}
+
+fn an_arc_touching_an_ellipse_at_both_minor_vertices_its_start_dragged_to(
+    hand: [f64; 2],
+) -> Vec<Gesture> {
+    vec![
+        Gesture::Circle {
+            centre: [8.0, 1.0],
+            radius: 0.5,
+            construction: false,
+        },
+        Gesture::Ellipse {
+            centre: [8.0, 1.0],
+            reach: [9.0, 1.0],
+            across: 0.5,
+            construction: false,
+        },
+        Gesture::Chain {
+            through: vec![
+                [5.0, 2.0],
+                [6.0, 2.0],
+                [7.0, 1.0],
+                [8.0, 0.5],
+                [8.0, 1.0],
+                [1.0, 0.0],
+            ],
+            closed: false,
+            construction: false,
+        },
+        Gesture::Trim { at: [7.5, 1.0] },
+        Gesture::Rectangle {
+            corner: [1.0, 5.0],
+            opposite: [6.0, 6.0],
+            construction: false,
+        },
+        Gesture::Rule {
+            rule: cao_sketch::Rule::Perpendicular,
+            clicks: vec![[7.800000000000001, 1.0], [0.0, -5.667892024377317]],
+        },
+        Gesture::Rule {
+            rule: cao_sketch::Rule::Midpoint,
+            clicks: vec![[6.0, 5.5], [7.0, 1.0]],
+        },
+        Gesture::Drag {
+            from: [7.828464473487437, 1.512458272735611],
+            to: hand,
+        },
+    ]
+}
+
+#[test]
+fn an_arc_touching_an_ellipse_at_both_minor_vertices_its_start_dragged_the_whole_way_keeps_its_areas()
+ {
+    random_sketches::holds(
+        &an_arc_touching_an_ellipse_at_both_minor_vertices_its_start_dragged_to([
+            7.828464473487437,
+            2.7315672645508577,
+        ]),
+    );
+}
+
+#[test]
+fn an_arc_touching_an_ellipse_at_both_minor_vertices_its_start_stopped_short_keeps_its_areas() {
+    random_sketches::holds(
+        &an_arc_touching_an_ellipse_at_both_minor_vertices_its_start_dragged_to([
+            7.828464473487437,
+            2.25,
+        ]),
+    );
+}
+
+const ARC_TOUCHING_AN_ELLIPSE_SEEDS: [u64; 1] = [30001030];
+
+#[test]
+fn the_seed_of_an_arc_touching_an_ellipse_at_both_minor_vertices_keeps_its_areas() {
+    let broken = seeds_breaking_the_areas(&ARC_TOUCHING_AN_ELLIPSE_SEEDS);
+    assert!(
+        broken.is_empty(),
+        "{} of {} seeds break the areas:\n{}",
+        broken.len(),
+        ARC_TOUCHING_AN_ELLIPSE_SEEDS.len(),
+        broken.join("\n")
     );
 }
