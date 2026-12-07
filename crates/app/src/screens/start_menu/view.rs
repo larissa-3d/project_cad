@@ -18,6 +18,11 @@ const THUMBNAIL: egui::Vec2 = egui::vec2(64.0, 48.0);
 /// date goes under it instead.
 const DETAIL_ROWS_BESIDE_THE_DATE: usize = 2;
 
+/// The room from which « Pièces récentes » stands beside « Nouveau » rather
+/// than under it: two columns, each with room for
+/// « Enregistrer dans » to read « Dossier des pièces » whole beside « Choisir… ».
+const SIDE_BY_SIDE_FROM: f32 = 560.0;
+
 pub fn show(
     ui: &mut egui::Ui,
     menu: &mut StartMenu,
@@ -36,48 +41,92 @@ pub fn show(
 
     ui.separator();
 
-    ui.columns(2, |columns| {
-        columns[0].vertical(|ui| {
-            if let Some((name, folder)) = new_card::show(ui, menu.card_mut(), explorer, lang) {
-                action = StartMenuAction::CreateNew { name, folder };
-            }
+    if ui.available_width() >= SIDE_BY_SIDE_FROM {
+        ui.columns(2, |columns| {
+            new_part(&mut columns[0], menu, explorer, lang, &mut action);
+            recents(&mut columns[1], menu, lines, lang, true, &mut action);
         });
+    } else {
+        egui::ScrollArea::vertical().show(ui, |ui| {
+            new_part(ui, menu, explorer, lang, &mut action);
+            ui.add_space(24.0);
+            recents(ui, menu, lines, lang, false, &mut action);
+        });
+    }
 
-        columns[1].vertical(|ui| {
-            ui.horizontal(|ui| {
-                ui.heading(lang.t("start_menu.recents"));
-                if let Some(counted) = menu.lines_counted(lang) {
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        quiet_note(ui, &counted);
-                    });
-                }
-            });
-            ui.add_space(8.0);
-            if lines.is_empty() {
-                empty_state(
-                    ui,
-                    icon::PART,
-                    &lang.t("start_menu.no_recents"),
-                    &lang.t("start_menu.no_recents_hint"),
-                );
-            } else {
-                card_frame().show(ui, |ui| {
-                    egui::ScrollArea::vertical().show(ui, |ui| {
-                        for (rank, line) in lines.iter().enumerate() {
-                            if rank > 0 {
-                                ui.separator();
-                            }
-                            if recent_line(ui, menu, line) {
-                                action = StartMenuAction::Open(line.path.clone());
-                            }
-                        }
-                    });
+    action
+}
+
+/// `add` under an id of its own, the same whichever layout holds it, so that
+/// the field being typed in keeps the keyboard when the columns stack.
+fn held(ui: &mut egui::Ui, block: &str, add: impl FnOnce(&mut egui::Ui)) {
+    let id = egui::Id::new(("start_menu", block));
+    ui.scope_builder(egui::UiBuilder::new().id(id), add);
+}
+
+/// The « Nouveau » card, setting `action` once it hands over a part to make.
+fn new_part(
+    ui: &mut egui::Ui,
+    menu: &mut StartMenu,
+    explorer: &Explorer,
+    lang: &Catalogue,
+    action: &mut StartMenuAction,
+) {
+    held(ui, "new_part", |ui| {
+        if let Some((name, folder)) = new_card::show(ui, menu.card_mut(), explorer, lang) {
+            *action = StartMenuAction::CreateNew { name, folder };
+        }
+    });
+}
+
+/// « Pièces récentes », how many there are, and a line for each, setting
+/// `action` once one is clicked; the lines scrolled on their own where
+/// `scrolls` says so.
+fn recents(
+    ui: &mut egui::Ui,
+    menu: &StartMenu,
+    lines: &[RecentLine],
+    lang: &Catalogue,
+    scrolls: bool,
+    action: &mut StartMenuAction,
+) {
+    held(ui, "recents", |ui| {
+        ui.horizontal(|ui| {
+            ui.heading(lang.t("start_menu.recents"));
+            if let Some(counted) = menu.lines_counted(lang) {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    quiet_note(ui, &counted);
                 });
             }
         });
+        ui.add_space(8.0);
+        if lines.is_empty() {
+            empty_state(
+                ui,
+                icon::PART,
+                &lang.t("start_menu.no_recents"),
+                &lang.t("start_menu.no_recents_hint"),
+            );
+            return;
+        }
+        card_frame().show(ui, |ui| {
+            let mut every_line = |ui: &mut egui::Ui| {
+                for (rank, line) in lines.iter().enumerate() {
+                    if rank > 0 {
+                        ui.separator();
+                    }
+                    if recent_line(ui, menu, line) {
+                        *action = StartMenuAction::Open(line.path.clone());
+                    }
+                }
+            };
+            if scrolls {
+                egui::ScrollArea::vertical().show(ui, every_line);
+            } else {
+                every_line(ui);
+            }
+        });
     });
-
-    action
 }
 
 /// The part's picture, its name over where it lies and what it holds, the hour

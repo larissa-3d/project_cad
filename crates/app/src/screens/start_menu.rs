@@ -1,5 +1,6 @@
 //! The home screen: the title, then the « Nouveau » card beside the parts
-//! lately opened, each saying where it lies and what it holds.
+//! lately opened, or above them where the window is narrow, each saying where
+//! it lies and what it holds.
 
 mod state;
 mod view;
