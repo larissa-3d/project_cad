@@ -51,12 +51,14 @@
 //! - The ellipses slid to 1e-3, 1e-6 and 1e-9 from the fixed origin come out
 //!   `Solved` with the origin on the ellipse and the axes within a small
 //!   factor of their drawn length — the small factor read as each semi-axis
-//!   between half and twice its drawn length, decided on the night run —
-//!   `an_ellipse_through_the_origin_slid_to_a_hair_from_its_centre_is_solved_onto_it_with_its_axes_near_as_drawn`
+//!   between half and twice its drawn length, decided on the night run, and
+//!   held tighter than that floor, from the review: the axes come out as
+//!   drawn, to a millionth —
+//!   `an_ellipse_through_the_origin_slid_to_a_hair_from_its_centre_is_solved_onto_it_with_its_axes_as_drawn`
 //! - The axis-aligned ellipse with its centre laid on V lands with the origin
 //!   on the ellipse — the drawing along U with its centre on V, and the same
-//!   drawing upright with its centre on U, each semi-axis between half and
-//!   twice its drawn length as « What it should do » asks —
+//!   drawing upright with its centre on U, its axes as drawn, to a
+//!   millionth, as « What it should do » asks —
 //!   `an_ellipse_through_the_origin_whose_centre_is_put_on_the_axis_across_is_solved_with_the_origin_on_it`;
 //!   through the part, the rule landing rather than refused, in
 //!   `crates/part/tests/an_impossible_rule_is_refused.rs`
@@ -588,7 +590,7 @@ fn an_ellipse_through_the_origin_whose_centre_is_put_on_the_origin_by_an_axis_ne
 }
 
 #[test]
-fn an_ellipse_through_the_origin_slid_to_a_hair_from_its_centre_is_solved_onto_it_with_its_axes_near_as_drawn()
+fn an_ellipse_through_the_origin_slid_to_a_hair_from_its_centre_is_solved_onto_it_with_its_axes_as_drawn()
  {
     let mut astray = Vec::new();
     for hair in [1e-3, 1e-6, 1e-9] {
@@ -616,7 +618,7 @@ fn an_ellipse_through_the_origin_slid_to_a_hair_from_its_centre_is_solved_onto_i
         let oval = sketch.ellipses()[ellipse.0];
         for (axis, drawn) in [(oval.first, 6.0), (oval.second, 4.0)] {
             let length = sketch.segment_length(axis);
-            if !(drawn / 2.0..=drawn * 2.0).contains(&length) {
+            if ((length - drawn) / drawn).abs() > 1e-6 {
                 astray.push(format!(
                     "{hair} from the centre: the axis drawn {drawn} long comes out {length}",
                 ));
@@ -653,7 +655,7 @@ fn an_ellipse_through_the_origin_whose_centre_is_put_on_the_axis_across_is_solve
         let oval = sketch.ellipses()[ellipse.0];
         for (held, drawn) in [(oval.first, 6.0), (oval.second, 4.0)] {
             let length = sketch.segment_length(held);
-            if !(drawn / 2.0..=drawn * 2.0).contains(&length) {
+            if ((length - drawn) / drawn).abs() > 1e-6 {
                 astray.push(format!(
                     "centre on {axis:?}: the axis drawn {drawn} long comes out {length}",
                 ));

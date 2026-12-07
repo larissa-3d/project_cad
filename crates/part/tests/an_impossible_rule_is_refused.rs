@@ -329,8 +329,8 @@
 //!   held at the sketch's level in `crates/sketch/src/solver/hold_solver/tests.rs`
 //! - The axis-aligned ellipse with its centre laid on V lands with the origin
 //!   on the ellipse — the rule landing, not refused, along U with its centre on
-//!   V and upright with its centre on U, each semi-axis between half and twice
-//!   its drawn length as « What it should do » asks —
+//!   V and upright with its centre on U, its axes as drawn, to a millionth,
+//!   as « What it should do » asks —
 //!   `the_centre_of_an_ellipse_through_the_origin_put_on_the_axis_across_lands_with_the_origin_on_it`
 
 use cao_part::{DimensionOutcome, Operation, Outcome, PartDocument, PartState, PointRef};
@@ -4063,7 +4063,7 @@ fn the_centre_of_an_ellipse_through_the_origin_put_on_the_axis_across_lands_with
         let oval = sketch.ellipses()[ellipse.0];
         for (held, drawn) in [(oval.first, 6.0), (oval.second, 4.0)] {
             let length = sketch.segment_length(held);
-            if !(drawn / 2.0..=drawn * 2.0).contains(&length) {
+            if ((length - drawn) / drawn).abs() > 1e-6 {
                 astray.push(format!(
                     "the centre on {axis:?}: the axis drawn {drawn} long comes out {length}",
                 ));
