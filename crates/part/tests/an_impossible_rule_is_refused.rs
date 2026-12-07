@@ -321,6 +321,20 @@
 //!   axes, lands in both click orders and directions with the radius 10, the
 //!   tangency and the sweep kept and the trait unmoved —
 //!   `a_tangency_to_the_rounded_corner_of_a_free_outline_against_a_fixed_trait_aslant_lands_with_the_radius_and_the_sweep_kept_in_every_click_order_and_direction`
+//! - Added on reopening (2026-12-07): the drawing above, built with the app's
+//!   own tools (corner rules included), lands in both click orders with the
+//!   arc's radius 20 kept and the tangency true — the outline moved about 20
+//!   to the right — or is refused if nothing else can move. Nothing in the
+//!   outline is fixed, so it lands; it may turn a little, as the comment of
+//!   2026-12-07 decides, its sides keeping their lengths and their right
+//!   angles and the arc its sweep —
+//!   `a_tangency_to_the_rounded_corner_of_the_outline_the_tools_draw_against_a_fixed_trait_lands_with_the_radius_the_sides_and_the_right_angles_kept_in_both_click_orders`
+//! - Added on reopening: the test drives that drawing through the tools, or
+//!   replays the exact ops they record, not a clean-room outline — the test
+//!   above replays the operations the « Ligne » and « Arc » tools record, the
+//!   three « Perpendiculaire » included; the tools themselves are driven in
+//!   `crates/app/tests/laying_a_tangency.rs` —
+//!   `a_tangency_to_the_rounded_corner_of_the_outline_the_tools_draw_against_a_fixed_trait_lands_with_the_radius_the_sides_and_the_right_angles_kept_in_both_click_orders`
 //!
 //! Closes #1170.
 //! - The ellipses slid to 1e-3, 1e-6 and 1e-9 from the fixed origin come out
@@ -4025,6 +4039,134 @@ fn a_tangency_to_the_rounded_corner_of_a_squared_outline_on_a_fixed_corner_never
 fn a_tangency_to_the_rounded_corner_of_a_free_outline_against_a_fixed_trait_aslant_lands_with_the_radius_and_the_sweep_kept_in_every_click_order_and_direction()
  {
     let complaints = complaints_about_the_rounded_corner(Outline::Free, Wall::FixedAslant);
+
+    assert!(complaints.is_empty(), "{complaints:#?}");
+}
+
+/// The operations the tools record, click for click: « Ligne » from (80, −40)
+/// to (80, 80); « Arc » about (40, 40) from (60, 40) to (40, 60); « Ligne »
+/// from the arc's end round (−20, 60), (−20, −20), (60, −20) back onto its
+/// start, a « Perpendiculaire » laid at each corner as the tool lays it; then
+/// « Fixe » on the first trait.
+fn the_outline_the_tools_draw_rounded_beside_a_fixed_trait() -> PartDocument {
+    let mut document = a_blank_sketch();
+    document.apply(Operation::AddSegment {
+        sketch: 0,
+        start: PointRef::New(DVec2::new(80.0, -40.0)),
+        end: PointRef::New(DVec2::new(80.0, 80.0)),
+        construction: false,
+    });
+    let (centre, start, end) = (
+        DVec2::new(40.0, 40.0),
+        DVec2::new(60.0, 40.0),
+        DVec2::new(40.0, 60.0),
+    );
+    document.apply(Operation::AddArc {
+        sketch: 0,
+        center: PointRef::New(centre),
+        start: PointRef::New(start),
+        end: PointRef::New(centre + DVec2::from_angle((end - centre).to_angle()) * 20.0),
+        construction: false,
+    });
+    let arc = document.sketches()[0].arcs()[0];
+    let mut from = arc.end;
+    let mut previous: Option<SegmentId> = None;
+    for to in [
+        PointRef::New(DVec2::new(-20.0, 60.0)),
+        PointRef::New(DVec2::new(-20.0, -20.0)),
+        PointRef::New(DVec2::new(60.0, -20.0)),
+        PointRef::Existing(arc.start),
+    ] {
+        document.apply(Operation::AddSegment {
+            sketch: 0,
+            start: PointRef::Existing(from),
+            end: to,
+            construction: false,
+        });
+        let drawn = last_trait(&document.sketches()[0]);
+        from = document.sketches()[0].segments()[drawn.0].end;
+        if let Some(first) = previous {
+            document.apply(Operation::Constrain {
+                sketch: 0,
+                constraint: Constraint::Perpendicular {
+                    first,
+                    second: drawn,
+                },
+            });
+        }
+        previous = Some(drawn);
+    }
+    fixed(&mut document, Element::Segment(SegmentId(0)));
+    document
+}
+
+#[test]
+fn a_tangency_to_the_rounded_corner_of_the_outline_the_tools_draw_against_a_fixed_trait_lands_with_the_radius_the_sides_and_the_right_angles_kept_in_both_click_orders()
+ {
+    let corner = Element::Arc(cao_sketch::ArcId(0));
+    let wall = SegmentId(0);
+    let sides = [
+        (SegmentId(1), 60.0),
+        (SegmentId(2), 80.0),
+        (SegmentId(3), 80.0),
+        (SegmentId(4), 60.0),
+    ];
+    let mut complaints = Vec::new();
+    for order in [Picked::TraitFirst, Picked::CurveFirst] {
+        let mut document = the_outline_the_tools_draw_rounded_beside_a_fixed_trait();
+        let before = document.sketches()[0].clone();
+        let mut found: Vec<String> =
+            what_the_tangency_breaks(&mut document, corner, wall, order, Expected::Lands)
+                .into_iter()
+                .collect();
+        let sketch = &document.sketches()[0];
+        let arc = sketch.arcs()[0];
+        for (end, at) in [("start", arc.start), ("end", arc.end)] {
+            let reach = sketch.point(at).distance(sketch.point(arc.center));
+            if (reach - 20.0).abs() > 1e-6 {
+                found.push(format!(
+                    "the arc's {end} lies {reach} from its centre, not 20 — the centre at {}",
+                    sketch.point(arc.center)
+                ));
+            }
+        }
+        let (drawn, sweep) = (
+            before.arc_sweep(cao_sketch::ArcId(0)),
+            sketch.arc_sweep(cao_sketch::ArcId(0)),
+        );
+        if (sweep - drawn).abs() > 1e-6 {
+            found.push(format!("the arc sweeps {sweep} rad, not the {drawn} drawn"));
+        }
+        let segment = sketch.segments()[wall.0];
+        for point in [segment.start, segment.end] {
+            let (now, was) = (sketch.point(point), before.point(point));
+            if now.distance(was) > 1e-9 {
+                found.push(format!("the fixed {point:?} went from {was} to {now}"));
+            }
+        }
+        for (side, drawn) in sides {
+            let length = sketch.segment_length(side);
+            if (length - drawn).abs() > 1e-6 {
+                found.push(format!("the side {side:?} is {length} long, not {drawn}"));
+            }
+        }
+        for pair in sides.windows(2) {
+            let along = |side: SegmentId| {
+                let (start, end) = sketch.endpoints(side);
+                (end - start).normalize()
+            };
+            let skew = along(pair[0].0).dot(along(pair[1].0));
+            if skew.abs() > 1e-6 {
+                found.push(format!(
+                    "the corner between {:?} and {:?} is no longer square: cos {skew}",
+                    pair[0].0, pair[1].0
+                ));
+            }
+        }
+        for complaint in found {
+            complaints.push(format!("{order:?}: {complaint}"));
+        }
+    }
 
     assert!(complaints.is_empty(), "{complaints:#?}");
 }
