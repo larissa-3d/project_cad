@@ -130,13 +130,20 @@ impl Sketch {
     ///
     /// Read in the ellipse's own measure — how far out the point stands along
     /// each axis, as a share of that axis's reach — and brought back to a
-    /// length by how fast that measure changes under the point, which is its
-    /// distance to the curve to first order. The axes are read off their own
-    /// traits, both of them: the ellipse's own rows keep them square. An axis
-    /// laid out from the centre — the second one of half an ellipse placed by
-    /// its ends — reaches as far as the whole of it, where one laid across the
-    /// curve reaches half its length: read as the other, a point on the curve
-    /// is pulled onto an ellipse half as high (#531).
+    /// length along the ray from the centre: how far the point stands past the
+    /// curve in its own direction, which stays the size of the drawing however
+    /// near the centre it comes (#1170). Its slope holds the curve's reach in
+    /// that direction still, which is exact on the curve. On the centre itself
+    /// the ray is sent out at one radian and the ellipse pushed off whole: its
+    /// centre alone, pulled back into its axes by the ellipse's own rows,
+    /// would land past the point and swing from side to side.
+    ///
+    /// The axes are read off their own traits, both of them: the ellipse's own
+    /// rows keep them square. An axis laid out from the centre — the second
+    /// one of half an ellipse placed by its ends — reaches as far as the whole
+    /// of it, where one laid across the curve reaches half its length: read as
+    /// the other, a point on the curve is pulled onto an ellipse half as high
+    /// (#531).
     pub(super) fn on_ellipse_equation(
         &self,
         point: PointId,
@@ -171,9 +178,8 @@ impl Sketch {
         if first_squared < 1e-18 || second_squared < 1e-18 {
             return None;
         }
-        let by_place = s_place * (2.0 * s) + t_place * (2.0 * t);
-        let steepness = by_place.length();
-        if steepness < 1e-12 {
+        let stretch = s.hypot(t);
+        if stretch < 1e-12 {
             let measure = DVec2::new(
                 s_place.dot(OFF_EVERY_DRAWN_ANGLE),
                 t_place.dot(OFF_EVERY_DRAWN_ANGLE),
@@ -185,19 +191,27 @@ impl Sketch {
             let mut equation = Equation::new(self.variables());
             equation.error = -1.0 / measure;
             equation.add(point, OFF_EVERY_DRAWN_ANGLE);
-            equation.add(oval.center, -OFF_EVERY_DRAWN_ANGLE);
+            let mut handles = self.ellipse_points(ellipse).to_vec();
+            handles.sort_by_key(|handle| handle.0);
+            handles.dedup();
+            let carried = -OFF_EVERY_DRAWN_ANGLE / handles.len() as f64;
+            for handle in handles {
+                equation.add(handle, carried);
+            }
             return Some(equation);
         }
-        let to_length = 1.0 / steepness;
+        let length = reach.length();
+        let by_share = length / (stretch * stretch);
+        let by_place = (s_place * s + t_place * t) * by_share;
 
         let mut equation = Equation::new(self.variables());
-        equation.error = (s * s + t * t - 1.0) * to_length;
-        equation.add(point, by_place * to_length);
-        equation.add(oval.center, -by_place * to_length);
-        equation.add(first.end, s_span * (2.0 * s * to_length));
-        equation.add(first.start, -s_span * (2.0 * s * to_length));
-        equation.add(second.end, t_span * (2.0 * t * to_length));
-        equation.add(second.start, -t_span * (2.0 * t * to_length));
+        equation.error = length * (1.0 - 1.0 / stretch);
+        equation.add(point, by_place);
+        equation.add(oval.center, -by_place);
+        equation.add(first.end, s_span * (s * by_share));
+        equation.add(first.start, -s_span * (s * by_share));
+        equation.add(second.end, t_span * (t * by_share));
+        equation.add(second.start, -t_span * (t * by_share));
         Some(equation)
     }
 
