@@ -14,60 +14,96 @@ use crate::sketch::{Element, PointId};
 
 impl Sketch {
     /// Lays a rule down and settles the drawing into it, the thing it was laid
-    /// from held where it is.
+    /// from held where it is. A tangency keeps the curve's size whichever was
+    /// clicked first: the trait or the centre moves instead, and the rule is
+    /// refused when neither can (#1160). One the trait cannot stay for lands
+    /// as if the curve had been clicked first, and is kept as it was clicked.
     pub fn lay_rule(&mut self, rule: Constraint, millimeters_per_unit: f64) -> LengthOutcome {
         if self.on_its_own_centre(rule, |a, b| a == b) {
             return LengthOutcome::BestEffort;
         }
-        let drawn = self.clone();
-        let (landed, _) = self.lay_rule_leaning(rule, None, millimeters_per_unit);
-        if landed != LengthOutcome::BestEffort {
-            return landed;
+        if let Constraint::Tangent { circle, from, .. } = rule
+            && from != LaidFrom::Nowhere
+        {
+            self.held.sizes.push(circle);
         }
-        let refused = std::mem::replace(self, drawn.clone());
-        let size = drawn.tangent_radius(rule);
+        let drawn = self.clone();
+        let mut landed = self.lay_rule_sized(rule, rule, millimeters_per_unit);
+        if landed == LengthOutcome::BestEffort
+            && let Some(curve_first) = rule.laid_from_the_curve()
+        {
+            let refused = std::mem::replace(self, drawn);
+            landed = self.lay_rule_sized(rule, curve_first, millimeters_per_unit);
+            if landed == LengthOutcome::BestEffort {
+                *self = refused;
+            }
+        }
+        self.held.sizes.clear();
+        landed
+    }
+
+    /// Lays `rule`, landing it as `landing` says — the same rule, or the same
+    /// clicked the other way round.
+    fn lay_rule_sized(
+        &mut self,
+        rule: Constraint,
+        landing: Constraint,
+        millimeters_per_unit: f64,
+    ) -> LengthOutcome {
+        let drawn = self.clone();
+        let size = drawn.kept_radius(rule);
         let scale = drawn.drawing_size();
-        for leaning in [1.0, -1.0] {
-            let (landed, pushed) = self.lay_rule_leaning(rule, Some(leaning), millimeters_per_unit);
-            if !pushed {
+        let mut refused = None;
+        for leaning in [None, Some(1.0), Some(-1.0)] {
+            let (landed, pushed) =
+                self.lay_rule_leaning(rule, landing, leaning, millimeters_per_unit);
+            if leaning.is_some() && !pushed {
                 break;
             }
             let kept = size
-                .zip(self.tangent_radius(rule))
-                .is_some_and(|(was, now)| (was - now).abs() < scale * crate::precision::SOLVED);
+                .zip(self.kept_radius(rule))
+                .is_none_or(|(was, now)| (was - now).abs() < scale * crate::precision::SOLVED);
             if landed != LengthOutcome::BestEffort && kept {
                 return landed;
             }
-            *self = drawn.clone();
+            let tried = std::mem::replace(self, drawn.clone());
+            refused.get_or_insert(tried);
         }
-        *self = refused;
+        if let Some(refused) = refused {
+            *self = refused;
+        }
         LengthOutcome::BestEffort
     }
 
-    /// The same, a trait whose line cuts the curve pushed off to brush it
-    /// towards `leaning`, if given; and whether one was.
+    /// The same, the thing clicked second brought across to brush the other
+    /// towards `leaning`, if given; and whether it was.
     fn lay_rule_leaning(
         &mut self,
         rule: Constraint,
+        landing: Constraint,
         leaning: Option<f64>,
         millimeters_per_unit: f64,
     ) -> (LengthOutcome, bool) {
         let scale = self.drawing_size();
         let small_already = crate::precision::collapsed_reaches(self, scale);
-        let mut astride = false;
+        let mut brought = false;
         if !self.carries(rule) && self.holds_up(rule) {
-            astride = self.bring_alongside(rule, leaning);
-            self.turn_onto_the_axis(rule);
+            brought = self.bring_alongside(landing, leaning);
+            self.turn_onto_the_axis(landing);
         }
         self.add_constraint(rule);
-        let landed = match self.meet_in_order(rule, millimeters_per_unit) {
+        let from = landing.laid_from();
+        let landed = match self.meet_in_order(landing, millimeters_per_unit) {
             Some(landed) => landed,
-            None => self.land(rule.laid_from(), Landing::Rule(rule), millimeters_per_unit),
+            None if self.kept_radius(landing).is_some() => {
+                self.land_held(from, Landing::Rule(landing), millimeters_per_unit)
+            }
+            None => self.land(from, Landing::Rule(landing), millimeters_per_unit),
         };
         // A rule may place a point before any solve, onto a curve's own centre.
         match crate::precision::has_shrunk_a_curve(&small_already, self, scale) {
-            true => (LengthOutcome::BestEffort, astride),
-            false => (landed, astride),
+            true => (LengthOutcome::BestEffort, brought),
+            false => (landed, brought),
         }
     }
 
@@ -98,10 +134,12 @@ impl Sketch {
     /// carry the touch past it. A fillet clicked after the line is left to the
     /// solver: its corner and its sides belong to a shape a slide would break.
     ///
-    /// A circle or an arc the trait's line cuts through cannot brush it unless
-    /// the trait or the radius gives: given a `leaning`, a trait clicked second
-    /// is brought to one radius from the centre on that side. The curve is
-    /// never pushed.
+    /// A circle or an arc keeps its radius while it comes to brush the line —
+    /// an arc's radius is no unknown the solver could hold: given a `leaning`,
+    /// the one clicked second is brought across whole until the centre stands
+    /// one radius from the line, on the side it stands on for a positive
+    /// `leaning` and on the other for a negative one. A curve a trait ends on
+    /// is not: moved alone, it would stretch what it is drawn with.
     fn bring_alongside(&mut self, rule: Constraint, leaning: Option<f64>) -> bool {
         let (centre, curve, segment, from, grazing) = match rule {
             Constraint::Tangent {
@@ -172,27 +210,42 @@ impl Sketch {
             (LaidFrom::Trait, false, true) => LaidFrom::Curve,
             _ => from,
         };
-        let astride = leaning
-            .filter(|_| from == LaidFrom::Curve && side.iter().all(|point| !curve.contains(point)))
-            .zip(self.tangent_radius(rule))
-            .filter(|(_, radius)| off.abs() < *radius);
-        let across = match (grazing, astride) {
+        let stuck = match from {
+            LaidFrom::Trait => fixed(&curve) || self.ends_a_trait(&curve),
+            _ => fixed(&side),
+        };
+        let brought = leaning
+            .filter(|_| !stuck && side.iter().all(|point| !curve.contains(point)))
+            .zip(self.tangent_radius(rule));
+        let across = match (grazing, brought) {
             (Some(radius), _) => normal * (off - radius * off.signum()),
-            (None, Some((leaning, radius))) => normal * (off - radius * leaning),
+            (None, Some((leaning, radius))) => normal * (off - radius * leaning * off.signum()),
             (None, None) => DVec2::ZERO,
         };
-        if past == 0.0 && astride.is_none() {
+        if past == 0.0 && brought.is_none() {
             return false;
         }
         let (moving, shift) = match from {
-            LaidFrom::Trait => (curve, -span * past),
+            LaidFrom::Trait => (curve, -span * past - across),
             LaidFrom::Curve => (side, span * past + across),
             LaidFrom::Nowhere | LaidFrom::Point => return false,
         };
         for point in moving {
             self.move_point(point, self.point(point) + shift);
         }
-        astride.is_some()
+        brought.is_some()
+    }
+
+    fn ends_a_trait(&self, points: &[PointId]) -> bool {
+        self.live_segments()
+            .any(|(_, line)| points.contains(&line.start) || points.contains(&line.end))
+    }
+
+    /// The radius a tangency keeps while it lands: none for one laid from
+    /// nowhere, as the circle tool lays its own, which shares the gap with it.
+    fn kept_radius(&self, rule: Constraint) -> Option<f64> {
+        rule.laid_from()?;
+        self.tangent_radius(rule)
     }
 
     fn tangent_radius(&self, rule: Constraint) -> Option<f64> {
@@ -294,11 +347,12 @@ impl Sketch {
                 };
                 self.held.stays = stays;
                 let shares = self.shares(&held, millimeters_per_unit);
+                let sizes = self.held.sizes.len();
                 if let Some(Element::Circle(circle)) = from {
                     self.held.sizes.push(circle);
                 }
                 let landed = self.settle_held(held.clone(), lines.clone(), millimeters_per_unit);
-                self.held.sizes.clear();
+                self.held.sizes.truncate(sizes);
                 self.held.stays.clear();
                 if landed {
                     self.keep_shares(&shares, &held, &[], millimeters_per_unit);
