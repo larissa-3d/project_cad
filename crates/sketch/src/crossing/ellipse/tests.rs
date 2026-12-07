@@ -222,3 +222,28 @@ fn a_crossing_pair_no_sample_falls_between_is_still_two_crossings() {
         }
     }
 }
+
+#[test]
+fn a_stretch_starting_half_a_step_before_a_crossing_still_crosses_there() {
+    let near = leaning();
+    let far = EllipseDraft {
+        centre: DVec2::new(40.0, 5.0),
+        first: DVec2::new(0.0, 25.0),
+        second: 12.0,
+    };
+    let (crossing, _) = where_ellipses_cross(near, far, TOUCH)[0];
+    let sweep = 0.25;
+    let step = sweep / (STEPS as f64 * sweep).ceil();
+    let from = crossing - step * 0.5;
+
+    let found = where_ellipses_cross_along(near, from, sweep, far, TOUCH);
+
+    assert!(
+        found
+            .iter()
+            .any(|(here, _)| (here - crossing).rem_euclid(1.0) < 1e-9
+                || (crossing - here).rem_euclid(1.0) < 1e-9),
+        "the crossing at {crossing}, inside the first step of a stretch from {from}, is found: \
+         {found:?}"
+    );
+}

@@ -62,3 +62,68 @@ fn an_ellipse_crossed_four_times_keeps_a_turn_at_each_crossing_when_one_lies_hal
         missing.join("\n")
     );
 }
+
+const FLAT_AT: f64 = 0.3;
+
+/// An ellipse five wide and one and a half high about the origin, and the same
+/// shrunk by a thousandth towards its place at `FLAT_AT` of a turn: the two
+/// touch there alone, bending nearly alike, and lie flat against each other
+/// round it.
+fn an_ellipse_and_one_flat_against_it() -> (Oval, Oval) {
+    let oval = |drawn: EllipseDraft| Oval {
+        id: EllipseId(0),
+        drawn,
+        turns: Vec::new(),
+        run: None,
+    };
+    let near = EllipseDraft {
+        centre: DVec2::ZERO,
+        first: DVec2::new(2.5, 0.0),
+        second: 0.75,
+    };
+    let touch = near.at(FLAT_AT * std::f64::consts::TAU);
+    let shrink = 0.999;
+    let far = EllipseDraft {
+        centre: touch * (1.0 - shrink),
+        first: near.first * shrink,
+        second: near.second * shrink,
+    };
+    (oval(near), oval(far))
+}
+
+/// How far apart the two stand `by` a fraction of a turn either side of where
+/// they touch, the nearer of the two: within it is the stretch they lie flat
+/// along.
+fn flat_for(near: &Oval, far: &Oval, by: f64) -> f64 {
+    [FLAT_AT - by, FLAT_AT + by]
+        .map(|turn| far.drawn.distance(near.place_at(turn)))
+        .into_iter()
+        .fold(f64::INFINITY, f64::min)
+}
+
+#[test]
+fn a_meeting_found_where_two_ellipses_lie_flat_against_each_other_is_the_turn_already_standing_there()
+ {
+    let (near, far) = an_ellipse_and_one_flat_against_it();
+    let flat = 0.002;
+    let touch = flat_for(&near, &far, flat);
+    let (found, known) = (FLAT_AT - 0.9 * flat, FLAT_AT + 0.6 * flat);
+    assert!(
+        near.one_meeting(&far, found, known, touch),
+        "a meeting found at {found} and a turn standing at {known}, both inside the stretch \
+         round {FLAT_AT} where the two lie within {touch:e} of each other, are one meeting"
+    );
+}
+
+#[test]
+fn a_meeting_found_past_the_stretch_two_ellipses_lie_flat_along_is_a_turn_of_its_own() {
+    let (near, far) = an_ellipse_and_one_flat_against_it();
+    let flat = 0.0005;
+    let touch = flat_for(&near, &far, flat);
+    let (found, known) = (FLAT_AT - 6.0 * flat, FLAT_AT);
+    assert!(
+        !near.one_meeting(&far, found, known, touch),
+        "a meeting found at {found}, halfway to the turn at {known} the two already stand \
+         farther apart than {touch:e}, is a meeting of its own"
+    );
+}
