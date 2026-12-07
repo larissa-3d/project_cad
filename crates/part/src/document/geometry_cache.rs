@@ -102,7 +102,10 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// 37: a point held on a circle, an arc or an ellipse and laid on its centre is
 /// sent back to the curve, where its hold dropped out and the point stayed on
 /// the centre (#1159, #1163).
-const REBUILT_BY: u32 = 37;
+/// 38: a tangency to an arc that both click orders refused is tried again with
+/// the arc's size held, the arc coming to the trait whole, where it was
+/// refused (#1167).
+const REBUILT_BY: u32 = 38;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {
