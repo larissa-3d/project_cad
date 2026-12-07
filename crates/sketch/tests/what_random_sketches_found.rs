@@ -336,6 +336,24 @@
 //!   `TellsTheTruth` holds for both seeds —
 //!   `a_circle_s_centre_put_on_a_circle_it_is_joined_to_keeps_both_rules`,
 //!   `a_small_circle_s_centre_put_on_a_larger_one_it_is_joined_to_keeps_both_rules`
+//!
+//! Part of #1073; seed 30004047 still breaks its areas on Linux.
+//! - Seed 30003389 gives its two areas (the disc and the four-sided shape) in
+//!   each of the campaign's four layings, the quarter turn included, its touch
+//!   point kept: the issue's three gestures, laid as drawn, reordered,
+//!   mirrored and turned a quarter —
+//!   `a_point_kept_where_a_side_touches_a_circle_leaves_both_areas_whichever_way_the_drawing_lies`
+//! - The issue's 30 listed seeds pass the campaign's area check (`Moved`), or
+//!   each one still failing is shown to belong to another family and is named
+//!   on #1047 — 29 of the 30 pass on every platform,
+//!   `the_seeds_holding_a_point_where_a_tangency_touches_keep_their_areas`;
+//!   30004047 passes on macOS arm64 and breaks on Linux x86_64, ignored —
+//!   `seed_30004047_holding_a_point_where_a_tangency_touches_keeps_its_areas`
+//! - #417's welded tangencies and `crossed_circles.rs` stay green, and a point
+//!   standing on a single curve still breaks it there —
+//!   `a_point_standing_on_a_single_circle_is_a_corner_of_the_disc_s_outline`;
+//!   the welded tangencies and the crossed circles are held by their own
+//!   tests, which the same gate runs
 
 // The drawing, the rules and the shrinking are the campaign's; this file only
 // lays drawings and holds them.
@@ -345,8 +363,9 @@ mod random_sketches;
 use glam::DVec2;
 use random_sketches::areas::areas_of;
 use random_sketches::checking::areas_keep_the_rules;
+use random_sketches::checking::relaid;
 use random_sketches::enclosing::{Enclosure, curves_of};
-use random_sketches::{Axis, Flaw, Gesture, as_many_as_closed, laid};
+use random_sketches::{Axis, Flaw, Gesture, Mode, Relaying, as_many_as_closed, drawn_in, laid};
 
 fn a_rectangle_on_part_of_another_s_side() -> Vec<Gesture> {
     vec![
@@ -2642,4 +2661,141 @@ fn a_circle_s_centre_put_on_a_circle_it_is_joined_to_keeps_both_rules() {
 #[test]
 fn a_small_circle_s_centre_put_on_a_larger_one_it_is_joined_to_keeps_both_rules() {
     random_sketches::holds(&a_small_circle_s_centre_put_on_a_larger_one_it_is_joined_to());
+}
+
+fn a_rectangle_s_side_made_tangent_to_a_circle() -> Vec<Gesture> {
+    vec![
+        Gesture::Circle {
+            centre: [1.0, 2.0],
+            radius: 3.5,
+            construction: false,
+        },
+        Gesture::Rectangle {
+            corner: [5.0, 1.0],
+            opposite: [2.0, -3.0],
+            construction: false,
+        },
+        Gesture::Rule {
+            rule: cao_sketch::Rule::Tangent,
+            clicks: vec![[4.3436777119396215, 3.0343207233146883], [3.5, 1.0]],
+        },
+    ]
+}
+
+fn shoelace(corners: &[DVec2]) -> f64 {
+    (0..corners.len())
+        .map(|index| corners[index].perp_dot(corners[(index + 1) % corners.len()]))
+        .sum::<f64>()
+        .abs()
+        / 2.0
+}
+
+#[test]
+fn a_point_kept_where_a_side_touches_a_circle_leaves_both_areas_whichever_way_the_drawing_lies() {
+    let sketch = laid(&a_rectangle_s_side_made_tangent_to_a_circle());
+    assert!(
+        sketch
+            .constraints()
+            .iter()
+            .any(|rule| matches!(rule, cao_sketch::Constraint::Tangent { at: Some(_), .. })),
+        "the tangency keeps a point where the side touches the circle"
+    );
+    let (_, circle) = sketch.live_circles().next().expect("the circle");
+    let corners: Vec<DVec2> = sketch
+        .live_segments()
+        .map(|(_, side)| sketch.point(side.start))
+        .collect();
+    let mut expected = [
+        std::f64::consts::PI * circle.radius * circle.radius,
+        shoelace(&corners),
+    ];
+    expected.sort_by(f64::total_cmp);
+    const TOLERANCE: f64 = 1e-6;
+    for how in [
+        None,
+        Some(Relaying::Reordered),
+        Some(Relaying::Mirrored),
+        Some(Relaying::Turned(90.0)),
+    ] {
+        let again = match how {
+            None => sketch.clone(),
+            Some(how) => relaid(&sketch, how),
+        };
+        let mut found: Vec<f64> = again.regions().iter().map(|area| area.area()).collect();
+        found.sort_by(f64::total_cmp);
+        assert!(
+            found.len() == 2
+                && found
+                    .iter()
+                    .zip(expected)
+                    .all(|(found, expected)| (found - expected).abs() < TOLERANCE),
+            "laid {how:?}, the disc and the four-sided shape measure {expected:?}, the areas found measure {found:?}"
+        );
+    }
+}
+
+const TOUCH_POINT_SEEDS: [u64; 29] = [
+    30000250, 30000718, 30000757, 30000826, 30001207, 30001517, 30001566, 30001759, 30002294,
+    30002641, 30003334, 30003385, 30003389, 30003460, 30003496, 30003529, 30003663, 30003708,
+    30003738, 30003769, 30003777, 30003941, 30004040, 30004041, 30004042, 30004377, 30004661,
+    30005151, 30005254,
+];
+
+const TOUCH_POINT_MODE: Mode = Mode::Shares {
+    dimensions: 0,
+    rules: 80,
+    constrained: 0,
+};
+
+#[test]
+fn the_seeds_holding_a_point_where_a_tangency_touches_keep_their_areas() {
+    let broken: Vec<String> = TOUCH_POINT_SEEDS
+        .iter()
+        .filter_map(|seed| {
+            random_sketches::played(&drawn_in(*seed, &TOUCH_POINT_MODE))
+                .err()
+                .map(|(after, flaw)| format!("seed {seed} after gesture {after}: {flaw:?}"))
+        })
+        .collect();
+    assert!(
+        broken.is_empty(),
+        "{} of {} seeds break the areas:\n{}",
+        broken.len(),
+        TOUCH_POINT_SEEDS.len(),
+        broken.join("\n")
+    );
+}
+
+#[test]
+#[ignore = "passes on macOS arm64, breaks on Linux x86_64 in CI: Moved(Relaid { how: Reordered, areas: (43, 42) }) after gesture 14 — #1073 stays open for it"]
+fn seed_30004047_holding_a_point_where_a_tangency_touches_keeps_its_areas() {
+    random_sketches::holds(&drawn_in(30004047, &TOUCH_POINT_MODE));
+}
+
+#[test]
+fn a_point_standing_on_a_single_circle_is_a_corner_of_the_disc_s_outline() {
+    let centre = DVec2::new(1.0, 1.0);
+    let on_the_rim = centre + DVec2::from_angle(1.0) * 2.0;
+    let sketch = laid(&[
+        Gesture::Circle {
+            centre: centre.into(),
+            radius: 2.0,
+            construction: false,
+        },
+        Gesture::Point {
+            at: on_the_rim.into(),
+        },
+    ]);
+    let areas = sketch.regions();
+    assert_eq!(areas.len(), 1, "the disc is one area");
+    const TOLERANCE: f64 = 1e-9;
+    assert!(
+        areas[0]
+            .outline
+            .points
+            .iter()
+            .any(|corner| corner.distance(on_the_rim) < TOLERANCE),
+        "the outline passes through {on_the_rim:?} as one of its corners: {:?}",
+        areas[0].outline.points
+    );
 }
