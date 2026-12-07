@@ -11,7 +11,7 @@ use glam::DVec2;
 use crate::arcing::ArcDraft;
 use crate::corner_cut::PulledEnds;
 use crate::crossing::ellipse::{
-    where_arc_crosses_ellipse, where_circle_crosses_ellipse, where_ellipses_cross,
+    STEPS, where_arc_crosses_ellipse, where_circle_crosses_ellipse, where_ellipses_cross,
     where_segment_crosses_ellipse,
 };
 use crate::ellipse::EllipseId;
@@ -67,16 +67,17 @@ impl Oval {
         (-ROUND_THE_CURVE..=sweep + ROUND_THE_CURVE).contains(&along)
     }
 
-    /// Whether another ellipse keeps within `touch` of this one from one turn
-    /// to the other, which makes a meeting found at the first the one already
-    /// standing at the second: two curves grazing with nearly the same bend
-    /// are flat against each other over a stretch, and the hunt lands
-    /// anywhere along it.
+    /// Whether a meeting found at one turn is the one already standing at the
+    /// other: the two lie within a step of the hunt, and the other ellipse is
+    /// within `touch` of this one at the second and halfway to it. Two curves
+    /// grazing with nearly the same bend are flat against each other there,
+    /// and the hunt lands anywhere along that stretch.
     fn one_meeting(&self, far: &Oval, turn: f64, other: f64, touch: f64) -> bool {
         let apart = (other - turn + 0.5).rem_euclid(1.0) - 0.5;
-        [turn + apart * 0.5, other]
-            .into_iter()
-            .all(|at| far.drawn.distance(self.place_at(at)) <= touch)
+        apart.abs() <= 1.0 / STEPS as f64
+            && [turn + apart * 0.5, other]
+                .into_iter()
+                .all(|at| far.drawn.distance(self.place_at(at)) <= touch)
     }
 
     /// How far round its turn the ellipse stands at a place on it.
@@ -182,3 +183,6 @@ impl Sketch {
         turns
     }
 }
+
+#[cfg(test)]
+mod tests;

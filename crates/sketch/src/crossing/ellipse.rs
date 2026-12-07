@@ -21,7 +21,7 @@ use crate::ellipsing::EllipseDraft;
 /// a crossing pair sharing one step is still seen — as long as the gap keeps
 /// to one extremum per two steps, the width of the stretch an extremum is
 /// refined over, which conics against conics do.
-const STEPS: usize = 256;
+pub(crate) const STEPS: usize = 256;
 
 /// How many times the stretch holding a meeting is shrunk. The bisection
 /// halves it: forty turns take a step of a whole ellipse below a trillionth
