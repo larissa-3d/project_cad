@@ -269,6 +269,11 @@
 //!   ellipse as drawn and the trait brought to touch it, the rule kept as laid
 //!   from the trait —
 //!   `a_tangency_picked_trait_first_to_an_ellipse_a_trait_crosses_through_its_centre_lands_with_the_ellipse_as_drawn`
+//! - Also, from the review: an arc whose circle a trait cuts a fifth of the
+//!   radius off its centre lands in both click orders and both directions
+//!   with its radius kept and on the side of the trait it was drawn on, the
+//!   arc free or fixed —
+//!   `a_tangency_to_a_trait_cutting_an_arc_off_its_centre_keeps_the_arc_on_the_side_it_was_drawn_on`
 //! - Also, from the review: a tangency never turns or moves a fixed element,
 //!   even with the radius typed, and is refused with the drawing unchanged —
 //!   a fixed circle of typed diameter and a fixed trait 1 off its rim —
@@ -2690,7 +2695,11 @@ fn what_the_tangency_breaks(
     };
     let rule = the_rule(document, Rule::Tangent, &picks);
     let before = document.sketches()[0].clone();
-    let (_, drawn) = the_round_curve(&before, curve);
+    let (drawn_at, drawn) = the_round_curve(&before, curve);
+    let side_drawn = {
+        let (start, end) = before.endpoints(segment);
+        (end - start).normalize().perp_dot(drawn_at - start)
+    };
     let recorded = steps(document);
 
     let outcome = document.apply(Operation::Constrain {
@@ -2701,7 +2710,8 @@ fn what_the_tangency_breaks(
     let sketch = &document.sketches()[0];
     let (centre, radius) = the_round_curve(sketch, curve);
     let (start, end) = sketch.endpoints(segment);
-    let across = (end - start).normalize().perp_dot(centre - start).abs();
+    let side = (end - start).normalize().perp_dot(centre - start);
+    let across = side.abs();
     let tolerance = cao_sketch::precision::drawing_size(sketch) * cao_sketch::precision::SOLVED;
     let moved = !sketch
         .points()
@@ -2721,6 +2731,12 @@ fn what_the_tangency_breaks(
         None if (across - radius).abs() >= tolerance => Some(format!(
             "landed with the trait's line {across} from the centre, not one radius {radius}"
         )),
+        None if side_drawn.abs() > drawn * 1e-3 && side.signum() != side_drawn.signum() => {
+            Some(format!(
+                "landed with the curve gone over to the other side of the trait: its centre \
+                 stood {side_drawn} off the trait's line, now {side}"
+            ))
+        }
         None if !keeps_a_tangency(sketch, curve, segment) => {
             Some("landed without keeping the tangency".to_owned())
         }
@@ -3557,4 +3573,39 @@ fn a_tangency_picked_trait_first_to_an_ellipse_a_trait_crosses_through_its_centr
         (across - reach).abs() < tolerance,
         "the trait's line lies {across} from the ellipse's centre, where touching it is {reach}"
     );
+}
+
+#[test]
+fn a_tangency_to_a_trait_cutting_an_arc_off_its_centre_keeps_the_arc_on_the_side_it_was_drawn_on() {
+    let arc = Element::Arc(cao_sketch::ArcId(0));
+    let off = DVec2::new(-3.0, 4.0);
+    let mut complaints = Vec::new();
+    for arc_fixed in [false, true] {
+        complaints.extend(
+            complaints_in_every_order(
+                |outwards| {
+                    let mut document = a_free_arc();
+                    if arc_fixed {
+                        fixed(&mut document, arc);
+                    }
+                    let (from, to) = (off, DVec2::new(40.0, 30.0) + off);
+                    let (start, end) = if outwards { (from, to) } else { (to, from) };
+                    document.apply(Operation::AddSegment {
+                        sketch: 0,
+                        start: PointRef::New(start),
+                        end: PointRef::New(end),
+                        construction: false,
+                    });
+                    let segment = last_trait(&document.sketches()[0]);
+                    (document, arc, segment)
+                },
+                ["outwards", "inwards"],
+                Expected::Lands,
+            )
+            .into_iter()
+            .map(|complaint| format!("arc fixed {arc_fixed}, {complaint}")),
+        );
+    }
+
+    assert!(complaints.is_empty(), "{complaints:#?}");
 }
