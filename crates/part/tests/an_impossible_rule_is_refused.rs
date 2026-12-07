@@ -296,6 +296,31 @@
 //!   the solve itself is held at the sketch's level, for a free point and for
 //!   the fixed origin on an arc and on an ellipse, in
 //!   `crates/sketch/src/solver/hold_solver/tests.rs`
+//!
+//! Closes #1167.
+//! - The drawing above lands in both click orders with the arc's radius 10
+//!   kept and the tangency true — the trait fixed —
+//!   `a_tangency_to_the_rounded_corner_of_a_free_outline_against_a_fixed_trait_lands_with_the_radius_kept_in_every_click_order_and_direction`;
+//!   the trait of a typed length standing on a fixed foot, held upright so
+//!   that, like the fixed one, it cannot move —
+//!   `a_tangency_to_the_rounded_corner_of_a_free_outline_against_an_upright_of_typed_length_on_a_fixed_foot_lands_with_the_radius_kept_in_every_click_order_and_direction`;
+//!   left free to turn about its foot it already lands, the trait turning,
+//!   and keeps landing —
+//!   `a_tangency_to_the_rounded_corner_of_a_free_outline_against_a_trait_of_typed_length_free_to_turn_on_a_fixed_foot_lands_with_the_radius_kept_in_every_click_order_and_direction`
+//! - The tests of #1160 stay green — no test: they are the ones above, under
+//!   `Closes #1160.`, and the gate runs them
+//! - Also, from the review: a tangency never lands an arc with its sweep
+//!   turned — it lands with the arc's sweep as drawn, or it is refused with
+//!   the drawing unchanged; the three tests above hold the sweep, and the same
+//!   outline with its sides held along the axes and its bottom left corner
+//!   fixed, against the fixed trait or the upright of typed length, is held
+//!   in both click orders and directions —
+//!   `a_tangency_to_the_rounded_corner_of_a_squared_outline_on_a_fixed_corner_never_turns_the_arc_s_sweep_in_every_click_order_and_direction`
+//! - Also, from the mutants: the same free outline against a fixed trait
+//!   turned 30° off the upright, so that the arc comes to it across both
+//!   axes, lands in both click orders and directions with the radius 10, the
+//!   tangency and the sweep kept and the trait unmoved —
+//!   `a_tangency_to_the_rounded_corner_of_a_free_outline_against_a_fixed_trait_aslant_lands_with_the_radius_and_the_sweep_kept_in_every_click_order_and_direction`
 
 use cao_part::{DimensionOutcome, Operation, Outcome, PartDocument, PartState, PointRef};
 use cao_sketch::{
@@ -2646,6 +2671,7 @@ enum Picked {
 enum Expected {
     Lands,
     Refused,
+    LandsOrRefused,
 }
 
 fn the_round_curve(sketch: &Sketch, curve: Element) -> (DVec2, f64) {
@@ -3751,4 +3777,243 @@ fn the_centre_of_an_ellipse_through_the_origin_put_on_the_axis_across_is_refused
             sketch.point(sketch.ellipses()[ellipse.0].center),
         );
     }
+}
+
+#[derive(Clone, Copy, Debug)]
+enum Wall {
+    Fixed,
+    FixedAslant,
+    TypedOnAFixedFoot { upright: bool },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Outline {
+    Free,
+    SquaredOnAFixedCorner,
+}
+
+/// An outline from (10, 10) to (50, 50), held as `outline` says, its top
+/// right corner rounded by an arc r 10 about (40, 40), and a trait from
+/// (60, 0) to (60, 60), held as `wall` says — or, aslant, 60 long and
+/// turned 30° off the upright, 20 from the arc's centre across its curve.
+fn an_outline_rounded_at_a_corner_and_an_upright(
+    outline: Outline,
+    wall: Wall,
+    upwards: bool,
+) -> (PartDocument, SegmentId) {
+    let mut document = a_blank_sketch();
+    document.apply(Operation::AddArc {
+        sketch: 0,
+        center: PointRef::New(DVec2::new(40.0, 40.0)),
+        start: PointRef::New(DVec2::new(50.0, 40.0)),
+        end: PointRef::New(DVec2::new(40.0, 50.0)),
+        construction: false,
+    });
+    let arc = document.sketches()[0].arcs()[0];
+    let corners: Vec<PointId> = [(10.0, 50.0), (10.0, 10.0), (50.0, 10.0)]
+        .into_iter()
+        .map(|at| a_point_held_on(&mut document, at, Vec::new()))
+        .collect();
+    let around = [arc.end, corners[0], corners[1], corners[2], arc.start];
+    for side in around.windows(2) {
+        document.apply(Operation::AddSegment {
+            sketch: 0,
+            start: PointRef::Existing(side[0]),
+            end: PointRef::Existing(side[1]),
+            construction: false,
+        });
+    }
+    if outline == Outline::SquaredOnAFixedCorner {
+        for (side, axis) in [
+            (SegmentId(0), SketchAxis::U),
+            (SegmentId(1), SketchAxis::V),
+            (SegmentId(2), SketchAxis::U),
+            (SegmentId(3), SketchAxis::V),
+        ] {
+            landed(
+                &mut document,
+                Rule::Parallel,
+                &[
+                    RulePick::Element(Element::Segment(side)),
+                    RulePick::Axis(axis),
+                ],
+            );
+        }
+        fixed(&mut document, Element::Point(corners[1]));
+    }
+    let (foot, head) = match wall {
+        Wall::FixedAslant => {
+            let across = DVec2::from_angle(30f64.to_radians());
+            let middle = DVec2::new(40.0, 40.0) + across * 20.0;
+            (middle - across.perp() * 30.0, middle + across.perp() * 30.0)
+        }
+        _ => (DVec2::new(60.0, 0.0), DVec2::new(60.0, 60.0)),
+    };
+    let (start, end) = if upwards { (foot, head) } else { (head, foot) };
+    document.apply(Operation::AddSegment {
+        sketch: 0,
+        start: PointRef::New(start),
+        end: PointRef::New(end),
+        construction: false,
+    });
+    let upright = last_trait(&document.sketches()[0]);
+    match wall {
+        Wall::Fixed | Wall::FixedAslant => fixed(&mut document, Element::Segment(upright)),
+        Wall::TypedOnAFixedFoot { upright: held } => {
+            a_value_typed(&mut document, DimensionTarget::Length(upright), 60.0);
+            let segment = document.sketches()[0].segments()[upright.0];
+            let foot = if upwards { segment.start } else { segment.end };
+            fixed(&mut document, Element::Point(foot));
+            if held {
+                landed(
+                    &mut document,
+                    Rule::Parallel,
+                    &[
+                        RulePick::Element(Element::Segment(upright)),
+                        RulePick::Axis(SketchAxis::V),
+                    ],
+                );
+            }
+        }
+    }
+    (document, upright)
+}
+
+fn complaints_about_the_rounded_corner(outline: Outline, wall: Wall) -> Vec<String> {
+    let corner = Element::Arc(cao_sketch::ArcId(0));
+    let mut complaints = Vec::new();
+    for (upwards, direction) in [(true, "upwards"), (false, "downwards")] {
+        for order in [Picked::TraitFirst, Picked::CurveFirst] {
+            let (mut document, upright) =
+                an_outline_rounded_at_a_corner_and_an_upright(outline, wall, upwards);
+            let before = document.sketches()[0].clone();
+            let expected = match outline {
+                Outline::Free => Expected::Lands,
+                Outline::SquaredOnAFixedCorner => Expected::LandsOrRefused,
+            };
+            let mut found: Vec<String> =
+                what_the_tangency_breaks(&mut document, corner, upright, order, expected)
+                    .into_iter()
+                    .collect();
+            let sketch = &document.sketches()[0];
+            let arc = sketch.arcs()[0];
+            let (drawn, sweep) = (
+                before.arc_sweep(cao_sketch::ArcId(0)),
+                sketch.arc_sweep(cao_sketch::ArcId(0)),
+            );
+            if (sweep - drawn).abs() > 1e-6 {
+                found.push(format!(
+                    "the arc sweeps {sweep} rad, not the {drawn} drawn, its centre gone from {} \
+                     to {}",
+                    before.point(arc.center),
+                    sketch.point(arc.center)
+                ));
+            }
+            for (end, at) in [("start", arc.start), ("end", arc.end)] {
+                let reach = sketch.point(at).distance(sketch.point(arc.center));
+                if (reach - 10.0).abs() > 1e-6 {
+                    found.push(format!(
+                        "the arc's {end} lies {reach} from its centre, not 10"
+                    ));
+                }
+            }
+            let segment = sketch.segments()[upright.0];
+            let held: Vec<PointId> = match (wall, upwards) {
+                (Wall::Fixed | Wall::FixedAslant, _) => vec![segment.start, segment.end],
+                (Wall::TypedOnAFixedFoot { .. }, true) => vec![segment.start],
+                (Wall::TypedOnAFixedFoot { .. }, false) => vec![segment.end],
+            };
+            let held = match outline {
+                Outline::Free => held,
+                Outline::SquaredOnAFixedCorner => [held, vec![sketch.segments()[1].end]].concat(),
+            };
+            for point in held {
+                let (now, was) = (sketch.point(point), before.point(point));
+                if now.distance(was) > 1e-9 {
+                    found.push(format!("the fixed {point:?} went from {was} to {now}"));
+                }
+            }
+            if matches!(wall, Wall::TypedOnAFixedFoot { upright: true }) {
+                let (start, end) = sketch.endpoints(upright);
+                if (end.x - start.x).abs() > 1e-6 {
+                    found.push(format!("the upright leans, from {start} to {end}"));
+                }
+            }
+            if outline == Outline::SquaredOnAFixedCorner {
+                for side in (0..4).map(SegmentId) {
+                    let (start, end) = sketch.endpoints(side);
+                    if (end.x - start.x).abs().min((end.y - start.y).abs()) > 1e-6 {
+                        found.push(format!(
+                            "the outline's side {side:?} leans, from {start} to {end}"
+                        ));
+                    }
+                }
+            }
+            let length = sketch.segment_length(upright);
+            if (length - 60.0).abs() > 1e-6 {
+                found.push(format!("the upright is {length} long, not 60"));
+            }
+            for complaint in found {
+                complaints.push(format!("drawn {direction}, {order:?}: {complaint}"));
+            }
+        }
+    }
+    complaints
+}
+
+#[test]
+fn a_tangency_to_the_rounded_corner_of_a_free_outline_against_a_fixed_trait_lands_with_the_radius_kept_in_every_click_order_and_direction()
+ {
+    let complaints = complaints_about_the_rounded_corner(Outline::Free, Wall::Fixed);
+
+    assert!(complaints.is_empty(), "{complaints:#?}");
+}
+
+#[test]
+fn a_tangency_to_the_rounded_corner_of_a_free_outline_against_an_upright_of_typed_length_on_a_fixed_foot_lands_with_the_radius_kept_in_every_click_order_and_direction()
+ {
+    let complaints = complaints_about_the_rounded_corner(
+        Outline::Free,
+        Wall::TypedOnAFixedFoot { upright: true },
+    );
+
+    assert!(complaints.is_empty(), "{complaints:#?}");
+}
+
+#[test]
+fn a_tangency_to_the_rounded_corner_of_a_free_outline_against_a_trait_of_typed_length_free_to_turn_on_a_fixed_foot_lands_with_the_radius_kept_in_every_click_order_and_direction()
+ {
+    let complaints = complaints_about_the_rounded_corner(
+        Outline::Free,
+        Wall::TypedOnAFixedFoot { upright: false },
+    );
+
+    assert!(complaints.is_empty(), "{complaints:#?}");
+}
+
+#[test]
+fn a_tangency_to_the_rounded_corner_of_a_squared_outline_on_a_fixed_corner_never_turns_the_arc_s_sweep_in_every_click_order_and_direction()
+ {
+    let mut complaints = Vec::new();
+    for (wall, against) in [
+        (Wall::Fixed, "a fixed trait"),
+        (
+            Wall::TypedOnAFixedFoot { upright: true },
+            "an upright of typed length on a fixed foot",
+        ),
+    ] {
+        for complaint in complaints_about_the_rounded_corner(Outline::SquaredOnAFixedCorner, wall) {
+            complaints.push(format!("against {against}, {complaint}"));
+        }
+    }
+
+    assert!(complaints.is_empty(), "{complaints:#?}");
+}
+
+#[test]
+fn a_tangency_to_the_rounded_corner_of_a_free_outline_against_a_fixed_trait_aslant_lands_with_the_radius_and_the_sweep_kept_in_every_click_order_and_direction()
+ {
+    let complaints = complaints_about_the_rounded_corner(Outline::Free, Wall::FixedAslant);
+
+    assert!(complaints.is_empty(), "{complaints:#?}");
 }

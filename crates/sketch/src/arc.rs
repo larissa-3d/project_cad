@@ -181,17 +181,24 @@ impl Sketch {
         }
     }
 
+    /// The arc's own row, and while a rule lands with its size held, the
+    /// reach it is held to.
     pub(crate) fn arc_equation(&self, id: ArcId, pinned: &[bool], into: &mut Vec<Equation>) {
-        let Some(mut equation) = self.equal_reach_equation(id) else {
+        let Some(equation) = self.equal_reach_equation(id) else {
             return;
         };
-        for (point, pinned) in pinned.iter().enumerate() {
-            if *pinned {
-                equation.gradient[point * 2] = 0.0;
-                equation.gradient[point * 2 + 1] = 0.0;
+        let held = self
+            .held_arc_size(id)
+            .and_then(|radius| self.arc_radius_equation(id, radius));
+        for mut equation in std::iter::once(equation).chain(held) {
+            for (point, pinned) in pinned.iter().enumerate() {
+                if *pinned {
+                    equation.gradient[point * 2] = 0.0;
+                    equation.gradient[point * 2 + 1] = 0.0;
+                }
             }
+            into.push(equation);
         }
-        into.push(equation);
     }
 
     /// The two ends of an arc, held equally far from its centre.
