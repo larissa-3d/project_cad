@@ -30,7 +30,18 @@
 //!   `a_shaft_cut_at_a_slant_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces`,
 //!   `a_cone_cut_along_a_ruling_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces`,
 //!   `a_cone_cut_steeper_than_its_rulings_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces`;
-//!   and a cone's tip — `a_cone_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces`
+//!   and a cone's tip — `a_cone_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces`;
+//!   and a part whose round walls meet along a curve no conic holds, which
+//!   Larissa writes as a B-spline, reads back on the kernel's own meet of the
+//!   two walls, to the kernel's tolerance rather than the B-spline's: a shaft
+//!   drilled from the side across its axis and beside it —
+//!   `a_shaft_drilled_from_the_side_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces`,
+//!   `a_shaft_drilled_beside_its_axis_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces`;
+//!   a ball drilled beside its centre —
+//!   `a_ball_drilled_beside_its_centre_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces`;
+//!   while a B-spline edge standing off the faces it bounds is declined by its
+//!   number rather than read as their meet —
+//!   `a_b_spline_edge_standing_off_its_faces_is_declined_by_its_number_rather_than_read_as_their_meet`
 //! - A STEP of a box with a cylindrical hole from another CAD opens exactly —
 //!   an exact body of the box's volume less the hole's within the kernel's
 //!   tolerance, of seven faces, the hole's wall one face round its seam,
@@ -305,6 +316,33 @@ fn cone_cut_steeper_than_its_rulings() -> Body {
     cone_cut(DVec3::new(4.0, 0.0, 0.0), DVec3::Y)
 }
 
+/// A shaft of radius 10 standing from 0 to 30, drilled through along X by a
+/// hole of radius 4 about the line `y = across, z = 15`: the two walls meet
+/// along two closed curves no conic holds.
+fn shaft_drilled_from_the_side(across: f64) -> Body {
+    let side = Frame {
+        origin: DVec3::new(-15.0, 0.0, 0.0),
+        u: DVec3::Y,
+        v: DVec3::Z,
+    };
+    on_a_part(raised(disc(DVec2::ZERO, 10.0), GROUND, 30.0))
+        .difference(&raised(disc(DVec2::new(across, 15.0), 4.0), side, 30.0))
+        .expect("the exact kernel drills it")
+}
+
+/// The ball of radius 5 drilled through along Z by a hole of radius 2 about
+/// the line `x = 1.5, y = 0`: the sphere and the hole's wall meet along two
+/// closed curves no conic holds.
+fn ball_drilled_beside_its_centre() -> Body {
+    let below = Frame {
+        origin: DVec3::new(0.0, 0.0, -6.0),
+        ..GROUND
+    };
+    on_a_part(ball())
+        .difference(&raised(disc(DVec2::new(1.5, 0.0), 2.0), below, 12.0))
+        .expect("the exact kernel drills it")
+}
+
 /// A shaft of radius 10 and length 30 along Y, its far end chamfered by 2:
 /// a cone between its cylinder and its end.
 fn chamfered_shaft() -> Body {
@@ -465,6 +503,98 @@ fn a_cone_cut_steeper_than_its_rulings_larissa_wrote_reads_back_exact_with_its_v
 #[test]
 fn a_cone_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces() {
     reads_back_as_written_with(&cone(), &["CONICAL_SURFACE"]);
+}
+
+#[test]
+fn a_shaft_drilled_from_the_side_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces() {
+    reads_back_as_written_with(
+        &shaft_drilled_from_the_side(0.0),
+        &["CYLINDRICAL_SURFACE", "B_SPLINE_CURVE_WITH_KNOTS"],
+    );
+}
+
+#[test]
+fn a_shaft_drilled_beside_its_axis_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces() {
+    reads_back_as_written_with(
+        &shaft_drilled_from_the_side(3.0),
+        &["CYLINDRICAL_SURFACE", "B_SPLINE_CURVE_WITH_KNOTS"],
+    );
+}
+
+#[test]
+fn a_ball_drilled_beside_its_centre_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces() {
+    reads_back_as_written_with(
+        &ball_drilled_beside_its_centre(),
+        &["SPHERICAL_SURFACE", "B_SPLINE_CURVE_WITH_KNOTS"],
+    );
+}
+
+/// The number of the instance a line of a file written by `step::of` holds.
+fn instance_of(line: &str) -> usize {
+    let (number, _) = line.split_once('=').expect("an instance line");
+    number
+        .trim_start_matches('#')
+        .parse()
+        .expect("an instance number")
+}
+
+/// The file `step::of` writes for `body`, every control point of its first
+/// B-spline edge but the two at its ends moved by `by`: an edge that leaves
+/// its vertex, stands off both the faces it bounds, and comes back to it.
+/// Handed back with the number of that edge.
+fn with_its_first_spline_edge_moved(body: &Body, by: DVec3) -> (String, usize) {
+    let text = step::of(body, 1.0).expect("an exact body is written");
+    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
+    let spline = (lines.iter())
+        .find(|line| line.contains("=B_SPLINE_CURVE_WITH_KNOTS("))
+        .expect("the file holds a B-spline edge")
+        .clone();
+    let (_, listed) = spline
+        .split_once(",(")
+        .expect("the spline lists its points");
+    let points: Vec<usize> = listed[..listed.find(')').expect("the list closes")]
+        .split(',')
+        .map(|point| point.trim_start_matches('#').parse().expect("a reference"))
+        .collect();
+    for &point in &points[1..points.len() - 1] {
+        let index = (lines.iter())
+            .position(|line| line.starts_with(&format!("#{point}=CARTESIAN_POINT(")))
+            .expect("each control point is a point of the file");
+        let (_, coordinates) = lines[index]
+            .split_once("('',(")
+            .expect("a point's coordinates");
+        let [x, y, z] = [0, 1, 2].map(|rank| {
+            (coordinates.trim_end_matches("));").split(',').nth(rank))
+                .and_then(|coordinate| coordinate.parse::<f64>().ok())
+                .expect("three coordinates")
+        });
+        let moved = DVec3::new(x, y, z) + by;
+        lines[index] = format!(
+            "#{point}=CARTESIAN_POINT('',({:.12},{:.12},{:.12}));",
+            moved.x, moved.y, moved.z
+        );
+    }
+    let curve = instance_of(&spline);
+    let edge = (lines.iter())
+        .find(|line| line.contains("=EDGE_CURVE(") && line.contains(&format!(",#{curve},")))
+        .map(|line| instance_of(line))
+        .expect("an edge runs along the spline");
+    (lines.join("\n") + "\n", edge)
+}
+
+#[test]
+fn a_b_spline_edge_standing_off_its_faces_is_declined_by_its_number_rather_than_read_as_their_meet()
+{
+    let (text, edge) =
+        with_its_first_spline_edge_moved(&shaft_drilled_from_the_side(0.0), DVec3::Y);
+
+    let declined = step::read(&text, 1.0).err();
+
+    assert_eq!(
+        declined,
+        Some(step::Unread::EdgeOffItsFaces { edge }),
+        "a B-spline edge moved a millimetre off its faces is not declined by its number, #{edge}"
+    );
 }
 
 /// A STEP file written by hand, entity by entity, each numbered in the order

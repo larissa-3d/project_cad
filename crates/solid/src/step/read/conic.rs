@@ -3,8 +3,7 @@
 //! of the edge's ends — the very curve a boolean of the two would build
 //! there. The file's ellipse, hyperbola or parabola says which way it runs.
 
-use glam::DVec3;
-
+use super::geometry::Bounding;
 use super::{Entity, Exchange};
 use crate::brep::{Conic, Curve, Round, Scale, Surface};
 use crate::step::Unread;
@@ -16,13 +15,10 @@ impl Exchange {
     /// not between a plane and a cylinder, a cone or an elliptic wall, or
     /// whose cut does not reach both its ends within the kernel's widest
     /// tolerance, is no curve the kernel holds.
-    pub(super) fn conic(
-        &self,
-        curve: &Entity,
-        on: &[Surface],
-        through: [DVec3; 2],
-        scale: Scale,
-    ) -> Result<(Curve, bool), Unread> {
+    pub(super) fn conic(&self, curve: &Entity, along: &Bounding) -> Result<(Curve, bool), Unread> {
+        let Bounding {
+            on, through, scale, ..
+        } = *along;
         let plane = on.iter().find_map(|surface| match surface {
             Surface::Plane(plane) => Some(*plane),
             _ => None,

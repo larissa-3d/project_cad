@@ -13,6 +13,16 @@ use crate::brep::{
 };
 use crate::step::Unread;
 
+/// What an edge's curve is read against: the surfaces of the faces it
+/// bounds, its two ends, the scale the kernel cuts a curve of two surfaces
+/// at, and the edge's number in the file.
+pub(super) struct Bounding<'a> {
+    pub on: &'a [Surface],
+    pub through: [DVec3; 2],
+    pub scale: Scale,
+    pub edge: usize,
+}
+
 impl Exchange {
     /// The surface, and whether its normal is the file's.
     pub(super) fn surface(&self, number: usize) -> Result<(Surface, bool), Unread> {
@@ -83,20 +93,13 @@ impl Exchange {
         Ok((Surface::Elliptic(wall), along.dot(axis) > 0.0))
     }
 
-    /// The curve of an edge running between the surfaces `on`, `through`
-    /// its two ends, and whether its parameter grows the way the file's
-    /// does. A curve on surfaces, a seam's among them, is the curve in space
-    /// it carries: the kernel reads its own curve on each surface.
-    pub(super) fn curve(
-        &self,
-        number: usize,
-        on: &[Surface],
-        through: [DVec3; 2],
-        scale: Scale,
-    ) -> Result<(Curve, bool), Unread> {
+    /// The curve of an edge, and whether its parameter grows the way the
+    /// file's does. A curve on surfaces, a seam's among them, is the curve in
+    /// space it carries: the kernel reads its own curve on each surface.
+    pub(super) fn curve(&self, number: usize, along: &Bounding) -> Result<(Curve, bool), Unread> {
         let curve = self.entity(number)?;
         match curve.keyword {
-            "SURFACE_CURVE" | "SEAM_CURVE" => self.curve(curve.reference(1)?, on, through, scale),
+            "SURFACE_CURVE" | "SEAM_CURVE" => self.curve(curve.reference(1)?, along),
             "LINE" => {
                 let origin = self.point(curve.reference(1)?)?;
                 let vector = self.expect(curve.reference(2)?, "VECTOR")?;
@@ -109,7 +112,8 @@ impl Exchange {
                 let circle = Circle::about(center, axis, self.radius(&curve, 2)?);
                 Ok((Curve::Circle(circle), circle.axis.dot(axis) > 0.0))
             }
-            "ELLIPSE" | "HYPERBOLA" | "PARABOLA" => self.conic(&curve, on, through, scale),
+            "ELLIPSE" | "HYPERBOLA" | "PARABOLA" => self.conic(&curve, along),
+            "B_SPLINE_CURVE_WITH_KNOTS" => self.fitted(&curve, along),
             _ => Err(curve.unheld()),
         }
     }

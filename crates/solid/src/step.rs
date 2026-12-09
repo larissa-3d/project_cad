@@ -46,7 +46,9 @@ pub fn of(body: &Body, millimetres_per_unit: f64) -> Result<String, Unwritten> {
 /// surface's keyword; another instance the solid is made of is of a kind the
 /// reader does not take where it stands, by its number and its keyword; its
 /// length unit, or the plane angle unit a cone of it is written in, is none
-/// the reader makes sense of, by its number; or the kernel builds no body of
+/// the reader makes sense of, by its number; an edge it reads as the curve
+/// two surfaces meet along stands off them further than the file's
+/// uncertainty allows, by the edge's number; or the kernel builds no body of
 /// what it holds.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Unread {
@@ -68,6 +70,9 @@ pub enum Unread {
     },
     UnheldUnit {
         entity: usize,
+    },
+    EdgeOffItsFaces {
+        edge: usize,
     },
     Declined(Declined),
 }

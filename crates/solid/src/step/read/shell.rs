@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use glam::DVec3;
 
 use super::Exchange;
+use super::geometry::Bounding;
 use crate::brep::{ListedEdge, ListedFace, Listing, Scale, Surface};
 use crate::step::Unread;
 
@@ -157,8 +158,13 @@ impl Walk<'_> {
     /// whether the kernel's edge runs from the file's start to its end: up
     /// its curve's parameter, which runs the file's way or the other.
     fn edge(&mut self, ends: Ends, on: &[Surface], scale: Scale) -> Result<(usize, bool), Unread> {
-        let through = [ends.start.1, ends.end.1];
-        let (curve, agrees) = self.exchange.curve(ends.curve, on, through, scale)?;
+        let bounding = Bounding {
+            on,
+            through: [ends.start.1, ends.end.1],
+            scale,
+            edge: ends.edge,
+        };
+        let (curve, agrees) = self.exchange.curve(ends.curve, &bounding)?;
         let along = ends.same_sense == agrees;
         let (first, last) = if along {
             (ends.start, ends.end)

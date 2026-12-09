@@ -4,6 +4,7 @@
 //! the kernel's own, a cone's angle in the unit the file's angles are in.
 
 mod conic;
+mod fitted;
 mod geometry;
 mod shell;
 mod text;

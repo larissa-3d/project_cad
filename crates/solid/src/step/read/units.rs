@@ -79,6 +79,17 @@ impl Exchange {
         (self.size(unit, quantity)).ok_or(Unread::UnheldUnit { entity: unit })
     }
 
+    /// The distance the file declares two points one under, in the reader's
+    /// own unit: none where it declares none.
+    pub(super) fn uncertainty(&self) -> Option<f64> {
+        let assigned = self.part(self.context, "GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT")?;
+        (assigned.references(0).ok()?.into_iter()).find_map(|number| {
+            let declared = self.expect(number, "UNCERTAINTY_MEASURE_WITH_UNIT").ok()?;
+            let unit = self.size(declared.reference(1).ok()?, &LENGTH)?;
+            Some(declared.measure(&LENGTH)? * unit / self.millimetres_per_unit)
+        })
+    }
+
     /// How much a unit stands for, each conversion followed down to the SI
     /// unit it is told in; none for a unit of another kind, or a conversion
     /// that comes back on itself.
