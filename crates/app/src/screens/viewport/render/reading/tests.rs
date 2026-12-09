@@ -68,8 +68,8 @@ use cao_part::PartDocument;
 use cao_part::history::{Operation, PointRef};
 use cao_prefs::config::ViewportConfig;
 use cao_prefs::theme::{Rgba, Theme};
-use cao_render::OrbitCamera;
 use chrono::Utc;
+use larissa_render::OrbitCamera;
 use larissa_sketch::{
     Chamfer, Corner, CornerCutId, CutCurve, DimensionTarget, PointId, SegmentId, ToolState,
     WorkPlane,
@@ -119,11 +119,11 @@ fn measuring_a_run(to: DVec2, showing: Option<DimensionTarget>) -> (PartDocument
 }
 
 /// The vertices the measure is drawn as, two to a straight step.
-fn drawn(showing: Option<DimensionTarget>) -> Vec<cao_render::Vertex> {
+fn drawn(showing: Option<DimensionTarget>) -> Vec<larissa_render::Vertex> {
     drawn_of(DVec2::new(ACROSS, UP), showing)
 }
 
-fn drawn_of(to: DVec2, showing: Option<DimensionTarget>) -> Vec<cao_render::Vertex> {
+fn drawn_of(to: DVec2, showing: Option<DimensionTarget>) -> Vec<larissa_render::Vertex> {
     let (mut document, mut editor) = measuring_a_run(to, showing);
     let mut extrusion = ExtrusionState::default();
     let lang = Catalogue::french();
@@ -151,7 +151,7 @@ fn drawn_of(to: DVec2, showing: Option<DimensionTarget>) -> Vec<cao_render::Vert
 /// The same, read back onto the sketch's plane as the steps they draw, each
 /// with the colour it was drawn in.
 fn steps(showing: Option<DimensionTarget>) -> Vec<(DVec2, DVec2, [f32; 4])> {
-    let onto_the_plane = |vertex: &cao_render::Vertex| {
+    let onto_the_plane = |vertex: &larissa_render::Vertex| {
         WorkPlane::XY.to_local(glam::Vec3::from(vertex.position).as_dvec3())
     };
     drawn(showing)
@@ -186,7 +186,7 @@ fn the_distance() -> DimensionTarget {
 }
 
 fn shade(colour: Rgba) -> [f32; 4] {
-    cao_render::srgb(colour.r, colour.g, colour.b, colour.a)
+    larissa_render::srgb(colour.r, colour.g, colour.b, colour.a)
 }
 
 /// How far the steps drawn in one colour reach, end to end — the length of
@@ -819,7 +819,7 @@ fn measuring_a_cut(
         a_view(),
         measuring.as_ref(),
     );
-    let onto_the_plane = |vertex: &cao_render::Vertex| {
+    let onto_the_plane = |vertex: &larissa_render::Vertex| {
         WorkPlane::XY.to_local(glam::Vec3::from(vertex.position).as_dvec3())
     };
     let steps = out

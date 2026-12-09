@@ -51,7 +51,7 @@ struct Turning {
 
 /// The ring and the arc, in the scene.
 pub(super) fn push_tool_in_progress(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     theme: &Theme,
     scale: ViewScale,

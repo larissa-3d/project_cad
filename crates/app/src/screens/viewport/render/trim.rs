@@ -35,7 +35,7 @@ pub(crate) fn what_would_go(context: &SketchContext<'_>, scale: ViewScale) -> Op
 }
 
 pub(crate) fn push_going(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     going: &Going,
     theme: &Theme,

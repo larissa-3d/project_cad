@@ -113,9 +113,9 @@
 use cao_part::history::PointRef;
 use cao_part::{Operation, PartDocument};
 use cao_prefs::config::ViewportConfig;
-use cao_render::CubeFace;
-use cao_render::camera::OrbitCamera;
 use glam::{DVec2, Vec3};
+use larissa_render::CubeFace;
+use larissa_render::camera::OrbitCamera;
 use larissa_sketch::{SegmentId, SelectState, Stretch, ToolState, WorkPlane};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -1521,7 +1521,7 @@ fn at_every_view_the_cube_snaps_to_no_two_axes_overprint() {
     let mut overprinted = Vec::new();
     for size in [96.0, 160.0] {
         for zone in &zones {
-            let (yaw, pitch) = cao_render::camera::view_angles_towards(zone.direction());
+            let (yaw, pitch) = larissa_render::camera::view_angles_towards(zone.direction());
             let (state, rect) =
                 a_cube_with_its_axes_painted_apart(yaw, pitch, size, egui::pos2(40.0, 40.0));
 
@@ -1555,7 +1555,7 @@ fn at_every_view_the_cube_snaps_to_no_two_axes_overprint() {
 #[test]
 fn the_top_front_edge_view_shows_x_and_z_and_not_y() {
     let edge = CubeZone::edge(CubeFace::PlusZ, CubeFace::MinusY);
-    let (yaw, pitch) = cao_render::camera::view_angles_towards(edge.direction());
+    let (yaw, pitch) = larissa_render::camera::view_angles_towards(edge.direction());
     let (state, rect) =
         a_cube_with_its_axes_painted_apart(yaw, pitch, 96.0, egui::pos2(40.0, 40.0));
 
@@ -1571,7 +1571,7 @@ fn the_top_front_edge_view_shows_x_and_z_and_not_y() {
 
 #[test]
 fn from_the_back_corner_no_axis_is_drawn() {
-    let (yaw, pitch) = cao_render::camera::view_angles_towards(Vec3::ONE);
+    let (yaw, pitch) = larissa_render::camera::view_angles_towards(Vec3::ONE);
     let (state, rect) =
         a_cube_with_its_axes_painted_apart(yaw, pitch, 96.0, egui::pos2(40.0, 40.0));
 
@@ -2050,7 +2050,7 @@ fn a_rule_s_mark_answers_anywhere_on_its_box_and_no_two_boxes_overlap() {
 #[test]
 fn a_rule_s_mark_stands_clear_of_the_traits_so_a_click_on_a_trait_is_the_trait_s() {
     let mut camera = OrbitCamera::default();
-    let (yaw, pitch) = cao_render::camera::view_angles_towards(Vec3::Z);
+    let (yaw, pitch) = larissa_render::camera::view_angles_towards(Vec3::Z);
     camera.set_view_angles(yaw, pitch);
     let view_projection = camera.view_projection(SCREEN.aspect_ratio());
     let pixel = f64::from(camera.world_units_per_pixel(SCREEN.height()));
@@ -2153,7 +2153,7 @@ const VERTEX_SQUARE: f32 = 8.0;
 #[test]
 fn the_marks_of_a_rectangle_drawn_with_its_tool_stand_clear_of_its_sides_and_corners() {
     let mut camera = OrbitCamera::default();
-    let (yaw, pitch) = cao_render::camera::view_angles_towards(Vec3::Z);
+    let (yaw, pitch) = larissa_render::camera::view_angles_towards(Vec3::Z);
     camera.set_view_angles(yaw, pitch);
     let view_projection = camera.view_projection(SCREEN.aspect_ratio());
     let pixel = f64::from(camera.world_units_per_pixel(SCREEN.height()));
@@ -2249,7 +2249,7 @@ const NO_FURTHER_THAN: f32 = 4.0;
 #[test]
 fn a_right_angle_s_mark_stands_as_near_its_corner_as_clearing_allows() {
     let mut camera = OrbitCamera::default();
-    let (yaw, pitch) = cao_render::camera::view_angles_towards(Vec3::Z);
+    let (yaw, pitch) = larissa_render::camera::view_angles_towards(Vec3::Z);
     camera.set_view_angles(yaw, pitch);
     let view_projection = camera.view_projection(SCREEN.aspect_ratio());
     let pixel = f64::from(camera.world_units_per_pixel(SCREEN.height()));

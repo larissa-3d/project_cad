@@ -1,8 +1,8 @@
 //! The grid and the drawing's own two axes, on the plane a sketch is open on.
 
 use cao_prefs::theme::Theme;
-use cao_render::{GridPlane, GridStyle, push_grid, push_plane_axes};
 use glam::Vec3;
+use larissa_render::{GridPlane, GridStyle, push_grid, push_plane_axes};
 use larissa_sketch::WorkPlane;
 
 use super::{axis_style, tint};
@@ -19,7 +19,7 @@ const AXIS_REACH: f32 = 50.0;
 /// The grid on `plane`, counted from that plane's own origin, and the two axes
 /// of the drawing along with it.
 pub(crate) fn push(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     plane: WorkPlane,
     target: Vec3,
     distance: f32,

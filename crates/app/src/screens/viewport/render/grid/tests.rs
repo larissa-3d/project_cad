@@ -33,7 +33,7 @@ fn a_view_of(plane: WorkPlane) -> (ViewScale, Vec3) {
     (scale, plane.origin.as_vec3())
 }
 
-fn painted(plane: WorkPlane) -> Vec<cao_render::Vertex> {
+fn painted(plane: WorkPlane) -> Vec<larissa_render::Vertex> {
     let (scale, target) = a_view_of(plane);
     let mut out = Vec::new();
     push(&mut out, plane, target, 10.0, scale, &Theme::default());

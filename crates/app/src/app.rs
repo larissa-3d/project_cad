@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use cao_part::PartDocument;
 use cao_prefs::{Command, Locations};
-use cao_render::SceneRenderer;
+use larissa_render::SceneRenderer;
 
 use crate::adapters::window_place::WindowKeeper;
 use crate::remembered::Remembered;

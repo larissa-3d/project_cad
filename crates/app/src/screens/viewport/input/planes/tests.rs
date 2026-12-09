@@ -139,7 +139,7 @@ use crate::screens::sketch::SketchEditor;
 use crate::screens::viewport::matter::shown;
 use crate::screens::viewport::section::Section;
 use cao_part::{PartDocument, VolumeState};
-use cao_render::{MatterInFront, OrbitCamera};
+use larissa_render::{MatterInFront, OrbitCamera};
 use larissa_solid::profile::{Contour, Run};
 
 /// Which way is up on screen once the view has swung onto a face — the same

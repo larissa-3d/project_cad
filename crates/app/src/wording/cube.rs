@@ -1,10 +1,10 @@
-use cao_render::CubeFace;
+use larissa_render::CubeFace;
 
 use crate::lang::Catalogue;
 
 /// The only place a face of the orientation cube is turned into a name.
 ///
-/// `cao_render` knows the face as a direction; which side of the part a user
+/// `larissa_render` knows the face as a direction; which side of the part a user
 /// calls that is the interface's decision, and it turns on which way round the
 /// part is modelled.
 pub fn face(lang: &Catalogue, face: CubeFace) -> String {

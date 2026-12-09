@@ -17,8 +17,8 @@ const SEE_THROUGH_OPACITY: f32 = 0.25;
 const MARKED_OPACITY: f32 = 0.4;
 
 pub(super) fn push_matter(
-    solids: &mut Vec<cao_render::Vertex>,
-    surfaces: &mut Vec<cao_render::Vertex>,
+    solids: &mut Vec<larissa_render::Vertex>,
+    surfaces: &mut Vec<larissa_render::Vertex>,
     state: &ViewportState,
     drawn: Option<&Drawn<'_>>,
 ) {
@@ -43,7 +43,7 @@ pub(super) fn push_matter(
 /// it so that it is seen wherever it is; nothing while no volume is marked, or
 /// while its step raises nothing.
 pub(super) fn push_marked(
-    surfaces: &mut Vec<cao_render::Vertex>,
+    surfaces: &mut Vec<larissa_render::Vertex>,
     state: &ViewportState,
     document: &PartDocument,
 ) {
@@ -58,7 +58,7 @@ pub(super) fn push_marked(
 /// the see-through colour of an addition or of a cut as its mode says;
 /// nothing while nothing is previewed, or the kernel declines it.
 pub(super) fn push_previewed(
-    surfaces: &mut Vec<cao_render::Vertex>,
+    surfaces: &mut Vec<larissa_render::Vertex>,
     state: &ViewportState,
     context: &SketchContext<'_>,
 ) {
@@ -77,7 +77,7 @@ pub(super) fn push_previewed(
 
 /// `body` see-through: only its faces turned to the eye.
 fn push_facing(
-    surfaces: &mut Vec<cao_render::Vertex>,
+    surfaces: &mut Vec<larissa_render::Vertex>,
     body: &Body,
     color: [f32; 4],
     state: &ViewportState,
@@ -97,7 +97,7 @@ fn facing(body: &Body, eye: DVec3) -> Vec<([DVec3; 3], [DVec3; 3])> {
 }
 
 fn push_body(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     triangles: Vec<([DVec3; 3], [DVec3; 3])>,
     color: [f32; 4],
     towards: Vec3,
@@ -106,7 +106,7 @@ fn push_body(
         .iter()
         .map(|(corners, normals)| (corners.map(DVec3::as_vec3), normals.map(DVec3::as_vec3)))
         .collect();
-    cao_render::push_smooth_solid(out, &triangles, color, towards);
+    larissa_render::push_smooth_solid(out, &triangles, color, towards);
 }
 
 #[cfg(test)]

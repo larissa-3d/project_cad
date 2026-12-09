@@ -109,7 +109,7 @@ pub struct SketchEditor {
     /// the same reason.
     pub chamfer_mode: ChamferMode,
     pub construction: bool,
-    pub matter_in_front: cao_render::MatterInFront,
+    pub matter_in_front: larissa_render::MatterInFront,
     pub live: LiveInput,
     /// Where the shape being drawn actually ends, once what was typed and the
     /// right-angle snap have had their say. Recomputed every frame from
@@ -205,7 +205,7 @@ impl SketchEditor {
     pub fn begin_editing(&mut self, sketch: usize, plane: WorkPlane) {
         self.phase = SketchPhase::Editing(sketch);
         self.plane = Some(plane);
-        self.matter_in_front = cao_render::MatterInFront::default();
+        self.matter_in_front = larissa_render::MatterInFront::default();
         self.tool = Tool::Line;
         self.reset_pending();
         self.hovered_plane = None;

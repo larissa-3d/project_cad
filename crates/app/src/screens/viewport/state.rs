@@ -5,9 +5,9 @@
 //! drawing lives in [`super::view`].
 
 use cao_prefs::{Modifier, Shortcuts, ViewportConfig, config::ViewportCorner, theme::Theme};
-use cao_render::camera::{CubeZone, view_angles_towards};
-use cao_render::{OrbitCamera, ViewTransition, adaptive_step};
 use glam::DVec3;
+use larissa_render::camera::{CubeZone, view_angles_towards};
+use larissa_render::{OrbitCamera, ViewTransition, adaptive_step};
 use larissa_sketch::{SnapSettings, WorkPlane};
 use larissa_solid::EdgeName;
 

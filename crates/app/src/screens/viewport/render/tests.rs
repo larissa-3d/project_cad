@@ -385,10 +385,10 @@
 
 use cao_part::{ExtrusionMode, Operation, PartDocument, PointRef, VolumeState};
 use cao_prefs::config::ViewportConfig;
-use cao_render::camera::{OrbitCamera, ViewTransition};
-use cao_render::{CubeFace, CubeZone, MatterInFront};
 use chrono::Utc;
 use glam::{DVec2, DVec3, DVec4, Vec3};
+use larissa_render::camera::{OrbitCamera, ViewTransition};
+use larissa_render::{CubeFace, CubeZone, MatterInFront};
 use larissa_sketch::{Element, WorkPlane};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -687,7 +687,7 @@ fn a_frame_through_a_block_seen(
     a_frame_of(&state, &mut document, &mut editor)
 }
 
-fn triangles(vertices: &[cao_render::Vertex]) -> Vec<[&cao_render::Vertex; 3]> {
+fn triangles(vertices: &[larissa_render::Vertex]) -> Vec<[&larissa_render::Vertex; 3]> {
     vertices
         .as_chunks::<3>()
         .0
@@ -696,7 +696,7 @@ fn triangles(vertices: &[cao_render::Vertex]) -> Vec<[&cao_render::Vertex; 3]> {
         .collect()
 }
 
-fn lies_at(triangle: &[&cao_render::Vertex; 3], height: f32) -> bool {
+fn lies_at(triangle: &[&larissa_render::Vertex; 3], height: f32) -> bool {
     triangle
         .iter()
         .all(|corner| (corner.position[2] - height).abs() <= 1e-3)
@@ -704,7 +704,7 @@ fn lies_at(triangle: &[&cao_render::Vertex; 3], height: f32) -> bool {
 
 /// Whether a triangle stands on the eye's side of the plane at `height`,
 /// touching it at most.
-fn stands_over(triangle: &[&cao_render::Vertex; 3], height: f32) -> bool {
+fn stands_over(triangle: &[&larissa_render::Vertex; 3], height: f32) -> bool {
     triangle
         .iter()
         .all(|corner| corner.position[2] >= height - 1e-3)
@@ -808,7 +808,10 @@ fn seen(state: MatterInFront) -> Seen {
 
 /// How the triangles `on_this_side` picks out of a frame are drawn: opaque
 /// with the solids, see-through with the surfaces, or not at all.
-fn how_drawn(frame: &SceneFrame, on_this_side: impl Fn(&[&cao_render::Vertex; 3]) -> bool) -> Seen {
+fn how_drawn(
+    frame: &SceneFrame,
+    on_this_side: impl Fn(&[&larissa_render::Vertex; 3]) -> bool,
+) -> Seen {
     let opaque = triangles(&frame.scene_solids).iter().any(&on_this_side);
     let veiled: Vec<_> = triangles(&frame.scene_surfaces)
         .into_iter()
@@ -1127,7 +1130,7 @@ fn the_section_is_drawn_filled_on_the_cutting_plane() {
 /// axes to the world lines, so on a free view these count the drawing alone.
 fn drawn_in(frame: &SceneFrame, plane: WorkPlane) -> (usize, usize) {
     let (origin, normal) = (plane.origin.as_vec3(), plane.normal().as_vec3());
-    let lying = |vertices: &[cao_render::Vertex]| {
+    let lying = |vertices: &[larissa_render::Vertex]| {
         vertices
             .iter()
             .filter(|vertex| (Vec3::from(vertex.position) - origin).dot(normal).abs() < 1e-4)
@@ -1711,7 +1714,7 @@ fn an_area_of_the_open_sketch_lit_from_the_tree_is_drawn_lit() {
 }
 
 /// Where a point of a frame stands, in the world.
-fn at(vertex: &cao_render::Vertex) -> DVec3 {
+fn at(vertex: &larissa_render::Vertex) -> DVec3 {
     Vec3::from(vertex.position).as_dvec3()
 }
 
@@ -1747,7 +1750,7 @@ struct Square {
 /// which a square holds across its diagonal; `None` when nothing translucent
 /// lies there.
 fn the_square(frame: &SceneFrame, plane: WorkPlane) -> Option<Square> {
-    let veiled: Vec<&cao_render::Vertex> = frame
+    let veiled: Vec<&larissa_render::Vertex> = frame
         .scene_surfaces
         .iter()
         .filter(|vertex| lies_in(at(vertex), plane))
@@ -2752,7 +2755,7 @@ fn is_amber(colour: &[f32; 4]) -> bool {
 /// The colours `face` is drawn in. A triangle of the face lies wholly on its
 /// plane, where one of a neighbouring face touches it along an edge at most.
 fn colours_on(frame: &SceneFrame, face: CubeFace) -> Vec<[f32; 4]> {
-    let on_the_face = |vertex: &&cao_render::Vertex| {
+    let on_the_face = |vertex: &&larissa_render::Vertex| {
         (Vec3::from(vertex.position) - cube::face_center(face))
             .dot(face.normal())
             .abs()
@@ -3229,7 +3232,7 @@ const ON_THE_WALL: f32 = 1e-3;
 /// Whether a triangle is a piece of the hole's wall: every corner on the
 /// circle of radius 2 round (5, 10), and not all of them at one height, which
 /// would be a piece of the top or the bottom round the hole's rim.
-fn on_the_hole_s_wall(triangle: &[&cao_render::Vertex; 3]) -> bool {
+fn on_the_hole_s_wall(triangle: &[&larissa_render::Vertex; 3]) -> bool {
     let on_the_circle = triangle.iter().all(|corner| {
         let [x, y, _] = corner.position;
         ((x - 5.0).hypot(y - 10.0) - 2.0).abs() <= ON_THE_WALL
@@ -3243,7 +3246,7 @@ fn on_the_hole_s_wall(triangle: &[&cao_render::Vertex; 3]) -> bool {
 
 /// Whether a triangle of `layer` lies flat at the height of `point` and holds
 /// it within its outline: whether that place of a flat face is drawn there.
-fn covers(layer: &[cao_render::Vertex], point: DVec3) -> bool {
+fn covers(layer: &[larissa_render::Vertex], point: DVec3) -> bool {
     let at = DVec2::new(point.x, point.y);
     triangles(layer).into_iter().any(|triangle| {
         let flat = triangle
@@ -3514,7 +3517,7 @@ fn a_u_sectioned() -> ViewportState {
 
 /// Whether every corner of a triangle stands over the U, off the cutting plane
 /// where the section's own fill is drawn.
-fn of_the_u(triangle: &[&cao_render::Vertex; 3]) -> bool {
+fn of_the_u(triangle: &[&larissa_render::Vertex; 3]) -> bool {
     let over = triangle
         .iter()
         .all(|corner| (19.999..=30.001).contains(&corner.position[0]));
@@ -3568,7 +3571,9 @@ fn a_volume_the_section_parts_is_drawn_in_its_own_state_every_piece_of_it() {
 
 /// The triangles of the frame's see-through layer, each with whether it falls
 /// in the range drawn by the pass that tests matter against the opaque faces.
-fn veiled_and_whether_depth_tested(frame: &SceneFrame) -> Vec<([&cao_render::Vertex; 3], bool)> {
+fn veiled_and_whether_depth_tested(
+    frame: &SceneFrame,
+) -> Vec<([&larissa_render::Vertex; 3], bool)> {
     triangles(&frame.scene_surfaces)
         .into_iter()
         .enumerate()
@@ -3619,7 +3624,7 @@ fn ghosts_and_see_through_matter_go_to_the_depth_tested_pass_and_nothing_else_do
     let state = clicked(&document, THE_HOLE, 1);
     let choosing = a_frame_choosing(&state, document, &[DVec2::new(1.0, 1.0)]);
     let seen = veiled_and_whether_depth_tested(&choosing);
-    let in_the_ghost = |triangle: &[&cao_render::Vertex; 3]| {
+    let in_the_ghost = |triangle: &[&larissa_render::Vertex; 3]| {
         !lies_at(triangle, 0.0)
             && triangle.iter().all(|corner| {
                 let [x, y, _] = corner.position;
@@ -3997,7 +4002,7 @@ fn a_part_read_to_a_step_draws_the_sketches_read_as_then_and_none_after_it() {
 
 /// Every segment a list of lines draws, each as its two ends, read bit for bit
 /// and in either order.
-fn segments_drawn(lines: &[cao_render::Vertex]) -> BTreeSet<[[u32; 3]; 2]> {
+fn segments_drawn(lines: &[larissa_render::Vertex]) -> BTreeSet<[[u32; 3]; 2]> {
     lines
         .as_chunks::<2>()
         .0
@@ -4270,7 +4275,7 @@ fn lit_segments(frame: &SceneFrame, document: &PartDocument) -> BTreeSet<[[u32; 
         .flat_map(|edge| edge.points)
         .collect();
     let eye = eye_of(frame);
-    let stands_for = |end: &cao_render::Vertex| {
+    let stands_for = |end: &larissa_render::Vertex| {
         let end = Vec3::from(end.position).as_dvec3();
         let pulled = |point: &DVec3| {
             (eye.distance(*point) - eye.distance(end)) / a_pixel_s_worth_at(frame, *point)
@@ -4332,7 +4337,7 @@ fn lit(
     let plain = a_frame_of(&state, document, &mut SketchEditor::default());
     light(&mut state);
     let frame = a_frame_of(&state, document, &mut SketchEditor::default());
-    let added = |lit: &[cao_render::Vertex], plain: &[cao_render::Vertex]| {
+    let added = |lit: &[larissa_render::Vertex], plain: &[larissa_render::Vertex]| {
         segments_drawn(lit)
             .difference(&segments_drawn(plain))
             .copied()
@@ -4389,7 +4394,7 @@ const IN_FRONT_BY: f32 = 1e-2;
 /// Whether a triangle of `layer` stands between the eye and `point`, worked
 /// out in `f64`: along a silhouette the ray grazes a face, and `f32` there
 /// meets it on the wrong side of the point.
-fn stands_in_front(layer: &[cao_render::Vertex], eye: Vec3, point: Vec3) -> bool {
+fn stands_in_front(layer: &[larissa_render::Vertex], eye: Vec3, point: Vec3) -> bool {
     let (eye, point) = (eye.as_dvec3(), point.as_dvec3());
     let to = point - eye;
     let reach = to.length();

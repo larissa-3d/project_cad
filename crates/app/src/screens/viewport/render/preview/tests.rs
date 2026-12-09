@@ -29,9 +29,9 @@
 
 use cao_part::{Operation, PartDocument, PointRef};
 use cao_prefs::config::ViewportConfig;
-use cao_render::camera::OrbitCamera;
 use chrono::Utc;
 use glam::Vec3;
+use larissa_render::camera::OrbitCamera;
 use larissa_sketch::{DimensionTarget, SegmentId, SketchAxis, ToolState, WorkPlane};
 
 use super::*;
@@ -50,7 +50,7 @@ struct Step {
     to: DVec2,
 }
 
-fn steps(painted: &[cao_render::Vertex], sketch: &Sketch) -> Vec<Step> {
+fn steps(painted: &[larissa_render::Vertex], sketch: &Sketch) -> Vec<Step> {
     painted
         .as_chunks::<2>()
         .0
@@ -62,7 +62,7 @@ fn steps(painted: &[cao_render::Vertex], sketch: &Sketch) -> Vec<Step> {
         .collect()
 }
 
-fn place(vertex: cao_render::Vertex, sketch: &Sketch) -> DVec2 {
+fn place(vertex: larissa_render::Vertex, sketch: &Sketch) -> DVec2 {
     sketch
         .plane
         .to_local(Vec3::from(vertex.position).as_dvec3())

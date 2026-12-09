@@ -28,8 +28,8 @@
 //!   `a_pull_grazing_the_normal_leaves_the_distance_where_it_was`,
 //!   `the_handle_is_pulled_no_further_than_the_part_reaches`
 
-use cao_render::MatterInFront;
 use glam::{DVec2, DVec3};
+use larissa_render::MatterInFront;
 use larissa_sketch::WorkPlane;
 use larissa_solid::Body;
 use larissa_solid::profile::{Contour, Frame, Profile};

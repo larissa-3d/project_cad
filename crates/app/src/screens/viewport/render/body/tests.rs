@@ -28,10 +28,10 @@
 
 use cao_part::{ExtrusionMode, Operation, PartDocument, PointRef};
 use cao_prefs::config::ViewportConfig;
-use cao_render::camera::{OrbitCamera, view_angles_towards};
-use cao_render::{SceneFrame, Vertex};
 use chrono::Utc;
 use glam::{DVec2, Vec3};
+use larissa_render::camera::{OrbitCamera, view_angles_towards};
+use larissa_render::{SceneFrame, Vertex};
 use larissa_sketch::WorkPlane;
 
 use crate::lang::Catalogue;

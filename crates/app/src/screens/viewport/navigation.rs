@@ -6,7 +6,7 @@
 
 use cao_prefs::ViewportConfig;
 use cao_prefs::config::{Binding, TrackpadGesture};
-use cao_render::cube;
+use larissa_render::cube;
 
 use super::{ViewportState, to_ndc};
 

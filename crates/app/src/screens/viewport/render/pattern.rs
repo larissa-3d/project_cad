@@ -148,7 +148,7 @@ pub(super) fn arrow_wings(run: &[DVec2], length: f64) -> Option<[DVec2; 2]> {
 
 /// The guides, in the scene the GPU draws, on the open sketch.
 pub(super) fn push_guides(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     guides: &Guides,
     theme: &Theme,

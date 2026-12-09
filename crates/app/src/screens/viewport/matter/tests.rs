@@ -135,9 +135,9 @@ use std::collections::BTreeMap;
 
 use cao_part::history::{SectionAsked, SideDrawing};
 use cao_part::{ExtrusionMode, Operation, PointRef};
-use cao_render::CubeFace;
-use cao_render::camera::CubeZone;
 use glam::{DVec2, DVec3, Vec2};
+use larissa_render::CubeFace;
+use larissa_render::camera::CubeZone;
 use larissa_sketch::WorkPlane;
 use larissa_solid::profile::{Contour, Frame, Profile};
 

@@ -38,7 +38,7 @@
 //!   `the_chrome_stays_dark_when_the_system_asks_for_light`; and it is from
 //!   the first frame, `CaoApp::new` installing the theme —
 //!   `the_application_opens_dark_in_the_token_colours`
-//! - the cube's face colours in `cao_render` keep working — no test: the issue
+//! - the cube's face colours in `larissa_render` keep working — no test: the issue
 //!   touches nothing in `crates/render/src/cube.rs`, whose own tests stay as
 //!   they are
 //!

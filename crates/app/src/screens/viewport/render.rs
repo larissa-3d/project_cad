@@ -5,10 +5,10 @@
 //! What a click decides lives in [`super::input`].
 
 use cao_prefs::theme::{Background, Theme};
-use cao_render::{
+use glam::DVec2;
+use larissa_render::{
     AxisStyle, BackgroundShape, CubeFace, SceneFrame, ViewportRect, cube, push_axes, srgb,
 };
-use glam::DVec2;
 use larissa_sketch::{DimensionTarget, Going, WorkPlane};
 
 mod arc;
@@ -136,7 +136,7 @@ pub(crate) fn frame_of(
 
     let mut background = Vec::new();
     let (shape, sample) = background_shape(canvas_background(state));
-    cao_render::push_background(&mut background, shape, sample);
+    larissa_render::push_background(&mut background, shape, sample);
 
     let landed = landed_on(state);
     if let Some(plane) = landed {
@@ -265,7 +265,7 @@ fn lit_cube_face(context: &SketchContext<'_>) -> Option<(CubeFace, [f32; 4])> {
 /// Lights the faces of the part a refusal named, while they are lit, so that
 /// the matter a step made is seen where it stands.
 pub(crate) fn push_blinking_matter(
-    surfaces: &mut Vec<cao_render::Vertex>,
+    surfaces: &mut Vec<larissa_render::Vertex>,
     state: &ViewportState,
     context: &SketchContext<'_>,
     now: f64,

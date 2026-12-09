@@ -120,7 +120,7 @@ fn drawn_as(
 /// A sketch axis shown to a rule, drawn past the whole drawing so that it reads
 /// as an axis rather than as one more trait.
 pub(super) fn push_picked_axes(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     theme: &Theme,
     picks: &[RulePick],
@@ -137,7 +137,7 @@ pub(super) fn push_picked_axes(
             continue;
         };
         for end in [-reach, reach] {
-            out.push(cao_render::Vertex::line(
+            out.push(larissa_render::Vertex::line(
                 sketch.plane.to_world(axis.direction() * end).as_vec3(),
                 color,
                 2.5,

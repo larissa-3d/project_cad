@@ -2,7 +2,7 @@
 //! stepped round the three states by the ribbon's button, or set to one of
 //! them by the view bar's menu.
 
-use cao_render::MatterInFront;
+use larissa_render::MatterInFront;
 
 use super::SketchEditor;
 

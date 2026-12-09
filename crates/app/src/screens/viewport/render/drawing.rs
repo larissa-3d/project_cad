@@ -26,7 +26,7 @@ use crate::screens::viewport::{PICK_PIXELS, ViewScale};
 /// A shape drawn inside another is tinted more heavily: without that, an
 /// outline and the pocket in it wash into one another and the eye cannot tell which is which.
 fn tint_regions(
-    surfaces: &mut Vec<cao_render::Vertex>,
+    surfaces: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     theme: &Theme,
     active: bool,
@@ -47,7 +47,7 @@ fn tint_regions(
         };
         for [a, b, c] in region.triangles {
             for corner in [a, b, c] {
-                surfaces.push(cao_render::Vertex::solid(
+                surfaces.push(larissa_render::Vertex::solid(
                     sketch.plane.to_world(corner).as_vec3(),
                     color,
                 ));
@@ -135,8 +135,8 @@ impl Seen {
     /// Draws a sketch the way this says: whole, or only what the tree lit.
     pub(crate) fn draw(
         self,
-        out: &mut Vec<cao_render::Vertex>,
-        surfaces: &mut Vec<cao_render::Vertex>,
+        out: &mut Vec<larissa_render::Vertex>,
+        surfaces: &mut Vec<larissa_render::Vertex>,
         shown: &Shown<'_>,
         theme: &Theme,
         scale: ViewScale,
@@ -305,12 +305,12 @@ impl Seen {
         {
             let (start, end) = sketch.endpoints(selected);
             let highlight = tint_at(theme.highlight, 1.0);
-            out.push(cao_render::Vertex::line(
+            out.push(larissa_render::Vertex::line(
                 sketch.plane.to_world(start).as_vec3(),
                 highlight,
                 4.0,
             ));
-            out.push(cao_render::Vertex::line(
+            out.push(larissa_render::Vertex::line(
                 sketch.plane.to_world(end).as_vec3(),
                 highlight,
                 4.0,

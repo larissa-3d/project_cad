@@ -9,7 +9,7 @@ use crate::screens::viewport::ViewScale;
 use crate::screens::viewport::values::shape_scale;
 
 pub(crate) fn push_preview(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     context: &SketchContext<'_>,
     cursor: DVec2,

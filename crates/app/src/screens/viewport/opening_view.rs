@@ -1,6 +1,6 @@
 //! The view a part opens with, asked for again.
 
-use cao_render::ViewTransition;
+use larissa_render::ViewTransition;
 
 use super::state::{ViewMode, ViewportState};
 

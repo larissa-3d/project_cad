@@ -108,8 +108,8 @@ pub(crate) fn what_is_measured(context: &SketchContext<'_>) -> Option<Measuring>
 /// The dashed triangle, or — for what is not a run — the annotation's own
 /// shape.
 pub(crate) fn push_measure(
-    out: &mut Vec<cao_render::Vertex>,
-    surfaces: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
+    surfaces: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     context: &SketchContext<'_>,
     theme: &Theme,
@@ -140,7 +140,7 @@ pub(crate) fn push_measure(
 }
 
 fn push_triangle(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     from: DVec2,
     to: DVec2,
@@ -158,7 +158,7 @@ fn push_triangle(
 }
 
 fn push_dashed(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     start: DVec2,
     end: DVec2,
@@ -180,7 +180,7 @@ fn push_dashed(
 /// Tints the closed area a place falls in, so the number beside it has a shape
 /// to belong to.
 fn tint_the_area(
-    surfaces: &mut Vec<cao_render::Vertex>,
+    surfaces: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     measuring: Option<&Measuring>,
     theme: &Theme,
@@ -191,7 +191,7 @@ fn tint_the_area(
     let colour = tint_at(theme.measure, 0.18);
     // Holes stay empty: what is lit is exactly the surface the number reports.
     for corner in measuring.lit.iter().flatten().copied() {
-        surfaces.push(cao_render::Vertex::solid(
+        surfaces.push(larissa_render::Vertex::solid(
             sketch.plane.to_world(corner).as_vec3(),
             colour,
         ));

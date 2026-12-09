@@ -8,11 +8,11 @@ use super::{tint, tint_at};
 use crate::screens::SketchContext;
 use crate::screens::sketch::PlaneChoice;
 use crate::screens::viewport::{ViewportState, plane_half_size};
-use cao_render::{push_plane_outline, push_plane_quad};
+use larissa_render::{push_plane_outline, push_plane_quad};
 
 pub(crate) fn push_choosable_planes(
-    surfaces: &mut Vec<cao_render::Vertex>,
-    lines: &mut Vec<cao_render::Vertex>,
+    surfaces: &mut Vec<larissa_render::Vertex>,
+    lines: &mut Vec<larissa_render::Vertex>,
     state: &ViewportState,
     context: &SketchContext<'_>,
 ) {
@@ -68,12 +68,12 @@ pub(crate) fn push_choosable_planes(
 /// Lights the face drawn under the cursor as it is drawn, so it is clear what
 /// a click would sketch on, or that it would sketch on nothing.
 fn push_under_the_cursor(
-    surfaces: &mut Vec<cao_render::Vertex>,
+    surfaces: &mut Vec<larissa_render::Vertex>,
     fill: [f32; 4],
     context: &SketchContext<'_>,
 ) {
     for corner in context.editor.hovered_face_drawn.iter().flatten() {
-        surfaces.push(cao_render::Vertex::solid(corner.as_vec3(), fill));
+        surfaces.push(larissa_render::Vertex::solid(corner.as_vec3(), fill));
     }
 }
 
@@ -85,14 +85,14 @@ fn push_under_the_cursor(
 /// outlining each piece would show the seams between them, which are not
 /// something the user drew.
 pub(crate) fn push_hovered_face(
-    surfaces: &mut Vec<cao_render::Vertex>,
+    surfaces: &mut Vec<larissa_render::Vertex>,
     fill: [f32; 4],
     context: &SketchContext<'_>,
     face: usize,
 ) {
     for [a, b, c] in context.document.body().triangles_of(face) {
         for corner in [a, b, c] {
-            surfaces.push(cao_render::Vertex::solid(corner.as_vec3(), fill));
+            surfaces.push(larissa_render::Vertex::solid(corner.as_vec3(), fill));
         }
     }
 }

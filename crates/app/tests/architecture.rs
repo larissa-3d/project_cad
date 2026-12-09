@@ -156,7 +156,7 @@ const ALLOWED_EDGES: [(&str, &[&str]); 6] = [
         &[
             "cao_part",
             "cao_prefs",
-            "cao_render",
+            "larissa_render",
             "larissa_sketch",
             "larissa_solid",
         ],
@@ -410,7 +410,7 @@ fn no_interface_crate_is_ever_pulled_in_below_the_shell() {
     for directory in ["sketch", "solid", "part", "prefs"] {
         assert!(
             !declared_dependencies(&manifest(directory)).contains("wgpu"),
-            "crates/{directory} depends on wgpu: the GPU stops at cao_render",
+            "crates/{directory} depends on wgpu: the GPU stops at larissa_render",
         );
     }
 }

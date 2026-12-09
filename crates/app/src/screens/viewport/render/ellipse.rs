@@ -46,7 +46,7 @@ pub(crate) fn live_fields(
 /// The curve a click right now would draw with its two axes, or — while only
 /// the first place is given — the axis the next click fixes.
 pub(crate) fn push_preview(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     context: &SketchContext<'_>,
     sketch: &Sketch,
     cursor: DVec2,

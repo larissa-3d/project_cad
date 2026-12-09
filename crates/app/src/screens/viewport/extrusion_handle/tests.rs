@@ -935,7 +935,7 @@ fn on_the_screen(state: &ViewportState, at: DVec3) -> egui::Pos2 {
 /// The amber of the chrome as the scene carries it.
 fn amber() -> [f32; 4] {
     let [r, g, b, a] = ACCENT_AMBER.to_normalized_gamma_f32();
-    cao_render::srgb(r, g, b, a)
+    larissa_render::srgb(r, g, b, a)
 }
 
 /// Where one frame of the square, its extrusion as `extrusion` says, draws
@@ -1345,7 +1345,7 @@ fn seen_from_the_front_or_the_back_the_arrow_s_head_still_opens_across_its_shaft
         let mut extrusion = extruding_the_square();
         let lang = Catalogue::french();
         let mut state = ViewportState::default();
-        let (yaw, pitch) = cao_render::camera::view_angles_towards(looking);
+        let (yaw, pitch) = larissa_render::camera::view_angles_towards(looking);
         state.camera.set_view_angles(yaw, pitch);
         let context = SketchContext {
             document: &mut document,

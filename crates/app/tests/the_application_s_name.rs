@@ -94,7 +94,7 @@ fn the_window_opens_titled_larissa_3d() {
     assert_eq!(options.multisampling, cao_app::MSAA_SAMPLES);
     assert_eq!(
         options.depth_buffer,
-        cao_render::SceneRenderer::DEPTH_BITS,
+        larissa_render::SceneRenderer::DEPTH_BITS,
         "the window no longer asks for the depth the renderer needs",
     );
 }

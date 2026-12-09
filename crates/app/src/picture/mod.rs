@@ -1,7 +1,7 @@
 pub mod scene;
 
 use cao_part::{PartDocument, Picture};
-use cao_render::SceneRenderer;
+use larissa_render::SceneRenderer;
 
 /// How wide a picture of a part is, in pixels.
 ///
@@ -45,12 +45,12 @@ impl Painter {
     /// Takes the part's picture, as the default 3D view shows it.
     pub fn take(&mut self, document: &PartDocument) -> Option<Picture> {
         let frame = scene::of(document, SIDE);
-        let pixels = cao_render::draw(
+        let pixels = larissa_render::draw(
             &self.device,
             &self.queue,
             &mut self.renderer,
             &frame,
-            cao_render::Size {
+            larissa_render::Size {
                 width: SIDE,
                 height: SIDE,
                 format: FORMAT,

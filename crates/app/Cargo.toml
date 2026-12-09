@@ -7,7 +7,7 @@ license.workspace = true
 [dependencies]
 cao_part = { path = "../part" }
 cao_prefs = { path = "../prefs" }
-cao_render = { path = "../render" }
+larissa_render = { path = "../render" }
 larissa_sketch = { path = "../sketch" }
 larissa_solid = { path = "../solid" }
 chrono.workspace = true

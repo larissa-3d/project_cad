@@ -79,7 +79,7 @@ fn pending_target(
 /// The shape about to be drawn, following the cursor: placing a point blind and
 /// only then seeing where it went is needlessly uncomfortable.
 pub(crate) fn push_preview(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     theme: &Theme,
     scale: ViewScale,
@@ -238,7 +238,7 @@ pub(crate) fn push_preview(
 /// A trait the next click lays, drawn at the colour and the width it is
 /// offered in.
 fn push_laying_line(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     (from, to): (DVec2, DVec2),
     (color, width): ([f32; 4], f32),
@@ -259,7 +259,7 @@ fn push_laying_line(
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn push_preview_line(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     from: DVec2,
     to: DVec2,

@@ -76,7 +76,7 @@ impl<'a> CutCanvas<'a> {
     /// its sharp corner thin and dashed — lit with the cut while it is.
     pub(super) fn push_side(
         &self,
-        out: &mut Vec<cao_render::Vertex>,
+        out: &mut Vec<larissa_render::Vertex>,
         side: SegmentId,
         (start, end): (DVec2, DVec2),
         stroke: Stroke,
@@ -118,7 +118,7 @@ impl<'a> CutCanvas<'a> {
     /// only offers to cut is drawn as a promise.
     pub(super) fn push_cuts(
         &self,
-        out: &mut Vec<cao_render::Vertex>,
+        out: &mut Vec<larissa_render::Vertex>,
         offered: &[CornerCutId],
         (active, settled): (bool, &[bool]),
         (theme, scale): (&Theme, ViewScale),
@@ -167,7 +167,7 @@ impl CutCanvas<'_> {
     /// and is drawn with them.
     pub(super) fn push_points(
         &self,
-        out: &mut Vec<cao_render::Vertex>,
+        out: &mut Vec<larissa_render::Vertex>,
         settled: &[bool],
         (theme, scale): (&Theme, ViewScale),
         context: &SketchContext<'_>,
@@ -224,7 +224,7 @@ impl CutCanvas<'_> {
 }
 
 fn push_hidden(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     from: DVec3,
     to: DVec3,
     stroke: Stroke,

@@ -6,9 +6,9 @@
 //! foreshortened as the face is. The word is sized in the face's own square,
 //! which is how the view stays out of it.
 
-use cao_render::CubeFace;
-use cao_render::cube;
 use glam::Vec3;
+use larissa_render::CubeFace;
+use larissa_render::cube;
 
 /// The smallest a label is still drawn at; below this it is dropped instead.
 pub(super) const MINIMUM_READABLE_FONT: f32 = 8.0;

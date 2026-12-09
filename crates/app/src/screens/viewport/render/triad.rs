@@ -2,8 +2,8 @@
 //! one of its corners and running along its edges, past their far corners. An
 //! axis behind the cube is not drawn.
 
-use cao_render::{CubeFace, cube};
 use glam::Vec3;
+use larissa_render::{CubeFace, cube};
 
 use super::overlays::tint_to_color;
 use crate::screens::viewport::{ViewportState, cube_labels};
