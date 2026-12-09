@@ -9,10 +9,10 @@
 //!   `the_third_pair_of_the_point_is_cut_as_well`,
 //!   `a_pair_cut_again_takes_its_new_cut_and_leaves_the_other_pairs_standing`,
 //!   `two_cuts_on_one_end_of_a_side_overlap_rather_than_add_up`; the tool
-//!   laying the second pair beside the first is `cao_app`'s, held there by
+//!   laying the second pair beside the first is `larissa_app`'s, held there by
 //!   `the_second_pair_of_a_point_given_a_fillet_is_laid_beside_the_first_rather_than_retyping_it`
 //! - clicking such a point asks for the two traits — no test: the tool is
-//!   `cao_app`'s, and is held there by
+//!   `larissa_app`'s, and is held there by
 //!   `a_click_on_a_point_three_traits_meet_at_asks_for_the_traits_once_a_pair_is_cut`,
 //!   `two_pairs_of_one_point_are_taken_in_one_gesture` and
 //!   `a_click_on_a_point_two_corners_are_taken_at_lets_go_of_neither`

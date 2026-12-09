@@ -468,7 +468,7 @@ fn a_panel_let_go_somewhere_is_saved_there() {
         title.min + moved
     );
     let at = driver::locations_of(test);
-    let saved = Profiles::load(&cao_app::adapters::files::DiskFiles, &at)
+    let saved = Profiles::load(&larissa_app::adapters::files::DiskFiles, &at)
         .active()
         .copy_panel_at
         .expect("the place it was let go at is written down");
@@ -511,7 +511,7 @@ fn the_circular_pattern_s_panel_follows_its_title_and_reopens_where_it_was_let_g
 /// The setting as the disk holds it, for the app opened under this test's name.
 fn saved_place(test: &str) -> Option<[f32; 2]> {
     let at = driver::locations_of(test);
-    Profiles::load(&cao_app::adapters::files::DiskFiles, &at)
+    Profiles::load(&larissa_app::adapters::files::DiskFiles, &at)
         .active()
         .copy_panel_at
 }
@@ -574,7 +574,7 @@ fn a_panel_let_go_with_nowhere_to_keep_settings_says_nothing() {
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(&root).expect("a place for the part");
     let (_, part) = larissa_part::PartDocument::create_in(
-        &cao_app::adapters::files::DiskFiles,
+        &larissa_app::adapters::files::DiskFiles,
         &root,
         "Platine",
         chrono::Utc::now(),
@@ -583,7 +583,7 @@ fn a_panel_let_go_with_nowhere_to_keep_settings_says_nothing() {
     let mut app: driver::App = egui_kittest::Harness::builder()
         .with_size(WIDE)
         .with_max_steps(16)
-        .build_eframe(move |cc| cao_app::app::CaoApp::new(cc, None, Some(part)));
+        .build_eframe(move |cc| larissa_app::app::CaoApp::new(cc, None, Some(part)));
     app.run();
     driver::click(&mut app, "Nouvelle esquisse");
     driver::click_at_world_point(&mut app, driver::ON_THE_YZ_PLANE);

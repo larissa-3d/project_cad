@@ -210,10 +210,10 @@
 
 mod driver;
 
-use cao_app::theme::tokens;
 use egui::accesskit::Role;
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::{DVec2, DVec3};
+use larissa_app::theme::tokens;
 use larissa_part::{ExtrusionMode, Operation, PartDocument, PointRef, RevolutionAxis};
 use larissa_sketch::{PointId, SketchAxis, WorkPlane};
 
@@ -917,7 +917,7 @@ fn a_part_opened_from(test: &str, laid: fn(&mut PartDocument)) -> driver::App {
     let file = driver::the_part_s_file(test, "Platine");
     document
         .save(
-            &cao_app::adapters::files::DiskFiles,
+            &larissa_app::adapters::files::DiskFiles,
             &file,
             chrono::Utc::now(),
         )

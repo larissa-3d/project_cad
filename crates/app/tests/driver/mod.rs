@@ -10,11 +10,11 @@
 
 use std::path::PathBuf;
 
-use cao_app::app::CaoApp;
 use egui::accesskit::Action;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable, by};
 use glam::{DVec2, DVec3};
+use larissa_app::app::CaoApp;
 use larissa_prefs::Locations;
 
 /// The window most tests open on. A size, not a point: `egui` hands a window
@@ -172,7 +172,7 @@ pub fn open_on_remembering(test: &str, size: egui::Vec2, place: larissa_prefs::W
     seeded.extend_from_slice(b"\n\n");
     std::fs::write(window_place_file(test), seeded).expect("the window's place is written");
     assert_eq!(
-        larissa_prefs::WindowPlace::load(&cao_app::adapters::files::DiskFiles, &at),
+        larissa_prefs::WindowPlace::load(&larissa_app::adapters::files::DiskFiles, &at),
         Some(place),
         "the place laid down for the test is one the application would read back",
     );
@@ -198,7 +198,7 @@ pub fn open_remembering_parts(test: &str, parts: Vec<RecentPart>) -> App {
 
 /// The same, on a window of this size.
 pub fn open_on_remembering_parts(test: &str, size: egui::Vec2, parts: Vec<RecentPart>) -> App {
-    let files = cao_app::adapters::files::DiskFiles;
+    let files = larissa_app::adapters::files::DiskFiles;
     let at = laid_out(test, larissa_prefs::Settings::default());
     let library = larissa_prefs::default_projects_dir(&at);
     let mut recents = larissa_prefs::RecentList::default();
@@ -334,7 +334,7 @@ impl Dialogs {
     }
 }
 
-impl cao_app::ports::file_dialogs::FileDialogs for Dialogs {
+impl larissa_app::ports::file_dialogs::FileDialogs for Dialogs {
     fn save_to(&self, _suggested: &str, extension: &str) -> Option<PathBuf> {
         let mut played = self.played();
         played.asked.push(Asked::Save(extension.to_owned()));
@@ -351,7 +351,10 @@ impl cao_app::ports::file_dialogs::FileDialogs for Dialogs {
 /// The profiles the application opened for `test` has written down, as the
 /// next start would read them.
 pub fn saved_profiles(test: &str) -> larissa_prefs::Profiles {
-    larissa_prefs::Profiles::load(&cao_app::adapters::files::DiskFiles, &locations_of(test))
+    larissa_prefs::Profiles::load(
+        &larissa_app::adapters::files::DiskFiles,
+        &locations_of(test),
+    )
 }
 
 /// A fresh place for `test` to keep what it writes, these settings already
@@ -371,7 +374,7 @@ fn laid_out_with(test: &str, profiles: &larissa_prefs::Profiles) -> Locations {
     std::fs::create_dir_all(root.join("documents")).expect("a place to keep the parts");
     let at = locations_of(test);
     profiles
-        .save(&cao_app::adapters::files::DiskFiles, &at)
+        .save(&larissa_app::adapters::files::DiskFiles, &at)
         .expect("the settings are written where the app reads them");
     at
 }
@@ -495,9 +498,12 @@ fn sweep_runs_older_than_a_day() {
 /// The settings the application opened for `test` has written down, as the
 /// next start would read them.
 pub fn saved_settings(test: &str) -> larissa_prefs::Settings {
-    larissa_prefs::Profiles::load(&cao_app::adapters::files::DiskFiles, &locations_of(test))
-        .active()
-        .clone()
+    larissa_prefs::Profiles::load(
+        &larissa_app::adapters::files::DiskFiles,
+        &locations_of(test),
+    )
+    .active()
+    .clone()
 }
 
 pub fn click(app: &mut App, label: &str) {
@@ -1533,7 +1539,7 @@ pub fn the_part_s_file(test: &str, named: &str) -> PathBuf {
 pub fn the_part_put_away(app: &mut App, test: &str, named: &str) -> larissa_part::PartDocument {
     click(app, "Accueil");
     let path = the_part_s_file(test, named);
-    larissa_part::PartDocument::load(&cao_app::adapters::files::DiskFiles, &path)
+    larissa_part::PartDocument::load(&larissa_app::adapters::files::DiskFiles, &path)
         .unwrap_or_else(|err| panic!("the part at {path:?} does not open: {err:?}"))
 }
 

@@ -66,8 +66,8 @@
 
 mod driver;
 
-use cao_app::app::EDGE_REACH;
 use glam::{DVec2, DVec3};
+use larissa_app::app::EDGE_REACH;
 use larissa_part::history::StepKind;
 use larissa_solid::{Body, DrawnEdge, EdgeName};
 
@@ -127,7 +127,7 @@ impl Block {
 
 fn the_part(test: &str, named: &str) -> larissa_part::PartDocument {
     let path = driver::the_part_s_file(test, named);
-    larissa_part::PartDocument::load(&cao_app::adapters::files::DiskFiles, &path)
+    larissa_part::PartDocument::load(&larissa_app::adapters::files::DiskFiles, &path)
         .unwrap_or_else(|err| panic!("the part at {path:?} does not open: {err:?}"))
 }
 

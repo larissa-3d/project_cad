@@ -123,10 +123,10 @@
 
 mod driver;
 
-use cao_app::theme::tokens;
 use egui::accesskit::Role;
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::{DVec2, DVec3};
+use larissa_app::theme::tokens;
 
 #[test]
 fn a_fresh_install_reads_the_logo_the_three_tabs_then_part_variables_and_preferences() {

@@ -10,7 +10,7 @@
 //!   second decimal —
 //!   `the_ray_through_the_pixel_a_point_is_drawn_at_passes_through_that_point`
 //!
-//! Closes #729 — the whole transcription is in the tests of `cao_app`; this is
+//! Closes #729 — the whole transcription is in the tests of `larissa_app`; this is
 //! what the human found on screen of the view a part opens with.
 //! - found on screen: a part opened from the back left, with « DESSUS » upside
 //!   down and « ARRIÈRE » and « GAUCHE » in front; it opens on the corner of

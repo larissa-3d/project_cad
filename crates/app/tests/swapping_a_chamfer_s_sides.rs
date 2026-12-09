@@ -75,7 +75,7 @@ fn its_sketch_open(test: &str) -> driver::App {
     driver::the_part_put_away(&mut app, test, "Plaque");
     a_plate_with_a_chamfer_of_two_sides()
         .save(
-            &cao_app::adapters::files::DiskFiles,
+            &larissa_app::adapters::files::DiskFiles,
             &driver::the_part_s_file(test, "Plaque"),
             "2026-11-16T10:00:00Z".parse().expect("a date"),
         )

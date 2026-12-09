@@ -2,7 +2,7 @@
 // debug, to go on seeing the panics and the logs.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use cao_app::{adapters, app, crash};
+use larissa_app::{adapters, app, crash};
 
 fn main() -> eframe::Result<()> {
     // A part named on the command line is the part this window opens: that is

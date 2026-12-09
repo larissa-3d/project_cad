@@ -31,7 +31,7 @@
 //!   `a_theme_saved_before_the_warning_and_error_colours_existed_still_reads`
 //!
 //! Neither is set by default: the colour a level is seen in by default is the
-//! chrome's, a token of `cao_app`, which this crate does not know. What the
+//! chrome's, a token of `larissa_app`, which this crate does not know. What the
 //! theme holds is the colour a user chose over it.
 //!
 //! Closes #742 — the whole transcription is in

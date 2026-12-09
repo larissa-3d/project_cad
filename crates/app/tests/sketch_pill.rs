@@ -121,10 +121,10 @@ mod driver;
 use std::fs;
 use std::path::Path;
 
-use cao_app::theme::tokens;
 use egui::accesskit::Role;
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::{DVec2, DVec3};
+use larissa_app::theme::tokens;
 use larissa_prefs::command::Command;
 use larissa_prefs::shortcuts::{Chord, Key};
 

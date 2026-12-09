@@ -27,7 +27,7 @@
 //!   every tool makes of that is held beside the geometry in
 //!   what_a_cut_leaves_of_an_ellipse
 //! - the ribbon offers the two modes and each asks for its own thing — no test:
-//!   it is the ribbon's data and its wording, held in `cao_app` by
+//!   it is the ribbon's data and its wording, held in `larissa_app` by
 //!   `crates/app/src/wording/ellipse/tests.rs` and by the command tests
 //! - the first axis's length and angle can be typed at the second click, and
 //!   the rise at the third — no test: the fields a tool shows are the

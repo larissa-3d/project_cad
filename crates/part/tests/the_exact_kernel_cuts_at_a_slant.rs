@@ -56,7 +56,7 @@
 //!   user —
 //!   `a_shaft_cut_by_a_slice_turned_a_hundredth_of_a_degree_is_built_and_its_step_noted_unstable`
 //!   (Ø20 raised 30, a slice turned 0.01° about X cut out: `Along`, 0.01°); the
-//!   sentences are held in `cao_app` (`wording/unstable/tests.rs`, the extrusion
+//!   sentences are held in `larissa_app` (`wording/unstable/tests.rs`, the extrusion
 //!   screen's and the part tree's tests)
 //! - a decline stays a broken step with its reason, never a note —
 //!   `an_elliptic_shaft_drilled_through_a_ball_is_a_broken_step_with_its_reason`,

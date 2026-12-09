@@ -36,7 +36,7 @@
 //!   the few positions that belong to the window kept on a short allow-list —
 //!   no test: not in this file, `screen_points.rs` holds it beside its
 //!   allow-list
-//! - `cao_app` gains a way, for tests only, to ask where a world point lands on
+//! - `larissa_app` gains a way, for tests only, to ask where a world point lands on
 //!   screen in the last frame drawn —
 //!   `each_base_plane_clicked_where_the_view_shows_it_opens_a_sketch_on_that_plane`,
 //!   `a_line_clicked_at_two_points_of_the_sketch_runs_between_those_points`,

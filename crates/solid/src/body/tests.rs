@@ -22,7 +22,7 @@
 //! turn whose sphere crosses a raised cylinder off its centre. A ring bored
 //! off its axis stays declined until the third slice, and stands in for the
 //! ball wherever a declined step was wanted: under the slanted circle of
-//! `larissa_part`'s `changing_an_extrusion.rs` and `cao_app`'s `the_alerts.rs`,
+//! `larissa_part`'s `changing_an_extrusion.rs` and `larissa_app`'s `the_alerts.rs`,
 //! and as the broken step of `the_exact_kernel_turns_an_arc.rs`; the bowed
 //! turn's broken step is kept beside an elliptic shaft.
 //!

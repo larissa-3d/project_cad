@@ -2,7 +2,7 @@
 //!
 //! Closes #1146.
 //! - The window opens titled « Larissa 3D » — `the_window_opens_titled_larissa_3d`;
-//!   found in review: read off the options `cao_app::app::native_options`
+//!   found in review: read off the options `larissa_app::app::native_options`
 //!   builds for `main.rs`, the title and the name the system knows the window
 //!   by both set there, rather than off the source of `main.rs`, which a
 //!   `with_title` added beside the name would have fooled
@@ -70,7 +70,7 @@ const NAME: &str = "Larissa 3D";
 
 #[test]
 fn the_window_opens_titled_larissa_3d() {
-    let options = cao_app::app::native_options();
+    let options = larissa_app::app::native_options();
 
     assert_eq!(
         options.viewport.title.as_deref(),
@@ -91,7 +91,7 @@ fn the_window_opens_titled_larissa_3d() {
         Some(egui::vec2(1280.0, 800.0)),
         "the window no longer opens at the size it did",
     );
-    assert_eq!(options.multisampling, cao_app::MSAA_SAMPLES);
+    assert_eq!(options.multisampling, larissa_app::MSAA_SAMPLES);
     assert_eq!(
         options.depth_buffer,
         larissa_render::SceneRenderer::DEPTH_BITS,
@@ -191,7 +191,7 @@ fn the_recent_parts_under_cao_follow_it_into_larissa_3d() {
     let documents = documents_of(test);
     let outside = documents.join("CAO ancien/Platine.caopart");
     let first = driver::open_over_documents(test, |documents| {
-        let files = cao_app::adapters::files::DiskFiles;
+        let files = larissa_app::adapters::files::DiskFiles;
         let opened_at: chrono::DateTime<chrono::Utc> =
             "2026-11-02T09:00:00Z".parse().expect("a date");
         let mut recents = larissa_prefs::RecentList::default();
@@ -223,7 +223,7 @@ fn the_recent_parts_under_cao_follow_it_into_larissa_3d() {
         );
     }
     let remembered: Vec<_> =
-        larissa_prefs::RecentList::load(&cao_app::adapters::files::DiskFiles, &at)
+        larissa_prefs::RecentList::load(&larissa_app::adapters::files::DiskFiles, &at)
             .expect("the recent parts are read back")
             .entries()
             .iter()
@@ -328,7 +328,7 @@ fn a_recent_list_the_system_refuses_to_write_at_the_rename_is_said() {
             "2026-11-02T09:00:00Z".parse().expect("a date"),
         );
         list.save(
-            &cao_app::adapters::files::DiskFiles,
+            &larissa_app::adapters::files::DiskFiles,
             &driver::locations_of(test),
         )
         .expect("the recent parts are written where the application reads them");

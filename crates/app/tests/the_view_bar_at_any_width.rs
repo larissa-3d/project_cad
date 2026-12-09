@@ -24,8 +24,8 @@
 
 mod driver;
 
-use cao_app::theme::tokens::SPACING_XXL;
 use egui_kittest::kittest::NodeT;
+use larissa_app::theme::tokens::SPACING_XXL;
 
 /// The bar's buttons, by the name each is read by.
 const THE_BAR_S_BUTTONS: [&str; 3] = ["Recadrer", "Vue en coupe", "Matière devant"];

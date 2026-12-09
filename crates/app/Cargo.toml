@@ -1,5 +1,5 @@
 [package]
-name = "cao_app"
+name = "larissa_app"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -30,14 +30,14 @@ test-support = []
 
 # The crate itself, with that switched on, for its integration tests.
 [dev-dependencies]
-cao_app = { path = ".", features = ["test-support"] }
+larissa_app = { path = ".", features = ["test-support"] }
 larissa_part = { path = "../part", features = ["test-support"] }
 larissa_prefs = { path = "../prefs", features = ["test-support"] }
 egui_kittest.workspace = true
 serde_json.workspace = true
 
 [lib]
-name = "cao_app"
+name = "larissa_app"
 path = "src/lib.rs"
 
 [[bin]]

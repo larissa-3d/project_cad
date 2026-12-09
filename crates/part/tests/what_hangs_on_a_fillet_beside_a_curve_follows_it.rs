@@ -86,7 +86,7 @@
 //!   `a_line_held_tangent_to_a_fillet_beside_an_arc_follows_a_new_radius`
 //! - a kind change does not arise — no test: the corner tool reshapes a cut in
 //!   place only when the kind asked is the one it has (`whole_group` in
-//!   `cao_app`'s `input/corner/laying.rs`); a chamfer asked on a fillet cuts
+//!   `larissa_app`'s `input/corner/laying.rs`); a chamfer asked on a fillet cuts
 //!   the corner again through `Operation::Chamfer`, which #621 refuses beside
 //!   a curve, held in `a_fillet_rounds_a_corner_with_a_curve.rs` by
 //!   `a_chamfer_on_a_corner_with_an_arc_or_an_arc_of_ellipse_is_refused`

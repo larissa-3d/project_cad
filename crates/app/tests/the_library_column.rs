@@ -37,8 +37,8 @@ mod driver;
 
 use std::path::PathBuf;
 
-use cao_app::adapters::files::DiskFiles;
 use egui_kittest::kittest::{NodeT, Queryable};
+use larissa_app::adapters::files::DiskFiles;
 
 fn a_part_is_open(app: &driver::App) -> bool {
     app.state()

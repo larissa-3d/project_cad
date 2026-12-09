@@ -147,7 +147,7 @@ fn the_line_tool_over_the_plate(test: &str) -> driver::App {
     driver::the_part_put_away(&mut app, test, "Plaque");
     a_rounded_plate_crossed_by_a_trait()
         .save(
-            &cao_app::adapters::files::DiskFiles,
+            &larissa_app::adapters::files::DiskFiles,
             &driver::the_part_s_file(test, "Plaque"),
             "2026-11-18T10:00:00Z".parse().expect("a date"),
         )

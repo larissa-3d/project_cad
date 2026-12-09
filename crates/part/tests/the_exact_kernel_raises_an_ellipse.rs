@@ -82,7 +82,7 @@
 //!   since only there can a test tell a part opened on its cache from one
 //!   replayed; beside the circle's by
 //!   `a_raised_ellipse_is_drawn_lit_and_picked_from_its_true_elliptic_wall` in
-//!   `the_exact_kernel_computes_the_part.rs`, and in `cao_app` by
+//!   `the_exact_kernel_computes_the_part.rs`, and in `larissa_app` by
 //!   `a_click_on_an_exact_elliptic_wall_lands_on_its_one_curved_face`
 //! - `docs/exact-kernel.md` and `docs/glossary.md` say what the kernel builds
 //!   on an elliptic wall and what it still declines, and no longer send an

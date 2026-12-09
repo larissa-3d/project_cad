@@ -83,9 +83,9 @@
 
 mod driver;
 
-use cao_app::app::EDGE_REACH;
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::{DVec2, DVec3};
+use larissa_app::app::EDGE_REACH;
 use larissa_part::history::{BlendShape, ExtrusionMode, Operation, PointRef};
 use larissa_sketch::{Element, SegmentId, WorkPlane};
 use larissa_solid::DrawnEdge;
@@ -452,7 +452,7 @@ fn with_the_panel_closed_no_edge_is_lit_and_a_click_chooses_none() {
 /// every gesture does.
 fn the_part(test: &str, named: &str) -> larissa_part::PartDocument {
     let path = driver::the_part_s_file(test, named);
-    larissa_part::PartDocument::load(&cao_app::adapters::files::DiskFiles, &path)
+    larissa_part::PartDocument::load(&larissa_app::adapters::files::DiskFiles, &path)
         .unwrap_or_else(|err| panic!("the part at {path:?} does not open: {err:?}"))
 }
 
@@ -871,7 +871,7 @@ fn a_chamfer_whose_edge_is_lost_is_an_alert_saying_so_in_the_user_s_words() {
     driver::the_part_put_away(&mut app, test, "Bloc");
     a_block_whose_chamfer_lost_its_edge()
         .save(
-            &cao_app::adapters::files::DiskFiles,
+            &larissa_app::adapters::files::DiskFiles,
             &driver::the_part_s_file(test, "Bloc"),
             "2026-11-12T10:00:00Z".parse().expect("a date"),
         )
@@ -956,7 +956,7 @@ fn modifier_on_an_extrusion_s_alert_closes_the_edge_panel_and_the_chord_chamfers
     driver::the_part_put_away(&mut app, test, "Bloc");
     a_block_beside_an_extrusion_whose_area_is_lost()
         .save(
-            &cao_app::adapters::files::DiskFiles,
+            &larissa_app::adapters::files::DiskFiles,
             &driver::the_part_s_file(test, "Bloc"),
             "2026-11-12T10:00:00Z".parse().expect("a date"),
         )

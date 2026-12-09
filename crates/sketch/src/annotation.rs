@@ -1,7 +1,7 @@
 //! Where a dimension's annotation is drawn: which side it stands off on, how
 //! its offset splits into standing off and sliding along, and where its value
 //! belongs. The document records the offset; this is what turns that offset,
-//! and the geometry it measures, into a shape. `cao_app` only turns the
+//! and the geometry it measures, into a shape. `larissa_app` only turns the
 //! segments this produces into vertices, with a colour.
 
 use std::f64::consts::FRAC_1_SQRT_2;
@@ -23,7 +23,7 @@ mod between_traits;
 /// on its own, how long an arrow or an arc is — together with the pixel scale
 /// of the view it is drawn in and a drag not yet recorded.
 ///
-/// Colour and line width stay in `cao_app`: they say how a dimension looks,
+/// Colour and line width stay in `larissa_app`: they say how a dimension looks,
 /// never where it sits.
 #[derive(Clone, Copy)]
 pub struct AnnotationMetrics {

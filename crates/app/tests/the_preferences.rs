@@ -50,7 +50,7 @@
 //!   `background.active_neutral` when off, amber with a `text.on_accent` knob
 //!   when on. It takes plain values and hands back what the user did, and
 //!   knows no `cao_*` crate — no test: in this file; `ui` is private to
-//!   `cao_app`, so the switch is held beside it, by
+//!   `larissa_app`, so the switch is held beside it, by
 //!   `a_switch_stands_30_by_18_with_a_round_knob_of_12` and the three after it
 //!   in `crates/app/src/ui/switch/tests.rs`, under its own block
 //! - In the six sections not mocked, every checkbox becomes a switch, every
@@ -74,7 +74,7 @@
 //!   before the redesign, and every other field as it was. Both were seen to
 //!   fail with a control writing the wrong field or the wrong value
 //! - No `Color32` is written out: every colour is a token of `ui/theme` — no
-//!   test: in this file; held for the whole of `cao_app` by
+//!   test: in this file; held for the whole of `larissa_app` by
 //!   `a_colour_of_the_shell_is_written_in_its_theme_and_nowhere_else`, in
 //!   `crates/app/tests/architecture.rs`
 //! - no test: the 1120 × 760 window, the amber, the line, the greyed
@@ -141,9 +141,9 @@ mod driver;
 
 use std::path::{Path, PathBuf};
 
-use cao_app::adapters::files::DiskFiles;
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::kittest::{NodeT, Queryable};
+use larissa_app::adapters::files::DiskFiles;
 use larissa_prefs::PROFILE_EXTENSION;
 
 /// The navigation's width, in points: R2 of `docs/redesign/preferences.md`.

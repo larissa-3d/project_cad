@@ -9,7 +9,7 @@ set -euo pipefail
 TARGET=x86_64-pc-windows-gnu
 cd "$(dirname "$0")/.."
 
-cargo build --release -p cao_app --target "$TARGET"
+cargo build --release -p larissa_app --target "$TARGET"
 
 OUT="target/$TARGET/release/larissa-3d.exe"
 echo

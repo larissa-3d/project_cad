@@ -19,11 +19,11 @@
 //!   `a_d_rounded_at_an_end_a_trait_is_then_drawn_from_keeps_its_fillet_once_compacted`,
 //!   named again by its point and its sides in the sketch crate, by
 //!   `a_cut_between_two_sides_sharing_both_ends_is_named_by_its_point_and_its_sides`,
-//!   and reshaped in place when its value is retyped, in `cao_app`, by
+//!   and reshaped in place when its value is retyped, in `larissa_app`, by
 //!   `retyping_a_fillet_on_a_d_whose_end_a_trait_was_drawn_from_reshapes_it`;
 //!   one side given twice names no corner —
 //!   `one_side_given_twice_names_no_corner`; the tool
-//!   naming such a corner by its point or by its sides is held in `cao_app` by
+//!   naming such a corner by its point or by its sides is held in `larissa_app` by
 //!   `a_click_on_the_point_a_trait_and_an_arc_end_at_names_both_its_sides` and
 //!   `a_click_on_an_arc_away_from_its_ends_names_that_side`
 //! - A fillet rounds the corner between an arc of ellipse and a trait, an arc,
@@ -40,7 +40,7 @@
 //!   message says why. A whole circle and a whole ellipse stay refused —
 //!   `a_chamfer_on_a_corner_with_an_arc_or_an_arc_of_ellipse_is_refused`,
 //!   `a_whole_circle_or_a_whole_ellipse_has_no_corner_to_round`; the message
-//!   is the tool's, held in `cao_app` by
+//!   is the tool's, held in `larissa_app` by
 //!   `a_chamfer_on_a_corner_with_a_curve_says_why_it_is_refused`
 //! - Dragging the corner, or grabbing the fillet, moves the corner as on a
 //!   sharp corner: an arc keeps its centre and radius and the corner slides
@@ -62,7 +62,7 @@
 //!   `a_side_rounded_beside_a_curve_shows_from_its_far_end_to_where_the_fillet_touches_it`,
 //!   and the canvas strokes a curve side solid to the fillet and in thin
 //!   dashes on to the sharp corner, whole beside a fillet that does not fit,
-//!   held in `cao_app` by
+//!   held in `larissa_app` by
 //!   `a_curve_rounded_at_its_end_is_drawn_solid_to_the_fillet_and_dashed_to_its_sharp_corner`
 //!   and `a_curve_beside_a_fillet_that_does_not_fit_is_drawn_whole`, its dashes
 //!   lit with their cut as a trait side's are by
@@ -70,13 +70,13 @@
 //!   picture of a part draws it from its far end to the fillet only, as it
 //!   does a trait side, held there by
 //!   `a_curve_rounded_at_its_end_reaches_the_picture_from_its_far_end_to_the_fillet`;
-//!   the tint follows the rounded outline, held in `cao_app` by
+//!   the tint follows the rounded outline, held in `larissa_app` by
 //!   `a_plate_rounded_beside_an_arc_is_tinted_along_its_rounded_outline`
 //! - A value too big is held back with the largest that fits, and a fillet
 //!   that no longer fits during a drag turns red with the sharp corner
 //!   standing in, as in #617 —
 //!   `a_fillet_beside_an_arc_that_no_longer_fits_raises_the_sharp_corner`;
-//!   holding the value back is the tool's, held in `cao_app` by
+//!   holding the value back is the tool's, held in `larissa_app` by
 //!   `a_fillet_too_big_beside_an_arc_is_held_back_and_the_field_offers_the_largest`,
 //!   the share it offers by
 //!   `the_tightest_side_beside_an_arc_says_how_much_of_the_value_fits` in the
@@ -84,7 +84,7 @@
 //!   together and offered the share where they meet, held there by
 //!   `two_fillets_on_the_two_ends_of_one_trait_one_beside_an_arc_hold_each_other_back`
 //!   and `two_fillets_on_the_two_ends_of_one_arc_hold_each_other_back`; the
-//!   canvas paints it red, held in `cao_app` by
+//!   canvas paints it red, held in `larissa_app` by
 //!   `a_fillet_beside_a_curve_that_does_not_fit_is_painted_red`
 //!
 //! What the design adds so that the tools around a cut do not break on a

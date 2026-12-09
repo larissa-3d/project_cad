@@ -51,7 +51,7 @@
 //!   holds what a test file is, and the sweeps that skip one name it themselves
 //!
 //! Closes #499.
-//! - no signature in `larissa_part` or `cao_app` names `Mesh` or `Polygon` —
+//! - no signature in `larissa_part` or `larissa_app` names `Mesh` or `Polygon` —
 //!   `the_insides_of_the_matter_stay_in_cao_solid`, which reads their sources
 //!   and their tests alike
 //! - a rule refuses them outside `larissa_solid` —
@@ -80,7 +80,7 @@
 //! The rules themselves live in `.claude/skills/architecture-rust`. Prose holds
 //! until someone moves something; this is the part that keeps holding after.
 //!
-//! It lives under `cao_app` because that crate sits above every other one and
+//! It lives under `larissa_app` because that crate sits above every other one and
 //! is the only place the whole graph is visible. It reads sources as text and
 //! links against nothing, so a crate with no library target hosts it fine.
 //!
@@ -275,7 +275,7 @@ const WIDGETS_A_SCREEN_SHOULD_NOT_DRESS: [&str; 11] = [
     "egui::Hyperlink::",
 ];
 
-/// Sentences `cao_app` still writes out instead of naming a key. #203 emptied
+/// Sentences `larissa_app` still writes out instead of naming a key. #203 emptied
 /// it, so the rule it was ratcheting towards now stands on its own: a file
 /// added here is a sentence out of a translator's reach. A single character is
 /// not counted — a glyph is drawn rather than read, which is why
@@ -402,7 +402,7 @@ fn no_interface_crate_is_ever_pulled_in_below_the_shell() {
         for interface in INTERFACE_CRATES {
             assert!(
                 !declared.contains(interface),
-                "crates/{directory} depends on {interface}: only cao_app may know the interface",
+                "crates/{directory} depends on {interface}: only larissa_app may know the interface",
             );
         }
     }
@@ -609,8 +609,8 @@ fn text_meant_for_a_reader_never_sinks_below_the_interface() {
 
     assert!(
         said_too_low.is_empty(),
-        "a layer below cao_app is choosing words a reader will see:\n  {}\n\
-         Return a named case and let cao_app say it. That is what makes \
+        "a layer below larissa_app is choosing words a reader will see:\n  {}\n\
+         Return a named case and let larissa_app say it. That is what makes \
          translation a wiring job rather than a rewrite.",
         said_too_low.join("\n  "),
     );

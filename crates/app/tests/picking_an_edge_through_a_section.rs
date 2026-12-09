@@ -49,9 +49,9 @@
 
 mod driver;
 
-use cao_app::app::EDGE_REACH;
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::{DVec2, DVec3};
+use larissa_app::app::EDGE_REACH;
 use larissa_part::history::{BlendShape, ExtrusionMode, Operation, PointRef};
 use larissa_sketch::WorkPlane;
 
@@ -147,7 +147,7 @@ fn opened_on(test: &str, part: larissa_part::PartDocument) -> driver::App {
     let mut app = driver::a_block(test);
     driver::the_part_put_away(&mut app, test, "Bloc");
     part.save(
-        &cao_app::adapters::files::DiskFiles,
+        &larissa_app::adapters::files::DiskFiles,
         &driver::the_part_s_file(test, "Bloc"),
         "2026-11-16T10:00:00Z".parse().expect("a date"),
     )

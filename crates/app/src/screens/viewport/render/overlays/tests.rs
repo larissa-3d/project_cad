@@ -1823,7 +1823,7 @@ const DESIGN: &str = include_str!("../../../../../../../docs/redesign/tokens.jso
 /// A colour of the design file's `color.`, written `#RRGGBB`, as its bytes.
 ///
 /// The path comes as its keys one by one: a dotted literal in a source of
-/// `cao_app` reads as a key of the language file to `language_keys.rs`.
+/// `larissa_app` reads as a key of the language file to `language_keys.rs`.
 fn redesign(keys: &[&str]) -> [u8; 3] {
     let tokens: serde_json::Value = serde_json::from_str(DESIGN).expect("the design file is JSON");
     let hex = keys

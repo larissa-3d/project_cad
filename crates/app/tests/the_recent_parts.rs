@@ -104,9 +104,9 @@ mod driver;
 
 use std::path::PathBuf;
 
-use cao_app::adapters::files::DiskFiles;
 use chrono::{DateTime, Utc};
 use egui_kittest::kittest::{NodeT, Queryable};
+use larissa_app::adapters::files::DiskFiles;
 use larissa_part::{ExtrusionMode, Operation, PartDocument, Picture, StepCounts};
 use larissa_sketch::WorkPlane;
 
@@ -559,7 +559,7 @@ fn a_recent_part_reads_its_name_what_it_holds_when_it_was_opened_and_a_chevron()
     let read = the_line_of(&app, "Support");
 
     let when = opened_at
-        .with_timezone(&cao_app::adapters::clock::reader_zone())
+        .with_timezone(&larissa_app::adapters::clock::reader_zone())
         .format("%d/%m/%Y %H:%M")
         .to_string();
     let missing: Vec<&str> = ["Support", "2 esquisses · 1 extrusion", &when, "›"]
@@ -723,7 +723,7 @@ fn one_empty_part_in(test: &str, size: egui::Vec2, folder: &str) -> driver::App 
 /// The date a recent line opened at `OPENED_AT` reads, in the reader's zone.
 fn the_date_read() -> String {
     at(OPENED_AT)
-        .with_timezone(&cao_app::adapters::clock::reader_zone())
+        .with_timezone(&larissa_app::adapters::clock::reader_zone())
         .format("%d/%m/%Y %H:%M")
         .to_string()
 }

@@ -837,7 +837,7 @@ fn an_eye_opened_by_hand_keeps_its_section_shown() {
 /// The part's file as it stands on disk, byte for byte.
 fn the_file_on_disk(test: &str) -> Vec<u8> {
     let path = driver::the_part_s_file(test, "Bloc");
-    larissa_part::Files::read(&cao_app::adapters::files::DiskFiles, &path)
+    larissa_part::Files::read(&larissa_app::adapters::files::DiskFiles, &path)
         .unwrap_or_else(|err| panic!("the part at {path:?} does not read: {err:?}"))
 }
 

@@ -19,7 +19,7 @@
 //!   point measures the visible part —
 //!   `a_dimension_from_the_free_end_to_the_tangent_point_measures_the_visible_part`;
 //!   the tool laying the point it measures from, in the dimension's own step,
-//!   is `cao_app`'s, held by
+//!   is `larissa_app`'s, held by
 //!   `a_dimension_from_a_cut_s_point_is_one_step_with_the_point_it_hangs`
 //! - the questions are settled with the owner and their answers hold — no
 //!   test: the settling is the issue's comment of 2026-11-02; each answer is

@@ -6,7 +6,7 @@
 //!   follows the middle when the trait changes length —
 //!   `a_point_born_at_the_middle_follows_it_when_the_trait_stretches`
 //! - whatever tool made it — no test: every tool reads the place through
-//!   `born_at`, held beside it in `cao_app` by
+//!   `born_at`, held beside it in `larissa_app` by
 //!   `a_point_born_at_the_middle_of_a_trait_is_held_at_its_middle`
 //! - a line started from the middle of a side stays at its middle —
 //!   `a_line_started_at_the_middle_keeps_its_start_there`

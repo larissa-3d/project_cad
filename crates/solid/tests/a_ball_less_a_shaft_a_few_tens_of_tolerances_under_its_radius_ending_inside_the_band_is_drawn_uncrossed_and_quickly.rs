@@ -81,7 +81,7 @@
 //! `a_ball_turned_about_z_or_at_a_slant_less_a_shaft_a_few_ten_thousandths_under_its_radius_through_it_or_ending_a_hair_inside_the_band_still_has_its_ring_drawn`.
 //! A ring a few hundredths thick is no thicker than the gap the coarse level
 //! of an STL export allows, 0.1 millimetre, or the normal one, 0.02
-//! (`cao_app`'s `export.rs`); it was written closed and uncrossed on
+//! (`larissa_app`'s `export.rs`); it was written closed and uncrossed on
 //! #1109's branch at every level about as fine as it is thin, or finer, and
 //! still is, read back from the bytes not empty, closed and uncrossed —
 //! `a_ball_turned_about_z_or_at_a_slant_less_a_shaft_a_few_hundredths_under_its_radius_through_it_is_written_to_stl_not_empty_closed_and_uncrossed_at_every_level_about_as_fine_as_its_ring_or_finer`.
@@ -610,7 +610,7 @@ fn a_ball_turned_about_z_or_at_a_slant_less_a_shaft_a_few_ten_thousandths_under_
 }
 
 /// The levels of an STL export, coarse, normal and fine: the gaps, in
-/// millimetres, `cao_app`'s `export.rs` asks each for.
+/// millimetres, `larissa_app`'s `export.rs` asks each for.
 const LEVELS: [f64; 3] = [0.1, 0.02, 0.005];
 
 /// How far under the ball's radius each shaft through it stands whose ring

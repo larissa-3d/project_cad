@@ -84,7 +84,7 @@ fn the_four_top_edges(test: &str) -> [[DVec3; 2]; 4] {
 
 fn the_part(test: &str) -> larissa_part::PartDocument {
     let path = driver::the_part_s_file(test, "Bloc");
-    larissa_part::PartDocument::load(&cao_app::adapters::files::DiskFiles, &path)
+    larissa_part::PartDocument::load(&larissa_app::adapters::files::DiskFiles, &path)
         .unwrap_or_else(|err| panic!("the part at {path:?} does not open: {err:?}"))
 }
 
@@ -592,7 +592,7 @@ fn rectangle(part: &mut larissa_part::PartDocument, sketch: usize, corner: DVec2
 /// application keeps the part « Bloc » of `test`.
 fn open_in_the_app(app: &mut driver::App, test: &str, part: &larissa_part::PartDocument) {
     part.save(
-        &cao_app::adapters::files::DiskFiles,
+        &larissa_app::adapters::files::DiskFiles,
         &driver::the_part_s_file(test, "Bloc"),
         "2026-11-17T10:00:00Z".parse().expect("a date"),
     )

@@ -79,7 +79,7 @@ const TOLERANCE: f32 = 1e-4;
 
 #[test]
 fn text_is_drawn_in_inter_with_every_face_egui_ships_behind_it() {
-    let definitions = cao_app::theme::font_definitions();
+    let definitions = larissa_app::theme::font_definitions();
 
     opens_on_then_keeps_what_egui_ships(&definitions, &FontFamily::Proportional, INTER);
     let elsewhere = drawn_elsewhere_than(&definitions, &FontFamily::Proportional, INTER, &prose());
@@ -92,7 +92,7 @@ fn text_is_drawn_in_inter_with_every_face_egui_ships_behind_it() {
 
 #[test]
 fn numbers_are_drawn_in_jetbrains_mono_with_every_face_egui_ships_behind_it() {
-    let definitions = cao_app::theme::font_definitions();
+    let definitions = larissa_app::theme::font_definitions();
 
     opens_on_then_keeps_what_egui_ships(&definitions, &FontFamily::Monospace, JETBRAINS_MONO);
     let elsewhere = drawn_elsewhere_than(
@@ -114,7 +114,7 @@ fn the_fonts_are_installed_on_the_context() {
 
     assert_eq!(
         context.fonts(|fonts| fonts.definitions().families.clone()),
-        cao_app::theme::font_definitions().families,
+        larissa_app::theme::font_definitions().families,
         "the context draws with other fonts than the theme's",
     );
 }
@@ -284,7 +284,7 @@ fn the_chrome_s_text_sizes_are_the_tokens() {
 
 #[test]
 fn every_token_the_chrome_holds_is_the_design_file_s() {
-    use cao_app::theme::tokens;
+    use larissa_app::theme::tokens;
 
     let design = Tokens::read();
     let colours = [
@@ -552,7 +552,7 @@ fn where_it_stands(harness: &egui_kittest::Harness<'_>, label: &str) -> (egui::R
 #[test]
 fn a_button_keeps_its_size_and_its_text_its_place_when_the_pointer_comes_onto_it() {
     let mut harness = egui_kittest::Harness::new_ui(two_files_and_a_button);
-    cao_app::theme::install(&harness.ctx);
+    larissa_app::theme::install(&harness.ctx);
     harness.run();
     let at_rest: Vec<(egui::Rect, egui::Pos2)> = ["Bloc.caopart", "Came.caopart", "Créer"]
         .iter()
@@ -611,7 +611,7 @@ fn the_application_opens_dark_in_the_token_colours() {
 /// of by hand, since no renderer is there to take them.
 fn installed() -> Context {
     let context = Context::default();
-    cao_app::theme::install(&context);
+    larissa_app::theme::install(&context);
     let on_a_light_system = RawInput {
         system_theme: Some(Theme::Light),
         ..Default::default()

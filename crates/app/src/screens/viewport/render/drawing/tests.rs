@@ -557,7 +557,7 @@ const DESIGN: &str = include_str!("../../../../../../../docs/redesign/tokens.jso
 /// `rgba(r,g,b,a)`, as the bytes a hex code writes and the opacity.
 ///
 /// The path comes as its keys one by one rather than dotted: a dotted literal
-/// in a source of `cao_app` reads as a key of the language file to
+/// in a source of `larissa_app` reads as a key of the language file to
 /// `language_keys.rs`, and these are keys of the design file.
 fn redesign(keys: &[&str]) -> ([u8; 3], f32) {
     let path = keys.join(".");

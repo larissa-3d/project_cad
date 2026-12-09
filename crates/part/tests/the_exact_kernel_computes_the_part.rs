@@ -66,7 +66,7 @@
 //! which turns into an elliptic torus the exact kernel has no surface for. An
 //! arc turned is the exact kernel's since #576, and an ellipse raised since
 //! #571 (`the_exact_kernel_raises_an_ellipse.rs`). The screen's side — the notice and the tree row
-//! a declined step shows — is `cao_app`'s, tested beside its presenters.
+//! a declined step shows — is `larissa_app`'s, tested beside its presenters.
 
 use std::f64::consts::{PI, TAU};
 
