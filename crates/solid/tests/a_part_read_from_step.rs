@@ -98,9 +98,51 @@
 //!   point, so the middle never decides. A cone is compared without its apex,
 //!   but a middle moved along its own edge stays on its curve, and a face
 //!   whose every other sample lies on a second cone of the same slope needs
-//!   two cones tangent along a ruling, which no part was found to write
+//!   two cones tangent along a ruling, which no part was found to write. The
+//!   mutants of that middle, `%`, `*` and `(from * to) / 2`, are each a point
+//!   of the edge's own curve too
+//! - found by the mutants campaign: a flag written as neither true nor false
+//!   is declined as malformed, not taken for false —
+//!   `a_flag_written_as_neither_true_nor_false_is_declined_as_malformed`
+//! - found by the mutants campaign: a cone written with a semi-angle past a
+//!   right angle is declined as malformed —
+//!   `a_cone_written_with_a_semi_angle_past_a_right_angle_is_declined_as_malformed`
+//! - found by the mutants campaign: in a file declaring no uncertainty, an
+//!   edge's allowance falls back on the kernel's own tolerance, and a conic
+//!   end a millimetre off is still declined —
+//!   `a_conic_edge_far_off_its_cut_is_declined_in_a_file_declaring_no_uncertainty`
+//! - found by the mutants campaign: a B-spline edge leaving its faces in its
+//!   first span alone is declined, every span being sampled from the first —
+//!   `a_b_spline_edge_leaving_its_faces_only_in_its_first_span_is_declined_by_its_number`
+//! - found by the mutants campaign: a meet written as a coarse B-spline of
+//!   eight cubic arcs, its knots uneven and its inner ones threefold, reads back
+//!   on the kernel's meet — each sample taken inside its span and evaluated
+//!   there, where a control polygon standing a fraction of a millimetre off
+//!   the curve shows any sample taken wrong —
+//!   `a_meet_written_as_eight_coarse_cubic_arcs_reads_back_on_the_kernel_s_meet`;
+//!   and a parabola written as a cubic B-spline of four spans on uneven
+//!   simple knots, its control polygon well off the curve, reads back exact —
+//!   each round of de Boor weighing its points by its own knots —
+//!   `a_parabola_written_as_a_coarse_b_spline_on_uneven_simple_knots_reads_back_exact`
+//! - found by the mutants campaign: a parabola and a hyperbola cut on one side
+//!   of their axis, both ends of the arc on that side, read back exact — the
+//!   two ends' parameters keep their order —
+//!   `a_parabola_and_a_hyperbola_kept_on_one_side_of_their_axis_read_back_exact`
+//! - found by the mutants campaign, judged equivalent — no test: an edge's
+//!   gap tried against its allowance with `>=` rather than `>`, and its way
+//!   tried with `>= 0.0`, differ only on an exact equality of two computed
+//!   distances or a derivative square to a chord, which no file reaches. A
+//!   conic's samples always run the way its own parameter does and the whole
+//!   conic lies on the two surfaces it is the cut of, so where along it they
+//!   are taken decides neither the curve nor the way: the parameter's centre
+//!   added rather than taken away, an ellipse's parameter mutated, any
+//!   monotone mutation of a parabola's or a hyperbola's, a full turn added to
+//!   a conic not closed or already closed, and the stretch sampled shifted
+//!   past its end leave the edge as it is. A bound on one multiplicity of a
+//!   B-spline loosened, `*` or `+` for `+` and `-`, lets nothing through the
+//!   count of every knot checked after it
 
-use std::f64::consts::{FRAC_PI_2, PI, TAU};
+use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI, TAU};
 
 use glam::{DVec2, DVec3};
 use larissa_solid::brep::Scale;
@@ -558,6 +600,7 @@ fn a_ball_drilled_beside_its_centre_larissa_wrote_reads_back_exact_with_its_volu
 fn instance_of(line: &str) -> usize {
     let (number, _) = line.split_once('=').expect("an instance line");
     number
+        .trim()
         .trim_start_matches('#')
         .parse()
         .expect("an instance number")
@@ -1376,5 +1419,464 @@ fn a_file_holding_no_solid_is_declined_as_holding_none() {
         declined,
         Some(step::Unread::NoSolid),
         "a file of surfaces alone is not declined as holding no solid"
+    );
+}
+
+/// A real as the standard writes one, its point never left out.
+fn real(value: f64) -> String {
+    let written = format!("{value:?}");
+    match written.split_once('e') {
+        Some((mantissa, exponent)) if mantissa.contains('.') => format!("{mantissa}E{exponent}"),
+        Some((mantissa, exponent)) => format!("{mantissa}.E{exponent}"),
+        None => written,
+    }
+}
+
+/// The point the line `#number=CARTESIAN_POINT('',(x,y,z))` of a file
+/// stands at.
+fn point_of(lines: &[String], number: usize) -> DVec3 {
+    let line = (lines.iter())
+        .find(|line| line.starts_with(&format!("#{number}=CARTESIAN_POINT(")))
+        .unwrap_or_else(|| panic!("#{number} is no point of the file"));
+    let (_, coordinates) = line.split_once("('',(").expect("its coordinates");
+    let [x, y, z] = [0, 1, 2].map(|rank| {
+        (coordinates.trim_end_matches("));").split(',').nth(rank))
+            .and_then(|coordinate| coordinate.parse::<f64>().ok())
+            .expect("three coordinates")
+    });
+    DVec3::new(x, y, z)
+}
+
+/// `text`, declaring `declared` as the distance two of its points are one
+/// under.
+fn declaring_an_uncertainty_of(text: &str, declared: &str) -> String {
+    let start = text
+        .find("UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(")
+        .expect("the file declares its uncertainty")
+        + "UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(".len();
+    let end = start + text[start..].find(')').expect("closed");
+    format!("{}{declared}{}", &text[..start], &text[end..])
+}
+
+/// `text`, its representation's context assigning it no uncertainty.
+fn declaring_no_uncertainty(text: &str) -> String {
+    let start = text
+        .find("GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT(")
+        .expect("the context assigns an uncertainty");
+    let end = start + text[start..].find("))").expect("closed") + 2;
+    format!("{}{}", &text[..start], &text[end..])
+}
+
+#[test]
+fn a_flag_written_as_neither_true_nor_false_is_declined_as_malformed() {
+    let mut lines: Vec<String> = BOX_WITH_A_HOLE_BY_OPEN_CASCADE
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    let at = (lines.iter())
+        .position(|line| line.contains("= ORIENTED_EDGE(") && line.ends_with(",.T.);"))
+        .expect("the box uses an edge along its curve");
+    let used = instance_of(&lines[at]);
+    lines[at] = lines[at].replace(",.T.);", ",.U.);");
+
+    let declined = step::read(&(lines.join("\n") + "\n"), 1.0).err();
+
+    assert_eq!(
+        declined,
+        Some(step::Unread::Malformed { entity: Some(used) }),
+        "an edge used neither along its curve nor against it is not declined as malformed"
+    );
+}
+
+#[test]
+fn a_cone_written_with_a_semi_angle_past_a_right_angle_is_declined_as_malformed() {
+    let mut lines: Vec<String> = BOX_WITH_A_COUNTERSUNK_HOLE_IN_RADIANS
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    let at = (lines.iter())
+        .position(|line| line.contains("= CONICAL_SURFACE("))
+        .expect("the countersink is a cone");
+    let cone = instance_of(&lines[at]);
+    let (head, _) = lines[at]
+        .rsplit_once(',')
+        .expect("its semi-angle comes last");
+    lines[at] = format!("{head},2.);");
+
+    let declined = step::read(&(lines.join("\n") + "\n"), 1.0).err();
+
+    assert_eq!(
+        declined,
+        Some(step::Unread::Malformed { entity: Some(cone) }),
+        "a cone of a semi-angle of two radians is not declined as malformed"
+    );
+}
+
+#[test]
+fn a_conic_edge_far_off_its_cut_is_declined_in_a_file_declaring_no_uncertainty() {
+    let as_written = step::of(&shaft_cut_at_a_slant(), 1.0).expect("the shaft is written");
+    assert!(
+        step::read(&declaring_no_uncertainty(&as_written), 1.0).is_ok(),
+        "the shaft is not read once its file declares no uncertainty"
+    );
+    let (text, edge) = the_slanted_shaft_with_its_ellipse_s_end_moved(1.0, None);
+
+    let declined = step::read(&declaring_no_uncertainty(&text), 1.0).err();
+
+    assert_eq!(
+        declined,
+        Some(step::Unread::EdgeOffItsFaces { edge }),
+        "in a file declaring no uncertainty, an ellipse edge whose end stands a millimetre off \
+         its plane is not declined by its number, #{edge}"
+    );
+}
+
+/// The file `step::of` writes for `body`, the first pole of its first
+/// B-spline edge moved `by`: the edge still leaves from its vertex, strays
+/// off its faces through its first knot span alone, and runs on them after.
+/// Handed back with the number of that edge.
+fn with_the_first_pole_of_its_first_spline_moved(body: &Body, by: DVec3) -> (String, usize) {
+    let text = step::of(body, 1.0).expect("an exact body is written");
+    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
+    let spline = (lines.iter())
+        .find(|line| line.contains("=B_SPLINE_CURVE_WITH_KNOTS("))
+        .expect("the file holds a B-spline edge")
+        .clone();
+    let (_, listed) = spline
+        .split_once(",(")
+        .expect("the spline lists its points");
+    let first: usize = listed[..listed.find(',').expect("more than one")]
+        .trim_start_matches('#')
+        .parse()
+        .expect("a reference");
+    let moved = point_of(&lines, first) + by;
+    let at = (lines.iter())
+        .position(|line| line.starts_with(&format!("#{first}=CARTESIAN_POINT(")))
+        .expect("the first pole is a point of the file");
+    lines[at] = format!(
+        "#{first}=CARTESIAN_POINT('',({},{},{}));",
+        real(moved.x),
+        real(moved.y),
+        real(moved.z)
+    );
+    let curve = instance_of(&spline);
+    let edge = (lines.iter())
+        .find(|line| line.contains("=EDGE_CURVE(") && line.contains(&format!(",#{curve},")))
+        .map(|line| instance_of(line))
+        .expect("an edge runs along the spline");
+    (lines.join("\n") + "\n", edge)
+}
+
+#[test]
+fn a_b_spline_edge_leaving_its_faces_only_in_its_first_span_is_declined_by_its_number() {
+    let (text, edge) =
+        with_the_first_pole_of_its_first_spline_moved(&shaft_drilled_from_the_side(0.0), DVec3::Y);
+
+    let declined = step::read(&text, 1.0).err();
+
+    assert_eq!(
+        declined,
+        Some(step::Unread::EdgeOffItsFaces { edge }),
+        "a B-spline edge whose first pole stands a millimetre off is not declined by its number, \
+         #{edge}"
+    );
+}
+
+/// The file `step::of` writes for the shaft drilled from the side, declaring
+/// an uncertainty of 10⁻⁵ mm, its first B-spline edge — the meet of the hole's
+/// wall and the shaft's, round the hole — written again as eight cubic arcs,
+/// one to each eighth of a turn about the hole, each leaving and reaching its
+/// ends along the meet with the handles that lay such an arc of a circle
+/// closest, 4/3 tan(π/16) of the turn: within a thousandth of a millimetre
+/// of the meet, its control polygon a tenth of a millimetre off. On knots 0,
+/// 1, 3, 4, 7, 8, 10, 13 and 14, three times over inside and four at the
+/// ends, and on the first twenty-five of its points.
+fn the_drilled_shaft_with_its_first_meet_in_eight_arcs() -> String {
+    let text = step::of(&shaft_drilled_from_the_side(0.0), 1.0).expect("the shaft is written");
+    let text = declaring_an_uncertainty_of(&text, "1.E-5");
+    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
+    let at = (lines.iter())
+        .position(|line| line.contains("=B_SPLINE_CURVE_WITH_KNOTS("))
+        .expect("the file holds a B-spline edge");
+    let spline = instance_of(&lines[at]);
+    let (_, listed) = lines[at]
+        .split_once(",(")
+        .expect("the spline lists its points");
+    let poles: Vec<usize> = listed[..listed.find(')').expect("the list closes")]
+        .split(',')
+        .map(|pole| pole.trim_start_matches('#').parse().expect("a reference"))
+        .collect();
+    let vertex: usize = (lines.iter())
+        .find(|line| line.contains("=EDGE_CURVE(") && line.contains(&format!(",#{spline},")))
+        .and_then(|line| line.split_once("('',#"))
+        .and_then(|(_, rest)| rest.split(',').next()?.parse().ok())
+        .expect("an edge runs along the spline from a vertex");
+    let start: usize = (lines.iter())
+        .find(|line| line.starts_with(&format!("#{vertex}=VERTEX_POINT(")))
+        .and_then(|line| line.split_once(",#"))
+        .and_then(|(_, rest)| rest.trim_end_matches(");").parse().ok())
+        .expect("the vertex's point");
+    let start = point_of(&lines, start);
+    let side = start.x.signum();
+    let angle = |point: DVec3| (point.z - 15.0).atan2(point.y);
+    let from = angle(start);
+    let way = ((angle(point_of(&lines, poles[1])) - from + PI).rem_euclid(TAU) - PI).signum();
+    let on = |turn: f64| {
+        let (sin, cos) = turn.sin_cos();
+        DVec3::new(
+            side * (100.0 - 16.0 * cos * cos).sqrt(),
+            4.0 * cos,
+            15.0 + 4.0 * sin,
+        )
+    };
+    let tangent = |turn: f64| {
+        let (sin, cos) = turn.sin_cos();
+        DVec3::new(
+            side * 16.0 * cos * sin / (100.0 - 16.0 * cos * cos).sqrt(),
+            -4.0 * sin,
+            4.0 * cos,
+        )
+    };
+    let eighth = way * FRAC_PI_4;
+    let handle = 4.0 / 3.0 * (eighth / 4.0).tan();
+    let mut arcs = vec![start];
+    for rank in 0..8 {
+        let (leaving, reaching) = (
+            from + eighth * f64::from(rank),
+            from + eighth * f64::from(rank + 1),
+        );
+        arcs.push(on(leaving) + tangent(leaving) * handle);
+        arcs.push(on(reaching) - tangent(reaching) * handle);
+        arcs.push(if rank == 7 { start } else { on(reaching) });
+    }
+    for (pole, at) in poles.iter().zip(&arcs) {
+        let line = (lines.iter_mut())
+            .find(|line| line.starts_with(&format!("#{pole}=CARTESIAN_POINT(")))
+            .expect("each pole is a point of the file");
+        *line = format!(
+            "#{pole}=CARTESIAN_POINT('',({},{},{}));",
+            real(at.x),
+            real(at.y),
+            real(at.z)
+        );
+    }
+    let kept: Vec<String> = poles[..arcs.len()]
+        .iter()
+        .map(|pole| format!("#{pole}"))
+        .collect();
+    lines[at] = format!(
+        "#{spline}=B_SPLINE_CURVE_WITH_KNOTS('',3,({}),.UNSPECIFIED.,.F.,.F.,\
+         (4,3,3,3,3,3,3,3,4),(0.,1.,3.,4.,7.,8.,10.,13.,14.),.UNSPECIFIED.);",
+        kept.join(",")
+    );
+    lines.join("\n") + "\n"
+}
+
+#[test]
+fn a_meet_written_as_eight_coarse_cubic_arcs_reads_back_on_the_kernel_s_meet() {
+    let shaft = shaft_drilled_from_the_side(0.0);
+    let text = the_drilled_shaft_with_its_first_meet_in_eight_arcs();
+
+    let read = step::read(&text, 1.0).unwrap_or_else(|unread| {
+        panic!("a meet written as eight cubic arcs within the file's uncertainty is not read: {unread:?}")
+    });
+
+    assert!(read.is_exact(), "the shaft read is on the flats, not exact");
+    let allowed = kernel_tolerance(&shaft) * area(&shaft) * (1.0 + 1e-12);
+    assert!(
+        (read.volume() - shaft.volume()).abs() <= allowed,
+        "the shaft read encloses {}, the shaft written {} — {allowed} allowed",
+        read.volume(),
+        shaft.volume()
+    );
+    assert_eq!(
+        faces(&read),
+        faces(&shaft),
+        "the shaft read has other faces"
+    );
+}
+
+/// `body` with everything below the plane z = `height` taken away.
+fn above(body: Body, height: f64) -> Body {
+    let floor = Frame {
+        origin: DVec3::new(0.0, 0.0, height),
+        u: DVec3::Y,
+        v: DVec3::X,
+    };
+    body.difference(&raised(
+        Contour::rectangle(DVec2::splat(-40.0), DVec2::splat(40.0)),
+        floor,
+        30.0,
+    ))
+    .expect("the exact kernel cuts it level")
+}
+
+/// The parabola's arc runs from z = 2.1 to the base at z = √75 and the
+/// hyperbola's from z = 2 to the base at z = √84: one side of each axis,
+/// their ends at heights whose remainders by twice the parabola's focal
+/// length, 2.24, and by the hyperbola's imaginary semi-axis, 4, come in the
+/// other order than the heights do.
+#[test]
+fn a_parabola_and_a_hyperbola_kept_on_one_side_of_their_axis_read_back_exact() {
+    reads_back_as_written_with(&above(cone_cut_along_a_ruling(), 2.1), &["PARABOLA"]);
+    reads_back_as_written_with(
+        &above(cone_cut_steeper_than_its_rulings(), 2.0),
+        &["HYPERBOLA"],
+    );
+}
+
+/// The B-spline of `degree` on `knots` through `poles`, the knot `at`
+/// inserted once more: the same curve, on one more pole (Boehm).
+fn with_a_knot_at(
+    knots: &[f64],
+    poles: &[DVec3],
+    degree: usize,
+    at: f64,
+) -> (Vec<f64>, Vec<DVec3>) {
+    let span = (degree..knots.len() - degree - 1)
+        .rfind(|&span| knots[span] <= at)
+        .expect("the knot falls inside the curve's knots");
+    let mut inserted = poles[..=span - degree].to_vec();
+    for rank in span - degree + 1..=span {
+        let share = (at - knots[rank]) / (knots[rank + degree] - knots[rank]);
+        inserted.push(poles[rank - 1] * (1.0 - share) + poles[rank] * share);
+    }
+    inserted.extend_from_slice(&poles[span..]);
+    let mut more = knots[..=span].to_vec();
+    more.push(at);
+    more.extend_from_slice(&knots[span + 1..]);
+    (more, inserted)
+}
+
+/// The file `step::of` writes for the cone cut along a ruling, its parabola
+/// edge's curve written again as a cubic B-spline of the very same arc: the
+/// arc's quadratic Bézier raised to a cubic, the knots 0.2, 0.45 and 0.7
+/// inserted once each — four spans of uneven lengths on simple knots, every
+/// pole a point of the file of its own.
+fn the_parabola_written_as_a_coarse_b_spline() -> String {
+    let text = step::of(&cone_cut_along_a_ruling(), 1.0).expect("the cut cone is written");
+    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
+    let at = (lines.iter())
+        .position(|line| line.contains("=PARABOLA("))
+        .expect("the cut is written as a parabola");
+    let parabola = instance_of(&lines[at]);
+    let (_, rest) = lines[at].split_once("('',#").expect("its placement");
+    let (placement, focal) = rest
+        .trim_end_matches(");")
+        .split_once(',')
+        .expect("then its focal length");
+    let focal: f64 = focal.parse().expect("a focal length");
+    let placement: usize = placement.parse().expect("a placement");
+    let references: Vec<usize> = (lines.iter())
+        .find(|line| line.starts_with(&format!("#{placement}=AXIS2_PLACEMENT_3D(")))
+        .map(|line| {
+            (line.split('#').skip(2))
+                .map(|reference| {
+                    reference
+                        .trim_end_matches(");")
+                        .trim_end_matches(',')
+                        .parse()
+                        .expect("a reference")
+                })
+                .collect()
+        })
+        .expect("the parabola's placement");
+    let direction = |number: usize| {
+        let line = (lines.iter())
+            .find(|line| line.starts_with(&format!("#{number}=DIRECTION(")))
+            .expect("a direction of the placement");
+        let (_, coordinates) = line.split_once("('',(").expect("its coordinates");
+        let each: Vec<f64> = (coordinates.trim_end_matches("));").split(','))
+            .map(|coordinate| coordinate.parse().expect("a coordinate"))
+            .collect();
+        DVec3::new(each[0], each[1], each[2])
+    };
+    let center = point_of(&lines, references[0]);
+    let (axis, first) = (direction(references[1]), direction(references[2]));
+    let second = axis.cross(first);
+    let ends: Vec<DVec3> = (lines.iter())
+        .find(|line| line.contains("=EDGE_CURVE(") && line.contains(&format!(",#{parabola},")))
+        .and_then(|line| line.split_once("('',"))
+        .map(|(_, rest)| {
+            (rest.split(',').take(2))
+                .map(|vertex| {
+                    let point: usize = (lines.iter())
+                        .find(|line| line.starts_with(&format!("{vertex}=VERTEX_POINT(")))
+                        .and_then(|line| line.split_once(",#"))
+                        .and_then(|(_, rest)| rest.trim_end_matches(");").parse().ok())
+                        .expect("the vertex's point");
+                    point_of(&lines, point)
+                })
+                .collect()
+        })
+        .expect("an edge runs along the parabola");
+    let on = |s: f64| center + first * (focal * s * s) + second * (2.0 * focal * s);
+    let [from, to] = [ends[0], ends[1]].map(|end| (end - center).dot(second) / (2.0 * focal));
+    let middle =
+        on(from) + (first * (2.0 * focal * from) + second * (2.0 * focal)) * (to - from) / 2.0;
+    let mut knots = vec![0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0];
+    let mut poles = vec![
+        on(from),
+        (on(from) + middle * 2.0) / 3.0,
+        (middle * 2.0 + on(to)) / 3.0,
+        on(to),
+    ];
+    for at in [0.2, 0.45, 0.7] {
+        (knots, poles) = with_a_knot_at(&knots, &poles, 3, at);
+    }
+    let last = (lines.iter())
+        .rposition(|line| line.starts_with('#'))
+        .expect("the file holds instances");
+    let first = instance_of(&lines[last]) + 1;
+    let mut written = Vec::new();
+    for (rank, pole) in poles.iter().enumerate() {
+        let number = first + rank;
+        lines.insert(
+            last + 1 + rank,
+            format!(
+                "#{number}=CARTESIAN_POINT('',({},{},{}));",
+                real(pole.x),
+                real(pole.y),
+                real(pole.z)
+            ),
+        );
+        written.push(format!("#{number}"));
+    }
+    lines[at] = format!(
+        "#{parabola}=B_SPLINE_CURVE_WITH_KNOTS('',3,({}),.UNSPECIFIED.,.F.,.F.,(4,1,1,1,4),\
+         (0.,0.2,0.45,0.7,1.),.UNSPECIFIED.);",
+        written.join(",")
+    );
+    lines.join("\n") + "\n"
+}
+
+#[test]
+fn a_parabola_written_as_a_coarse_b_spline_on_uneven_simple_knots_reads_back_exact() {
+    let cut = cone_cut_along_a_ruling();
+    let text = the_parabola_written_as_a_coarse_b_spline();
+    assert!(
+        !text.contains("=PARABOLA("),
+        "the parabola is still written as one"
+    );
+
+    let read = step::read(&text, 1.0).unwrap_or_else(|unread| {
+        panic!("a parabola written as an exact B-spline is not read: {unread:?}")
+    });
+
+    assert!(
+        read.is_exact(),
+        "the cut cone read is on the flats, not exact"
+    );
+    let allowed = kernel_tolerance(&cut) * area(&cut) * (1.0 + 1e-12);
+    assert!(
+        (read.volume() - cut.volume()).abs() <= allowed,
+        "the cut cone read encloses {}, the cut cone written {} — {allowed} allowed",
+        read.volume(),
+        cut.volume()
+    );
+    assert_eq!(
+        faces(&read),
+        faces(&cut),
+        "the cut cone read has other faces"
     );
 }

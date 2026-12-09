@@ -15,6 +15,10 @@
 //! - found in review: a B-spline written with a multiplicity or a degree no
 //!   file could mean is declined as malformed rather than aborting —
 //!   `a_b_spline_of_an_absurd_multiplicity_or_degree_is_declined_as_malformed`
+//! - found by the mutants campaign: a B-spline whose multiplicities, each
+//!   one allowed, add up to one knot short of its points and its order is
+//!   declined as malformed — every knot counted, not only the lists' lengths
+//!   matched — `a_b_spline_whose_knots_fall_one_short_of_its_points_is_declined_as_malformed`
 //! - found in review: whatever the kernel would panic on while building a
 //!   file's body is caught and declined, as the booleans are — no test: no
 //!   file found reaches a panic of the kernel honestly; the reader is wrapped
@@ -194,4 +198,40 @@ fn a_b_spline_of_an_absurd_multiplicity_or_degree_is_declined_as_malformed() {
             read.err()
         );
     }
+}
+
+/// A B-spline's line, its last multiplicity written `fewer`.
+fn last_multiplicity(line: &str, fewer: &str) -> String {
+    let lists_end = line
+        .rfind("),(")
+        .expect("its multiplicities, then its knots");
+    let last = line[..lists_end]
+        .rfind(',')
+        .expect("more than one multiplicity")
+        + 1;
+    format!("{}{fewer}{}", &line[..last], &line[lists_end..])
+}
+
+#[test]
+fn a_b_spline_whose_knots_fall_one_short_of_its_points_is_declined_as_malformed() {
+    let text = the_drilled_shaft_s_step();
+    let spline = (text.lines())
+        .find(|line| line.contains("=B_SPLINE_CURVE_WITH_KNOTS("))
+        .map(instance_of)
+        .expect("the drilled shaft's file holds a B-spline");
+    let short = with_its_first_spline(&text, |line| {
+        assert!(
+            line[..line.rfind("),(").expect("its lists")].ends_with(",4"),
+            "the B-spline does not end on a knot of multiplicity four: {line}"
+        );
+        last_multiplicity(line, "3")
+    });
+
+    let read = step::read(&short, 1.0);
+
+    assert!(
+        matches!(read, Err(Unread::Malformed { entity: Some(entity) }) if entity == spline),
+        "a B-spline one knot short is not declined as malformed at #{spline}: {:?}",
+        read.err()
+    );
 }
