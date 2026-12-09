@@ -39,6 +39,9 @@ pub fn show(
                     .on_hover_text(bar.path.display().to_string());
                 ui.weak("/");
                 pill(ui, &bar.view);
+                if let Some(notice) = &bar.notice {
+                    pill(ui, notice);
+                }
                 let from_the_right = egui::Layout::right_to_left(egui::Align::Center);
                 ui.with_layout(from_the_right, |ui| {
                     let count = bar

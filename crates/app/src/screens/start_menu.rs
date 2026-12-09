@@ -24,6 +24,9 @@ pub enum StartMenuAction {
         folder: PathBuf,
     },
     Open(PathBuf),
+    /// A STEP file, to be asked of the system's dialog and opened as a
+    /// reference part.
+    ImportStep,
 }
 
 /// Puts the home screen in the middle of the window, what each recent part

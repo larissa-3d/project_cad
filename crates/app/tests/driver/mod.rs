@@ -307,11 +307,12 @@ struct Played {
     asked: Vec<Asked>,
 }
 
-/// A question a dialog was asked: which dialog, and the extension it offered.
+/// A question a dialog was asked: which dialog, and the extension it offered
+/// to write, or the extensions it offered to read.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Asked {
     Save(String),
-    Open(String),
+    Open(Vec<String>),
 }
 
 impl Dialogs {
@@ -341,9 +342,11 @@ impl larissa_app::ports::file_dialogs::FileDialogs for Dialogs {
         played.saving.clone()
     }
 
-    fn open_from(&self, extension: &str) -> Option<PathBuf> {
+    fn open_from(&self, extensions: &[&str]) -> Option<PathBuf> {
         let mut played = self.played();
-        played.asked.push(Asked::Open(extension.to_owned()));
+        played.asked.push(Asked::Open(
+            extensions.iter().map(|&each| each.to_owned()).collect(),
+        ));
         played.opening.clone()
     }
 }

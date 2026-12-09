@@ -18,9 +18,9 @@ impl FileDialogs for NativeFileDialogs {
             .map(|path| with_extension_among(path, &[extension]))
     }
 
-    fn open_from(&self, extension: &str) -> Option<PathBuf> {
+    fn open_from(&self, extensions: &[&str]) -> Option<PathBuf> {
         rfd::FileDialog::new()
-            .add_filter(extension, &[extension])
+            .add_filter(extensions.join(", "), extensions)
             .pick_file()
     }
 }

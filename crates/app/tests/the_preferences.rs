@@ -482,7 +482,7 @@ fn import_adds_the_profile_the_open_dialog_names() {
 
     assert_eq!(
         dialogs.asked(),
-        [driver::Asked::Open(PROFILE_EXTENSION.to_owned())],
+        [driver::Asked::Open(vec![PROFILE_EXTENSION.to_owned()])],
         "« Importer… » pressed, the dialogs were asked {:?}",
         dialogs.asked(),
     );
@@ -516,7 +516,7 @@ fn cancelling_either_dialog_changes_nothing_and_says_nothing() {
         dialogs.asked(),
         [
             driver::Asked::Save(profile.clone()),
-            driver::Asked::Open(profile)
+            driver::Asked::Open(vec![profile])
         ],
         "« Exporter… » then « Importer… » pressed, the dialogs were asked {:?}",
         dialogs.asked(),

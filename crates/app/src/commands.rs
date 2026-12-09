@@ -6,7 +6,7 @@ use larissa_sketch::Rule;
 use crate::screens::SketchContext;
 use crate::screens::blend::{BlendState, apply_blend};
 use crate::screens::extrusion::apply_extrusion_with;
-use crate::screens::ribbon::Ribbon;
+use crate::screens::ribbon::{Ribbon, changes_the_part};
 use crate::screens::sketch::SketchEditor;
 use crate::screens::viewport::{
     ViewportState, corner_picks_with, swap_held_chamfer, switch_held_cuts, take_everything,
@@ -58,6 +58,9 @@ pub(crate) fn run(
             return false;
         }
     };
+    if doc.is_reference() && changes_the_part(command) {
+        return false;
+    }
     match command {
         // The shell keeps these: they reach the window or the disk, which
         // the part's state has no business holding.

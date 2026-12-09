@@ -41,7 +41,7 @@ pub(super) fn header(
                 touched |= remove_active(profiles);
             }
             if secondary_button(ui, true, &lang.t("settings.header.import")).clicked()
-                && let Some(path) = dialogs.open_from(PROFILE_EXTENSION)
+                && let Some(path) = dialogs.open_from(&[PROFILE_EXTENSION])
             {
                 touched |= import(profiles, editor, lang, &path);
             }

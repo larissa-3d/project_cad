@@ -274,7 +274,7 @@ pub fn is_enabled(
 /// rather than how it is seen, where it is exported, or the window around it.
 /// What a reference part is never offered. No arm stands for the rest, so a
 /// command added later is put on one side before it compiles.
-fn changes_the_part(command: Command) -> bool {
+pub(crate) fn changes_the_part(command: Command) -> bool {
     match command {
         Command::NewSketch
         | Command::FinishSketch

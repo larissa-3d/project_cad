@@ -9,6 +9,6 @@ pub trait FileDialogs {
     /// as its name.
     fn save_to(&self, suggested: &str, extension: &str) -> Option<PathBuf>;
 
-    /// Which file of `extension` the user wants read.
-    fn open_from(&self, extension: &str) -> Option<PathBuf>;
+    /// Which file, of any of `extensions`, the user wants read.
+    fn open_from(&self, extensions: &[&str]) -> Option<PathBuf>;
 }
