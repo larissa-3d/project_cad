@@ -5,7 +5,7 @@
 //! sketches to extrude stand at the top left of the view, under the sketch's
 //! pill.
 
-use cao_part::{ExtrusionMode, RevolutionAxis};
+use larissa_part::{ExtrusionMode, RevolutionAxis};
 use larissa_prefs::Command;
 use larissa_sketch::SketchAxis;
 

@@ -139,7 +139,7 @@
 //!
 //! Closes #1038.
 //! - The circle, arc and half-ellipse cases are refused with the drawing
-//!   unchanged — no test: the refusal is `cao_part`'s, held under the same
+//!   unchanged — no test: the refusal is `larissa_part`'s, held under the same
 //!   names in `crates/part/tests/an_impossible_rule_is_refused.rs`
 //! - The cases above hold in #501's campaign, the circle's `ignore` taken off
 //!   — `a_circle_s_centre_put_on_its_own_circle_is_refused`,
@@ -162,7 +162,7 @@
 //! Closes #1037.
 //! - Both kinds of curve refuse the tangency with the drawing unchanged,
 //!   whether the radius is typed or not — no test: the refusal is
-//!   `cao_part`'s, held under the same names in
+//!   `larissa_part`'s, held under the same names in
 //!   `crates/part/tests/an_impossible_rule_is_refused.rs`
 //! - The cases above hold in #501's campaign, the arc's `ignore` taken off —
 //!   `a_tangency_between_an_arc_and_a_trait_through_its_centre_is_refused`,
@@ -189,7 +189,7 @@
 //!
 //! Closes #1042.
 //! - The three cases are refused with the drawing unchanged — no test: the
-//!   refusal is `cao_part`'s, held in
+//!   refusal is `larissa_part`'s, held in
 //!   `crates/part/tests/an_impossible_rule_is_refused.rs`
 //! - The cases above hold in #501's campaign, the trait's `ignore` taken off,
 //!   with the half-ellipse of seed 30000105 and the perpendicular of seed
@@ -238,7 +238,7 @@
 //!
 //! Closes #1044.
 //! - The rule is refused with the drawing unchanged — no test: the refusal is
-//!   `cao_part`'s, held under the same name in
+//!   `larissa_part`'s, held under the same name in
 //!   `crates/part/tests/an_impossible_rule_is_refused.rs`
 //! - The case above holds in #501's campaign, its `ignore` taken off —
 //!   `collinear_between_two_equal_sides_an_angle_holds_apart_is_refused`

@@ -4,8 +4,8 @@
 //! sends a coordinate to infinity or takes the application down, which is what
 //! a solver fed contradictory values is apt to do.
 
-use cao_part::{Operation, PartDocument, PointRef};
 use glam::DVec2;
+use larissa_part::{Operation, PartDocument, PointRef};
 use larissa_sketch::{
     AxisToward, Constraint, DimensionTarget, PointId, SegmentId, SketchAxis, Toward, WorkPlane,
 };

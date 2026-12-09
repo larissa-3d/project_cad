@@ -11,9 +11,9 @@
 //! - and a diameter a cut carries onto an arc keeps its formula, halved —
 //!   `a_diameter_written_from_a_variable_is_halved_onto_the_arc_a_cut_leaves`
 
-use cao_part::history::{ExtrusionMode, Operation, PointRef};
-use cao_part::{Formula, PartDocument, VariableChange, VariableId};
 use glam::DVec2;
+use larissa_part::history::{ExtrusionMode, Operation, PointRef};
+use larissa_part::{Formula, PartDocument, VariableChange, VariableId};
 use larissa_sketch::{DimensionTarget, SegmentId, WorkPlane};
 use larissa_solid::Body;
 
@@ -189,7 +189,7 @@ fn a_chamfer_written_from_variables_lays_each_value_with_its_own_formula() {
             SegmentId(0).into(),
             SegmentId(1).into(),
         )],
-        mode: cao_part::history::ChamferAsked::Angled { along, degrees },
+        mode: larissa_part::history::ChamferAsked::Angled { along, degrees },
         construction: false,
     });
 

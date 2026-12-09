@@ -118,7 +118,7 @@ fn profile(outline: Contour) -> Profile<'static> {
 }
 
 /// The part with an outline drawn on the ground raised up by `height`,
-/// joined to it as `cao_part` joins a step: the tool's faces numbered past
+/// joined to it as `larissa_part` joins a step: the tool's faces numbered past
 /// the part's.
 fn joined_to(part: &Body, outline: Contour, height: f64) -> Body {
     let ground = Frame {

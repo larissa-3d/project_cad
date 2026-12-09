@@ -2,7 +2,7 @@
 //! while dragging it, and the right angle they aimed at — the perpendicular
 //! rule, or with the option off a dimension of 90°.
 
-use cao_part::Operation;
+use larissa_part::Operation;
 use larissa_sketch::{Aim, Constraint, DimensionTarget, SegmentId};
 
 use super::super::values::{lay_values, shape_scale};

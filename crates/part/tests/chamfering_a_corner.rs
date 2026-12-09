@@ -3,9 +3,9 @@
 //! the distances are read in millimetres like every other length the user
 //! types.
 
-use cao_part::history::{Operation, PointRef};
-use cao_part::{Outcome, PartState};
 use glam::DVec2;
+use larissa_part::history::{Operation, PointRef};
+use larissa_part::{Outcome, PartState};
 use larissa_sketch::{Chamfer, Corner, CutCurve, DrawnCut, PointId, SegmentId, WorkPlane};
 
 const CORNER: DVec2 = DVec2::new(2.0, 1.0);

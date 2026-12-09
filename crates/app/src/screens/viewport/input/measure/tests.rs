@@ -119,14 +119,14 @@
 //!   is laid read-only —
 //!   `a_hand_a_hair_past_the_driving_quarter_keeps_it_and_opens_it`
 //! - Trimming, compaction and the corner tools carry every angle with its
-//!   quarter — no test: held in cao_part, where the trim, the compaction and
+//!   quarter — no test: held in larissa_part, where the trim, the compaction and
 //!   the fillet run, by the corner-angle tests that file transcribes for this
 //!   issue
 
-use cao_part::history::PointRef;
-use cao_part::{Formula, Operation, PartDocument, VariableChange};
 use chrono::Utc;
 use glam::DVec2;
+use larissa_part::history::PointRef;
+use larissa_part::{Formula, Operation, PartDocument, VariableChange};
 use larissa_sketch::{DimensionMode, DimensionTarget, SegmentId, ToolState, WorkPlane};
 
 use super::*;
@@ -415,7 +415,7 @@ fn replaying_the_history_rebuilds_the_first_dimension_and_its_scale() {
     }
     apply_dimension_value(&mut document, &mut editor, 0, SIDE, &lang);
 
-    let replayed = cao_part::PartState::rebuild(&document.history);
+    let replayed = larissa_part::PartState::rebuild(&document.history);
 
     assert_eq!(replayed.millimeters_per_unit, Some(document.scale()));
     assert_eq!(

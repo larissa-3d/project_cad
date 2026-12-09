@@ -11,10 +11,10 @@
 //! - with the option off, the line tool behaves as today —
 //!   `with_the_option_off_a_trait_drawn_nearly_square_gets_an_angle_of_ninety`
 
-use cao_part::history::PointRef;
-use cao_part::{Formula, Operation, PartDocument, VariableChange};
 use chrono::Utc;
 use glam::DVec2;
+use larissa_part::history::PointRef;
+use larissa_part::{Formula, Operation, PartDocument, VariableChange};
 use larissa_sketch::{Aim, DimensionTarget, SegmentId, WorkPlane};
 
 use super::*;

@@ -26,9 +26,9 @@
 //!   `an_angle_between_two_traits_typed_at_a_half_turn_is_refused`,
 //!   `with_the_option_off_an_exact_angle_against_an_axis_is_a_dimension`
 
-use cao_part::{Operation, PointRef};
 use chrono::Utc;
 use glam::DVec2;
+use larissa_part::{Operation, PointRef};
 use larissa_sketch::{ArcId, PointId, Sketch, WorkPlane};
 
 use super::*;
@@ -149,9 +149,9 @@ fn an_angle_between_two_traits_typed_at_a_half_turn_is_refused() {
 fn a_trait_and_a_width() -> PartDocument {
     let mut document = PartDocument::new("part", Utc::now());
     document
-        .change_variable(cao_part::VariableChange::Added {
+        .change_variable(larissa_part::VariableChange::Added {
             name: "width".to_string(),
-            formula: cao_part::Formula::Number(60.0),
+            formula: larissa_part::Formula::Number(60.0),
         })
         .expect("a variable");
     document.apply(Operation::CreateSketch {
@@ -213,7 +213,7 @@ fn a_formula_that_does_not_read_is_refused_with_what_is_wrong_with_it() {
         editor.message,
         Some(crate::wording::formula::unusable(
             &lang,
-            &cao_part::Unusable::Unreadable(cao_part::Unreadable::MissingValue(None))
+            &larissa_part::Unusable::Unreadable(larissa_part::Unreadable::MissingValue(None))
         )),
     );
     assert_eq!(
@@ -448,9 +448,9 @@ fn zero_ninety_and_a_half_turn_typed_between_two_traits_lay_their_rule() {
 fn a_hair_off_or_a_variable_worth_zero_stays_a_dimension() {
     let (mut document, target) = a_trait_at_thirty_to_the_axis();
     document
-        .change_variable(cao_part::VariableChange::Added {
+        .change_variable(larissa_part::VariableChange::Added {
             name: "pente".to_string(),
-            formula: cao_part::Formula::Number(0.0),
+            formula: larissa_part::Formula::Number(0.0),
         })
         .expect("a variable");
 

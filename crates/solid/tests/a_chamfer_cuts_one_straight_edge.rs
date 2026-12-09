@@ -130,7 +130,7 @@ fn profile(outline: Contour) -> Profile<'static> {
 }
 
 /// An outline drawn on a frame raised along its normal by `height`, and
-/// joined as `cao_part` builds a step: its floor numbered nought, its top
+/// joined as `larissa_part` builds a step: its floor numbered nought, its top
 /// one, and its walls from two on, one for each run of the outline.
 fn raised_on(frame: Frame, outline: Contour, height: f64) -> Body {
     let part = Body::default();
@@ -147,14 +147,14 @@ fn raised(outline: Contour, height: f64) -> Body {
 }
 
 /// The part with an outline drawn on the ground, raised from `from` up by
-/// `height`, joined to it as `cao_part` joins a step: the tool's faces
+/// `height`, joined to it as `larissa_part` joins a step: the tool's faces
 /// numbered past the part's.
 fn joined_to(part: &Body, outline: Contour, from: f64, height: f64) -> Body {
     joined_on(part, lifted(ground(), from), outline, height)
 }
 
 /// The part with an outline drawn on a frame, raised along its normal by
-/// `height`, joined to it as `cao_part` joins a step.
+/// `height`, joined to it as `larissa_part` joins a step.
 fn joined_on(part: &Body, frame: Frame, outline: Contour, height: f64) -> Body {
     let tool = part
         .tool_raised(&profile(outline), frame, frame.normal() * height)
@@ -163,7 +163,7 @@ fn joined_on(part: &Body, frame: Frame, outline: Contour, height: f64) -> Body {
 }
 
 /// The part with an outline drawn on the ground, raised from `from` up by
-/// `height`, cut from it as `cao_part` cuts a step: the tool's faces numbered
+/// `height`, cut from it as `larissa_part` cuts a step: the tool's faces numbered
 /// past the part's.
 fn cut_from(part: &Body, outline: Contour, from: f64, height: f64) -> Body {
     let tool = part

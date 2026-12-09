@@ -3,9 +3,9 @@
 //! Trimming drops what cannot follow either piece. The drawing used to lose
 //! them silently, and the user found out when the shape started moving.
 
-use cao_part::history::{Operation, PointRef};
-use cao_part::{Outcome, PartState};
 use glam::DVec2;
+use larissa_part::history::{Operation, PointRef};
+use larissa_part::{Outcome, PartState};
 use larissa_sketch::{Constraint, DimensionTarget, PointId, SegmentId, WorkPlane};
 
 const CUT: SegmentId = SegmentId(0);

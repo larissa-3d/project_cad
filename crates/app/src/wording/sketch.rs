@@ -1,7 +1,7 @@
 //! What a sketch is called: « Esquisse » and the number the part gave it,
 //! which no sketch put in before it, nor dropped before it, changes.
 
-use cao_part::PartDocument;
+use larissa_part::PartDocument;
 
 use crate::lang::Catalogue;
 

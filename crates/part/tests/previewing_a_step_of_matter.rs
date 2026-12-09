@@ -19,9 +19,9 @@
 
 use std::f64::consts::PI;
 
-use cao_part::{ExtrusionMode, Operation, PartDocument, PointRef, RevolutionAxis};
 use chrono::Utc;
 use glam::{DVec2, DVec3};
+use larissa_part::{ExtrusionMode, Operation, PartDocument, PointRef, RevolutionAxis};
 use larissa_sketch::{SegmentId, SketchAxis, WorkPlane};
 use larissa_solid::Body;
 

@@ -103,9 +103,9 @@
 //!   copy following its original, whatever form a mirror saved before #320
 //!   keeps — `a_mirror_laid_from_the_panel_holds_its_copy_to_its_original`
 
-use cao_part::history::{MirrorAsked, RepeatsAsked};
-use cao_part::{Formula, Operation, PointRef};
 use glam::DVec2;
+use larissa_part::history::{MirrorAsked, RepeatsAsked};
+use larissa_part::{Formula, Operation, PointRef};
 use larissa_prefs::Command;
 use larissa_sketch::{ArcId, ChosenAxis, Element, SegmentId, Selection, WorkPlane};
 

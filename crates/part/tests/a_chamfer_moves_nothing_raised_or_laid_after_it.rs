@@ -23,9 +23,9 @@
 //!   the edge it was given —
 //!   `a_step_put_in_before_a_chamfer_while_the_part_is_read_earlier_leaves_it_on_its_edge`
 
-use cao_part::history::{BlendShape, ExtrusionMode, FaceAnchor, Operation, PointRef};
-use cao_part::{PartDocument, PartState};
 use glam::{DVec2, DVec3};
+use larissa_part::history::{BlendShape, ExtrusionMode, FaceAnchor, Operation, PointRef};
+use larissa_part::{PartDocument, PartState};
 use larissa_sketch::WorkPlane;
 use larissa_solid::{Body, Declined, EdgeName};
 

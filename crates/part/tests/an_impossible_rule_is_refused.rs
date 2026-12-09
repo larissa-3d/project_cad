@@ -359,8 +359,8 @@
 //!   the drawing unchanged —
 //!   `a_tangency_to_a_fixed_trait_whose_end_is_held_on_the_rim_of_a_fixed_circle_is_refused_in_both_click_orders`
 
-use cao_part::{DimensionOutcome, Operation, Outcome, PartDocument, PartState, PointRef};
 use glam::DVec2;
+use larissa_part::{DimensionOutcome, Operation, Outcome, PartDocument, PartState, PointRef};
 use larissa_sketch::{
     Along, AxisToward, Constraint, DimensionTarget, Element, EllipseId, LengthOutcome, PointId,
     Rule, RuleIntent, RulePick, SegmentId, Sketch, SketchAxis, Support, Toward, WorkPlane,

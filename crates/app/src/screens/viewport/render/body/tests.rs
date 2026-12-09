@@ -26,9 +26,9 @@
 //!   `a_part_that_has_been_extruded_shows_its_matter` in
 //!   `crates/app/src/picture/scene/tests.rs`
 
-use cao_part::{ExtrusionMode, Operation, PartDocument, PointRef};
 use chrono::Utc;
 use glam::{DVec2, Vec3};
+use larissa_part::{ExtrusionMode, Operation, PartDocument, PointRef};
 use larissa_prefs::config::ViewportConfig;
 use larissa_render::camera::{OrbitCamera, view_angles_towards};
 use larissa_render::{SceneFrame, Vertex};

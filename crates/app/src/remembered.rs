@@ -131,7 +131,7 @@ pub(crate) struct Settled {
 /// it stands alone, its recent parts following. A rename the system refuses
 /// leaves the parts, and the recents, where they were.
 pub(crate) fn settle_projects_dir(
-    files: &(impl cao_part::Files + cao_part::Folders),
+    files: &(impl larissa_part::Files + larissa_part::Folders),
     at: &Locations,
     recents: &mut RecentList,
 ) -> Settled {

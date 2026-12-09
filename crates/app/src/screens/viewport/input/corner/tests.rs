@@ -84,9 +84,9 @@
 //!   `inside_a_sketch_the_chamfer_still_cuts_the_corner_clicked_next_and_opens_no_edge_panel`
 //!   in `crates/app/tests/the_edge_panel.rs`
 
-use cao_part::history::ChamferAsked;
-use cao_part::{Formula, Operation, Variables};
 use glam::DVec2;
+use larissa_part::history::ChamferAsked;
+use larissa_part::{Formula, Operation, Variables};
 use larissa_sketch::{
     Chamfer, Corner, CutSide, LockedInput, PointId, SegmentId, Sketch, WorkPlane,
 };
@@ -404,8 +404,8 @@ fn a_point_holding_no_corner_lets_go_of_nothing() {
 
 #[test]
 fn a_chamfer_typed_from_variables_is_laid_as_it_was_written() {
-    let mut variables = cao_part::Variables::default();
-    variables.change(&cao_part::VariableChange::Added {
+    let mut variables = larissa_part::Variables::default();
+    variables.change(&larissa_part::VariableChange::Added {
         name: "setback".to_string(),
         formula: Formula::Number(3.0),
     });
@@ -478,16 +478,21 @@ fn a_cut_laid_while_construction_is_on_is_laid_in_construction() {
 
 /// A part holding one rectangle forty by twenty, with the fillet tool holding
 /// its four corners and `typed` in the field.
-fn rounding_a_plate(typed: &str) -> (cao_part::PartDocument, crate::screens::sketch::SketchEditor) {
-    let mut document = cao_part::PartDocument::new("part", chrono::Utc::now());
+fn rounding_a_plate(
+    typed: &str,
+) -> (
+    larissa_part::PartDocument,
+    crate::screens::sketch::SketchEditor,
+) {
+    let mut document = larissa_part::PartDocument::new("part", chrono::Utc::now());
     document.apply(Operation::CreateSketch {
         plane: WorkPlane::XY,
         on: None,
     });
     document.apply(Operation::AddRectangle {
         sketch: 0,
-        corner: cao_part::history::PointRef::New(DVec2::ZERO),
-        opposite: cao_part::history::PointRef::New(DVec2::new(40.0, 20.0)),
+        corner: larissa_part::history::PointRef::New(DVec2::ZERO),
+        opposite: larissa_part::history::PointRef::New(DVec2::new(40.0, 20.0)),
         construction: false,
     });
     let mut editor = crate::screens::sketch::SketchEditor {
@@ -545,9 +550,12 @@ fn a_value_too_big_is_held_back_and_the_field_offers_the_largest() {
 /// `typed` in the field. A fillet of three touches the arc at its far end.
 fn rounding_beside_an_arc(
     typed: &str,
-) -> (cao_part::PartDocument, crate::screens::sketch::SketchEditor) {
-    use cao_part::history::PointRef;
-    let mut document = cao_part::PartDocument::new("part", chrono::Utc::now());
+) -> (
+    larissa_part::PartDocument,
+    crate::screens::sketch::SketchEditor,
+) {
+    use larissa_part::history::PointRef;
+    let mut document = larissa_part::PartDocument::new("part", chrono::Utc::now());
     document.apply(Operation::CreateSketch {
         plane: WorkPlane::XY,
         on: None,
@@ -626,7 +634,7 @@ fn a_fillet_too_big_beside_an_arc_is_held_back_and_the_field_offers_the_largest(
 /// A drawing whose corner stands between a trait and a curve, with where to
 /// click on each away from its ends, and the radius its fillet takes.
 struct CurveCorner {
-    document: cao_part::PartDocument,
+    document: larissa_part::PartDocument,
     corner: DVec2,
     on_the_curve: DVec2,
     on_the_trait: DVec2,
@@ -639,9 +647,9 @@ struct CurveCorner {
 /// the arc of ellipse round (40, 30), ten wide and five high, drawn from that
 /// corner over its top to (30, 30).
 fn corners_beside_a_curve() -> [CurveCorner; 2] {
-    use cao_part::history::PointRef;
+    use larissa_part::history::PointRef;
     let drawing = |corner: DVec2, far: DVec2, curve: Operation| {
-        let mut document = cao_part::PartDocument::new("part", chrono::Utc::now());
+        let mut document = larissa_part::PartDocument::new("part", chrono::Utc::now());
         document.apply(Operation::CreateSketch {
             plane: WorkPlane::XY,
             on: None,
@@ -861,9 +869,9 @@ fn a_chamfer_on_a_corner_with_a_curve_says_why_it_is_refused() {
 /// A part holding a D: a trait from (10, 10) to (30, 10), and the arc round
 /// (20, 10) of radius 10 closing it over the top. Its two ends are two corners
 /// of the same two sides.
-fn a_part_with_a_d() -> (cao_part::PartDocument, PointId, PointId) {
-    use cao_part::history::PointRef;
-    let mut document = cao_part::PartDocument::new("part", chrono::Utc::now());
+fn a_part_with_a_d() -> (larissa_part::PartDocument, PointId, PointId) {
+    use larissa_part::history::PointRef;
+    let mut document = larissa_part::PartDocument::new("part", chrono::Utc::now());
     document.apply(Operation::CreateSketch {
         plane: WorkPlane::XY,
         on: None,
@@ -1013,7 +1021,7 @@ fn two_sides_clicked_that_share_both_ends_take_the_corner_nearest_the_click() {
 
 #[test]
 fn a_point_where_a_trait_and_two_arcs_end_is_too_crowded_to_name_a_corner() {
-    use cao_part::history::PointRef;
+    use larissa_part::history::PointRef;
     let [mut case, _] = corners_beside_a_curve();
     case.document.apply(Operation::AddArc {
         sketch: 0,
@@ -1109,9 +1117,10 @@ fn the_status_line_asks_for_the_other_side_of_a_corner_whatever_it_is() {
 /// A part holding an arc round (20, 10) of radius 10 over a construction
 /// base from (10, 10) to (30, 10), sharing both its ends, and a wall drawn
 /// down from the left end to (0, 0).
-fn an_arc_over_a_construction_base_beside_a_wall() -> (cao_part::PartDocument, PointId, PointId) {
-    use cao_part::history::PointRef;
-    let mut document = cao_part::PartDocument::new("part", chrono::Utc::now());
+fn an_arc_over_a_construction_base_beside_a_wall() -> (larissa_part::PartDocument, PointId, PointId)
+{
+    use larissa_part::history::PointRef;
+    let mut document = larissa_part::PartDocument::new("part", chrono::Utc::now());
     document.apply(Operation::CreateSketch {
         plane: WorkPlane::XY,
         on: None,
@@ -1185,16 +1194,16 @@ fn two_sides_clicked_are_the_corner_taken_whatever_else_ends_there() {
 
 /// A plate forty by twenty on XY, clear of the sketch's origin, whose point
 /// is no corner.
-fn a_plate() -> cao_part::PartDocument {
-    let mut document = cao_part::PartDocument::new("part", chrono::Utc::now());
+fn a_plate() -> larissa_part::PartDocument {
+    let mut document = larissa_part::PartDocument::new("part", chrono::Utc::now());
     document.apply(Operation::CreateSketch {
         plane: WorkPlane::XY,
         on: None,
     });
     document.apply(Operation::AddRectangle {
         sketch: 0,
-        corner: cao_part::history::PointRef::New(A_CORNER_OF_THE_PLATE),
-        opposite: cao_part::history::PointRef::New(DVec2::new(50.0, 30.0)),
+        corner: larissa_part::history::PointRef::New(A_CORNER_OF_THE_PLATE),
+        opposite: larissa_part::history::PointRef::New(DVec2::new(50.0, 30.0)),
         construction: false,
     });
     document

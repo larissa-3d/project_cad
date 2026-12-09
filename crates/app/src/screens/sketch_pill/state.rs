@@ -1,4 +1,4 @@
-use cao_part::PartDocument;
+use larissa_part::PartDocument;
 use larissa_prefs::{Chord, Command, Key};
 use larissa_sketch::{PlaneKind, Sketch};
 

@@ -64,7 +64,7 @@
 //!   `an_exact_body_s_edge_and_vertex_names_come_back_from_the_cache_as_the_replay_leaves_them`
 //!   and `a_cache_written_before_edges_and_vertices_were_named_is_replayed`,
 //!   in `crates/part/src/document/geometry_cache/tests.rs`, beside the cache,
-//!   which is `cao_part`'s and out of this crate's sight, and by
+//!   which is `larissa_part`'s and out of this crate's sight, and by
 //!   `an_exact_body_read_back_with_a_cycle_in_its_roots_still_answers_for_a_name`,
 //!   in `crates/part/tests/an_exact_body_comes_back_from_json.rs`, where a
 //!   body is read back from its text
@@ -198,7 +198,7 @@ fn cut(outline: Contour, from: f64, height: f64) -> Raise {
     }
 }
 
-/// The part as `cao_part` builds it: each step's tool raised against the
+/// The part as `larissa_part` builds it: each step's tool raised against the
 /// matter so far, then joined to it or cut from it.
 fn part(steps: &[Raise], frame: Frame) -> Body {
     steps.iter().fold(Body::default(), |part, step| {
@@ -628,7 +628,7 @@ fn first_axis() -> Axis {
     }
 }
 
-/// The shaft as `cao_part` turns one.
+/// The shaft as `larissa_part` turns one.
 fn shaft_part(sizes: &Shaft, frame: Frame) -> Body {
     let corners = shaft_outline(sizes);
     let profile = Profile {

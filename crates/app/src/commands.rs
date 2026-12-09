@@ -1,5 +1,5 @@
-use cao_part::PartDocument;
-use cao_part::history::BlendShape;
+use larissa_part::PartDocument;
+use larissa_part::history::BlendShape;
 use larissa_prefs::Command;
 use larissa_sketch::Rule;
 
@@ -333,12 +333,12 @@ pub(crate) fn run(
         }
         Command::ExtrusionAdd => {
             blend.close();
-            extrusion.arm(cao_part::ExtrusionMode::Add);
+            extrusion.arm(larissa_part::ExtrusionMode::Add);
             false
         }
         Command::ExtrusionCut => {
             blend.close();
-            extrusion.arm(cao_part::ExtrusionMode::Cut);
+            extrusion.arm(larissa_part::ExtrusionMode::Cut);
             false
         }
         Command::ExtrusionStraight => {

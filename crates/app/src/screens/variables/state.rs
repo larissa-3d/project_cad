@@ -2,7 +2,7 @@
 //! the row that adds a variable, and what went wrong with the last thing
 //! asked of it.
 
-use cao_part::{
+use larissa_part::{
     Broken, Formula, PartDocument, Refused, Unusable, Use, VariableChange, VariableId, Variables,
 };
 use larissa_sketch::DimensionTarget;

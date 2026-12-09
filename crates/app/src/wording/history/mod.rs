@@ -9,8 +9,8 @@ mod values;
 
 pub use detail::detail_in;
 
-use cao_part::history::{BlendShape, ExtrusionMode, FaceAnchor, Operation};
-use cao_part::{VariableChange, Variables};
+use larissa_part::history::{BlendShape, ExtrusionMode, FaceAnchor, Operation};
+use larissa_part::{VariableChange, Variables};
 use larissa_sketch::{Constraint, DimensionTarget, Element, WorkPlane};
 
 use crate::lang::Catalogue;

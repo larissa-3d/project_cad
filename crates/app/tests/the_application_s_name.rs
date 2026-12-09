@@ -202,7 +202,7 @@ fn the_recent_parts_under_cao_follow_it_into_larissa_3d() {
         ] {
             fs::create_dir_all(lies_at.parent().expect("a folder holds the part"))
                 .expect("the part's folder is made");
-            cao_part::PartDocument::new(name, opened_at)
+            larissa_part::PartDocument::new(name, opened_at)
                 .put_away(&files, &lies_at, opened_at)
                 .expect("the part is written");
             recents.push(lies_at, name, opened_at);

@@ -15,9 +15,9 @@
 //!   no test: it is held beside the geometry, in the sketch's own
 //!   what_a_cut_leaves_of_an_ellipse
 
-use cao_part::{Operation, PartDocument, PointRef};
 use chrono::{DateTime, Utc};
 use glam::DVec2;
+use larissa_part::{Operation, PartDocument, PointRef};
 use larissa_sketch::{EllipseId, PointId, WorkPlane};
 
 fn at(text: &str) -> DateTime<Utc> {

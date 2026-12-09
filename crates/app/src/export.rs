@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use cao_part::{Files, PartDocument, PartFileError};
+use larissa_part::{Files, PartDocument, PartFileError};
 use larissa_prefs::Command;
 
 use crate::lang::Catalogue;

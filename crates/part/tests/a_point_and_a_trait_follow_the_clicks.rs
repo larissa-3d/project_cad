@@ -29,8 +29,8 @@
 //!   to it, keeping its direction, rather than turning —
 //!   `a_trait_coming_to_a_point_clicked_first_keeps_its_direction`
 
-use cao_part::{Operation, Outcome, PartDocument, PointRef};
 use glam::DVec2;
+use larissa_part::{Operation, Outcome, PartDocument, PointRef};
 use larissa_sketch::{
     ArcId, Constraint, Element, PointId, Rule, RuleIntent, RulePick, SegmentId, Sketch, Support,
     WorkPlane, rule_intent,

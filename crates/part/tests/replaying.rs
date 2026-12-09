@@ -2,9 +2,9 @@
 //!
 //! Checked from outside: every door these tests go through is a public one.
 
-use cao_part::history::{Operation, PointRef};
-use cao_part::{DimensionOutcome, History, Outcome, PartState};
 use glam::DVec2;
+use larissa_part::history::{Operation, PointRef};
+use larissa_part::{DimensionOutcome, History, Outcome, PartState};
 use larissa_sketch::{DimensionTarget, LengthOutcome, PointId, SegmentId, WorkPlane};
 
 fn chain_history() -> History {

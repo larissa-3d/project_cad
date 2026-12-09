@@ -1,9 +1,9 @@
 //! What a part does with a pattern: copies stand round a point of the drawing
 //! or in rows square to a direction, and a replay rebuilds the same ones.
 
-use cao_part::PartState;
-use cao_part::history::{Operation, PointRef};
 use glam::DVec2;
+use larissa_part::PartState;
+use larissa_part::history::{Operation, PointRef};
 use larissa_sketch::{
     AnnotationMetrics, ChosenAxis, Element, PointId, Repeats, SegmentId, Selection, SketchAxis,
     WorkPlane,

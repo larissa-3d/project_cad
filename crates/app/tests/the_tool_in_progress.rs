@@ -53,10 +53,10 @@
 
 mod driver;
 
-use cao_part::history::PointRef;
-use cao_part::{Operation, PartDocument};
 use egui_kittest::kittest::Queryable;
 use glam::DVec2;
+use larissa_part::history::PointRef;
+use larissa_part::{Operation, PartDocument};
 use larissa_prefs::{Rgba, Settings};
 use larissa_sketch::{Corner, SegmentId, Snap, SnapSettings, WorkPlane};
 

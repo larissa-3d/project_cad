@@ -18,8 +18,8 @@
 //!   centre, and is read against it —
 //!   `an_angle_typed_for_an_ellipse_leans_on_an_arm_from_its_centre`
 
-use cao_part::PartDocument;
 use chrono::Utc;
+use larissa_part::PartDocument;
 use larissa_sketch::{DimensionTarget, EllipseMode, SketchAxis, WorkPlane};
 
 use super::*;

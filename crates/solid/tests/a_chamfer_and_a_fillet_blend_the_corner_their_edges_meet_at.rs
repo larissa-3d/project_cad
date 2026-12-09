@@ -1478,7 +1478,7 @@ fn profile(outline: Contour) -> Profile<'static> {
     }
 }
 
-/// An outline drawn on the ground raised `height` as `cao_part` builds a
+/// An outline drawn on the ground raised `height` as `larissa_part` builds a
 /// step: its floor numbered nought, its top one, then its walls, one for each
 /// run of the outline.
 fn raised(outline: Contour, height: f64) -> Body {
@@ -2152,7 +2152,7 @@ fn met_from_outside(body: &Body, face: usize, round: &Round, what: &str) {
 }
 
 /// The part with a block between the corners `from` and `to`, raised from
-/// `from_height` by `height`, joined to it as `cao_part` joins a step: the
+/// `from_height` by `height`, joined to it as `larissa_part` joins a step: the
 /// tool's faces numbered past the part's, its floor first, then its top, then
 /// its sides from the front round to the left.
 fn joined_to(part: &Body, [from, to]: [DVec2; 2], from_height: f64, height: f64) -> Body {
@@ -4337,7 +4337,7 @@ fn full_round_tool(part: &Body) -> Body {
 /// edges, rounded at [`FULL_ROUND`], meet across the top in one full round:
 /// the part, and its two ends, the right then the left. Its left end is
 /// square, at the origin; its right end's wall may stand at an angle, seen
-/// from above. Raised as `cao_part` raises a step, its floor is numbered
+/// from above. Raised as `larissa_part` raises a step, its floor is numbered
 /// nought, its top one, then its front, its right end, its back and its left
 /// end, two to five, as the block's are.
 struct Plate {

@@ -1,5 +1,5 @@
 #[cfg(test)]
-use cao_part::Capped;
+use larissa_part::Capped;
 
 use super::*;
 

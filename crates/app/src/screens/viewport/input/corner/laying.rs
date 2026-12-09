@@ -2,8 +2,8 @@
 //! corner taken is cut by, the values typed as the drawing measures them, and
 //! a value too big held back with the largest that fits offered instead.
 
-use cao_part::history::{ChamferAsked, CutAsked, CutChange};
-use cao_part::{Formula, Operation, Variables};
+use larissa_part::history::{ChamferAsked, CutAsked, CutChange};
+use larissa_part::{Formula, Operation, Variables};
 use larissa_sketch::{
     Chamfer, ChamferMode, Corner, CornerCutId, CutShape, CutSide, LockedInput, PointId, Sketch,
 };

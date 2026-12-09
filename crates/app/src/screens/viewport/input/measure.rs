@@ -2,8 +2,8 @@
 //! annotation lands, what it shows before the click, and reopening one already
 //! on the drawing.
 
-use cao_part::{DimensionOutcome, Operation, Outcome};
 use glam::DVec2;
+use larissa_part::{DimensionOutcome, Operation, Outcome};
 use larissa_sketch::{DimensionMode, DimensionTarget, Support, ToolState};
 
 use crate::screens::SketchContext;

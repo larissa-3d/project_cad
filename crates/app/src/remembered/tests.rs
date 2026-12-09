@@ -18,7 +18,7 @@
 
 use std::path::{Path, PathBuf};
 
-use cao_part::{Entry, FileError, Files, Folders, InMemoryFiles};
+use larissa_part::{Entry, FileError, Files, Folders, InMemoryFiles};
 use larissa_prefs::{Locations, RecentList};
 
 use super::{Settled, settle_projects_dir};

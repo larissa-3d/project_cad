@@ -1,6 +1,6 @@
 pub mod scene;
 
-use cao_part::{PartDocument, Picture};
+use larissa_part::{PartDocument, Picture};
 use larissa_render::SceneRenderer;
 
 /// How wide a picture of a part is, in pixels.

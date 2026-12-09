@@ -1,8 +1,8 @@
 //! The tree as the view stands: which sketch is being drawn on, which are
 //! hidden, how each volume is drawn, and which section is switched on.
 
-use cao_part::PartDocument;
-use cao_part::VolumeState;
+use larissa_part::PartDocument;
+use larissa_part::VolumeState;
 
 use super::PartTree;
 use crate::lang::Catalogue;

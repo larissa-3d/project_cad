@@ -1,9 +1,9 @@
 //! The gestures that make the solver move a drawing — a value typed on what
 //! the dimension tool picked, a rule the constraint tool laid, a drag — laid
-//! the way the application and `cao_part` lay them.
+//! the way the application and `larissa_part` lay them.
 //!
 //! A unit of the drawing stands for a millimetre: the first value a part is
-//! given fixes its scale in `cao_part`, out of reach here, and a value that
+//! given fixes its scale in `larissa_part`, out of reach here, and a value that
 //! only set the scale would move nothing.
 
 use glam::DVec2;
@@ -119,7 +119,7 @@ fn hang_on_a_cut_point(sketch: &mut Sketch, at: DVec2, snap: f64) {
     sketch.hold(point, Support::CutPoint(cut, offered));
 }
 
-/// A value typed for a dimension, as `cao_part` applies it once its scale is
+/// A value typed for a dimension, as `larissa_part` applies it once its scale is
 /// fixed: nought or less refused but for an angle to an axis, a value saying
 /// nothing new kept as a readout, and one the drawing cannot fully honour
 /// refused, the drawing as it was.
@@ -217,7 +217,7 @@ pub(super) fn rule_picks(sketch: &Sketch, rule: Rule, clicks: &[[f64; 2]]) -> Ve
     picks
 }
 
-/// The rule laid as the constraint tool and `cao_part` lay it: a rule already
+/// The rule laid as the constraint tool and `larissa_part` lay it: a rule already
 /// carried is not laid again, one that cannot hold is refused with the
 /// drawing as it was, and two points brought together are joined.
 pub(super) fn lay_rule(
@@ -315,7 +315,7 @@ pub(super) fn drag(sketch: &mut Sketch, from: DVec2, to: DVec2) {
     }
 }
 
-/// A point let go of at `hand`, as the drop writes it and `cao_part` replays
+/// A point let go of at `hand`, as the drop writes it and `larissa_part` replays
 /// it: settled the way its pull allows, held on what it was dropped on, or
 /// joined to the point it was dropped onto.
 fn move_point(sketch: &mut Sketch, point: PointId, hand: DVec2) {

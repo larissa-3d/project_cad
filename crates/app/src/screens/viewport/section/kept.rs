@@ -2,8 +2,8 @@
 //! back: the part says how each side is drawn in words of its own, which the
 //! renderer's are mapped to here.
 
-use cao_part::history::{Operation, SectionAsked, SideDrawing};
-use cao_part::{PartDocument, SavedSection};
+use larissa_part::history::{Operation, SectionAsked, SideDrawing};
+use larissa_part::{PartDocument, SavedSection};
 use larissa_render::MatterInFront;
 
 use super::Section;
@@ -34,7 +34,7 @@ impl Section {
             in_front: kept_as(self.in_front),
             tilt_about_u_degrees: self.tilt_about_u_degrees,
             tilt_about_v_degrees: self.tilt_about_v_degrees,
-            pivot: cao_part::pivot_kept_on(self.plane, self.pivot),
+            pivot: larissa_part::pivot_kept_on(self.plane, self.pivot),
         }
     }
 

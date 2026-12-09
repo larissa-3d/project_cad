@@ -1,7 +1,7 @@
 //! What the step panel shows while it is open: what it holds, as named cases
 //! the view puts into words, and the step whose volume it previews.
 
-use cao_part::{ExtrusionMode, Formula, Operation, PartDocument, RevolutionAxis};
+use larissa_part::{ExtrusionMode, Formula, Operation, PartDocument, RevolutionAxis};
 
 use super::{ExtrusionState, Shape};
 

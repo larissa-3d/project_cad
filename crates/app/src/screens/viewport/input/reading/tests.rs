@@ -49,9 +49,9 @@
 //! - the smart dimension tool still places real dimensions — no test: it is
 //!   untouched here, and its own tests in `sketch/measuring/tests.rs` hold it
 
-use cao_part::PartDocument;
-use cao_part::history::{Operation, PointRef};
 use chrono::Utc;
+use larissa_part::PartDocument;
+use larissa_part::history::{Operation, PointRef};
 use larissa_sketch::{Measured, PointId, Reading, WorkPlane};
 
 use super::*;

@@ -2,8 +2,8 @@
 //! reader's card: its header counts the actions, and unfolded it lists them,
 //! one line each, newest last.
 
-use cao_part::PartDocument;
-use cao_part::history::BlendShape;
+use larissa_part::PartDocument;
+use larissa_part::history::BlendShape;
 
 use super::reader::reader;
 use crate::lang::Catalogue;

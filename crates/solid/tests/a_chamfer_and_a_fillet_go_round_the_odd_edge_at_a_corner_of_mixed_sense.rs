@@ -705,7 +705,7 @@ fn profile(outline: Contour) -> Profile<'static> {
 }
 
 /// The tool an outline drawn on the ground raises from `from` by `height`,
-/// as `cao_part` raises a step: its faces numbered past the part's, its floor
+/// as `larissa_part` raises a step: its faces numbered past the part's, its floor
 /// first, then its top, then its walls, one for each run of the outline.
 fn tool_raised(part: &Body, outline: Contour, from: f64, height: f64) -> Body {
     part.tool_raised(

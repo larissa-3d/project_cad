@@ -12,9 +12,9 @@
 //!   circle — no test: nothing is asked of the arc that `Arc` does not already
 //!   answer, and #359 holds that reading
 
-use cao_part::history::{Operation, PointRef};
-use cao_part::{History, PartState, compact};
 use glam::DVec2;
+use larissa_part::history::{Operation, PointRef};
+use larissa_part::{History, PartState, compact};
 use larissa_sketch::{CircleId, PointId, Sketch, WorkPlane};
 
 const CUT: CircleId = CircleId(0);

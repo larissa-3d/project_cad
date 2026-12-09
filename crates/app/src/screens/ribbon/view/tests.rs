@@ -261,8 +261,8 @@ fn a_group_too_narrow_for_its_widest_button_wraps_instead_of_breaking_its_letter
 }
 
 fn a_raised_block() -> PartDocument {
-    use cao_part::{ExtrusionMode, Operation, PointRef};
     use glam::DVec2;
+    use larissa_part::{ExtrusionMode, Operation, PointRef};
     use larissa_sketch::WorkPlane;
 
     let mut document = PartDocument::new("part", Utc::now());
@@ -345,9 +345,9 @@ fn a_click_on_the_icon_of_the_stl_export_reaches_the_normal_level() {
 /// A plain rectangle and its first corner chamfered in two distances, the
 /// selection holding that chamfer, whose two sides can trade places.
 fn a_chamfer_held() -> (PartDocument, SketchEditor) {
-    use cao_part::Operation;
-    use cao_part::history::{ChamferAsked, PointRef};
     use glam::DVec2;
+    use larissa_part::Operation;
+    use larissa_part::history::{ChamferAsked, PointRef};
     use larissa_sketch::{
         Chamfer, Corner, CornerCutId, SegmentId, Selection, ToolState, WorkPlane,
     };

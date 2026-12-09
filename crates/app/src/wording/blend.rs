@@ -1,6 +1,6 @@
 //! What the edge panel says of the edges chosen, and of the size taken.
 
-use cao_part::Reduced;
+use larissa_part::Reduced;
 
 use crate::lang::Catalogue;
 use crate::wording::dimension;

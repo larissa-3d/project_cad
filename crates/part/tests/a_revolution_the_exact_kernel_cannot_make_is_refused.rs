@@ -52,9 +52,9 @@
 
 use std::f64::consts::{FRAC_PI_2, PI};
 
-use cao_part::history::{ExtrusionMode, Operation, PointRef, RevolutionAxis};
-use cao_part::{History, PartDocument, PartState};
 use glam::DVec2;
+use larissa_part::history::{ExtrusionMode, Operation, PointRef, RevolutionAxis};
+use larissa_part::{History, PartDocument, PartState};
 use larissa_sketch::{Area, PointId, SegmentId, SketchAxis, WorkPlane};
 use larissa_solid::Declined;
 

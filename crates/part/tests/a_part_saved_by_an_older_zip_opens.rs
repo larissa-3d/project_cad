@@ -1,6 +1,6 @@
 //! A part written by an older `zip` crate opens, whole, under the one the
 //! reader is on now. The fixture `tests/fixtures/a_part_saved_before_880.caopart`
-//! was written by `PartDocument::put_away` while `cao_part` was on `zip` 8.6.0,
+//! was written by `PartDocument::put_away` while `larissa_part` was on `zip` 8.6.0,
 //! and is kept as those bytes: it is never to be written again.
 //!
 //! Closes #880.
@@ -10,7 +10,7 @@
 //!   in this workspace reads
 //! - every existing part test passes unchanged, including the ones that build
 //!   archives by hand (`a_section_keeps_its_tilt`, `changing_an_extrusion`) —
-//!   no test: it is the suite of `cao_part` as it stands, and the diff changes
+//!   no test: it is the suite of `larissa_part` as it stands, and the diff changes
 //!   no assertion of it. Five helpers that list or copy the entries of an
 //!   archive, in `document/tests.rs`, `document/design/tests.rs`,
 //!   `document/geometry_cache/tests.rs` and `changing_an_extrusion.rs`, read an
@@ -30,8 +30,8 @@
 
 use std::path::{Path, PathBuf};
 
-use cao_part::{FileError, Files, PartDocument, Picture};
 use glam::DVec3;
+use larissa_part::{FileError, Files, PartDocument, Picture};
 
 struct Fixtures;
 

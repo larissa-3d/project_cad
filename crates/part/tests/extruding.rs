@@ -4,9 +4,9 @@
 //! is a public one, and `state.rs` is long past the length a single file is
 //! meant to hold.
 
-use cao_part::history::{ExtrusionMode, Operation, PointRef};
-use cao_part::{History, PartDocument, PartState};
 use glam::{DVec2, DVec3};
+use larissa_part::history::{ExtrusionMode, Operation, PointRef};
+use larissa_part::{History, PartDocument, PartState};
 use larissa_sketch::{Area, DimensionTarget, WorkPlane};
 use larissa_solid::Body;
 
@@ -175,7 +175,7 @@ fn a_revolution_sweeps_an_area_around_an_axis() {
     history.push(Operation::Revolve {
         sketch: 0,
         areas: clicked(&history, 0, DVec2::new(4.0, 1.0)),
-        axis: cao_part::history::RevolutionAxis::Sketch(larissa_sketch::SketchAxis::V),
+        axis: larissa_part::history::RevolutionAxis::Sketch(larissa_sketch::SketchAxis::V),
         angle: 360.0.into(),
         mode: ExtrusionMode::Add,
     });
@@ -200,7 +200,7 @@ fn a_revolution_can_turn_around_a_drawn_line() {
     history.push(Operation::Revolve {
         sketch: 0,
         areas: clicked(&history, 0, DVec2::new(4.0, 1.0)),
-        axis: cao_part::history::RevolutionAxis::Segment(larissa_sketch::SegmentId(0)),
+        axis: larissa_part::history::RevolutionAxis::Segment(larissa_sketch::SegmentId(0)),
         angle: 360.0.into(),
         mode: ExtrusionMode::Add,
     });
@@ -220,7 +220,7 @@ fn a_revolution_across_its_axis_is_turned_on_both_sides_and_joined() {
     history.push(Operation::Revolve {
         sketch: 0,
         areas: clicked(&history, 0, DVec2::new(1.0, 1.0)),
-        axis: cao_part::history::RevolutionAxis::Sketch(larissa_sketch::SketchAxis::V),
+        axis: larissa_part::history::RevolutionAxis::Sketch(larissa_sketch::SketchAxis::V),
         angle: 360.0.into(),
         mode: ExtrusionMode::Add,
     });
@@ -248,7 +248,7 @@ fn cutting_into_a_revolved_part_from_its_own_face() {
     history.push(Operation::Revolve {
         sketch: 0,
         areas: clicked(&history, 0, DVec2::new(-14.8, -26.5)),
-        axis: cao_part::history::RevolutionAxis::Sketch(larissa_sketch::SketchAxis::V),
+        axis: larissa_part::history::RevolutionAxis::Sketch(larissa_sketch::SketchAxis::V),
         angle: 360.0.into(),
         mode: ExtrusionMode::Add,
     });

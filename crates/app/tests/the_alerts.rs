@@ -211,10 +211,10 @@
 mod driver;
 
 use cao_app::theme::tokens;
-use cao_part::{ExtrusionMode, Operation, PartDocument, PointRef, RevolutionAxis};
 use egui::accesskit::Role;
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::{DVec2, DVec3};
+use larissa_part::{ExtrusionMode, Operation, PartDocument, PointRef, RevolutionAxis};
 use larissa_sketch::{PointId, SketchAxis, WorkPlane};
 
 #[test]

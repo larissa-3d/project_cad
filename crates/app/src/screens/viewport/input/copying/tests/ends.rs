@@ -42,8 +42,8 @@
 //!   `the_preview_shows_across_the_axis_held_not_under_the_cursor` in
 //!   `panel.rs`
 
-use cao_part::{Operation, PointRef};
 use glam::DVec2;
+use larissa_part::{Operation, PointRef};
 use larissa_prefs::Command;
 use larissa_sketch::{
     ArcId, CircleId, Constraint, DimensionTarget, Element, EllipseId, PointId, SegmentId,

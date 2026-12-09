@@ -1,9 +1,9 @@
 //! What a part does with a division: the traits are cut where they cross, and
 //! the history says the same thing every time it is replayed.
 
-use cao_part::history::{Operation, PointRef};
-use cao_part::{Outcome, PartState};
 use glam::DVec2;
+use larissa_part::history::{Operation, PointRef};
+use larissa_part::{Outcome, PartState};
 use larissa_sketch::{ArcId, DimensionTarget, SegmentId, WorkPlane};
 
 const ACROSS: SegmentId = SegmentId(0);

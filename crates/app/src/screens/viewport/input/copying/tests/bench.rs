@@ -2,9 +2,9 @@
 //! tool taken from the ribbon, clicks in the drawing, a slot clicked in the
 //! panel, `Entrée`.
 
-use cao_part::{Operation, PartDocument, PointRef, Variables};
 use chrono::Utc;
 use glam::DVec2;
+use larissa_part::{Operation, PartDocument, PointRef, Variables};
 use larissa_prefs::Command;
 use larissa_sketch::{Element, PointId, SegmentId, Selection, WorkPlane};
 

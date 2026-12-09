@@ -1,9 +1,9 @@
 //! The step reader's card above the history: the part's key steps as the
 //! canvas reads them, and what a click on the card asks.
 
-use cao_part::PartDocument;
-use cao_part::history::{ExtrusionMode, StepKind};
 use egui::Color32;
+use larissa_part::PartDocument;
+use larissa_part::history::{ExtrusionMode, StepKind};
 
 use crate::lang::Catalogue;
 use crate::screens::part_tree::state::{KeyStep, StepReader, TreeAction};

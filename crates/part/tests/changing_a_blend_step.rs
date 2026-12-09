@@ -53,9 +53,9 @@
 //! Each part changed is held against the same part laid with the step that way
 //! from the start.
 
-use cao_part::history::{BlendShape, FaceAnchor, Operation, PointRef, StepKind};
-use cao_part::{ExtrusionMode, Outcome, PartDocument};
 use glam::{DVec2, DVec3};
+use larissa_part::history::{BlendShape, FaceAnchor, Operation, PointRef, StepKind};
+use larissa_part::{ExtrusionMode, Outcome, PartDocument};
 use larissa_sketch::WorkPlane;
 use larissa_solid::{Body, EdgeName};
 

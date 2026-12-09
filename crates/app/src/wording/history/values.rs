@@ -1,8 +1,8 @@
 //! How one value inside a history line is written: the two points a trait
 //! runs between, an axis, a rounded number, what a chamfer took.
 
-use cao_part::Variables;
-use cao_part::history::{ChamferAsked, PointRef, RevolutionAxis};
+use larissa_part::Variables;
+use larissa_part::history::{ChamferAsked, PointRef, RevolutionAxis};
 use larissa_sketch::ChosenAxis;
 
 use crate::lang::Catalogue;
@@ -61,8 +61,9 @@ pub(super) fn rounded(value: f64, places: usize) -> String {
 
 /// What a chamfer took off each side, in the words of the mode it was cut in.
 pub(super) fn chamfer(lang: &Catalogue, variables: &Variables, mode: &ChamferAsked) -> String {
-    let say =
-        |written: &cao_part::Formula| formula::sized(lang, variables, written, dimension::short);
+    let say = |written: &larissa_part::Formula| {
+        formula::sized(lang, variables, written, dimension::short)
+    };
     match mode {
         ChamferAsked::Equal(reach) => {
             lang.t_with("history.chamfer.equal", &[("reach", &say(reach))])

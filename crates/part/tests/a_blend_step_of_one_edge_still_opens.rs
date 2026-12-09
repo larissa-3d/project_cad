@@ -16,9 +16,9 @@ use std::f64::consts::PI;
 use std::io::{Cursor, Read};
 use std::path::{Path, PathBuf};
 
-use cao_part::history::StepKind;
-use cao_part::{FileError, Files, PartDocument};
 use glam::DVec3;
+use larissa_part::history::StepKind;
+use larissa_part::{FileError, Files, PartDocument};
 
 struct Fixtures;
 

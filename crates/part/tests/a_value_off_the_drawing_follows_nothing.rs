@@ -15,9 +15,9 @@
 //!   `an_erased_value_is_not_held_against_a_change_it_could_not_have_taken`,
 //!   `a_value_gone_with_its_trait_is_not_held_against_a_change_it_could_not_have_taken`
 
-use cao_part::history::{Operation, PointRef};
-use cao_part::{Formula, PartDocument, VariableChange, VariableId};
 use glam::DVec2;
+use larissa_part::history::{Operation, PointRef};
+use larissa_part::{Formula, PartDocument, VariableChange, VariableId};
 use larissa_sketch::{
     ArcId, CircleId, DimensionTarget, Element, PointId, SegmentId, Sketch, WorkPlane,
 };

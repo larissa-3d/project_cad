@@ -2,7 +2,7 @@
 //! out with Cmd or Shift, and chamfered or rounded together as one step.
 //!
 //! Closes #979 — the whole transcription is here; criterion 6, the part file,
-//! is held in `cao_part`, where the blend step and its file live.
+//! is held in `larissa_part`, where the blend step and its file live.
 //! - Cmd + click and Shift + click on a second edge, with the edge panel open,
 //!   leave both edges chosen and lit; a plain click on a third leaves only the
 //!   third —
@@ -67,8 +67,8 @@
 mod driver;
 
 use cao_app::app::EDGE_REACH;
-use cao_part::history::StepKind;
 use glam::{DVec2, DVec3};
+use larissa_part::history::StepKind;
 use larissa_solid::{Body, DrawnEdge, EdgeName};
 
 /// The block of `driver::a_block`, as the part holds it, seen from +X, -Y
@@ -125,9 +125,9 @@ impl Block {
     }
 }
 
-fn the_part(test: &str, named: &str) -> cao_part::PartDocument {
+fn the_part(test: &str, named: &str) -> larissa_part::PartDocument {
     let path = driver::the_part_s_file(test, named);
-    cao_part::PartDocument::load(&cao_app::adapters::files::DiskFiles, &path)
+    larissa_part::PartDocument::load(&cao_app::adapters::files::DiskFiles, &path)
         .unwrap_or_else(|err| panic!("the part at {path:?} does not open: {err:?}"))
 }
 

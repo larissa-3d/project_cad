@@ -17,10 +17,10 @@
 //!   `a_variable_kept_because_it_is_in_use_names_what_uses_it_for_the_screen_to_show`,
 //!   `the_rows_a_refusal_names_blink_for_a_few_seconds`
 
-use cao_part::history::{ExtrusionMode, Operation, PointRef};
-use cao_part::{NameProblem, PartDocument, Refused, Unreadable, Unusable, Use};
 use chrono::Utc;
 use glam::DVec2;
+use larissa_part::history::{ExtrusionMode, Operation, PointRef};
+use larissa_part::{NameProblem, PartDocument, Refused, Unreadable, Unusable, Use};
 use larissa_sketch::{DimensionTarget, SegmentId, WorkPlane};
 
 use super::*;

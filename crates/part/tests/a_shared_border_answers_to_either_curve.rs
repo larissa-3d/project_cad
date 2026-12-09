@@ -26,9 +26,9 @@
 //! - compacting the history keeps both curves in the name —
 //!   `a_compacted_history_still_answers_to_either_curve_of_a_shared_border`
 
-use cao_part::history::{ExtrusionMode, Operation, PointRef};
-use cao_part::{History, PartState};
 use glam::DVec2;
+use larissa_part::history::{ExtrusionMode, Operation, PointRef};
+use larissa_part::{History, PartState};
 use larissa_sketch::{CircleId, Element, PointId, SegmentId, WorkPlane};
 
 const DEPTH: f64 = 4.0;
@@ -276,7 +276,7 @@ fn a_compacted_history_still_answers_to_either_curve_of_a_shared_border() {
         [DVec2::new(1.0, 1.0), DVec2::new(2.0, 2.0)],
     );
     raise(&mut history, DVec2::new(1.5, 1.5));
-    let compacted = cao_part::compact(&history);
+    let compacted = larissa_part::compact(&history);
     assert!(
         (raised(&compacted) - DEPTH).abs() < 1e-6,
         "compaction leaves the step where it was: {}",

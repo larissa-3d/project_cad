@@ -1094,7 +1094,7 @@ fn profile(outline: Contour) -> Profile<'static> {
 }
 
 /// A block of a length, a breadth and a height standing on the ground's
-/// origin, joined as `cao_part` builds a step: its floor numbered nought, its
+/// origin, joined as `larissa_part` builds a step: its floor numbered nought, its
 /// top one, and its sides two to five from the front round to the left.
 fn block([length, breadth, height]: [f64; 3]) -> Body {
     joined_to(
@@ -1105,7 +1105,7 @@ fn block([length, breadth, height]: [f64; 3]) -> Body {
 }
 
 /// The part with a block standing on the ground between the corners `from`
-/// and `to`, `height` high, joined to it as `cao_part` joins a step: the
+/// and `to`, `height` high, joined to it as `larissa_part` joins a step: the
 /// block's faces numbered past the part's, its floor first, then its top,
 /// then its sides from the front round to the left.
 fn joined_to(part: &Body, [from, to]: [DVec2; 2], height: f64) -> Body {
@@ -1113,7 +1113,7 @@ fn joined_to(part: &Body, [from, to]: [DVec2; 2], height: f64) -> Body {
 }
 
 /// The part with an outline drawn on the ground raised `height` and joined
-/// to it as `cao_part` joins a step: its floor numbered first, past the
+/// to it as `larissa_part` joins a step: its floor numbered first, past the
 /// part's numbers, then its top, then its walls, one for each run of the
 /// outline.
 fn raised_with(part: &Body, outline: Contour, height: f64) -> Body {
@@ -4005,7 +4005,7 @@ fn a_chamfer_on_the_two_floor_edges_of_a_slot_10_wide_asked_more_than_5_takes_5_
 }
 
 /// The part with a block standing on the ground between the corners `from`
-/// and `to`, raised from `from_height` by `height`, cut from it as `cao_part`
+/// and `to`, raised from `from_height` by `height`, cut from it as `larissa_part`
 /// cuts a step: the tool's faces numbered past the part's.
 fn cut_from(part: &Body, [from, to]: [DVec2; 2], from_height: f64, height: f64) -> Body {
     let tool = part

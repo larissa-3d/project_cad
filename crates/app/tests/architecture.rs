@@ -51,7 +51,7 @@
 //!   holds what a test file is, and the sweeps that skip one name it themselves
 //!
 //! Closes #499.
-//! - no signature in `cao_part` or `cao_app` names `Mesh` or `Polygon` —
+//! - no signature in `larissa_part` or `cao_app` names `Mesh` or `Polygon` —
 //!   `the_insides_of_the_matter_stay_in_cao_solid`, which reads their sources
 //!   and their tests alike
 //! - a rule refuses them outside `larissa_solid` —
@@ -154,7 +154,7 @@ const ALLOWED_EDGES: [(&str, &[&str]); 6] = [
     (
         "app",
         &[
-            "cao_part",
+            "larissa_part",
             "larissa_prefs",
             "larissa_render",
             "larissa_sketch",
@@ -221,7 +221,7 @@ const FILES_OVER_THE_LINE_BUDGET: [(&str, usize); 3] = [
 /// rewrites as a chain of `if let` tomorrow, which is what `pick` is.
 ///
 /// Owed: the `.caopart` round trip. The fixture is `#[cfg(test)]` inside
-/// `larissa_sketch`, so `cao_part` cannot see it without a `test-support` feature,
+/// `larissa_sketch`, so `larissa_part` cannot see it without a `test-support` feature,
 /// and #327 is building that machinery there.
 const OPERATIONS_THAT_SWEEP_THE_WHOLE_DRAWING: [(&str, &str); 4] = [
     (

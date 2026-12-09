@@ -4,8 +4,8 @@
 //! the tree's light; and the volume the extrusion being set previews, in the
 //! colour of its mode.
 
-use cao_part::{ExtrusionMode, PartDocument};
 use glam::{DVec3, Vec3};
+use larissa_part::{ExtrusionMode, PartDocument};
 use larissa_solid::Body;
 
 use super::{tint, tint_at};

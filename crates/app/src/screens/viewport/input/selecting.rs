@@ -1,9 +1,9 @@
 //! What a click or a box takes hold of, and what deleting a selection takes
 //! with it.
 
-use cao_part::history::CutChange;
-use cao_part::{Operation, PartDocument};
 use glam::DVec2;
+use larissa_part::history::CutChange;
+use larissa_part::{Operation, PartDocument};
 use larissa_sketch::{Selection, Snap, ToolState};
 
 use super::marks::Marks;

@@ -2,7 +2,7 @@
 //! typed for them at the cursor — so that a size typed from the part's
 //! variables leaves a dimension that goes on following them.
 
-use cao_part::{Formula, Operation, PartDocument};
+use larissa_part::{Formula, Operation, PartDocument};
 use larissa_sketch::DimensionTarget;
 
 use super::input::annotation_position;

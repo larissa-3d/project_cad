@@ -45,9 +45,9 @@
 
 use std::f64::consts::PI;
 
-use cao_part::history::ExtrusionMode;
-use cao_part::{DimensionOutcome, Operation, Outcome, PartDocument, PointRef, RevolutionAxis};
 use glam::DVec2;
+use larissa_part::history::ExtrusionMode;
+use larissa_part::{DimensionOutcome, Operation, Outcome, PartDocument, PointRef, RevolutionAxis};
 use larissa_sketch::{
     Constraint, DimensionTarget, LengthOutcome, PointId, SegmentId, Sketch, SketchAxis, Support,
     WorkPlane,

@@ -23,10 +23,10 @@
 //!   number its row shows, a number dropped before it left behind —
 //!   `a_refusal_names_a_sketch_by_its_number_once_one_was_dropped`
 
-use cao_part::VariableChange;
-use cao_part::history::{ExtrusionMode, Operation, PointRef};
 use chrono::Utc;
 use glam::DVec2;
+use larissa_part::VariableChange;
+use larissa_part::history::{ExtrusionMode, Operation, PointRef};
 use larissa_sketch::{SegmentId, WorkPlane};
 
 use super::*;

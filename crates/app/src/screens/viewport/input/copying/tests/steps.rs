@@ -110,8 +110,8 @@
 //!   `crates/part/tests/a_circular_pattern_stops_at_a_full_turn.rs`; and the
 //!   pattern laid counter-clockwise, by the comparison of the fourth bullet
 
-use cao_part::{Formula, Operation, Variables};
 use glam::DVec2;
+use larissa_part::{Formula, Operation, Variables};
 use larissa_prefs::Command;
 use larissa_sketch::{Element, SegmentId};
 

@@ -1,6 +1,6 @@
 //! A pocket's round bottom meeting the fills of the floor edges at its
 //! pointed or notched end. The block is 30 by 10 by 20, standing on the
-//! ground's origin, raised as `cao_part` builds a step: its floor numbered
+//! ground's origin, raised as `larissa_part` builds a step: its floor numbered
 //! nought, its top one, its sides two to five. A pocket 6 wide, y from 2 to 8,
 //! and 6 deep, its floor at z = 14, is cut into its top from its left wall at
 //! x = 5 to its shoulders at (25, 2) and (25, 8), past which its right end is
@@ -459,7 +459,7 @@ fn profile(outline: Contour) -> Profile<'static> {
 }
 
 /// The tool an outline raises from `base` by `height`, for `part` to number
-/// its faces after its own, as `cao_part` raises a step: its floor first, then
+/// its faces after its own, as `larissa_part` raises a step: its floor first, then
 /// its top, then its walls, one for each run of the outline.
 fn raised_on(part: &Body, outline: Contour, base: f64, height: f64) -> Body {
     part.tool_raised(
@@ -612,7 +612,7 @@ impl End {
     }
 
     /// The block with this pocket cut into its top down to the floor, as
-    /// `cao_part` cuts a step: the tool's faces numbered past the block's, its
+    /// `larissa_part` cuts a step: the tool's faces numbered past the block's, its
     /// floor six, its top, above the block, seven and gone, its walls from
     /// eight.
     fn part(self) -> Body {

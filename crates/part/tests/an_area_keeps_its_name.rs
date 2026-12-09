@@ -33,9 +33,9 @@
 //!   touches it; a name lives in the operation, which the cursor only
 //!   includes or leaves out
 
-use cao_part::history::{ExtrusionMode, Operation, PointRef, RevolutionAxis};
-use cao_part::{History, PartState};
 use glam::DVec2;
+use larissa_part::history::{ExtrusionMode, Operation, PointRef, RevolutionAxis};
+use larissa_part::{History, PartState};
 use larissa_sketch::{
     Chamfer, Corner, DimensionTarget, Element, PointId, SegmentId, SketchAxis, WorkPlane,
 };
@@ -384,7 +384,7 @@ fn compaction_hands_back_an_area_whose_corners_were_cut() {
     let before = volume(&PartState::rebuild(&history).body);
     assert!(before > 780.0, "the big rectangle was raised: {before}");
 
-    let compacted = cao_part::compact(&history);
+    let compacted = larissa_part::compact(&history);
 
     let after = volume(&PartState::rebuild(&compacted).body);
     assert!(
@@ -414,7 +414,7 @@ fn compaction_hands_an_extrusion_its_area_back() {
         constraints: Vec::new(),
     });
 
-    let compacted = cao_part::compact(&history);
+    let compacted = larissa_part::compact(&history);
 
     let after = volume(&PartState::rebuild(&compacted).body);
     assert!(

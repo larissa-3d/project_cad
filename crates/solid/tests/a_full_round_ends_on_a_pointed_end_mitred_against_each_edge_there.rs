@@ -1,6 +1,6 @@
 //! A full round ending on a pointed end, seen from above, filleted in one step
 //! with the two edges of the point. The plate is 30 long, 6 wide and 10 high,
-//! its top (0, 0), (30, 0), the tip, (30, 6), (0, 6), raised as `cao_part`
+//! its top (0, 0), (30, 0), the tip, (30, 6), (0, 6), raised as `larissa_part`
 //! builds a step: its floor numbered nought, its top one, then one wall for
 //! each run of the outline in order — the front two, the point's front three,
 //! the point's back four, the back five, and the square left end six. The
@@ -791,7 +791,7 @@ fn profile(outline: Contour) -> Profile<'static> {
     }
 }
 
-/// An outline drawn on the ground raised `height` as `cao_part` builds a
+/// An outline drawn on the ground raised `height` as `larissa_part` builds a
 /// step: its floor numbered nought, its top one, then its walls, one for each
 /// run of the outline.
 fn raised(outline: Contour, height: f64) -> Body {
@@ -1212,7 +1212,7 @@ impl Mitre {
 }
 
 /// A plate [`HEIGHT`] high raised from an outline, anticlockwise seen from
-/// above, as `cao_part` builds a step — its run `k` from corner `k` to the
+/// above, as `larissa_part` builds a step — its run `k` from corner `k` to the
 /// next raising wall `2 + k` — some of whose walls' top edges a list names,
 /// filleted at [`RADIUS`]: what the plate is called; its outline; the runs
 /// whose top edges are named, each with what it is called, in the order the

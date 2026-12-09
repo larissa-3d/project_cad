@@ -1,7 +1,7 @@
 //! Moving an annotation out of the way, and finding the one under the cursor.
 
-use cao_part::Operation;
 use glam::DVec2;
+use larissa_part::Operation;
 use larissa_sketch::DimensionTarget;
 
 use crate::screens::SketchContext;

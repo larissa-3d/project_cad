@@ -85,8 +85,8 @@
 //!   and a length only shown holds nothing, so the curve still goes —
 //!   `an_arc_of_ellipse_whose_axis_length_is_only_shown_goes_when_its_two_ends_are_made_one`
 
-use cao_part::{Operation, Outcome, PartDocument, PointRef};
 use glam::DVec2;
+use larissa_part::{Operation, Outcome, PartDocument, PointRef};
 use larissa_sketch::{
     ArcId, CircleId, Constraint, DimensionTarget, Element, EllipseId, LaidFrom, PointId, Rule,
     RuleIntent, RulePick, SegmentId, Sketch, Support, WorkPlane, rule_intent,

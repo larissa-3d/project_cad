@@ -30,10 +30,10 @@
 //!   and on this branch over the same 20000 seeds, the same 1732 drawings
 //!   break the same rules
 
-use cao_part::PartDocument;
-use cao_part::history::{ExtrusionMode, Operation, PointRef};
 use chrono::{DateTime, Utc};
 use glam::{DVec2, DVec3};
+use larissa_part::PartDocument;
+use larissa_part::history::{ExtrusionMode, Operation, PointRef};
 use larissa_sketch::{PointId, Region, WorkPlane};
 use larissa_solid::soundness;
 

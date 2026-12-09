@@ -40,9 +40,9 @@
 
 mod driver;
 
-use cao_part::history::{BlendShape, ExtrusionMode, Operation, PointRef};
 use egui_kittest::kittest::Queryable;
 use glam::{DVec2, DVec3};
+use larissa_part::history::{BlendShape, ExtrusionMode, Operation, PointRef};
 use larissa_sketch::WorkPlane;
 
 /// The four edges of the top of `driver::a_block`'s block, as the part held
@@ -61,9 +61,9 @@ fn the_four_top_edges(test: &str) -> [[DVec3; 2]; 4] {
     ]
 }
 
-fn the_part(test: &str) -> cao_part::PartDocument {
+fn the_part(test: &str) -> larissa_part::PartDocument {
     let path = driver::the_part_s_file(test, "Bloc");
-    cao_part::PartDocument::load(&cao_app::adapters::files::DiskFiles, &path)
+    larissa_part::PartDocument::load(&cao_app::adapters::files::DiskFiles, &path)
         .unwrap_or_else(|err| panic!("the part at {path:?} does not open: {err:?}"))
 }
 
@@ -318,7 +318,7 @@ fn a_size_the_kernel_reduces_shows_the_asked_and_the_taken_values_in_the_panel()
 
 /// The edge the drawing of `part` holds whose every point satisfies `on`.
 fn the_drawn_edge(
-    part: &cao_part::PartDocument,
+    part: &larissa_part::PartDocument,
     on: impl Fn(DVec3) -> bool,
 ) -> larissa_solid::EdgeName {
     part.body()
@@ -329,7 +329,7 @@ fn the_drawn_edge(
         .name
 }
 
-fn rectangle(part: &mut cao_part::PartDocument, sketch: usize, corner: DVec2, opposite: DVec2) {
+fn rectangle(part: &mut larissa_part::PartDocument, sketch: usize, corner: DVec2, opposite: DVec2) {
     part.apply(Operation::AddRectangle {
         sketch,
         corner: PointRef::New(corner),
@@ -345,9 +345,9 @@ const THE_DISC: (DVec2, f64, f64) = (DVec2::new(45.0, 5.0), 5.0, 10.0);
 /// A block 30 by 10 by 20 raised from XY, a disc of `THE_DISC` raised beside
 /// it from the same sketch, then the edge at the top of the block's front
 /// chamfered 2: a chamfer the kernel declines to move onto the disc's rim.
-fn a_block_chamfered_beside_a_disc() -> cao_part::PartDocument {
+fn a_block_chamfered_beside_a_disc() -> larissa_part::PartDocument {
     let mut part =
-        cao_part::PartDocument::new("Bloc", "2026-11-17T09:00:00Z".parse().expect("a date"));
+        larissa_part::PartDocument::new("Bloc", "2026-11-17T09:00:00Z".parse().expect("a date"));
     let (centre, radius, height) = THE_DISC;
     part.apply(Operation::CreateSketch {
         plane: WorkPlane::XY,
@@ -383,7 +383,7 @@ fn a_block_chamfered_beside_a_disc() -> cao_part::PartDocument {
 
 /// Opens in `app`, standing on the start menu, `part` written where the
 /// application keeps the part « Bloc » of `test`.
-fn open_in_the_app(app: &mut driver::App, test: &str, part: &cao_part::PartDocument) {
+fn open_in_the_app(app: &mut driver::App, test: &str, part: &larissa_part::PartDocument) {
     part.save(
         &cao_app::adapters::files::DiskFiles,
         &driver::the_part_s_file(test, "Bloc"),
@@ -643,9 +643,9 @@ fn the_step_is_rebuilt_once_per_change_never_per_frame() {
 /// rises from the block's top rounded 2: an edge the boss carries, gone from
 /// the block alone. One sketch, so that every line of the history stands on
 /// screen.
-fn a_block_with_a_boss_rounded_at_its_foot() -> cao_part::PartDocument {
+fn a_block_with_a_boss_rounded_at_its_foot() -> larissa_part::PartDocument {
     let mut part =
-        cao_part::PartDocument::new("Bloc", "2026-11-17T09:00:00Z".parse().expect("a date"));
+        larissa_part::PartDocument::new("Bloc", "2026-11-17T09:00:00Z".parse().expect("a date"));
     part.apply(Operation::CreateSketch {
         plane: WorkPlane::XY,
         on: None,
@@ -818,9 +818,9 @@ fn a_size_not_above_zero_keeps_the_last_body_drawn_and_says_something_beside_the
 /// A block 30 by 10 by 20 raised from XY, the edge at the top of its front
 /// rounded 2, then the upright edge at its back right chamfered 1: two blend
 /// steps, the second clear of the first.
-fn a_block_rounded_then_chamfered() -> cao_part::PartDocument {
+fn a_block_rounded_then_chamfered() -> larissa_part::PartDocument {
     let mut part =
-        cao_part::PartDocument::new("Bloc", "2026-11-17T09:00:00Z".parse().expect("a date"));
+        larissa_part::PartDocument::new("Bloc", "2026-11-17T09:00:00Z".parse().expect("a date"));
     part.apply(Operation::CreateSketch {
         plane: WorkPlane::XY,
         on: None,

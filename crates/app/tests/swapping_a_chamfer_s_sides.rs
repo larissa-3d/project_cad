@@ -20,10 +20,10 @@
 
 mod driver;
 
-use cao_part::history::{ChamferAsked, PointRef};
-use cao_part::{Operation, PartDocument};
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::DVec2;
+use larissa_part::history::{ChamferAsked, PointRef};
+use larissa_part::{Operation, PartDocument};
 use larissa_sketch::{Chamfer, Corner, SegmentId, WorkPlane};
 
 /// Halfway along the chamfer `a_plate_with_a_chamfer_of_two_sides` lays, from

@@ -383,9 +383,9 @@
 //!   while the matter in front is hidden, and stays see-through otherwise —
 //!   `the_side_a_section_draws_see_through_is_cut_by_a_face_on_sketch_only_while_its_matter_in_front_is_hidden`
 
-use cao_part::{ExtrusionMode, Operation, PartDocument, PointRef, VolumeState};
 use chrono::Utc;
 use glam::{DVec2, DVec3, DVec4, Vec3};
+use larissa_part::{ExtrusionMode, Operation, PartDocument, PointRef, VolumeState};
 use larissa_prefs::config::ViewportConfig;
 use larissa_render::camera::{OrbitCamera, ViewTransition};
 use larissa_render::{CubeFace, CubeZone, MatterInFront};
@@ -1181,7 +1181,7 @@ fn a_quarter_ring() -> PartDocument {
     document.apply(Operation::Revolve {
         sketch: 0,
         areas: document.areas_at(0, &[DVec2::new(5.0, 7.5)]),
-        axis: cao_part::RevolutionAxis::Sketch(larissa_sketch::SketchAxis::U),
+        axis: larissa_part::RevolutionAxis::Sketch(larissa_sketch::SketchAxis::U),
         angle: 90.0.into(),
         mode: ExtrusionMode::Add,
     });
@@ -2198,7 +2198,7 @@ fn the_section_panel_on_the_top_of(
     let laid = WorkPlane::from_face(&top.corners, top.normal, DVec3::Y);
     let section = bench.state.section.as_mut().expect("the section is on");
     section.choose_face(laid);
-    section.on = Some(cao_part::history::FaceAnchor { face, up: DVec3::Y });
+    section.on = Some(larissa_part::history::FaceAnchor { face, up: DVec3::Y });
     panel.run();
     let stood = {
         let bench = panel.state();
@@ -2285,7 +2285,7 @@ fn a_kept_face_section_reopened_from_the_caopart_cuts_where_it_cut_when_kept() {
         panel.get_by_label("Enregistrer la coupe").click();
     }
     panel.run();
-    let files = cao_part::InMemoryFiles::default();
+    let files = larissa_part::InMemoryFiles::default();
     let path = std::path::Path::new("/parts/tilted-on-its-top.caopart");
     panel
         .state()
@@ -2443,7 +2443,7 @@ fn a_sketch_laid_on_a_kept_tilted_section_still_lies_on_its_cut_once_matter_is_r
         (DVec2::new(60.0, 0.0), DVec2::new(70.0, 10.0)),
         40.0,
     );
-    let files = cao_part::InMemoryFiles::default();
+    let files = larissa_part::InMemoryFiles::default();
     let path = std::path::Path::new("/parts/a-sketch-on-a-tilted-section.caopart");
     document
         .save(&files, path, Utc::now())
@@ -2462,9 +2462,9 @@ fn a_sketch_laid_on_a_kept_tilted_section_still_lies_on_its_cut_once_matter_is_r
 /// A block 10 by 10 over XY raised as thick as the variable `thickness`, 4.
 fn a_block_as_thick_as_a_variable() -> PartDocument {
     let mut document = PartDocument::new("part", Utc::now());
-    document.apply(Operation::Variable(cao_part::VariableChange::Added {
+    document.apply(Operation::Variable(larissa_part::VariableChange::Added {
         name: "thickness".to_string(),
-        formula: cao_part::Formula::Number(f64::from(ON_THE_TOP)),
+        formula: larissa_part::Formula::Number(f64::from(ON_THE_TOP)),
     }));
     document.apply(Operation::CreateSketch {
         plane: WorkPlane::XY,
@@ -2504,10 +2504,10 @@ fn a_kept_tilted_section_on_a_face_follows_the_face_when_its_extrusion_grows_and
         (DVec2::new(0.0, 20.0), DVec2::new(5.0, 25.0)),
         2.0,
     );
-    document.apply(Operation::Variable(cao_part::VariableChange::Edited {
-        variable: cao_part::VariableId(0),
+    document.apply(Operation::Variable(larissa_part::VariableChange::Edited {
+        variable: larissa_part::VariableId(0),
         name: "thickness".to_string(),
-        formula: cao_part::Formula::Number(6.0),
+        formula: larissa_part::Formula::Number(6.0),
     }));
 
     let grown = the_kept_cut(&document);
@@ -2560,7 +2560,7 @@ fn a_kept_tilted_section_moved_onto_another_face_is_kept_where_it_cut_on_screen(
             .expect("the side is flat");
         let section = bench.state.section.as_mut().expect("the section is on");
         section.choose_face(WorkPlane::from_face(&side.corners, side.normal, DVec3::Z));
-        section.on = Some(cao_part::history::FaceAnchor { face, up: DVec3::Z });
+        section.on = Some(larissa_part::history::FaceAnchor { face, up: DVec3::Z });
     }
     panel.run();
     let live = the_section_on_the_bench(&panel).cutting_plane();
@@ -2578,9 +2578,9 @@ fn a_kept_tilted_section_moved_onto_another_face_is_kept_where_it_cut_on_screen(
 #[test]
 fn a_formula_typed_in_an_angle_field_takes_its_value_as_the_distance_field_does() {
     let mut document = a_block();
-    document.apply(Operation::Variable(cao_part::VariableChange::Added {
+    document.apply(Operation::Variable(larissa_part::VariableChange::Added {
         name: "slope".to_string(),
-        formula: cao_part::Formula::Number(30.0),
+        formula: larissa_part::Formula::Number(30.0),
     }));
     let mut panel = the_section_panel_over(document);
 
@@ -3849,7 +3849,7 @@ fn a_ball_under_a_slanted_ellipse_raised() -> PartDocument {
     document.apply(Operation::Revolve {
         sketch: 0,
         areas: document.areas_at(0, &[DVec2::new(1.0, 0.0)]),
-        axis: cao_part::RevolutionAxis::Sketch(larissa_sketch::SketchAxis::V),
+        axis: larissa_part::RevolutionAxis::Sketch(larissa_sketch::SketchAxis::V),
         angle: 360.0.into(),
         mode: ExtrusionMode::Add,
     });

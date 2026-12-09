@@ -101,9 +101,9 @@
 
 use std::f64::consts::{FRAC_PI_2, PI};
 
-use cao_part::history::{ExtrusionMode, FaceAnchor, Operation, PointRef, RevolutionAxis};
-use cao_part::{History, PartDocument, PartState};
 use glam::{DVec2, DVec3};
+use larissa_part::history::{ExtrusionMode, FaceAnchor, Operation, PointRef, RevolutionAxis};
+use larissa_part::{History, PartDocument, PartState};
 use larissa_sketch::{Area, EllipseId, PointId, SketchAxis, WorkPlane};
 use larissa_solid::soundness::closed;
 use larissa_solid::{Declined, Lean};

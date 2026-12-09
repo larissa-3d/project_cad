@@ -3,9 +3,9 @@
 //! The same reckoning as a trait's, read through the door the canvas uses: a
 //! sweep measures a curve neither piece runs any more, a reach measures both.
 
-use cao_part::history::{Operation, PointRef};
-use cao_part::{Outcome, PartState};
 use glam::DVec2;
+use larissa_part::history::{Operation, PointRef};
+use larissa_part::{Outcome, PartState};
 use larissa_sketch::{ArcId, DimensionTarget, PointId, WorkPlane};
 
 const CUT: ArcId = ArcId(0);

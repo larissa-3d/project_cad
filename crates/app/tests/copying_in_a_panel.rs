@@ -573,7 +573,7 @@ fn a_panel_let_go_with_nowhere_to_keep_settings_says_nothing() {
         .expect("the driver keeps a documents folder");
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(&root).expect("a place for the part");
-    let (_, part) = cao_part::PartDocument::create_in(
+    let (_, part) = larissa_part::PartDocument::create_in(
         &cao_app::adapters::files::DiskFiles,
         &root,
         "Platine",

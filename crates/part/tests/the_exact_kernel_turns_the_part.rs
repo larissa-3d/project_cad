@@ -132,9 +132,9 @@ use std::f64::consts::{PI, TAU};
 use std::sync::mpsc;
 use std::time::Duration;
 
-use cao_part::history::{ExtrusionMode, FaceAnchor, Operation, PointRef, RevolutionAxis};
-use cao_part::{History, PartDocument, PartState, VariableChange, VariableId};
 use glam::{DVec2, DVec3};
+use larissa_part::history::{ExtrusionMode, FaceAnchor, Operation, PointRef, RevolutionAxis};
+use larissa_part::{History, PartDocument, PartState, VariableChange, VariableId};
 use larissa_sketch::{
     Area, Constraint, DimensionTarget, PointId, SegmentId, SketchAxis, WorkPlane,
 };

@@ -50,9 +50,9 @@
 mod driver;
 
 use cao_app::app::EDGE_REACH;
-use cao_part::history::{BlendShape, ExtrusionMode, Operation, PointRef};
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::{DVec2, DVec3};
+use larissa_part::history::{BlendShape, ExtrusionMode, Operation, PointRef};
 use larissa_sketch::WorkPlane;
 
 const SIDE: f64 = 100.0;
@@ -68,9 +68,9 @@ const THE_CUT: f64 = HEIGHT / 2.0;
 /// sunk into its top whose floor lies below the cut: seen from the corner the
 /// view opens on, the floor's edges are behind the pocket's walls until the
 /// section takes the top of those walls away.
-fn a_block_with_a_pocket() -> cao_part::PartDocument {
+fn a_block_with_a_pocket() -> larissa_part::PartDocument {
     let mut part =
-        cao_part::PartDocument::new("Bloc", "2026-11-16T09:00:00Z".parse().expect("a date"));
+        larissa_part::PartDocument::new("Bloc", "2026-11-16T09:00:00Z".parse().expect("a date"));
     let the_top_looking_down = WorkPlane {
         origin: DVec3::new(0.0, 0.0, HEIGHT),
         u: DVec3::X,
@@ -143,7 +143,7 @@ fn opened(test: &str) -> driver::App {
 
 /// That part, written over the block `driver::a_block` left in the projects
 /// folder, and opened from the start menu.
-fn opened_on(test: &str, part: cao_part::PartDocument) -> driver::App {
+fn opened_on(test: &str, part: larissa_part::PartDocument) -> driver::App {
     let mut app = driver::a_block(test);
     driver::the_part_put_away(&mut app, test, "Bloc");
     part.save(
@@ -355,7 +355,7 @@ fn nearest_other_edge(app: &driver::App, this: [DVec3; 2], point: DVec3) -> f32 
 }
 
 fn nearest_other_edge_of(
-    part: &cao_part::PartDocument,
+    part: &larissa_part::PartDocument,
     app: &driver::App,
     this: [DVec3; 2],
     point: DVec3,
@@ -692,7 +692,7 @@ const THE_FRONT_CHAMFER: f64 = 13.0;
 
 /// The pocketed block, the top edge of its front chamfered: a face slanted
 /// at 45° between the front and the top, whose rim the kernel computes.
-fn a_block_with_a_pocket_and_a_slanted_front() -> cao_part::PartDocument {
+fn a_block_with_a_pocket_and_a_slanted_front() -> larissa_part::PartDocument {
     let mut part = a_block_with_a_pocket();
     let top_front = part
         .body()
@@ -712,7 +712,7 @@ fn a_block_with_a_pocket_and_a_slanted_front() -> cao_part::PartDocument {
 
 /// The edges of the slanted face: every point on the plane
 /// `z - y = HEIGHT - THE_FRONT_CHAMFER`, within the kernel's rounding.
-fn the_slanted_face_s_rim(part: &cao_part::PartDocument) -> Vec<Vec<DVec3>> {
+fn the_slanted_face_s_rim(part: &larissa_part::PartDocument) -> Vec<Vec<DVec3>> {
     part.body()
         .drawn_edges()
         .into_iter()

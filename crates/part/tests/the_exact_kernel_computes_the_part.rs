@@ -70,11 +70,11 @@
 
 use std::f64::consts::{PI, TAU};
 
-use cao_part::history::{ExtrusionMode, FaceAnchor, Operation, PointRef, RevolutionAxis};
-use cao_part::{
+use glam::{DVec2, DVec3};
+use larissa_part::history::{ExtrusionMode, FaceAnchor, Operation, PointRef, RevolutionAxis};
+use larissa_part::{
     Broken, Formula, History, PartDocument, PartState, Refused, VariableChange, VariableId,
 };
-use glam::{DVec2, DVec3};
 use larissa_sketch::{Area, Corner, PointId, SegmentId, SketchAxis, WorkPlane};
 use larissa_solid::soundness;
 

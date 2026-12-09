@@ -451,8 +451,8 @@ fn holds_the_levels_together(items: &[larissa_prefs::Item]) -> bool {
 }
 
 fn a_raised_block() -> PartDocument {
-    use cao_part::{ExtrusionMode, Operation, PointRef};
     use glam::DVec2;
+    use larissa_part::{ExtrusionMode, Operation, PointRef};
 
     let mut document = a_part();
     document.apply(Operation::CreateSketch {
@@ -938,7 +938,7 @@ fn the_shape_of_a_reopened_step_is_not_offered_for_change() {
     let editor = SketchEditor::default();
     let mut afresh = ExtrusionState::default();
     afresh.offer(0);
-    afresh.arm(cao_part::ExtrusionMode::Add);
+    afresh.arm(larissa_part::ExtrusionMode::Add);
     let reopened = ExtrusionState::reopened(&part, 2).expect("the block's extrusion reopens");
     let offered = |extrusion: &ExtrusionState| {
         [Command::ExtrusionStraight, Command::ExtrusionRevolution].map(|shape| {
@@ -1101,7 +1101,7 @@ fn the_blend_s_apply_is_offered_only_with_an_edge_chosen_and_a_usable_size() {
 
     let mut blend = BlendState::default();
     assert!(!offered(&blend), "offered with no edge panel open");
-    blend.offer(cao_part::history::BlendShape::Chamfer);
+    blend.offer(larissa_part::history::BlendShape::Chamfer);
     assert!(!offered(&blend), "offered with no edge chosen");
 
     blend.edges = part.body().edge_names().into_iter().take(1).collect();

@@ -12,8 +12,8 @@ mod shown;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
-use cao_part::history::StepKind;
-use cao_part::{Operation, PartDocument, VolumeState};
+use larissa_part::history::StepKind;
+use larissa_part::{Operation, PartDocument, VolumeState};
 use larissa_sketch::Sketch;
 
 use preview::Previewed;

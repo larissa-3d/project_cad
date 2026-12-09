@@ -1,7 +1,7 @@
 //! What app · screens/viewport/input/copying/preview.rs is held to.
 
-use cao_part::Operation;
 use glam::DVec2;
+use larissa_part::Operation;
 use larissa_prefs::Command;
 
 use super::super::tests::bench::Bench;

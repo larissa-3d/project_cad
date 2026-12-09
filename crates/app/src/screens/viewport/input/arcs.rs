@@ -1,7 +1,7 @@
 //! What one click of the arc tool does, and what the canvas shows in between.
 
-use cao_part::{Operation, PointRef};
 use glam::DVec2;
+use larissa_part::{Operation, PointRef};
 use larissa_sketch::{
     ArcDraft, ArcId, ArcMode, ArcSoFar, DimensionTarget, ToolState, arc_aimed, arc_from,
 };

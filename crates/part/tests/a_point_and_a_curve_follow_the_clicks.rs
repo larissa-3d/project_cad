@@ -48,8 +48,8 @@
 //! - nothing else moves — no test: every test above holds a trait apart and
 //!   asserts it did not move
 
-use cao_part::{Operation, Outcome, PartDocument, PointRef};
 use glam::DVec2;
+use larissa_part::{Operation, Outcome, PartDocument, PointRef};
 use larissa_sketch::{
     ArcId, CLEAR_OF_AN_END, CircleId, Constraint, Element, EllipseId, PointId, Rule, RuleIntent,
     RulePick, SegmentId, Sketch, WorkPlane, rule_intent,

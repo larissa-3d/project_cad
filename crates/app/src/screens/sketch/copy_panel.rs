@@ -1,7 +1,7 @@
 use std::cmp::Ordering;
 
-use cao_part::Formula;
 use glam::DVec2;
+use larissa_part::Formula;
 use larissa_sketch::{ChosenAxis, Element, PointId, Selection, Sketch, ToolState};
 
 use super::{LiveInput, SketchEditor, Tool};

@@ -105,9 +105,9 @@ mod driver;
 use std::path::PathBuf;
 
 use cao_app::adapters::files::DiskFiles;
-use cao_part::{ExtrusionMode, Operation, PartDocument, Picture, StepCounts};
 use chrono::{DateTime, Utc};
 use egui_kittest::kittest::{NodeT, Queryable};
+use larissa_part::{ExtrusionMode, Operation, PartDocument, Picture, StepCounts};
 use larissa_sketch::WorkPlane;
 
 fn at(text: &str) -> DateTime<Utc> {
@@ -373,7 +373,7 @@ fn a_recent_part_that_does_not_open_still_says_what_it_holds() {
     let test = "a_recent_part_that_does_not_open";
     let opened_at = at("2026-11-05T15:32:00Z");
     let mut older = two_sketches_and_an_extrusion("Support");
-    older.metadata.schema_version = cao_part::SCHEMA_VERSION - 1;
+    older.metadata.schema_version = larissa_part::SCHEMA_VERSION - 1;
     let app = driver::open_remembering_parts(
         test,
         vec![driver::RecentPart {

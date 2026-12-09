@@ -110,9 +110,9 @@
 //! The two box colours are read by the names a profile writes them under,
 //! `rule_background` and `rule_border`, as #742 did for its stroke colours.
 
-use cao_part::history::PointRef;
-use cao_part::{Operation, PartDocument};
 use glam::{DVec2, Vec3};
+use larissa_part::history::PointRef;
+use larissa_part::{Operation, PartDocument};
 use larissa_prefs::config::ViewportConfig;
 use larissa_render::CubeFace;
 use larissa_render::camera::OrbitCamera;

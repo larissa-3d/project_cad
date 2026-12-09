@@ -2,7 +2,7 @@
 //! selection with the canvas in the sketch being drawn on, a light on the
 //! canvas in the others.
 
-use cao_part::PartDocument;
+use larissa_part::PartDocument;
 use larissa_sketch::{Selection, ToolState};
 
 use super::Points;

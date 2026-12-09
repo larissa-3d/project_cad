@@ -4,8 +4,8 @@
 use std::borrow::Cow;
 use std::cell::RefCell;
 
-use cao_part::PartDocument;
 use glam::{DVec3, Vec3};
+use larissa_part::PartDocument;
 use larissa_render::MatterInFront;
 use larissa_sketch::WorkPlane;
 use larissa_solid::{Body, FaceHit};

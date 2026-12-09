@@ -5,9 +5,9 @@
 //! What is painted from the state this leaves behind lives in
 //! [`super::render`].
 
-use cao_part::Outcome;
-use cao_part::history::{Operation, PointRef};
 use glam::DVec2;
+use larissa_part::Outcome;
+use larissa_part::history::{Operation, PointRef};
 use larissa_sketch::{
     ChainAnchor, PointId, Rule, RuleIntent, SegmentId, Selection, ToolState, rule_intent,
 };

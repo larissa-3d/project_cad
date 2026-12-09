@@ -1,4 +1,4 @@
-use cao_part::PartDocument;
+use larissa_part::PartDocument;
 use larissa_prefs::{Command, Edge, Item, Settings, ToolbarLayout};
 
 use crate::lang::Catalogue;

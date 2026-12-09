@@ -22,9 +22,9 @@
 //!   the history keeps the shape both left —
 //!   `compacting_keeps_the_shape_a_side_moved_and_a_turn_left`
 
-use cao_part::{Operation, PartDocument, PointRef};
 use chrono::{DateTime, Utc};
 use glam::DVec2;
+use larissa_part::{Operation, PartDocument, PointRef};
 use larissa_sketch::{
     ArcId, Constraint, CurveDrag, Curved, DimensionTarget, EllipseId, PointId, SegmentId, Sketch,
     SnapSettings, Support, WorkPlane,

@@ -21,8 +21,8 @@
 //! - the three places reusing a point already under them —
 //!   `an_arc_swept_clockwise_hangs_on_the_three_points_already_under_it`
 
-use cao_part::{PartDocument, Variables};
 use chrono::Utc;
+use larissa_part::{PartDocument, Variables};
 use larissa_sketch::WorkPlane;
 
 use super::super::following::follow_the_cursor;

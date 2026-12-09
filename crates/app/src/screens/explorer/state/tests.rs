@@ -117,7 +117,7 @@
 
 use std::path::Path;
 
-use cao_part::{Files, InMemoryFiles, PartDocument, PartFileError};
+use larissa_part::{Files, InMemoryFiles, PartDocument, PartFileError};
 
 use super::*;
 
@@ -269,7 +269,7 @@ fn a_rename_starts_from_the_name_the_thing_already_has() {
 fn part_with_a_picture(files: &InMemoryFiles, inside: &str, name: &str) -> PathBuf {
     let path = written_part(files, inside, name);
     let mut document = PartDocument::load(files, &path).expect("reads");
-    document.set_picture(cao_part::Picture::new(2, 2, (0..16).collect()).expect("a picture"));
+    document.set_picture(larissa_part::Picture::new(2, 2, (0..16).collect()).expect("a picture"));
     document
         .save(
             files,

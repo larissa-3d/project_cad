@@ -1,5 +1,5 @@
-use cao_part::history::{MirrorAsked, Operation};
-use cao_part::{PartDocument, VariableChange, Variables};
+use larissa_part::history::{MirrorAsked, Operation};
+use larissa_part::{PartDocument, VariableChange, Variables};
 
 use crate::lang::Catalogue;
 use crate::wording::history::moved::moved;

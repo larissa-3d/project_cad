@@ -15,8 +15,8 @@
 //! - moving the variable back lays every copy again, and the step says nothing
 //!   — `moving_the_variable_back_lays_every_copy_again`
 
-use cao_part::{Formula, Operation, PartDocument, PointRef, VariableChange, VariableId};
 use glam::DVec2;
+use larissa_part::{Formula, Operation, PartDocument, PointRef, VariableChange, VariableId};
 use larissa_sketch::{Element, SegmentId, Sketch, WorkPlane};
 
 /// `step` at 60°, a trait turned six times about the origin by it.

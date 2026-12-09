@@ -18,11 +18,11 @@
 //! clear of the poles of the ball's chart. Three declines that pinned a ball
 //! bored off its axis are turned round with it, each now holding the
 //! arithmetic's volume: `brep/combine/tests/round.rs`'s hole through a ball,
-//! and in `cao_part`, the hole drilled through a turned ball and the bowed
+//! and in `larissa_part`, the hole drilled through a turned ball and the bowed
 //! turn whose sphere crosses a raised cylinder off its centre. A ring bored
 //! off its axis stays declined until the third slice, and stands in for the
 //! ball wherever a declined step was wanted: under the slanted circle of
-//! `cao_part`'s `changing_an_extrusion.rs` and `cao_app`'s `the_alerts.rs`,
+//! `larissa_part`'s `changing_an_extrusion.rs` and `cao_app`'s `the_alerts.rs`,
 //! and as the broken step of `the_exact_kernel_turns_an_arc.rs`; the bowed
 //! turn's broken step is kept beside an elliptic shaft.
 //!

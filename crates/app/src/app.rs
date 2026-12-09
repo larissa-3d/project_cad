@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use cao_part::PartDocument;
+use larissa_part::PartDocument;
 use larissa_prefs::{Command, Locations};
 use larissa_render::SceneRenderer;
 

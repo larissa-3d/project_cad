@@ -96,12 +96,12 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
-use cao_part::history::{FaceAnchor, SectionAsked, SideDrawing, StepKind};
-use cao_part::{
-    ExtrusionMode, FileError, Files, Operation, PartDocument, PointRef, VariableChange,
-};
 use chrono::Utc;
 use glam::{DVec2, DVec3};
+use larissa_part::history::{FaceAnchor, SectionAsked, SideDrawing, StepKind};
+use larissa_part::{
+    ExtrusionMode, FileError, Files, Operation, PartDocument, PointRef, VariableChange,
+};
 use larissa_sketch::{Area, Corner, DimensionTarget, Element, SegmentId, WorkPlane};
 
 /// How far from the arithmetic a volume of flat-sided matter may stand.
@@ -311,7 +311,7 @@ fn a_square_in(document: &mut PartDocument, sketch: usize, from: f64) {
     });
 }
 
-/// Files that never leave the process: `cao_part`'s own are kept behind a
+/// Files that never leave the process: `larissa_part`'s own are kept behind a
 /// feature this crate's tests are not built with.
 #[derive(Default)]
 struct Memory(RefCell<HashMap<PathBuf, Vec<u8>>>);

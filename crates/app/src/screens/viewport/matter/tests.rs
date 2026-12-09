@@ -133,9 +133,9 @@
 
 use std::collections::BTreeMap;
 
-use cao_part::history::{SectionAsked, SideDrawing};
-use cao_part::{ExtrusionMode, Operation, PointRef};
 use glam::{DVec2, DVec3, Vec2};
+use larissa_part::history::{SectionAsked, SideDrawing};
+use larissa_part::{ExtrusionMode, Operation, PointRef};
 use larissa_render::CubeFace;
 use larissa_render::camera::CubeZone;
 use larissa_sketch::WorkPlane;

@@ -11,9 +11,9 @@
 //! while the design keeps it in the folder of the step that was open when it
 //! was drawn, so that replaying it keeps the order it happened in.
 
-use cao_part::PartDocument;
-use cao_part::VolumeState;
-use cao_part::history::{ExtrusionMode, Operation};
+use larissa_part::PartDocument;
+use larissa_part::VolumeState;
+use larissa_part::history::{ExtrusionMode, Operation};
 use larissa_sketch::{DimensionTarget, Element, Sketch};
 
 use crate::lang::Catalogue;

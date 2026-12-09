@@ -185,7 +185,7 @@ pub struct RecentPart {
     /// Where it lies: below the parts folder when relative —
     /// `Brides/support.caopart` — and anywhere when absolute.
     pub lies_at: PathBuf,
-    pub part: cao_part::PartDocument,
+    pub part: larissa_part::PartDocument,
     pub opened_at: chrono::DateTime<chrono::Utc>,
 }
 
@@ -1530,10 +1530,10 @@ pub fn the_part_s_file(test: &str, named: &str) -> PathBuf {
 
 /// The part of that name as the application puts it away, read back from its
 /// file. The application is left on the home screen.
-pub fn the_part_put_away(app: &mut App, test: &str, named: &str) -> cao_part::PartDocument {
+pub fn the_part_put_away(app: &mut App, test: &str, named: &str) -> larissa_part::PartDocument {
     click(app, "Accueil");
     let path = the_part_s_file(test, named);
-    cao_part::PartDocument::load(&cao_app::adapters::files::DiskFiles, &path)
+    larissa_part::PartDocument::load(&cao_app::adapters::files::DiskFiles, &path)
         .unwrap_or_else(|err| panic!("the part at {path:?} does not open: {err:?}"))
 }
 

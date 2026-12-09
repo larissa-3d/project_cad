@@ -138,7 +138,7 @@
 //!   and in `crates/part/tests/reading_a_part.rs` by
 //!   `a_deleted_section_is_no_key_step_and_the_steps_after_it_are_read_at_their_own_rank`
 
-use cao_part::history::StepKind;
+use larissa_part::history::StepKind;
 
 use super::*;
 use crate::screens::part_tree::state::StepReader;

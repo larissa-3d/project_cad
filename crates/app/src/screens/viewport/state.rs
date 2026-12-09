@@ -147,7 +147,7 @@ impl ViewportState {
     }
 
     /// Opens the section view on a section the part keeps, to change it.
-    pub(crate) fn reopen_section(&mut self, kept: &cao_part::SavedSection) {
+    pub(crate) fn reopen_section(&mut self, kept: &larissa_part::SavedSection) {
         self.section = Some(Section::reopened(kept));
     }
 }

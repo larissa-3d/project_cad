@@ -15,8 +15,8 @@
 //! `crates/part/tests/mirroring_a_selection.rs`.
 
 use super::*;
-use cao_part::history::{MirrorAsked, PointRef};
-use cao_part::{Operation, PartDocument};
+use larissa_part::history::{MirrorAsked, PointRef};
+use larissa_part::{Operation, PartDocument};
 use larissa_sketch::{ChosenAxis, Element, PointId, SegmentId, SketchAxis, ToolState, WorkPlane};
 
 use crate::lang::Catalogue;

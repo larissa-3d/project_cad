@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use cao_part::library::Folder;
+use larissa_part::library::Folder;
 
 use crate::screens::explorer::Explorer;
 

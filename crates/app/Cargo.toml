@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
-cao_part = { path = "../part" }
+larissa_part = { path = "../part" }
 larissa_prefs = { path = "../prefs" }
 larissa_render = { path = "../render" }
 larissa_sketch = { path = "../sketch" }
@@ -31,7 +31,7 @@ test-support = []
 # The crate itself, with that switched on, for its integration tests.
 [dev-dependencies]
 cao_app = { path = ".", features = ["test-support"] }
-cao_part = { path = "../part", features = ["test-support"] }
+larissa_part = { path = "../part", features = ["test-support"] }
 larissa_prefs = { path = "../prefs", features = ["test-support"] }
 egui_kittest.workspace = true
 serde_json.workspace = true

@@ -137,9 +137,9 @@
 //!   is read inside the sketch crate; held in `corner_cut/hanging/tests.rs` by
 //!   `nothing_hangs_on_a_cut_taken_off`
 
-use cao_part::history::{CutAsked, CutChange, Operation, PointRef};
-use cao_part::{History, Outcome, PartState};
 use glam::DVec2;
+use larissa_part::history::{CutAsked, CutChange, Operation, PointRef};
+use larissa_part::{History, Outcome, PartState};
 use larissa_sketch::{
     ArcId, Constraint, Corner, CornerCutId, CutPoint, CutSide, DimensionTarget, Element, EllipseId,
     Grip, PointId, Rule, RuleIntent, RulePick, SegmentId, Sketch, Support, WorkPlane, rule_intent,

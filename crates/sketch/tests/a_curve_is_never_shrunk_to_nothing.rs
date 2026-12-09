@@ -40,7 +40,7 @@
 //!   `crates/sketch/src/sketch/merging/tests.rs` at the sketch's level
 //! - Also: an arc's start dragged and dropped on its own centre is that same
 //!   merge, and takes the arc away rather than stopping a hair short of the
-//!   centre — laid here as the drop decides and `cao_part` replays it —
+//!   centre — laid here as the drop decides and `larissa_part` replays it —
 //!   `an_arc_s_start_dropped_on_its_own_centre_takes_the_arc_as_the_merge_does`;
 //!   the application's drop holds it under the same name in
 //!   `crates/app/src/screens/viewport/input/dragging/tests.rs`
@@ -496,7 +496,7 @@ fn an_arc_s_end_made_one_with_another_point_on_its_centre_is_refused_while_its_r
 }
 
 /// The arc's end pressed, carried onto the point `off` its centre and let go
-/// of, as the drop decides and `cao_part` replays it: settled there, then
+/// of, as the drop decides and `larissa_part` replays it: settled there, then
 /// joined to the point when the drop joins it.
 fn the_end_dropped_on_a_point_off_its_centre_takes_the_arc(off: DVec2) {
     let (mut sketch, [centre, _, end], beside) = an_arc_beside_a_point_off_its_centre(off);

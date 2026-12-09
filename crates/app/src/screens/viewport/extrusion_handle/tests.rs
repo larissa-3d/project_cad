@@ -97,9 +97,9 @@
 //! following the pointer from one pull to the next rather than jumping at
 //! half a turn.
 
-use cao_part::{ExtrusionMode, Formula, Operation, PartDocument, PointRef, VariableChange};
 use chrono::Utc;
 use glam::{DVec2, DVec3, Vec3};
+use larissa_part::{ExtrusionMode, Formula, Operation, PartDocument, PointRef, VariableChange};
 use larissa_prefs::Command;
 use larissa_sketch::{DimensionTarget, SegmentId, WorkPlane};
 
@@ -1403,7 +1403,7 @@ fn turning_a_rectangle(
     extrusion.picks = vec![(corner + opposite) / 2.0];
     extrusion.arm(ExtrusionMode::Add);
     extrusion.shape = Shape::Revolution;
-    extrusion.axis = cao_part::RevolutionAxis::Sketch(axis);
+    extrusion.axis = larissa_part::RevolutionAxis::Sketch(axis);
     extrusion.angle_input = "90".to_owned();
     (document, extrusion)
 }

@@ -2,8 +2,8 @@
 //! the canvas's own, never the history's nor saved, so that reading a part
 //! undoes nothing and a part always opens read to its end.
 
-use cao_part::history::{Operation, StepKind};
-use cao_part::{Outcome, PartDocument};
+use larissa_part::history::{Operation, StepKind};
+use larissa_part::{Outcome, PartDocument};
 
 use super::ViewportState;
 

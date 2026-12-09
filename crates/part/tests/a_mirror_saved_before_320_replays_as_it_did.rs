@@ -8,9 +8,9 @@
 //!   `a_mirror_saved_before_320_lays_the_bare_copy_it_laid_then`,
 //!   `a_step_after_a_mirror_saved_before_320_lands_on_the_point_it_named`
 
-use cao_part::history::{Operation, PointRef};
-use cao_part::{History, PartState};
 use glam::DVec2;
+use larissa_part::history::{Operation, PointRef};
+use larissa_part::{History, PartState};
 use larissa_sketch::{PointId, WorkPlane};
 
 const TOLERANCE: f64 = 1e-9;

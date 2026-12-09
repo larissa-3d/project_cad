@@ -217,7 +217,7 @@ fn profile(outline: Contour) -> Profile<'static> {
     }
 }
 
-/// An outline drawn on the ground raised `height` as `cao_part` builds a
+/// An outline drawn on the ground raised `height` as `larissa_part` builds a
 /// step: its floor numbered nought, its top one, then its walls, one for each
 /// run of the outline.
 fn raised(outline: Contour, height: f64) -> Body {
@@ -283,7 +283,7 @@ const STEM_BACK: usize = 6;
 const FOOTPRINT: [DVec2; 2] = [DVec2::new(10.0, 5.0), DVec2::new(20.0, 15.0)];
 
 /// A block 30 by 20 by 10 with a pocket 10 by 10 sunk 5 into the middle of
-/// its top, as `cao_part` cuts a step: the pocket's floor numbered six, its
+/// its top, as `larissa_part` cuts a step: the pocket's floor numbered six, its
 /// walls, front, right, back and left, eight to eleven, and the tool's top,
 /// standing above the block, gone. The rim, where the walls meet the block's
 /// top, meets outwards; the uprights, where two walls meet, inwards.
@@ -300,7 +300,7 @@ const POCKET_BACK: usize = 10;
 const POCKET_LEFT: usize = 11;
 
 /// A block 30 by 20 by 10 with another, 10 by 10 by 10, standing on the
-/// middle of its top, as `cao_part` joins a step: the upper block's top
+/// middle of its top, as `larissa_part` joins a step: the upper block's top
 /// numbered seven, its walls, front, right, back and left, eight to eleven,
 /// its floor gone into the lower block's top. Its uprights meet outwards; its
 /// feet, where its walls meet the lower block's top, inwards.

@@ -1,7 +1,7 @@
 //! What one click of the circle tool does, and the circle the picks so far make.
 
-use cao_part::Operation;
 use glam::DVec2;
+use larissa_part::Operation;
 use larissa_sketch::{CircleId, CircleMode, DimensionTarget, Found, ToolState};
 
 use super::super::values::{as_typed, shape_scale};
@@ -72,10 +72,11 @@ pub(crate) fn draw_circle(
             // everywhere else, so shapes hang together instead of stacking
             // points.
             let center = point_ref_at(context, index, found.centre, snap);
-            let rim: Vec<cao_part::PointRef> = larissa_sketch::rim_of(mode, &points, cursor, found)
-                .into_iter()
-                .map(|place| point_ref_at(context, index, place, snap))
-                .collect();
+            let rim: Vec<larissa_part::PointRef> =
+                larissa_sketch::rim_of(mode, &points, cursor, found)
+                    .into_iter()
+                    .map(|place| point_ref_at(context, index, place, snap))
+                    .collect();
             let opened = context.document.history.mark();
             context.document.apply(Operation::AddCircle {
                 sketch: index,

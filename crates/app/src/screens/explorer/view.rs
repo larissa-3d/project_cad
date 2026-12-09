@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use cao_part::library::{self, Folder};
+use larissa_part::library::{self, Folder};
 
 use crate::lang::Catalogue;
 use crate::ui::badge::badge;

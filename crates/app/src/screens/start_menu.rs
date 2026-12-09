@@ -7,7 +7,7 @@ mod view;
 
 use std::path::PathBuf;
 
-use cao_part::Files;
+use larissa_part::Files;
 use larissa_prefs::RecentEntry;
 
 pub use state::StartMenu;

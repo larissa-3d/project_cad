@@ -108,9 +108,9 @@
 
 use std::f64::consts::{PI, TAU};
 
-use cao_part::history::{ExtrusionMode, Operation, PointRef};
-use cao_part::{History, Outcome, PartDocument, PartState};
 use glam::DVec2;
+use larissa_part::history::{ExtrusionMode, Operation, PointRef};
+use larissa_part::{History, Outcome, PartDocument, PartState};
 use larissa_sketch::{
     ArcDraft, ArcId, Area, Chamfer, ChosenAxis, Corner, CornerCutId, CutCurve, CutRefused,
     CutShape, CutSide, Element, EllipseId, PointId, SegmentId, Sketch, SketchAxis, SnapSettings,
@@ -2022,7 +2022,7 @@ fn a_compacted_part_keeps_a_fillet_beside_an_arc() {
     ] {
         let before = the_fillet(&history, what);
 
-        let compacted = cao_part::compact(&history);
+        let compacted = larissa_part::compact(&history);
 
         drawn_as_before(&compacted, before, &format!("{what}, compacted"));
     }
@@ -2194,7 +2194,7 @@ fn a_d_rounded_at_an_end_a_trait_is_then_drawn_from_keeps_its_fillet_once_compac
     );
     let before = the_fillet(&history, "a third side drawn from the rounded end");
 
-    let compacted = cao_part::compact(&history);
+    let compacted = larissa_part::compact(&history);
 
     drawn_as_before(
         &compacted,

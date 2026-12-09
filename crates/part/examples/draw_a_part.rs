@@ -2,7 +2,7 @@
 //! the app or measured.
 //!
 //! ```sh
-//! cargo run --release -p cao_part --features test-support \
+//! cargo run --release -p larissa_part --features test-support \
 //!     --example draw_a_part -- /tmp/big.caopart sketches=4 sides=6 storeys=3
 //! ```
 //!
@@ -11,8 +11,8 @@
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use cao_part::{FileError, Files, PartDocument, PartState, Recipe};
 use chrono::Utc;
+use larissa_part::{FileError, Files, PartDocument, PartState, Recipe};
 
 struct Disk;
 

@@ -88,9 +88,9 @@
 //!   `a_compacted_tangency_moves_nothing.rs` by
 //!   `a_compacted_part_whose_line_was_dragged_past_an_arc_s_touch_moves_nothing`
 
-use cao_part::history::{ChamferAsked, CutAsked, CutChange, Operation, PointRef};
-use cao_part::{History, PartDocument, PartState, compact};
 use glam::DVec2;
+use larissa_part::history::{ChamferAsked, CutAsked, CutChange, Operation, PointRef};
+use larissa_part::{History, PartDocument, PartState, compact};
 use larissa_sketch::{
     ArcDraft, Chamfer, Constraint, Corner, CornerCutId, CutCurve, CutSide, Element, LockedInput,
     PointId, Rule, RuleIntent, RulePick, SegmentId, Sketch, Support, WorkPlane,

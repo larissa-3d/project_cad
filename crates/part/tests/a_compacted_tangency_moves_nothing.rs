@@ -8,8 +8,8 @@
 //! `a_compacted_part_whose_line_was_dragged_past_the_touch_moves_nothing`
 //! holds it.
 
-use cao_part::{Operation, PartDocument, PointRef};
 use glam::DVec2;
+use larissa_part::{Operation, PartDocument, PointRef};
 use larissa_sketch::{
     ArcId, Constraint, Element, Rule, RuleIntent, RulePick, SegmentId, Sketch, WorkPlane,
     rule_intent,

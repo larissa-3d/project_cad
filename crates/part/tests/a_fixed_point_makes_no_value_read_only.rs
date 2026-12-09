@@ -8,8 +8,8 @@
 //! - a width the values and rules already decide is still a read-only
 //!   reference — `a_width_the_values_already_decide_is_still_read_only`
 
-use cao_part::{DimensionOutcome, Operation, Outcome, PartState, PointRef};
 use glam::DVec2;
+use larissa_part::{DimensionOutcome, Operation, Outcome, PartState, PointRef};
 use larissa_sketch::{
     Constraint, DimensionTarget, Element, LengthOutcome, PointId, SegmentId, Sketch, WorkPlane,
 };

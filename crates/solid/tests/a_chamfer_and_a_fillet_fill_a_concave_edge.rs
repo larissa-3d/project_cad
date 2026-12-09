@@ -193,7 +193,7 @@ fn placed(frame: Frame, [along, across, up]: [f64; 3]) -> DVec3 {
 }
 
 /// The part with an outline drawn on the ground, raised from `from` up by
-/// `height`, cut from it as `cao_part` cuts a step: the tool's faces numbered
+/// `height`, cut from it as `larissa_part` cuts a step: the tool's faces numbered
 /// past the part's.
 fn cut_from(part: &Body, outline: Contour, from: f64, height: f64) -> Body {
     let frame = Frame {
@@ -207,7 +207,7 @@ fn cut_from(part: &Body, outline: Contour, from: f64, height: f64) -> Body {
 }
 
 /// The part with an outline drawn on the ground raised up by `height`,
-/// joined to it as `cao_part` joins a step: the tool's faces numbered past
+/// joined to it as `larissa_part` joins a step: the tool's faces numbered past
 /// the part's.
 fn joined_to(part: &Body, outline: Contour, height: f64) -> Body {
     let tool = part
@@ -217,7 +217,7 @@ fn joined_to(part: &Body, outline: Contour, height: f64) -> Body {
 }
 
 /// An outline drawn on a frame raised along its normal by `height`, and
-/// joined as `cao_part` builds a step: its floor numbered nought, its top
+/// joined as `larissa_part` builds a step: its floor numbered nought, its top
 /// one, and its walls from two on, one for each run of the outline.
 fn raised_on(frame: Frame, outline: Contour, height: f64) -> Body {
     let part = Body::default();

@@ -4,8 +4,8 @@
 
 use std::collections::HashMap;
 
-use cao_part::PartDocument;
-use cao_part::history::{ExtrusionMode, Operation, StepKind};
+use larissa_part::PartDocument;
+use larissa_part::history::{ExtrusionMode, Operation, StepKind};
 
 use super::PartTree;
 use crate::lang::Catalogue;

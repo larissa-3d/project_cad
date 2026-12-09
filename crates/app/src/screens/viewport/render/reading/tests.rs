@@ -63,10 +63,10 @@
 //!   the numbers a measure reads are written in the monospace family —
 //!   `a_measure_s_numbers_are_written_in_the_monospace_family`
 
-use cao_part::Formula;
-use cao_part::PartDocument;
-use cao_part::history::{Operation, PointRef};
 use chrono::Utc;
+use larissa_part::Formula;
+use larissa_part::PartDocument;
+use larissa_part::history::{Operation, PointRef};
 use larissa_prefs::config::ViewportConfig;
 use larissa_prefs::theme::{Rgba, Theme};
 use larissa_render::OrbitCamera;

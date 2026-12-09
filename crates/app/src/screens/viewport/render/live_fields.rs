@@ -158,7 +158,7 @@ pub(super) fn value_field(
     text: &mut String,
     hint: &str,
     focus: bool,
-    variables: &cao_part::Variables,
+    variables: &larissa_part::Variables,
 ) -> egui::text_edit::TextEditOutput {
     let offers = crate::screens::variables::offered(variables);
     let output = formula_field(
@@ -211,7 +211,7 @@ fn live_field(
     live: &mut LiveInput,
     rank: usize,
     focus: bool,
-    variables: &cao_part::Variables,
+    variables: &larissa_part::Variables,
     over: Option<f64>,
 ) -> bool {
     let id = field_id(rank);

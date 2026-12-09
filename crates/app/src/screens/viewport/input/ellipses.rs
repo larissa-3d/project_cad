@@ -1,8 +1,8 @@
 //! What one click of the ellipse tool does, and the ellipse the clicks so far
 //! make.
 
-use cao_part::{Operation, PointRef};
 use glam::DVec2;
+use larissa_part::{Operation, PointRef};
 use larissa_sketch::{
     DimensionTarget, EllipseDraft, EllipseId, EllipseMode, LockedInput, ToolState, ellipse_aimed,
     ellipse_dimensions, ellipse_from, rise_of,

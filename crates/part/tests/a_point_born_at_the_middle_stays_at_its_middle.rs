@@ -35,9 +35,9 @@
 //!   already marks a midpoint rule, and what draws the mark is the canvas,
 //!   which has no net
 
-use cao_part::{Operation, PartDocument, PointRef};
 use chrono::{DateTime, Utc};
 use glam::DVec2;
+use larissa_part::{Operation, PartDocument, PointRef};
 use larissa_sketch::{PointId, SegmentId, Support, WorkPlane};
 
 fn at(text: &str) -> DateTime<Utc> {

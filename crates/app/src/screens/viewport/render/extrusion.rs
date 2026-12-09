@@ -105,7 +105,7 @@ pub(crate) fn push_chosen_areas(
         return;
     };
 
-    let cutting = context.extrusion.mode == Some(cao_part::ExtrusionMode::Cut);
+    let cutting = context.extrusion.mode == Some(larissa_part::ExtrusionMode::Cut);
     let chosen = if cutting {
         tint(theme.extrusion_cut)
     } else {
@@ -153,8 +153,8 @@ fn push_revolution_axis(
     context: &SketchContext<'_>,
 ) {
     let (origin, direction) = match context.extrusion.axis {
-        cao_part::RevolutionAxis::Sketch(axis) => (DVec2::ZERO, axis.direction()),
-        cao_part::RevolutionAxis::Segment(segment) => {
+        larissa_part::RevolutionAxis::Sketch(axis) => (DVec2::ZERO, axis.direction()),
+        larissa_part::RevolutionAxis::Segment(segment) => {
             if segment.0 >= sketch.segments().len() {
                 return;
             }

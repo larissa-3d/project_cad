@@ -14,9 +14,9 @@
 //! - Compacting the history (#191) carries the symmetry along —
 //!   `a_compacted_mirror_keeps_its_copy_symmetric`
 
-use cao_part::history::{MirrorAsked, Operation, PointRef};
-use cao_part::{PartDocument, PartState};
 use glam::DVec2;
+use larissa_part::history::{MirrorAsked, Operation, PointRef};
+use larissa_part::{PartDocument, PartState};
 use larissa_sketch::{
     AnnotationMetrics, ChosenAxis, Constraint, Element, PointId, SegmentId, Selection, Sketch,
     SketchAxis, WorkPlane,

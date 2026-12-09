@@ -16,9 +16,9 @@
 
 use std::f64::consts::PI;
 
-use cao_part::history::{ExtrusionMode, Operation, PointRef};
-use cao_part::{History, PartDocument, PartState};
 use glam::DVec2;
+use larissa_part::history::{ExtrusionMode, Operation, PointRef};
+use larissa_part::{History, PartDocument, PartState};
 use larissa_sketch::{
     Area, CircleId, Constraint, LaidFrom, PointId, SegmentId, SketchAxis, Support, WorkPlane,
 };

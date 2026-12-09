@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 
 use std::collections::BTreeMap;
 
-use cao_part::library::{self, Folder};
-use cao_part::{Files, Folders, PartDocument, PartFileError};
+use larissa_part::library::{self, Folder};
+use larissa_part::{Files, Folders, PartDocument, PartFileError};
 
 /// A name being typed, either over one that is already there or for a folder
 /// that does not exist yet.
@@ -43,7 +43,7 @@ pub struct Explorer {
     /// The picture of each part that has been asked for, and `None` for one
     /// that carries none — remembered either way, so a row is not read off the
     /// disk again every frame.
-    pictures: BTreeMap<PathBuf, Option<cao_part::Picture>>,
+    pictures: BTreeMap<PathBuf, Option<larissa_part::Picture>>,
     wanted: Vec<PathBuf>,
 }
 
@@ -101,7 +101,7 @@ impl Explorer {
     }
 
     /// The picture of a part, if it has been read yet.
-    pub fn picture_of(&self, part: &Path) -> Option<&cao_part::Picture> {
+    pub fn picture_of(&self, part: &Path) -> Option<&larissa_part::Picture> {
         self.pictures.get(part)?.as_ref()
     }
 

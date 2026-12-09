@@ -33,9 +33,9 @@
 //!   the value a fillet or a chamfer is labelled with is written in the
 //!   monospace family — `a_cut_s_value_is_written_in_the_monospace_family`
 
-use cao_part::history::PointRef;
-use cao_part::{Operation, PartDocument};
 use glam::DVec2;
+use larissa_part::history::PointRef;
+use larissa_part::{Operation, PartDocument};
 use larissa_sketch::{Corner, CornerCutId, SegmentId, Selection, ToolState, WorkPlane};
 
 use super::*;

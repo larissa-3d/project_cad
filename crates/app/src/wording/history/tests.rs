@@ -21,8 +21,8 @@
 //!   proves. Telling it from a sketch laid on a cut would take a mark in the
 //!   format, set aside — `a_face_sketch_from_a_file_older_than_its_anchor_reads_as_an_offset_plane`
 
-use cao_part::history::{PointRef, RevolutionAxis};
 use glam::DVec2;
+use larissa_part::history::{PointRef, RevolutionAxis};
 use larissa_sketch::{Area, CircleId, CurveId, PointId, SegmentId, SketchAxis, WorkPlane};
 
 use super::*;
@@ -30,16 +30,16 @@ use super::*;
 fn said(operation: &Operation) -> String {
     label(
         &Catalogue::french(),
-        &cao_part::Variables::default(),
+        &larissa_part::Variables::default(),
         operation,
     )
 }
 
 /// A part of two sketches, numbered 1 and 2 by the part itself: what a line
 /// unfolded names a sketch by.
-fn a_part_of_two_sketches() -> cao_part::PartDocument {
+fn a_part_of_two_sketches() -> larissa_part::PartDocument {
     let mut document =
-        cao_part::PartDocument::new("part", "2026-11-12T09:00:00Z".parse().expect("a date"));
+        larissa_part::PartDocument::new("part", "2026-11-12T09:00:00Z".parse().expect("a date"));
     for _ in 0..2 {
         document.apply(Operation::CreateSketch {
             plane: WorkPlane::XY,
@@ -310,7 +310,7 @@ fn an_unanchored_sketch_off_the_origin_reads_as_an_offset_plane() {
 fn a_sketch_anchored_to_a_face_reads_as_a_face_of_the_part() {
     let anchored = Operation::CreateSketch {
         plane: on_the_top(),
-        on: Some(cao_part::history::FaceAnchor {
+        on: Some(larissa_part::history::FaceAnchor {
             face: 0,
             up: glam::DVec3::Y,
         }),

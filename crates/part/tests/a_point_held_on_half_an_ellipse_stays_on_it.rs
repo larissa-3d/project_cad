@@ -20,8 +20,8 @@
 //! - the issue has no "Done when"; these are its "What it does", and the
 //!   gestures it measured — no test: agreed with the owner on 2026-10-09
 
-use cao_part::{Operation, PartDocument, PointRef};
 use glam::DVec2;
+use larissa_part::{Operation, PartDocument, PointRef};
 use larissa_sketch::{
     Constraint, DimensionTarget, Element, EllipseId, PointId, SegmentId, Sketch, Support, WorkPlane,
 };

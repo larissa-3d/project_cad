@@ -2,8 +2,8 @@
 //! honest test — one segment for the flat side, one half-arc for the round
 //! one — carried through to an extrusion.
 
-use cao_part::{ExtrusionMode, History, Operation, PartState, PointRef};
 use glam::DVec2;
+use larissa_part::{ExtrusionMode, History, Operation, PartState, PointRef};
 use larissa_sketch::{Area, WorkPlane};
 
 /// The areas these places fall in, as the drawing stands — what the

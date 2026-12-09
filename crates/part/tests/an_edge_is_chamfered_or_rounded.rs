@@ -99,12 +99,12 @@ use std::collections::HashMap;
 use std::f64::consts::PI;
 use std::path::{Path, PathBuf};
 
-use cao_part::history::{BlendShape, Operation, PointRef, StepKind};
-use cao_part::{
+use glam::{DVec2, DVec3};
+use larissa_part::history::{BlendShape, Operation, PointRef, StepKind};
+use larissa_part::{
     ExtrusionMode, FileError, Files, Formula, Outcome, PartDocument, Reduced, VariableChange,
     VariableId,
 };
-use glam::{DVec2, DVec3};
 use larissa_sketch::WorkPlane;
 use larissa_solid::{Body, Declined, EdgeName};
 

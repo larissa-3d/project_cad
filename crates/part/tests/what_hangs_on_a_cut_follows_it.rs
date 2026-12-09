@@ -62,9 +62,9 @@
 //! - a line tangent to the arc — no test: not done here, the constraint tool
 //!   has no way yet to point at a cut's curve; it is its own issue
 
-use cao_part::history::{ChamferAsked, CutAsked, CutChange, Operation, PointRef};
-use cao_part::{History, Outcome, PartDocument, PartState, compact};
 use glam::DVec2;
+use larissa_part::history::{ChamferAsked, CutAsked, CutChange, Operation, PointRef};
+use larissa_part::{History, Outcome, PartDocument, PartState, compact};
 use larissa_sketch::{
     Chamfer, Constraint, Corner, CornerCutId, CutPoint, CutSide, DimensionTarget, Element, PointId,
     Rule, RulePick, SegmentId, Sketch, Support, WorkPlane, rule_intent,
@@ -447,9 +447,9 @@ fn a_cut_change_what_hangs_cannot_follow_is_refused() {
     assert!(
         matches!(
             outcome,
-            Some(Outcome::Dimension(cao_part::DimensionOutcome::Geometry(
-                larissa_sketch::LengthOutcome::BestEffort
-            )))
+            Some(Outcome::Dimension(
+                larissa_part::DimensionOutcome::Geometry(larissa_sketch::LengthOutcome::BestEffort)
+            ))
         ),
         "{outcome:?}",
     );

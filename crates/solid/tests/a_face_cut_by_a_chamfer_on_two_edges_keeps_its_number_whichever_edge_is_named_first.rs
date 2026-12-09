@@ -1,6 +1,6 @@
 //! A face a chamfer on two edges cuts back keeps its number whichever edge is
 //! named first. The block 30 by 30 and 10 high stands on the ground's origin,
-//! raised as `cao_part` builds a step: its floor numbered nought, its top one,
+//! raised as `larissa_part` builds a step: its floor numbered nought, its top one,
 //! then its front, along y = 0, two; its end, along x = 30, three; its back
 //! four; and its left end five. The column 3 by 3 under the upright where the
 //! front meets the end is notched away from the floor up to a ceiling through
@@ -74,7 +74,7 @@ use larissa_solid::{Body, EdgeName, FacePlane, Loop};
 /// placed exactly, so what is left is rounding.
 const PLACE: f64 = 1e-9;
 
-/// The numbers the block's faces answer to, raised as `cao_part` builds a
+/// The numbers the block's faces answer to, raised as `larissa_part` builds a
 /// step: its floor, its top, then the walls along y = 0, along x = [`LENGTH`]
 /// and along the far side.
 const FLOOR: usize = 0;
@@ -158,7 +158,7 @@ fn beyond(part: &Body, through: DVec3, away: DVec3, size: f64) -> Body {
 }
 
 /// The block [`LENGTH`] long, `width` wide and [`HEIGHT`] high, drawn on the
-/// ground from its origin and raised as `cao_part` builds a step.
+/// ground from its origin and raised as `larissa_part` builds a step.
 fn block(width: f64) -> Body {
     let part = Body::default();
     let tool = part

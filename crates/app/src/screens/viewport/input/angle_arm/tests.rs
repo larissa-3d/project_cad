@@ -36,10 +36,10 @@
 //!   with the option off, and
 //!   `with_the_option_off_a_trait_typed_square_gets_its_arm_and_its_angle`
 
-use cao_part::PartDocument;
-use cao_part::history::PointRef;
 use chrono::Utc;
 use glam::DVec2;
+use larissa_part::PartDocument;
+use larissa_part::history::PointRef;
 use larissa_sketch::WorkPlane;
 
 use super::*;
@@ -394,9 +394,9 @@ fn a_symmetric_line_drawn_at_a_typed_angle_gets_its_reading() {
     );
 }
 
-fn an_angle_named_pente() -> (cao_part::Variables, Formula) {
-    let mut variables = cao_part::Variables::default();
-    variables.change(&cao_part::VariableChange::Added {
+fn an_angle_named_pente() -> (larissa_part::Variables, Formula) {
+    let mut variables = larissa_part::Variables::default();
+    variables.change(&larissa_part::VariableChange::Added {
         name: "pente".to_string(),
         formula: Formula::Number(30.0),
     });

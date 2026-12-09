@@ -9,9 +9,9 @@
 //! - saved and read back — `the_history_reads_back_the_ellipse_it_wrote`,
 //!   `a_drawing_read_back_holds_its_ellipse`
 
-use cao_part::{Operation, PartDocument, PointRef};
 use chrono::{DateTime, Utc};
 use glam::DVec2;
+use larissa_part::{Operation, PartDocument, PointRef};
 use larissa_sketch::{Constraint, DimensionTarget, EllipseId, Support, WorkPlane};
 
 fn at(text: &str) -> DateTime<Utc> {

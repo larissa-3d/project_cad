@@ -39,13 +39,13 @@
 //!   `compacting_leaves_an_erased_variable_out_and_the_others_still_answer`,
 //!   `compacting_keeps_a_pattern_written_from_a_variable_following_it`
 
-use cao_part::history::{
+use glam::{DVec2, DVec3};
+use larissa_part::history::{
     ChamferAsked, ExtrusionMode, FaceAnchor, Operation, PointRef, RepeatsAsked,
 };
-use cao_part::{
+use larissa_part::{
     Broken, Formula, NameProblem, PartDocument, Refused, Use, VariableChange, VariableId,
 };
-use glam::{DVec2, DVec3};
 use larissa_sketch::{
     ChosenAxis, Corner, DimensionTarget, Element, SegmentId, SketchAxis, WorkPlane,
 };

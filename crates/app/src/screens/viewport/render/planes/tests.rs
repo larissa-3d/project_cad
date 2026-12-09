@@ -33,10 +33,10 @@
 //!   and under one that draws it opaque —
 //!   `a_face_under_the_cursor_is_lit_in_the_highlight_with_no_section_as_under_one_showing_it`
 
-use cao_part::PartDocument;
-use cao_part::history::{ExtrusionMode, Operation, PointRef, SectionAsked, SideDrawing};
 use chrono::Utc;
 use glam::{DVec2, DVec3, Vec3};
+use larissa_part::PartDocument;
+use larissa_part::history::{ExtrusionMode, Operation, PointRef, SectionAsked, SideDrawing};
 use larissa_render::MatterInFront;
 
 use super::*;
@@ -494,7 +494,7 @@ fn a_ghost_s_curved_wall_under_the_cursor_lights_itself_not_the_part_s_face_of_i
     state.next_volume_mode(&document, hole);
     assert_eq!(
         state.volume_mode(&document, hole),
-        cao_part::VolumeState::SeeThrough
+        larissa_part::VolumeState::SeeThrough
     );
 
     let (lit, offered) =

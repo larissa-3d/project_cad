@@ -1,6 +1,6 @@
 //! What an alert of the part says, decided by its problem.
 
-use cao_part::history::BlendShape;
+use larissa_part::history::BlendShape;
 use larissa_solid::Declined;
 
 use crate::lang::Catalogue;

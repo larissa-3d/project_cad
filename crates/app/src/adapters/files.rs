@@ -3,7 +3,7 @@ use std::io::Write;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use cao_part::{Entry, FileError, Files, Folders};
+use larissa_part::{Entry, FileError, Files, Folders};
 
 pub struct DiskFiles;
 
@@ -67,7 +67,7 @@ impl Folders for DiskFiles {
 }
 
 /// The preferences ask for the same three things from their own port: the
-/// dependency graph forbids `larissa_prefs` from reaching into `cao_part`.
+/// dependency graph forbids `larissa_prefs` from reaching into `larissa_part`.
 impl larissa_prefs::Files for DiskFiles {
     fn read(&self, path: &Path) -> Result<Vec<u8>, larissa_prefs::FileError> {
         Files::read(self, path).map_err(as_preference)

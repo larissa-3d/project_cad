@@ -84,9 +84,9 @@
 mod driver;
 
 use cao_app::app::EDGE_REACH;
-use cao_part::history::{BlendShape, ExtrusionMode, Operation, PointRef};
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::{DVec2, DVec3};
+use larissa_part::history::{BlendShape, ExtrusionMode, Operation, PointRef};
 use larissa_sketch::{Element, SegmentId, WorkPlane};
 use larissa_solid::DrawnEdge;
 
@@ -450,9 +450,9 @@ fn with_the_panel_closed_no_edge_is_lit_and_a_click_chooses_none() {
 
 /// The part of that name as the application last wrote it, which the end of
 /// every gesture does.
-fn the_part(test: &str, named: &str) -> cao_part::PartDocument {
+fn the_part(test: &str, named: &str) -> larissa_part::PartDocument {
     let path = driver::the_part_s_file(test, named);
-    cao_part::PartDocument::load(&cao_app::adapters::files::DiskFiles, &path)
+    larissa_part::PartDocument::load(&cao_app::adapters::files::DiskFiles, &path)
         .unwrap_or_else(|err| panic!("the part at {path:?} does not open: {err:?}"))
 }
 
@@ -804,17 +804,18 @@ fn annuler_takes_the_chamfer_back_off_the_part_and_retablir_lays_it_again() {
 /// A block 30 by 10 by 20 notched at its foot across its back, the edge at
 /// the foot of its front chamfered, then the notch moved across the front:
 /// the chamfer's edge is parted in two, and the step broken.
-fn a_block_whose_chamfer_lost_its_edge() -> cao_part::PartDocument {
+fn a_block_whose_chamfer_lost_its_edge() -> larissa_part::PartDocument {
     let mut part =
-        cao_part::PartDocument::new("Bloc", "2026-11-12T09:00:00Z".parse().expect("a date"));
-    let rectangle = |part: &mut cao_part::PartDocument, sketch, corner: DVec2, opposite: DVec2| {
-        part.apply(Operation::AddRectangle {
-            sketch,
-            corner: PointRef::New(corner),
-            opposite: PointRef::New(opposite),
-            construction: false,
-        });
-    };
+        larissa_part::PartDocument::new("Bloc", "2026-11-12T09:00:00Z".parse().expect("a date"));
+    let rectangle =
+        |part: &mut larissa_part::PartDocument, sketch, corner: DVec2, opposite: DVec2| {
+            part.apply(Operation::AddRectangle {
+                sketch,
+                corner: PointRef::New(corner),
+                opposite: PointRef::New(opposite),
+                construction: false,
+            });
+        };
     let on_xy = Operation::CreateSketch {
         plane: WorkPlane::XY,
         on: None,
@@ -831,7 +832,7 @@ fn a_block_whose_chamfer_lost_its_edge() -> cao_part::PartDocument {
     part.apply(on_xy);
     rectangle(&mut part, 1, DVec2::new(10.0, 7.0), DVec2::new(20.0, 13.0));
     rectangle(&mut part, 1, DVec2::new(10.0, -3.0), DVec2::new(20.0, 3.0));
-    let notch = |part: &cao_part::PartDocument, at: DVec2| Operation::Extrude {
+    let notch = |part: &larissa_part::PartDocument, at: DVec2| Operation::Extrude {
         sketch: 1,
         areas: part.areas_at(1, &[at]),
         distance: 5.0.into(),
@@ -914,9 +915,9 @@ fn chamfers_in_the_history(app: &driver::App) -> usize {
 /// beside it a block raised from a second sketch whose rectangle has since
 /// lost a side: that extrusion's area is lost, and its alert offers
 /// « Modifier ».
-fn a_block_beside_an_extrusion_whose_area_is_lost() -> cao_part::PartDocument {
+fn a_block_beside_an_extrusion_whose_area_is_lost() -> larissa_part::PartDocument {
     let mut part =
-        cao_part::PartDocument::new("Bloc", "2026-11-12T09:00:00Z".parse().expect("a date"));
+        larissa_part::PartDocument::new("Bloc", "2026-11-12T09:00:00Z".parse().expect("a date"));
     for (sketch, corner, opposite, height) in [
         (0, DVec2::ZERO, DVec2::new(30.0, 10.0), 20.0),
         (1, DVec2::new(40.0, 0.0), DVec2::new(50.0, 10.0), 5.0),

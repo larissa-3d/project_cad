@@ -1,7 +1,7 @@
 //! A value typed into a dimension already on the drawing, and what the part
 //! makes of it.
 
-use cao_part::{DimensionOutcome, Outcome, PartDocument, history::Operation};
+use larissa_part::{DimensionOutcome, Outcome, PartDocument, history::Operation};
 use larissa_sketch::{DimensionTarget, LengthOutcome, ToolState};
 
 use super::SketchEditor;

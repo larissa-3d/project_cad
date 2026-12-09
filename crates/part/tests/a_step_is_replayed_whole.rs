@@ -16,9 +16,9 @@
 //!   what follows — no test: `rewind_to` moves the same cursor undo does, and
 //!   `undo_walks_back_the_order_things_were_typed` holds that cursor
 
-use cao_part::history::{ExtrusionMode, Operation, PointRef};
-use cao_part::{History, PartDocument, PartState};
 use glam::DVec2;
+use larissa_part::history::{ExtrusionMode, Operation, PointRef};
+use larissa_part::{History, PartDocument, PartState};
 use larissa_sketch::{Area, PointId, WorkPlane};
 use larissa_solid::Body;
 

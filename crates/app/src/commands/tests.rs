@@ -64,9 +64,9 @@
 //!   every eye back to its default, and changes no other —
 //!   `compacting_the_history_puts_every_volume_back_to_opaque`
 
-use cao_part::{ExtrusionMode, Operation, PartDocument, PointRef, VolumeState};
 use chrono::Utc;
 use glam::DVec2;
+use larissa_part::{ExtrusionMode, Operation, PartDocument, PointRef, VolumeState};
 use larissa_prefs::Command;
 use larissa_render::MatterInFront;
 use larissa_sketch::{DimensionTarget, Element, SegmentId, WorkPlane};

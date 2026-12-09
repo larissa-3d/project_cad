@@ -116,7 +116,7 @@
 //!   `a_refused_dimension_that_moves_the_drawing_breaks_the_truth`,
 //!   `a_refused_rule_that_adds_or_takes_away_a_point_breaks_the_truth` — the
 //!   last two catch the rule out on data broken by hand: a value or a rule
-//!   refused is restored by construction, by `cao_part` as by `holding.rs`,
+//!   refused is restored by construction, by `larissa_part` as by `holding.rs`,
 //!   so in a campaign only a refused merge can break that half; green is
 //!   fixed: `pieces_made_entirely_constrained_and_said_to_be_keep_green_fixed`,
 //!   `a_point_of_a_piece_made_entirely_constrained_not_said_settled_breaks_green`,

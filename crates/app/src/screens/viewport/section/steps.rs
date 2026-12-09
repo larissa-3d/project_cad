@@ -4,7 +4,7 @@
 
 use std::cmp::Ordering;
 
-use cao_part::PartDocument;
+use larissa_part::PartDocument;
 
 use super::Section;
 use crate::lang::Catalogue;

@@ -4,7 +4,7 @@ use crate::screens::extrusion::ExtrusionState;
 use crate::screens::sketch::{SketchEditor, Tool};
 use crate::ui::icon::Icon;
 use crate::wording::{command as wording, matter};
-use cao_part::PartDocument;
+use larissa_part::PartDocument;
 use larissa_prefs::{Command, Settings};
 use std::collections::HashMap;
 

@@ -50,9 +50,9 @@
 
 use std::f64::consts::PI;
 
-use cao_part::history::{ChamferAsked, CutAsked, CutChange, Operation, PointRef};
-use cao_part::{Formula, History, PartDocument, PartState, VariableChange, VariableId};
 use glam::DVec2;
+use larissa_part::history::{ChamferAsked, CutAsked, CutChange, Operation, PointRef};
+use larissa_part::{Formula, History, PartDocument, PartState, VariableChange, VariableId};
 use larissa_sketch::{
     Chamfer, Corner, CornerCutId, CutShape, CutSide, SegmentId, Sketch, WorkPlane,
 };
@@ -427,7 +427,7 @@ fn a_group_retyped_from_a_variable_still_follows_it_once_compacted() {
         value: CutAsked::Fillet(radius),
     }));
 
-    let mut compacted = cao_part::compact(&history);
+    let mut compacted = larissa_part::compact(&history);
     compacted.push(Operation::Variable(VariableChange::Edited {
         variable: VariableId(0),
         name: "arrondi".to_string(),
@@ -453,7 +453,7 @@ fn a_cut_switched_to_construction_stays_alone_in_it_once_compacted() {
         },
     );
 
-    let compacted = PartState::rebuild(&cao_part::compact(&history));
+    let compacted = PartState::rebuild(&larissa_part::compact(&history));
 
     let construction: Vec<bool> = compacted.sketches[0]
         .live_corner_cuts()

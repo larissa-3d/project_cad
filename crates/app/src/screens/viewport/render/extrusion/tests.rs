@@ -15,9 +15,9 @@
 //!   and a revolution's, its area turned whole about its axis —
 //!   `the_frame_carries_the_revolution_previewed_see_through_in_the_colour_of_its_mode`
 
-use cao_part::PartDocument;
-use cao_part::history::{ExtrusionMode, Operation, PointRef};
 use chrono::Utc;
+use larissa_part::PartDocument;
+use larissa_part::history::{ExtrusionMode, Operation, PointRef};
 use larissa_prefs::config::ViewportConfig;
 use larissa_prefs::theme::Rgba;
 use larissa_render::SceneFrame;
@@ -280,7 +280,7 @@ fn turned_about_v(mode: ExtrusionMode) -> impl FnOnce(&mut ExtrusionState) {
         extrusion.arm(mode);
         extrusion.picks = vec![INSIDE];
         extrusion.shape = Shape::Revolution;
-        extrusion.axis = cao_part::RevolutionAxis::Sketch(larissa_sketch::SketchAxis::V);
+        extrusion.axis = larissa_part::RevolutionAxis::Sketch(larissa_sketch::SketchAxis::V);
         extrusion.angle_input = "360".to_string();
     }
 }

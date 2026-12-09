@@ -59,7 +59,7 @@ fn ground() -> Frame {
 }
 
 /// The tool an outline drawn on the ground raises from `from` by `height`,
-/// as `cao_part` raises a step.
+/// as `larissa_part` raises a step.
 fn tool_raised(part: &Body, outline: Contour, from: f64, height: f64) -> Body {
     let frame = Frame {
         origin: DVec3::Z * from,

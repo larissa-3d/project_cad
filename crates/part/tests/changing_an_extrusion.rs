@@ -57,11 +57,11 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use cao_part::{
-    ExtrusionMode, FileError, Files, Operation, PartDocument, PointRef, RevolutionAxis,
-};
 use chrono::Utc;
 use glam::{DVec2, DVec3};
+use larissa_part::{
+    ExtrusionMode, FileError, Files, Operation, PartDocument, PointRef, RevolutionAxis,
+};
 use larissa_sketch::{PointId, SketchAxis, WorkPlane};
 
 /// How far apart, relative to the larger, two volumes raised along the same

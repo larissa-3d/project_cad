@@ -101,12 +101,12 @@
 //!   edge speaks of « son arête » —
 //!   `a_blend_of_several_edges_not_built_speaks_of_its_edges_in_the_plural`
 
-use cao_part::history::{
+use chrono::{DateTime, Utc};
+use glam::{DVec2, DVec3};
+use larissa_part::history::{
     BlendShape, ExtrusionMode, FaceAnchor, Operation, PointRef, RevolutionAxis, SectionAsked,
     SideDrawing,
 };
-use chrono::{DateTime, Utc};
-use glam::{DVec2, DVec3};
 use larissa_sketch::{DimensionTarget, Element, PointId, SegmentId, SketchAxis, WorkPlane};
 
 use super::*;

@@ -2,8 +2,8 @@
 //! what the pointer does to the section view: a face clicked to cut along,
 //! the handle pulled along the normal.
 
-use cao_part::history::{FaceAnchor, Operation};
 use glam::{DVec2, DVec3};
+use larissa_part::history::{FaceAnchor, Operation};
 use larissa_render::camera::view_angles_towards;
 use larissa_sketch::WorkPlane;
 use larissa_solid::Body;

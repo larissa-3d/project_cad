@@ -172,10 +172,10 @@
 //! `sketch_construction` and `tool_in_progress`, in the one test where a
 //! profile sets them.
 
-use cao_part::PartDocument;
-use cao_part::history::{Operation, PointRef};
 use chrono::Utc;
 use glam::Vec3;
+use larissa_part::PartDocument;
+use larissa_part::history::{Operation, PointRef};
 use larissa_prefs::config::ViewportConfig;
 use larissa_prefs::theme::Rgba;
 use larissa_render::camera::OrbitCamera;

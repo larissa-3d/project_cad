@@ -116,9 +116,11 @@
 
 use std::f64::consts::PI;
 
-use cao_part::history::{ExtrusionMode, Operation, PointRef};
-use cao_part::{Formula, History, Outcome, PartDocument, PartState, VariableChange, VariableId};
 use glam::DVec2;
+use larissa_part::history::{ExtrusionMode, Operation, PointRef};
+use larissa_part::{
+    Formula, History, Outcome, PartDocument, PartState, VariableChange, VariableId,
+};
 use larissa_sketch::{
     Area, Chamfer, ChosenAxis, Constraint, Corner, CornerCutId, CutShape, DimensionTarget, Element,
     PointId, SegmentId, Sketch, SketchAxis, WorkPlane,
@@ -760,7 +762,7 @@ fn a_compacted_part_keeps_its_cuts_and_their_groups() {
         construction: false,
     });
 
-    let compacted = PartState::rebuild(&cao_part::compact(&history));
+    let compacted = PartState::rebuild(&larissa_part::compact(&history));
     let live = PartState::rebuild(&history);
 
     let groups = |state: &PartState| {

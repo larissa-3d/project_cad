@@ -26,9 +26,11 @@
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 
-use cao_part::{ExtrusionMode, FileError, Files, InMemoryFiles, Operation, PartDocument, PointRef};
 use chrono::Utc;
 use glam::DVec2;
+use larissa_part::{
+    ExtrusionMode, FileError, Files, InMemoryFiles, Operation, PartDocument, PointRef,
+};
 use larissa_prefs::Command;
 use larissa_sketch::{DimensionTarget, SegmentId, WorkPlane};
 

@@ -404,7 +404,7 @@ fn profile(outline: Contour) -> Profile<'static> {
 }
 
 /// The part with an outline drawn on the ground raised `height` and joined
-/// to it as `cao_part` joins a step: its floor numbered first, past the
+/// to it as `larissa_part` joins a step: its floor numbered first, past the
 /// part's numbers, then its top, then its walls, one for each run of the
 /// outline.
 fn raised_with(part: &Body, outline: Contour, height: f64) -> Body {

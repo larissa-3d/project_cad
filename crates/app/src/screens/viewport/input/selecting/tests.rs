@@ -49,10 +49,10 @@
 //!   and nothing else under the hand is (surfaced by the pixel check) —
 //!   `a_point_dragged_22_px_from_another_lights_the_one_it_will_land_on`
 
-use cao_part::PartDocument;
-use cao_part::history::PointRef;
 use chrono::Utc;
 use glam::DVec2;
+use larissa_part::PartDocument;
+use larissa_part::history::PointRef;
 use larissa_sketch::{Element, PointId, SegmentId, Snap, WorkPlane};
 
 use crate::lang::Catalogue;

@@ -2,8 +2,8 @@
 //! earns on its own: three right angles held by construction, and whichever
 //! of its two sizes the user typed while dragging it.
 
-use cao_part::Operation;
 use glam::DVec2;
+use larissa_part::Operation;
 use larissa_sketch::{DimensionTarget, SegmentId, ToolState};
 
 use super::super::values::{lay_values, shape_scale};

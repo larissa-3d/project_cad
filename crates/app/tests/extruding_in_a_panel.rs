@@ -86,10 +86,10 @@
 
 mod driver;
 
-use cao_part::{ExtrusionMode, Operation, PartDocument, RevolutionAxis};
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::DVec3;
+use larissa_part::{ExtrusionMode, Operation, PartDocument, RevolutionAxis};
 use larissa_sketch::SketchAxis;
 
 /// `driver::INSIDE_THE_RECTANGLE` in the world, the sketch lying on YZ: where

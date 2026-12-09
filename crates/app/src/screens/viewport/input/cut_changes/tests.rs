@@ -18,9 +18,9 @@
 //!   sides to swap; the chamfer tool laying a new one holds nothing laid yet;
 //!   the part's own chamfer is #701's
 
-use cao_part::history::{ChamferAsked, CutChange, PointRef};
-use cao_part::{Operation, PartDocument, Variables};
 use glam::DVec2;
+use larissa_part::history::{ChamferAsked, CutChange, PointRef};
+use larissa_part::{Operation, PartDocument, Variables};
 use larissa_sketch::{
     Chamfer, Corner, CornerCutId, CutShape, CutSide, SegmentId, Selection, ToolState, WorkPlane,
 };
@@ -323,9 +323,9 @@ fn a_measure_taken_of_a_fillet_reads_its_radius() {
 #[test]
 fn a_fillet_written_from_a_variable_opens_on_its_formula_and_keeps_following_it() {
     let mut document = PartDocument::new("part", chrono::Utc::now());
-    document.apply(Operation::Variable(cao_part::VariableChange::Added {
+    document.apply(Operation::Variable(larissa_part::VariableChange::Added {
         name: "arrondi".to_string(),
-        formula: cao_part::Formula::Number(10.0 / 3.0),
+        formula: larissa_part::Formula::Number(10.0 / 3.0),
     }));
     document.apply(Operation::CreateSketch {
         plane: WorkPlane::XY,
@@ -361,10 +361,10 @@ fn a_fillet_written_from_a_variable_opens_on_its_formula_and_keeps_following_it(
     assert!(super::super::corner::cut(&mut context, 0));
     context
         .document
-        .change_variable(cao_part::VariableChange::Edited {
-            variable: cao_part::VariableId(0),
+        .change_variable(larissa_part::VariableChange::Edited {
+            variable: larissa_part::VariableId(0),
             name: "arrondi".to_string(),
-            formula: cao_part::Formula::Number(4.0),
+            formula: larissa_part::Formula::Number(4.0),
         })
         .expect("a smaller rounding fits");
 

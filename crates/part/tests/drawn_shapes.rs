@@ -2,9 +2,9 @@
 //!
 //! Checked from outside: every door these tests go through is a public one.
 
-use cao_part::history::{Operation, PointRef};
-use cao_part::{History, PartState};
 use glam::DVec2;
+use larissa_part::history::{Operation, PointRef};
+use larissa_part::{History, PartState};
 use larissa_sketch::{ArcId, SegmentId, WorkPlane};
 
 fn a_quarter_turn(construction: bool) -> History {

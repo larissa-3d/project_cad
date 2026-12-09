@@ -1,6 +1,6 @@
 //! The values shown as a shape is drawn, and editable on the spot.
 
-use cao_part::{Formula, Unusable, Variables};
+use larissa_part::{Formula, Unusable, Variables};
 
 /// One of the values that can be typed while a shape is being drawn.
 ///

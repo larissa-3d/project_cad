@@ -7,7 +7,7 @@
 
 use super::*;
 
-use cao_part::{Operation, PointRef};
+use larissa_part::{Operation, PointRef};
 use larissa_sketch::{Corner, WorkPlane};
 
 fn at(text: &str) -> chrono::DateTime<chrono::Utc> {
@@ -187,7 +187,7 @@ fn a_part_that_has_been_extruded_shows_its_matter() {
         sketch: 0,
         areas: document.areas_at(0, &[DVec2::new(5.0, 5.0)]),
         distance: 4.0.into(),
-        mode: cao_part::ExtrusionMode::Add,
+        mode: larissa_part::ExtrusionMode::Add,
     });
 
     let frame = of(&document, 128);

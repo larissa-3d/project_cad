@@ -5,9 +5,9 @@
 //! point the drawing had erased — which compaction then quietly repaired,
 //! changing the drawing.
 
-use cao_part::history::{Operation, PointRef};
-use cao_part::{History, PartState, compact};
 use glam::DVec2;
+use larissa_part::history::{Operation, PointRef};
+use larissa_part::{History, PartState, compact};
 use larissa_sketch::{CircleId, Constraint, PointId, SegmentId, WorkPlane};
 
 fn a_circle_brushing_a_trait() -> History {

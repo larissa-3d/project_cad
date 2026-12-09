@@ -1,8 +1,8 @@
 //! The unfolded line of a step written with sizes of its own: a chamfer, a
 //! fillet, and the two patterns. Each size is said as what it was written as.
 
-use cao_part::history::{ChamferAsked, RepeatsAsked};
-use cao_part::{Formula, Variables};
+use larissa_part::history::{ChamferAsked, RepeatsAsked};
+use larissa_part::{Formula, Variables};
 use larissa_sketch::{ChosenAxis, PointId};
 
 use crate::lang::Catalogue;

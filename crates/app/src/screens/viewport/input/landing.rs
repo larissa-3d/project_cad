@@ -5,8 +5,8 @@
 //! landed on, and a place where three curves meet holds a point no better
 //! than two of them do.
 
-use cao_part::history::PointRef;
 use glam::DVec2;
+use larissa_part::history::PointRef;
 use larissa_sketch::{PointId, Sketch, Support};
 
 use crate::screens::SketchContext;
