@@ -26,7 +26,7 @@ fn a_recent_part_carries_the_hour_it_was_handed() {
     let opened = at_hour("2026-01-02T09:00:00Z");
     let mut recents = RecentList::default();
 
-    recents.push("/parts/support.caopart", "Support", opened);
+    recents.push("/parts/support.lpart", "Support", opened);
 
     assert_eq!(recents.entries()[0].opened_at, opened);
 }
@@ -35,17 +35,17 @@ fn a_recent_part_carries_the_hour_it_was_handed() {
 fn the_part_just_opened_comes_first_and_only_once() {
     let mut recents = RecentList::default();
     recents.push(
-        "/parts/support.caopart",
+        "/parts/support.lpart",
         "Support",
         at_hour("2026-01-02T09:00:00Z"),
     );
     recents.push(
-        "/parts/bride.caopart",
+        "/parts/bride.lpart",
         "Bride",
         at_hour("2026-01-02T09:01:00Z"),
     );
     recents.push(
-        "/parts/support.caopart",
+        "/parts/support.lpart",
         "Support",
         at_hour("2026-01-02T09:02:00Z"),
     );
@@ -54,8 +54,8 @@ fn the_part_just_opened_comes_first_and_only_once() {
     assert_eq!(
         paths,
         [
-            &PathBuf::from("/parts/support.caopart"),
-            &PathBuf::from("/parts/bride.caopart"),
+            &PathBuf::from("/parts/support.lpart"),
+            &PathBuf::from("/parts/bride.lpart"),
         ],
     );
 }
@@ -70,7 +70,7 @@ fn the_recent_parts_are_written_where_the_platform_says_and_read_back_from_there
     let files = InMemoryFiles::default();
     let mut recents = RecentList::default();
     recents.push(
-        "/parts/support.caopart",
+        "/parts/support.lpart",
         "Support",
         at_hour("2026-01-02T09:00:00Z"),
     );
@@ -126,16 +126,16 @@ fn a_list_that_cannot_be_read_says_so_rather_than_opening_empty() {
 fn a_part_that_moved_away_stops_being_offered() {
     let files = InMemoryFiles::default();
     files
-        .write(Path::new("/parts/support.caopart"), b"PK")
+        .write(Path::new("/parts/support.lpart"), b"PK")
         .expect("writes");
     let mut recents = RecentList::default();
     recents.push(
-        "/parts/bride.caopart",
+        "/parts/bride.lpart",
         "Bride",
         at_hour("2026-01-02T09:00:00Z"),
     );
     recents.push(
-        "/parts/support.caopart",
+        "/parts/support.lpart",
         "Support",
         at_hour("2026-01-02T09:01:00Z"),
     );
@@ -143,7 +143,7 @@ fn a_part_that_moved_away_stops_being_offered() {
     recents.prune_missing(&files);
 
     let paths: Vec<&PathBuf> = recents.entries().iter().map(|e| &e.path).collect();
-    assert_eq!(paths, [&PathBuf::from("/parts/support.caopart")]);
+    assert_eq!(paths, [&PathBuf::from("/parts/support.lpart")]);
 }
 
 fn listed(recents: &RecentList) -> Vec<(PathBuf, String, DateTime<Utc>)> {
@@ -158,41 +158,41 @@ fn listed(recents: &RecentList) -> Vec<(PathBuf, String, DateTime<Utc>)> {
 fn a_recent_part_moved_elsewhere_keeps_its_place_and_its_name_under_its_new_path() {
     let mut recents = RecentList::default();
     recents.push(
-        "/parts/bride.caopart",
+        "/parts/bride.lpart",
         "Bride",
         at_hour("2026-01-02T09:00:00Z"),
     );
     recents.push(
-        "/parts/support.caopart",
+        "/parts/support.lpart",
         "Support",
         at_hour("2026-01-02T09:01:00Z"),
     );
     recents.push(
-        "/parts/plate.caopart",
+        "/parts/plate.lpart",
         "Plate",
         at_hour("2026-01-02T09:02:00Z"),
     );
 
     recents.moved(
-        Path::new("/parts/support.caopart"),
-        Path::new("/parts/Brides/support.caopart"),
+        Path::new("/parts/support.lpart"),
+        Path::new("/parts/Brides/support.lpart"),
     );
 
     assert_eq!(
         listed(&recents),
         [
             (
-                PathBuf::from("/parts/plate.caopart"),
+                PathBuf::from("/parts/plate.lpart"),
                 "Plate".to_string(),
                 at_hour("2026-01-02T09:02:00Z"),
             ),
             (
-                PathBuf::from("/parts/Brides/support.caopart"),
+                PathBuf::from("/parts/Brides/support.lpart"),
                 "Support".to_string(),
                 at_hour("2026-01-02T09:01:00Z"),
             ),
             (
-                PathBuf::from("/parts/bride.caopart"),
+                PathBuf::from("/parts/bride.lpart"),
                 "Bride".to_string(),
                 at_hour("2026-01-02T09:00:00Z"),
             ),
@@ -205,20 +205,20 @@ fn a_recent_part_moved_elsewhere_keeps_its_place_and_its_name_under_its_new_path
 fn a_part_moved_that_was_never_opened_stays_off_the_list() {
     let mut recents = RecentList::default();
     recents.push(
-        "/parts/bride.caopart",
+        "/parts/bride.lpart",
         "Bride",
         at_hour("2026-01-02T09:00:00Z"),
     );
 
     recents.moved(
-        Path::new("/parts/support.caopart"),
-        Path::new("/parts/Brides/support.caopart"),
+        Path::new("/parts/support.lpart"),
+        Path::new("/parts/Brides/support.lpart"),
     );
 
     assert_eq!(
         listed(&recents),
         [(
-            PathBuf::from("/parts/bride.caopart"),
+            PathBuf::from("/parts/bride.lpart"),
             "Bride".to_string(),
             at_hour("2026-01-02T09:00:00Z"),
         )],
@@ -229,36 +229,36 @@ fn a_part_moved_that_was_never_opened_stays_off_the_list() {
 fn a_recent_part_moved_onto_a_path_already_listed_is_listed_once() {
     let mut recents = RecentList::default();
     recents.push(
-        "/parts/support.caopart",
+        "/parts/support.lpart",
         "Support",
         at_hour("2026-01-02T09:00:00Z"),
     );
     recents.push(
-        "/parts/bride.caopart",
+        "/parts/bride.lpart",
         "Bride",
         at_hour("2026-01-02T09:01:00Z"),
     );
     recents.push(
-        "/parts/Brides/support.caopart",
+        "/parts/Brides/support.lpart",
         "Old support",
         at_hour("2026-01-02T09:02:00Z"),
     );
 
     recents.moved(
-        Path::new("/parts/support.caopart"),
-        Path::new("/parts/Brides/support.caopart"),
+        Path::new("/parts/support.lpart"),
+        Path::new("/parts/Brides/support.lpart"),
     );
 
     assert_eq!(
         listed(&recents),
         [
             (
-                PathBuf::from("/parts/bride.caopart"),
+                PathBuf::from("/parts/bride.lpart"),
                 "Bride".to_string(),
                 at_hour("2026-01-02T09:01:00Z"),
             ),
             (
-                PathBuf::from("/parts/Brides/support.caopart"),
+                PathBuf::from("/parts/Brides/support.lpart"),
                 "Support".to_string(),
                 at_hour("2026-01-02T09:00:00Z"),
             ),
@@ -274,7 +274,7 @@ fn the_oldest_go_when_the_list_reaches_what_the_start_menu_shows() {
     let mut recents = RecentList::default();
     for index in 0..pushed {
         recents.push(
-            format!("/parts/piece-{index}.caopart"),
+            format!("/parts/piece-{index}.lpart"),
             "Piece",
             at_hour("2026-01-02T09:00:00Z"),
         );
@@ -283,11 +283,11 @@ fn the_oldest_go_when_the_list_reaches_what_the_start_menu_shows() {
     assert_eq!(recents.entries().len(), MAX_RECENTS);
     assert_eq!(
         recents.entries()[0].path,
-        PathBuf::from(format!("/parts/piece-{}.caopart", pushed - 1)),
+        PathBuf::from(format!("/parts/piece-{}.lpart", pushed - 1)),
     );
     assert_eq!(
         recents.entries()[MAX_RECENTS - 1].path,
-        PathBuf::from(format!("/parts/piece-{}.caopart", pushed - MAX_RECENTS)),
+        PathBuf::from(format!("/parts/piece-{}.lpart", pushed - MAX_RECENTS)),
         "the oldest go, not entries taken from the middle",
     );
 }

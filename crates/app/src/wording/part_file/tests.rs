@@ -31,7 +31,7 @@ fn a_part_named_with_blanks_alone_is_told_what_it_is_missing() {
 fn a_name_already_taken_names_it_rather_than_the_whole_road_to_it() {
     let said = say(
         &Catalogue::french(),
-        &PartFileError::NameTaken("/CAO/drafts/Bride.caopart".into()),
+        &PartFileError::NameTaken("/CAO/drafts/Bride.lpart".into()),
     );
 
     assert!(said.contains("Bride"), "{said}");
@@ -42,11 +42,11 @@ fn a_name_already_taken_names_it_rather_than_the_whole_road_to_it() {
 }
 
 #[test]
-fn a_part_from_an_older_schema_says_which_version_wrote_it() {
-    let said = say(&Catalogue::french(), &PartFileError::UnsupportedVersion(1));
+fn a_part_from_a_later_schema_says_which_version_wrote_it() {
+    let said = say(&Catalogue::french(), &PartFileError::UnsupportedVersion(2));
 
     assert!(
-        said.contains("v1"),
+        said.contains("v2"),
         "the reader is told which version wrote the part: {said}",
     );
 }
@@ -54,16 +54,16 @@ fn a_part_from_an_older_schema_says_which_version_wrote_it() {
 #[test]
 fn every_fate_the_disk_reports_names_the_path_and_reads_differently() {
     let fates = [
-        FileError::Absent("/parts/a.caopart".into()),
-        FileError::Refused("/parts/a.caopart".into()),
-        FileError::Interrupted("/parts/a.caopart".into()),
+        FileError::Absent("/parts/a.lpart".into()),
+        FileError::Refused("/parts/a.lpart".into()),
+        FileError::Interrupted("/parts/a.lpart".into()),
     ];
 
     let lang = Catalogue::french();
     let said: BTreeSet<String> = fates
         .into_iter()
         .map(|fate| say(&lang, &PartFileError::File(fate)))
-        .inspect(|said| assert!(said.contains("/parts/a.caopart"), "{said}"))
+        .inspect(|said| assert!(said.contains("/parts/a.lpart"), "{said}"))
         .collect();
 
     assert_eq!(
@@ -78,7 +78,7 @@ fn a_file_that_is_not_a_part_archive_says_so_instead_of_showing_the_zip_error() 
     use larissa_part::Files as _;
 
     let files = larissa_part::InMemoryFiles::default();
-    let path = std::path::Path::new("/parts/a.caopart");
+    let path = std::path::Path::new("/parts/a.lpart");
     files
         .write(path, b"PK\x03\x04 and nothing behind it")
         .expect("the file is written");

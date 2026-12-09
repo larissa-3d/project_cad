@@ -18,7 +18,7 @@ fn temp_dir(name: &str) -> std::path::PathBuf {
 #[test]
 fn a_part_is_written_once_the_hand_comes_off() {
     let directory = temp_dir("hand_off");
-    let path = directory.join("piece.caopart");
+    let path = directory.join("piece.lpart");
     let document = PartDocument::new("Support", at("2026-01-02T09:00:00Z"));
     let mut autosave = Autosave::default();
 
@@ -43,7 +43,7 @@ fn a_part_is_written_once_the_hand_comes_off() {
 #[test]
 fn a_part_on_the_way_out_is_written_and_owes_the_disk_nothing_after() {
     let directory = temp_dir("put_away");
-    let path = directory.join("piece.caopart");
+    let path = directory.join("piece.lpart");
     let document = PartDocument::new("Support", at("2026-01-02T09:00:00Z"));
     let mut autosave = Autosave::default();
 
@@ -69,7 +69,7 @@ fn a_part_on_the_way_out_is_written_and_owes_the_disk_nothing_after() {
 #[test]
 fn a_part_written_by_a_gesture_is_written_again_on_the_way_out_for_its_geometry() {
     let directory = temp_dir("gesture_then_out");
-    let path = directory.join("piece.caopart");
+    let path = directory.join("piece.lpart");
     let document = PartDocument::new("Support", at("2026-01-02T09:00:00Z"));
     let mut autosave = Autosave::default();
 
@@ -101,7 +101,7 @@ fn a_part_written_by_a_gesture_is_written_again_on_the_way_out_for_its_geometry(
 #[test]
 fn a_part_that_has_not_changed_is_not_written_again() {
     let directory = temp_dir("unchanged");
-    let path = directory.join("piece.caopart");
+    let path = directory.join("piece.lpart");
     let document = PartDocument::new("Support", at("2026-01-02T09:00:00Z"));
     let mut autosave = Autosave::default();
 

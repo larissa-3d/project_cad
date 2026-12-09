@@ -520,8 +520,8 @@ fn tokens_declared() -> Vec<String> {
 /// Below them a button framed at rest.
 fn two_files_and_a_button(ui: &mut egui::Ui) {
     ui.horizontal(|ui| {
-        let _ = ui.add(egui::Button::selectable(false, "Bloc.caopart"));
-        let _ = ui.add(egui::Button::selectable(false, "Came.caopart"));
+        let _ = ui.add(egui::Button::selectable(false, "Bloc.lpart"));
+        let _ = ui.add(egui::Button::selectable(false, "Came.lpart"));
     });
     let _ = ui.button("Créer");
 }
@@ -554,17 +554,14 @@ fn a_button_keeps_its_size_and_its_text_its_place_when_the_pointer_comes_onto_it
     let mut harness = egui_kittest::Harness::new_ui(two_files_and_a_button);
     larissa_app::theme::install(&harness.ctx);
     harness.run();
-    let at_rest: Vec<(egui::Rect, egui::Pos2)> = ["Bloc.caopart", "Came.caopart", "Créer"]
+    let at_rest: Vec<(egui::Rect, egui::Pos2)> = ["Bloc.lpart", "Came.lpart", "Créer"]
         .iter()
         .map(|label| where_it_stands(&harness, label))
         .collect();
 
     let mut moved = Vec::new();
     for (hovered, watched) in [
-        (
-            "Bloc.caopart",
-            vec![(0, "Bloc.caopart"), (1, "Came.caopart")],
-        ),
+        ("Bloc.lpart", vec![(0, "Bloc.lpart"), (1, "Came.lpart")]),
         ("Créer", vec![(2, "Créer")]),
     ] {
         harness.get_by_label(hovered).hover();

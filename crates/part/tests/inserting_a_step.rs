@@ -406,8 +406,8 @@ fn a_sketch_number_dropped_before_the_part_was_saved_is_not_given_again_once_reo
 
     let files = Memory::default();
     let (saved, put_away) = (
-        Path::new("/parts/saved.caopart"),
-        Path::new("/parts/put-away.caopart"),
+        Path::new("/parts/saved.lpart"),
+        Path::new("/parts/put-away.lpart"),
     );
     document
         .save(&files, saved, Utc::now())
@@ -1257,8 +1257,8 @@ fn a_part_with_an_insertion_saved_and_reopened_is_the_same_part() {
 
     let files = Memory::default();
     let (saved, put_away) = (
-        Path::new("/parts/saved.caopart"),
-        Path::new("/parts/put-away.caopart"),
+        Path::new("/parts/saved.lpart"),
+        Path::new("/parts/put-away.lpart"),
     );
     document
         .save(&files, saved, Utc::now())

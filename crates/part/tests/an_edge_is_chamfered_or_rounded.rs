@@ -341,7 +341,7 @@ fn a_part_holding_a_chamfer_or_a_fillet_opens_again_as_it_was_saved_or_put_away(
     for shape in [BlendShape::Chamfer, BlendShape::Fillet] {
         let mut part = a_block();
         let step = applied_on_the_top_front_edge(&mut part, shape, asked);
-        let path = Path::new("/parts/Block.caopart");
+        let path = Path::new("/parts/Block.lpart");
 
         for how in ["saved", "put away"] {
             let written = match how {

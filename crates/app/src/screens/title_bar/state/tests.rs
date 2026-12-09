@@ -113,7 +113,7 @@ use super::*;
 use crate::screens::part_tree::TreeAction;
 use crate::ui::badge::Level;
 
-const SAVE_FAILED: &str = "L'échange avec /CAO/Platine.caopart s'est arrêté en chemin.";
+const SAVE_FAILED: &str = "L'échange avec /CAO/Platine.lpart s'est arrêté en chemin.";
 const CHOOSE_A_PLANE: &str = "Choisissez un plan d'esquisse";
 const ARC_HINT: &str = "Cliquez le centre, puis le départ de la courbe, puis son arrivée";
 
@@ -559,7 +559,7 @@ fn read_off_the_bar<T>(laid: &[fn(&mut PartDocument)], read: impl FnOnce(&TitleB
     let lang = Catalogue::french();
     let bar = TitleBar::of(
         &document,
-        Path::new("Test.caopart"),
+        Path::new("Test.lpart"),
         &editor,
         &viewport,
         None,

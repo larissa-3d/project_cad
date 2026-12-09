@@ -57,9 +57,10 @@
 //! - `Cargo.toml`'s `repository` names `larissa-3d` — no test: a field of the
 //!   manifest that nothing in the workspace reads
 //! - `cargo test --workspace` is green — no test: it is the CI's own job
-//! - not renamed: the `.caopart` extension and the `dev.cao.cao` settings
-//!   folder — no test: they stay as they are, and renaming the last would
-//!   lose every user's settings; the crates followed in #1147
+//! - not renamed: the part file's extension and the `dev.cao.cao` settings
+//!   folder — no test: neither was this issue's to rename, and renaming the
+//!   last would lose every user's settings; the crates followed in #1147, the
+//!   extension in #1148
 
 mod driver;
 
@@ -140,7 +141,7 @@ fn a_new_part_lands_in_larissa_3d_in_the_documents() {
     let documents = documents_of(test);
 
     assert!(
-        documents.join(NAME).join("Platine.caopart").is_file(),
+        documents.join(NAME).join("Platine.lpart").is_file(),
         "the new part is not in « {NAME} » under the documents: {:?}",
         everything_under(&documents),
     );
@@ -155,8 +156,8 @@ fn a_new_part_lands_in_larissa_3d_in_the_documents() {
 fn a_cao_folder_left_by_an_earlier_version_becomes_larissa_3d_with_its_parts() {
     let test = "a_cao_folder_left_by_an_earlier_version_becomes_larissa_3d";
     let app = driver::open_over_documents(test, |documents| {
-        lay(&documents.join("CAO/Support.caopart"), b"PK support");
-        lay(&documents.join("CAO/Brides/Bride.caopart"), b"PK bride");
+        lay(&documents.join("CAO/Support.lpart"), b"PK support");
+        lay(&documents.join("CAO/Brides/Bride.lpart"), b"PK bride");
     });
     let documents = documents_of(test);
 
@@ -166,13 +167,13 @@ fn a_cao_folder_left_by_an_earlier_version_becomes_larissa_3d_with_its_parts() {
         everything_under(&documents),
     );
     assert_eq!(
-        fs::read(documents.join(NAME).join("Support.caopart")).ok(),
+        fs::read(documents.join(NAME).join("Support.lpart")).ok(),
         Some(b"PK support".to_vec()),
         "the part at the root did not follow its folder whole: {:?}",
         everything_under(&documents),
     );
     assert_eq!(
-        fs::read(documents.join(NAME).join("Brides/Bride.caopart")).ok(),
+        fs::read(documents.join(NAME).join("Brides/Bride.lpart")).ok(),
         Some(b"PK bride".to_vec()),
         "the part in a subfolder did not follow its folder whole: {:?}",
         everything_under(&documents),
@@ -189,7 +190,7 @@ fn the_recent_parts_under_cao_follow_it_into_larissa_3d() {
     let test = "the_recent_parts_under_cao_follow_it_into_larissa_3d";
     let at = driver::locations_of(test);
     let documents = documents_of(test);
-    let outside = documents.join("CAO ancien/Platine.caopart");
+    let outside = documents.join("CAO ancien/Platine.lpart");
     let first = driver::open_over_documents(test, |documents| {
         let files = larissa_app::adapters::files::DiskFiles;
         let opened_at: chrono::DateTime<chrono::Utc> =
@@ -197,8 +198,8 @@ fn the_recent_parts_under_cao_follow_it_into_larissa_3d() {
         let mut recents = larissa_prefs::RecentList::default();
         for (lies_at, name) in [
             (outside.clone(), "Platine"),
-            (documents.join("CAO/Brides/Bride.caopart"), "Bride"),
-            (documents.join("CAO/Support.caopart"), "Support"),
+            (documents.join("CAO/Brides/Bride.lpart"), "Bride"),
+            (documents.join("CAO/Support.lpart"), "Support"),
         ] {
             fs::create_dir_all(lies_at.parent().expect("a folder holds the part"))
                 .expect("the part's folder is made");
@@ -234,11 +235,11 @@ fn the_recent_parts_under_cao_follow_it_into_larissa_3d() {
         [
             (
                 "Support".to_string(),
-                documents.join(NAME).join("Support.caopart")
+                documents.join(NAME).join("Support.lpart")
             ),
             (
                 "Bride".to_string(),
-                documents.join(NAME).join("Brides/Bride.caopart")
+                documents.join(NAME).join("Brides/Bride.lpart")
             ),
             ("Platine".to_string(), outside),
         ],
@@ -251,14 +252,14 @@ fn a_recent_list_that_cannot_be_read_is_not_written_over_at_the_rename() {
     let test = "a_recent_list_that_cannot_be_read_is_not_written_over_at_the_rename";
     let recents = recents_file(test);
     let _app = driver::open_over_documents(test, |documents| {
-        lay(&documents.join("CAO/Support.caopart"), b"PK support");
+        lay(&documents.join("CAO/Support.lpart"), b"PK support");
         lay(&recents, b"{ not a recent list");
     });
 
     assert!(
         documents_of(test)
             .join(NAME)
-            .join("Support.caopart")
+            .join("Support.lpart")
             .is_file(),
         "the folder « CAO » was not renamed, and this test reads nothing",
     );
@@ -275,8 +276,8 @@ fn a_rename_with_no_recent_part_under_cao_leaves_the_recent_list_as_it_was() {
     let recents = recents_file(test);
     let written = std::cell::RefCell::new(Vec::new());
     let _app = driver::open_over_documents(test, |documents| {
-        lay(&documents.join("CAO/Support.caopart"), b"PK support");
-        let elsewhere = documents.join("Ailleurs/Platine.caopart");
+        lay(&documents.join("CAO/Support.lpart"), b"PK support");
+        let elsewhere = documents.join("Ailleurs/Platine.lpart");
         lay(&elsewhere, b"PK platine");
         let mut list = larissa_prefs::RecentList::default();
         list.push(
@@ -292,7 +293,7 @@ fn a_rename_with_no_recent_part_under_cao_leaves_the_recent_list_as_it_was() {
     assert!(
         documents_of(test)
             .join(NAME)
-            .join("Support.caopart")
+            .join("Support.lpart")
             .is_file(),
         "the folder « CAO » was not renamed, and this test reads nothing",
     );
@@ -319,7 +320,7 @@ fn a_recent_list_the_system_refuses_to_write_at_the_rename_is_said() {
     let config = driver::locations_of(test).config;
     let _writable_again = WritableAgain(config.clone());
     let app = driver::open_over_documents(test, |documents| {
-        let support = documents.join("CAO/Support.caopart");
+        let support = documents.join("CAO/Support.lpart");
         lay(&support, b"PK support");
         let mut list = larissa_prefs::RecentList::default();
         list.push(
@@ -339,7 +340,7 @@ fn a_recent_list_the_system_refuses_to_write_at_the_rename_is_said() {
     assert!(
         documents_of(test)
             .join(NAME)
-            .join("Support.caopart")
+            .join("Support.lpart")
             .is_file(),
         "the folder « CAO » was not renamed, and this test reads nothing",
     );
@@ -356,22 +357,19 @@ fn a_recent_list_the_system_refuses_to_write_at_the_rename_is_said() {
 fn with_both_folders_standing_nothing_moves_and_larissa_3d_is_used() {
     let test = "with_both_folders_standing_nothing_moves_and_larissa_3d_is_used";
     let app = driver::open_over_documents(test, |documents| {
-        lay(&documents.join("CAO/Ancienne.caopart"), b"PK ancienne");
-        lay(
-            &documents.join(NAME).join("Nouvelle.caopart"),
-            b"PK nouvelle",
-        );
+        lay(&documents.join("CAO/Ancienne.lpart"), b"PK ancienne");
+        lay(&documents.join(NAME).join("Nouvelle.lpart"), b"PK nouvelle");
     });
     let documents = documents_of(test);
 
     assert_eq!(
-        fs::read(documents.join("CAO/Ancienne.caopart")).ok(),
+        fs::read(documents.join("CAO/Ancienne.lpart")).ok(),
         Some(b"PK ancienne".to_vec()),
         "the folder « CAO » was touched with « {NAME} » beside it: {:?}",
         everything_under(&documents),
     );
     assert!(
-        !documents.join(NAME).join("Ancienne.caopart").exists(),
+        !documents.join(NAME).join("Ancienne.lpart").exists(),
         "a part of « CAO » was carried into « {NAME} »: {:?}",
         everything_under(&documents),
     );

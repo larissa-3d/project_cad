@@ -4,7 +4,7 @@ mod tidying;
 
 pub use tidying::{create_folder, discard, move_part, rename_folder, rename_part};
 
-use crate::file_name::PART_EXTENSION;
+use crate::file_name::is_a_part;
 use crate::ports::{FileError, Folders};
 
 /// A folder of the library, and everything under it.
@@ -98,11 +98,6 @@ fn keep_matching(folder: &Folder, query: &str) -> Folder {
             .cloned()
             .collect(),
     }
-}
-
-fn is_a_part(path: &Path) -> bool {
-    path.extension()
-        .is_some_and(|extension| extension.eq_ignore_ascii_case(PART_EXTENSION))
 }
 
 /// What a path is called: a part without its extension, a folder without the

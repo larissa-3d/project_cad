@@ -69,7 +69,7 @@
 //!   beside it, and `starting_a_sketch_turns_the_section_view_off`, in
 //!   `crates/app/tests/section_view.rs`
 //! - the section view never touches the document: nothing enters the history,
-//!   the `.caopart` is unchanged — no test: in this file; held in
+//!   the `.lpart` is unchanged — no test: in this file; held in
 //!   `crates/app/src/commands/tests.rs`, under its own block for this issue,
 //!   since only a command reaches the document
 //! - "slicing a cube at mid-height gives the expected cross-section, in
@@ -171,8 +171,8 @@
 //!   on a face turns about the point of the face under the middle of the part,
 //!   where its square stood when the face was picked —
 //!   `a_section_on_a_face_turns_about_the_point_of_the_face_its_square_stood_on`,
-//!   and kept so through the `.caopart` —
-//!   `a_kept_face_section_reopened_from_the_caopart_cuts_where_it_cut_when_kept`,
+//!   and kept so through the `.lpart` —
+//!   `a_kept_face_section_reopened_from_the_lpart_cuts_where_it_cut_when_kept`,
 //!   and `a_kept_section_on_a_face_turns_about_the_point_of_the_face_under_the_middle_of_the_part`,
 //!   in `crates/part/tests/a_section_keeps_its_tilt.rs`; moved onto another
 //!   face and kept again, it is kept where it cut on screen —
@@ -191,11 +191,11 @@
 //!   beside it
 //! - decided on the issue, 2026-11-06: the two angles are kept with a saved
 //!   section, and a part saved before reads them as 0 and 0 — no test: held by
-//!   `a_tilted_section_comes_back_with_its_two_angles_from_the_caopart_and_from_the_tree`,
+//!   `a_tilted_section_comes_back_with_its_two_angles_from_the_lpart_and_from_the_tree`,
 //!   in `crates/app/tests/tilting_a_section.rs`, and by
-//!   `a_tilted_section_comes_back_from_the_caopart_with_its_two_angles` and
-//!   `a_section_saved_before_its_angles_existed_reads_both_as_zero_and_cuts_where_it_did`,
-//!   in `crates/part/tests/a_section_keeps_its_tilt.rs`
+//!   `a_tilted_section_comes_back_from_the_lpart_with_its_two_angles`, in
+//!   `crates/part/tests/a_section_keeps_its_tilt.rs`; a part saved before was
+//!   a file #1148 no longer reads, written before version 1 of the format
 //! - decided on the issue, revised: the point a kept section turns about is
 //!   kept with it at « Enregistrer la coupe », on a face in the face's own
 //!   terms, so matter raised elsewhere moves nothing and the face carries it —
@@ -2275,7 +2275,7 @@ fn a_distance_typed_on_a_tilted_face_section_moves_it_that_far_along_its_tilted_
 }
 
 #[test]
-fn a_kept_face_section_reopened_from_the_caopart_cuts_where_it_cut_when_kept() {
+fn a_kept_face_section_reopened_from_the_lpart_cuts_where_it_cut_when_kept() {
     let (mut panel, stood) = the_section_panel_on_the_top();
     type_beside(&mut panel, "Inclinaison 2", "10");
     type_beside(&mut panel, "Distance", "-1");
@@ -2286,7 +2286,7 @@ fn a_kept_face_section_reopened_from_the_caopart_cuts_where_it_cut_when_kept() {
     }
     panel.run();
     let files = larissa_part::InMemoryFiles::default();
-    let path = std::path::Path::new("/parts/tilted-on-its-top.caopart");
+    let path = std::path::Path::new("/parts/tilted-on-its-top.lpart");
     panel
         .state()
         .document
@@ -2306,12 +2306,12 @@ fn a_kept_face_section_reopened_from_the_caopart_cuts_where_it_cut_when_kept() {
         assert!(
             plane.normal().abs_diff_eq(normal, 1e-9)
                 && normal.dot(plane.origin - live.origin).abs() < 1e-9,
-            "reopened from the .caopart, {what} cuts along {plane:?}, where the section \
+            "reopened from the .lpart, {what} cuts along {plane:?}, where the section \
              cut along {live:?} when it was kept",
         );
         assert!(
             (normal.dot(plane.origin - stood) + 1.0).abs() < 1e-9,
-            "reopened from the .caopart, {what} cuts {} from the point {stood:?} of the top \
+            "reopened from the .lpart, {what} cuts {} from the point {stood:?} of the top \
              along the tilted normal, not -1",
             normal.dot(plane.origin - stood),
         );
@@ -2444,7 +2444,7 @@ fn a_sketch_laid_on_a_kept_tilted_section_still_lies_on_its_cut_once_matter_is_r
         40.0,
     );
     let files = larissa_part::InMemoryFiles::default();
-    let path = std::path::Path::new("/parts/a-sketch-on-a-tilted-section.caopart");
+    let path = std::path::Path::new("/parts/a-sketch-on-a-tilted-section.lpart");
     document
         .save(&files, path, Utc::now())
         .expect("the part is saved");

@@ -75,7 +75,7 @@ fn a_part_raised(files: &impl Files, name: &str, extrusions: usize) -> PathBuf {
             mode: ExtrusionMode::Add,
         });
     }
-    let path = Path::new(PARTS).join(format!("{name}.caopart"));
+    let path = Path::new(PARTS).join(format!("{name}.lpart"));
     part.save(files, &path, at("2026-11-01T09:00:00Z"))
         .expect("the part is written");
     path
@@ -142,7 +142,7 @@ fn what_a_recent_part_holds_is_read_again_once_it_is_opened_anew() {
 #[test]
 fn a_recent_part_with_nothing_drawn_yet_reads_its_zeros_in_the_singular() {
     let files = InMemoryFiles::default();
-    let path = Path::new(PARTS).join("Neuve.caopart");
+    let path = Path::new(PARTS).join("Neuve.lpart");
     PartDocument::new("Neuve", at("2026-11-01T09:00:00Z"))
         .save(&files, &path, at("2026-11-01T09:00:00Z"))
         .expect("the part is written");
@@ -167,7 +167,7 @@ fn the_picture_of_a_recent_part_is_read_once_while_the_list_stays_as_it_was() {
     let files = CountedFiles::default();
     let mut part = PartDocument::new("Support", at("2026-11-01T09:00:00Z"));
     part.set_picture(a_drawn_picture());
-    let path = Path::new(PARTS).join("Support.caopart");
+    let path = Path::new(PARTS).join("Support.lpart");
     part.save(&files, &path, at("2026-11-01T09:00:00Z"))
         .expect("the part is written");
     let recents = [opened(&path, "Support", "2026-11-05T15:32:00Z")];
@@ -227,7 +227,7 @@ fn a_recent_part_s_file_is_read_at_most_once_to_show_its_line() {
     let files = CountedFiles::default();
     let mut part = PartDocument::new("Support", at("2026-11-01T09:00:00Z"));
     part.set_picture(a_drawn_picture());
-    let path = Path::new(PARTS).join("Support.caopart");
+    let path = Path::new(PARTS).join("Support.lpart");
     part.save(&files, &path, at("2026-11-01T09:00:00Z"))
         .expect("the part is written");
     let mut menu = StartMenu::default();
@@ -252,7 +252,7 @@ fn a_recent_part_s_file_is_read_at_most_once_to_show_its_line() {
 #[test]
 fn a_recent_part_whose_contents_cannot_be_read_says_only_where_it_lies() {
     let files = InMemoryFiles::default();
-    let damaged = Path::new(PARTS).join("Abîmée.caopart");
+    let damaged = Path::new(PARTS).join("Abîmée.lpart");
     files
         .write(&damaged, b"not an archive")
         .expect("the file is written");

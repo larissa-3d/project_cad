@@ -29,11 +29,7 @@ fn library_of(paths: &[&str]) -> InMemoryFiles {
 
 #[test]
 fn a_folder_hands_back_the_parts_it_holds_and_leaves_the_rest_alone() {
-    let files = library_of(&[
-        "/CAO/support.caopart",
-        "/CAO/notes.txt",
-        "/CAO/bride.caopart",
-    ]);
+    let files = library_of(&["/CAO/support.lpart", "/CAO/notes.txt", "/CAO/bride.lpart"]);
 
     let library = read(&files, Path::new("/CAO")).expect("reads");
 
@@ -47,20 +43,17 @@ fn a_folder_hands_back_the_parts_it_holds_and_leaves_the_rest_alone() {
 
 #[test]
 fn a_part_is_offered_under_the_name_its_file_carries_without_the_extension() {
-    let files = library_of(&["/CAO/support 2.caopart"]);
+    let files = library_of(&["/CAO/support 2.lpart"]);
 
     let library = read(&files, Path::new("/CAO")).expect("reads");
 
     assert_eq!(library.parts[0].name, "support 2");
-    assert_eq!(
-        library.parts[0].path,
-        PathBuf::from("/CAO/support 2.caopart")
-    );
+    assert_eq!(library.parts[0].path, PathBuf::from("/CAO/support 2.lpart"));
 }
 
 #[test]
 fn a_subfolder_comes_with_everything_under_it() {
-    let files = library_of(&["/CAO/drafts/first/support.caopart"]);
+    let files = library_of(&["/CAO/drafts/first/support.lpart"]);
 
     let library = read(&files, Path::new("/CAO")).expect("reads");
 
@@ -72,10 +65,10 @@ fn a_subfolder_comes_with_everything_under_it() {
 #[test]
 fn folders_and_parts_each_come_in_the_order_a_reader_expects() {
     let files = library_of(&[
-        "/CAO/zinc/part.caopart",
-        "/CAO/Alpha/part.caopart",
-        "/CAO/beta.caopart",
-        "/CAO/Alpha.caopart",
+        "/CAO/zinc/part.lpart",
+        "/CAO/Alpha/part.lpart",
+        "/CAO/beta.lpart",
+        "/CAO/Alpha.lpart",
     ]);
 
     let library = read(&files, Path::new("/CAO")).expect("reads");
@@ -116,11 +109,11 @@ fn everything_in(folder: &Folder) -> Vec<String> {
 #[test]
 fn a_filter_keeps_the_parts_whose_name_holds_it_and_the_folders_that_lead_to_them() {
     let files = library_of(&[
-        "/CAO/Bride.caopart",
-        "/CAO/support.caopart",
-        "/CAO/Brides/plate.caopart",
-        "/CAO/drafts/plate.caopart",
-        "/CAO/drafts/old/bride 2.caopart",
+        "/CAO/Bride.lpart",
+        "/CAO/support.lpart",
+        "/CAO/Brides/plate.lpart",
+        "/CAO/drafts/plate.lpart",
+        "/CAO/drafts/old/bride 2.lpart",
     ]);
     let library = read(&files, Path::new("/CAO")).expect("reads");
 
@@ -131,8 +124,8 @@ fn a_filter_keeps_the_parts_whose_name_holds_it_and_the_folders_that_lead_to_the
         [
             "/CAO/drafts",
             "/CAO/drafts/old",
-            "/CAO/drafts/old/bride 2.caopart",
-            "/CAO/Bride.caopart",
+            "/CAO/drafts/old/bride 2.lpart",
+            "/CAO/Bride.lpart",
         ],
         "the parts whose name holds `bri` whatever the case, and the folders on the way to \
          one; `Brides` holds it only in its own name",
@@ -141,7 +134,7 @@ fn a_filter_keeps_the_parts_whose_name_holds_it_and_the_folders_that_lead_to_the
 
 #[test]
 fn an_empty_filter_keeps_the_whole_library() {
-    let files = library_of(&["/CAO/support.caopart", "/CAO/drafts/old/bride.caopart"]);
+    let files = library_of(&["/CAO/support.lpart", "/CAO/drafts/old/bride.lpart"]);
     files
         .create(Path::new("/CAO/empty"))
         .expect("the folder is made");
@@ -157,11 +150,11 @@ fn an_empty_filter_keeps_the_whole_library() {
 #[test]
 fn a_folder_counts_every_part_under_it_subfolders_included() {
     let files = library_of(&[
-        "/CAO/support.caopart",
+        "/CAO/support.lpart",
         "/CAO/notes.txt",
-        "/CAO/drafts/plate.caopart",
-        "/CAO/drafts/old/bride.caopart",
-        "/CAO/drafts/old/bride 2.caopart",
+        "/CAO/drafts/plate.lpart",
+        "/CAO/drafts/old/bride.lpart",
+        "/CAO/drafts/old/bride 2.lpart",
     ]);
     files
         .create(Path::new("/CAO/empty"))

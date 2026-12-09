@@ -12,7 +12,7 @@
 //!   duplicating.rs
 //! - a ratchet names the four sweeps and their tests — no test: it is
 //!   OPERATIONS_THAT_SWEEP_THE_WHOLE_DRAWING, in crates/app/tests/architecture.rs
-//! - the .caopart round trip is written down as owed rather than dropped — no
+//! - the .lpart round trip is written down as owed rather than dropped — no
 //!   test: it is owed, in that same constant's documentation
 
 use super::kinds::{name_of, one_of_every_kind, still_drawn};

@@ -1,6 +1,5 @@
 //! Whether a section the part keeps was shown or hidden by hand goes with the
-//! part: written in the `.caopart` beside the history and read back, and read
-//! as no choice at all from a part saved before it was written.
+//! part: written in the `.lpart` beside the history and read back.
 //!
 //! What the part keeps is the hand's choice alone, one per section: `Some(true)`
 //! for an eye opened by hand, `Some(false)` for one shut by hand, `None` for an
@@ -14,12 +13,11 @@
 //!   hidden before closing is hidden on reopening. A part test checks it — a
 //!   section shut by hand, one opened by hand and one left alone come back
 //!   from the file saved or put away, each as the hand left it —
-//!   `each_section_comes_back_from_the_caopart_shut_open_or_unset_as_the_hand_left_it`
+//!   `each_section_comes_back_from_the_lpart_shut_open_or_unset_as_the_hand_left_it`
 //! - A part saved before this change opens with its last section shown, none
-//!   hand-set — the part's half: a part written before the choices were, its
-//!   geometry kept or not, opens with no section set by hand, and takes a
-//!   choice and keeps it as any part does —
-//!   `a_part_saved_before_sections_were_set_by_hand_opens_with_none_set_and_takes_one_as_any_part`
+//!   hand-set — no test: the part's half was held by a file written before
+//!   the choices were, and #1148 reads no file written before version 1 of
+//!   the format
 //! - decided in review: a choice is read only while its section stands, and
 //!   is forgotten only once its rank can be given again — a new operation
 //!   dropping what was undone, or a compaction; the next section saved, which
@@ -40,13 +38,11 @@
 //!   undo does not take it back and it moves no key step of #968 —
 //!   `a_hand_choice_is_no_step_of_the_history_and_undo_leaves_it_alone`
 //! - decided before the red step: stored as a field an old part reads as no
-//!   choice, no migration and `SCHEMA_VERSION` unchanged — the fixture of
-//!   `a_part_saved_before_sections_were_set_by_hand_opens_with_none_set_and_takes_one_as_any_part`
-//!   says schema version 6 and has to open
+//!   choice — no test: the file that held it was written before version 1 of
+//!   the format, which #1148 no longer reads
 
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::io::{Cursor, Write};
 use std::path::{Path, PathBuf};
 
 use glam::DVec3;
@@ -108,7 +104,7 @@ fn choices_of(document: &PartDocument) -> Vec<(usize, Option<bool>)> {
 }
 
 #[test]
-fn each_section_comes_back_from_the_caopart_shut_open_or_unset_as_the_hand_left_it() {
+fn each_section_comes_back_from_the_lpart_shut_open_or_unset_as_the_hand_left_it() {
     let mut document = PartDocument::new("Part", at_nine());
     for (plane, offset) in [
         (WorkPlane::YZ, 15.0),
@@ -122,8 +118,8 @@ fn each_section_comes_back_from_the_caopart_shut_open_or_unset_as_the_hand_left_
     document.set_section_choice(ids[0], Some(false));
     document.set_section_choice(ids[1], Some(true));
     let files = Memory::default();
-    let saved = Path::new("/parts/saved.caopart");
-    let put_away = Path::new("/parts/put-away.caopart");
+    let saved = Path::new("/parts/saved.lpart");
+    let put_away = Path::new("/parts/put-away.lpart");
     document
         .save(&files, saved, at_nine())
         .expect("the part is saved");
@@ -194,7 +190,7 @@ fn a_hand_choice_leaves_with_its_section_and_never_passes_to_the_next_one_saved(
             "{how}: the section taken back still reads the choice the hand made for it",
         );
         let files = Memory::default();
-        let path = Path::new("/parts/after-a-section-taken-back.caopart");
+        let path = Path::new("/parts/after-a-section-taken-back.lpart");
         document
             .save(&files, path, at_nine())
             .expect("the part is saved");
@@ -226,7 +222,7 @@ fn a_hand_choice_comes_back_with_its_section_when_the_undo_is_redone() {
     document.undo();
     let undone = document.section_choice(second);
     let files = Memory::default();
-    let path = Path::new("/parts/undone.caopart");
+    let path = Path::new("/parts/undone.lpart");
     document
         .save(&files, path, at_nine())
         .expect("the part is saved undone");
@@ -336,84 +332,6 @@ fn saving_a_section_gives_every_section_opened_by_hand_back_to_the_rule() {
             "the first section opened by hand, the second shut by hand, a third saved {how}: \
              the first is still opened by hand, the second is no longer shut, or the third came \
              with a choice, as (section, choice)",
-        );
-    }
-}
-
-/// The archive a part with two sections, along YZ 15 from it and along XZ 5
-/// from it, was written as before the hand's choices were: the files of
-/// `tests/fixtures/two_sections_saved_before_1108/`, the cache of its geometry
-/// with them or not.
-fn a_part_saved_before_the_hand_s_choices(with_its_geometry: bool) -> Vec<u8> {
-    let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests")
-        .join("fixtures")
-        .join("two_sections_saved_before_1108");
-    let mut entries = vec![
-        "part.json",
-        "design/history.json",
-        "design/section-0/steps.json",
-        "design/section-1/steps.json",
-    ];
-    if with_its_geometry {
-        entries.push("geometry.json");
-    }
-    let mut archive = zip::ZipWriter::new(Cursor::new(Vec::new()));
-    let options = zip::write::SimpleFileOptions::default()
-        .compression_method(zip::CompressionMethod::Deflated);
-    for entry in entries {
-        let bytes = std::fs::read(folder.join(entry))
-            .unwrap_or_else(|err| panic!("the fixture {entry} does not read: {err}"));
-        archive.start_file(entry, options).expect("an entry opens");
-        archive.write_all(&bytes).expect("an entry is written");
-    }
-    archive.finish().expect("the archive closes").into_inner()
-}
-
-#[test]
-fn a_part_saved_before_sections_were_set_by_hand_opens_with_none_set_and_takes_one_as_any_part() {
-    for with_its_geometry in [false, true] {
-        let files = Memory::default();
-        let path = Path::new("/parts/before-1108.caopart");
-        files
-            .write(
-                path,
-                &a_part_saved_before_the_hand_s_choices(with_its_geometry),
-            )
-            .expect("the fixture is laid down");
-
-        let mut part = PartDocument::load(&files, path).unwrap_or_else(|err| {
-            panic!(
-                "a part saved before #1108, its geometry kept {with_its_geometry}, no longer \
-                 opens: {err:?}"
-            )
-        });
-        let opened = choices_of(&part);
-        let ids: Vec<usize> = part.sections().iter().map(|kept| kept.id).collect();
-        assert_eq!(
-            ids.len(),
-            2,
-            "a part saved before #1108 came back with {:?}, its geometry kept {with_its_geometry}",
-            part.sections(),
-        );
-        part.set_section_choice(ids[1], Some(false));
-        part.save(&files, path, at_nine())
-            .expect("the part saved before #1108 is saved again");
-        let saved_again = PartDocument::load(&files, path)
-            .map(|reopened| choices_of(&reopened))
-            .expect("the part saved before #1108 opens once saved again");
-
-        assert_eq!(
-            opened,
-            [(ids[0], None), (ids[1], None)],
-            "a part saved before #1108, its geometry kept {with_its_geometry}, opened with a \
-             section set by hand, as (section, choice)",
-        );
-        assert_eq!(
-            saved_again,
-            [(ids[0], None), (ids[1], Some(false))],
-            "a part saved before #1108, its geometry kept {with_its_geometry}, its last section \
-             then shut by hand and saved again, did not come back so, as (section, choice)",
         );
     }
 }

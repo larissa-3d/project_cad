@@ -32,11 +32,7 @@ pub use step_counts::StepCounts;
 pub use variables::{Refused, Use};
 
 /// Bumped whenever the layout of a saved part changes.
-///
-/// Older versions are refused rather than converted: while the tool is still
-/// taking shape, a conversion would be more likely to rebuild a part wrongly
-/// than to save anything worth keeping.
-pub const SCHEMA_VERSION: u32 = 6;
+pub const SCHEMA_VERSION: u32 = 1;
 
 const METADATA_ENTRY: &str = "part.json";
 
@@ -235,7 +231,7 @@ impl PartDocument {
         true
     }
 
-    /// Creates a new part and writes it to `dir/<name>.caopart`.
+    /// Creates a new part and writes it to `dir/<name>.lpart`.
     pub fn create_in(
         files: &impl Files,
         dir: &Path,
@@ -320,15 +316,10 @@ impl PartDocument {
     }
 
     pub fn load(files: &impl Files, path: &Path) -> Result<Self, PartFileError> {
-        let bytes = files.read(path)?;
-
-        // Files from before the archive format are not read: the tool changed
-        // too much for a conversion to be worth trusting, and nothing of value
-        // was drawn with those versions.
-        if !bytes.starts_with(b"PK") {
-            return Err(PartFileError::UnsupportedVersion(1));
+        if !file_name::is_a_part(path) {
+            return Err(PartFileError::UnsupportedExtension(path.to_path_buf()));
         }
-
+        let bytes = files.read(path)?;
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes))?;
         let metadata: PartMetadata =
             serde_json::from_str(&read_entry(&mut archive, METADATA_ENTRY)?)?;

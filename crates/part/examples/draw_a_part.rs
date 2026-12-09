@@ -3,7 +3,7 @@
 //!
 //! ```sh
 //! cargo run --release -p larissa_part --features test-support \
-//!     --example draw_a_part -- /tmp/big.caopart sketches=4 sides=6 storeys=3
+//!     --example draw_a_part -- /tmp/big.lpart sketches=4 sides=6 storeys=3
 //! ```
 //!
 //! What follows the path are the counts of [`Recipe`], each `name=number`.
@@ -37,7 +37,7 @@ fn main() {
     let mut arguments = std::env::args().skip(1);
     let Some(path) = arguments.next().map(PathBuf::from) else {
         eprintln!(
-            "draw_a_part <file.caopart> [sketches=n] [sides=n] [circles=n] [arcs=n] \
+            "draw_a_part <file.lpart> [sketches=n] [sides=n] [circles=n] [arcs=n] \
              [dimensions=n] [rules=n] [storeys=n]"
         );
         std::process::exit(2);

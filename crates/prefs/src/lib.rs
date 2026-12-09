@@ -3,7 +3,7 @@
 //!
 //! Nothing here knows the geometry, or the part. `Command` lives here because
 //! it is the vocabulary of intent — what the toolbar and the keyboard bind to a
-//! gesture — and not of what a `.caopart` records.
+//! gesture — and not of what a `.lpart` records.
 
 mod adapters;
 pub mod command;

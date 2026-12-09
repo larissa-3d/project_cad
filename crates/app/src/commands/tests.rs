@@ -32,7 +32,7 @@
 //!   one side opaque and the other hidden, and clicked again turns it off —
 //!   `the_section_view_opens_a_section_through_the_middle_of_the_part_and_closes_it`
 //! - the section view never touches the document: nothing enters the history,
-//!   the `.caopart` is unchanged —
+//!   the `.lpart` is unchanged —
 //!   `the_section_view_leaves_the_history_and_the_document_untouched`
 //! - found in review: an undo that leaves the part with no matter turns the
 //!   section off — `undoing_the_part_s_last_matter_away_turns_the_section_off`
