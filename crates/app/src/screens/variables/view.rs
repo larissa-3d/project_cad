@@ -128,6 +128,9 @@ fn show(
     let adding = egui::Grid::new("variables_adding")
         .num_columns(5)
         .show(ui, |ui| {
+            if document.is_reference() {
+                ui.disable();
+            }
             cell(ui, GRIP_WIDTH, |_| ());
             let name = cell(ui, NAME_WIDTH, |ui| {
                 text_edit(
@@ -163,7 +166,9 @@ fn show(
         ui.data_mut(|data| data.insert_temp(foot_id, height));
         ui.ctx().request_repaint();
     }
-    if rows.is_empty() {
+    if document.is_reference() {
+        ui.weak(lang.t("variables.reference"));
+    } else if rows.is_empty() {
         ui.weak(lang.t("variables.empty"));
     }
     let least = ui.cursor().top() - scrolled + fewest;

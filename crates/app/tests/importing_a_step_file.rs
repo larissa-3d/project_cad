@@ -30,12 +30,22 @@
 //!   `an_imported_part_is_never_written_nor_remembered_among_the_recent_parts`;
 //!   every other command is held in
 //!   `crates/app/src/screens/ribbon/state/tests.rs`
+//! - found in review: the Variables panel, which no command gates, cannot
+//!   empty an imported part — whatever it lets the user add, the part still
+//!   holds its matter, and after an undo too —
+//!   `the_variables_panel_cannot_empty_an_imported_part`
+//! - found in review: the system's dialog shows a STEP file named in
+//!   capitals, as `BRACKET.STEP`, which a filter of lower case alone hides on
+//!   Linux — the extensions the native dialog filters on hold both cases —
+//!   `the_native_dialog_lets_a_step_file_named_in_capitals_through`; that the
+//!   dialog filters on them is the adapter's, which no test opens a window
+//!   for
 
 mod driver;
 
 use std::path::{Path, PathBuf};
 
-use egui_kittest::kittest::NodeT as _;
+use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use glam::{DVec2, DVec3};
 use larissa_part::PartDocument;
 use larissa_part::history::{ExtrusionMode, Operation, PointRef};
@@ -379,4 +389,51 @@ fn an_imported_part_is_never_written_nor_remembered_among_the_recent_parts() {
         driver::among_the_recent_parts(&app, "bracket").is_none(),
         "the imported part is among the recent parts"
     );
+}
+
+/// Whether the Variables panel offers a field to name a new variable in.
+fn offers_a_new_variable(app: &driver::App) -> bool {
+    app.query_all_by_role(egui::accesskit::Role::TextInput)
+        .any(|field| {
+            field.accesskit_node().placeholder() == Some("nom")
+                && !field.accesskit_node().is_disabled()
+        })
+}
+
+/// The panel may offer nothing to type on an imported part; when it does,
+/// what the user adds through it must leave the part as it was.
+#[test]
+fn the_variables_panel_cannot_empty_an_imported_part() {
+    let mut app = the_bracket_imported("the_variables_panel_cannot_empty_an_imported_part");
+    driver::click_the_button(&mut app, "Variables");
+
+    if offers_a_new_variable(&app) {
+        driver::type_into(&mut app, "nom", "width");
+        driver::type_into(&mut app, "formule", "120");
+        driver::click_exactly(&mut app, "Ajouter");
+    }
+
+    assert!(
+        holds_matter(&app),
+        "the Variables panel emptied the imported part, the bar saying {:?}",
+        driver::said(&app)
+    );
+    driver::press_with_command(&mut app, egui::Key::Z);
+    assert!(
+        holds_matter(&app),
+        "an undo after the Variables panel emptied the imported part, the bar saying {:?}",
+        driver::said(&app)
+    );
+}
+
+#[test]
+fn the_native_dialog_lets_a_step_file_named_in_capitals_through() {
+    let offered = larissa_app::adapters::file_dialogs::extensions_offered(&["step", "stp"]);
+
+    for named in ["step", "stp", "STEP", "STP"] {
+        assert!(
+            offered.iter().any(|each| each == named),
+            "the native dialog's filter hides a file named .{named}: {offered:?}"
+        );
+    }
 }

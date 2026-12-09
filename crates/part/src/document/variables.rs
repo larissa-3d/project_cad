@@ -24,6 +24,9 @@ pub enum Refused {
     Breaks(Vec<Broken>),
     /// The variable is not one the part has.
     Gone,
+    /// The part is a body read from another program's file, which nothing
+    /// here changes.
+    Reference,
 }
 
 /// Something written from a variable.
@@ -96,6 +99,9 @@ impl PartDocument {
     }
 
     fn may_change(&self, change: &VariableChange) -> Result<(), Refused> {
+        if self.is_reference() {
+            return Err(Refused::Reference);
+        }
         let variables = self.variables();
         let live = |variable: VariableId| variables.live().any(|(found, _)| found == variable);
         match change {

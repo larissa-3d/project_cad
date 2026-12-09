@@ -181,7 +181,12 @@ impl PartDocument {
     /// so the two can never fall out of step. A rule refused is neither: it
     /// left the drawing as it was, and would only be a step that does nothing.
     /// Nor is an edge the kernel declines: the part is put back as it stood.
+    /// Nor is anything done to a reference, which has no history to record it
+    /// in.
     pub fn apply(&mut self, operation: Operation) -> Option<Outcome> {
+        if self.reference {
+            return None;
+        }
         if matches!(operation, Operation::EditMatter { .. }) {
             return self.change_matter(operation);
         }
@@ -231,8 +236,12 @@ impl PartDocument {
         self.rebuild();
     }
 
+    /// Builds the part again from its history — all but a reference, whose
+    /// body was read rather than built, and which no history gives back.
     fn rebuild(&mut self) -> bool {
-        self.state = PartState::rebuild(&self.history);
+        if !self.reference {
+            self.state = PartState::rebuild(&self.history);
+        }
         true
     }
 

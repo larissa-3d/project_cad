@@ -19,6 +19,13 @@
 //!   came from or anywhere else, while a part of its own is written as before —
 //!   `a_reference_part_is_never_written_whether_saved_or_put_away`; that no
 //!   command edits it and the notice saying so are the interface's
+//! - found in review: nothing done to a reference part through the document
+//!   changes its history, its variables, its sketches or its body — an
+//!   operation applied or inserted, a step of matter changed, a variable
+//!   added, an undo, a redo, a rewind, a compaction —
+//!   `nothing_done_to_a_reference_part_changes_its_history_its_variables_or_its_body`;
+//!   laying a rule in a dimension's place needs a sketch, which a reference
+//!   part never has
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -27,7 +34,7 @@ use std::path::{Path, PathBuf};
 use chrono::{DateTime, Utc};
 use glam::DVec2;
 use larissa_part::history::{ExtrusionMode, Operation, PointRef};
-use larissa_part::{FileError, Files, PartDocument, PartFileError};
+use larissa_part::{FileError, Files, Formula, PartDocument, PartFileError, VariableChange};
 use larissa_sketch::WorkPlane;
 use larissa_solid::Body;
 use larissa_solid::step::{self, Unread};
@@ -287,5 +294,85 @@ fn a_reference_part_is_never_written_whether_saved_or_put_away() {
         files.written.borrow().as_slice(),
         &[beside.to_path_buf()],
         "a part drawn here is no longer written where it is saved"
+    );
+}
+
+/// Something done to a part through the document, and what it is called.
+type Attempt = (&'static str, fn(&mut PartDocument));
+
+/// A sketch on the ground: what every attempt below would add to a part.
+fn a_sketch() -> Operation {
+    Operation::CreateSketch {
+        plane: WorkPlane::XY,
+        on: None,
+    }
+}
+
+#[test]
+fn nothing_done_to_a_reference_part_changes_its_history_its_variables_or_its_body() {
+    let text = step::of(bracket().body(), 1.0).expect("the bracket is written to STEP");
+    let files = Memory::holding(Path::new(IMPORTED), &text);
+    let imported = || {
+        PartDocument::imported(&files, Path::new(IMPORTED), at("2026-12-09T10:00:00Z"))
+            .unwrap_or_else(|error| panic!("the bracket's STEP does not open: {error:?}"))
+    };
+    let (volume, faces_read) = {
+        let reference = imported();
+        (reference.body().volume(), faces(reference.body()))
+    };
+    let attempts: [Attempt; 8] = [
+        ("apply", |part| {
+            part.apply(a_sketch());
+        }),
+        ("insert_after", |part| {
+            part.insert_after(0, a_sketch());
+        }),
+        ("apply of a changed step of matter", |part| {
+            part.apply(Operation::EditMatter {
+                raised_by: 0,
+                to: Box::new(a_sketch()),
+            });
+        }),
+        ("change_variable", |part| {
+            let _ = part.change_variable(VariableChange::Added {
+                name: "width".into(),
+                formula: Formula::from(120.0),
+            });
+        }),
+        ("undo", |part| {
+            part.undo();
+        }),
+        ("redo", |part| {
+            part.redo();
+        }),
+        ("rewind_to", |part| part.rewind_to(0)),
+        ("compact_history", |part| part.compact_history()),
+    ];
+
+    let mut changed = Vec::new();
+    for (attempt, done) in attempts {
+        let mut part = imported();
+        done(&mut part);
+        part.undo();
+        let body = part.body();
+        let kept = part.history.is_empty()
+            && part.variables().live().next().is_none()
+            && part.sketches().is_empty()
+            && (body.volume() - volume).abs() <= EXACT * volume
+            && faces(body) == faces_read;
+        if !kept {
+            changed.push(format!(
+                "{attempt}: {} steps, {} variables, {} sketches, {} mm³",
+                part.history.operations().len(),
+                part.variables().live().count(),
+                part.sketches().len(),
+                body.volume()
+            ));
+        }
+    }
+
+    assert!(
+        changed.is_empty(),
+        "a reference part of {volume} mm³ is changed by {changed:#?}"
     );
 }

@@ -33,6 +33,7 @@ pub fn refused(lang: &Catalogue, document: &PartDocument, refused: &Refused) -> 
             )],
         ),
         Refused::Gone => lang.t("variables.gone"),
+        Refused::Reference => lang.t("variables.reference"),
     }
 }
 

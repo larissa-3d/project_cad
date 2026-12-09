@@ -844,6 +844,7 @@
   "variables.in_use": "Refusé : elle sert encore à {uses}. Réécrivez d'abord ce qui l'utilise.",
   "variables.breaks": "Refusé : ce changement casserait {sizes}",
   "variables.gone": "Cette variable n'existe plus",
+  "variables.reference": "Un corps de référence importé ne reçoit pas de variables",
   "variables.name_empty": "Donnez un nom à la variable",
   "variables.name_opens_on_a_digit": "Un nom ne commence pas par un chiffre",
   "variables.name_not_allowed": "Un nom ne contient que des lettres, des chiffres et « _ », pas « {character} »",
