@@ -96,7 +96,7 @@ fn a_foreign_geometry() -> PartState {
 #[test]
 fn a_part_opened_on_its_cache_still_knows_the_faces_each_step_made() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     put_away(&files, path);
 
     let reopened = PartDocument::load(&files, path).expect("reads");
@@ -109,7 +109,7 @@ fn a_part_opened_on_its_cache_still_knows_the_faces_each_step_made() {
 #[test]
 fn a_part_cached_before_its_faces_were_noted_names_none_rather_than_another_steps() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut noted_nothing = a_part_with_matter().state;
@@ -145,7 +145,7 @@ fn a_part_cached_before_its_faces_were_noted_names_none_rather_than_another_step
 #[test]
 fn a_part_opens_on_the_geometry_it_was_put_away_with_rather_than_replaying_its_design() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     put_away(&files, path);
     let design = design_of(&files, path);
     let cached = encoded(&a_foreign_geometry(), &borrowed(&design)).expect("a cache");
@@ -163,7 +163,7 @@ fn a_part_opens_on_the_geometry_it_was_put_away_with_rather_than_replaying_its_d
 #[test]
 fn a_geometry_cached_before_a_stroke_was_changed_in_its_step_is_left_behind() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     put_away(&files, path);
     let mut design = design_of(&files, path);
     let drawing = &mut design[1];
@@ -188,7 +188,7 @@ fn a_geometry_cached_before_a_stroke_was_changed_in_its_step_is_left_behind() {
 #[test]
 fn a_geometry_cached_from_another_design_is_left_behind() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     put_away(&files, path);
     let cached = encoded(&a_foreign_geometry(), &["a design nobody wrote"]).expect("a cache");
     replacing(&files, path, GEOMETRY_ENTRY, Some(&cached));
@@ -206,7 +206,7 @@ fn a_geometry_cached_from_another_design_is_left_behind() {
 #[test]
 fn a_damaged_cache_is_a_part_that_replays_its_design_rather_than_one_that_will_not_open() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     put_away(&files, path);
     replacing(&files, path, GEOMETRY_ENTRY, Some(b"half a file"));
 
@@ -218,7 +218,7 @@ fn a_damaged_cache_is_a_part_that_replays_its_design_rather_than_one_that_will_n
 #[test]
 fn a_part_written_before_the_cache_existed_opens_by_replaying_its_design() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     put_away(&files, path);
     replacing(&files, path, GEOMETRY_ENTRY, None);
 
@@ -242,7 +242,7 @@ const CACHED_BEFORE_THE_EXACT_KERNEL: &str = concat!(
 #[test]
 fn a_cache_rebuilt_before_the_exact_kernel_replays_its_design() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     put_away(&files, path);
     let design = design_of(&files, path);
     let cached = format!(
@@ -263,7 +263,7 @@ fn a_cache_rebuilt_before_the_exact_kernel_replays_its_design() {
 #[test]
 fn a_cache_stamped_by_the_flats_rebuild_is_replayed_though_written_as_today() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut marked = a_part_with_matter().state;
@@ -428,7 +428,7 @@ fn rounded(sketch: &larissa_sketch::Sketch) -> serde_json::Value {
 fn a_drawing_of_every_kind_comes_back_from_the_cache_as_the_replay_leaves_it() {
     const TOLERANCE: f64 = 1e-9;
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     let document = a_part_of_every_kind_of_drawing();
     let drawn = &document.sketches()[0];
     assert!(
@@ -472,7 +472,7 @@ fn a_drawing_of_every_kind_comes_back_from_the_cache_as_the_replay_leaves_it() {
 #[test]
 fn a_gesture_writes_the_design_alone_and_leaves_the_geometry_for_the_way_out() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     a_part_with_matter()
         .save(&files, path, at("2026-01-02T10:00:00Z"))
         .expect("the part is written");
@@ -490,7 +490,7 @@ fn a_gesture_writes_the_design_alone_and_leaves_the_geometry_for_the_way_out() {
 #[test]
 fn a_part_put_away_carries_the_geometry_it_was_showing() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     let document = a_part_with_matter();
     document
         .put_away(&files, path, at("2026-01-02T10:00:00Z"))
@@ -510,7 +510,7 @@ fn a_part_put_away_carries_the_geometry_it_was_showing() {
 #[test]
 fn a_part_opened_on_its_cached_geometry_still_knows_its_variables() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     let mut document = a_part_with_matter();
     document
         .change_variable(crate::variables::VariableChange::Added {
@@ -598,7 +598,7 @@ fn bored_again(document: &mut PartDocument) {
 #[test]
 fn an_exact_body_comes_back_from_the_cache_as_the_replay_leaves_it() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     let bored = a_bored_block();
     bored
         .put_away(&files, path, at("2026-10-05T10:00:00Z"))
@@ -705,7 +705,7 @@ fn names_written(cache: &[u8]) -> (BTreeSet<EdgeName>, BTreeSet<VertexName>) {
 #[test]
 fn an_exact_body_s_edge_and_vertex_names_come_back_from_the_cache_as_the_replay_leaves_them() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     let mut part = a_bored_block();
     channelled(&mut part);
     let (edges, vertices) = (part.body().edge_names(), part.body().vertex_names());
@@ -796,7 +796,7 @@ fn an_exact_body_s_edge_and_vertex_names_come_back_from_the_cache_as_the_replay_
 #[test]
 fn a_declined_step_is_still_named_once_the_part_opens_on_its_cache() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut declined = a_part_with_matter().state;
@@ -818,7 +818,7 @@ fn a_declined_step_is_still_named_once_the_part_opens_on_its_cache() {
 #[test]
 fn a_declined_step_keeps_its_reason_once_the_part_opens_on_its_cache() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut declined = a_part_with_matter().state;
@@ -842,7 +842,7 @@ fn a_declined_step_keeps_its_reason_once_the_part_opens_on_its_cache() {
 #[test]
 fn a_cache_written_before_turns_were_exact_is_replayed() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut marked = a_part_with_matter().state;
@@ -873,7 +873,7 @@ fn a_cache_written_before_turns_were_exact_is_replayed() {
 #[test]
 fn a_cache_written_before_cones_were_exact_is_replayed() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut marked = a_part_with_matter().state;
@@ -904,7 +904,7 @@ fn a_cache_written_before_cones_were_exact_is_replayed() {
 #[test]
 fn a_cache_written_before_conics_were_exact_is_replayed() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut marked = a_part_with_matter().state;
@@ -935,7 +935,7 @@ fn a_cache_written_before_conics_were_exact_is_replayed() {
 #[test]
 fn an_unstable_step_keeps_its_lean_once_the_part_opens_on_its_cache() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut noted = a_part_with_matter().state;
@@ -961,7 +961,7 @@ fn an_unstable_step_keeps_its_lean_once_the_part_opens_on_its_cache() {
 #[test]
 fn a_cache_written_before_unstable_steps_were_noted_is_replayed() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut marked = a_part_with_matter().state;
@@ -993,7 +993,7 @@ fn a_cache_written_before_unstable_steps_were_noted_is_replayed() {
 #[test]
 fn a_cache_written_before_arcs_turned_were_exact_is_replayed() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut marked = a_part_with_matter().state;
@@ -1024,7 +1024,7 @@ fn a_cache_written_before_arcs_turned_were_exact_is_replayed() {
 #[test]
 fn a_cache_written_before_ellipses_were_exact_is_replayed() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut marked = a_part_with_matter().state;
@@ -1055,7 +1055,7 @@ fn a_cache_written_before_ellipses_were_exact_is_replayed() {
 #[test]
 fn a_cache_written_while_the_flats_still_turned_is_replayed() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut marked = a_part_with_matter().state;
@@ -1142,8 +1142,8 @@ fn a_part_saved_with_a_turned_ellipse_opens_with_that_step_declined() {
     assert!(document.is_declined(turned), "the turn is refused live");
     let volume_raised = 10.0 * 20.0 * 4.0 + std::f64::consts::PI * 25.0 * 10.0;
     let files = InMemoryFiles::default();
-    let on_its_design = Path::new("/parts/design.caopart");
-    let on_its_cache = Path::new("/parts/cache.caopart");
+    let on_its_design = Path::new("/parts/design.lpart");
+    let on_its_cache = Path::new("/parts/cache.lpart");
     let now = at("2026-11-02T10:00:00Z");
     document.save(&files, on_its_design, now).expect("saved");
     document
@@ -1178,7 +1178,7 @@ fn a_part_saved_with_a_turned_ellipse_opens_with_that_step_declined() {
 #[test]
 fn a_cache_written_before_a_groove_about_a_leaning_axis_was_laid_is_replayed() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut marked = a_part_with_matter().state;
@@ -1207,7 +1207,7 @@ fn a_cache_written_before_a_groove_about_a_leaning_axis_was_laid_is_replayed() {
 #[test]
 fn a_cache_written_before_edges_and_vertices_were_named_is_replayed() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut marked = a_part_with_matter().state;

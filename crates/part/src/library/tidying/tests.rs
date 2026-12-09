@@ -91,7 +91,7 @@ fn a_renamed_part_answers_to_the_new_name_inside_the_archive_too() {
 
     let moved = rename_part(&files, &files, &path, "Bride").expect("the part is renamed");
 
-    assert_eq!(moved, PathBuf::from("/CAO/Bride.caopart"));
+    assert_eq!(moved, PathBuf::from("/CAO/Bride.lpart"));
     assert_eq!(
         PartDocument::load(&files, &moved).expect("reads").name(),
         "Bride",
@@ -170,7 +170,7 @@ fn a_renamed_part_is_moved_rather_than_copied_and_thrown_away() {
     rename_part(&files, &files, &path, "Bride").expect("the part is renamed");
 
     assert!(
-        !files.exists(Path::new("/CAO/Support.caopart")),
+        !files.exists(Path::new("/CAO/Support.lpart")),
         "a copy of the part is left behind at every rename",
     );
 }
@@ -194,7 +194,7 @@ fn a_part_can_be_renamed_to_the_name_it_has_in_another_case() {
 
     let moved = rename_part(&files, &files, &path, "support").expect("the part is renamed");
 
-    assert_eq!(moved, PathBuf::from("/CAO/support.caopart"));
+    assert_eq!(moved, PathBuf::from("/CAO/support.lpart"));
     assert_eq!(
         PartDocument::load(&files, &moved).expect("reads").name(),
         "support",
@@ -234,7 +234,7 @@ fn a_part_moved_into_a_folder_keeps_its_file_name_its_picture_and_its_name() {
 
     let moved = move_part(&files, &path, &brides).expect("the part is moved");
 
-    assert_eq!(moved, PathBuf::from("/CAO/Brides/Support.caopart"));
+    assert_eq!(moved, PathBuf::from("/CAO/Brides/Support.lpart"));
     assert!(
         !files.exists(&path),
         "a copy of the part is left behind where it was",

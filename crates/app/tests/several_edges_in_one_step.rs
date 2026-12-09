@@ -21,11 +21,10 @@
 //! - A choice the kernel declines lays nothing, shows the reason in the panel
 //!   — in the plural with several edges — and keeps every edge chosen —
 //!   `a_choice_the_kernel_declines_lays_nothing_says_why_in_the_plural_and_keeps_every_edge_chosen`
-//! - A `.caopart` holding a blend step written with the single `edge` field
-//!   opens and replays to the same body as before — no test: held in
-//!   `crates/part/tests/a_blend_step_of_one_edge_still_opens.rs`, where the
-//!   step's serde lives and a file frozen before this change needs no window,
-//!   by `a_part_whose_blend_step_names_a_single_edge_opens_and_replays_to_the_same_body`
+//! - A part file holding a blend step written with the single `edge` field
+//!   opens and replays to the same body as before — no test: the file that
+//!   held it was written before version 1 of the format, which #1148 no
+//!   longer reads
 //! - Under the section view, Cmd + click on an edge on the hidden side adds
 //!   nothing — no test: held in `picking_an_edge_through_a_section.rs`,
 //!   beside the pocketed block and the section's gestures, by
@@ -46,7 +45,8 @@
 //!   `a_corner_s_blend_set_to_nothing_leaves_a_sketch_laid_after_it_on_its_face`
 //!   and `a_corner_s_blend_declined_on_replay_leaves_a_sketch_laid_after_it_on_its_face`;
 //!   the numbers it takes, written into every part saved after it, frozen in
-//!   `crates/part/tests/a_part_with_a_blend_of_several_edges_opens.rs` by
+//!   `crates/part/tests/a_part_with_a_blend_of_several_edges_opens.rs`, on a
+//!   file of version 1 since #1148, by
 //!   `a_part_saved_with_a_blend_of_several_edges_opens_with_its_sketch_on_the_face_it_was_laid_on`
 //! - found on rendered frames, beyond the issue's eight: the history line of
 //!   a step of several edges reads how many it holds, « 4 arêtes arrondies »

@@ -79,7 +79,7 @@ Produces a standalone `.exe` from macOS or Linux — see
 - [Code map](docs/code-map.md) — which file carries which behaviour
 - [Glossary](docs/glossary.md) — the words, and what they mean here
 - [Sketch](docs/sketch.md) — drawing, dimensioning, the rule of scale
-- [History](docs/history.md) — operations, undo, the `.caopart` format
+- [History](docs/history.md) — operations, undo, the `.lpart` format
 - [Interface](docs/interface.md) — the toolbar and the panels
 - [Viewport](docs/viewport.md) — the two modes of the canvas, the grid, the cube
 - [Rendering](docs/render.md) — wgpu pipelines, thick lines, offscreen rendering

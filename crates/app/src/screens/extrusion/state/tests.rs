@@ -454,7 +454,7 @@ fn alerts_of(document: &PartDocument, lang: &Catalogue) -> Vec<(String, String)>
     let viewport = ViewportState::default();
     let bar = TitleBar::of(
         document,
-        Path::new("part.caopart"),
+        Path::new("part.lpart"),
         &editor,
         &viewport,
         None,

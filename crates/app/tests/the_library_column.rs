@@ -87,9 +87,9 @@ fn a_folder_in_the_column_shows_how_many_parts_it_holds() {
         &mut app,
         test,
         &[
-            "Brides/bride.caopart",
-            "Brides/plate.caopart",
-            "Brides/old/bride 2.caopart",
+            "Brides/bride.lpart",
+            "Brides/plate.lpart",
+            "Brides/old/bride 2.lpart",
         ],
     );
 
@@ -162,15 +162,14 @@ fn a_part_dragged_onto_a_folder_opens_from_its_new_place() {
 fn a_part_dropped_under_the_tree_goes_to_the_root_of_the_library() {
     let test = "a_part_dropped_under_the_tree_goes_to_the_root";
     let mut app = driver::open(test);
-    let library = parts_laid_by_hand(&mut app, test, &["Brides/support.caopart"]);
+    let library = parts_laid_by_hand(&mut app, test, &["Brides/support.lpart"]);
     let part = driver::rows_of_the_file_list_reading(&app, "support")[0];
     let under_the_tree = egui::pos2(part.center().x, part.bottom() + 3.0 * part.height());
 
     driver::drag_and_drop(&mut app, part.center(), under_the_tree);
 
     assert!(
-        library.join("support.caopart").exists()
-            && !library.join("Brides/support.caopart").exists(),
+        library.join("support.lpart").exists() && !library.join("Brides/support.lpart").exists(),
         "the part let go under the tree is not at the root of the library alone",
     );
 }
@@ -205,7 +204,7 @@ fn the_column_s_plus_folder_button_makes_a_folder_in_it() {
 fn a_folder_made_under_a_filter_shows_in_the_column() {
     let test = "a_folder_made_under_a_filter_shows_in_the_column";
     let mut app = driver::open(test);
-    parts_laid_by_hand(&mut app, test, &["bride.caopart", "support.caopart"]);
+    parts_laid_by_hand(&mut app, test, &["bride.lpart", "support.lpart"]);
     driver::type_into(&mut app, "Filtrer…", "bri");
 
     driver::click(&mut app, "+ Dossier");

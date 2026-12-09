@@ -18,6 +18,10 @@ pub fn say(lang: &Catalogue, error: &PartFileError) -> String {
             "part_file.unsupported_version",
             &[("version", &version.to_string())],
         ),
+        PartFileError::UnsupportedExtension(path) => lang.t_with(
+            "part_file.unsupported_extension",
+            &[("path", &path.display().to_string())],
+        ),
         PartFileError::File(fate) => match fate {
             FileError::Absent(path) => file::absent(lang, path),
             FileError::Refused(path) => file::refused(lang, path),

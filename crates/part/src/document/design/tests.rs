@@ -63,7 +63,7 @@ fn a_part_of_every_kind() -> PartDocument {
 
 fn written(document: &PartDocument) -> (InMemoryFiles, std::path::PathBuf) {
     let files = InMemoryFiles::default();
-    let path = std::path::PathBuf::from("/parts/piece.caopart");
+    let path = std::path::PathBuf::from("/parts/piece.lpart");
     document
         .save(&files, &path, at("2026-01-02T10:00:00Z"))
         .expect("the part is written");

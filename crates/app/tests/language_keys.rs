@@ -27,7 +27,7 @@ use std::path::{Path, PathBuf};
 
 /// A literal ending on one of these names a file, not a sentence to say.
 const EXTENSIONS_A_FILE_NAME_ENDS_ON: [&str; 8] =
-    ["bin", "caopart", "json", "log", "md", "rs", "sh", "toml"];
+    ["bin", "json", "log", "lpart", "md", "rs", "sh", "toml"];
 
 /// Where a key is named. Below `larissa_app` nothing speaks to a user, so nothing
 /// there holds one.
@@ -245,7 +245,7 @@ fn workspace_root() -> PathBuf {
 
 #[test]
 fn a_file_name_is_not_taken_for_a_key() {
-    for literal in ["fr.json", "piece.caopart", "plantages.log", "part.bin"] {
+    for literal in ["fr.json", "piece.lpart", "plantages.log", "part.bin"] {
         assert!(
             !is_shaped_like_a_key(literal),
             "{literal} names a file and the rule took it for a key",

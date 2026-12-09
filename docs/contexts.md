@@ -17,9 +17,11 @@ larissa_app  ──►  larissa_part   ──►  larissa_sketch
    │                 └─────────────►  larissa_solid
    ├──────────►  larissa_prefs
    └──────────►  larissa_render
+
+larissa_migrate   (nothing points at it yet, and it points at nothing)
 ```
 
-Six crates, one context each. `larissa_app` also reaches `larissa_sketch` and
+Seven crates, one context each. `larissa_app` also reaches `larissa_sketch` and
 `larissa_solid` directly, which the arrows leave out: the route through `larissa_part`
 is the one that carries a part, not an exclusive one.
 
@@ -40,7 +42,12 @@ is the one that carries a part, not an exclusive one.
   `PartDocument`. Its language is operation, replay, step, part. Its invariant
   is that the geometry is never stored, only replayed, and that an operation's
   meaning is frozen the moment a file is written with it. It is versioned inside
-  a `.caopart`.
+  a `.lpart`.
+- **`larissa_migrate` — the older files.** A chain of steps, each one turning a
+  file of version n into a file of version n + 1, so that a part written by an
+  older release opens in the current one. It reads a document as plain values
+  and knows nothing of `larissa_part`'s types: it holds each past shape of the
+  format as it was. At version 1 the chain holds no step.
 - **`larissa_prefs` — the preferences.** Themes, shortcuts, toolbar layout,
   profiles, recent files. Its language is profile, theme, chord, layout. It
   shares no invariant with the part, its lifetime is the installation rather
@@ -65,7 +72,7 @@ Two decisions shaped the cut, and both outlive it.
 It is the one file where membership was a choice rather than a reading. Its
 vocabulary is the part's — `NewSketch`, `Undo`, `ExtrusionCut` — but `Command`
 is the vocabulary of *intent*, not of what the part records: nothing replays a
-`Command`, and no `.caopart` mentions one. Its only two consumers are
+`Command`, and no `.lpart` mentions one. Its only two consumers are
 `toolbar.rs` and `shortcuts.rs`, which bind it to a gesture and to a chord, and
 `toolbar.rs` serialises it into the profile. Leaving it behind would have
 pointed `larissa_prefs` at `larissa_part`, the one edge the graph forbids.

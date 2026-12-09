@@ -347,7 +347,7 @@ fn with_no_folder_chosen_a_name_and_enter_create_the_part_at_the_root() {
 fn a_name_taken_in_the_target_folder_takes_the_next_free_name() {
     let test = "a_name_taken_in_the_target_folder_takes_the_next_free_name";
     let mut app = driver::open(test);
-    let library = parts_laid_by_hand(&mut app, test, &["Brides/Support.caopart"]);
+    let library = parts_laid_by_hand(&mut app, test, &["Brides/Support.lpart"]);
     choose_in_the_column(&mut app, "Brides");
 
     driver::create_a_part(&mut app, "Support");
@@ -355,7 +355,7 @@ fn a_name_taken_in_the_target_folder_takes_the_next_free_name() {
 
     let brides = library.join("Brides");
     assert!(
-        still_as_laid(&brides.join("Support.caopart")),
+        still_as_laid(&brides.join("Support.lpart")),
         "the « Support » already in « Brides » was written over",
     );
     assert_eq!(
@@ -373,7 +373,7 @@ fn a_name_taken_in_the_target_folder_takes_the_next_free_name() {
 fn a_name_taken_only_in_another_folder_is_kept_as_typed() {
     let test = "a_name_taken_only_in_another_folder_is_kept_as_typed";
     let mut app = driver::open(test);
-    let library = parts_laid_by_hand(&mut app, test, &["Support.caopart"]);
+    let library = parts_laid_by_hand(&mut app, test, &["Support.lpart"]);
     folders_laid_by_hand(&mut app, test, &["Brides"]);
     choose_in_the_column(&mut app, "Brides");
 
@@ -382,7 +382,7 @@ fn a_name_taken_only_in_another_folder_is_kept_as_typed() {
 
     let brides = library.join("Brides");
     assert!(
-        still_as_laid(&library.join("Support.caopart")),
+        still_as_laid(&library.join("Support.lpart")),
         "the « Support » at the root was written over",
     );
     assert_eq!(
@@ -440,11 +440,7 @@ fn choosing_lists_the_folders_inside_the_parts_folder_each_indented_by_its_depth
         .expect("the parts folder has a parent")
         .join("Ailleurs");
     std::fs::create_dir_all(&outside).expect("a folder beside the parts folder");
-    parts_laid_by_hand(
-        &mut app,
-        test,
-        &["Plaque.caopart", "Brides/Équerre.caopart"],
-    );
+    parts_laid_by_hand(&mut app, test, &["Plaque.lpart", "Brides/Équerre.lpart"]);
     folders_laid_by_hand(&mut app, test, &["Brides/Petites", "Boîtiers"]);
 
     let opened = open_the_choice(&mut app);

@@ -16,7 +16,7 @@ const ROOT: &str = "/CAO";
 /// and a part at the root and one in « Brides ».
 fn a_library() -> InMemoryFiles {
     let files = InMemoryFiles::default();
-    for part in ["/CAO/Plaque.caopart", "/CAO/Brides/Équerre.caopart"] {
+    for part in ["/CAO/Plaque.lpart", "/CAO/Brides/Équerre.lpart"] {
         files.write(Path::new(part), b"PK").expect("writes");
     }
     for folder in ["/CAO/Brides/Petites", "/CAO/Coques"] {
@@ -48,7 +48,7 @@ fn with_nothing_picked_the_card_saves_where_the_column_chose_a_part_standing_for
     );
     explorer.select(Path::new("/CAO/Coques"));
     assert_eq!(card.folder(&explorer), path("/CAO/Coques"));
-    explorer.select(Path::new("/CAO/Brides/Équerre.caopart"));
+    explorer.select(Path::new("/CAO/Brides/Équerre.lpart"));
     assert_eq!(
         card.folder(&explorer),
         path("/CAO/Brides"),
@@ -107,7 +107,7 @@ fn a_pick_whose_folder_left_the_library_gives_way_to_the_column_s_folder() {
     assert_eq!(card.folder(&explorer), path("/CAO/Brides/Petites"));
 
     let without_petites = InMemoryFiles::default();
-    for part in ["/CAO/Plaque.caopart", "/CAO/Brides/Équerre.caopart"] {
+    for part in ["/CAO/Plaque.lpart", "/CAO/Brides/Équerre.lpart"] {
         without_petites
             .write(Path::new(part), b"PK")
             .expect("writes");

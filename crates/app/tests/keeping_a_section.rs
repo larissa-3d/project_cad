@@ -3,7 +3,7 @@
 //!
 //! Closes #692.
 //! - The section tool closed without « Enregistrer la coupe » leaves nothing in
-//!   the tree nor in the `.caopart`, as today; a sketch started on that cut
+//!   the tree nor in the `.lpart`, as today; a sketch started on that cut
 //!   stays where it was made —
 //!   `the_section_tool_closed_without_saving_leaves_nothing_behind_and_a_sketch_on_its_cut_stays_put`
 //! - A section made, closed, then reopened from the tree comes back on its
@@ -17,7 +17,7 @@
 //!   active — reversed by #1108: it opens with its last section shown, none
 //!   set by hand — `a_part_reopened_keeps_its_sections_and_opens_with_the_last_saved_shown`,
 //!   and what each section keeps through the file by
-//!   `every_section_comes_back_from_the_caopart_with_its_plane_its_offset_and_its_sides`,
+//!   `every_section_comes_back_from_the_lpart_with_its_plane_its_offset_and_its_sides`,
 //!   in `crates/part/tests/a_section_is_kept_in_the_part.rs`
 //! - A size changed under a section on a face moves the section with the face
 //!   — no test: held by `a_section_on_a_face_moves_with_the_face_when_a_size_changes`,
@@ -40,7 +40,7 @@
 //!   edited, and what was extruded from it is rebuilt — no test: held by
 //!   `a_sketch_on_a_section_moves_with_its_offset_and_what_was_cut_from_it_is_rebuilt`
 //!   and, through the file and a compaction,
-//!   `a_sketch_on_a_section_still_follows_it_after_the_caopart_and_a_compaction`,
+//!   `a_sketch_on_a_section_still_follows_it_after_the_lpart_and_a_compaction`,
 //!   in `crates/part/tests/a_section_is_kept_in_the_part.rs`
 //! - Opening that sketch switches its section on; leaving it puts the sections
 //!   back as they were —
@@ -503,7 +503,7 @@ fn the_section_tool_closed_without_saving_leaves_nothing_behind_and_a_sketch_on_
     assert_eq!(
         kinds,
         [StepKind::Sketch, StepKind::Extrusion, StepKind::Sketch],
-        "the .caopart holds more than the block and the sketch on the cut",
+        "the .lpart holds more than the block and the sketch on the cut",
     );
     let laid = part
         .history

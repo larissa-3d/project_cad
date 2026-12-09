@@ -1,11 +1,10 @@
-//! A section kept in the part keeps the two angles it was tilted by, and a part
-//! saved before sections could be tilted reads both as zero. The criteria of
-//! #693 are transcribed in `crates/app/src/screens/viewport/render/tests.rs`,
-//! which names the tests below.
+//! A section kept in the part keeps the two angles it was tilted by. The
+//! criteria of #693 are transcribed in
+//! `crates/app/src/screens/viewport/render/tests.rs`, which names the tests
+//! below.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::io::{Cursor, Write};
 use std::path::{Path, PathBuf};
 
 use glam::{DVec2, DVec3};
@@ -44,7 +43,7 @@ fn at_nine() -> chrono::DateTime<chrono::Utc> {
 }
 
 #[test]
-fn a_tilted_section_comes_back_from_the_caopart_with_its_two_angles() {
+fn a_tilted_section_comes_back_from_the_lpart_with_its_two_angles() {
     let mut document = PartDocument::new("Bloc", at_nine());
     document.apply(Operation::SaveSection(SectionAsked {
         plane: WorkPlane::YZ,
@@ -57,8 +56,8 @@ fn a_tilted_section_comes_back_from_the_caopart_with_its_two_angles() {
         pivot: DVec3::ZERO,
     }));
     let files = Memory::default();
-    let saved = Path::new("/parts/saved.caopart");
-    let put_away = Path::new("/parts/put-away.caopart");
+    let saved = Path::new("/parts/saved.lpart");
+    let put_away = Path::new("/parts/put-away.lpart");
     document
         .save(&files, saved, at_nine())
         .expect("the part is saved");
@@ -78,77 +77,6 @@ fn a_tilted_section_comes_back_from_the_caopart_with_its_two_angles() {
             ),
             (30.0, -12.5),
             "{path:?}: the section tilted by 30° and -12.5° came back tilted otherwise",
-        );
-    }
-}
-
-/// The archive a part with one section on YZ, 15 along its normal, was written
-/// as before sections could be tilted: the files of
-/// `tests/fixtures/a_section_saved_before_693/`, the cache of its geometry
-/// with them or not.
-fn a_part_saved_before_the_angles(with_its_geometry: bool) -> Vec<u8> {
-    let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests")
-        .join("fixtures")
-        .join("a_section_saved_before_693");
-    let mut entries = vec![
-        "part.json",
-        "design/history.json",
-        "design/section-0/steps.json",
-    ];
-    if with_its_geometry {
-        entries.push("geometry.json");
-    }
-    let mut archive = zip::ZipWriter::new(Cursor::new(Vec::new()));
-    let options = zip::write::SimpleFileOptions::default()
-        .compression_method(zip::CompressionMethod::Deflated);
-    for entry in entries {
-        let bytes = std::fs::read(folder.join(entry))
-            .unwrap_or_else(|err| panic!("the fixture {entry} does not read: {err}"));
-        archive.start_file(entry, options).expect("an entry opens");
-        archive.write_all(&bytes).expect("an entry is written");
-    }
-    archive.finish().expect("the archive closes").into_inner()
-}
-
-#[test]
-fn a_section_saved_before_its_angles_existed_reads_both_as_zero_and_cuts_where_it_did() {
-    for with_its_geometry in [false, true] {
-        let files = Memory::default();
-        let path = Path::new("/parts/before-693.caopart");
-        files
-            .write(path, &a_part_saved_before_the_angles(with_its_geometry))
-            .expect("the fixture is laid down");
-
-        let part = PartDocument::load(&files, path).unwrap_or_else(|err| {
-            panic!(
-                "a part saved before #693, its geometry kept {with_its_geometry}, \
-                 no longer opens: {err:?}"
-            )
-        });
-        let sections = part.sections();
-
-        assert_eq!(
-            sections.len(),
-            1,
-            "the part came back with {sections:?}, its geometry kept {with_its_geometry}",
-        );
-        assert_eq!(
-            (
-                sections[0].tilt_about_u_degrees,
-                sections[0].tilt_about_v_degrees
-            ),
-            (0.0, 0.0),
-            "a section saved before #693 came back tilted, its geometry kept {with_its_geometry}",
-        );
-        assert_eq!(
-            sections[0].cutting_plane(),
-            Some(WorkPlane {
-                origin: WorkPlane::YZ.origin + WorkPlane::YZ.normal() * 15.0,
-                ..WorkPlane::YZ
-            }),
-            "a section saved before #693 no longer cuts where it did, its geometry kept \
-             {with_its_geometry}",
         );
     }
 }
@@ -203,7 +131,7 @@ fn a_kept_section_on_a_face_turns_about_the_point_of_the_face_under_the_middle_o
         pivot: DVec3::new(20.0, 10.0, 0.0),
     }));
     let files = Memory::default();
-    let path = Path::new("/parts/tilted-on-its-top.caopart");
+    let path = Path::new("/parts/tilted-on-its-top.lpart");
     document
         .save(&files, path, at_nine())
         .expect("the part is saved");

@@ -6,7 +6,7 @@
 /// ground with a few strokes on it, which is what deflating is good at. A
 /// codec on the way in and out would buy nothing and cost a dependency.
 ///
-/// Kept in the file rather than drawn when a folder is listed. A `.caopart`
+/// Kept in the file rather than drawn when a folder is listed. A `.lpart`
 /// holds no geometry — it is rebuilt by replaying the history — so drawing one
 /// while listing means replaying every history in the folder.
 #[derive(Clone, Debug, PartialEq, Eq)]

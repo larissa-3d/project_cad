@@ -156,7 +156,7 @@ fn written_part(files: &InMemoryFiles, inside: &str, name: &str) -> PathBuf {
 
 #[test]
 fn a_panel_just_opened_shows_the_folders_and_the_parts_of_the_library() {
-    let files = library_of(&["/CAO/support.caopart", "/CAO/drafts/bride.caopart"]);
+    let files = library_of(&["/CAO/support.lpart", "/CAO/drafts/bride.lpart"]);
 
     let explorer = panel_on(&files);
 
@@ -166,7 +166,7 @@ fn a_panel_just_opened_shows_the_folders_and_the_parts_of_the_library() {
 
 #[test]
 fn a_folder_is_open_to_begin_with_and_stays_shut_once_folded() {
-    let files = library_of(&["/CAO/drafts/bride.caopart"]);
+    let files = library_of(&["/CAO/drafts/bride.lpart"]);
     let mut explorer = panel_on(&files);
     let drafts = Path::new("/CAO/drafts");
 
@@ -178,7 +178,7 @@ fn a_folder_is_open_to_begin_with_and_stays_shut_once_folded() {
 
 #[test]
 fn a_new_folder_lands_inside_the_folder_selected() {
-    let files = library_of(&["/CAO/drafts/bride.caopart"]);
+    let files = library_of(&["/CAO/drafts/bride.lpart"]);
     let mut explorer = panel_on(&files);
     explorer.select(Path::new("/CAO/drafts"));
 
@@ -192,9 +192,9 @@ fn a_new_folder_lands_inside_the_folder_selected() {
 
 #[test]
 fn a_new_folder_lands_beside_the_part_selected_rather_than_inside_it() {
-    let files = library_of(&["/CAO/drafts/bride.caopart"]);
+    let files = library_of(&["/CAO/drafts/bride.lpart"]);
     let mut explorer = panel_on(&files);
-    explorer.select(Path::new("/CAO/drafts/bride.caopart"));
+    explorer.select(Path::new("/CAO/drafts/bride.lpart"));
 
     explorer.start_new_folder();
     typing(&mut explorer, "Kept");
@@ -205,7 +205,7 @@ fn a_new_folder_lands_beside_the_part_selected_rather_than_inside_it() {
 
 #[test]
 fn a_new_folder_lands_at_the_root_when_nothing_is_selected() {
-    let files = library_of(&["/CAO/support.caopart"]);
+    let files = library_of(&["/CAO/support.lpart"]);
     let mut explorer = panel_on(&files);
 
     explorer.start_new_folder();
@@ -217,7 +217,7 @@ fn a_new_folder_lands_at_the_root_when_nothing_is_selected() {
 
 #[test]
 fn a_name_already_taken_keeps_the_field_open_rather_than_dropping_what_was_typed() {
-    let files = library_of(&["/CAO/drafts/bride.caopart"]);
+    let files = library_of(&["/CAO/drafts/bride.lpart"]);
     let mut explorer = panel_on(&files);
 
     explorer.start_new_folder();
@@ -245,22 +245,22 @@ fn renaming_a_part_leaves_the_selection_on_it_under_its_new_name() {
     typing(&mut explorer, "Bride");
     explorer.confirm_naming(&files, &files);
 
-    assert_eq!(explorer.selected(), Some(Path::new("/CAO/Bride.caopart")));
+    assert_eq!(explorer.selected(), Some(Path::new("/CAO/Bride.lpart")));
     assert_eq!(explorer.library().parts[0].name, "Bride");
 }
 
 #[test]
 fn a_rename_starts_from_the_name_the_thing_already_has() {
-    let files = library_of(&["/CAO/support.caopart"]);
+    let files = library_of(&["/CAO/support.lpart"]);
     let mut explorer = panel_on(&files);
-    explorer.select(Path::new("/CAO/support.caopart"));
+    explorer.select(Path::new("/CAO/support.lpart"));
 
     explorer.start_rename();
 
     assert_eq!(
         explorer.naming(),
         Some(&Naming::Rename {
-            path: "/CAO/support.caopart".into(),
+            path: "/CAO/support.lpart".into(),
             typed: "support".into(),
         }),
     );
@@ -306,7 +306,7 @@ fn a_part_that_carries_no_picture_is_not_read_again_the_next_frame() {
     explorer.wants_pictures_of(vec![bare.clone()]);
     explorer.read_pictures(&files);
     files
-        .write(Path::new("/CAO/Support.caopart"), b"not an archive at all")
+        .write(Path::new("/CAO/Support.lpart"), b"not an archive at all")
         .expect("writes");
     explorer.wants_pictures_of(vec![bare.clone()]);
     explorer.read_pictures(&files);
@@ -335,24 +335,21 @@ fn reading_the_library_again_forgets_the_pictures_it_had_read() {
 
 #[test]
 fn nothing_is_thrown_away_before_the_question_is_answered() {
-    let files = library_of(&["/CAO/support.caopart"]);
+    let files = library_of(&["/CAO/support.lpart"]);
     let mut explorer = panel_on(&files);
-    explorer.select(Path::new("/CAO/support.caopart"));
+    explorer.select(Path::new("/CAO/support.lpart"));
 
     explorer.ask_to_discard();
 
-    assert_eq!(
-        explorer.confirming(),
-        Some(Path::new("/CAO/support.caopart"))
-    );
+    assert_eq!(explorer.confirming(), Some(Path::new("/CAO/support.lpart")));
     assert_eq!(explorer.library().parts.len(), 1, "it is already gone");
 }
 
 #[test]
 fn a_part_thrown_away_leaves_the_library_and_the_selection() {
-    let files = library_of(&["/CAO/support.caopart"]);
+    let files = library_of(&["/CAO/support.lpart"]);
     let mut explorer = panel_on(&files);
-    explorer.select(Path::new("/CAO/support.caopart"));
+    explorer.select(Path::new("/CAO/support.lpart"));
 
     explorer.ask_to_discard();
     explorer.discard(&files);
@@ -363,9 +360,9 @@ fn a_part_thrown_away_leaves_the_library_and_the_selection() {
 
 #[test]
 fn a_question_answered_no_leaves_the_part_where_it_is() {
-    let files = library_of(&["/CAO/support.caopart"]);
+    let files = library_of(&["/CAO/support.lpart"]);
     let mut explorer = panel_on(&files);
-    explorer.select(Path::new("/CAO/support.caopart"));
+    explorer.select(Path::new("/CAO/support.lpart"));
 
     explorer.ask_to_discard();
     explorer.cancel_discard();
@@ -400,10 +397,10 @@ fn counts_of(folder: &Folder) -> Vec<(String, usize)> {
 #[test]
 fn the_tree_drawn_keeps_only_what_the_filter_keeps() {
     let files = library_of(&[
-        "/CAO/Équerre.caopart",
-        "/CAO/support.caopart",
-        "/CAO/drafts/équerre 2.caopart",
-        "/CAO/drafts/plate.caopart",
+        "/CAO/Équerre.lpart",
+        "/CAO/support.lpart",
+        "/CAO/drafts/équerre 2.lpart",
+        "/CAO/drafts/plate.lpart",
     ]);
     let mut explorer = panel_on(&files);
 
@@ -413,8 +410,8 @@ fn the_tree_drawn_keeps_only_what_the_filter_keeps() {
         everything_in(explorer.tree()),
         [
             "/CAO/drafts",
-            "/CAO/drafts/équerre 2.caopart",
-            "/CAO/Équerre.caopart",
+            "/CAO/drafts/équerre 2.lpart",
+            "/CAO/Équerre.lpart",
         ],
         "a French name starting with a capital É answers to a small é typed",
     );
@@ -423,17 +420,17 @@ fn the_tree_drawn_keeps_only_what_the_filter_keeps() {
 #[test]
 fn a_part_dropped_on_a_folder_moves_there_and_the_counts_follow() {
     let files = library_of(&[
-        "/CAO/bride.caopart",
-        "/CAO/Brides/bride 2.caopart",
-        "/CAO/Brides/plate.caopart",
-        "/CAO/drafts/support.caopart",
+        "/CAO/bride.lpart",
+        "/CAO/Brides/bride 2.lpart",
+        "/CAO/Brides/plate.lpart",
+        "/CAO/drafts/support.lpart",
     ]);
     let mut explorer = panel_on(&files);
     explorer.set_query("bri");
 
     explorer.drop_on(
         &files,
-        Path::new("/CAO/bride.caopart"),
+        Path::new("/CAO/bride.lpart"),
         Path::new("/CAO/Brides"),
     );
 
@@ -455,38 +452,38 @@ fn a_part_dropped_on_a_folder_moves_there_and_the_counts_follow() {
 
 #[test]
 fn the_selection_follows_a_part_dropped_on_a_folder() {
-    let files = library_of(&["/CAO/support.caopart", "/CAO/Brides/bride.caopart"]);
+    let files = library_of(&["/CAO/support.lpart", "/CAO/Brides/bride.lpart"]);
     let mut explorer = panel_on(&files);
-    explorer.select(Path::new("/CAO/support.caopart"));
+    explorer.select(Path::new("/CAO/support.lpart"));
 
     explorer.drop_on(
         &files,
-        Path::new("/CAO/support.caopart"),
+        Path::new("/CAO/support.lpart"),
         Path::new("/CAO/Brides"),
     );
 
     assert_eq!(
         explorer.selected(),
-        Some(Path::new("/CAO/Brides/support.caopart")),
+        Some(Path::new("/CAO/Brides/support.lpart")),
     );
 }
 
 #[test]
 fn a_part_dropped_on_a_folder_says_where_it_was_and_where_it_went() {
-    let files = library_of(&["/CAO/support.caopart", "/CAO/Brides/bride.caopart"]);
+    let files = library_of(&["/CAO/support.lpart", "/CAO/Brides/bride.lpart"]);
     let mut explorer = panel_on(&files);
 
     let moved = explorer.drop_on(
         &files,
-        Path::new("/CAO/support.caopart"),
+        Path::new("/CAO/support.lpart"),
         Path::new("/CAO/Brides"),
     );
 
     assert_eq!(
         moved,
         Some((
-            PathBuf::from("/CAO/support.caopart"),
-            PathBuf::from("/CAO/Brides/support.caopart"),
+            PathBuf::from("/CAO/support.lpart"),
+            PathBuf::from("/CAO/Brides/support.lpart"),
         )),
         "the application hands this pair to the recent list",
     );
@@ -494,12 +491,12 @@ fn a_part_dropped_on_a_folder_says_where_it_was_and_where_it_went() {
 
 #[test]
 fn a_part_a_folder_refuses_stays_where_it_was_and_the_panel_says_why() {
-    let files = library_of(&["/CAO/support.caopart", "/CAO/Brides/support.caopart"]);
+    let files = library_of(&["/CAO/support.lpart", "/CAO/Brides/support.lpart"]);
     let mut explorer = panel_on(&files);
 
     let moved = explorer.drop_on(
         &files,
-        Path::new("/CAO/support.caopart"),
+        Path::new("/CAO/support.lpart"),
         Path::new("/CAO/Brides"),
     );
 
@@ -516,15 +513,15 @@ fn a_part_a_folder_refuses_stays_where_it_was_and_the_panel_says_why() {
 
 #[test]
 fn a_naming_started_under_a_filter_clears_it_so_the_field_is_drawn() {
-    let files = library_of(&["/CAO/bride.caopart", "/CAO/support.caopart"]);
+    let files = library_of(&["/CAO/bride.lpart", "/CAO/support.lpart"]);
     let mut explorer = panel_on(&files);
 
-    explorer.select(Path::new("/CAO/support.caopart"));
+    explorer.select(Path::new("/CAO/support.lpart"));
     explorer.set_query("bri");
     explorer.start_rename();
     let while_renaming = (
         explorer.query().to_string(),
-        everything_in(explorer.tree()).contains(&"/CAO/support.caopart".to_string()),
+        everything_in(explorer.tree()).contains(&"/CAO/support.lpart".to_string()),
     );
     explorer.cancel_naming();
 

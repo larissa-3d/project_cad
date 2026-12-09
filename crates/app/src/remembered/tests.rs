@@ -101,13 +101,13 @@ impl Folders for RefusingRename {
 #[test]
 fn a_cao_folder_standing_alone_is_renamed_and_its_recent_parts_follow() {
     let files = InMemoryFiles::default();
-    a_part(&files, "/Documents/CAO/Support.caopart");
-    a_part(&files, "/Documents/CAO/Brides/Bride.caopart");
-    a_part(&files, "/Documents/CAO ancien/Platine.caopart");
+    a_part(&files, "/Documents/CAO/Support.lpart");
+    a_part(&files, "/Documents/CAO/Brides/Bride.lpart");
+    a_part(&files, "/Documents/CAO ancien/Platine.lpart");
     let mut recents = recents_of(&[
-        "/Documents/CAO/Support.caopart",
-        "/Documents/CAO/Brides/Bride.caopart",
-        "/Documents/CAO ancien/Platine.caopart",
+        "/Documents/CAO/Support.lpart",
+        "/Documents/CAO/Brides/Bride.lpart",
+        "/Documents/CAO ancien/Platine.lpart",
     ]);
 
     let settled = settle_projects_dir(&files, &at(), &mut recents);
@@ -119,14 +119,14 @@ fn a_cao_folder_standing_alone_is_renamed_and_its_recent_parts_follow() {
             recents_moved: true,
         },
     );
-    assert!(files.exists(Path::new("/Documents/Larissa 3D/Brides/Bride.caopart")));
+    assert!(files.exists(Path::new("/Documents/Larissa 3D/Brides/Bride.lpart")));
     assert!(!files.exists(Path::new("/Documents/CAO")));
     assert_eq!(
         paths_of(&recents),
         [
-            PathBuf::from("/Documents/Larissa 3D/Support.caopart"),
-            PathBuf::from("/Documents/Larissa 3D/Brides/Bride.caopart"),
-            PathBuf::from("/Documents/CAO ancien/Platine.caopart"),
+            PathBuf::from("/Documents/Larissa 3D/Support.lpart"),
+            PathBuf::from("/Documents/Larissa 3D/Brides/Bride.lpart"),
+            PathBuf::from("/Documents/CAO ancien/Platine.lpart"),
         ],
     );
 }
@@ -134,8 +134,8 @@ fn a_cao_folder_standing_alone_is_renamed_and_its_recent_parts_follow() {
 #[test]
 fn a_rename_the_system_refuses_keeps_cao_and_the_recents_as_they_were() {
     let files = RefusingRename::default();
-    a_part(&files, "/Documents/CAO/Support.caopart");
-    let mut recents = recents_of(&["/Documents/CAO/Support.caopart"]);
+    a_part(&files, "/Documents/CAO/Support.lpart");
+    let mut recents = recents_of(&["/Documents/CAO/Support.lpart"]);
 
     let settled = settle_projects_dir(&files, &at(), &mut recents);
 
@@ -149,10 +149,10 @@ fn a_rename_the_system_refuses_keeps_cao_and_the_recents_as_they_were() {
     );
     assert_eq!(
         paths_of(&recents),
-        [PathBuf::from("/Documents/CAO/Support.caopart")],
+        [PathBuf::from("/Documents/CAO/Support.lpart")],
         "the recents were pointed at a folder the rename never made",
     );
-    assert!(files.exists(Path::new("/Documents/CAO/Support.caopart")));
+    assert!(files.exists(Path::new("/Documents/CAO/Support.lpart")));
     assert!(
         !files.exists(Path::new("/Documents/Larissa 3D")),
         "something was made under « Larissa 3D » after a refused rename",
@@ -162,9 +162,9 @@ fn a_rename_the_system_refuses_keeps_cao_and_the_recents_as_they_were() {
 #[test]
 fn a_rename_with_no_recent_part_under_cao_moves_no_entry() {
     let files = InMemoryFiles::default();
-    a_part(&files, "/Documents/CAO/Support.caopart");
-    a_part(&files, "/Elsewhere/Platine.caopart");
-    let mut recents = recents_of(&["/Elsewhere/Platine.caopart"]);
+    a_part(&files, "/Documents/CAO/Support.lpart");
+    a_part(&files, "/Elsewhere/Platine.lpart");
+    let mut recents = recents_of(&["/Elsewhere/Platine.lpart"]);
 
     let settled = settle_projects_dir(&files, &at(), &mut recents);
 
@@ -177,16 +177,16 @@ fn a_rename_with_no_recent_part_under_cao_moves_no_entry() {
     );
     assert_eq!(
         paths_of(&recents),
-        [PathBuf::from("/Elsewhere/Platine.caopart")]
+        [PathBuf::from("/Elsewhere/Platine.lpart")]
     );
 }
 
 #[test]
 fn with_both_folders_standing_nothing_moves() {
     let files = InMemoryFiles::default();
-    a_part(&files, "/Documents/CAO/Ancienne.caopart");
-    a_part(&files, "/Documents/Larissa 3D/Nouvelle.caopart");
-    let mut recents = recents_of(&["/Documents/CAO/Ancienne.caopart"]);
+    a_part(&files, "/Documents/CAO/Ancienne.lpart");
+    a_part(&files, "/Documents/Larissa 3D/Nouvelle.lpart");
+    let mut recents = recents_of(&["/Documents/CAO/Ancienne.lpart"]);
 
     let settled = settle_projects_dir(&files, &at(), &mut recents);
 
@@ -197,11 +197,11 @@ fn with_both_folders_standing_nothing_moves() {
             recents_moved: false,
         },
     );
-    assert!(files.exists(Path::new("/Documents/CAO/Ancienne.caopart")));
-    assert!(!files.exists(Path::new("/Documents/Larissa 3D/Ancienne.caopart")));
+    assert!(files.exists(Path::new("/Documents/CAO/Ancienne.lpart")));
+    assert!(!files.exists(Path::new("/Documents/Larissa 3D/Ancienne.lpart")));
     assert_eq!(
         paths_of(&recents),
-        [PathBuf::from("/Documents/CAO/Ancienne.caopart")]
+        [PathBuf::from("/Documents/CAO/Ancienne.lpart")]
     );
 }
 

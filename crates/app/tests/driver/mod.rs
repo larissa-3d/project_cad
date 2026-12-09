@@ -183,7 +183,7 @@ pub fn open_on_remembering(test: &str, size: egui::Vec2, place: larissa_prefs::W
 /// remembered as opened at `opened_at`.
 pub struct RecentPart {
     /// Where it lies: below the parts folder when relative —
-    /// `Brides/support.caopart` — and anywhere when absolute.
+    /// `Brides/support.lpart` — and anywhere when absolute.
     pub lies_at: PathBuf,
     pub part: larissa_part::PartDocument,
     pub opened_at: chrono::DateTime<chrono::Utc>,
@@ -1531,7 +1531,7 @@ pub fn steps(app: &App) -> Vec<String> {
 /// folder it makes new parts in, `larissa_prefs::locations::default_projects_dir`.
 pub fn the_part_s_file(test: &str, named: &str) -> PathBuf {
     larissa_prefs::locations::default_projects_dir(&locations_of(test))
-        .join(format!("{named}.caopart"))
+        .join(format!("{named}.lpart"))
 }
 
 /// The part of that name as the application puts it away, read back from its

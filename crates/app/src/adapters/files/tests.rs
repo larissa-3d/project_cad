@@ -17,7 +17,7 @@ static NEXT_DIRECTORY: AtomicU64 = AtomicU64::new(0);
 #[test]
 fn a_write_makes_the_folder_it_lands_in_and_reads_back_whole() {
     let root = temp_dir();
-    let path = root.join("parts").join("drafts").join("piece.caopart");
+    let path = root.join("parts").join("drafts").join("piece.lpart");
 
     assert!(!DiskFiles.exists(&path));
     DiskFiles.write(&path, b"the whole thing").expect("writes");
@@ -33,7 +33,7 @@ fn reading_a_file_that_was_never_written_says_it_is_absent() {
     let root = temp_dir();
 
     let error = DiskFiles
-        .read(&root.join("nothing.caopart"))
+        .read(&root.join("nothing.lpart"))
         .expect_err("nothing there");
 
     assert!(matches!(error, FileError::Absent(_)));
@@ -45,7 +45,7 @@ fn reading_a_file_that_was_never_written_says_it_is_absent() {
 fn a_folder_tells_the_folders_it_holds_from_the_files() {
     let root = temp_dir();
     DiskFiles
-        .write(&root.join("support.caopart"), b"PK")
+        .write(&root.join("support.lpart"), b"PK")
         .expect("writes");
     DiskFiles.create(&root.join("drafts")).expect("creates");
 
@@ -60,7 +60,7 @@ fn a_folder_tells_the_folders_it_holds_from_the_files() {
                 folder: true,
             },
             Entry {
-                path: root.join("support.caopart"),
+                path: root.join("support.lpart"),
                 folder: false,
             },
         ],
@@ -86,14 +86,14 @@ fn a_library_the_user_has_not_started_yet_reads_as_empty_rather_than_failing() {
 fn a_renamed_folder_takes_the_parts_it_held_with_it() {
     let root = temp_dir();
     DiskFiles
-        .write(&root.join("drafts").join("support.caopart"), b"PK")
+        .write(&root.join("drafts").join("support.lpart"), b"PK")
         .expect("writes");
 
     DiskFiles
         .rename(&root.join("drafts"), &root.join("kept"))
         .expect("renames");
 
-    assert!(DiskFiles.exists(&root.join("kept").join("support.caopart")));
+    assert!(DiskFiles.exists(&root.join("kept").join("support.lpart")));
     assert!(!DiskFiles.exists(&root.join("drafts")));
 
     fs::remove_dir_all(&root).ok();
@@ -102,7 +102,7 @@ fn a_renamed_folder_takes_the_parts_it_held_with_it() {
 #[test]
 fn a_write_that_stops_partway_leaves_the_previous_content_intact() {
     let directory = temp_dir();
-    let path = directory.join("piece.caopart");
+    let path = directory.join("piece.lpart");
     DiskFiles.write(&path, b"the whole thing").expect("writes");
 
     let error = replace_whole(&path, |file| {

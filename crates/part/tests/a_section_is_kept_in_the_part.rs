@@ -144,7 +144,7 @@ fn cut_height(document: &PartDocument) -> f64 {
 }
 
 #[test]
-fn every_section_comes_back_from_the_caopart_with_its_plane_its_offset_and_its_sides() {
+fn every_section_comes_back_from_the_lpart_with_its_plane_its_offset_and_its_sides() {
     let mut document = block(10.0);
     document.apply(Operation::SaveSection(SectionAsked {
         plane: WorkPlane::YZ,
@@ -158,8 +158,8 @@ fn every_section_comes_back_from_the_caopart_with_its_plane_its_offset_and_its_s
     }));
     document.apply(Operation::SaveSection(on_the_top(10.0, -4.0)));
     let files = Memory::default();
-    let saved = Path::new("/parts/saved.caopart");
-    let put_away = Path::new("/parts/put-away.caopart");
+    let saved = Path::new("/parts/saved.lpart");
+    let put_away = Path::new("/parts/put-away.lpart");
     document
         .save(&files, saved, at_nine())
         .expect("the part is saved");
@@ -647,12 +647,12 @@ fn deleting_a_section_on_a_face_leaves_the_sketch_on_it_where_the_face_had_taken
 }
 
 #[test]
-fn a_sketch_on_a_section_still_follows_it_after_the_caopart_and_a_compaction() {
+fn a_sketch_on_a_section_still_follows_it_after_the_lpart_and_a_compaction() {
     let mut document = block(10.0);
     document.apply(Operation::SaveSection(across(4.0)));
     a_pocket_on_the_section(&mut document, 4.0);
     let files = Memory::default();
-    let path = Path::new("/parts/on-a-section.caopart");
+    let path = Path::new("/parts/on-a-section.lpart");
     document
         .save(&files, path, at_nine())
         .expect("the part is saved");

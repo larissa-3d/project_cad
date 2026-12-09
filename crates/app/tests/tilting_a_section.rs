@@ -179,7 +179,7 @@ fn the_number_beside(app: &driver::App, label: &str) -> f64 {
 }
 
 #[test]
-fn a_tilted_section_comes_back_with_its_two_angles_from_the_caopart_and_from_the_tree() {
+fn a_tilted_section_comes_back_with_its_two_angles_from_the_lpart_and_from_the_tree() {
     let mut app = driver::a_block("tilting_a_section_kept_tilted");
     driver::click_in_the_bar(&mut app, "Vue en coupe");
     driver::click(&mut app, "Plan YZ");

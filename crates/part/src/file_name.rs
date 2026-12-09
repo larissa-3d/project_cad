@@ -3,8 +3,13 @@ use std::path::{Path, PathBuf};
 use crate::PartFileError;
 use crate::ports::Files;
 
-/// File extension used for a CAO part document.
-pub(crate) const PART_EXTENSION: &str = "caopart";
+const PART_EXTENSION: &str = "lpart";
+
+/// Whether `path` names a part file, whatever the case of its extension.
+pub(crate) fn is_a_part(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case(PART_EXTENSION))
+}
 
 /// The name a new part takes in `dir`, and where it lands.
 ///

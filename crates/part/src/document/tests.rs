@@ -66,7 +66,7 @@ fn drawing_in_a_part_does_not_pass_for_writing_it_down() {
 #[test]
 fn a_saved_part_carries_the_hour_it_was_written_at() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
 
     let opened = at("2026-01-02T09:00:00Z");
     let written = at("2026-01-02T17:30:00Z");
@@ -85,7 +85,7 @@ fn a_saved_part_carries_the_hour_it_was_written_at() {
 #[test]
 fn a_part_survives_a_save_and_reload() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
 
     let document = drawn_part();
     document
@@ -103,7 +103,7 @@ fn a_part_survives_a_save_and_reload() {
 #[test]
 fn the_redo_tail_survives_a_save_and_reload() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
 
     let mut document = drawn_part();
     document.undo();
@@ -145,24 +145,6 @@ fn rewinding_puts_the_part_back_to_a_step() {
 }
 
 #[test]
-fn a_part_from_an_older_version_is_refused() {
-    let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
-
-    PartDocument::new("Older", at("2026-01-02T09:00:00Z"))
-        .save(&files, path, at("2026-01-02T09:00:00Z"))
-        .expect("saves");
-    let mut document = PartDocument::load(&files, path).expect("loads");
-    document.metadata.schema_version = 2;
-    document
-        .save(&files, path, at("2026-01-02T09:00:00Z"))
-        .expect("saves again");
-
-    let error = PartDocument::load(&files, path).expect_err("must be refused");
-    assert!(matches!(error, PartFileError::UnsupportedVersion(2)));
-}
-
-#[test]
 fn a_second_part_of_the_same_name_does_not_destroy_the_first() {
     let files = InMemoryFiles::default();
     let directory = Path::new("/parts");
@@ -182,15 +164,18 @@ fn a_second_part_of_the_same_name_does_not_destroy_the_first() {
 }
 
 #[test]
-fn a_plain_json_file_is_refused() {
+fn a_plain_json_file_is_refused_as_an_archive_that_does_not_read() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     files
         .write(path, br#"{"name":"ancienne"}"#)
         .expect("writes");
 
     let error = PartDocument::load(&files, path).expect_err("must be refused");
-    assert!(matches!(error, PartFileError::UnsupportedVersion(1)));
+    assert!(
+        matches!(error, PartFileError::Archive(_)),
+        "a part file holding no archive was refused as {error:?}",
+    );
 }
 
 fn a_drawn_picture() -> Picture {
@@ -200,7 +185,7 @@ fn a_drawn_picture() -> Picture {
 #[test]
 fn a_part_hands_back_the_picture_it_was_written_with() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     let mut document = drawn_part();
     document.set_picture(a_drawn_picture());
 
@@ -217,7 +202,7 @@ fn a_part_hands_back_the_picture_it_was_written_with() {
 #[test]
 fn a_part_nobody_has_taken_the_picture_of_opens_without_one() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     drawn_part()
         .save(&files, path, at("2026-01-02T10:00:00Z"))
         .expect("the part is written");
@@ -232,7 +217,7 @@ fn a_part_nobody_has_taken_the_picture_of_opens_without_one() {
 #[test]
 fn a_picture_is_pulled_out_on_its_own_without_the_history_being_replayed() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     let mut document = drawn_part();
     document.set_picture(a_drawn_picture());
     document
@@ -248,14 +233,14 @@ fn a_picture_is_pulled_out_on_its_own_without_the_history_being_replayed() {
 #[test]
 fn a_part_with_no_picture_hands_back_none_rather_than_failing_to_be_read() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     drawn_part()
         .save(&files, path, at("2026-01-02T10:00:00Z"))
         .expect("the part is written");
 
     assert_eq!(PartDocument::picture_in(&files, path), None);
     assert_eq!(
-        PartDocument::picture_in(&files, Path::new("/parts/nothing.caopart")),
+        PartDocument::picture_in(&files, Path::new("/parts/nothing.lpart")),
         None,
         "a row the panel is still showing for a part that has just gone",
     );
@@ -264,7 +249,7 @@ fn a_part_with_no_picture_hands_back_none_rather_than_failing_to_be_read() {
 #[test]
 fn a_picture_survives_a_save_that_did_not_take_it() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     let mut document = drawn_part();
     document.set_picture(a_drawn_picture());
     document
@@ -302,7 +287,7 @@ fn entries_of(files: &InMemoryFiles, path: &Path) -> Vec<String> {
 #[test]
 fn every_major_step_of_a_design_is_written_in_a_folder_of_its_own() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     let mut document = drawn_part();
     document.apply(Operation::Extrude {
         sketch: 0,
@@ -335,7 +320,7 @@ fn every_major_step_of_a_design_is_written_in_a_folder_of_its_own() {
 #[test]
 fn a_part_whose_index_names_a_step_no_folder_holds_does_not_open() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     drawn_part()
         .save(&files, path, at("2026-01-02T10:00:00Z"))
         .expect("the part is written");
@@ -352,7 +337,7 @@ fn a_part_whose_index_names_a_step_no_folder_holds_does_not_open() {
 #[test]
 fn a_part_s_sketches_and_extrusions_are_counted_from_its_index_with_no_step_read() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     let mut document = drawn_part();
     document.apply(Operation::Extrude {
         sketch: 0,
@@ -399,7 +384,7 @@ fn a_part_s_sketches_and_extrusions_are_counted_from_its_index_with_no_step_read
 #[test]
 fn an_undone_extrusion_is_not_counted_among_what_a_part_holds() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/piece.caopart");
+    let path = Path::new("/parts/piece.lpart");
     let mut document = drawn_part();
     document.apply(Operation::CreateSketch {
         plane: WorkPlane::XZ,

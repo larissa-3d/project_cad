@@ -1,9 +1,9 @@
 //! A part saved with a blend of several edges opens, and what was laid after
 //! the blend finds its faces again by the numbers the file holds. The fixture
-//! `tests/fixtures/a_part_with_a_blend_of_several_edges.caopart` was written
-//! by `PartDocument::save` at 8fe8d2f8, its design alone so that opening it
-//! replays every step, and is kept as those bytes: it is never to be written
-//! again.
+//! `tests/fixtures/a_part_with_a_blend_of_several_edges.lpart` was written by
+//! `PartDocument::save` at 0124cc80, at version 1 of the format, its design
+//! alone so that opening it replays every step, and is kept as those bytes: it
+//! is never to be written again.
 //!
 //! The face a sketch stands on is written as a number, and the numbers after a
 //! blend depend on how many it takes: three per edge for a step of several,
@@ -11,12 +11,11 @@
 //! step of one edge padded — moves the face the file names, and the sketch on
 //! the boss's top lands on another face.
 //!
-//! Closes #979 — the whole transcription is in
-//! `crates/app/tests/several_edges_in_one_step.rs`.
-//! - found in review, beyond the issue's eight: the face numbers a blend of
-//!   several edges takes are written into every part saved after it, and are
-//!   frozen by a part saved with a corner of three edges, a blend of one edge
-//!   and a sketch on a boss raised after both —
+//! Closes #1148 — the whole transcription is in
+//! `crates/part/tests/a_part_is_saved_as_lpart.rs`; this is one of the guards
+//! the review had written again on a file of version 1.
+//! - found in review: the face numbers a blend of several edges writes into a
+//!   file are frozen again, by a file of version 1 —
 //!   `a_part_saved_with_a_blend_of_several_edges_opens_with_its_sketch_on_the_face_it_was_laid_on`
 
 use std::io::{Cursor, Read};
@@ -45,7 +44,7 @@ fn saved_with_a_blend_of_several_edges() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests")
         .join("fixtures")
-        .join("a_part_with_a_blend_of_several_edges.caopart")
+        .join("a_part_with_a_blend_of_several_edges.lpart")
 }
 
 /// Planes the exact kernel computes: what is left is rounding.

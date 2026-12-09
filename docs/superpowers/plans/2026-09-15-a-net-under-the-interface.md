@@ -416,7 +416,7 @@ grep -rn "fn pick\|fn mirror\|fn delete" crates/sketch/src crates/part/src | hea
 ```
 
 The design names six sweeps: `inside_band` (Task 4), `pick`, the mirror, the two
-patterns, deleting, and the `.caopart` round trip. Confirm each one's real name
+patterns, deleting, and the `.lpart` round trip. Confirm each one's real name
 and file before writing its test; the names above are the design's words, not
 necessarily the code's.
 
@@ -424,7 +424,7 @@ necessarily the code's.
 
 Each asserts the same shape as Task 4: every element the fixture drew is
 answered for. For the round trip, that a part holding one of every kind comes
-back from `.caopart` holding one of every kind.
+back from `.lpart` holding one of every kind.
 
 - [ ] **Step 3: Run them**
 

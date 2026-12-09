@@ -221,7 +221,7 @@ impl Files for Memory {
 #[test]
 fn a_blend_of_the_four_top_edges_opens_again_as_it_was_saved_or_put_away() {
     let files = Memory::default();
-    let path = Path::new("/parts/Block.caopart");
+    let path = Path::new("/parts/Block.lpart");
     for shape in [BlendShape::Chamfer, BlendShape::Fillet] {
         let mut part = a_block();
         let expected = what_the_kernel_gives(part.body(), shape);

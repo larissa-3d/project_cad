@@ -296,7 +296,7 @@
 //!   hidden before closing is hidden on reopening. A part test checks it — no
 //!   test: here; held in
 //!   `crates/part/tests/a_section_shown_or_hidden_by_hand_is_kept_with_the_part.rs`
-//!   by `each_section_comes_back_from_the_caopart_shut_open_or_unset_as_the_hand_left_it`
+//!   by `each_section_comes_back_from_the_lpart_shut_open_or_unset_as_the_hand_left_it`
 //! - On a part with several saved sections and no hand-made choice, the last
 //!   saved one is shown, the others not —
 //!   `with_several_sections_and_no_hand_choice_the_last_saved_is_shown_and_the_others_not`
@@ -317,11 +317,10 @@
 //!   part is read to a step before the section —
 //!   `a_section_s_eye_reads_what_the_canvas_cuts_with_even_while_the_part_is_read_to_a_box_before_it`
 //! - A part saved before this change opens with its last section shown, none
-//!   hand-set — the part's half, none hand-set, in
-//!   `crates/part/tests/a_section_shown_or_hidden_by_hand_is_kept_with_the_part.rs`
-//!   by `a_part_saved_before_sections_were_set_by_hand_opens_with_none_set_and_takes_one_as_any_part`;
-//!   the last section shown, here, since a part with no hand choice is what
-//!   such a part opens as —
+//!   hand-set — the part's half, none hand-set, was held by a file written
+//!   before the choices were, which #1148 no longer reads; the last section
+//!   shown, here, since a part with no hand choice is what such a part opens
+//!   as —
 //!   `with_several_sections_and_no_hand_choice_the_last_saved_is_shown_and_the_others_not`
 //! - decided before the red step: the hand's choice is no step of the history;
 //!   undo does not take it back and it moves no key step of #968 — no test:
@@ -380,11 +379,9 @@
 //!   « Coupe 2 » unread, « Coupe 1 » is shown; read before both, none is —
 //!   `the_section_shown_by_default_is_the_last_one_the_part_is_read_through`
 //! - decided before the red step: the choices are stored with the part, next to
-//!   the history in the archive, as a field an old part reads as no choice; no
-//!   migration, `SCHEMA_VERSION` unchanged — no test: here; held in
-//!   `crates/part/tests/a_section_shown_or_hidden_by_hand_is_kept_with_the_part.rs`
-//!   by `a_part_saved_before_sections_were_set_by_hand_opens_with_none_set_and_takes_one_as_any_part`,
-//!   whose fixture says schema version 6 and has to open
+//!   the history in the archive, as a field an old part reads as no choice —
+//!   no test: the file that held it was written before version 1 of the
+//!   format, which #1148 no longer reads
 //! - decided in the issue: this reverses #692's « the part opens whole, a
 //!   section never switches itself on » and #969's eye reading the active state
 //!   rather than the cut — no test: it is the bookkeeping of the transcriptions;

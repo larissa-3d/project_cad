@@ -167,7 +167,7 @@ fn a_click_on_a_recent_part_s_line_opens_it() {
     let mut app = driver::open_remembering_parts(
         "a_click_on_a_recent_part_s_line_opens_it",
         vec![driver::RecentPart {
-            lies_at: "Support.caopart".into(),
+            lies_at: "Support.lpart".into(),
             part: two_sketches_and_an_extrusion("Support"),
             opened_at,
         }],
@@ -218,7 +218,7 @@ fn right_of_the_title(app: &driver::App) -> Vec<String> {
 fn the_recent_parts_title_counts_the_lines_shown_on_its_right() {
     let opened_at = at("2026-11-05T15:32:00Z");
     let remembered = |name: &str| driver::RecentPart {
-        lies_at: format!("{name}.caopart").into(),
+        lies_at: format!("{name}.lpart").into(),
         part: PartDocument::new(name, opened_at),
         opened_at,
     };
@@ -372,18 +372,18 @@ fn with_no_recent_part_the_card_says_none_was_opened_and_how_to_make_one() {
 fn a_recent_part_that_does_not_open_still_says_what_it_holds() {
     let test = "a_recent_part_that_does_not_open";
     let opened_at = at("2026-11-05T15:32:00Z");
-    let mut older = two_sketches_and_an_extrusion("Support");
-    older.metadata.schema_version = larissa_part::SCHEMA_VERSION - 1;
+    let mut later = two_sketches_and_an_extrusion("Support");
+    later.metadata.schema_version = larissa_part::SCHEMA_VERSION + 1;
     let app = driver::open_remembering_parts(
         test,
         vec![driver::RecentPart {
-            lies_at: "Support.caopart".into(),
-            part: older,
+            lies_at: "Support.lpart".into(),
+            part: later,
             opened_at,
         }],
     );
     let laid =
-        larissa_prefs::default_projects_dir(&driver::locations_of(test)).join("Support.caopart");
+        larissa_prefs::default_projects_dir(&driver::locations_of(test)).join("Support.lpart");
     assert!(
         PartDocument::load(&DiskFiles, &laid).is_err(),
         "the part laid down is one the application refuses to open: a line reading what it \
@@ -427,20 +427,17 @@ fn a_recent_part_moved_or_deleted_outside_the_app_still_shows_and_says_its_file_
     let test = "a_recent_part_moved_or_deleted_outside_the_app";
     let opened_at = at("2026-11-05T15:32:00Z");
     let remembered = |name: &str| driver::RecentPart {
-        lies_at: format!("{name}.caopart").into(),
+        lies_at: format!("{name}.lpart").into(),
         part: PartDocument::new(name, opened_at),
         opened_at,
     };
     let mut app =
         driver::open_remembering_parts(test, vec![remembered("Équerre"), remembered("Support")]);
     let library = larissa_prefs::default_projects_dir(&driver::locations_of(test));
-    let (deleted, moved) = (
-        library.join("Équerre.caopart"),
-        library.join("Support.caopart"),
-    );
+    let (deleted, moved) = (library.join("Équerre.lpart"), library.join("Support.lpart"));
     std::fs::remove_file(&deleted).expect("the part is deleted outside the application");
     std::fs::create_dir_all(library.join("Brides")).expect("a folder to move the part to");
-    std::fs::rename(&moved, library.join("Brides/Support.caopart"))
+    std::fs::rename(&moved, library.join("Brides/Support.lpart"))
         .expect("the part is moved outside the application");
     app.run();
 
@@ -481,7 +478,7 @@ fn a_recent_part_s_line_is_one_button_named_after_the_part_and_pressing_it_opens
     let mut app = driver::open_remembering_parts(
         "a_recent_part_s_line_is_one_button",
         vec![driver::RecentPart {
-            lies_at: "Support.caopart".into(),
+            lies_at: "Support.lpart".into(),
             part: two_sketches_and_an_extrusion("Support"),
             opened_at: at("2026-11-05T15:32:00Z"),
         }],
@@ -540,13 +537,13 @@ fn a_recent_part_reads_its_name_what_it_holds_when_it_was_opened_and_a_chevron()
     let app = driver::open_remembering_parts(
         test,
         vec![driver::RecentPart {
-            lies_at: "Support.caopart".into(),
+            lies_at: "Support.lpart".into(),
             part: two_sketches_and_an_extrusion("Support"),
             opened_at,
         }],
     );
     let laid =
-        larissa_prefs::default_projects_dir(&driver::locations_of(test)).join("Support.caopart");
+        larissa_prefs::default_projects_dir(&driver::locations_of(test)).join("Support.lpart");
     assert_eq!(
         PartDocument::step_counts_in(&DiskFiles, &laid),
         Some(StepCounts {
@@ -597,19 +594,19 @@ fn a_recent_part_shows_the_picture_it_was_put_away_with() {
         test,
         vec![
             driver::RecentPart {
-                lies_at: "Équerre.caopart".into(),
+                lies_at: "Équerre.lpart".into(),
                 part: PartDocument::new("Équerre", opened_at),
                 opened_at,
             },
             driver::RecentPart {
-                lies_at: "Support.caopart".into(),
+                lies_at: "Support.lpart".into(),
                 part: pictured,
                 opened_at,
             },
         ],
     );
     let laid =
-        larissa_prefs::default_projects_dir(&driver::locations_of(test)).join("Support.caopart");
+        larissa_prefs::default_projects_dir(&driver::locations_of(test)).join("Support.lpart");
     assert_eq!(
         PartDocument::picture_in(&DiskFiles, &laid),
         Some(a_drawn_picture()),
@@ -663,10 +660,10 @@ fn a_recent_part_reads_its_folder_below_the_parts_folder_and_the_root_as_the_par
     let app = driver::open_remembering_parts(
         test,
         vec![
-            laid("Équerre.caopart".into(), "Équerre"),
-            laid("Brides/Platine.caopart".into(), "Platine"),
-            laid("Brides/Anciennes/Cale.caopart".into(), "Cale"),
-            laid(elsewhere.join("Support.caopart"), "Support"),
+            laid("Équerre.lpart".into(), "Équerre"),
+            laid("Brides/Platine.lpart".into(), "Platine"),
+            laid("Brides/Anciennes/Cale.lpart".into(), "Cale"),
+            laid(elsewhere.join("Support.lpart"), "Support"),
         ],
     );
 
@@ -713,7 +710,7 @@ fn one_empty_part_in(test: &str, size: egui::Vec2, folder: &str) -> driver::App 
         test,
         size,
         vec![driver::RecentPart {
-            lies_at: PathBuf::from(folder).join("Support.caopart"),
+            lies_at: PathBuf::from(folder).join("Support.lpart"),
             part: PartDocument::new("Support", opened_at),
             opened_at,
         }],
@@ -1301,7 +1298,7 @@ fn ten_recent_parts(test: &str, size: egui::Vec2) -> driver::App {
         .map(|rank| {
             let name = format!("Pièce {rank:02}");
             driver::RecentPart {
-                lies_at: PathBuf::from(format!("{name}.caopart")),
+                lies_at: PathBuf::from(format!("{name}.lpart")),
                 part: PartDocument::new(&name, opened_at),
                 opened_at: opened_at - chrono::Duration::minutes(rank),
             }

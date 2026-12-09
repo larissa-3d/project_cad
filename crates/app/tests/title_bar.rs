@@ -800,10 +800,7 @@ fn settings_errors_said(app: &driver::App, test: &str) -> Vec<egui::Rect> {
 
 /// Where the part `a_part` makes is written.
 fn the_part_s_file(test: &str) -> String {
-    the_folder(test)
-        .join("Platine.caopart")
-        .display()
-        .to_string()
+    the_folder(test).join("Platine.lpart").display().to_string()
 }
 
 /// Puts a file where the folder of the parts was, so that writing the part

@@ -276,6 +276,7 @@
 
   "part_file.missing_entry": "Le fichier de pièce ne contient pas « {entry} ».",
   "part_file.unsupported_version": "Cette pièce a été enregistrée dans une autre version du logiciel (v{version}) et ne peut pas être ouverte.",
+  "part_file.unsupported_extension": "{path} n'est pas une pièce Larissa 3D (.lpart) et ne peut pas être ouvert.",
   "part_file.archive_unreadable": "L'archive de cette pièce n'a pas pu être traitée.",
   "part_file.json_unreadable": "Le contenu de cette pièce n'a pas pu être traité.",
   "part_file.broken_design": "La conception de cette pièce est incomplète : ses étapes ne correspondent pas à ce que son sommaire annonce.",

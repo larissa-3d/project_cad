@@ -326,8 +326,8 @@ fn a_changed_extrusion_comes_back_changed_from_the_part_s_file() {
         to: Box::new(changed.clone()),
     });
     let files = Memory::default();
-    let saved = Path::new("/parts/saved.caopart");
-    let put_away = Path::new("/parts/put-away.caopart");
+    let saved = Path::new("/parts/saved.lpart");
+    let put_away = Path::new("/parts/put-away.lpart");
     document
         .save(&files, saved, Utc::now())
         .expect("the part is saved");
@@ -549,7 +549,7 @@ fn a_change_into_another_shape_read_from_a_file_does_not_replace_its_step() {
         to: Box::new(changed),
     });
     let files = Memory::default();
-    let path = Path::new("/parts/changed.caopart");
+    let path = Path::new("/parts/changed.lpart");
     document
         .save(&files, path, Utc::now())
         .expect("the part is saved");

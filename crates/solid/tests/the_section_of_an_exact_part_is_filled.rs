@@ -32,7 +32,7 @@
 //!   edited — no test: in this file; it is `larissa_app`'s, held by
 //!   `the_matter_between_the_eye_and_the_sketch_plane_is_not_drawn` in
 //!   `crates/app/src/screens/viewport/matter/tests.rs`, kept green
-//! - must not break: the section is never the document's, the `.caopart` is
+//! - must not break: the section is never the document's, the `.lpart` is
 //!   unchanged and leaving the view puts the part back whole — no test: in
 //!   this file; `behind` and `parted` borrow the body and hand back another,
 //!   and leaving the view is `larissa_app`'s, held by

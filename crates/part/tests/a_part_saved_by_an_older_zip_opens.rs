@@ -1,29 +1,17 @@
-//! A part written by an older `zip` crate opens, whole, under the one the
-//! reader is on now. The fixture `tests/fixtures/a_part_saved_before_880.caopart`
-//! was written by `PartDocument::put_away` while `larissa_part` was on `zip` 8.6.0,
-//! and is kept as those bytes: it is never to be written again.
+//! A part written by the `zip` crate the reader is on opens, whole, and goes on
+//! opening under every `zip` after it. The fixture
+//! `tests/fixtures/a_part_written_by_zip_9.lpart` was written by
+//! `PartDocument::put_away` at 0124cc80, at version 1 of the format, while
+//! `larissa_part` was on `zip` 9.5.1, and is kept as those bytes: it is never to
+//! be written again.
 //!
-//! Closes #880.
-//! - `zip` is on 9.x (at least 9.0.5) in `crates/part/Cargo.toml` and
-//!   `Cargo.lock`; the Dependabot alerts close — no test: the version is read
-//!   in the diff of both files, and the alerts close on GitHub, which nothing
-//!   in this workspace reads
-//! - every existing part test passes unchanged, including the ones that build
-//!   archives by hand (`a_section_keeps_its_tilt`, `changing_an_extrusion`) —
-//!   no test: it is the suite of `larissa_part` as it stands, and the diff changes
-//!   no assertion of it. Five helpers that list or copy the entries of an
-//!   archive, in `document/tests.rs`, `document/design/tests.rs`,
-//!   `document/geometry_cache/tests.rs` and `changing_an_extrusion.rs`, read an
-//!   entry's name through zip 9's API, where a name is a `Result`; what they
-//!   hand back is unchanged. The archives built by hand are in
-//!   `a_section_keeps_its_tilt.rs`, `changing_an_extrusion.rs`,
-//!   `document/tests.rs` and `document/geometry_cache/tests.rs`
-//! - a part saved before the bump opens after it —
-//!   `a_part_written_by_zip_8_opens_and_replays_to_the_same_bracket`,
-//!   `a_part_written_by_zip_8_hands_back_its_picture_whichever_way_it_is_read`
-//! - the reader still reads entries by name and enables nothing beyond
-//!   `deflate` — no test: the calls to `by_name` in `document.rs` and the
-//!   features of `zip` in `crates/part/Cargo.toml` are read in the diff
+//! Closes #1148 — the whole transcription is in
+//! `crates/part/tests/a_part_is_saved_as_lpart.rs`; this is one of the guards
+//! the review had written again on a file of version 1.
+//! - found in review: a part written by the `zip` crate still opens after a
+//!   bump of it, as #880 held it, on a file of version 1 —
+//!   `a_part_written_by_zip_9_opens_and_replays_to_the_same_bracket`,
+//!   `a_part_written_by_zip_9_hands_back_its_picture_whichever_way_it_is_read`
 //!
 //! What a lost `geometry.json` would cost cannot be seen from here: a part
 //! whose cache does not read is replayed to the same body, by design.
@@ -49,11 +37,11 @@ impl Files for Fixtures {
     }
 }
 
-fn saved_before_880() -> PathBuf {
+fn written_by_zip_9() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests")
         .join("fixtures")
-        .join("a_part_saved_before_880.caopart")
+        .join("a_part_written_by_zip_9.lpart")
 }
 
 /// Exact surfaces throughout: a block and a round hole, no faceting.
@@ -62,9 +50,9 @@ const TOLERANCE: f64 = 1e-9;
 /// `thickness` at 10; a rectangle 40 by 20 on XY raised by `thickness`; a
 /// circle of radius 5 at its middle on XY, cut 10 through it.
 #[test]
-fn a_part_written_by_zip_8_opens_and_replays_to_the_same_bracket() {
-    let part = PartDocument::load(&Fixtures, &saved_before_880())
-        .unwrap_or_else(|err| panic!("a part written by zip 8.6.0 no longer opens: {err:?}"));
+fn a_part_written_by_zip_9_opens_and_replays_to_the_same_bracket() {
+    let part = PartDocument::load(&Fixtures, &written_by_zip_9())
+        .unwrap_or_else(|err| panic!("a part written by zip 9.5.1 no longer opens: {err:?}"));
 
     assert_eq!(part.name(), "Bracket");
     assert_eq!(
@@ -110,13 +98,13 @@ fn a_part_written_by_zip_8_opens_and_replays_to_the_same_bracket() {
 }
 
 #[test]
-fn a_part_written_by_zip_8_hands_back_its_picture_whichever_way_it_is_read() {
+fn a_part_written_by_zip_9_hands_back_its_picture_whichever_way_it_is_read() {
     let expected = Picture::new(2, 2, (0u8..16).map(|byte| byte * 16 + 1).collect())
         .expect("sixteen bytes fill two by two");
 
-    let opened = PartDocument::load(&Fixtures, &saved_before_880())
-        .unwrap_or_else(|err| panic!("a part written by zip 8.6.0 no longer opens: {err:?}"));
-    let pulled_out = PartDocument::picture_in(&Fixtures, &saved_before_880());
+    let opened = PartDocument::load(&Fixtures, &written_by_zip_9())
+        .unwrap_or_else(|err| panic!("a part written by zip 9.5.1 no longer opens: {err:?}"));
+    let pulled_out = PartDocument::picture_in(&Fixtures, &written_by_zip_9());
 
     assert_eq!(opened.picture(), Some(&expected), "opening the part");
     assert_eq!(

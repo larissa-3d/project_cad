@@ -136,7 +136,7 @@ const OPERATIONS_THAT_SWEEP_THE_WHOLE_DRAWING: [(&str, &str); N]
 
 It opens on the six places where *"and the arcs?"* is the question that gets
 forgotten: `inside_band`, `pick`, the mirror, the two patterns, deleting, and the
-`.caopart` round trip.
+`.lpart` round trip.
 
 The same move is worth repeating afterwards for `Constraint`, `Operation` and
 `ChamferMode`, each of which has matches scattered across crates. That is not in

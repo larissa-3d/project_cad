@@ -49,6 +49,11 @@ The dependencies go one way only, and each crate is one context since #26 and
   [extrusion.md](extrusion.md) and [exact-kernel.md](exact-kernel.md).
 - `larissa_render`: GPU rendering of the viewport (`wgpu`), with no interface
   dependency. See [render.md](render.md).
+- `larissa_migrate`: the chain that will bring a file written by an older version
+  of the format up to the current one, step n to n + 1. Not yet called by
+  `larissa_part`: it is wired in with the first step. It depends on no other
+  crate of the workspace and on none of the part's types. See
+  [history.md](history.md#the-file-format).
 - `larissa_app`: the desktop application shell (`eframe`). Holds the state of the
   application and the routing between screens and modes.
 
@@ -99,7 +104,7 @@ added to an existing module.
 
 ## The file format
 
-A part is a **zip archive** (`.caopart`) holding its identity and its design:
+A part is a **zip archive** (`.lpart`) holding its identity and its design:
 an ordered index saying what each major step stands on, and one folder per step
 holding what it does. The geometry is never read from the file as truth:
 it is rebuilt by replaying the design, which makes undo, redo and going back to

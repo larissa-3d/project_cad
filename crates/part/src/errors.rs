@@ -1,4 +1,4 @@
-/// What can go wrong reading or writing a `.caopart`.
+/// What can go wrong reading or writing a `.lpart`.
 ///
 /// A part archive fails for reasons a configuration file never meets — a
 /// missing zip entry, a schema version — and the reverse holds too. One error
@@ -17,6 +17,8 @@ pub enum PartFileError {
     BrokenDesign,
     #[error("part written by an unsupported schema version (v{0})")]
     UnsupportedVersion(u32),
+    #[error("{0} is not named as a part file")]
+    UnsupportedExtension(std::path::PathBuf),
     #[error("a part file cannot be named with blanks alone")]
     BlankName,
     #[error("{0} is already taken")]

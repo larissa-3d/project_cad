@@ -8,22 +8,22 @@ use super::*;
 fn a_file_reads_back_exactly_what_was_written() {
     let files = InMemoryFiles::default();
     files
-        .write(Path::new("/parts/support.caopart"), b"PK bytes")
+        .write(Path::new("/parts/support.lpart"), b"PK bytes")
         .expect("writes");
 
     assert_eq!(
         files
-            .read(Path::new("/parts/support.caopart"))
+            .read(Path::new("/parts/support.lpart"))
             .expect("reads"),
         b"PK bytes"
     );
-    assert!(files.exists(Path::new("/parts/support.caopart")));
+    assert!(files.exists(Path::new("/parts/support.lpart")));
 }
 
 #[test]
 fn a_second_write_replaces_the_first_whole() {
     let files = InMemoryFiles::default();
-    let path = Path::new("/parts/support.caopart");
+    let path = Path::new("/parts/support.lpart");
     files.write(path, b"the first one").expect("writes");
     files.write(path, b"the second").expect("writes again");
 
@@ -34,18 +34,18 @@ fn a_second_write_replaces_the_first_whole() {
 fn reading_what_was_never_written_says_so() {
     let files = InMemoryFiles::default();
     let error = files
-        .read(Path::new("/parts/absent.caopart"))
+        .read(Path::new("/parts/absent.lpart"))
         .expect_err("nothing there");
 
     assert!(matches!(error, FileError::Absent(_)));
-    assert!(!files.exists(Path::new("/parts/absent.caopart")));
+    assert!(!files.exists(Path::new("/parts/absent.lpart")));
 }
 
 #[test]
 fn a_written_file_makes_the_folders_above_it_exist() {
     let files = InMemoryFiles::default();
     files
-        .write(Path::new("/parts/drafts/support.caopart"), b"PK")
+        .write(Path::new("/parts/drafts/support.lpart"), b"PK")
         .expect("writes");
 
     assert_eq!(
@@ -75,14 +75,14 @@ fn a_folder_nobody_has_put_anything_in_still_shows_up() {
 fn renaming_a_folder_takes_what_it_held_with_it() {
     let files = InMemoryFiles::default();
     files
-        .write(Path::new("/parts/drafts/support.caopart"), b"PK")
+        .write(Path::new("/parts/drafts/support.lpart"), b"PK")
         .expect("writes");
 
     files
         .rename(Path::new("/parts/drafts"), Path::new("/parts/kept"))
         .expect("renames");
 
-    assert!(files.exists(Path::new("/parts/kept/support.caopart")));
+    assert!(files.exists(Path::new("/parts/kept/support.lpart")));
     assert!(!files.exists(Path::new("/parts/drafts")));
 }
 
@@ -90,12 +90,12 @@ fn renaming_a_folder_takes_what_it_held_with_it() {
 fn discarding_a_folder_takes_what_it_held_with_it() {
     let files = InMemoryFiles::default();
     files
-        .write(Path::new("/parts/drafts/support.caopart"), b"PK")
+        .write(Path::new("/parts/drafts/support.lpart"), b"PK")
         .expect("writes");
 
     files.discard(Path::new("/parts/drafts")).expect("discards");
 
-    assert!(!files.exists(Path::new("/parts/drafts/support.caopart")));
+    assert!(!files.exists(Path::new("/parts/drafts/support.lpart")));
     assert!(
         files
             .entries(Path::new("/parts"))
@@ -109,7 +109,7 @@ fn discarding_what_is_not_there_says_so_rather_than_passing_quietly() {
     let files = InMemoryFiles::default();
 
     let error = files
-        .discard(Path::new("/parts/absent.caopart"))
+        .discard(Path::new("/parts/absent.lpart"))
         .expect_err("nothing there");
 
     assert!(matches!(error, FileError::Absent(_)));
