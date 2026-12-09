@@ -289,7 +289,7 @@
   "part_file.step_unheld_surface_named": "La face {face} « {name} » repose sur une surface {keyword}, que le noyau ne lit pas : il ne lit que les plans, cylindres, cônes, sphères et tores.",
   "part_file.step_unheld_surface": "La face {face} repose sur une surface {keyword}, que le noyau ne lit pas : il ne lit que les plans, cylindres, cônes, sphères et tores.",
   "part_file.step_unheld": "L'entité {entity} de ce fichier STEP est un {keyword}, que le logiciel ne lit pas.",
-  "part_file.step_unheld_unit": "L'unité de longueur déclarée à l'entité {entity} n'est pas reconnue.",
+  "part_file.step_unheld_unit": "L'unité déclarée à l'entité {entity} n'est pas reconnue.",
   "part_file.step_edge_off_its_faces": "L'arête {edge} de ce fichier STEP ne repose pas sur les faces qu'elle borde.",
   "part_file.step_declined": "Le noyau n'a pas pu construire le solide que décrit ce fichier STEP.",
 

@@ -202,6 +202,9 @@ pub fn is_enabled(
     blend: &BlendState,
     read_whole: bool,
 ) -> bool {
+    if document.is_reference() && changes_the_part(command) {
+        return false;
+    }
     let drawing = editor.active_sketch().is_some();
     match command {
         Command::Undo => document.history.can_undo(),
@@ -263,6 +266,86 @@ pub fn is_enabled(
         Command::SectionView => !drawing && !document.body().is_empty(),
         Command::OriginView => !drawing,
         _ => true,
+    }
+}
+
+/// Whether a command, carried out, changes the part — draws in it, raises or
+/// cuts matter, blends an edge, moves through its history or rewrites it —
+/// rather than how it is seen, where it is exported, or the window around it.
+/// What a reference part is never offered. No arm stands for the rest, so a
+/// command added later is put on one side before it compiles.
+fn changes_the_part(command: Command) -> bool {
+    match command {
+        Command::NewSketch
+        | Command::FinishSketch
+        | Command::Undo
+        | Command::Redo
+        | Command::CompactHistory
+        | Command::SelectAll
+        | Command::ToolSelect
+        | Command::ToolLine
+        | Command::ToolLineSymmetric
+        | Command::ToolRectangle
+        | Command::ToolCircle
+        | Command::ToolArc
+        | Command::ToolEllipse
+        | Command::ToolPoint
+        | Command::ToolDimension
+        | Command::ToolTrim
+        | Command::ToolSplit
+        | Command::ToolChamfer
+        | Command::ToolFillet
+        | Command::ToolMirror
+        | Command::ToolCircularPattern
+        | Command::ToolRectangularPattern
+        | Command::ToggleConstruction
+        | Command::SwapChamferSides
+        | Command::CircleCenter
+        | Command::CircleTwoPoints
+        | Command::CircleThreePoints
+        | Command::CircleTwoTangents
+        | Command::CircleThreeTangents
+        | Command::ArcByCenter
+        | Command::ArcByEnds
+        | Command::EllipseByCentre
+        | Command::EllipseByEnds
+        | Command::ChamferEqual
+        | Command::ChamferAngled
+        | Command::ChamferSided
+        | Command::DimensionAuto
+        | Command::DimensionPointToPoint
+        | Command::DimensionLength
+        | Command::DimensionAngle
+        | Command::DimensionRadius
+        | Command::RulePerpendicular
+        | Command::RuleParallel
+        | Command::RuleEqual
+        | Command::RuleCoincident
+        | Command::RuleCollinear
+        | Command::RuleTangent
+        | Command::RuleMidpoint
+        | Command::RuleFixed
+        | Command::RuleConcentric
+        | Command::ExtrusionAdd
+        | Command::ExtrusionCut
+        | Command::ExtrusionStraight
+        | Command::ExtrusionRevolution
+        | Command::ExtrusionApply
+        | Command::ExtrusionCancel
+        | Command::BlendApply => true,
+        Command::Reframe
+        | Command::OriginView
+        | Command::NextMatterInFront
+        | Command::SectionView
+        | Command::ToolMeasure
+        | Command::ExportStlCoarse
+        | Command::ExportStlNormal
+        | Command::ExportStlFine
+        | Command::ExportStep
+        | Command::ToggleHistory
+        | Command::ToggleToolbarDocked
+        | Command::OpenSettings
+        | Command::BackToMenu => false,
     }
 }
 

@@ -1,5 +1,18 @@
 //! What app · screens/ribbon/state.rs is held to.
 //!
+//! Closes #1185 — the whole transcription is in
+//! `crates/solid/tests/a_part_read_from_step.rs`, the whole application's half
+//! in `crates/app/tests/importing_a_step_file.rs`; this is the bullet the
+//! ribbon, and the keyboard through it, answer for.
+//! - An imported body cannot be edited and the interface says so — no command
+//!   that would change an imported part is offered, while every view of it and
+//!   every export still is —
+//!   `no_command_that_would_change_an_imported_part_is_offered_while_every_view_and_export_still_is`;
+//!   a sketch started from the view bar, the sketch pill or a face of the
+//!   body, ways in that do not ask `is_enabled`, is held by
+//!   `no_sketch_starts_on_an_imported_part_from_the_ribbon_or_on_a_face` in
+//!   `crates/app/tests/importing_a_step_file.rs`
+//!
 //! Closes #319.
 //! - the three-state button is shown only while a sketch is open, next to the
 //!   re-align button — read, with the user, as a ribbon button beside
@@ -473,6 +486,142 @@ fn a_raised_block() -> PartDocument {
     });
     assert!(!document.body().is_empty(), "the block is raised");
     document
+}
+
+/// The part a STEP file of `a_raised_block` opens as: a reference, holding
+/// the same matter and no history.
+fn an_imported_block() -> PartDocument {
+    use larissa_part::Files as _;
+
+    let files = larissa_part::InMemoryFiles::default();
+    let path = std::path::Path::new("/imports/block.step");
+    let text = larissa_solid::step::of(a_raised_block().body(), 1.0)
+        .expect("the block is written to STEP");
+    files
+        .write(path, text.as_bytes())
+        .expect("the file is laid down");
+    PartDocument::imported(&files, path, Utc::now()).expect("the block's STEP opens")
+}
+
+/// Whether a command, carried out, would change the part — draw in it, raise
+/// or cut matter, blend an edge, step back or forward through its history or
+/// rewrite it — rather than change how it is seen, export it, or reach the
+/// window around it. Every command is named, so that one added later does
+/// not compile until it is put on one side or the other.
+fn changes_the_part(command: Command) -> bool {
+    match command {
+        Command::NewSketch
+        | Command::FinishSketch
+        | Command::Undo
+        | Command::Redo
+        | Command::CompactHistory
+        | Command::SelectAll
+        | Command::ToolSelect
+        | Command::ToolLine
+        | Command::ToolLineSymmetric
+        | Command::ToolRectangle
+        | Command::ToolCircle
+        | Command::ToolArc
+        | Command::ToolEllipse
+        | Command::ToolPoint
+        | Command::ToolDimension
+        | Command::ToolTrim
+        | Command::ToolSplit
+        | Command::ToolChamfer
+        | Command::ToolFillet
+        | Command::ToolMirror
+        | Command::ToolCircularPattern
+        | Command::ToolRectangularPattern
+        | Command::ToggleConstruction
+        | Command::SwapChamferSides
+        | Command::CircleCenter
+        | Command::CircleTwoPoints
+        | Command::CircleThreePoints
+        | Command::CircleTwoTangents
+        | Command::CircleThreeTangents
+        | Command::ArcByCenter
+        | Command::ArcByEnds
+        | Command::EllipseByCentre
+        | Command::EllipseByEnds
+        | Command::ChamferEqual
+        | Command::ChamferAngled
+        | Command::ChamferSided
+        | Command::DimensionAuto
+        | Command::DimensionPointToPoint
+        | Command::DimensionLength
+        | Command::DimensionAngle
+        | Command::DimensionRadius
+        | Command::RulePerpendicular
+        | Command::RuleParallel
+        | Command::RuleEqual
+        | Command::RuleCoincident
+        | Command::RuleCollinear
+        | Command::RuleTangent
+        | Command::RuleMidpoint
+        | Command::RuleFixed
+        | Command::RuleConcentric
+        | Command::ExtrusionAdd
+        | Command::ExtrusionCut
+        | Command::ExtrusionStraight
+        | Command::ExtrusionRevolution
+        | Command::ExtrusionApply
+        | Command::ExtrusionCancel
+        | Command::BlendApply => true,
+        Command::Reframe
+        | Command::OriginView
+        | Command::NextMatterInFront
+        | Command::SectionView
+        | Command::ToolMeasure
+        | Command::ExportStlCoarse
+        | Command::ExportStlNormal
+        | Command::ExportStlFine
+        | Command::ExportStep
+        | Command::ToggleHistory
+        | Command::ToggleToolbarDocked
+        | Command::OpenSettings
+        | Command::BackToMenu => false,
+    }
+}
+
+#[test]
+fn no_command_that_would_change_an_imported_part_is_offered_while_every_view_and_export_still_is() {
+    let imported = an_imported_block();
+    let of_its_own = a_raised_block();
+    let editor = SketchEditor::default();
+    let extrusion = ExtrusionState::default();
+    let blend = BlendState::default();
+    let offered = |command: Command, document: &PartDocument| {
+        is_enabled(command, document, &editor, &extrusion, &blend, true)
+    };
+    for command in [
+        Command::NewSketch,
+        Command::Undo,
+        Command::ToolFillet,
+        Command::ExportStep,
+    ] {
+        assert!(
+            offered(command, &of_its_own),
+            "{command:?} is not offered on a part of its own holding a block"
+        );
+    }
+
+    let every_command =
+        (Command::ALL.into_iter()).chain([Command::OpenSettings, Command::BackToMenu]);
+    for command in every_command {
+        if changes_the_part(command) {
+            assert!(
+                !offered(command, &imported),
+                "{command:?} is offered on an imported part, which it would change"
+            );
+        } else {
+            assert_eq!(
+                offered(command, &imported),
+                offered(command, &of_its_own),
+                "{command:?} is offered on an imported part as it is not on a part of its own \
+                 holding the same matter"
+            );
+        }
+    }
 }
 
 #[test]
