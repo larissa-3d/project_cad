@@ -10,10 +10,10 @@
 //!
 //! Closes #581.
 //! - a part on the flats is refused: the message says no STEP was written and
-//!   that the part's surfaces are not exact — no test: the flats are gone
-//!   (#579), and no part is on them to refuse;
-//!   `a_part_on_the_flats_is_told_no_step_is_written_because_it_is_not_exact`
-//!   went with them
+//!   that the part's surfaces are not exact — the flats are gone (#579), and
+//!   what is refused so since is a drawing clipped behind a plane, made of
+//!   facets and of no exact surface —
+//!   `a_body_of_no_exact_surface_is_told_no_step_is_written_because_it_is_not_exact`
 
 use larissa_prefs::Command;
 
@@ -72,4 +72,22 @@ fn an_export_no_level_covers_says_nothing_was_written_and_that_no_level_fits() {
             "that no level fits reads as a level suggested: {said}",
         );
     }
+}
+
+#[test]
+fn a_body_of_no_exact_surface_is_told_no_step_is_written_because_it_is_not_exact() {
+    let said = unwritten(&Catalogue::french(), Unwritten::Faceted);
+
+    assert!(
+        said.contains("n'a pas été écrit"),
+        "the reader is told no file was written: {said}",
+    );
+    assert!(
+        said.contains("STEP"),
+        "the reader is told which export: {said}"
+    );
+    assert!(
+        said.contains("exact"),
+        "the reader is told the body is not exact: {said}",
+    );
 }

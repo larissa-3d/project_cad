@@ -63,9 +63,10 @@
 //!   radii 10 and 10 − 10⁻⁶, and every fit stood within 10⁻⁸ mm of both walls
 //!   against a tolerance of 6·10⁻⁷ mm; at 10⁻⁸ mm the kernel takes the walls
 //!   for tangent and the curve needs few pieces
-//! - a part on the flats is refused — no test: the flats are gone (#579), so
-//!   no body is on them to refuse; `a_body_on_the_flats_is_not_written` and
-//!   the message `larissa_app` said it with went with them
+//! - a part on the flats is refused — the flats are gone (#579), and what is
+//!   refused so since is a drawing clipped behind a plane the kernel declines
+//!   to cut a part along, which is made of facets and of no exact surface —
+//!   `a_drawing_clipped_behind_a_plane_is_not_written`
 //! - with the step named — no test: since #632 no step sends a body to the
 //!   flats, only a cache older than `REBUILT_BY = 17` held one, and it is
 //!   rebuilt on opening; nothing records which step it was, so there is no
@@ -756,6 +757,32 @@ fn a_spindle_is_written_as_the_outer_part_of_a_degenerate_torus() {
         text.contains("DEGENERATE_TOROIDAL_SURFACE"),
         "a torus whose major radius is below its minor is the degenerate kind"
     );
+}
+
+/// A ring of radius 2 about a circle of radius 6, turned whole about Y,
+/// which the kernel declines to cut along a plane at a slant to its axis:
+/// behind that plane it is a drawing, its triangles clipped there.
+#[test]
+fn a_drawing_clipped_behind_a_plane_is_not_written() {
+    let center = DVec2::new(6.0, 0.0);
+    let sampled = (0..32)
+        .map(|step| center + DVec2::from_angle(TAU * f64::from(step) / 32.0) * 2.0)
+        .collect();
+    let ring = turned(
+        vec![center + DVec2::X * 2.0],
+        vec![Run::Round { center, turn: TAU }],
+        sampled,
+    );
+    assert!(step::of(&ring, 1.0).is_ok(), "the whole ring is written");
+
+    let clipped = ring.behind(DVec3::new(1.0, 1.0, 0.0).normalize(), 1.0);
+    assert!(
+        !clipped.is_exact(),
+        "the kernel declines the ring's section at a slant, which #805's third slice is to \
+         build: this test wants another cut the day it does"
+    );
+
+    assert_eq!(step::of(&clipped, 1.0), Err(step::Faceted));
 }
 
 #[test]

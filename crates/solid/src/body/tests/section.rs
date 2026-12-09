@@ -23,38 +23,27 @@ fn off_the_origin(size: f64) -> Body {
     )
 }
 
-/// Where planes are asked about: through the origin, near it, through the
-/// body, and far off it either way.
-const OFFSETS: [f64; 6] = [0.0, 0.5, 40.0, -40.0, 500.0, -1e4];
-
+/// Where a plane stands no longer enters the answer (#579): the body's own
+/// size is all it is read off, the same call after call.
 #[test]
 fn an_exact_body_lies_on_any_plane_by_its_own_size_twice_as_far_off_it_when_twice_as_large() {
     let small = off_the_origin(100.0);
     let large = off_the_origin(200.0);
-    let tolerance = small.on_a_plane(0.0);
+    let tolerance = small.on_a_plane();
 
-    for offset in OFFSETS {
-        assert_eq!(
-            small.on_a_plane(offset),
-            tolerance,
-            "the exact box 100 out lies on a plane {offset} from the origin otherwise than on \
-             one through it",
-        );
-        let twice = large.on_a_plane(offset);
-        assert!(
-            tolerance > 0.0 && (twice / tolerance - 2.0).abs() < 1e-12,
-            "a plane {offset} from the origin: {tolerance} off it for the exact box 100 out, \
-             {twice} for the one 200 out",
-        );
-    }
+    assert_eq!(small.on_a_plane(), tolerance, "asked again");
+    let twice = large.on_a_plane();
+    assert!(
+        tolerance > 0.0 && (twice / tolerance - 2.0).abs() < 1e-12,
+        "{tolerance} off a plane for the exact box 100 out, {twice} for the one 200 out",
+    );
 }
 
 #[test]
 fn what_lies_on_a_plane_through_a_body_is_far_below_its_size_and_far_above_the_rounding_there() {
     for size in [1.0, 100.0, 5000.0] {
         let body = off_the_origin(size);
-        let through_its_top = 0.4 * size;
-        let tolerance = body.on_a_plane(through_its_top);
+        let tolerance = body.on_a_plane();
 
         assert!(
             tolerance < 1e-6 * size,
@@ -102,8 +91,8 @@ fn a_face_standing_that_far_in_front_of_a_cutting_plane_is_kept_behind_it() {
     for (face, low, high, height, normal) in faces {
         let body = exact_box(low, high, height);
         let at = reach_along(&body, normal);
-        let plane = at - 0.9 * body.on_a_plane(at);
-        let tolerance = body.on_a_plane(plane);
+        let plane = at - 0.9 * body.on_a_plane();
+        let tolerance = body.on_a_plane();
         assert!(
             at - plane <= tolerance,
             "{face}: the fixture's face stands {} in front of the plane, beyond \

@@ -56,11 +56,10 @@ impl Body {
         (self.behind(normal, offset), self.in_front(normal, offset))
     }
 
-    /// How far in front of the plane `normal · p = offset`, `normal` of unit
-    /// length, a place of the body still lies on it, and so goes behind it
-    /// with [`Body::behind`]: the kernel's one tolerance, a share of how far
-    /// the body reaches, wherever the plane stands.
-    pub fn on_a_plane(&self, _offset: f64) -> f64 {
+    /// How far in front of a plane a place of the body still lies on it, and
+    /// so goes behind it with [`Body::behind`]: the kernel's one tolerance, a
+    /// share of how far the body reaches, wherever the plane stands.
+    pub fn on_a_plane(&self) -> f64 {
         Scale::of(self.whole().reach()).eps()
     }
 }
