@@ -6,8 +6,26 @@
 //! - found in review: a file refused for its extension is named by its path,
 //!   as every fate of the disk is —
 //!   `a_file_refused_for_its_extension_names_its_path`
+//!
+//! Closes #1185 — the whole transcription is in
+//! `crates/solid/tests/a_part_read_from_step.rs`; this is the sentence the
+//! interface says for a STEP the reader declines at a face.
+//! - A STEP with a B-spline face is declined, and the message names the face —
+//!   the sentence gives the face's number in the file, its name, and the
+//!   keyword of the surface it stands on —
+//!   `a_step_declined_at_a_face_is_told_by_the_face_s_number_name_and_surface`;
+//!   a face the file leaves unnamed is told by its number and its surface
+//!   alone, with no empty name quoted —
+//!   `a_step_declined_at_a_face_of_no_name_is_told_by_its_number_and_surface`
+//! - found on the way: every other way the reader declines a file reaches the
+//!   user through the same arm, and each is told apart from the others,
+//!   naming what the reader stopped at —
+//!   `every_other_way_a_step_file_is_declined_is_told_apart_naming_what_it_stops_at`
 
 use std::collections::BTreeSet;
+
+use larissa_solid::Declined;
+use larissa_solid::step::Unread;
 
 use super::*;
 
@@ -135,5 +153,87 @@ fn contents_that_are_not_readable_json_say_so_without_the_words_of_the_parser() 
     assert!(
         !said.contains("expected"),
         "the reader is shown what the parser said: {said}",
+    );
+}
+
+fn declined(unread: Unread) -> String {
+    say(&Catalogue::french(), &PartFileError::Unread(unread))
+}
+
+#[test]
+fn a_step_declined_at_a_face_is_told_by_the_face_s_number_name_and_surface() {
+    let said = declined(Unread::UnheldSurface {
+        face: 88,
+        name: "Top".into(),
+        keyword: "B_SPLINE_SURFACE_WITH_KNOTS".into(),
+    });
+
+    for told in ["#88", "« Top »", "B_SPLINE_SURFACE_WITH_KNOTS"] {
+        assert!(said.contains(told), "the reader is not told {told}: {said}");
+    }
+    for held in ["plans", "cylindres", "cônes", "sphères", "tores"] {
+        assert!(
+            said.contains(held),
+            "the reader is not told the kernel holds {held}: {said}"
+        );
+    }
+}
+
+#[test]
+fn a_step_declined_at_a_face_of_no_name_is_told_by_its_number_and_surface() {
+    let said = declined(Unread::UnheldSurface {
+        face: 88,
+        name: String::new(),
+        keyword: "B_SPLINE_SURFACE_WITH_KNOTS".into(),
+    });
+
+    for told in ["#88", "B_SPLINE_SURFACE_WITH_KNOTS"] {
+        assert!(said.contains(told), "the reader is not told {told}: {said}");
+    }
+    assert!(
+        !said.contains("« »") && !said.contains("«»"),
+        "the reader is shown an empty name: {said}"
+    );
+}
+
+#[test]
+fn every_other_way_a_step_file_is_declined_is_told_apart_naming_what_it_stops_at() {
+    let ways: [(Unread, &[&str]); 8] = [
+        (Unread::Malformed { entity: Some(12) }, &["#12"]),
+        (Unread::Malformed { entity: None }, &[]),
+        (Unread::NoSolid, &[]),
+        (Unread::SeveralSolids { count: 3 }, &["3"]),
+        (
+            Unread::Unheld {
+                entity: 31,
+                keyword: "TRIMMED_CURVE".into(),
+            },
+            &["#31", "TRIMMED_CURVE"],
+        ),
+        (Unread::UnheldUnit { entity: 431 }, &["#431"]),
+        (Unread::EdgeOffItsFaces { edge: 585 }, &["#585"]),
+        (Unread::Declined(Declined::Unsupported), &[]),
+    ];
+
+    let mut said: BTreeSet<String> = BTreeSet::from([declined(Unread::UnheldSurface {
+        face: 88,
+        name: "Top".into(),
+        keyword: "B_SPLINE_SURFACE_WITH_KNOTS".into(),
+    })]);
+    for (unread, told) in ways {
+        let sentence = declined(unread.clone());
+        for each in told {
+            assert!(
+                sentence.contains(each),
+                "{unread:?} does not tell the reader {each}: {sentence}"
+            );
+        }
+        said.insert(sentence);
+    }
+
+    assert_eq!(
+        said.len(),
+        9,
+        "two ways a STEP file is declined read the same: {said:?}"
     );
 }
