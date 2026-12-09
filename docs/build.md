@@ -5,10 +5,10 @@ See also: [architecture](ARCHITECTURE.md)
 ## Running in development
 
 ```sh
-cargo run -p cao_app
+cargo run -p larissa_app
 ```
 
-`cao_sketch` and `cao_solid` are built optimised even there (`Cargo.toml`,
+`larissa_sketch` and `larissa_solid` are built optimised even there (`Cargo.toml`,
 `[profile.dev.package]`): unoptimised, the solver runs some thirty times
 slower, and dragging a shape stutters. A debugger steps through them less
 faithfully for it.
@@ -36,7 +36,7 @@ to carry alongside: the `.exe` on its own is enough, copied onto the Windows
 machine and double-clicked.
 
 The linker is already set up in `.cargo/config.toml`, so
-`cargo build --release -p cao_app --target x86_64-pc-windows-gnu` works
+`cargo build --release -p larissa_app --target x86_64-pc-windows-gnu` works
 directly too.
 
 ### Details
@@ -121,6 +121,6 @@ who are not.
 
 ## Other platforms
 
-Linux and macOS compile natively with `cargo build --release -p cao_app`. There
+Linux and macOS compile natively with `cargo build --release -p larissa_app`. There
 are no installer packages yet (`.msi`, `.dmg`, AppImage): that comes when the
 software is distributed.

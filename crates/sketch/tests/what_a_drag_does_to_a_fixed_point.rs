@@ -11,10 +11,10 @@
 //!   `what_random_sketches_found.rs` holds the campaign's drawing,
 //!   `a_drag_never_moves_a_fixed_point_it_did_not_grab`, its `ignore` taken off
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     Constraint, DimensionTarget, Element, LengthOutcome, PointId, Sketch, SketchAxis, WorkPlane,
 };
-use glam::DVec2;
 
 const AFTER_THE_SOLVER: f64 = 1e-6;
 const THE_HAND: DVec2 = DVec2::new(2.456, 0.0);

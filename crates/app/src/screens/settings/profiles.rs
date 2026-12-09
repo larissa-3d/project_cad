@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
-use cao_prefs::Profiles;
-use cao_prefs::settings::{DEFAULT_PROFILE, PROFILE_EXTENSION, Profile};
+use larissa_prefs::Profiles;
+use larissa_prefs::settings::{DEFAULT_PROFILE, PROFILE_EXTENSION, Profile};
 
 use crate::adapters::files::DiskFiles;
 use crate::lang::Catalogue;

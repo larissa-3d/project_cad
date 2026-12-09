@@ -11,7 +11,7 @@ pub fn native_options() -> eframe::NativeOptions {
         multisampling: MSAA_SAMPLES,
         // Asked for by the renderer, which is where the format is decided: a
         // solid part needs its near faces to hide its far ones.
-        depth_buffer: cao_render::SceneRenderer::DEPTH_BITS,
+        depth_buffer: larissa_render::SceneRenderer::DEPTH_BITS,
         ..Default::default()
     }
 }

@@ -2,9 +2,9 @@
 //! values opened again in the tool that laid it, the cut taken off, a
 //! chamfer's sides swapped, or the cut switched to construction.
 
-use cao_part::history::CutChange;
-use cao_part::{Operation, PartDocument};
-use cao_sketch::{Chamfer, ChamferMode, Corner, CornerCutId, CutShape, Selection, ToolState};
+use larissa_part::history::CutChange;
+use larissa_part::{Operation, PartDocument};
+use larissa_sketch::{Chamfer, ChamferMode, Corner, CornerCutId, CutShape, Selection, ToolState};
 
 use crate::screens::SketchContext;
 use crate::screens::sketch::{SketchEditor, Tool};

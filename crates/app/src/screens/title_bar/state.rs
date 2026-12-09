@@ -1,7 +1,7 @@
 use std::path::Path;
 
-use cao_part::history::Operation;
-use cao_part::{History, PartDocument};
+use larissa_part::history::Operation;
+use larissa_part::{History, PartDocument};
 
 use crate::lang::Catalogue;
 use crate::screens::part_tree::TreeAction;

@@ -42,10 +42,10 @@
 //! `UnitDisplay::Auto` the bar is meant to read in the unit the scale bar
 //! shows, which is the caller's to pass.
 
-use cao_prefs::config::LengthUnit;
-use cao_render::MatterInFront;
-use cao_sketch::{Aim, WorkPlane};
 use glam::{DVec2, DVec3};
+use larissa_prefs::config::LengthUnit;
+use larissa_render::MatterInFront;
+use larissa_sketch::{Aim, WorkPlane};
 
 use super::*;
 use crate::lang::Catalogue;

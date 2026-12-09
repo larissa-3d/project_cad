@@ -14,7 +14,7 @@ use crate::brep::Scale;
 use crate::soundness::{closed, listed, uncrossed};
 
 /// An outline on the ground raised by `height` and joined to the matter so
-/// far, as `cao_part` builds a step: the outline's faces numbered past the
+/// far, as `larissa_part` builds a step: the outline's faces numbered past the
 /// part's.
 fn joined(part: &Body, outline: Contour, height: f64) -> Body {
     let tool = raised(part, &exact(outline, vec![]), height);

@@ -1,9 +1,9 @@
 //! Moving a whole selection at once, the way a desktop moves a group of
 //! icons: a drag that starts on something already picked carries all of it.
 
-use cao_part::Operation;
-use cao_sketch::PointId;
 use glam::DVec2;
+use larissa_part::Operation;
+use larissa_sketch::PointId;
 
 use crate::screens::SketchContext;
 

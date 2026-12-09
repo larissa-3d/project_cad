@@ -28,7 +28,7 @@
 //! - #448's harness draws slanted planes against cylinders and cones before the
 //!   kernel code, holes in slanted faces, slanted cuts, flats on chamfers, weighted
 //!   towards hairs and tangencies; a plane tangent to a cylinder along a ruling is a
-//!   line — no test: held in `cao_solid` by `random_turned_solids.rs`
+//!   line — no test: held in `larissa_solid` by `random_turned_solids.rs`
 //!   (`Case::drawn_tilted`, `the_tilted_generator_draws_every_kind_it_keeps`,
 //!   `the_draws_before_conics_still_give_each_seed_its_case`,
 //!   `a_case_asking_beyond_the_conics_is_told_from_one_that_does_not`), and by
@@ -56,7 +56,7 @@
 //!   user —
 //!   `a_shaft_cut_by_a_slice_turned_a_hundredth_of_a_degree_is_built_and_its_step_noted_unstable`
 //!   (Ø20 raised 30, a slice turned 0.01° about X cut out: `Along`, 0.01°); the
-//!   sentences are held in `cao_app` (`wording/unstable/tests.rs`, the extrusion
+//!   sentences are held in `larissa_app` (`wording/unstable/tests.rs`, the extrusion
 //!   screen's and the part tree's tests)
 //! - a decline stays a broken step with its reason, never a note —
 //!   `an_elliptic_shaft_drilled_through_a_ball_is_a_broken_step_with_its_reason`,
@@ -68,18 +68,18 @@
 //! A part cut at a slant, as the application builds it: a plane meets a
 //! cylinder or a cone at any angle along a conic the exact kernel builds — an
 //! ellipse, a parabola, a hyperbola, or two lines through a cone's tip — and
-//! the part stays exact. The kernel's own tests are `cao_solid`'s, in
+//! the part stays exact. The kernel's own tests are `larissa_solid`'s, in
 //! `the_exact_kernel_joins_and_cuts.rs`, `the_exact_kernel_turns.rs` and
 //! `brep/relation/tests/sliced.rs`.
 
 use std::f64::consts::PI;
 
-use cao_part::history::{ExtrusionMode, FaceAnchor, Operation, PointRef, RevolutionAxis};
-use cao_part::{History, PartDocument, PartState};
-use cao_sketch::{Area, PointId, SketchAxis, WorkPlane};
-use cao_solid::soundness::closed;
-use cao_solid::{Declined, Lean};
 use glam::{DVec2, DVec3};
+use larissa_part::history::{ExtrusionMode, FaceAnchor, Operation, PointRef, RevolutionAxis};
+use larissa_part::{History, PartDocument, PartState};
+use larissa_sketch::{Area, PointId, SketchAxis, WorkPlane};
+use larissa_solid::soundness::closed;
+use larissa_solid::{Declined, Lean};
 
 /// How near the arithmetic an exact volume comes: the kernel's matter is the
 /// true surface, so what is left is rounding.

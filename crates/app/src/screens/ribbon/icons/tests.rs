@@ -14,7 +14,7 @@
 use std::fs;
 use std::path::Path;
 
-use cao_prefs::Command;
+use larissa_prefs::Command;
 
 use super::*;
 
@@ -50,7 +50,7 @@ fn every_command_wears_the_icon_the_redesign_drew_for_it() {
 /// Each command with the icon `docs/redesign/icons.md` gives it, written once.
 ///
 /// The `match` drawn from the list has no wildcard, so a command added to
-/// `cao_prefs` stops this file compiling until it is given an icon here.
+/// `larissa_prefs` stops this file compiling until it is given an icon here.
 /// `Command::ALL` could not say as much: it is the palette, and leaves out the
 /// two commands the window keeps for itself.
 macro_rules! icons_drawn {

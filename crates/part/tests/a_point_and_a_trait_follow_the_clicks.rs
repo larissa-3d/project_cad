@@ -29,12 +29,12 @@
 //!   to it, keeping its direction, rather than turning —
 //!   `a_trait_coming_to_a_point_clicked_first_keeps_its_direction`
 
-use cao_part::{Operation, Outcome, PartDocument, PointRef};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_part::{Operation, Outcome, PartDocument, PointRef};
+use larissa_sketch::{
     ArcId, Constraint, Element, PointId, Rule, RuleIntent, RulePick, SegmentId, Sketch, Support,
     WorkPlane, rule_intent,
 };
-use glam::DVec2;
 
 /// How far a point held still may be found from where it was: nothing moves
 /// it, so nothing but rounding.
@@ -461,7 +461,7 @@ fn a_point_tied_by_a_value_follows_the_clicks_as_one_tied_by_a_trait() {
     let gap = sketch.point(tied).distance(sketch.point(corner));
     document.apply(Operation::SetDimension {
         sketch: 0,
-        target: cao_sketch::DimensionTarget::Distance {
+        target: larissa_sketch::DimensionTarget::Distance {
             from: corner,
             to: tied,
         },

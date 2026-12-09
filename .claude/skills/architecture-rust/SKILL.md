@@ -10,7 +10,7 @@ description: SOLID, clean architecture, ports and adapters, and bounded contexts
 `crates/app/tests/architecture.rs` runs in the gate and enforces what follows:
 the crate graph, the purity of the two geometry crates, no interface crate below
 the shell, no disk or clock under a domain boundary, no user-facing wording
-below `cao_app`, where each file goes and what it may import, no file past its
+below `larissa_app`, where each file goes and what it may import, no file past its
 budget, and no name that hides what is inside.
 
 Read it before arguing with this file. Where the two disagree, the test is
@@ -22,25 +22,25 @@ full; what follows is what you need before writing.
 ## The allowed graph
 
 ```
-cao_app  ──►  cao_part   ──►  cao_sketch
-   │             └─────────►  cao_solid
-   ├──────►  cao_prefs
-   └──────►  cao_render
+larissa_app  ──►  larissa_part   ──►  larissa_sketch
+   │                 └─────────────►  larissa_solid
+   ├──────────►  larissa_prefs
+   └──────────►  larissa_render
 ```
 
-An arrow to the left is forbidden. `cao_sketch` will never know `cao_part`,
-`cao_render` will never know `cao_app`.
+An arrow to the left is forbidden. `larissa_sketch` will never know `larissa_part`,
+`larissa_render` will never know `larissa_app`.
 
 | Crate | Dependencies | Forbidden |
 | --- | --- | --- |
-| `cao_sketch` | `glam`, `serde` — nothing else | everything else |
-| `cao_solid` | `glam`, `serde` — nothing else | everything else |
-| `cao_render` | `wgpu`, `glam`, `bytemuck` | any interface framework |
-| `cao_part` | `cao_sketch`, `cao_solid`, `glam`, `zip`, `serde`, `serde_json`, `chrono`, `uuid`, `thiserror` | **any UI crate**, `wgpu` |
-| `cao_prefs` | `serde`, `serde_json`, `chrono`, `thiserror` | **any UI crate**, `wgpu`, the geometry |
-| `cao_app` | everything above, `egui`, `eframe`, `egui-wgpu`, `egui_extras`, `wgpu`, `glam`, `chrono`, `directories`, `rfd` | — |
+| `larissa_sketch` | `glam`, `serde` — nothing else | everything else |
+| `larissa_solid` | `glam`, `serde` — nothing else | everything else |
+| `larissa_render` | `wgpu`, `glam`, `bytemuck` | any interface framework |
+| `larissa_part` | `larissa_sketch`, `larissa_solid`, `glam`, `zip`, `serde`, `serde_json`, `chrono`, `uuid`, `thiserror` | **any UI crate**, `wgpu` |
+| `larissa_prefs` | `serde`, `serde_json`, `chrono`, `thiserror` | **any UI crate**, `wgpu`, the geometry |
+| `larissa_app` | everything above, `egui`, `eframe`, `egui-wgpu`, `egui_extras`, `wgpu`, `glam`, `chrono`, `directories`, `rfd` | — |
 
-`cao_app` is the only crate that names `directories`, since #44: the shell asks
+`larissa_app` is the only crate that names `directories`, since #44: the shell asks
 the platform once, at startup, and hands the answer down as a `Locations`.
 
 **A dependency for the tests counts.** `crates/app/tests/architecture.rs` reads
@@ -48,19 +48,19 @@ every table that declares an edge — `[dev-dependencies]` and
 `[target.'cfg(…)'.dependencies]` alongside `[dependencies]` — so `egui` under
 `[dev-dependencies]` of a crate below the shell fails the same way it would
 above the line. A crate naming **itself** there is the one exception, and it is
-not a dependency: `cao_solid` does it to switch its `test-support` rules on for
+not a dependency: `larissa_solid` does it to switch its `test-support` rules on for
 its own integration tests (#448), and the test leaves a crate's own name out of
-what it reaches for. `cao_part` names `cao_solid` again there for the same
+what it reaches for. `larissa_part` names `larissa_solid` again there for the same
 feature, an edge it already had.
 
-**No crate below `cao_app` depends on a UI crate, and that is not
+**No crate below `larissa_app` depends on a UI crate, and that is not
 negotiable**: it is the condition for a future tablet or web front-end to reuse
 them as they stand.
 
-**`cao_app` is meant to stay a thin shell**: window and routing between modes.
+**`larissa_app` is meant to stay a thin shell**: window and routing between modes.
 An aim rather than a reading — it is the largest crate in the repository. As
 soon as a mode carries non-trivial business logic it becomes its own crate
-(`cao_assembly`, …) rather than swelling `screens/`.
+(`larissa_assembly`, …) rather than swelling `screens/`.
 
 ## Inside a crate, the role is the folder
 
@@ -70,11 +70,11 @@ folders are snake_case, and the path carries the job.
 
 There are three topologies, and a folder appears only where its role exists.
 
-**A pure domain** — `cao_sketch`, `cao_solid` — stays flat. No `ports/`, no
+**A pure domain** — `larissa_sketch`, `larissa_solid` — stays flat. No `ports/`, no
 `adapters/`, no `services/`. It does mathematics; the abstraction would remove
 no disk, no clock, no network.
 
-**A context that coordinates** — `cao_part`, `cao_prefs`:
+**A context that coordinates** — `larissa_part`, `larissa_prefs`:
 
 ```
 model/       what the context is about: Operation, History, PartState
@@ -84,7 +84,7 @@ adapters/    the implementations. The only place std::fs, chrono,
 services/    what coordinates a model and its ports
 ```
 
-**The shell** — `cao_app`:
+**The shell** — `larissa_app`:
 
 ```
 ui/                  primitives: egui, and nothing of the workspace
@@ -97,7 +97,7 @@ screens/<mode>/
 
 | A file under | may reach for | never |
 | --- | --- | --- |
-| `ui/**` | `egui`, `std` | any `cao_*` crate, `crate::screens` |
+| `ui/**` | `egui`, `std` | any `larissa_*` crate, `crate::screens` |
 | `screens/**/view.rs` | `crate::ui`, `egui`, its presenter | dressing a widget by hand |
 | `screens/**/state.rs` | the business crates | `egui::Ui` — **it does not draw** |
 | `model/**` | `std`, the pure domains | `crate::ports`, `crate::adapters` |
@@ -156,10 +156,10 @@ towards. [`docs/glossary.md`](../../../docs/glossary.md) holds the words.
 
 Read both before deciding where something lives. The short version:
 
-- **`cao_sketch` — the drawing**, and **`cao_solid` — the matter**, are the two
+- **`larissa_sketch` — the drawing**, and **`larissa_solid` — the matter**, are the two
   real domains. Pure mathematics. A geometry rule belongs in one of them.
-- **`cao_render` — the picture**, **`cao_app` — the shell**.
-- **`cao_part` — the part**, and **`cao_prefs` — the preferences**, are two
+- **`larissa_render` — the picture**, **`larissa_app` — the shell**.
+- **`larissa_part` — the part**, and **`larissa_prefs` — the preferences**, are two
   contexts and two crates. They shared a manifest and nothing else until #26
   separated them; `docs/contexts.md` holds the reading that led to it.
   `history`, `state` and `document` are the part; `settings`, `theme`,
@@ -168,8 +168,8 @@ Read both before deciding where something lives. The short version:
 The folders above belong to the **context**, not to the crate that happens to
 hold it. Three consequences:
 
-- **A folder appears only where the role exists.** `cao_part` earned a `ports/`
-  and an `adapters/` with #42, `cao_prefs` with #43, and `cao_app` a `ports/`
+- **A folder appears only where the role exists.** `larissa_part` earned a `ports/`
+  and an `adapters/` with #42, `larissa_prefs` with #43, and `larissa_app` a `ports/`
   with #746, for the platform's file dialogs, beside the `adapters/` it held for
   the disk, the clock and the window's place. No other crate holds either. A
   context moving is a flat `git mv` per file, and earns its folders when a port
@@ -201,7 +201,7 @@ invariant is lost.
 **Anti-corruption layer.** `PointRef::{Existing, New}` translates between what
 the user did and what the drawing records: snapping depends on the zoom at the
 time, so the interface resolves it at the click and the part stores the answer.
-The `f64` → `f32` narrowing towards `cao_render` is the other one.
+The `f64` → `f32` narrowing towards `larissa_render` is the other one.
 
 ## The known gaps — debt, not models
 
@@ -293,19 +293,19 @@ state.
 
 ### When not to add a port
 
-A port for pure computation buys nothing. `cao_sketch` and `cao_solid` do
+A port for pure computation buys nothing. `larissa_sketch` and `larissa_solid` do
 mathematics: they are already testable as they stand and need no abstraction. An
 abstraction that removes neither disk, nor clock, nor network, nor GPU is dead
 weight.
 
 ## The rule of wording
 
-**No text meant for a reader below `cao_app`.** A layer underneath returns a
+**No text meant for a reader below `larissa_app`.** A layer underneath returns a
 named case — `ExtrusionMode::Cut`, `StorageError::MissingEntry` — and the
 interface decides how it is said, and later in which language.
 
 This is what makes i18n a wiring job rather than a rewrite, and it holds: the
-architecture test refuses any string literal below `cao_app` that reads as
+architecture test refuses any string literal below `larissa_app` that reads as
 something said to a reader. What it goes by is shape, not vocabulary — an
 accent, two words side by side, or a single capitalised word. Machine tokens
 pass because they have none of those: `part.json`, `cao_scene_pipeline_layout`,
@@ -396,7 +396,7 @@ pub enum StorageError {
 
 Never a catch-all variant carrying a free `String`: the caller can then decide
 nothing, it can only display. The message names the case; the wording the user
-reads is chosen in `cao_app`.
+reads is chosen in `larissa_app`.
 
 No `unwrap()`, `expect()` or `panic!()` in production code. An `expect()` in a
 test is normal and wanted.

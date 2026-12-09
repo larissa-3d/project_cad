@@ -22,11 +22,11 @@
 //!   `a_pinch_whose_walls_leave_its_corner_nearly_along_each_other_is_declined`
 //!   in `crates/solid/src/brep/prism/tests.rs`
 
-use cao_part::history::{ExtrusionMode, Operation, PointRef};
-use cao_part::{History, PartState};
-use cao_sketch::{Constraint, PointId, Region, SegmentId, WorkPlane};
-use cao_solid::soundness;
 use glam::{DVec2, DVec3};
+use larissa_part::history::{ExtrusionMode, Operation, PointRef};
+use larissa_part::{History, PartState};
+use larissa_sketch::{Constraint, PointId, Region, SegmentId, WorkPlane};
+use larissa_solid::soundness;
 
 /// The drawing of the part the owner raised on 2026-10-08, as its history
 /// holds it: a frame, a notch from (10, 10) up to the frame's top, a window

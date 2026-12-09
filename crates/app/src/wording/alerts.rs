@@ -1,7 +1,7 @@
 //! What an alert of the part says, decided by its problem.
 
-use cao_part::history::BlendShape;
-use cao_solid::Declined;
+use larissa_part::history::BlendShape;
+use larissa_solid::Declined;
 
 use crate::lang::Catalogue;
 use crate::wording::part_tree::{Problem, badge};

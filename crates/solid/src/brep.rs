@@ -1,7 +1,7 @@
 //! The exact kernel of #498: a boundary representation exact on planes and
-//! cylinders, behind the vocabulary `cao_solid` speaks — raise a profile,
+//! cylinders, behind the vocabulary `larissa_solid` speaks — raise a profile,
 //! join, cut, and hand back the triangles to draw. Behind [`crate::Body`],
-//! beside the flats: nothing above `cao_solid` reaches it (#526).
+//! beside the flats: nothing above `larissa_solid` reaches it (#526).
 //! The design is `docs/exact-kernel.md`.
 
 mod assembly;

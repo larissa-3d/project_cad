@@ -7,9 +7,9 @@
 //! undone ones included; any other action keeps the name the history has
 //! always given it.
 
-use cao_part::feature::Feature;
-use cao_part::history::{BlendShape, Operation, PointRef};
-use cao_part::{Formula, PartDocument, Variables};
+use larissa_part::feature::Feature;
+use larissa_part::history::{BlendShape, Operation, PointRef};
+use larissa_part::{Formula, PartDocument, Variables};
 
 use super::numbered;
 use super::volumes::{mode_key, volume_name};

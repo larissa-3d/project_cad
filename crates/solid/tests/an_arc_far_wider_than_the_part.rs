@@ -40,11 +40,11 @@
 
 use std::f64::consts::TAU;
 
-use cao_solid::profile::{Contour, Frame, Profile, Run};
-use cao_solid::soundness::{closed, enclosed, uncrossed};
-use cao_solid::stl::{self, Uncovered};
-use cao_solid::{Body, Loop};
 use glam::{DVec2, DVec3};
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::soundness::{closed, enclosed, uncrossed};
+use larissa_solid::stl::{self, Uncovered};
+use larissa_solid::{Body, Loop};
 
 /// How far the triangles may stand from a round, as a share of the reach the
 /// body carries: the drawing's tolerance.
@@ -115,7 +115,7 @@ impl OnAnArc {
     }
 
     /// The outline raised by [`HEIGHT`], joined to an empty part as
-    /// `cao_part` builds a step.
+    /// `larissa_part` builds a step.
     fn raised(&self) -> Body {
         self.raised_at(DVec3::ZERO)
     }
@@ -185,7 +185,7 @@ fn raised(outline: Contour, frame: Frame, height: f64) -> Body {
         .expect("the exact kernel raises it")
 }
 
-/// The tool joined to an empty part, as `cao_part` builds a step.
+/// The tool joined to an empty part, as `larissa_part` builds a step.
 fn on_a_part(tool: Body) -> Body {
     Body::default()
         .union(&tool)

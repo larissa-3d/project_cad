@@ -44,12 +44,12 @@ pub(crate) fn pick_areas(
         && response.clicked()
         && let Some(segment) = sketch.nearest_segment(cursor, scale.world_size_of(8.0))
     {
-        context.extrusion.axis = cao_part::RevolutionAxis::Segment(segment);
+        context.extrusion.axis = larissa_part::RevolutionAxis::Segment(segment);
         return;
     }
 
     let regions = sketch.regions();
-    let Some(under) = cao_sketch::area_under(&regions, cursor) else {
+    let Some(under) = larissa_sketch::area_under(&regions, cursor) else {
         return;
     };
     context.extrusion.hovered = Some(under);

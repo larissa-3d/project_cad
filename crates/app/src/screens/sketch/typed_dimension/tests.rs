@@ -26,10 +26,10 @@
 //!   `an_angle_between_two_traits_typed_at_a_half_turn_is_refused`,
 //!   `with_the_option_off_an_exact_angle_against_an_axis_is_a_dimension`
 
-use cao_part::{Operation, PointRef};
-use cao_sketch::{ArcId, PointId, Sketch, WorkPlane};
 use chrono::Utc;
 use glam::DVec2;
+use larissa_part::{Operation, PointRef};
+use larissa_sketch::{ArcId, PointId, Sketch, WorkPlane};
 
 use super::*;
 use crate::lang::Catalogue;
@@ -101,10 +101,10 @@ fn an_angle_between_two_traits_typed_at_a_half_turn_is_refused() {
         });
     }
     let target = DimensionTarget::AngleBetween {
-        first: cao_sketch::SegmentId(0),
-        first_toward: cao_sketch::Toward::End,
-        second: cao_sketch::SegmentId(1),
-        second_toward: cao_sketch::Toward::End,
+        first: larissa_sketch::SegmentId(0),
+        first_toward: larissa_sketch::Toward::End,
+        second: larissa_sketch::SegmentId(1),
+        second_toward: larissa_sketch::Toward::End,
     };
     document.apply(Operation::SetDimension {
         sketch: 0,
@@ -149,9 +149,9 @@ fn an_angle_between_two_traits_typed_at_a_half_turn_is_refused() {
 fn a_trait_and_a_width() -> PartDocument {
     let mut document = PartDocument::new("part", Utc::now());
     document
-        .change_variable(cao_part::VariableChange::Added {
+        .change_variable(larissa_part::VariableChange::Added {
             name: "width".to_string(),
-            formula: cao_part::Formula::Number(60.0),
+            formula: larissa_part::Formula::Number(60.0),
         })
         .expect("a variable");
     document.apply(Operation::CreateSketch {
@@ -166,7 +166,7 @@ fn a_trait_and_a_width() -> PartDocument {
     });
     document.apply(Operation::SetDimension {
         sketch: 0,
-        target: DimensionTarget::Length(cao_sketch::SegmentId(0)),
+        target: DimensionTarget::Length(larissa_sketch::SegmentId(0)),
         value: 40.0.into(),
         placement: None,
     });
@@ -188,7 +188,7 @@ fn typed_into(target: DimensionTarget, text: &str) -> SketchEditor {
 #[test]
 fn a_formula_typed_into_a_dimension_is_what_the_dimension_follows() {
     let mut document = a_trait_and_a_width();
-    let side = DimensionTarget::Length(cao_sketch::SegmentId(0));
+    let side = DimensionTarget::Length(larissa_sketch::SegmentId(0));
     let mut editor = typed_into(side, "width / 2");
 
     let applied = apply_dimension_value(&mut document, &mut editor, 0, side, &Catalogue::french());
@@ -201,7 +201,7 @@ fn a_formula_typed_into_a_dimension_is_what_the_dimension_follows() {
 #[test]
 fn a_formula_that_does_not_read_is_refused_with_what_is_wrong_with_it() {
     let mut document = a_trait_and_a_width();
-    let side = DimensionTarget::Length(cao_sketch::SegmentId(0));
+    let side = DimensionTarget::Length(larissa_sketch::SegmentId(0));
     let mut editor = typed_into(side, "width /");
     let before = document.history.operations().len();
     let lang = Catalogue::french();
@@ -213,7 +213,7 @@ fn a_formula_that_does_not_read_is_refused_with_what_is_wrong_with_it() {
         editor.message,
         Some(crate::wording::formula::unusable(
             &lang,
-            &cao_part::Unusable::Unreadable(cao_part::Unreadable::MissingValue(None))
+            &larissa_part::Unusable::Unreadable(larissa_part::Unreadable::MissingValue(None))
         )),
     );
     assert_eq!(
@@ -226,7 +226,7 @@ fn a_formula_that_does_not_read_is_refused_with_what_is_wrong_with_it() {
 #[test]
 fn the_same_number_written_from_a_variable_is_still_a_step() {
     let mut document = a_trait_and_a_width();
-    let side = DimensionTarget::Length(cao_sketch::SegmentId(0));
+    let side = DimensionTarget::Length(larissa_sketch::SegmentId(0));
     let mut editor = typed_into(side, "width - 20");
 
     let applied = apply_dimension_value(&mut document, &mut editor, 0, side, &Catalogue::french());
@@ -238,8 +238,8 @@ fn the_same_number_written_from_a_variable_is_still_a_step() {
     assert_eq!(document.formula_of(0, side), Some("width - 20".to_string()));
 }
 
-fn dimensions_at_exact_angles() -> cao_prefs::SketchingConfig {
-    cao_prefs::SketchingConfig {
+fn dimensions_at_exact_angles() -> larissa_prefs::SketchingConfig {
+    larissa_prefs::SketchingConfig {
         exact_angles_lay_rules: false,
     }
 }
@@ -274,10 +274,10 @@ fn a_trait_at_thirty_to_the_axis() -> (PartDocument, DimensionTarget) {
         false,
     );
     let target = DimensionTarget::AxisAngle {
-        segment: cao_sketch::SegmentId(0),
-        segment_toward: cao_sketch::Toward::End,
-        axis: cao_sketch::SketchAxis::U,
-        axis_toward: cao_sketch::AxisToward::Positive,
+        segment: larissa_sketch::SegmentId(0),
+        segment_toward: larissa_sketch::Toward::End,
+        axis: larissa_sketch::SketchAxis::U,
+        axis_toward: larissa_sketch::AxisToward::Positive,
     };
     document.apply(Operation::SetDimension {
         sketch: 0,
@@ -295,7 +295,7 @@ fn type_into(document: &mut PartDocument, target: DimensionTarget, text: &str) -
 
 #[test]
 fn zero_ninety_and_a_half_turn_typed_against_an_axis_lay_its_rule() {
-    use cao_sketch::{Constraint, SegmentId, SketchAxis};
+    use larissa_sketch::{Constraint, SegmentId, SketchAxis};
     for (typed, rule) in [
         (
             "0",
@@ -346,7 +346,7 @@ fn zero_ninety_and_a_half_turn_typed_against_an_axis_lay_its_rule() {
 
 #[test]
 fn zero_ninety_and_a_half_turn_typed_between_two_traits_lay_their_rule() {
-    use cao_sketch::{Constraint, SegmentId, Toward};
+    use larissa_sketch::{Constraint, SegmentId, Toward};
     let first = SegmentId(0);
     let second = SegmentId(1);
     let corner = (
@@ -394,15 +394,15 @@ fn zero_ninety_and_a_half_turn_typed_between_two_traits_lay_their_rule() {
             if name == "a corner" {
                 document.apply(Operation::MergePoints {
                     sketch: 0,
-                    kept: cao_sketch::PointId(1),
-                    dropped: cao_sketch::PointId(3),
+                    kept: larissa_sketch::PointId(1),
+                    dropped: larissa_sketch::PointId(3),
                 });
             }
             if name == "a T" {
                 document.apply(Operation::Constrain {
                     sketch: 0,
                     constraint: Constraint::OnSegment {
-                        point: cao_sketch::PointId(3),
+                        point: larissa_sketch::PointId(3),
                         segment: first,
                         from: Default::default(),
                     },
@@ -448,9 +448,9 @@ fn zero_ninety_and_a_half_turn_typed_between_two_traits_lay_their_rule() {
 fn a_hair_off_or_a_variable_worth_zero_stays_a_dimension() {
     let (mut document, target) = a_trait_at_thirty_to_the_axis();
     document
-        .change_variable(cao_part::VariableChange::Added {
+        .change_variable(larissa_part::VariableChange::Added {
             name: "pente".to_string(),
-            formula: cao_part::Formula::Number(0.0),
+            formula: larissa_part::Formula::Number(0.0),
         })
         .expect("a variable");
 
@@ -496,7 +496,7 @@ fn a_tenth_of_a_micron_typed_over_a_value_is_a_step_that_moves_the_drawing() {
     for (held, typed, wanted) in [(1000.0, "1000.0001", 1000.0001), (0.1, "0.1001", 0.1001)] {
         let mut document = a_sketch();
         a_trait(&mut document, DVec2::ZERO, DVec2::new(held, 0.0), false);
-        let side = DimensionTarget::Length(cao_sketch::SegmentId(0));
+        let side = DimensionTarget::Length(larissa_sketch::SegmentId(0));
         document.apply(Operation::SetDimension {
             sketch: 0,
             target: side,

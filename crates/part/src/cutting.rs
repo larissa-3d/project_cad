@@ -8,11 +8,11 @@
 //! the cut, so that rounding a corner does not lose what was raised from the
 //! shape.
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     ArcId, Area, Became, Chamfer, CircleId, Corner, CurveId, CutShape, CutSide, DimensionTarget,
     EllipseId, PointId, SegmentId, Sketch, Standing,
 };
-use glam::DVec2;
 
 use crate::broken::Broken;
 use crate::formula::{Formula, Operator};
@@ -20,7 +20,7 @@ use crate::history::{ChamferAsked, CutAsked};
 use crate::outcome::Outcome;
 use crate::state::PartState;
 
-use cao_sketch::Region;
+use larissa_sketch::Region;
 
 /// What one cut left behind.
 struct Cut {

@@ -9,10 +9,10 @@
 //! - a shape drawn with nothing laid on it stays a plain operation rather than
 //!   a gesture of one — `a_circle_with_nothing_laid_on_it_stays_a_plain_circle`
 
-use cao_part::PartDocument;
-use cao_part::history::PointRef;
-use cao_sketch::WorkPlane;
 use chrono::Utc;
+use larissa_part::PartDocument;
+use larissa_part::history::PointRef;
+use larissa_sketch::WorkPlane;
 
 use super::*;
 use crate::lang::Catalogue;
@@ -33,7 +33,7 @@ fn a_part_with_a_corner() -> PartDocument {
     for end in [DVec2::new(100.0, 0.0), DVec2::new(0.0, 100.0)] {
         document.apply(Operation::AddSegment {
             sketch: 0,
-            start: PointRef::Existing(cao_sketch::PointId(0)),
+            start: PointRef::Existing(larissa_sketch::PointId(0)),
             end: PointRef::New(end),
             construction: false,
         });

@@ -555,84 +555,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "cao_app"
-version = "0.1.0"
-dependencies = [
- "cao_app",
- "cao_part",
- "cao_prefs",
- "cao_render",
- "cao_sketch",
- "cao_solid",
- "chrono",
- "directories",
- "eframe",
- "egui",
- "egui-wgpu",
- "egui_extras",
- "egui_kittest",
- "glam",
- "rfd",
- "serde_json",
- "trash",
- "wgpu",
- "winit",
-]
-
-[[package]]
-name = "cao_part"
-version = "0.1.0"
-dependencies = [
- "cao_sketch",
- "cao_solid",
- "chrono",
- "glam",
- "serde",
- "serde_json",
- "thiserror 1.0.69",
- "uuid",
- "zip",
-]
-
-[[package]]
-name = "cao_prefs"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "serde",
- "serde_json",
- "thiserror 1.0.69",
-]
-
-[[package]]
-name = "cao_render"
-version = "0.1.0"
-dependencies = [
- "bytemuck",
- "glam",
- "image",
- "pollster 0.4.0",
- "wgpu",
-]
-
-[[package]]
-name = "cao_sketch"
-version = "0.1.0"
-dependencies = [
- "glam",
- "serde",
-]
-
-[[package]]
-name = "cao_solid"
-version = "0.1.0"
-dependencies = [
- "cao_solid",
- "glam",
- "serde",
-]
-
-[[package]]
 name = "cc"
 version = "1.4.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1754,6 +1676,84 @@ dependencies = [
  "euclid",
  "polycool",
  "smallvec",
+]
+
+[[package]]
+name = "larissa_app"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "directories",
+ "eframe",
+ "egui",
+ "egui-wgpu",
+ "egui_extras",
+ "egui_kittest",
+ "glam",
+ "larissa_app",
+ "larissa_part",
+ "larissa_prefs",
+ "larissa_render",
+ "larissa_sketch",
+ "larissa_solid",
+ "rfd",
+ "serde_json",
+ "trash",
+ "wgpu",
+ "winit",
+]
+
+[[package]]
+name = "larissa_part"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "glam",
+ "larissa_sketch",
+ "larissa_solid",
+ "serde",
+ "serde_json",
+ "thiserror 1.0.69",
+ "uuid",
+ "zip",
+]
+
+[[package]]
+name = "larissa_prefs"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "serde",
+ "serde_json",
+ "thiserror 1.0.69",
+]
+
+[[package]]
+name = "larissa_render"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "glam",
+ "image",
+ "pollster 0.4.0",
+ "wgpu",
+]
+
+[[package]]
+name = "larissa_sketch"
+version = "0.1.0"
+dependencies = [
+ "glam",
+ "serde",
+]
+
+[[package]]
+name = "larissa_solid"
+version = "0.1.0"
+dependencies = [
+ "glam",
+ "larissa_solid",
+ "serde",
 ]
 
 [[package]]

@@ -1,7 +1,7 @@
 //! The panels beside a part: what it is made of and what was done to it, and
 //! the variables its sizes are written from.
 
-use cao_part::PartDocument;
+use larissa_part::PartDocument;
 
 use crate::commands;
 use crate::screens::blend::BlendState;
@@ -204,6 +204,6 @@ pub(crate) fn carry_out(
 }
 
 fn delete_section(doc: &mut PartDocument, section: usize) -> bool {
-    doc.apply(cao_part::Operation::DeleteSection { section });
+    doc.apply(larissa_part::Operation::DeleteSection { section });
     true
 }

@@ -9,8 +9,8 @@
 
 use std::f64::consts::TAU;
 
-use cao_sketch::{Sketch, precision};
 use glam::DVec2;
+use larissa_sketch::{Sketch, precision};
 
 use super::random::Random;
 use super::{Axis, Gesture};
@@ -40,7 +40,7 @@ pub fn drawn(seed: u64) -> Vec<super::Gesture> {
     let mut hand = Hand {
         random,
         scale,
-        sketch: Sketch::new(cao_sketch::WorkPlane::XY),
+        sketch: Sketch::new(larissa_sketch::WorkPlane::XY),
         shapes: Vec::new(),
     };
     let count = *hand.random.pick(&[1, 2, 2, 3, 3, 4, 4, 5, 6, 7, 8, 10, 12]);

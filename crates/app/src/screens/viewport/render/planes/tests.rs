@@ -33,11 +33,11 @@
 //!   and under one that draws it opaque —
 //!   `a_face_under_the_cursor_is_lit_in_the_highlight_with_no_section_as_under_one_showing_it`
 
-use cao_part::PartDocument;
-use cao_part::history::{ExtrusionMode, Operation, PointRef, SectionAsked, SideDrawing};
-use cao_render::MatterInFront;
 use chrono::Utc;
 use glam::{DVec2, DVec3, Vec3};
+use larissa_part::PartDocument;
+use larissa_part::history::{ExtrusionMode, Operation, PointRef, SectionAsked, SideDrawing};
+use larissa_render::MatterInFront;
 
 use super::*;
 use crate::lang::Catalogue;
@@ -48,7 +48,9 @@ use crate::screens::viewport::input::handle_sketch_input;
 use crate::screens::viewport::section::Section;
 
 /// What the three planes are painted, when one of them is being pointed at.
-fn offered(hovered: Option<PlaneChoice>) -> (Vec<cao_render::Vertex>, Vec<cao_render::Vertex>) {
+fn offered(
+    hovered: Option<PlaneChoice>,
+) -> (Vec<larissa_render::Vertex>, Vec<larissa_render::Vertex>) {
     let state = ViewportState::default();
     let mut document = PartDocument::new("part", Utc::now());
     let mut editor = SketchEditor::default();
@@ -70,7 +72,7 @@ fn offered(hovered: Option<PlaneChoice>) -> (Vec<cao_render::Vertex>, Vec<cao_re
 
 /// The corners each plane's quad is drawn at, one group per plane, in the
 /// order [`WorkPlane::ORIGIN_PLANES`] gives them.
-fn per_plane(painted: &[cao_render::Vertex]) -> Vec<&[cao_render::Vertex]> {
+fn per_plane(painted: &[larissa_render::Vertex]) -> Vec<&[larissa_render::Vertex]> {
     painted
         .chunks(painted.len() / WorkPlane::ORIGIN_PLANES.len())
         .collect()
@@ -355,8 +357,8 @@ fn painted_while_choosing_a_plane(
     mut state: ViewportState,
     from: Vec3,
     at: Vec3,
-) -> (Vec<cao_render::Vertex>, Option<PlaneChoice>) {
-    let (yaw, pitch) = cao_render::camera::view_angles_towards(from);
+) -> (Vec<larissa_render::Vertex>, Option<PlaneChoice>) {
+    let (yaw, pitch) = larissa_render::camera::view_angles_towards(from);
     state.camera.set_view_angles(yaw, pitch);
     let pointer = on_the_screen(&state, at);
     let mut editor = SketchEditor::default();
@@ -492,7 +494,7 @@ fn a_ghost_s_curved_wall_under_the_cursor_lights_itself_not_the_part_s_face_of_i
     state.next_volume_mode(&document, hole);
     assert_eq!(
         state.volume_mode(&document, hole),
-        cao_part::VolumeState::SeeThrough
+        larissa_part::VolumeState::SeeThrough
     );
 
     let (lit, offered) =

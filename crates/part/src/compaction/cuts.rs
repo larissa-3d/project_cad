@@ -1,6 +1,8 @@
 //! The fillets and chamfers of a sketch, laid again on the traits re-emitted.
 
-use cao_sketch::{Chamfer, Constraint, Corner, CornerCutId, CutShape, CutSide, Sketch, Support};
+use larissa_sketch::{
+    Chamfer, Constraint, Corner, CornerCutId, CutShape, CutSide, Sketch, Support,
+};
 
 use super::record;
 use super::remap::SketchIdMap;
@@ -25,7 +27,7 @@ pub(super) fn add_cuts(
         }
     }
     for group in groups {
-        let laid: Vec<(CornerCutId, cao_sketch::CornerCut)> = old_sketch
+        let laid: Vec<(CornerCutId, larissa_sketch::CornerCut)> = old_sketch
             .live_corner_cuts()
             .filter(|(_, cut)| cut.group == group)
             .collect();

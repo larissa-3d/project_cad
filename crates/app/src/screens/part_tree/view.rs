@@ -1,6 +1,6 @@
-use cao_part::PartDocument;
-use cao_part::VolumeState;
-use cao_part::history::ExtrusionMode;
+use larissa_part::PartDocument;
+use larissa_part::VolumeState;
+use larissa_part::history::ExtrusionMode;
 
 use crate::lang::Catalogue;
 use crate::screens::part_tree::state::{

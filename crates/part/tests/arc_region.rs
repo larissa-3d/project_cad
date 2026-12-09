@@ -2,9 +2,9 @@
 //! honest test — one segment for the flat side, one half-arc for the round
 //! one — carried through to an extrusion.
 
-use cao_part::{ExtrusionMode, History, Operation, PartState, PointRef};
-use cao_sketch::{Area, WorkPlane};
 use glam::DVec2;
+use larissa_part::{ExtrusionMode, History, Operation, PartState, PointRef};
+use larissa_sketch::{Area, WorkPlane};
 
 /// The areas these places fall in, as the drawing stands — what the
 /// interface works out at the moment of the click, for a test that has no
@@ -13,7 +13,7 @@ fn clicked(history: &History, sketch: usize, place: DVec2) -> Vec<Area> {
     PartState::rebuild(history).areas_at(sketch, &[place])
 }
 
-fn volume(body: &cao_solid::Body) -> f64 {
+fn volume(body: &larissa_solid::Body) -> f64 {
     body.volume()
 }
 

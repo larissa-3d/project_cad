@@ -1,15 +1,15 @@
 //! What the symmetric line tool shows before its segment is drawn: the
 //! preview growing from its middle, and the length and angle typed into it.
 
-use cao_sketch::{Sketch, ToolState};
 use glam::DVec2;
+use larissa_sketch::{Sketch, ToolState};
 
 use crate::screens::SketchContext;
 use crate::screens::viewport::ViewScale;
 use crate::screens::viewport::values::shape_scale;
 
 pub(crate) fn push_preview(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     context: &SketchContext<'_>,
     cursor: DVec2,

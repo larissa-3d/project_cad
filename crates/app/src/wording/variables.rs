@@ -1,8 +1,8 @@
 //! What the part says when it refuses a change to its variables: the name
 //! that does not do, the loop, what still uses a variable, what would break.
 
-use cao_part::{Broken, NameProblem, PartDocument, Refused, Use, VariableId};
-use cao_sketch::DimensionTarget;
+use larissa_part::{Broken, NameProblem, PartDocument, Refused, Use, VariableId};
+use larissa_sketch::DimensionTarget;
 
 use crate::lang::Catalogue;
 use crate::wording::{self, dimension, history};

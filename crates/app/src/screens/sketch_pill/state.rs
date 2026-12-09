@@ -1,6 +1,6 @@
-use cao_part::PartDocument;
-use cao_prefs::{Chord, Command, Key};
-use cao_sketch::{PlaneKind, Sketch};
+use larissa_part::PartDocument;
+use larissa_prefs::{Chord, Command, Key};
+use larissa_sketch::{PlaneKind, Sketch};
 
 use crate::lang::Catalogue;
 use crate::screens::sketch::SketchEditor;

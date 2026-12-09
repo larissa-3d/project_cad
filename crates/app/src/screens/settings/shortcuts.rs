@@ -1,4 +1,4 @@
-use cao_prefs::{Chord, Command, Key, Modifier, Profiles};
+use larissa_prefs::{Chord, Command, Key, Modifier, Profiles};
 
 use crate::lang::Catalogue;
 use crate::ui::key_button::key_button;

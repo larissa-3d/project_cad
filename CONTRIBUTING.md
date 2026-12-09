@@ -33,7 +33,7 @@ and say so in it**, so that two people do not do the same work.
 git clone git@github.com:larissa-3d/project_cad.git
 cd project_cad
 git config core.hooksPath .githooks
-cargo run -p cao_app
+cargo run -p larissa_app
 ```
 
 The Rust version is pinned by `rust-toolchain.toml`; `rustup` fetches it. See
@@ -53,7 +53,7 @@ Two rules are checked by tests and will fail your branch if broken:
 - **Language.** Everything a developer reads — code, comments, tests,
   documentation, commit messages, branch names, file names — is in English. The
   one exception is the text the user reads in the interface, which is in French
-  and lives only in `cao_app`.
+  and lives only in `larissa_app`.
 - **Modularity.** The crates keep their dependencies and the files keep their
   place and their size. `crates/app/tests/architecture.rs` is the authority.
 

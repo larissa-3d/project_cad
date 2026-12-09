@@ -2,8 +2,8 @@
 //! drawing says which sides meet where, and which side refuses a chamfer; the
 //! tool only says it.
 
-use cao_sketch::{Corner, CutRefused, CutSide, PointId, Sketch};
 use glam::DVec2;
+use larissa_sketch::{Corner, CutRefused, CutSide, PointId, Sketch};
 
 /// Why a chamfer cannot take a corner, as the key of the sentence that says
 /// so — nothing when it can. The drawing says which side refuses it.

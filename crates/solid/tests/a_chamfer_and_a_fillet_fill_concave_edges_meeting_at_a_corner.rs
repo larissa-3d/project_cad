@@ -288,10 +288,10 @@
 use std::collections::BTreeSet;
 use std::f64::consts::PI;
 
-use cao_solid::profile::{Contour, Frame, Profile, Run};
-use cao_solid::soundness::{closed, enclosed, uncrossed};
-use cao_solid::{Body, Declined, EdgeName, Loop};
 use glam::{DMat3, DVec2, DVec3};
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::soundness::{closed, enclosed, uncrossed};
+use larissa_solid::{Body, Declined, EdgeName, Loop};
 
 /// How far a corner may stand from where the arithmetic puts it, on a plane:
 /// each is placed exactly, so what is left is rounding.
@@ -330,7 +330,7 @@ fn profile(outline: Contour) -> Profile<'static> {
 }
 
 /// The tool an outline drawn on the ground raises from `from` by `height`,
-/// as `cao_part` raises a step: its faces numbered past the part's, its floor
+/// as `larissa_part` raises a step: its faces numbered past the part's, its floor
 /// first, then its top, then its walls, one for each run of the outline.
 fn tool_raised(part: &Body, outline: Contour, from: f64, height: f64) -> Body {
     part.tool_raised(
@@ -1885,7 +1885,7 @@ fn a_chamfer_and_a_fillet_on_two_feet_and_the_foot_of_the_chamfered_upright_betw
 }
 
 /// A block 30 by 20 by 10 with a pocket 10 by 10 sunk 5 into the middle of
-/// its top, as `cao_part` cuts a step: the pocket's floor numbered six, its
+/// its top, as `larissa_part` cuts a step: the pocket's floor numbered six, its
 /// walls, front, right, back and left, eight to eleven, the tool's top,
 /// standing above the block, gone. Its floor's edges and its uprights all
 /// meet inwards; its rim outwards.

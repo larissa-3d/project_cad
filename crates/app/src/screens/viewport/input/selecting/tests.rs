@@ -49,11 +49,11 @@
 //!   and nothing else under the hand is (surfaced by the pixel check) —
 //!   `a_point_dragged_22_px_from_another_lights_the_one_it_will_land_on`
 
-use cao_part::PartDocument;
-use cao_part::history::PointRef;
-use cao_sketch::{Element, PointId, SegmentId, Snap, WorkPlane};
 use chrono::Utc;
 use glam::DVec2;
+use larissa_part::PartDocument;
+use larissa_part::history::PointRef;
+use larissa_sketch::{Element, PointId, SegmentId, Snap, WorkPlane};
 
 use crate::lang::Catalogue;
 use crate::screens::extrusion::ExtrusionState;
@@ -383,9 +383,9 @@ fn the_frame_a_box_starts_on_a_rule_s_mark_lights_nothing() {
     let mut bench = Bench::with_a_rectangle();
     bench.document.apply(Operation::Constrain {
         sketch: 0,
-        constraint: cao_sketch::Constraint::Equal {
-            first: cao_sketch::SegmentId(0),
-            second: cao_sketch::SegmentId(2),
+        constraint: larissa_sketch::Constraint::Equal {
+            first: larissa_sketch::SegmentId(0),
+            second: larissa_sketch::SegmentId(2),
         },
     });
     let view_projection = bench
@@ -545,7 +545,7 @@ fn a_held_trait_and_a_point_beyond(corner: egui::Pos2, beyond: egui::Pos2) -> Fa
         (beyond, egui::pos2(1080.0, 360.0)),
     ]);
     let the_corner = bench.point_at(corner);
-    bench.editor.tool_state = ToolState::Select(Box::new(cao_sketch::SelectState {
+    bench.editor.tool_state = ToolState::Select(Box::new(larissa_sketch::SelectState {
         held: vec![
             Selection::Element(Element::Segment(SegmentId(0))),
             Selection::Element(Element::Point(the_corner)),

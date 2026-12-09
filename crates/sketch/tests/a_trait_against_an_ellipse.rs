@@ -27,12 +27,14 @@
 //!   (see docs/code-map.md); what the rule means once pointed at is
 //!   `a_trait_and_an_ellipse_make_a_tangency`
 
-use cao_sketch::{Constraint, Element, Rule, RulePick, SegmentId, Sketch, WorkPlane, rule_intent};
 use glam::DVec2;
+use larissa_sketch::{
+    Constraint, Element, Rule, RulePick, SegmentId, Sketch, WorkPlane, rule_intent,
+};
 
 /// An ellipse about the origin, sixty wide and forty high, and a trait lying
 /// well clear of it below.
-fn an_ellipse_and_a_trait() -> (Sketch, cao_sketch::EllipseId, cao_sketch::SegmentId) {
+fn an_ellipse_and_a_trait() -> (Sketch, larissa_sketch::EllipseId, larissa_sketch::SegmentId) {
     an_ellipse_and_a_trait_of(30.0, 20.0)
 }
 
@@ -40,7 +42,7 @@ fn an_ellipse_and_a_trait() -> (Sketch, cao_sketch::EllipseId, cao_sketch::Segme
 fn an_ellipse_and_a_trait_of(
     wide: f64,
     high: f64,
-) -> (Sketch, cao_sketch::EllipseId, cao_sketch::SegmentId) {
+) -> (Sketch, larissa_sketch::EllipseId, larissa_sketch::SegmentId) {
     let mut sketch = Sketch::new(WorkPlane::XY);
     let centre = sketch.add_point(DVec2::ZERO);
     let west = sketch.add_point(DVec2::new(-wide, 0.0));
@@ -55,7 +57,11 @@ fn an_ellipse_and_a_trait_of(
 }
 
 /// How far the trait stands from the curve, at its nearest.
-fn apart(sketch: &Sketch, ellipse: cao_sketch::EllipseId, segment: cao_sketch::SegmentId) -> f64 {
+fn apart(
+    sketch: &Sketch,
+    ellipse: larissa_sketch::EllipseId,
+    segment: larissa_sketch::SegmentId,
+) -> f64 {
     let (from, to) = sketch.endpoints(segment);
     let drawn = sketch.ellipse_draft(ellipse);
     (0..=200)
@@ -68,7 +74,11 @@ fn apart(sketch: &Sketch, ellipse: cao_sketch::EllipseId, segment: cao_sketch::S
 
 /// How far the trait stands from the stretch of curve actually drawn, at its
 /// nearest — which on an arc of ellipse is not the same question as `apart`.
-fn along_the_stretch(sketch: &Sketch, ellipse: cao_sketch::EllipseId, segment: SegmentId) -> f64 {
+fn along_the_stretch(
+    sketch: &Sketch,
+    ellipse: larissa_sketch::EllipseId,
+    segment: SegmentId,
+) -> f64 {
     let (from, to) = sketch.endpoints(segment);
     let span = to - from;
     sketch
@@ -82,7 +92,7 @@ fn along_the_stretch(sketch: &Sketch, ellipse: cao_sketch::EllipseId, segment: S
 }
 
 /// The point the drawing's one ellipse tangency holds where the two touch.
-fn the_touch_point(sketch: &Sketch) -> cao_sketch::PointId {
+fn the_touch_point(sketch: &Sketch) -> larissa_sketch::PointId {
     sketch
         .constraints()
         .iter()
@@ -99,7 +109,7 @@ fn the_touch_point(sketch: &Sketch) -> cao_sketch::PointId {
 /// This is what the rule holds, and it is not `apart`: the trait is a piece of
 /// its line, and a piece can slide well past the curve while the line it lies
 /// on still brushes it.
-fn off_the_curve(sketch: &Sketch, ellipse: cao_sketch::EllipseId, segment: SegmentId) -> f64 {
+fn off_the_curve(sketch: &Sketch, ellipse: larissa_sketch::EllipseId, segment: SegmentId) -> f64 {
     let (from, to) = sketch.endpoints(segment);
     let drawn = sketch.ellipse_draft(ellipse);
     let across = (to - from).perp() / (to - from).length();
@@ -121,12 +131,12 @@ fn a_trait_and_an_ellipse_make_a_tangency() {
 
     assert_eq!(
         meant,
-        Some(cao_sketch::RuleIntent::Constrain(
+        Some(larissa_sketch::RuleIntent::Constrain(
             Constraint::EllipseTangent {
                 ellipse,
                 segment,
                 at: None,
-                from: cao_sketch::LaidFrom::Trait,
+                from: larissa_sketch::LaidFrom::Trait,
             }
         )),
     );
@@ -142,7 +152,7 @@ fn a_trait_told_to_brush_an_ellipse_ends_up_touching_it() {
         ellipse,
         segment,
         at: None,
-        from: cao_sketch::LaidFrom::Nowhere,
+        from: larissa_sketch::LaidFrom::Nowhere,
     });
     sketch.resolve(1.0);
 
@@ -162,7 +172,7 @@ fn the_tangency_leaves_a_point_where_the_two_touch() {
         ellipse,
         segment,
         at: None,
-        from: cao_sketch::LaidFrom::Nowhere,
+        from: larissa_sketch::LaidFrom::Nowhere,
     });
     sketch.resolve(1.0);
 
@@ -188,7 +198,7 @@ fn the_tangency_leaves_a_point_where_the_two_touch() {
         ellipse,
         segment,
         at: None,
-        from: cao_sketch::LaidFrom::Nowhere,
+        from: larissa_sketch::LaidFrom::Nowhere,
     });
 
     assert_eq!(
@@ -204,7 +214,7 @@ fn the_tangency_leaves_a_point_where_the_two_touch() {
 /// Square to an axis the touch sits square under the centre, as it does on a
 /// circle, and a reckoning that leans the wrong way lands on it all the same.
 /// At a slant the two part company.
-fn an_ellipse_and_a_slanted_trait() -> (Sketch, cao_sketch::EllipseId, SegmentId) {
+fn an_ellipse_and_a_slanted_trait() -> (Sketch, larissa_sketch::EllipseId, SegmentId) {
     let mut sketch = Sketch::new(WorkPlane::XY);
     let centre = sketch.add_point(DVec2::ZERO);
     let west = sketch.add_point(DVec2::new(-30.0, 0.0));
@@ -220,7 +230,7 @@ fn an_ellipse_and_a_slanted_trait() -> (Sketch, cao_sketch::EllipseId, SegmentId
 
 /// How far the touch point stands from where the curve and the trait really
 /// meet — off the curve, or off the trait, whichever is worse.
-fn touch_astray(sketch: &Sketch, ellipse: cao_sketch::EllipseId, segment: SegmentId) -> f64 {
+fn touch_astray(sketch: &Sketch, ellipse: larissa_sketch::EllipseId, segment: SegmentId) -> f64 {
     let touch = sketch.point(the_touch_point(sketch));
     let (from, to) = sketch.endpoints(segment);
     let across = (to - from).perp().normalize();
@@ -237,7 +247,7 @@ fn the_touch_point_lands_on_the_curves_own_side_of_a_slanted_trait() {
         ellipse,
         segment,
         at: None,
-        from: cao_sketch::LaidFrom::Nowhere,
+        from: larissa_sketch::LaidFrom::Nowhere,
     });
     sketch.resolve(1.0);
 
@@ -261,7 +271,7 @@ fn the_ellipse_slides_along_the_trait_when_its_touch_is_dragged() {
         ellipse,
         segment,
         at: None,
-        from: cao_sketch::LaidFrom::Nowhere,
+        from: larissa_sketch::LaidFrom::Nowhere,
     });
     sketch.resolve(1.0);
     let touch = the_touch_point(&sketch);
@@ -300,7 +310,7 @@ fn a_trait_pinned_at_one_end_turns_until_it_brushes() {
         ellipse,
         segment,
         at: None,
-        from: cao_sketch::LaidFrom::Nowhere,
+        from: larissa_sketch::LaidFrom::Nowhere,
     });
     sketch.resolve(1.0);
 
@@ -335,7 +345,7 @@ fn an_ellipse_free_to_grow_swells_until_it_meets_the_trait() {
         ellipse,
         segment,
         at: None,
-        from: cao_sketch::LaidFrom::Nowhere,
+        from: larissa_sketch::LaidFrom::Nowhere,
     });
     sketch.resolve(1.0);
 
@@ -360,7 +370,7 @@ fn the_ellipse_dragged_keeps_the_trait_against_it() {
         ellipse,
         segment,
         at: None,
-        from: cao_sketch::LaidFrom::Nowhere,
+        from: larissa_sketch::LaidFrom::Nowhere,
     });
     sketch.resolve(1.0);
     let centre = sketch.ellipses()[ellipse.0].center;
@@ -384,7 +394,7 @@ fn a_tangency_whose_touch_was_rubbed_out_still_holds_the_trait_exactly() {
             ellipse,
             segment,
             at: None,
-            from: cao_sketch::LaidFrom::Nowhere,
+            from: larissa_sketch::LaidFrom::Nowhere,
         });
         sketch.resolve(1.0);
         let touch = the_touch_point(&sketch);
@@ -409,7 +419,7 @@ fn the_trait_dragged_keeps_brushing_the_ellipse() {
         ellipse,
         segment,
         at: None,
-        from: cao_sketch::LaidFrom::Nowhere,
+        from: larissa_sketch::LaidFrom::Nowhere,
     });
     sketch.resolve(1.0);
     let end = sketch.segments()[segment.0].end;
@@ -434,7 +444,7 @@ fn an_arc_of_ellipse_is_brushed_where_it_is_drawn() {
         ellipse,
         segment,
         at: None,
-        from: cao_sketch::LaidFrom::Nowhere,
+        from: larissa_sketch::LaidFrom::Nowhere,
     });
     sketch.resolve(1.0);
 

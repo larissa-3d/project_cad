@@ -2,12 +2,12 @@
 //! each side, the stretch of it hidden up to the sharp corner, and the curve
 //! standing where the corner was.
 
-use cao_prefs::theme::Theme;
-use cao_sketch::{
+use glam::{DVec2, DVec3};
+use larissa_prefs::theme::Theme;
+use larissa_sketch::{
     Chamfer, Constraint, CornerCutId, CutCurve, CutPoint, CutShape, CutSide, DrawnCut, PointId,
     PulledEnds, SegmentId, Selection, Sketch,
 };
-use glam::{DVec2, DVec3};
 
 use super::super::ViewportState;
 use super::curves::{push_arc_at, push_line};
@@ -76,7 +76,7 @@ impl<'a> CutCanvas<'a> {
     /// its sharp corner thin and dashed — lit with the cut while it is.
     pub(super) fn push_side(
         &self,
-        out: &mut Vec<cao_render::Vertex>,
+        out: &mut Vec<larissa_render::Vertex>,
         side: SegmentId,
         (start, end): (DVec2, DVec2),
         stroke: Stroke,
@@ -118,7 +118,7 @@ impl<'a> CutCanvas<'a> {
     /// only offers to cut is drawn as a promise.
     pub(super) fn push_cuts(
         &self,
-        out: &mut Vec<cao_render::Vertex>,
+        out: &mut Vec<larissa_render::Vertex>,
         offered: &[CornerCutId],
         (active, settled): (bool, &[bool]),
         (theme, scale): (&Theme, ViewScale),
@@ -167,7 +167,7 @@ impl CutCanvas<'_> {
     /// and is drawn with them.
     pub(super) fn push_points(
         &self,
-        out: &mut Vec<cao_render::Vertex>,
+        out: &mut Vec<larissa_render::Vertex>,
         settled: &[bool],
         (theme, scale): (&Theme, ViewScale),
         context: &SketchContext<'_>,
@@ -210,7 +210,7 @@ impl CutCanvas<'_> {
                 let picked = context
                     .editor
                     .rule_picks()
-                    .contains(&cao_sketch::RulePick::CutPoint(drawn.id, at));
+                    .contains(&larissa_sketch::RulePick::CutPoint(drawn.id, at));
                 let lit =
                     hovered == Some((drawn.id, at)) || picked || self.lit.held.contains(&drawn.id);
                 let (color, width) = match lit {
@@ -224,7 +224,7 @@ impl CutCanvas<'_> {
 }
 
 fn push_hidden(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     from: DVec3,
     to: DVec3,
     stroke: Stroke,
@@ -315,7 +315,7 @@ fn label_place(cut: &DrawnCut, pixel: f64) -> DVec2 {
     let (middle, outwards) = match cut.curve {
         CutCurve::Arc(arc) => {
             let from = (arc.start - arc.centre).to_angle();
-            let half = cao_sketch::sweep_of(arc) / 2.0;
+            let half = larissa_sketch::sweep_of(arc) / 2.0;
             let middle =
                 arc.centre + DVec2::from_angle(from + half) * arc.centre.distance(arc.start);
             (middle, (middle - arc.centre).normalize_or_zero())

@@ -34,15 +34,15 @@
 //!   holds it, and a drop that joins another point records no hold
 //! - the trim tool still carries what it carried, arcs included —
 //!   `what_a_cut_keeps` and `what_a_cut_leaves_of_an_arc` hold it — no test:
-//!   they are `cao_sketch`'s, beside the cut they read
+//!   they are `larissa_sketch`'s, beside the cut they read
 //! - the let-go key is one the view is not turned with — no test: it is
 //!   `the_key_that_pulls_a_point_off_is_not_one_the_view_is_turned_with`, in
-//!   `cao_prefs`, where the navigation presets are
+//!   `larissa_prefs`, where the navigation presets are
 
-use cao_part::{Operation, PartDocument, PointRef};
-use cao_sketch::{CircleId, DimensionTarget, PointId, SegmentId, Support, WorkPlane};
 use chrono::{DateTime, Utc};
 use glam::DVec2;
+use larissa_part::{Operation, PartDocument, PointRef};
+use larissa_sketch::{CircleId, DimensionTarget, PointId, SegmentId, Support, WorkPlane};
 
 fn at(text: &str) -> DateTime<Utc> {
     text.parse().expect("a date")

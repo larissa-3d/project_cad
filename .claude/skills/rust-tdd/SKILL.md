@@ -70,9 +70,9 @@ a comment. A test is never commented.
 The whole workspace takes minutes. During the red/green loop, aim narrower:
 
 ```sh
-cargo test -p cao_sketch                      # one crate
-cargo test -p cao_sketch tangent              # the tests whose name holds "tangent"
-cargo test -p cao_part --test stress_tangent  # one integration file
+cargo test -p larissa_sketch                      # one crate
+cargo test -p larissa_sketch tangent              # the tests whose name holds "tangent"
+cargo test -p larissa_part --test stress_tangent  # one integration file
 ```
 
 The whole workspace is the CI's job; run it by hand before pushing when the

@@ -9,7 +9,7 @@
 //!   answers and a sliver of it stays behind: a corner of the part beats a
 //!   point that is on no corner at all.
 //! - which way up it reads, and the base planes — no test: the rule is
-//!   `WorkPlane::from_face`, held by the tests beside it in `cao_sketch`
+//!   `WorkPlane::from_face`, held by the tests beside it in `larissa_sketch`
 //!
 //! Closes #192.
 //! - a sketch on a curved face is refused, and the click starts nothing —
@@ -17,7 +17,7 @@
 //! - a flat face answers exactly as before —
 //!   `a_flat_end_still_offers_its_plane`
 //! - a curved wall is one face made of many pieces, and a cut leaves it one —
-//!   no test: held in `cao_solid`, where the faces are made and carried, by
+//!   no test: held in `larissa_solid`, where the faces are made and carried, by
 //!   `a_curve_raises_one_wall_however_finely_it_was_sampled` and
 //!   `a_cut_across_a_face_leaves_it_one_face`
 //!
@@ -138,9 +138,9 @@ use crate::screens::extrusion::ExtrusionState;
 use crate::screens::sketch::SketchEditor;
 use crate::screens::viewport::matter::shown;
 use crate::screens::viewport::section::Section;
-use cao_part::{PartDocument, VolumeState};
-use cao_render::{MatterInFront, OrbitCamera};
-use cao_solid::profile::{Contour, Run};
+use larissa_part::{PartDocument, VolumeState};
+use larissa_render::{MatterInFront, OrbitCamera};
+use larissa_solid::profile::{Contour, Run};
 
 /// Which way is up on screen once the view has swung onto a face — the same
 /// answer `once_facing` gives, without a viewport to ask.
@@ -164,16 +164,16 @@ fn cylinder(radius: f64, height: f64) -> Body {
     let triangles: Vec<[DVec2; 3]> = (1..points.len() - 1)
         .map(|index| [points[0], points[index], points[index + 1]])
         .collect();
-    let profile = cao_solid::profile::Profile {
+    let profile = larissa_solid::profile::Profile {
         exact: Some((Contour::circle(DVec2::ZERO, radius), Vec::new())),
-        sampled: cao_solid::Loop {
+        sampled: larissa_solid::Loop {
             points: &points,
             curves: &curves,
         },
         sampled_holes: Vec::new(),
         triangles: &triangles,
     };
-    let frame = cao_solid::profile::Frame {
+    let frame = larissa_solid::profile::Frame {
         origin: DVec3::Z * 0.0,
         u: DVec3::X,
         v: DVec3::Y,
@@ -196,16 +196,16 @@ fn block(width: f64, depth: f64, height: f64) -> Body {
         [points[0], points[1], points[2]],
         [points[0], points[2], points[3]],
     ];
-    let profile = cao_solid::profile::Profile {
+    let profile = larissa_solid::profile::Profile {
         exact: Some((
             Contour::rectangle(DVec2::ZERO, DVec2::new(width, depth)),
             Vec::new(),
         )),
-        sampled: cao_solid::Loop::straight(&points),
+        sampled: larissa_solid::Loop::straight(&points),
         sampled_holes: Vec::new(),
         triangles: &triangles,
     };
-    let frame = cao_solid::profile::Frame {
+    let frame = larissa_solid::profile::Frame {
         origin: DVec3::Z * 0.0,
         u: DVec3::X,
         v: DVec3::Y,
@@ -312,7 +312,7 @@ fn a_click_on_an_exact_cylinders_wall_lands_on_its_one_curved_face() {
 /// flats are handed nothing, which is why a body that fell back to them
 /// would be empty.
 fn elliptic_cylinder(a: f64, b: f64, height: f64) -> Body {
-    let profile = cao_solid::profile::Profile {
+    let profile = larissa_solid::profile::Profile {
         exact: Some((
             Contour {
                 corners: vec![DVec2::X * a],
@@ -325,11 +325,11 @@ fn elliptic_cylinder(a: f64, b: f64, height: f64) -> Body {
             },
             Vec::new(),
         )),
-        sampled: cao_solid::Loop::straight(&[]),
+        sampled: larissa_solid::Loop::straight(&[]),
         sampled_holes: Vec::new(),
         triangles: &[],
     };
-    let frame = cao_solid::profile::Frame {
+    let frame = larissa_solid::profile::Frame {
         origin: DVec3::ZERO,
         u: DVec3::X,
         v: DVec3::Y,
@@ -467,7 +467,7 @@ fn a_part_holding_a_block_from(corner: DVec2) -> PartDocument {
 /// Rectangles drawn on the sketch of rank `sketch`, raised `height` along its
 /// normal.
 fn raise(document: &mut PartDocument, sketch: usize, rectangles: &[(DVec2, DVec2)], height: f64) {
-    use cao_part::{ExtrusionMode, PointRef};
+    use larissa_part::{ExtrusionMode, PointRef};
 
     for &(corner, opposite) in rectangles {
         document.apply(Operation::AddRectangle {
@@ -773,7 +773,7 @@ fn a_sketch_started_on_the_section_reads_as_laid_on_an_offset_plane_in_the_histo
         .expect("the click recorded a step");
     let said = crate::wording::history::label(
         &Catalogue::french(),
-        &cao_part::Variables::default(),
+        &larissa_part::Variables::default(),
         recorded,
     );
 
@@ -1195,7 +1195,7 @@ const THE_U: usize = 5;
 /// to 30, its two arms 2 wide standing up along Y from a bar 2 deep: two
 /// volumes. The U is the outer rectangle less the notch drawn over it.
 fn a_block_and_a_u_beside_it() -> PartDocument {
-    use cao_part::{ExtrusionMode, PointRef};
+    use larissa_part::{ExtrusionMode, PointRef};
 
     let mut document = a_part_holding_a_block();
     for (corner, opposite) in [
@@ -1375,7 +1375,7 @@ fn the_part_s_face_holds(document: &PartDocument, face: usize, point: DVec3) -> 
 
 /// Rectangles drawn on the first sketch of `document`.
 fn rectangles(document: &mut PartDocument, rectangles: &[(DVec2, DVec2)]) {
-    use cao_part::PointRef;
+    use larissa_part::PointRef;
 
     for &(corner, opposite) in rectangles {
         document.apply(Operation::AddRectangle {
@@ -1389,7 +1389,7 @@ fn rectangles(document: &mut PartDocument, rectangles: &[(DVec2, DVec2)]) {
 
 /// The areas of the first sketch at these places raised or cut that far.
 fn extruded(document: &mut PartDocument, inside: &[DVec2], distance: f64, cut: bool) {
-    use cao_part::ExtrusionMode;
+    use larissa_part::ExtrusionMode;
 
     document.apply(Operation::Extrude {
         sketch: 0,
@@ -1606,7 +1606,7 @@ const THE_LONG_BLOCK: usize = 4;
 /// from x = 15 to 100, 10 wide and as high: two volumes, a flat face standing
 /// behind the cylinder's wall for a ray along X.
 fn a_cylinder_beside_a_long_block() -> PartDocument {
-    use cao_part::PointRef;
+    use larissa_part::PointRef;
 
     let mut document = PartDocument::new("part", chrono::Utc::now());
     document.apply(Operation::CreateSketch {
@@ -1687,7 +1687,7 @@ const THE_POCKET: usize = 5;
 /// a pocket in the block's corner whose floor, at z = 2, is a face of the
 /// part, and a cut reaching far past the block above it and beside it.
 fn a_block_pocketed_from_halfway_up() -> PartDocument {
-    use cao_part::{ExtrusionMode, PointRef};
+    use larissa_part::{ExtrusionMode, PointRef};
 
     let mut document = a_part_holding_a_block();
     document.apply(Operation::CreateSketch {
@@ -1761,7 +1761,7 @@ const THE_BOSS: usize = 5;
 /// A block 10 by 10 by 10 at the origin, then a sketch laid on its top and a
 /// boss 4 by 4 from (3, 3) raised 5 from it.
 fn a_boss_on_a_tall_block() -> PartDocument {
-    use cao_part::history::FaceAnchor;
+    use larissa_part::history::FaceAnchor;
 
     let mut document = PartDocument::new("part", chrono::Utc::now());
     document.apply(Operation::CreateSketch {
@@ -1787,15 +1787,15 @@ fn a_boss_on_a_tall_block() -> PartDocument {
     });
     document.apply(Operation::AddRectangle {
         sketch: 1,
-        corner: cao_part::PointRef::New(DVec2::splat(3.0)),
-        opposite: cao_part::PointRef::New(DVec2::splat(7.0)),
+        corner: larissa_part::PointRef::New(DVec2::splat(3.0)),
+        opposite: larissa_part::PointRef::New(DVec2::splat(7.0)),
         construction: false,
     });
     document.apply(Operation::Extrude {
         sketch: 1,
         areas: document.areas_at(1, &[DVec2::splat(5.0)]),
         distance: 5.0.into(),
-        mode: cao_part::ExtrusionMode::Add,
+        mode: larissa_part::ExtrusionMode::Add,
     });
     assert!(
         matches!(

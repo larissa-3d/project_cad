@@ -14,8 +14,8 @@
 //!   changed on purpose and renamed from `…_cut_to_two_decimals_…` —
 //!   `a_measured_value_is_cut_to_a_tenth_of_a_micron_and_keeps_no_trailing_zero`
 
-use cao_prefs::config::{LengthUnit, UnitDisplay};
-use cao_sketch::{ArcId, AxisToward, CircleId, PointId, SegmentId, Toward};
+use larissa_prefs::config::{LengthUnit, UnitDisplay};
+use larissa_sketch::{ArcId, AxisToward, CircleId, PointId, SegmentId, Toward};
 
 use super::*;
 

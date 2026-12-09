@@ -8,12 +8,12 @@ use std::collections::HashMap;
 use std::io::{Cursor, Write};
 use std::path::{Path, PathBuf};
 
-use cao_part::history::{
+use glam::{DVec2, DVec3};
+use larissa_part::history::{
     ExtrusionMode, FaceAnchor, Operation, PointRef, SectionAsked, SideDrawing,
 };
-use cao_part::{FileError, Files, PartDocument};
-use cao_sketch::WorkPlane;
-use glam::{DVec2, DVec3};
+use larissa_part::{FileError, Files, PartDocument};
+use larissa_sketch::WorkPlane;
 
 #[derive(Default)]
 struct Memory(RefCell<HashMap<PathBuf, Vec<u8>>>);

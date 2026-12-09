@@ -2,11 +2,11 @@
 //! its sides is drawn. A way of looking — nothing of it enters the document
 //! until it is kept.
 
-use cao_part::history::FaceAnchor;
-use cao_render::MatterInFront;
-use cao_sketch::WorkPlane;
-use cao_solid::Body;
 use glam::DVec3;
+use larissa_part::history::FaceAnchor;
+use larissa_render::MatterInFront;
+use larissa_sketch::WorkPlane;
+use larissa_solid::Body;
 
 /// The plane tilted about its own `u` and `v` around its pivot, then moved
 /// `offset` along its tilted normal; behind is against that normal, in front
@@ -114,7 +114,7 @@ impl Section {
     pub(crate) fn choose_face(&mut self, plane: WorkPlane) {
         self.plane = plane;
         self.offset = 0.0;
-        self.pivot = cao_part::pivot_of(plane, true, self.middle);
+        self.pivot = larissa_part::pivot_of(plane, true, self.middle);
         self.on = None;
         self.waiting_for_a_face = false;
         self.field = SectionField::Distance;

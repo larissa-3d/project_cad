@@ -41,7 +41,7 @@ pub struct Settings {
     pub shortcuts: Shortcuts,
     pub toolbar: ToolbarLayout,
     /// Which language file the interface reads. A code naming the file, never
-    /// a sentence: what it stands for is decided in `cao_app`.
+    /// a sentence: what it stands for is decided in `larissa_app`.
     pub language: String,
     /// Where the panel of the copy tools was last let go, top-left in screen
     /// points: one place shared by every tool that opens it.
@@ -114,7 +114,7 @@ pub const PROFILE_EXTENSION: &str = "caoprofile";
 ///
 /// A key rather than a name: it is written into `settings.json`, and it is what
 /// `remove` compares against to refuse. What the user reads is decided in
-/// `cao_app`, so translating it moves no identity.
+/// `larissa_app`, so translating it moves no identity.
 pub const DEFAULT_PROFILE: &str = "default";
 
 #[cfg(test)]

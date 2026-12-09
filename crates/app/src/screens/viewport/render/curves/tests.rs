@@ -7,10 +7,10 @@
 //! long once a curve was zoomed in on, a step being far longer on screen than
 //! a dash.
 
-use cao_prefs::config::ViewportConfig;
-use cao_render::camera::OrbitCamera;
-use cao_sketch::{WorkPlane, steps_along, sweep_of};
 use glam::Vec3;
+use larissa_prefs::config::ViewportConfig;
+use larissa_render::camera::OrbitCamera;
+use larissa_sketch::{WorkPlane, steps_along, sweep_of};
 
 use super::*;
 
@@ -33,8 +33,8 @@ fn a_view() -> ViewScale {
 /// The dashes a run of strokes draws, each as how long it runs along the
 /// curve and where it starts and ends: strokes that follow on from one
 /// another are one dash.
-fn dashes(painted: &[cao_render::Vertex], sketch: &Sketch) -> Vec<(f64, DVec2, DVec2)> {
-    let place = |vertex: &cao_render::Vertex| {
+fn dashes(painted: &[larissa_render::Vertex], sketch: &Sketch) -> Vec<(f64, DVec2, DVec2)> {
+    let place = |vertex: &larissa_render::Vertex| {
         sketch
             .plane
             .to_local(Vec3::from(vertex.position).as_dvec3())
@@ -56,7 +56,12 @@ fn dashes(painted: &[cao_render::Vertex], sketch: &Sketch) -> Vec<(f64, DVec2, D
 /// Holds the dashes painted for a curve whose longest step is `step` long, in
 /// `steps` steps: none longer than a dash on screen, more than one inside a
 /// step, and no gap between two much longer than a dash.
-fn assert_dashed_on_screen(painted: &[cao_render::Vertex], step: f64, steps: usize, what: &str) {
+fn assert_dashed_on_screen(
+    painted: &[larissa_render::Vertex],
+    step: f64,
+    steps: usize,
+    what: &str,
+) {
     let sketch = Sketch::new(WorkPlane::XY);
     let dash = DASH_PIXELS * a_view().units_per_pixel;
     assert!(

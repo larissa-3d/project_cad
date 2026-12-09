@@ -57,7 +57,7 @@
 //! - `ui/` gains the controls it lacks: the step dot (22 px, three states), the
 //!   chip and the number field with − / +. The controls already there
 //!   (`floating_panel`, `formula_field`, `primary_button`, `secondary_button`)
-//!   are reused. None knows a `cao_*` crate; the architecture test keeps it —
+//!   are reused. None knows a `larissa_*` crate; the architecture test keeps it —
 //!   no test: here. Each new control is held beside itself, under its own
 //!   `Closes #738`: in `ui/step_dot/tests.rs`, what each state shows and that
 //!   it is drawn 22 across, by
@@ -77,7 +77,7 @@
 //!   `a_number_field_is_drawn_34_points_tall_on_the_field_background` and
 //!   `the_field_of_the_current_step_is_bordered_amber_and_no_other`, the amber
 //!   border of the current step's field being C13's. That none of them knows
-//!   a `cao_*` crate,
+//!   a `larissa_*` crate,
 //!   by `a_primitive_knows_the_interface_and_nothing_else` in
 //!   `crates/app/tests/architecture.rs`, which already reads every file of
 //!   `ui/`. That the controls already there are reused rather than written
@@ -110,10 +110,10 @@
 //!   `crates/part/tests/a_circular_pattern_stops_at_a_full_turn.rs`; and the
 //!   pattern laid counter-clockwise, by the comparison of the fourth bullet
 
-use cao_part::{Formula, Operation, Variables};
-use cao_prefs::Command;
-use cao_sketch::{Element, SegmentId};
 use glam::DVec2;
+use larissa_part::{Formula, Operation, Variables};
+use larissa_prefs::Command;
+use larissa_sketch::{Element, SegmentId};
 
 use super::super::{activate_in_the_panel, previewed};
 use super::bench::Bench;

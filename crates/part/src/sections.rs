@@ -5,8 +5,8 @@
 //! and keeps the cut as it was when laid to fall back on when the section cuts
 //! nothing.
 
-use cao_sketch::{Sketch, WorkPlane};
 use glam::DVec3;
+use larissa_sketch::{Sketch, WorkPlane};
 use serde::{Deserialize, Serialize};
 
 use crate::history::{FaceAnchor, Operation, SectionAsked, SideDrawing};

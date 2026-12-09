@@ -21,7 +21,7 @@
 //!   walks every file of the workspace, wherever the icons are embedded from
 //! - the shortcuts and what each button does — no test: the driver tests that
 //!   pick a tool by its name or its key (`picking_a_tool.rs`,
-//!   `selecting_everything.rs`, …) and the shortcut tests of `cao_prefs` hold
+//!   `selecting_everything.rs`, …) and the shortcut tests of `larissa_prefs` hold
 //!   them already, and stay green on this branch
 //!
 //! Decided on the way, for the last three criteria. A panel toggle wears its
@@ -388,8 +388,8 @@ fn assert_drawn_at(icon: egui::Rect, side: f32, called: &str) {
     );
 }
 
-fn names_off() -> cao_prefs::Settings {
-    let mut settings = cao_prefs::Settings::default();
+fn names_off() -> larissa_prefs::Settings {
+    let mut settings = larissa_prefs::Settings::default();
     settings.toolbar.show_labels = false;
     settings
 }

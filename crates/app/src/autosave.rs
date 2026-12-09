@@ -1,7 +1,7 @@
 use std::path::Path;
 
-use cao_part::{Files, PartDocument};
 use chrono::Utc;
+use larissa_part::{Files, PartDocument};
 
 use crate::lang::Catalogue;
 
@@ -71,7 +71,7 @@ impl Autosave {
 
     fn written(
         &mut self,
-        outcome: Result<(), cao_part::PartFileError>,
+        outcome: Result<(), larissa_part::PartFileError>,
         lang: &Catalogue,
     ) -> Option<String> {
         match outcome {

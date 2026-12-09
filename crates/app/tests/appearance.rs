@@ -36,8 +36,8 @@
 
 mod driver;
 
-use cao_prefs::{Background, Rgba, Theme};
 use egui_kittest::kittest::{NodeT, Queryable};
+use larissa_prefs::{Background, Rgba, Theme};
 
 #[test]
 fn the_sketch_background_is_edited_apart_from_the_free_view_s() {
@@ -80,7 +80,7 @@ fn the_sketch_background_is_edited_apart_from_the_free_view_s() {
 #[test]
 fn the_reset_puts_every_viewport_colour_back_the_sketch_background_included() {
     let test = "the_reset_puts_every_viewport_colour_back";
-    let mut settings = cao_prefs::Settings::default();
+    let mut settings = larissa_prefs::Settings::default();
     settings.theme.background = Background::Solid(Rgba::opaque(0.30, 0.10, 0.20));
     settings.theme.sketch_background = Background::Solid(Rgba::opaque(0.10, 0.30, 0.20));
     settings.theme.axis_x = Rgba::opaque(0.20, 0.20, 0.20);

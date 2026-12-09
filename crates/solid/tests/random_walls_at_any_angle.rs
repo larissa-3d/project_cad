@@ -27,7 +27,7 @@
 //! regression — the campaigns below, run by hand:
 //!
 //! ```text
-//! CAO_FUZZ_SECONDS=3600 cargo test --release -p cao_solid --features campaigns \
+//! CAO_FUZZ_SECONDS=3600 cargo test --release -p larissa_solid --features campaigns \
 //!     --test random_walls_at_any_angle -- --ignored --nocapture \
 //!     a_campaign_of_walls_at_any_angle_on_the_exact_kernel
 //! ```
@@ -282,8 +282,8 @@
 #[allow(dead_code, unused_imports)]
 mod random_solids;
 
-use cao_solid::brep::{Body, Declined, Surface};
 use glam::DVec3;
+use larissa_solid::brep::{Body, Declined, Surface};
 use random_solids::{Application, Axis, Case, Exact, Kernel, Leaf, Outline, Plane, Section, Step};
 
 /// What a leaf's wall is, as the pairs of #577 name them.
@@ -609,7 +609,7 @@ fn built_uncrossed_and_noted_unstable(case: &Case, degrees: f64) {
     assert!(
         matches!(
             unstable.lean,
-            cao_solid::Lean::Abreast | cao_solid::Lean::Square
+            larissa_solid::Lean::Abreast | larissa_solid::Lean::Square
         ),
         "the walls lean abreast, and the tool's wall off square to the part's \
          caps by as much: either is the step's least lean, {:?}\n{case}",
@@ -800,7 +800,7 @@ fn the_same_shafts_crossing_at_3e_5_degrees_are_built_and_keep_every_rule() {
     assert!(
         matches!(
             unstable.lean,
-            cao_solid::Lean::Abreast | cao_solid::Lean::Square
+            larissa_solid::Lean::Abreast | larissa_solid::Lean::Square
         ),
         "the walls lean abreast, and the tool's ends off square to the shaft's \
          axis by as much: either is the step's least lean, {:?}\n{case}",
@@ -1159,12 +1159,12 @@ fn two_walls_closer_than_a_sag_are_drawn_uncrossed_and_closed_three_and_ten_time
             let tolerance = share * body.scale().reach();
             let triangles = body.triangles(tolerance);
             assert_eq!(
-                cao_solid::soundness::uncrossed(&triangles),
+                larissa_solid::soundness::uncrossed(&triangles),
                 Ok(()),
                 "drawn within {tolerance}\n{case}"
             );
             assert_eq!(
-                cao_solid::soundness::closed(&triangles),
+                larissa_solid::soundness::closed(&triangles),
                 Ok(()),
                 "drawn within {tolerance}\n{case}"
             );
@@ -2777,7 +2777,7 @@ mod campaign {
     use std::sync::Arc;
     use std::sync::atomic::Ordering;
 
-    use cao_solid::soundness::{Check, Flaw};
+    use larissa_solid::soundness::{Check, Flaw};
     use random_solids::Application;
     use random_solids::campaigning::{
         Answering, BOWED, DECLINED, GRAZING, HELD, THIN, TIPS, UNSTABLE, campaign_over,

@@ -23,11 +23,11 @@
 //!   in a cartouche bordered in it —
 //!   `a_cut_s_value_is_written_like_a_dimension_s_in_its_colour_and_its_cartouche`
 
-use cao_part::history::PointRef;
-use cao_part::{Operation, PartDocument};
-use cao_prefs::theme::{Background, Rgba, Theme};
-use cao_sketch::{DimensionTarget, SegmentId, WorkPlane};
 use glam::DVec2;
+use larissa_part::history::PointRef;
+use larissa_part::{Operation, PartDocument};
+use larissa_prefs::theme::{Background, Rgba, Theme};
+use larissa_sketch::{DimensionTarget, SegmentId, WorkPlane};
 
 use super::*;
 use crate::lang::Catalogue;
@@ -428,11 +428,11 @@ fn a_plate_with_a_chamfer_and_a_fillet() -> PartDocument {
     });
     document.apply(Operation::Chamfer {
         sketch: 0,
-        corners: vec![cao_sketch::Corner::Between(
+        corners: vec![larissa_sketch::Corner::Between(
             SegmentId(0).into(),
             SegmentId(1).into(),
         )],
-        mode: cao_part::history::ChamferAsked::from(cao_sketch::Chamfer::Sided {
+        mode: larissa_part::history::ChamferAsked::from(larissa_sketch::Chamfer::Sided {
             first: 20.0,
             second: 30.0,
         }),
@@ -440,7 +440,7 @@ fn a_plate_with_a_chamfer_and_a_fillet() -> PartDocument {
     });
     document.apply(Operation::Fillet {
         sketch: 0,
-        corners: vec![cao_sketch::Corner::Between(
+        corners: vec![larissa_sketch::Corner::Between(
             SegmentId(2).into(),
             SegmentId(3).into(),
         )],

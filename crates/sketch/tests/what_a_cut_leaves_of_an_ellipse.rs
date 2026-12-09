@@ -33,13 +33,13 @@
 //! - the history, the file and compaction take it — no test: not in this file,
 //!   since they are the part layer's, held by its own a_cut_of_an_ellipse
 
-use cao_sketch::{Element, Selection, Sketch, Snap, SnapSettings, Support, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{Element, Selection, Sketch, Snap, SnapSettings, Support, WorkPlane};
 
 /// An ellipse about the origin, sixty wide and forty high, cut down to the
 /// half running from the north handle round to the south one — the western
 /// half, the eastern being what the cut took.
-fn a_half_ellipse() -> (Sketch, cao_sketch::EllipseId) {
+fn a_half_ellipse() -> (Sketch, larissa_sketch::EllipseId) {
     let mut sketch = Sketch::new(WorkPlane::XY);
     let centre = sketch.add_point(DVec2::ZERO);
     let west = sketch.add_point(DVec2::new(-30.0, 0.0));
@@ -51,8 +51,8 @@ fn a_half_ellipse() -> (Sketch, cao_sketch::EllipseId) {
     (sketch, id)
 }
 
-fn metrics() -> cao_sketch::AnnotationMetrics {
-    cao_sketch::AnnotationMetrics {
+fn metrics() -> larissa_sketch::AnnotationMetrics {
+    larissa_sketch::AnnotationMetrics {
         offset_pixels: 8.0,
         arrow_pixels: 6.0,
         arc_pixels: 18.0,
@@ -76,7 +76,7 @@ fn the_preview_names_the_stretch_a_click_would_take() {
         .ellipse_trim_takes(id, stretch)
         .expect("what the click would take");
 
-    let cao_sketch::Stretch::Oval { drawn, from, sweep } = going.stretch else {
+    let larissa_sketch::Stretch::Oval { drawn, from, sweep } = going.stretch else {
         panic!("a stretch of an ellipse, not {:?}", going.stretch);
     };
     assert!(drawn.at(from).distance(DVec2::new(30.0, 0.0)) < 1e-6);
@@ -181,7 +181,7 @@ fn a_point_held_on_an_arc_of_ellipse_follows_the_curve() {
     sketch.add_constraint(Support::Ellipse(id).holding(point));
     let first = sketch.ellipses()[id.0].first;
 
-    sketch.set_dimension(cao_sketch::DimensionTarget::Length(first), 90.0, false);
+    sketch.set_dimension(larissa_sketch::DimensionTarget::Length(first), 90.0, false);
     sketch.resolve(1.0);
 
     let off = sketch.ellipse_draft(id).distance(sketch.point(point));
@@ -299,7 +299,7 @@ fn a_division_is_offered_again_where_the_cut_took_the_curve_away() {
     let named = sketch.crossing_at(gone, 1.0);
 
     assert!(
-        matches!(named, Some(cao_sketch::Crossing::Curves { .. })),
+        matches!(named, Some(larissa_sketch::Crossing::Curves { .. })),
         "where the cut took the curve away nothing stands in the way: {named:?}",
     );
 }

@@ -31,7 +31,7 @@
 //!   `a_previewed_fillet_leaves_the_drawing_untouched_and_hands_back_the_cut_it_would_lay`
 //! - a value too big is held back, a warning says why, and the field offers
 //!   the largest value that fits; a second Enter applies it — no test: it is
-//!   the tool's, held in `cao_app` by
+//!   the tool's, held in `larissa_app` by
 //!   `a_value_too_big_is_held_back_and_the_field_offers_the_largest`, the
 //!   share it offers by `the_tightest_side_says_how_much_of_the_values_fits`
 //!   in the sketch crate
@@ -41,7 +41,7 @@
 //!   by `two_cuts_meeting_exactly_fit_and_leave_no_straight_piece_between_them`
 //! - the « Construction » toggle, when the cut is laid, decides whether it is
 //!   construction — `a_cut_laid_in_construction_leaves_the_outline_sharp`;
-//!   the toggle read by the tool is `cao_app`'s, held by
+//!   the toggle read by the tool is `larissa_app`'s, held by
 //!   `a_cut_laid_while_construction_is_on_is_laid_in_construction`
 //! - one Ctrl+Z takes the whole gesture back —
 //!   `the_whole_gesture_is_taken_back_by_one_undo`
@@ -116,13 +116,15 @@
 
 use std::f64::consts::PI;
 
-use cao_part::history::{ExtrusionMode, Operation, PointRef};
-use cao_part::{Formula, History, Outcome, PartDocument, PartState, VariableChange, VariableId};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_part::history::{ExtrusionMode, Operation, PointRef};
+use larissa_part::{
+    Formula, History, Outcome, PartDocument, PartState, VariableChange, VariableId,
+};
+use larissa_sketch::{
     Area, Chamfer, ChosenAxis, Constraint, Corner, CornerCutId, CutShape, DimensionTarget, Element,
     PointId, SegmentId, Sketch, SketchAxis, WorkPlane,
 };
-use glam::DVec2;
 
 /// How near the arithmetic an exact volume or area comes.
 const EXACT: f64 = 1e-9;
@@ -760,7 +762,7 @@ fn a_compacted_part_keeps_its_cuts_and_their_groups() {
         construction: false,
     });
 
-    let compacted = PartState::rebuild(&cao_part::compact(&history));
+    let compacted = PartState::rebuild(&larissa_part::compact(&history));
     let live = PartState::rebuild(&history);
 
     let groups = |state: &PartState| {

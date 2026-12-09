@@ -75,15 +75,15 @@ fn every_fate_the_disk_reports_names_the_path_and_reads_differently() {
 
 #[test]
 fn a_file_that_is_not_a_part_archive_says_so_instead_of_showing_the_zip_error() {
-    use cao_part::Files as _;
+    use larissa_part::Files as _;
 
-    let files = cao_part::InMemoryFiles::default();
+    let files = larissa_part::InMemoryFiles::default();
     let path = std::path::Path::new("/parts/a.caopart");
     files
         .write(path, b"PK\x03\x04 and nothing behind it")
         .expect("the file is written");
 
-    let error = cao_part::PartDocument::load(&files, path).expect_err("not an archive");
+    let error = larissa_part::PartDocument::load(&files, path).expect_err("not an archive");
 
     assert!(
         matches!(error, PartFileError::Archive(_)),

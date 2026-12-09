@@ -4,7 +4,7 @@
 //! away from it is kept, so the sketch's own count of freedom decides what is
 //! already held.
 
-use cao_sketch::{
+use larissa_sketch::{
     ArcId, CircleId, DimensionTarget, EllipseId, PointId, Rule, SegmentId, Sketch, SketchAxis,
     Support,
 };

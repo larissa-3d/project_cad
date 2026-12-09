@@ -1,7 +1,7 @@
-use cao_part::PartDocument;
-use cao_render::{OrbitCamera, SceneFrame, Vertex, ViewportRect};
-use cao_sketch::{CutCurve, Sketch, Stretches, sweep_of};
 use glam::{DVec2, DVec3, Vec3};
+use larissa_part::PartDocument;
+use larissa_render::{OrbitCamera, SceneFrame, Vertex, ViewportRect};
+use larissa_sketch::{CutCurve, Sketch, Stretches, sweep_of};
 
 /// What a picture of a part is made of: its matter and its drawings, and
 /// nothing else.
@@ -28,7 +28,7 @@ pub fn of(document: &PartDocument, side: u32) -> SceneFrame {
     // a box it never filled.
     let camera = looking_at(extent(&lines, &matter));
     let mut solids = Vec::new();
-    cao_render::push_smooth_solid(&mut solids, &matter, MATTER, camera.forward());
+    larissa_render::push_smooth_solid(&mut solids, &matter, MATTER, camera.forward());
 
     let whole = ViewportRect {
         x: 0.0,

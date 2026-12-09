@@ -9,7 +9,7 @@
 //! face up.
 //!
 //! What `cargo mutants` changes in the chart and its refinement, run against
-//! these tests, the rest of `cao_solid --lib` and the corner test file, is
+//! these tests, the rest of `larissa_solid --lib` and the corner test file, is
 //! caught (#828). Two the issue names were caught before it: `Sphere::carries`
 //! by `a_circle_lying_on_the_sphere_is_carried_whatever_line_it_turns_about_and_one_off_it_is_not`
 //! in `surface/sphere/tests.rs` and by the sectors of `tessellation/tests/rounds.rs`;
@@ -49,7 +49,7 @@
 //!   #826's review.
 //!
 //! Closes #828.
-//! - `cargo mutants --in-diff` on the lines above, run against `-p cao_solid
+//! - `cargo mutants --in-diff` on the lines above, run against `-p larissa_solid
 //!   --lib` and the corner test file, leaves no missed mutant without a written
 //!   reason (equivalent or unreachable) in the test module's doc —
 //!   `a_chord_comes_nearest_the_centre_at_its_middle_whichever_way_it_is_asked`,

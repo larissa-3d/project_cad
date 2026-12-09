@@ -23,9 +23,9 @@
 
 use std::io::{Read, Seek, Write};
 
-use cao_sketch::{Area, WorkPlane};
-use cao_solid::EdgeName;
 use glam::DVec3;
+use larissa_sketch::{Area, WorkPlane};
+use larissa_solid::EdgeName;
 use serde::{Deserialize, Serialize};
 
 use super::sections::SectionChoices;

@@ -110,13 +110,13 @@
 //! The two box colours are read by the names a profile writes them under,
 //! `rule_background` and `rule_border`, as #742 did for its stroke colours.
 
-use cao_part::history::PointRef;
-use cao_part::{Operation, PartDocument};
-use cao_prefs::config::ViewportConfig;
-use cao_render::CubeFace;
-use cao_render::camera::OrbitCamera;
-use cao_sketch::{SegmentId, SelectState, Stretch, ToolState, WorkPlane};
 use glam::{DVec2, Vec3};
+use larissa_part::history::PointRef;
+use larissa_part::{Operation, PartDocument};
+use larissa_prefs::config::ViewportConfig;
+use larissa_render::CubeFace;
+use larissa_render::camera::OrbitCamera;
+use larissa_sketch::{SegmentId, SelectState, Stretch, ToolState, WorkPlane};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -589,7 +589,7 @@ fn a_rule_s_mark_held_is_painted_brighter_than_a_mark_at_rest() {
 
 #[test]
 fn a_mark_set_aside_by_another_is_taken_where_it_was_set() {
-    let mut sketch = cao_sketch::Sketch::new(cao_sketch::WorkPlane::XY);
+    let mut sketch = larissa_sketch::Sketch::new(larissa_sketch::WorkPlane::XY);
     let corners = [(0.0, 0.0), (40.0, 0.0), (0.0, 20.0), (40.0, 20.0)]
         .map(|(x, y)| sketch.add_point(DVec2::new(x, y)));
     let low = sketch.add_segment(corners[0], corners[1]);
@@ -1521,7 +1521,7 @@ fn at_every_view_the_cube_snaps_to_no_two_axes_overprint() {
     let mut overprinted = Vec::new();
     for size in [96.0, 160.0] {
         for zone in &zones {
-            let (yaw, pitch) = cao_render::camera::view_angles_towards(zone.direction());
+            let (yaw, pitch) = larissa_render::camera::view_angles_towards(zone.direction());
             let (state, rect) =
                 a_cube_with_its_axes_painted_apart(yaw, pitch, size, egui::pos2(40.0, 40.0));
 
@@ -1555,7 +1555,7 @@ fn at_every_view_the_cube_snaps_to_no_two_axes_overprint() {
 #[test]
 fn the_top_front_edge_view_shows_x_and_z_and_not_y() {
     let edge = CubeZone::edge(CubeFace::PlusZ, CubeFace::MinusY);
-    let (yaw, pitch) = cao_render::camera::view_angles_towards(edge.direction());
+    let (yaw, pitch) = larissa_render::camera::view_angles_towards(edge.direction());
     let (state, rect) =
         a_cube_with_its_axes_painted_apart(yaw, pitch, 96.0, egui::pos2(40.0, 40.0));
 
@@ -1571,7 +1571,7 @@ fn the_top_front_edge_view_shows_x_and_z_and_not_y() {
 
 #[test]
 fn from_the_back_corner_no_axis_is_drawn() {
-    let (yaw, pitch) = cao_render::camera::view_angles_towards(Vec3::ONE);
+    let (yaw, pitch) = larissa_render::camera::view_angles_towards(Vec3::ONE);
     let (state, rect) =
         a_cube_with_its_axes_painted_apart(yaw, pitch, 96.0, egui::pos2(40.0, 40.0));
 
@@ -1823,7 +1823,7 @@ const DESIGN: &str = include_str!("../../../../../../../docs/redesign/tokens.jso
 /// A colour of the design file's `color.`, written `#RRGGBB`, as its bytes.
 ///
 /// The path comes as its keys one by one: a dotted literal in a source of
-/// `cao_app` reads as a key of the language file to `language_keys.rs`.
+/// `larissa_app` reads as a key of the language file to `language_keys.rs`.
 fn redesign(keys: &[&str]) -> [u8; 3] {
     let tokens: serde_json::Value = serde_json::from_str(DESIGN).expect("the design file is JSON");
     let hex = keys
@@ -1991,7 +1991,7 @@ fn the_rule_marks_box_colours_a_profile_sets_are_the_ones_painted() {
 
 #[test]
 fn a_rule_s_mark_answers_anywhere_on_its_box_and_no_two_boxes_overlap() {
-    let mut sketch = cao_sketch::Sketch::new(cao_sketch::WorkPlane::XY);
+    let mut sketch = larissa_sketch::Sketch::new(larissa_sketch::WorkPlane::XY);
     let corners = [(0.0, 0.0), (40.0, 0.0), (0.0, 20.0), (40.0, 20.0)]
         .map(|(x, y)| sketch.add_point(DVec2::new(x, y)));
     let low = sketch.add_segment(corners[0], corners[1]);
@@ -2050,11 +2050,11 @@ fn a_rule_s_mark_answers_anywhere_on_its_box_and_no_two_boxes_overlap() {
 #[test]
 fn a_rule_s_mark_stands_clear_of_the_traits_so_a_click_on_a_trait_is_the_trait_s() {
     let mut camera = OrbitCamera::default();
-    let (yaw, pitch) = cao_render::camera::view_angles_towards(Vec3::Z);
+    let (yaw, pitch) = larissa_render::camera::view_angles_towards(Vec3::Z);
     camera.set_view_angles(yaw, pitch);
     let view_projection = camera.view_projection(SCREEN.aspect_ratio());
     let pixel = f64::from(camera.world_units_per_pixel(SCREEN.height()));
-    let mut sketch = cao_sketch::Sketch::new(cao_sketch::WorkPlane::XY);
+    let mut sketch = larissa_sketch::Sketch::new(larissa_sketch::WorkPlane::XY);
     let (wide, high) = (300.0 * pixel, 200.0 * pixel);
     let corners = [(0.0, 0.0), (wide, 0.0), (wide, high), (0.0, high)]
         .map(|(x, y)| sketch.add_point(DVec2::new(x, y)));
@@ -2065,15 +2065,15 @@ fn a_rule_s_mark_stands_clear_of_the_traits_so_a_click_on_a_trait_is_the_trait_s
     for rule in [
         Constraint::AxisParallel {
             segment: foot,
-            axis: cao_sketch::SketchAxis::U,
+            axis: larissa_sketch::SketchAxis::U,
         },
         Constraint::AxisParallel {
             segment: top,
-            axis: cao_sketch::SketchAxis::U,
+            axis: larissa_sketch::SketchAxis::U,
         },
         Constraint::AxisParallel {
             segment: left,
-            axis: cao_sketch::SketchAxis::V,
+            axis: larissa_sketch::SketchAxis::V,
         },
         Constraint::Perpendicular {
             first: right,
@@ -2118,7 +2118,7 @@ fn a_rule_s_mark_stands_clear_of_the_traits_so_a_click_on_a_trait_is_the_trait_s
 
 /// A rectangle as the rectangle tool lays it: four sides from `corner` round
 /// to `opposite`, held square by the three right angles the tool puts on them.
-fn a_rectangle_as_its_tool_lays_it(corner: DVec2, opposite: DVec2) -> cao_sketch::Sketch {
+fn a_rectangle_as_its_tool_lays_it(corner: DVec2, opposite: DVec2) -> larissa_sketch::Sketch {
     let mut document = PartDocument::new("part", chrono::Utc::now());
     document.apply(Operation::CreateSketch {
         plane: WorkPlane::XY,
@@ -2131,10 +2131,10 @@ fn a_rectangle_as_its_tool_lays_it(corner: DVec2, opposite: DVec2) -> cao_sketch
         construction: false,
     });
     let sides = [0, 1, 2, 3].map(SegmentId);
-    let (corners, _) = cao_sketch::rectangle_dimensions(
+    let (corners, _) = larissa_sketch::rectangle_dimensions(
         &document.sketches()[0],
         sides,
-        cao_sketch::LockedInput::default(),
+        larissa_sketch::LockedInput::default(),
         1.0,
     );
     for constraint in corners {
@@ -2153,11 +2153,11 @@ const VERTEX_SQUARE: f32 = 8.0;
 #[test]
 fn the_marks_of_a_rectangle_drawn_with_its_tool_stand_clear_of_its_sides_and_corners() {
     let mut camera = OrbitCamera::default();
-    let (yaw, pitch) = cao_render::camera::view_angles_towards(Vec3::Z);
+    let (yaw, pitch) = larissa_render::camera::view_angles_towards(Vec3::Z);
     camera.set_view_angles(yaw, pitch);
     let view_projection = camera.view_projection(SCREEN.aspect_ratio());
     let pixel = f64::from(camera.world_units_per_pixel(SCREEN.height()));
-    let screen = |sketch: &cao_sketch::Sketch, at: DVec2| {
+    let screen = |sketch: &larissa_sketch::Sketch, at: DVec2| {
         to_screen(sketch.plane.to_world(at), view_projection, SCREEN)
             .expect("the rectangle stands in front of the camera")
     };
@@ -2203,7 +2203,7 @@ fn the_marks_of_a_rectangle_drawn_with_its_tool_stand_clear_of_its_sides_and_cor
                 }
             }
             for (rank, point) in sketch.points().iter().enumerate() {
-                if sketch.is_erased_point(cao_sketch::PointId(rank)) {
+                if sketch.is_erased_point(larissa_sketch::PointId(rank)) {
                     continue;
                 }
                 let square = egui::Rect::from_center_size(
@@ -2249,11 +2249,11 @@ const NO_FURTHER_THAN: f32 = 4.0;
 #[test]
 fn a_right_angle_s_mark_stands_as_near_its_corner_as_clearing_allows() {
     let mut camera = OrbitCamera::default();
-    let (yaw, pitch) = cao_render::camera::view_angles_towards(Vec3::Z);
+    let (yaw, pitch) = larissa_render::camera::view_angles_towards(Vec3::Z);
     camera.set_view_angles(yaw, pitch);
     let view_projection = camera.view_projection(SCREEN.aspect_ratio());
     let pixel = f64::from(camera.world_units_per_pixel(SCREEN.height()));
-    let screen = |sketch: &cao_sketch::Sketch, at: DVec2| {
+    let screen = |sketch: &larissa_sketch::Sketch, at: DVec2| {
         to_screen(sketch.plane.to_world(at), view_projection, SCREEN)
             .expect("the rectangle stands in front of the camera")
     };

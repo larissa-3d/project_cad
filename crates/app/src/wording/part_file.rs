@@ -1,11 +1,11 @@
-use cao_part::{FileError, PartFileError};
+use larissa_part::{FileError, PartFileError};
 
 use crate::lang::Catalogue;
 use crate::wording::file;
 
 /// The only place a part file failure is turned into a sentence.
 ///
-/// `cao_part` names the case; this decides how it reads. The three cases it
+/// `larissa_part` names the case; this decides how it reads. The three cases it
 /// carries from below — a file, a zip, a JSON document — say nothing a user
 /// can act on, so what is said here is what went wrong with their part, not
 /// what the library reported.
@@ -29,7 +29,7 @@ pub fn say(lang: &Catalogue, error: &PartFileError) -> String {
         PartFileError::BlankName => lang.t("part_file.blank_name"),
         PartFileError::NameTaken(path) => lang.t_with(
             "part_file.name_taken",
-            &[("name", &cao_part::library::name_of(path))],
+            &[("name", &larissa_part::library::name_of(path))],
         ),
     }
 }

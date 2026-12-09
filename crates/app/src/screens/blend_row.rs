@@ -1,6 +1,6 @@
-use cao_part::PartDocument;
-use cao_part::history::BlendShape;
-use cao_prefs::Command;
+use larissa_part::PartDocument;
+use larissa_part::history::BlendShape;
+use larissa_prefs::Command;
 
 use crate::lang::Catalogue;
 use crate::screens::blend::{BlendState, WrongSize};

@@ -2,9 +2,9 @@
 //! annotation lands, what it shows before the click, and reopening one already
 //! on the drawing.
 
-use cao_part::{DimensionOutcome, Operation, Outcome};
-use cao_sketch::{DimensionMode, DimensionTarget, Support, ToolState};
 use glam::DVec2;
+use larissa_part::{DimensionOutcome, Operation, Outcome};
+use larissa_sketch::{DimensionMode, DimensionTarget, Support, ToolState};
 
 use crate::screens::SketchContext;
 use crate::screens::viewport::{HOLD_PIXELS, values::held_as_shown};
@@ -64,7 +64,7 @@ pub(super) fn measure(
         && let Some(cut) = under
         && matches!(
             sketch.corner_cuts()[cut.0].shape,
-            cao_sketch::CutShape::Fillet { .. }
+            larissa_sketch::CutShape::Fillet { .. }
         )
     {
         super::open_cut_values(context, index, cut);
@@ -85,24 +85,24 @@ pub(super) fn measure(
 
     let picks = match &context.editor.tool_state {
         ToolState::Dimension { picks, .. } => *picks,
-        _ => cao_sketch::DimensionPicks::default(),
+        _ => larissa_sketch::DimensionPicks::default(),
     };
     let sketch = &context.document.sketches()[index];
-    let (picks, outcome) = cao_sketch::measure_pick(sketch, mode, picks, cursor, snap);
+    let (picks, outcome) = larissa_sketch::measure_pick(sketch, mode, picks, cursor, snap);
     context.editor.tool_state = ToolState::Dimension {
         placing: None,
         picks,
     };
 
     match outcome {
-        cao_sketch::DimensionPick::Target(target) => select_target(context, index, target),
-        cao_sketch::DimensionPick::WaitingForSecondPoint => {
+        larissa_sketch::DimensionPick::Target(target) => select_target(context, index, target),
+        larissa_sketch::DimensionPick::WaitingForSecondPoint => {
             context.editor.message = Some(context.lang.t("sketch.choose_second_point"));
         }
-        cao_sketch::DimensionPick::WaitingForSecondTraitOrAxis => {
+        larissa_sketch::DimensionPick::WaitingForSecondTraitOrAxis => {
             context.editor.message = Some(context.lang.t("sketch.choose_second_trait_or_axis"));
         }
-        cao_sketch::DimensionPick::WaitingForTraitAfterAxis(axis) => {
+        larissa_sketch::DimensionPick::WaitingForTraitAfterAxis(axis) => {
             let axis = constraints::axis(context.lang, axis);
             context.editor.message = Some(
                 context
@@ -110,23 +110,23 @@ pub(super) fn measure(
                     .t_with("sketch.axis_chosen", &[("axis", &axis)]),
             );
         }
-        cao_sketch::DimensionPick::TraitsAreParallel => {
+        larissa_sketch::DimensionPick::TraitsAreParallel => {
             context.editor.select(None, None);
             context.editor.message = Some(context.lang.t("sketch.traits_are_parallel"));
         }
-        cao_sketch::DimensionPick::PointAlreadyOnTheTrait => {
+        larissa_sketch::DimensionPick::PointAlreadyOnTheTrait => {
             context.editor.select(None, None);
             context.editor.message = Some(context.lang.t("sketch.point_already_on_the_trait"));
         }
-        cao_sketch::DimensionPick::PointInLineWithTheTrait => {
+        larissa_sketch::DimensionPick::PointInLineWithTheTrait => {
             context.editor.select(None, None);
             context.editor.message = Some(context.lang.t("sketch.point_in_line_with_the_trait"));
         }
-        cao_sketch::DimensionPick::Nothing => {
+        larissa_sketch::DimensionPick::Nothing => {
             context.editor.select(None, None);
             context.editor.message = Some(context.lang.t("sketch.nothing_to_measure"));
         }
-        cao_sketch::DimensionPick::Unchanged => {}
+        larissa_sketch::DimensionPick::Unchanged => {}
     }
     false
 }
@@ -140,7 +140,7 @@ fn cut_point_under(
     index: usize,
     cursor: DVec2,
     snap: f64,
-) -> Option<(cao_sketch::CornerCutId, cao_sketch::CutPoint, DVec2)> {
+) -> Option<(larissa_sketch::CornerCutId, larissa_sketch::CutPoint, DVec2)> {
     let sketch = context.document.sketches().get(index)?;
     let placing = matches!(
         context.editor.tool_state,
@@ -184,7 +184,7 @@ fn take_in_the_points_it_hung(
     index: usize,
     target: DimensionTarget,
 ) {
-    let named: Vec<cao_sketch::PointId> = match target {
+    let named: Vec<larissa_sketch::PointId> = match target {
         DimensionTarget::Distance { from, to } | DimensionTarget::Projected { from, to, .. } => {
             vec![from, to]
         }
@@ -203,7 +203,7 @@ fn take_in_the_points_it_hung(
                 Some(Operation::AddPoint { on, .. })
                     if matches!(on.as_slice(), [Support::CutPoint(..)])
             );
-            hangs && named.contains(&cao_sketch::PointId(laid - back))
+            hangs && named.contains(&larissa_sketch::PointId(laid - back))
         })
         .count();
     if hung > 0 {
@@ -295,10 +295,10 @@ pub(crate) fn measure_preview(
     }
     let picks = match &context.editor.tool_state {
         ToolState::Dimension { picks, .. } => *picks,
-        _ => cao_sketch::DimensionPicks::default(),
+        _ => larissa_sketch::DimensionPicks::default(),
     };
-    match cao_sketch::measure_pick(sketch, mode, picks, cursor, snap).1 {
-        cao_sketch::DimensionPick::Target(target) => Some(target),
+    match larissa_sketch::measure_pick(sketch, mode, picks, cursor, snap).1 {
+        larissa_sketch::DimensionPick::Target(target) => Some(target),
         _ => None,
     }
 }
@@ -329,7 +329,7 @@ fn select_target(context: &mut SketchContext<'_>, index: usize, target: Dimensio
         {
             context.editor.tool_state = ToolState::Dimension {
                 placing: None,
-                picks: cao_sketch::DimensionPicks {
+                picks: larissa_sketch::DimensionPicks {
                     first_angle_segment: Some(segment),
                     ..Default::default()
                 },
@@ -344,7 +344,7 @@ fn select_target(context: &mut SketchContext<'_>, index: usize, target: Dimensio
         _ => {
             context.editor.tool_state = ToolState::Dimension {
                 placing: Some(target),
-                picks: cao_sketch::DimensionPicks::default(),
+                picks: larissa_sketch::DimensionPicks::default(),
             }
         }
     }

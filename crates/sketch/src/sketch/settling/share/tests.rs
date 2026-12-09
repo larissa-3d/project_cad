@@ -37,7 +37,7 @@
 //! - 6: #374, #375 and #422's tests stay green — no test: here, the whole
 //!   suite is the check; a part replayed rebuilds the same drawing —
 //!   `a_trait_end_pulled_with_a_point_held_on_it_is_rebuilt_as_shown` in
-//!   cao_part's a_drag_is_replayed_as_it_was_shown.rs
+//!   larissa_part's a_drag_is_replayed_as_it_was_shown.rs
 //! - 7: checked by hand in the application — no test: the hand is the check
 
 use glam::DVec2;

@@ -1,9 +1,9 @@
 //! The edge of the part under the hand and those the edge panel holds, lit
 //! along the points the kernel draws them through.
 
-use cao_render::{Vertex, srgb};
-use cao_solid::Body;
 use glam::Vec3;
+use larissa_render::{Vertex, srgb};
+use larissa_solid::Body;
 
 use super::super::ViewportState;
 use crate::ui::theme::tokens;

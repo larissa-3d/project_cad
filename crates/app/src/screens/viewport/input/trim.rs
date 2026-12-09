@@ -1,8 +1,8 @@
 //! What one click of the trim tool does.
 
-use cao_part::Operation;
-use cao_sketch::{Going, Sketch};
 use glam::DVec2;
+use larissa_part::Operation;
+use larissa_sketch::{Going, Sketch};
 
 use crate::screens::SketchContext;
 use crate::screens::sketch::{SketchEditor, Tool};

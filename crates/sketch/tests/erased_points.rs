@@ -12,10 +12,10 @@
 //!   `what_random_sketches_found.rs` holds the campaign's drawings, their
 //!   `ignore` taken off
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     Crossing, DimensionTarget, Element, PointId, SegmentId, Sketch, SketchAxis, WorkPlane,
 };
-use glam::DVec2;
 
 const SCALE: f64 = 1.0;
 

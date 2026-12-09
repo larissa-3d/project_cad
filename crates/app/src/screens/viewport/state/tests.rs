@@ -71,10 +71,10 @@
 //! - The cube's corner, size and margin settings —
 //!   `the_cube_keeps_its_corner_size_and_margin_settings`
 
-use cao_part::{ExtrusionMode, Operation, PartDocument, PointRef, VolumeState};
-use cao_prefs::Command;
 use chrono::Utc;
 use glam::{DVec2, Vec3};
+use larissa_part::{ExtrusionMode, Operation, PartDocument, PointRef, VolumeState};
+use larissa_prefs::Command;
 
 use super::*;
 use crate::lang::Catalogue;
@@ -126,7 +126,7 @@ fn the_cube_is_asked_before_the_extrusion() {
 #[test]
 fn what_a_refused_change_would_break_blinks_for_a_few_seconds_then_stops() {
     let mut state = ViewportState::default();
-    let side = cao_sketch::DimensionTarget::Length(cao_sketch::SegmentId(1));
+    let side = larissa_sketch::DimensionTarget::Length(larissa_sketch::SegmentId(1));
 
     state.blink(vec![(0, side)], Vec::new(), 10.0);
 
@@ -166,7 +166,7 @@ fn a_place_a_metre_from_the_origin_snaps_onto_a_round_value() {
         scale.step_millimeters,
     );
 
-    let (snapped, _) = cao_sketch::Sketch::new(WorkPlane::XY).magnetise(
+    let (snapped, _) = larissa_sketch::Sketch::new(WorkPlane::XY).magnetise(
         glam::DVec2::new(1_000.001, 1_000.001),
         &scale.snapping(&config),
     );

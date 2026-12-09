@@ -25,9 +25,9 @@
 //! - replaying the history rebuilds the same part, scale included —
 //!   `replaying_the_history_rebuilds_the_rectangle_and_its_scale`
 
-use cao_part::{PartDocument, VariableChange, Variables};
-use cao_sketch::{Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_part::{PartDocument, VariableChange, Variables};
+use larissa_sketch::{Sketch, WorkPlane};
 
 use super::*;
 use crate::lang::Catalogue;
@@ -117,7 +117,7 @@ fn a_plain_number_typed_is_left_as_the_drawing_reads_it() {
 
 #[test]
 fn a_field_at_the_cursor_that_does_not_read_refuses_the_click_and_says_why() {
-    let mut document = cao_part::PartDocument::new("part", chrono::Utc::now());
+    let mut document = larissa_part::PartDocument::new("part", chrono::Utc::now());
     let mut editor = crate::screens::sketch::SketchEditor::default();
     editor.live.open();
     let field = editor.live.field(0);
@@ -137,14 +137,16 @@ fn a_field_at_the_cursor_that_does_not_read_refuses_the_click_and_says_why() {
         editor.message,
         Some(crate::wording::formula::unusable(
             &lang,
-            &cao_part::Unusable::Unreadable(cao_part::Unreadable::UnknownName("depth".to_string()))
+            &larissa_part::Unusable::Unreadable(larissa_part::Unreadable::UnknownName(
+                "depth".to_string()
+            ))
         )),
     );
 }
 
 #[test]
 fn fields_holding_what_reads_let_the_click_through() {
-    let mut document = cao_part::PartDocument::new("part", chrono::Utc::now());
+    let mut document = larissa_part::PartDocument::new("part", chrono::Utc::now());
     let mut editor = crate::screens::sketch::SketchEditor::default();
     editor.live.open();
     let field = editor.live.field(0);
@@ -396,7 +398,7 @@ fn replaying_the_history_rebuilds_the_rectangle_and_its_scale() {
     let corner = rectangle_corner(&context, DVec2::new(40.0, 40.0));
     two_click_shape(&mut context, 0, corner, SNAP, PIXEL);
 
-    let replayed = cao_part::PartState::rebuild(&document.history);
+    let replayed = larissa_part::PartState::rebuild(&document.history);
 
     assert_eq!(replayed.millimeters_per_unit, Some(document.scale()));
     for (again, live) in replayed.sketches[0]
@@ -412,7 +414,7 @@ fn replaying_the_history_rebuilds_the_rectangle_and_its_scale() {
 fn an_arc_by_its_ends_takes_the_scale_from_its_chord_and_bends_to_it() {
     let mut document = a_part_with_no_scale();
     let mut editor = SketchEditor {
-        arc_mode: cao_sketch::ArcMode::ByEnds,
+        arc_mode: larissa_sketch::ArcMode::ByEnds,
         ..SketchEditor::default()
     };
     let mut extrusion = ExtrusionState::default();
@@ -439,7 +441,7 @@ fn an_arc_by_its_ends_takes_the_scale_from_its_chord_and_bends_to_it() {
             "an end should stand at {expected}, 20 units apart as drawn, and the ends are {ends:?}",
         );
     }
-    let radius = drawing(&document).arc_radius(cao_sketch::ArcId(0));
+    let radius = drawing(&document).arc_radius(larissa_sketch::ArcId(0));
     assert!(
         (radius - 12.0).abs() < 1e-6,
         "60 mm at 5 mm a unit bends the arc to 12 units, and it is bent to {radius}",

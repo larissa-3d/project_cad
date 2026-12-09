@@ -1,5 +1,5 @@
-use cao_sketch::{DimensionTarget, PointId, Rule, RulePick, Selection, ToolState, WorkPlane};
 use glam::{DVec2, DVec3};
+use larissa_sketch::{DimensionTarget, PointId, Rule, RulePick, Selection, ToolState, WorkPlane};
 
 mod copy_panel;
 mod lit_twins;
@@ -7,8 +7,8 @@ mod live_input;
 mod matter_in_front;
 mod typed_dimension;
 
-pub use cao_sketch::{ArcMode, ChamferMode, CircleMode, DimensionMode, EllipseMode};
 pub use copy_panel::{CopyPanel, CopySlot, CopyStep, CopyTarget, CopyValue, Rotation, StepState};
+pub use larissa_sketch::{ArcMode, ChamferMode, CircleMode, DimensionMode, EllipseMode};
 pub use live_input::LiveInput;
 pub use typed_dimension::DimensionEdit;
 pub(crate) use typed_dimension::apply_dimension_value;
@@ -91,7 +91,7 @@ pub struct SketchEditor {
     pub hovered_point: Option<PointId>,
     pub hovered: Option<Selection>,
     /// What the cursor has been pulled onto, so the drawing can say so.
-    pub snap: Option<cao_sketch::Snap>,
+    pub snap: Option<larissa_sketch::Snap>,
     /// Where the next point would land, snapped. Drives the preview line.
     pub cursor: Option<DVec2>,
     pub message: Option<String>,
@@ -109,21 +109,21 @@ pub struct SketchEditor {
     /// the same reason.
     pub chamfer_mode: ChamferMode,
     pub construction: bool,
-    pub matter_in_front: cao_render::MatterInFront,
+    pub matter_in_front: larissa_render::MatterInFront,
     pub live: LiveInput,
     /// Where the shape being drawn actually ends, once what was typed and the
     /// right-angle snap have had their say. Recomputed every frame from
     /// `tool_state` and `cursor`; the preview shows this and not the raw
     /// cursor, so what is drawn is what a click would record.
-    pub aimed: Option<cao_sketch::Aim>,
+    pub aimed: Option<larissa_sketch::Aim>,
     /// A dimension already on the drawing, opened for editing.
     pub editing: Option<DimensionEdit>,
     /// How far the shape, dimension or rule the tool in hand is drawing has
-    /// gotten. See `cao_sketch::ToolState`.
+    /// gotten. See `larissa_sketch::ToolState`.
     pub tool_state: ToolState,
     pub(crate) copy_panel: Option<CopyPanel>,
     /// Copied from the profile in use every frame, as the viewport's config is.
-    pub sketching: cao_prefs::SketchingConfig,
+    pub sketching: larissa_prefs::SketchingConfig,
     pub(crate) lit_twins: lit_twins::LitTwins,
 }
 
@@ -180,7 +180,7 @@ impl SketchEditor {
     pub fn reset_pending(&mut self) {
         let held = self.what_the_panel_hands_on();
         self.tool_state = match self.tool {
-            Tool::Select => ToolState::Select(Box::new(cao_sketch::SelectState {
+            Tool::Select => ToolState::Select(Box::new(larissa_sketch::SelectState {
                 held,
                 ..Default::default()
             })),
@@ -205,7 +205,7 @@ impl SketchEditor {
     pub fn begin_editing(&mut self, sketch: usize, plane: WorkPlane) {
         self.phase = SketchPhase::Editing(sketch);
         self.plane = Some(plane);
-        self.matter_in_front = cao_render::MatterInFront::default();
+        self.matter_in_front = larissa_render::MatterInFront::default();
         self.tool = Tool::Line;
         self.reset_pending();
         self.hovered_plane = None;
@@ -224,7 +224,7 @@ impl SketchEditor {
     /// The elements the selection tool is holding, which is what the mirror
     /// carries over when it is reached for: taking things and then saying what
     /// to do with them is the gesture the drawing already has.
-    pub fn held_elements(&self) -> Vec<cao_sketch::Element> {
+    pub fn held_elements(&self) -> Vec<larissa_sketch::Element> {
         if let Some(panel) = &self.copy_panel {
             return panel.elements().to_vec();
         }
@@ -238,7 +238,7 @@ impl SketchEditor {
     }
 
     /// The selection tool's own state, when it is the tool in hand.
-    pub fn select_state(&mut self) -> Option<&mut cao_sketch::SelectState> {
+    pub fn select_state(&mut self) -> Option<&mut larissa_sketch::SelectState> {
         match &mut self.tool_state {
             ToolState::Select(state) => Some(state),
             _ => None,
@@ -247,7 +247,7 @@ impl SketchEditor {
 
     /// The whole drawing settled as it would be if a drag in progress were
     /// let go right now, standing in for the recorded sketch while it lasts.
-    pub fn drag_preview(&self) -> Option<&cao_sketch::Sketch> {
+    pub fn drag_preview(&self) -> Option<&larissa_sketch::Sketch> {
         match &self.tool_state {
             ToolState::Select(state) => state.drag_preview.as_ref(),
             _ => None,
@@ -308,7 +308,7 @@ impl SketchEditor {
     }
 
     /// Where the polyline in progress carries on from.
-    pub fn chain(&self) -> Option<cao_sketch::ChainAnchor> {
+    pub fn chain(&self) -> Option<larissa_sketch::ChainAnchor> {
         match &self.tool_state {
             ToolState::Line { anchor, .. } => Some(*anchor),
             _ => None,

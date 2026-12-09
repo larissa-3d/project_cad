@@ -24,7 +24,7 @@ use crate::sweep::Loop;
 /// The number a raised part's top answers to.
 const TOP: u32 = 1;
 
-/// An outline raised from `from` by `height`, as `cao_part` raises a step:
+/// An outline raised from `from` by `height`, as `larissa_part` raises a step:
 /// its faces numbered past the part's, its floor first, then its top, then
 /// its walls, one for each run.
 fn raised(part: &Body, outline: Contour, from: f64, height: f64) -> Body {

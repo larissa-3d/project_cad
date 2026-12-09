@@ -1,9 +1,9 @@
 //! What app · screens/viewport/input/copying/opening.rs is held to.
 
-use cao_part::{Operation, PointRef};
-use cao_prefs::Command;
-use cao_sketch::{CircleId, DimensionTarget, Element};
 use glam::DVec2;
+use larissa_part::{Operation, PointRef};
+use larissa_prefs::Command;
+use larissa_sketch::{CircleId, DimensionTarget, Element};
 
 use super::super::tests::bench::Bench;
 

@@ -152,12 +152,12 @@
 //!   in `wording/pattern/tests.rs`; the pattern stopped at a full turn, by
 //!   `crates/part/tests/a_circular_pattern_stops_at_a_full_turn.rs`
 
-use cao_part::history::MirrorAsked;
-use cao_part::history::RepeatsAsked;
-use cao_part::{Formula, Operation};
-use cao_prefs::Command;
-use cao_sketch::{ChosenAxis, SegmentId};
 use glam::DVec2;
+use larissa_part::history::MirrorAsked;
+use larissa_part::history::RepeatsAsked;
+use larissa_part::{Formula, Operation};
+use larissa_prefs::Command;
+use larissa_sketch::{ChosenAxis, SegmentId};
 
 use super::super::activate_in_the_panel;
 use super::bench::Bench;

@@ -17,9 +17,9 @@
 //!   before this either: their own prompt overwrites it, which is not this
 //!   issue's to change
 
-use cao_part::PartDocument;
-use cao_sketch::WorkPlane;
 use chrono::Utc;
+use larissa_part::PartDocument;
+use larissa_sketch::WorkPlane;
 
 use super::*;
 use crate::lang::Catalogue;

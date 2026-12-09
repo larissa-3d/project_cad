@@ -6,7 +6,7 @@
 //!   follows the middle when the trait changes length —
 //!   `a_point_born_at_the_middle_follows_it_when_the_trait_stretches`
 //! - whatever tool made it — no test: every tool reads the place through
-//!   `born_at`, held beside it in `cao_app` by
+//!   `born_at`, held beside it in `larissa_app` by
 //!   `a_point_born_at_the_middle_of_a_trait_is_held_at_its_middle`
 //! - a line started from the middle of a side stays at its middle —
 //!   `a_line_started_at_the_middle_keeps_its_start_there`
@@ -14,11 +14,11 @@
 //!   `the_midpoint_rule_replaces_the_hold_on_the_trait`
 //! - a point born anywhere else along a trait is held on it, as today — no
 //!   test: `a_place_elsewhere_along_a_trait_lands_on_the_trait_alone` holds it
-//!   in `cao_sketch`, beside the reading
+//!   in `larissa_sketch`, beside the reading
 //! - a point born at a crossing that is the middle of one trait is at the
 //!   middle of that one and on the other — no test:
 //!   `a_crossing_at_the_middle_of_one_trait_lands_at_that_middle_and_on_the_other`,
-//!   in `cao_sketch` too
+//!   in `larissa_sketch` too
 //! - a point the drawing already has, reused by a tool, gets nothing new — no
 //!   test: `point_ref_at` answers an existing point before `born_at` is asked,
 //!   as it always has
@@ -35,10 +35,10 @@
 //!   already marks a midpoint rule, and what draws the mark is the canvas,
 //!   which has no net
 
-use cao_part::{Operation, PartDocument, PointRef};
-use cao_sketch::{PointId, SegmentId, Support, WorkPlane};
 use chrono::{DateTime, Utc};
 use glam::DVec2;
+use larissa_part::{Operation, PartDocument, PointRef};
+use larissa_sketch::{PointId, SegmentId, Support, WorkPlane};
 
 fn at(text: &str) -> DateTime<Utc> {
     text.parse().expect("a date")
@@ -104,9 +104,13 @@ fn the_midpoint_rule_replaces_the_hold_on_the_trait() {
     let point = PointId(document.sketches()[0].points().len() - 1);
 
     let drawing = &document.sketches()[0];
-    let holds = |rule: &cao_sketch::Constraint| match *rule {
-        cao_sketch::Constraint::Midpoint { point: held, .. } => (held == point).then_some("middle"),
-        cao_sketch::Constraint::OnSegment { point: held, .. } => (held == point).then_some("on"),
+    let holds = |rule: &larissa_sketch::Constraint| match *rule {
+        larissa_sketch::Constraint::Midpoint { point: held, .. } => {
+            (held == point).then_some("middle")
+        }
+        larissa_sketch::Constraint::OnSegment { point: held, .. } => {
+            (held == point).then_some("on")
+        }
         _ => None,
     };
     let rules: Vec<_> = drawing.constraints().iter().filter_map(holds).collect();
@@ -178,7 +182,7 @@ fn compacting_the_history_carries_the_midpoint_rule() {
         document.sketches()[0]
             .constraints()
             .iter()
-            .filter(|rule| matches!(rule, cao_sketch::Constraint::Midpoint { .. }))
+            .filter(|rule| matches!(rule, larissa_sketch::Constraint::Midpoint { .. }))
             .count()
     };
     let before = held(&document);

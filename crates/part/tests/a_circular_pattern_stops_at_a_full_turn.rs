@@ -4,10 +4,10 @@
 //! Closes #522.
 //! - the count is capped at the full turn for 90°, 180°, 270° and 72°, and left
 //!   free for an angle that never comes back round — no test: held in
-//!   `cao_sketch` by `a_turn_comes_back_round_onto_the_original_after_so_many_copies`
+//!   `larissa_sketch` by `a_turn_comes_back_round_onto_the_original_after_so_many_copies`
 //!   and `a_turn_that_never_comes_back_round_within_a_turn_of_copies_keeps_no_cap`
 //! - a count typed above the cap is brought down with the line saying why — no
-//!   test: held in `cao_app` by `a_count_typed_above_a_full_turn_is_brought_down_to_it`
+//!   test: held in `larissa_app` by `a_count_typed_above_a_full_turn_is_brought_down_to_it`
 //! - a replay whose variable lowers the cap lays the cap, keeps the count
 //!   written, and the step says why —
 //!   `a_variable_that_turns_the_pattern_onto_itself_lays_a_full_turn_and_says_so`;
@@ -15,9 +15,9 @@
 //! - moving the variable back lays every copy again, and the step says nothing
 //!   — `moving_the_variable_back_lays_every_copy_again`
 
-use cao_part::{Formula, Operation, PartDocument, PointRef, VariableChange, VariableId};
-use cao_sketch::{Element, SegmentId, Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_part::{Formula, Operation, PartDocument, PointRef, VariableChange, VariableId};
+use larissa_sketch::{Element, SegmentId, Sketch, WorkPlane};
 
 /// `step` at 60°, a trait turned six times about the origin by it.
 fn six_turned_by_a_variable() -> PartDocument {

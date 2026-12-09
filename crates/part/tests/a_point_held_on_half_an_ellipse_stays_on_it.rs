@@ -20,11 +20,11 @@
 //! - the issue has no "Done when"; these are its "What it does", and the
 //!   gestures it measured — no test: agreed with the owner on 2026-10-09
 
-use cao_part::{Operation, PartDocument, PointRef};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_part::{Operation, PartDocument, PointRef};
+use larissa_sketch::{
     Constraint, DimensionTarget, Element, EllipseId, PointId, SegmentId, Sketch, Support, WorkPlane,
 };
-use glam::DVec2;
 
 /// How far a point nothing moves may be found from where it was.
 const STILL: f64 = 1e-4;
@@ -425,7 +425,7 @@ fn a_point_held_on_half_an_ellipse_stays_on_the_half_drawn_when_a_rule_moves_it(
         sketch: 0,
         constraint: Constraint::AxisPerpendicular {
             segment: across,
-            axis: cao_sketch::SketchAxis::U,
+            axis: larissa_sketch::SketchAxis::U,
         },
     });
 

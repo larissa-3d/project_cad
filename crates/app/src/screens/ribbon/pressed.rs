@@ -1,8 +1,8 @@
 //! Which command is the one in force — the tool in hand, the way it works,
 //! the toggle on — so that its button shows pressed.
 
-use cao_prefs::Command;
-use cao_sketch::Rule;
+use larissa_prefs::Command;
+use larissa_sketch::Rule;
 
 use super::state::Context;
 use crate::screens::extrusion::Shape;
@@ -73,8 +73,8 @@ pub(super) fn active(command: Command, state: &Context<'_>) -> bool {
         Command::DimensionLength => mode == DimensionMode::Length,
         Command::DimensionAngle => mode == DimensionMode::Angle,
         Command::DimensionRadius => mode == DimensionMode::Radius,
-        Command::ExtrusionAdd => state.extrusion.mode == Some(cao_part::ExtrusionMode::Add),
-        Command::ExtrusionCut => state.extrusion.mode == Some(cao_part::ExtrusionMode::Cut),
+        Command::ExtrusionAdd => state.extrusion.mode == Some(larissa_part::ExtrusionMode::Add),
+        Command::ExtrusionCut => state.extrusion.mode == Some(larissa_part::ExtrusionMode::Cut),
         Command::ExtrusionStraight => state.extrusion.shape == Shape::Straight,
         Command::ExtrusionRevolution => state.extrusion.shape == Shape::Revolution,
         Command::SectionView => state.section_on,

@@ -63,17 +63,17 @@
 //!   the numbers a measure reads are written in the monospace family —
 //!   `a_measure_s_numbers_are_written_in_the_monospace_family`
 
-use cao_part::Formula;
-use cao_part::PartDocument;
-use cao_part::history::{Operation, PointRef};
-use cao_prefs::config::ViewportConfig;
-use cao_prefs::theme::{Rgba, Theme};
-use cao_render::OrbitCamera;
-use cao_sketch::{
+use chrono::Utc;
+use larissa_part::Formula;
+use larissa_part::PartDocument;
+use larissa_part::history::{Operation, PointRef};
+use larissa_prefs::config::ViewportConfig;
+use larissa_prefs::theme::{Rgba, Theme};
+use larissa_render::OrbitCamera;
+use larissa_sketch::{
     Chamfer, Corner, CornerCutId, CutCurve, DimensionTarget, PointId, SegmentId, ToolState,
     WorkPlane,
 };
-use chrono::Utc;
 
 use super::*;
 use crate::lang::Catalogue;
@@ -110,8 +110,8 @@ fn measuring_a_run(to: DVec2, showing: Option<DimensionTarget>) -> (PartDocument
         plane: Some(WorkPlane::XY),
         tool: Tool::Measure,
         tool_state: ToolState::Measure {
-            picks: cao_sketch::DimensionPicks::default(),
-            showing: showing.map(cao_sketch::Measured::Of),
+            picks: larissa_sketch::DimensionPicks::default(),
+            showing: showing.map(larissa_sketch::Measured::Of),
         },
         ..SketchEditor::default()
     };
@@ -119,11 +119,11 @@ fn measuring_a_run(to: DVec2, showing: Option<DimensionTarget>) -> (PartDocument
 }
 
 /// The vertices the measure is drawn as, two to a straight step.
-fn drawn(showing: Option<DimensionTarget>) -> Vec<cao_render::Vertex> {
+fn drawn(showing: Option<DimensionTarget>) -> Vec<larissa_render::Vertex> {
     drawn_of(DVec2::new(ACROSS, UP), showing)
 }
 
-fn drawn_of(to: DVec2, showing: Option<DimensionTarget>) -> Vec<cao_render::Vertex> {
+fn drawn_of(to: DVec2, showing: Option<DimensionTarget>) -> Vec<larissa_render::Vertex> {
     let (mut document, mut editor) = measuring_a_run(to, showing);
     let mut extrusion = ExtrusionState::default();
     let lang = Catalogue::french();
@@ -151,7 +151,7 @@ fn drawn_of(to: DVec2, showing: Option<DimensionTarget>) -> Vec<cao_render::Vert
 /// The same, read back onto the sketch's plane as the steps they draw, each
 /// with the colour it was drawn in.
 fn steps(showing: Option<DimensionTarget>) -> Vec<(DVec2, DVec2, [f32; 4])> {
-    let onto_the_plane = |vertex: &cao_render::Vertex| {
+    let onto_the_plane = |vertex: &larissa_render::Vertex| {
         WorkPlane::XY.to_local(glam::Vec3::from(vertex.position).as_dvec3())
     };
     drawn(showing)
@@ -186,7 +186,7 @@ fn the_distance() -> DimensionTarget {
 }
 
 fn shade(colour: Rgba) -> [f32; 4] {
-    cao_render::srgb(colour.r, colour.g, colour.b, colour.a)
+    larissa_render::srgb(colour.r, colour.g, colour.b, colour.a)
 }
 
 /// How far the steps drawn in one colour reach, end to end — the length of
@@ -462,10 +462,11 @@ fn every_number_sits_on_a_pill_so_the_drawing_cannot_swallow_it() {
 #[test]
 fn a_measure_s_pill_wears_the_background_of_the_canvas_it_sits_on() {
     let mut state = ViewportState::default();
-    state.theme.background = cao_prefs::theme::Background::Solid(Rgba::opaque(0.30, 0.10, 0.20));
+    state.theme.background =
+        larissa_prefs::theme::Background::Solid(Rgba::opaque(0.30, 0.10, 0.20));
     state.theme.sketch_background =
-        cao_prefs::theme::Background::Solid(Rgba::opaque(0.10, 0.30, 0.20));
-    let held_back = |background: &cao_prefs::theme::Background| {
+        larissa_prefs::theme::Background::Solid(Rgba::opaque(0.10, 0.30, 0.20));
+    let held_back = |background: &larissa_prefs::theme::Background| {
         tint_to_color(background.sample(0.0).with_alpha(0.82))
     };
 
@@ -641,7 +642,7 @@ fn measuring_the_area_inside() -> (PartDocument, SketchEditor) {
                 position: DVec2::new(x, y),
                 on: Vec::new(),
             });
-            PointRef::Existing(cao_sketch::PointId(
+            PointRef::Existing(larissa_sketch::PointId(
                 document.sketches()[0].points().len() - 1,
             ))
         })
@@ -659,8 +660,8 @@ fn measuring_the_area_inside() -> (PartDocument, SketchEditor) {
         plane: Some(WorkPlane::XY),
         tool: Tool::Measure,
         tool_state: ToolState::Measure {
-            picks: cao_sketch::DimensionPicks::default(),
-            showing: Some(cao_sketch::Measured::Inside(DVec2::new(20.0, 12.0))),
+            picks: larissa_sketch::DimensionPicks::default(),
+            showing: Some(larissa_sketch::Measured::Inside(DVec2::new(20.0, 12.0))),
         },
         ..SketchEditor::default()
     };
@@ -790,8 +791,8 @@ fn measuring_a_cut(
         plane: Some(WorkPlane::XY),
         tool: Tool::Measure,
         tool_state: ToolState::Measure {
-            picks: cao_sketch::DimensionPicks::default(),
-            showing: Some(cao_sketch::Measured::Cut(CornerCutId(0))),
+            picks: larissa_sketch::DimensionPicks::default(),
+            showing: Some(larissa_sketch::Measured::Cut(CornerCutId(0))),
         },
         ..SketchEditor::default()
     };
@@ -819,7 +820,7 @@ fn measuring_a_cut(
         a_view(),
         measuring.as_ref(),
     );
-    let onto_the_plane = |vertex: &cao_render::Vertex| {
+    let onto_the_plane = |vertex: &larissa_render::Vertex| {
         WorkPlane::XY.to_local(glam::Vec3::from(vertex.position).as_dvec3())
     };
     let steps = out

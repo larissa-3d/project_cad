@@ -1,6 +1,6 @@
 //! The values shown as a shape is drawn, and editable on the spot.
 
-use cao_part::{Formula, Unusable, Variables};
+use larissa_part::{Formula, Unusable, Variables};
 
 /// One of the values that can be typed while a shape is being drawn.
 ///
@@ -241,8 +241,8 @@ impl LiveInput {
 
     /// The first two decisions, as the drawing reads them — the pair every
     /// shape is drawn to.
-    pub fn locked(&self) -> cao_sketch::LockedInput {
-        cao_sketch::LockedInput {
+    pub fn locked(&self) -> larissa_sketch::LockedInput {
+        larissa_sketch::LockedInput {
             first: self.typed(0),
             second: self.typed(1),
         }

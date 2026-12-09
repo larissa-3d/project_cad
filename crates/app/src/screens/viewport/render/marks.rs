@@ -2,9 +2,9 @@
 //! angle. Each is kept a constant size on screen, so it stays readable and
 //! clickable at any zoom.
 
-use cao_prefs::theme::Theme;
-use cao_sketch::{Element, PointId, Selection, Sketch};
 use glam::DVec2;
+use larissa_prefs::theme::Theme;
+use larissa_sketch::{Element, PointId, Selection, Sketch};
 
 use super::drawing::{shown_position, sketch_colors};
 use super::{emphasis, tint, tint_at};
@@ -16,7 +16,7 @@ use crate::screens::viewport::ViewScale;
 /// instead: it is always there, cannot be moved, and everything can be measured
 /// from it, so it should not look like an ordinary point.
 pub(crate) fn push_point_markers(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     theme: &Theme,
     scale: ViewScale,
@@ -76,12 +76,12 @@ pub(crate) fn push_point_markers(
             center - u * size + v * size,
         ];
         for corner in 0..4 {
-            out.push(cao_render::Vertex::line(
+            out.push(larissa_render::Vertex::line(
                 corners[corner].as_vec3(),
                 color,
                 width,
             ));
-            out.push(cao_render::Vertex::line(
+            out.push(larissa_render::Vertex::line(
                 corners[(corner + 1) % 4].as_vec3(),
                 color,
                 width,
@@ -92,7 +92,7 @@ pub(crate) fn push_point_markers(
 
 /// A small square outline on the plane, which is what a point looks like.
 pub(crate) fn push_point_marker(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     at: DVec2,
     size: f64,
@@ -108,12 +108,12 @@ pub(crate) fn push_point_marker(
         center - u * size + v * size,
     ];
     for corner in 0..4 {
-        out.push(cao_render::Vertex::line(
+        out.push(larissa_render::Vertex::line(
             corners[corner].as_vec3(),
             color,
             width,
         ));
-        out.push(cao_render::Vertex::line(
+        out.push(larissa_render::Vertex::line(
             corners[(corner + 1) % 4].as_vec3(),
             color,
             width,
@@ -126,7 +126,7 @@ pub(crate) fn push_point_marker(
 /// A shape of its own rather than the square used for a point — the two mean
 /// different things and must not be told apart by size alone.
 pub(crate) fn push_midpoint_mark(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     at: DVec2,
     scale: ViewScale,
@@ -139,12 +139,12 @@ pub(crate) fn push_midpoint_mark(
         at + DVec2::new(size, -size * 0.7),
     ];
     for index in 0..3 {
-        out.push(cao_render::Vertex::line(
+        out.push(larissa_render::Vertex::line(
             sketch.plane.to_world(corners[index]).as_vec3(),
             color,
             2.0,
         ));
-        out.push(cao_render::Vertex::line(
+        out.push(larissa_render::Vertex::line(
             sketch.plane.to_world(corners[(index + 1) % 3]).as_vec3(),
             color,
             2.0,
@@ -155,7 +155,7 @@ pub(crate) fn push_midpoint_mark(
 /// The draughtsman's mark for a right angle: a small square tucked into the
 /// corner, on the inside of the two arms.
 pub(crate) fn push_square_mark(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     corner: DVec2,
     along: DVec2,
@@ -172,12 +172,12 @@ pub(crate) fn push_square_mark(
     let (a, b) = (along * side, across * side);
 
     for (start, end) in [(a, a + b), (a + b, b)] {
-        out.push(cao_render::Vertex::line(
+        out.push(larissa_render::Vertex::line(
             sketch.plane.to_world(corner + start).as_vec3(),
             color,
             2.0,
         ));
-        out.push(cao_render::Vertex::line(
+        out.push(larissa_render::Vertex::line(
             sketch.plane.to_world(corner + end).as_vec3(),
             color,
             2.0,

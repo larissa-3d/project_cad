@@ -2,8 +2,8 @@
 //! while dragging it, and the right angle they aimed at — the perpendicular
 //! rule, or with the option off a dimension of 90°.
 
-use cao_part::Operation;
-use cao_sketch::{Aim, Constraint, DimensionTarget, SegmentId};
+use larissa_part::Operation;
+use larissa_sketch::{Aim, Constraint, DimensionTarget, SegmentId};
 
 use super::super::values::{lay_values, shape_scale};
 use crate::screens::SketchContext;
@@ -25,7 +25,7 @@ pub(super) fn dimension_the_line(
     let square_rule = aimed
         .square_with
         .filter(|_| context.editor.sketching.exact_angles_lay_rules);
-    let wanted = cao_sketch::line_dimensions(
+    let wanted = larissa_sketch::line_dimensions(
         &context.document.sketches()[index],
         segment,
         locked,

@@ -6,7 +6,7 @@
 //! what the operation promised, no face of it crosses another, and the same
 //! input gives the same answer twice. The fifth rule — an operation and its
 //! undo give back the part they started from — needs a history, and is held in
-//! `cao_part`'s tests with the same pieces.
+//! `larissa_part`'s tests with the same pieces.
 //!
 //! Everything here reads triangles and nothing else. That is what lets it
 //! hold any kernel to the same account: the one written in this crate, or one

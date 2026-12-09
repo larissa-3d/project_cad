@@ -53,12 +53,12 @@
 
 mod driver;
 
-use cao_part::history::PointRef;
-use cao_part::{Operation, PartDocument};
-use cao_prefs::{Rgba, Settings};
-use cao_sketch::{Corner, SegmentId, Snap, SnapSettings, WorkPlane};
 use egui_kittest::kittest::Queryable;
 use glam::DVec2;
+use larissa_part::history::PointRef;
+use larissa_part::{Operation, PartDocument};
+use larissa_prefs::{Rgba, Settings};
+use larissa_sketch::{Corner, SegmentId, Snap, SnapSettings, WorkPlane};
 
 /// The tool's colour the tests' profile sets, as bytes.
 const TOOL: [u8; 3] = [40, 180, 160];
@@ -147,7 +147,7 @@ fn the_line_tool_over_the_plate(test: &str) -> driver::App {
     driver::the_part_put_away(&mut app, test, "Plaque");
     a_rounded_plate_crossed_by_a_trait()
         .save(
-            &cao_app::adapters::files::DiskFiles,
+            &larissa_app::adapters::files::DiskFiles,
             &driver::the_part_s_file(test, "Plaque"),
             "2026-11-18T10:00:00Z".parse().expect("a date"),
         )

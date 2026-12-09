@@ -11,10 +11,10 @@
 //!   against what its earlier ones laid —
 //!   `everything_recorded_after_a_mark_becomes_one_gesture`
 
-use cao_part::history::{Operation, PointRef};
-use cao_part::{History, PartDocument, PartState};
-use cao_sketch::{DimensionTarget, PointId, SegmentId, WorkPlane};
 use glam::DVec2;
+use larissa_part::history::{Operation, PointRef};
+use larissa_part::{History, PartDocument, PartState};
+use larissa_sketch::{DimensionTarget, PointId, SegmentId, WorkPlane};
 
 const START: DVec2 = DVec2::ZERO;
 const END: DVec2 = DVec2::new(10.0, 5.0);
@@ -96,7 +96,7 @@ fn one_undo_takes_back_everything_one_gesture_laid() {
 
 #[test]
 fn compacting_a_gesture_keeps_everything_it_laid() {
-    let compacted = PartState::rebuild(&cao_part::compact(&a_sketch_with_the_gesture()));
+    let compacted = PartState::rebuild(&larissa_part::compact(&a_sketch_with_the_gesture()));
     let sketch = &compacted.sketches[0];
 
     assert_eq!(

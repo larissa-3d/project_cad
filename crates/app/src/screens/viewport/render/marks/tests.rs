@@ -1,11 +1,11 @@
 //! What app · screens/viewport/render/marks.rs is held to.
 
-use cao_part::PartDocument;
-use cao_prefs::config::ViewportConfig;
-use cao_render::camera::OrbitCamera;
-use cao_sketch::WorkPlane;
 use chrono::Utc;
 use glam::{DVec3, Vec3};
+use larissa_part::PartDocument;
+use larissa_prefs::config::ViewportConfig;
+use larissa_render::camera::OrbitCamera;
+use larissa_sketch::WorkPlane;
 
 use super::*;
 use crate::lang::Catalogue;
@@ -38,7 +38,7 @@ fn a_view() -> ViewScale {
 }
 
 /// Where each vertex lands, read back in the coordinates of the drawing.
-fn places(painted: &[cao_render::Vertex], sketch: &Sketch) -> Vec<DVec2> {
+fn places(painted: &[larissa_render::Vertex], sketch: &Sketch) -> Vec<DVec2> {
     painted
         .iter()
         .map(|vertex| {
@@ -50,7 +50,7 @@ fn places(painted: &[cao_render::Vertex], sketch: &Sketch) -> Vec<DVec2> {
 }
 
 /// The distinct places a run of vertices visits, in the order first seen.
-fn corners(painted: &[cao_render::Vertex], sketch: &Sketch) -> Vec<DVec2> {
+fn corners(painted: &[larissa_render::Vertex], sketch: &Sketch) -> Vec<DVec2> {
     let mut seen: Vec<DVec2> = Vec::new();
     for place in places(painted, sketch) {
         if !seen.iter().any(|kept| kept.distance(place) < TOLERANCE) {
@@ -60,7 +60,7 @@ fn corners(painted: &[cao_render::Vertex], sketch: &Sketch) -> Vec<DVec2> {
     seen
 }
 
-fn lies_on_the_plane(painted: &[cao_render::Vertex], sketch: &Sketch) {
+fn lies_on_the_plane(painted: &[larissa_render::Vertex], sketch: &Sketch) {
     let normal = sketch.plane.normal();
     for vertex in painted {
         let off = (Vec3::from(vertex.position).as_dvec3() - sketch.plane.origin).dot(normal);

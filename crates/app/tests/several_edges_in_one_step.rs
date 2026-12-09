@@ -2,7 +2,7 @@
 //! out with Cmd or Shift, and chamfered or rounded together as one step.
 //!
 //! Closes #979 — the whole transcription is here; criterion 6, the part file,
-//! is held in `cao_part`, where the blend step and its file live.
+//! is held in `larissa_part`, where the blend step and its file live.
 //! - Cmd + click and Shift + click on a second edge, with the edge panel open,
 //!   leave both edges chosen and lit; a plain click on a third leaves only the
 //!   third —
@@ -66,10 +66,10 @@
 
 mod driver;
 
-use cao_app::app::EDGE_REACH;
-use cao_part::history::StepKind;
-use cao_solid::{Body, DrawnEdge, EdgeName};
 use glam::{DVec2, DVec3};
+use larissa_app::app::EDGE_REACH;
+use larissa_part::history::StepKind;
+use larissa_solid::{Body, DrawnEdge, EdgeName};
 
 /// The block of `driver::a_block`, as the part holds it, seen from +X, -Y
 /// and +Z: the face towards +X is the near face.
@@ -125,9 +125,9 @@ impl Block {
     }
 }
 
-fn the_part(test: &str, named: &str) -> cao_part::PartDocument {
+fn the_part(test: &str, named: &str) -> larissa_part::PartDocument {
     let path = driver::the_part_s_file(test, named);
-    cao_part::PartDocument::load(&cao_app::adapters::files::DiskFiles, &path)
+    larissa_part::PartDocument::load(&larissa_app::adapters::files::DiskFiles, &path)
         .unwrap_or_else(|err| panic!("the part at {path:?} does not open: {err:?}"))
 }
 
@@ -396,7 +396,7 @@ fn apply_on_the_four_top_edges_lays_one_step_and_the_body_the_kernel_gives_for_a
 /// radius, raised 60 along X, its sketch then finished. Its two rims are
 /// circles, which a chamfer does not take until #700.
 fn a_disc(test: &str) -> driver::App {
-    let mut app = driver::open_held_with(test, cao_prefs::Settings::default());
+    let mut app = driver::open_held_with(test, larissa_prefs::Settings::default());
     driver::create_a_part(&mut app, "Disque");
     driver::start_a_sketch(&mut app);
     driver::click_exactly(&mut app, "Cercle (C)");

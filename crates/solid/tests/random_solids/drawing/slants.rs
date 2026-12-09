@@ -14,8 +14,8 @@
 //! again, a cylinder at its rim, a cone crossing it at its rim, a slant a
 //! hair off it, a circle on its rim.
 
-use cao_solid::soundness::{NEAR, in_steps};
 use glam::{DVec2, DVec3};
+use larissa_solid::soundness::{NEAR, in_steps};
 
 use super::super::{Axis, Leaf, Outline, Plane, Section};
 use super::Drawing;

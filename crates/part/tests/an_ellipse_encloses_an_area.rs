@@ -9,11 +9,11 @@
 //!   in this file, since they are held beside the geometry, in the sketch's
 //!   own what_an_ellipse_closes_and_crosses
 
-use cao_part::history::{ExtrusionMode, Operation, PointRef};
-use cao_part::{History, PartState};
-use cao_sketch::{Area, WorkPlane};
-use cao_solid::Body;
 use glam::DVec2;
+use larissa_part::history::{ExtrusionMode, Operation, PointRef};
+use larissa_part::{History, PartState};
+use larissa_sketch::{Area, WorkPlane};
+use larissa_solid::Body;
 
 fn volume(body: &Body) -> f64 {
     body.volume()

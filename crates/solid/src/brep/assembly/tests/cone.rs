@@ -12,7 +12,7 @@
 //!   every test that builds a cone — in `brep/turned`, `brep/volume`,
 //!   `brep/tessellation/tests/cones.rs` and `conics.rs`,
 //!   `brep/combine/tests/conical.rs`, `soundness/listed`, and the points
-//!   `cao_part` turns — passing unedited under `cargo test --workspace`
+//!   `larissa_part` turns — passing unedited under `cargo test --workspace`
 //!
 //! No step is known to reach such a face, and the test builds it by hand. A
 //! conic a cone carries is traced on it whichever cone it was cut on: as its

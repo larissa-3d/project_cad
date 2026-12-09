@@ -1,8 +1,8 @@
 //! Moving an annotation out of the way, and finding the one under the cursor.
 
-use cao_part::Operation;
-use cao_sketch::DimensionTarget;
 use glam::DVec2;
+use larissa_part::Operation;
+use larissa_sketch::DimensionTarget;
 
 use crate::screens::SketchContext;
 
@@ -77,7 +77,7 @@ pub(crate) fn annotation_position(
     index: usize,
     target: DimensionTarget,
     pixel: f64,
-) -> Option<cao_sketch::Placement> {
+) -> Option<larissa_sketch::Placement> {
     context.document.sketches().get(index)?.place(
         target,
         crate::screens::annotations::metrics(pixel, DVec2::ZERO),

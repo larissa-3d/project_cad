@@ -24,8 +24,8 @@
 
 mod driver;
 
-use cao_app::theme::tokens::SPACING_XXL;
 use egui_kittest::kittest::NodeT;
+use larissa_app::theme::tokens::SPACING_XXL;
 
 /// The bar's buttons, by the name each is read by.
 const THE_BAR_S_BUTTONS: [&str; 3] = ["Recadrer", "Vue en coupe", "Matière devant"];
@@ -348,10 +348,10 @@ fn at_the_default_window_the_bar_reads_every_name_key_and_the_coordinates() {
          followed by something other than « Matière devant »",
     );
 
-    let mut settings = cao_prefs::Settings::default();
+    let mut settings = larissa_prefs::Settings::default();
     settings.shortcuts.bind(
-        cao_prefs::Command::SectionView,
-        cao_prefs::Chord::new(cao_prefs::Key::V),
+        larissa_prefs::Command::SectionView,
+        larissa_prefs::Chord::new(larissa_prefs::Key::V),
     );
     let mut app = driver::open_with(
         "at_the_default_window_a_bound_key_is_written",

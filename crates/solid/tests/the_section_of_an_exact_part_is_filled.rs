@@ -29,19 +29,19 @@
 //!   same triangles make draws the same picture, so whether the flats were
 //!   gone through is not something it can tell
 //! - the matter in front of the plane is still hidden while a sketch is
-//!   edited — no test: in this file; it is `cao_app`'s, held by
+//!   edited — no test: in this file; it is `larissa_app`'s, held by
 //!   `the_matter_between_the_eye_and_the_sketch_plane_is_not_drawn` in
 //!   `crates/app/src/screens/viewport/matter/tests.rs`, kept green
 //! - must not break: the section is never the document's, the `.caopart` is
 //!   unchanged and leaving the view puts the part back whole — no test: in
 //!   this file; `behind` and `parted` borrow the body and hand back another,
-//!   and leaving the view is `cao_app`'s, held by
+//!   and leaving the view is `larissa_app`'s, held by
 //!   `closing_the_sketch_puts_the_whole_body_back` in the same matter tests
 //! - must not break: a part still on the flats is clipped as today —
 //!   `a_part_on_the_flats_is_clipped_as_before`
 //! - from What it does: the cut is computed once each time the plane changes,
 //!   never every frame — no test: in this file; it is the view's, in
-//!   `cao_app`, held by `the_section_is_cut_once_while_the_plane_stays_put`,
+//!   `larissa_app`, held by `the_section_is_cut_once_while_the_plane_stays_put`,
 //!   `the_section_is_cut_again_when_the_plane_moves` and
 //!   `the_section_is_cut_again_when_the_part_the_side_or_the_state_changes`
 //!   in the same matter tests, through the view's `Sections`
@@ -54,12 +54,12 @@
 
 use std::f64::consts::{PI, TAU};
 
-use cao_solid::brep::Scale;
-use cao_solid::profile::{Contour, Frame, Profile, Run};
-use cao_solid::soundness::{closed, uncrossed};
-use cao_solid::turning::{Axis, Turn};
-use cao_solid::{Body, Loop};
 use glam::{DVec2, DVec3};
+use larissa_solid::brep::Scale;
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::soundness::{closed, uncrossed};
+use larissa_solid::turning::{Axis, Turn};
+use larissa_solid::{Body, Loop};
 
 const GROUND: Frame = Frame {
     origin: DVec3::ZERO,

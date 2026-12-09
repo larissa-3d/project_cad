@@ -2,10 +2,10 @@
 //!
 //! Checked from outside: every door these tests go through is a public one.
 
-use cao_part::history::{Operation, PointRef};
-use cao_part::{History, PartState};
-use cao_sketch::{ArcId, SegmentId, WorkPlane};
 use glam::DVec2;
+use larissa_part::history::{Operation, PointRef};
+use larissa_part::{History, PartState};
+use larissa_sketch::{ArcId, SegmentId, WorkPlane};
 
 fn a_quarter_turn(construction: bool) -> History {
     let mut history = History::default();
@@ -120,7 +120,7 @@ fn a_symmetric_segment_is_one_step_holding_its_middle() {
     assert!(
         sketch.constraints().iter().any(|constraint| matches!(
             constraint,
-            cao_sketch::Constraint::Midpoint { segment, .. } if *segment == SegmentId(0)
+            larissa_sketch::Constraint::Midpoint { segment, .. } if *segment == SegmentId(0)
         )),
         "the middle point is held at the segment's midpoint",
     );

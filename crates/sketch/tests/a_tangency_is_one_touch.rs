@@ -16,8 +16,8 @@
 //!   they are `what_random_sketches_found.rs`'s own tests, re-run on this
 //!   branch, the record in the pull request
 
-use cao_sketch::{PointId, Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{PointId, Sketch, WorkPlane};
 
 /// Far under the drawing's own tolerance, which comes to about a micron on
 /// the hundred-unit drawings laid here.

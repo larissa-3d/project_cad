@@ -80,7 +80,7 @@ fn no_two_families_of_the_palette_are_headed_the_same() {
 #[test]
 fn each_stl_level_s_hint_says_the_gap_its_export_asks_for() {
     let lang = Catalogue::french();
-    let document = cao_part::PartDocument::new("part", chrono::Utc::now());
+    let document = larissa_part::PartDocument::new("part", chrono::Utc::now());
 
     for level in [
         Command::ExportStlCoarse,

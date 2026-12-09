@@ -33,8 +33,8 @@
 
 mod driver;
 
-use cao_prefs::WindowPlace;
 use egui_kittest::kittest::Queryable;
+use larissa_prefs::WindowPlace;
 
 /// How far the window may be from a size it should have kept, in points: it is
 /// set whole and never computed, so anything past rounding is a resize.

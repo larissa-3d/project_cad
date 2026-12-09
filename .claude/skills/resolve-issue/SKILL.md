@@ -150,7 +150,7 @@ request body.
 - **Locate** — the issue names the file.
 - **Red** — nothing a test can reach changes: a document, a skill, a comment.
   The criterion then says `no test:` and why.
-- **Mutants** — the diff touches neither `cao_sketch` nor `cao_solid`.
+- **Mutants** — the diff touches neither `larissa_sketch` nor `larissa_solid`.
 - **Review** — never on a change to `crates/`. On documentation only, yes.
 
 **CI** and **Criteria** are never skipped.

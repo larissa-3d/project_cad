@@ -16,35 +16,35 @@ body of #722.
 ## The six crates
 
 ```
-cao_app  ──►  cao_part  ──►  cao_sketch
-   │             └────────►  cao_solid
-   ├──────────►  cao_prefs
-   └──────────►  cao_render
+larissa_app  ──►  larissa_part  ──►  larissa_sketch
+   │                 └────────────►  larissa_solid
+   ├──────────────►  larissa_prefs
+   └──────────────►  larissa_render
 ```
 
 | Crate | Role | Depends on |
 | --- | --- | --- |
-| `cao_sketch` | sketch model, constraints, solver | `glam`, `serde` |
-| `cao_solid` | the matter as a `Body`: extrusion, booleans, and the mesh it is made of | `glam`, `serde` |
-| `cao_render` | GPU rendering of the viewport | `wgpu`, `glam`, `bytemuck` |
-| `cao_part` | document, history, persistence of a part | both domains |
-| `cao_prefs` | theme, shortcuts, toolbar, profiles, recents | `serde`, `chrono` |
-| `cao_app` | desktop shell, routing between modes | everything |
+| `larissa_sketch` | sketch model, constraints, solver | `glam`, `serde` |
+| `larissa_solid` | the matter as a `Body`: extrusion, booleans, and the mesh it is made of | `glam`, `serde` |
+| `larissa_render` | GPU rendering of the viewport | `wgpu`, `glam`, `bytemuck` |
+| `larissa_part` | document, history, persistence of a part | both domains |
+| `larissa_prefs` | theme, shortcuts, toolbar, profiles, recents | `serde`, `chrono` |
+| `larissa_app` | desktop shell, routing between modes | everything |
 
-An arrow to the left is forbidden: `cao_sketch` will never know `cao_part`,
-`cao_render` will never know `cao_app`.
+An arrow to the left is forbidden: `larissa_sketch` will never know `larissa_part`,
+`larissa_render` will never know `larissa_app`.
 
 No length is written down here: a figure in prose is exact at the commit that
 writes it and false at the next. The only lengths that carry a rule — the files
 over the budget of 400 lines — are held by `crates/app/tests/architecture.rs`,
 which fails when they move.
 
-**The real domains are `cao_sketch` and `cao_solid`** — they are the two that
-depend on nothing. `cao_part` depends on both and orchestrates sketch, solid,
+**The real domains are `larissa_sketch` and `larissa_solid`** — they are the two that
+depend on nothing. `larissa_part` depends on both and orchestrates sketch, solid,
 history and persistence: it is the **application** layer. A geometry rule goes
 in one of the two domains, never there.
 
-## Drawing and dimensioning — `cao_sketch`
+## Drawing and dimensioning — `larissa_sketch`
 
 | What one is after | File | Way in |
 | --- | --- | --- |
@@ -163,11 +163,11 @@ in one of the two domains, never there.
 
 What it does: [`sketch.md`](sketch.md).
 
-## Volumes — `cao_solid`
+## Volumes — `larissa_solid`
 
 | What one is after | File | Way in |
 | --- | --- | --- |
-| The matter as every crate above sees it: raised, turned, joined, cut, drawn, pointed at — the one thing that leaves `cao_solid`. It holds the exact kernel's body or the flats, and which one is decided here alone: exact with exact stays exact, anything with the flats goes to the flats, and a turn the exact kernel cannot make is declined (#632) | `solid/src/body.rs` | `Body`, `Body::tool_raised`, `tool_turned`, `union`, `difference` → `Result<_, Declined>`, `behind`, `triangles`, `ray_hit` → `FaceHit`, `triangles_of`, `numbered_after`, `is_flat`, `plane_of` → `FacePlane`, `has_face`, `count_past`, `count_past_turned`, `bounds`, `volume` |
+| The matter as every crate above sees it: raised, turned, joined, cut, drawn, pointed at — the one thing that leaves `larissa_solid`. It holds the exact kernel's body or the flats, and which one is decided here alone: exact with exact stays exact, anything with the flats goes to the flats, and a turn the exact kernel cannot make is declined (#632) | `solid/src/body.rs` | `Body`, `Body::tool_raised`, `tool_turned`, `union`, `difference` → `Result<_, Declined>`, `behind`, `triangles`, `ray_hit` → `FaceHit`, `triangles_of`, `numbered_after`, `is_flat`, `plane_of` → `FacePlane`, `has_face`, `count_past`, `count_past_turned`, `bounds`, `volume` |
 | An exact body behind `Body`: the brep, the face counter, emptied and kept to number a tool shown apart as the part would (`Body::numbered_after`), a panic in the kernel caught as a decline, a face left in pieces given numbers of their own, counted apart from the steps' in a range above them (#682), and the number each replaced kept as its root, the names of its edges and vertices worked out once as it is made, by the edge's and the vertex's rank | `solid/src/body/exact.rs` | `Exact`, `Declined::Panicked`, `PIECES`, `roots`, `root`, `parted`, `pieces`, `emptied`, `Body::numbered_after` |
 | The triangles an exact body is drawn with, made once and kept, each knowing its face, their tolerance a share of the body's own reach and never of a wider tool's its scale carries; a ray against them answering with the true surface's normal | `solid/src/body/drawn.rs` | `Drawn`, `DRAWN`, `reach`, `ray_hit` |
 | The way a body faces at each corner of its triangles, for the light: the facets meeting there within one face, weighed by their angle, corners within the scale's eps taken as one, so that a curved face is lit smooth and an edge between two faces stays sharp; worked out once and shared by every copy of the body, exact or flats | `solid/src/body/drawn/corner_normals.rs`, `solid/src/body/flats.rs` | `Body::triangles_with_normals`, `CornerNormals`, `smoothed` |
@@ -185,7 +185,7 @@ What it does: [`sketch.md`](sketch.md).
 | A profile of straight runs and arcs turned by the exact kernel: cylinders, cones, spheres, tori, discs, rings and the two ends of a partial turn ([`exact-kernel.md`](exact-kernel.md#turning)) | `solid/src/brep/turned.rs`, `brep/turned/faces.rs`, `brep/turned/faces/partial.rs`, `brep/turned/faces/round.rs`, `brep/laying.rs`, `brep/piece.rs`, `brep/piece/read.rs` | `brep::Body::turned`, `Laying`, `pieces_numbered`, `read`, `joined`, `Round`, `swept`, `meridian` |
 | Adding or taking away matter | `solid/src/boolean.rs` | `Mesh::union`, `Mesh::difference` (BSP tree) |
 | Keeping only what lies behind a plane, to look inside rather than to cut | `solid/src/clipping.rs` | `Mesh::behind` |
-| The exact kernel of #498: a body of planes, cylinders, elliptic walls, cones, spheres and tori, raised from a profile of straight runs and arcs and turned from one of straight runs and arcs, joined and cut exactly — behind `Body` since #526, and refused above `cao_solid` by `the_exact_kernel_stays_behind_the_body` and `the_insides_of_the_matter_stay_in_cao_solid` ([`exact-kernel.md`](exact-kernel.md)) | `solid/src/brep.rs` and `brep/` | `brep::Body::raised`, `joined`, `cut_by` → `Result<_, Declined>`, `triangles`, `volume`, `listing` → `Listing`, `crossings_along`, `winding` |
+| The exact kernel of #498: a body of planes, cylinders, elliptic walls, cones, spheres and tori, raised from a profile of straight runs and arcs and turned from one of straight runs and arcs, joined and cut exactly — behind `Body` since #526, and refused above `larissa_solid` by `the_exact_kernel_stays_behind_the_body` and `the_insides_of_the_matter_stay_in_larissa_solid` ([`exact-kernel.md`](exact-kernel.md)) | `solid/src/brep.rs` and `brep/` | `brep::Body::raised`, `joined`, `cut_by` → `Result<_, Declined>`, `triangles`, `volume`, `listing` → `Listing`, `crossings_along`, `winding` |
 | A sphere and a torus: their placement, the chart `(θ, φ)` the two share, the poles, the meridian circle read against a coaxial line or circle (#576) | `solid/src/brep/surface/sphere.rs`, `brep/surface/torus.rs`, `brep/surface/round.rs` | `Sphere`, `Sphere::through`, `Torus`, `Torus::through`, `round`, `Round`, `poles`, `meridian`, `windowed` |
 | How a sphere or a torus meets a plane square to or holding its axis, and a coaxial cylinder, cone, sphere or torus: rims with a touch decided once, meridians and their poles; a sphere and a plane at a slant along a circle, and a sphere and a cylinder of another axis along the loops its rulings pierce it in (#805); and the pairs it declines — a plane at a slant to a torus, a wall of another axis against a torus, a cone or a round of another axis off a sphere's centre, an elliptic wall (#576) | `solid/src/brep/relation/round.rs`, `brep/relation/revolved/arc.rs`, `brep/relation/crossing/round.rs` | `round`, `pierced`, `Meridian::Arc`, `Relation::Rims`, `Relation::Meridians`, `line_and_sphere`, `line_and_torus`, `circle_and_sphere`, `circle_and_torus` |
 | The curve a cylinder of another axis meets a sphere along, read as a pair of walls with the sphere second, and seen in the sphere's `(θ, φ)`, its angle unwrapped once along each loop (#805) | `solid/src/brep/meet/pierced.rs`, `brep/meet/seen/ball.rs`, `brep/domain/traced/round.rs` | `Pair::pierced`, `Section::Ball`, `Wall::Sphere`, `Meet::charted_on_the_ball`, `seen_on_the_ball` |
@@ -253,7 +253,7 @@ campaigns [`soundness.md`](soundness.md), and for the exact kernel
 [`exact-kernel-journal.md`](exact-kernel-journal.md) and what its campaigns
 found [`exact-kernel-failures.md`](exact-kernel-failures.md).
 
-## History and persistence — `cao_part`
+## History and persistence — `larissa_part`
 
 | What one is after | File | Way in |
 | --- | --- | --- |
@@ -304,7 +304,7 @@ found [`exact-kernel-failures.md`](exact-kernel-failures.md).
 | A kept section's eye opened or shut by hand: no step of the history, written in the index beside the steps; one opened at a time, a section saved giving every one opened back to the rule; read only while its section stands, kept through an undo redone or a rewind brought forward, forgotten once a new operation drops what was undone or a compaction does (#1108) | `part/src/document/sections.rs`, `part/src/document.rs`, `part/src/document/insertion.rs`, `part/src/document/design.rs` | `PartDocument::section_choice`, `set_section_choice`, `open_section_by_hand`, `choices_on_recording`, `forget_choices_past`, `PartState::section_stands` |
 | The geometry a part is cached with | `part/src/document/geometry_cache.rs` | `write`, `read`, `GEOMETRY_ENTRY` |
 | A part drawn to order, for a test or a measurement | `part/src/drawn_to_order.rs` | `Recipe`, `Recipe::drawn` |
-| Writing one out, and timing what it costs | `part/examples/draw_a_part.rs` | `cargo run --release -p cao_part --features test-support --example draw_a_part -- /tmp/big.caopart sketches=6 storeys=4` |
+| Writing one out, and timing what it costs | `part/examples/draw_a_part.rs` | `cargo run --release -p larissa_part --features test-support --example draw_a_part -- /tmp/big.caopart sketches=6 storeys=4` |
 | The picture a part carries of itself | `part/src/picture.rs` | `Picture` |
 | Pulling that picture out without replaying | `part/src/document.rs`, `part/src/document/picture_entries.rs` | `PartDocument::picture_in`, `picture_entries::read` |
 | Counting a part's sketches and extrusions in effect from its index alone, no step's folder read (#745); that and its picture out of one read of the file | `part/src/document/step_counts.rs`, `part/src/document/glance.rs`, `part/src/document/design.rs` | `PartDocument::step_counts_in`, `StepCounts`, `PartDocument::glance_in`, `Glance`, `design::index_in` |
@@ -316,7 +316,7 @@ found [`exact-kernel-failures.md`](exact-kernel-failures.md).
 | A filesystem for tests | `part/src/adapters/in_memory_files.rs` | `InMemoryFiles`, behind `test-support` |
 | The real filesystem, atomic writes | `app/src/adapters/files.rs` | `DiskFiles` |
 
-## Settings, profiles and recents — `cao_prefs`
+## Settings, profiles and recents — `larissa_prefs`
 
 | What one is after | File | Way in |
 | --- | --- | --- |
@@ -344,7 +344,7 @@ found [`exact-kernel-failures.md`](exact-kernel-failures.md).
 What they do: [`history.md`](history.md),
 [`configuration.md`](configuration.md).
 
-## GPU rendering — `cao_render`
+## GPU rendering — `larissa_render`
 
 | What one is after | File | Way in |
 | --- | --- | --- |
@@ -354,11 +354,11 @@ What they do: [`history.md`](history.md),
 | The cube face closest to a direction, the first of a fixed order on a tie | `render/src/camera.rs` | `CubeFace::closest_to` |
 | Axes, grid, background, solids lit from a normal at each corner | `render/src/geometry.rs` | `push_axes`, `push_grid`, `push_background`, `push_smooth_solid` |
 | Drawing into an image, with no window | `render/src/offscreen.rs` | `draw`, `Size` |
-| Visual check without a window | `render/examples/offscreen.rs` | `cargo run -p cao_render --example offscreen -- /tmp` |
+| Visual check without a window | `render/examples/offscreen.rs` | `cargo run -p larissa_render --example offscreen -- /tmp` |
 
 What it does: [`render.md`](render.md), [`viewport.md`](viewport.md).
 
-## Interface — `cao_app`
+## Interface — `larissa_app`
 
 | What one is after | File | Way in |
 | --- | --- | --- |
@@ -373,7 +373,7 @@ What it does: [`render.md`](render.md), [`viewport.md`](viewport.md).
 | The X/Y/Z triad on the cube's edges from one corner, an axis behind the cube not drawn | `app/src/screens/viewport/render/triad.rs` | `paint` |
 | Canvas: where the scale bar and the cube stand in their corners, one set to the bottom right lifted above the view bar | `app/src/screens/viewport/state.rs`, `app/src/ui/floating_bar.rs` | `corner_origin`, `cube_rect`; `TOP_ABOVE_THE_EDGE` |
 | Canvas: the frame loop and the entry point | `app/src/screens/viewport/view.rs` | `show(...)` |
-| Canvas: gestures turned into calls on `cao_sketch` | `app/src/screens/viewport/input/mod.rs` | `pick`, `drag_point`, `constrain`, `aim`, `measure` |
+| Canvas: gestures turned into calls on `larissa_sketch` | `app/src/screens/viewport/input/mod.rs` | `pick`, `drag_point`, `constrain`, `aim`, `measure` |
 | Canvas: gathering one frame of everything drawn | `app/src/screens/viewport/render.rs` | `frame_of` |
 | Canvas: the matter a frame draws, worked out once a frame for the painting and for the point of the part under the pointer, which the view bar reads | `app/src/screens/viewport/matter.rs`, `app/src/screens/viewport/view.rs` | `shown`, `seen`, `drawn_under`, `ViewportState::point_of_the_part_at`; `Shown::on_the_part`, `Shown::unit` |
 | Canvas: the grid and the drawing's axes, on the plane a sketch is open on | `app/src/screens/viewport/render/grid.rs` | `push` |
@@ -452,7 +452,7 @@ What it does: [`render.md`](render.md), [`viewport.md`](viewport.md).
 | A blend step reopened, drawn rebuilt as its panel changes: the step laid on the part before it kept from the reopening, drawn opaque in place of the part and met by the pointer, laid again only when the kind, the size or the edges change, never at a frame where nothing did, the later steps waiting for « Appliquer »; the body kept with the verdict it was laid with, a size that does not read keeping both and saying what is wrong; the panel saying the size asked and taken in the history line's words, or why the kernel declines, « Appliquer » greyed while it does; a size not above zero or naming no variable said after the buttons (#989) | `app/src/screens/viewport/visibility/preview.rs`, `app/src/screens/viewport/visibility/shown.rs`, `app/src/screens/viewport/view.rs`, `app/src/screens/blend.rs`, `app/src/screens/blend_row.rs`, `app/src/wording/blend.rs` | `Previewed`, `ViewportState::keep_up_with_the_step_reopened`, `previewed`, `step_reopened`, `BlendState::laid`, `BlendState::tried`, `BlendState::wrong`, `WrongSize`, `reduced`, `not_above_zero`, `CaoApp::the_blend_previews_built`; `app/tests/a_reopened_blend_step_is_drawn_rebuilt.rs` |
 | The tree of a part: its bodies, its sketches and its kept sections, a step marked when an area is lost or the kernel declined it, a sketch or a section when its face is gone | `app/src/screens/part_tree/` | `state.rs` `PartTree::of`, `view.rs` `panel` |
 | The tree's rows clicked: in the open sketch they select, as a click on the canvas does; in another they light an element or an area on the canvas; the eye of a sketch; a volume's visibility button stepping it round its three states, and « Tout rendre opaque » setting every volume back to opaque; a kept section opened by hand by a click on it, opened or shut by hand by a click on its eye, which reads open while it is the section on, a click on the row of the section on changing nothing and writing nothing, reopened by a double-click, deleted from its menu after a question when a drawing stands on it | `app/src/screens/part_tree/state/clicks.rs`, `app/src/screens/part_tree/view.rs`, `app/src/panels.rs` | `TreeAction`, `clicked`, `clickable`, `marked`, `take`, `section_delete_confirm` |
-| Canvas: which sketches are drawn — one an extrusion or a revolution was made from only with its eye lit, the eyes kept by the number of the operation that created their sketch and put back to their defaults by a compaction — the row lit from the tree, and each volume opaque, see-through or invisible, by the number of its operation; the part those states show, replayed by `cao_part` only when the history or a state changes, drawn and picked with the ghosts of the volumes shown see-through | `app/src/screens/viewport/visibility.rs`, `app/src/screens/viewport/visibility/shown.rs`, `app/src/screens/viewport/matter.rs`, `app/src/commands/compaction.rs` | `eye_lit`, `toggle_eye`, `light`, `volume_mode`, `next_volume_mode`, `all_opaque`, `make_all_opaque`, `part_shown`, `seen`, `drawn_under`, `sketches_seen`; `compact_history` |
+| Canvas: which sketches are drawn — one an extrusion or a revolution was made from only with its eye lit, the eyes kept by the number of the operation that created their sketch and put back to their defaults by a compaction — the row lit from the tree, and each volume opaque, see-through or invisible, by the number of its operation; the part those states show, replayed by `larissa_part` only when the history or a state changes, drawn and picked with the ghosts of the volumes shown see-through | `app/src/screens/viewport/visibility.rs`, `app/src/screens/viewport/visibility/shown.rs`, `app/src/screens/viewport/matter.rs`, `app/src/commands/compaction.rs` | `eye_lit`, `toggle_eye`, `light`, `volume_mode`, `next_volume_mode`, `all_opaque`, `make_all_opaque`, `part_shown`, `seen`, `drawn_under`, `sketches_seen`; `compact_history` |
 | Canvas: the part's matter in a frame: what the sketch's cut or the section leaves of the part shown, drawn opaque, and of the ghosts of the volumes shown see-through, drawn see-through | `app/src/screens/viewport/render/body.rs` | `push_matter` |
 | The eye beside a row: the `eye` icon while what the row names is shown, `eye-off` while it is not, called what a click on it does; the same button wearing a volume's `body-opaque`, `body-see-through` or `body-hidden` | `app/src/ui/eye.rs` | `eye`, `visibility` |
 | A secondary button (C15): transparent within a border, greyed while it would do nothing | `app/src/ui/secondary_button.rs` | `secondary_button` |
@@ -536,7 +536,7 @@ What they do: [`interface.md`](interface.md),
 per source; what that key says lives in `app/src/lang/fr.json`. A sentence a
 screen writes itself — a heading, a prompt, a button — names its key on the
 spot instead, since it translates no case of anything. No source below
-`cao_app` says its own sentences, and none inside it writes one out either:
+`larissa_app` says its own sentences, and none inside it writes one out either:
 `crates/app/tests/architecture.rs` holds both counts at zero, and the first
 file to write a sentence back in fails the gate.
 
@@ -551,7 +551,7 @@ figures in JetBrains Mono, each with the fonts `egui` ships behind it. A mark
 neither chain carries comes out as an empty box — five buttons in a row once
 read as the same square, and the text chain still has no `⌂`.
 `crates/app/tests/glyphs.rs` asks the application's own fonts, for every entry
-of the language file and every literal of `cao_app`, so a mark nobody can draw
+of the language file and every literal of `larissa_app`, so a mark nobody can draw
 cannot reach a screen.
 
 ## The invariants
@@ -573,10 +573,10 @@ it came from would end up diverging.
 `enum Screen` and its own module in `screens/`, never a branch grafted onto an
 existing module.
 
-**`cao_part` depends on no UI crate.** That is the condition for a future
+**`larissa_part` depends on no UI crate.** That is the condition for a future
 tablet or web front-end to reuse it as it is.
 
-**`cao_app` is to stay a thin shell.** That is an aim, not an observation: it is
+**`larissa_app` is to stay a thin shell.** That is an aim, not an observation: it is
 the largest crate in the repository, and `viewport.rs` alone holds the camera,
 the hit test, the keyboard, the gestures and the drawing of the annotations. As
 soon as a mode carries non-trivial business logic, it becomes its own crate.
@@ -613,7 +613,7 @@ lives.
   is made of successive fixes (`git log -- crates/sketch/src/solver.rs`);
 - the canvas and the modes drawn on it — gesture dispatch, pixel ↔ world
   conversion, and pushing the result to egui and the GPU. The drawing rules
-  they call into — hit test, magnetism, dimensioning — moved to `cao_sketch`,
+  they call into — hit test, magnetism, dimensioning — moved to `larissa_sketch`,
   where each is tested without opening a window; what is left is glue. The
   toolbar came out of this list when it was split into a presenter and a view,
   which is the move each of these is waiting for. Since #386 the canvas has
@@ -625,7 +625,7 @@ lives.
   fitting a face's label to its own projected shape is pure geometry, once the
   projecting and the measuring are done, and that part is tested without a
   window.
-  What a painter under `render/` pushes is a `Vec<cao_render::Vertex>`, two
+  What a painter under `render/` pushes is a `Vec<larissa_render::Vertex>`, two
   vertices to a straight step, and those steps read back onto the sketch's
   plane say what was drawn with no window and no GPU. `arc.rs` was the first to
   earn a test that way; since #385 so have `grid.rs`, `marks.rs`, `preview.rs`,
@@ -693,6 +693,6 @@ Elsewhere the repository is tested, and each test lives in the file it covers.
 ```sh
 scripts/verify.sh            # fmt --check, clippy -D warnings — what a push runs
 cargo test --workspace       # the whole suite, minutes — what the CI runs
-cargo test -p cao_sketch     # one crate alone, while iterating
-cargo run -p cao_app         # launch the application
+cargo test -p larissa_sketch # one crate alone, while iterating
+cargo run -p larissa_app     # launch the application
 ```

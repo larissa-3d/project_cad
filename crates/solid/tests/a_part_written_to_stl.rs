@@ -16,25 +16,25 @@
 //!   triangles —
 //!   `every_triangle_read_back_stands_within_the_level_s_gap_of_the_true_surface`,
 //!   `a_finer_level_writes_more_triangles`; which gap each level asks for is
-//!   `cao_app`'s, held in `commands/tests.rs`
+//!   `larissa_app`'s, held in `commands/tests.rs`
 //! - a drawing in units other than millimetres is written in millimetres —
 //!   `a_part_drawn_in_units_of_two_and_a_half_millimetres_is_written_in_millimetres`;
 //!   that the part's own scale is the one handed down is held in
-//!   `cao_app`'s `commands/tests.rs`
+//!   `larissa_app`'s `commands/tests.rs`
 //! - a body the triangles cannot cover at the level asked is not written —
 //!   `a_body_the_triangles_cannot_cover_is_not_written`; the message saying so
-//!   is `cao_app`'s, held in `wording/export/tests.rs`
+//!   is `larissa_app`'s, held in `wording/export/tests.rs`
 //! - to try it: the file opens in a slicer, PrusaSlicer or Cura, at the right
 //!   size — no test: a human opens the file in a slicer, which nothing in this
 //!   workspace runs
 
 use std::f64::consts::TAU;
 
-use cao_solid::profile::{Contour, Frame, Profile, Run};
-use cao_solid::soundness::{Triangle, closed, enclosed, uncrossed};
-use cao_solid::turning::{Axis, Turn};
-use cao_solid::{Body, Loop, stl};
 use glam::{DVec2, DVec3, Vec3};
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::soundness::{Triangle, closed, enclosed, uncrossed};
+use larissa_solid::turning::{Axis, Turn};
+use larissa_solid::{Body, Loop, stl};
 
 /// « Grossière », « Normale » and « Fine », in millimetres.
 const LEVELS: [f64; 3] = [0.1, 0.02, 0.005];

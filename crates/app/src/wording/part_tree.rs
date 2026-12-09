@@ -1,7 +1,7 @@
 //! What the part tree says that is decided by a case rather than read off a
 //! name.
 
-use cao_part::VolumeState;
+use larissa_part::VolumeState;
 
 use crate::lang::Catalogue;
 use crate::wording::dimension::short;

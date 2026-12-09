@@ -136,9 +136,9 @@
 
 mod driver;
 
-use cao_prefs::{Command, Edge, GroupSize, Item, Landing, Settings, ToolbarLayout};
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::kittest::{NodeT, Queryable};
+use larissa_prefs::{Command, Edge, GroupSize, Item, Landing, Settings, ToolbarLayout};
 
 #[test]
 fn the_position_offers_the_five_edges_in_order_and_a_click_writes_the_edge() {
@@ -831,7 +831,7 @@ fn the_toolbar_page_shows_the_keys_and_records_none() {
     driver::key(&mut app, egui::Key::Q, "q");
     assert_eq!(
         driver::saved_settings(test).shortcuts,
-        cao_prefs::Shortcuts::default(),
+        larissa_prefs::Shortcuts::default(),
         "a key pressed after a click on « Cmd+Z » in the toolbar's page changed a shortcut",
     );
 }

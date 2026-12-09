@@ -19,7 +19,7 @@
 //! The gate plays a fixed range of seeds. A longer campaign is run by hand:
 //!
 //! ```text
-//! CAO_FUZZ_SECONDS=300 cargo test --release -p cao_sketch \
+//! CAO_FUZZ_SECONDS=300 cargo test --release -p larissa_sketch \
 //!     --test a_point_laid_on_a_trait_or_a_curve_at_random -- --ignored --nocapture
 //! ```
 //!
@@ -66,11 +66,11 @@ mod random_sketches;
 use std::f64::consts::{PI, TAU};
 use std::time::{Duration, Instant, SystemTime};
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     CLEAR_OF_AN_END, Constraint, CutSide, DimensionTarget, Element, LaidFrom, LengthOutcome,
     PointId, Rule, RuleIntent, RulePick, SegmentId, Sketch, rule_intent,
 };
-use glam::DVec2;
 use random_sketches::{drawn, laid};
 
 /// The seeds the gate plays: enough to meet every gesture the generator
@@ -235,16 +235,18 @@ fn shapes(sketch: &Sketch) -> Vec<usize> {
                 [Element::Circle(pair.circle), Element::Circle(pair.twin)]
                     .into_iter()
                     .chain(match pair.axis {
-                        cao_sketch::ChosenAxis::Trait(segment) => Some(Element::Segment(segment)),
-                        cao_sketch::ChosenAxis::Sketch(_) => None,
+                        larissa_sketch::ChosenAxis::Trait(segment) => {
+                            Some(Element::Segment(segment))
+                        }
+                        larissa_sketch::ChosenAxis::Sketch(_) => None,
                     })
                     .collect()
             }
             Constraint::Symmetric(pair) => [Element::Point(pair.point), Element::Point(pair.twin)]
                 .into_iter()
                 .chain(match pair.axis {
-                    cao_sketch::ChosenAxis::Trait(segment) => Some(Element::Segment(segment)),
-                    cao_sketch::ChosenAxis::Sketch(_) => None,
+                    larissa_sketch::ChosenAxis::Trait(segment) => Some(Element::Segment(segment)),
+                    larissa_sketch::ChosenAxis::Sketch(_) => None,
                 })
                 .collect(),
         };

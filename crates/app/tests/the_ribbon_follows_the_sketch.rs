@@ -45,7 +45,7 @@
 //! - every shortcut and every command stays reachable — no test: this
 //!   issue changes which tab is shown, never what a tab or a chord holds, and
 //!   `every_command_of_the_default_tree_can_be_reached` in `ribbon_groups.rs`
-//!   and the shortcut tests of `cao_prefs` already hold that
+//!   and the shortcut tests of `larissa_prefs` already hold that
 //! - a sketch started from the tool itself already lands on the right tab and
 //!   keeps doing so — `a_sketch_started_from_its_button_lands_on_its_tab`
 
@@ -400,8 +400,8 @@ fn starting_a_new_sketch_while_one_is_open_keeps_the_tab_from_before_the_first()
 /// The default toolbar with its « Esquisse » group moved after « Extrusion »,
 /// as the settings' « Descendre » does: the tabs read « Extrusion »,
 /// « Esquisse », « Export ».
-fn the_sketch_group_moved_second() -> cao_prefs::Settings {
-    let mut settings = cao_prefs::Settings::default();
+fn the_sketch_group_moved_second() -> larissa_prefs::Settings {
+    let mut settings = larissa_prefs::Settings::default();
     settings.toolbar.items.swap(0, 1);
     settings
 }

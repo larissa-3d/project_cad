@@ -21,10 +21,10 @@
 //!   test: the grab is reached only where no point, no selection and no
 //!   annotation was taken, and the box only where nothing at all was
 
-use cao_part::{Operation, PartDocument, PointRef};
-use cao_sketch::{ArcId, CircleId, PointId, WorkPlane};
 use chrono::{DateTime, Utc};
 use glam::DVec2;
+use larissa_part::{Operation, PartDocument, PointRef};
+use larissa_sketch::{ArcId, CircleId, PointId, WorkPlane};
 
 fn at(text: &str) -> DateTime<Utc> {
     text.parse().expect("a date")
@@ -80,7 +80,7 @@ fn a_point_held_on_the_rim_follows_the_new_size() {
     document.apply(Operation::AddPoint {
         sketch: 0,
         position: DVec2::new(30.0, 30.0),
-        on: vec![cao_sketch::Support::Circle(CircleId(0))],
+        on: vec![larissa_sketch::Support::Circle(CircleId(0))],
     });
     let held = PointId(document.sketches()[0].points().len() - 1);
 

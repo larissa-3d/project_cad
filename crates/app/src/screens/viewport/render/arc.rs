@@ -2,8 +2,8 @@
 //! typed while the second place is picked, and while the third is, the angle a
 //! `ByCenter` arc sweeps or the radius a `ByEnds` one is bent to.
 
-use cao_sketch::{ArcMode, Sketch, arc_angle_reference, sweep_of};
 use glam::DVec2;
+use larissa_sketch::{ArcMode, Sketch, arc_angle_reference, sweep_of};
 
 use super::curves::push_arc_at;
 use super::marks::push_point_marker;
@@ -40,7 +40,7 @@ pub(crate) fn live_fields(
 /// The curve a click right now would draw, the places it stands on, and — while
 /// a by-centre arc is being swept — the leg its angle opens from.
 pub(crate) fn push_preview(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     context: &SketchContext<'_>,
     sketch: &Sketch,
     cursor: DVec2,

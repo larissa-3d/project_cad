@@ -1,10 +1,10 @@
 //! What one click of the arc tool does, and what the canvas shows in between.
 
-use cao_part::{Operation, PointRef};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_part::{Operation, PointRef};
+use larissa_sketch::{
     ArcDraft, ArcId, ArcMode, ArcSoFar, DimensionTarget, ToolState, arc_aimed, arc_from,
 };
-use glam::DVec2;
 
 use super::super::values::{lay_values, shape_scale};
 use super::point_ref_at;
@@ -128,7 +128,7 @@ fn dimension_the_arc(
     pixel: f64,
 ) {
     let scale = shape_scale(context);
-    let wanted = cao_sketch::arc_dimensions(
+    let wanted = larissa_sketch::arc_dimensions(
         &context.document.sketches()[index],
         arc,
         mode,
@@ -165,7 +165,7 @@ fn construct_the_sector(context: &mut SketchContext<'_>, index: usize, arc: ArcI
 }
 
 /// The cursor, once a value typed into the live field has had its say. What
-/// that value means at each stage is `cao_sketch`'s to decide; this only
+/// that value means at each stage is `larissa_sketch`'s to decide; this only
 /// hands over what has been picked so far and what was typed.
 pub(crate) fn aimed(context: &SketchContext<'_>, cursor: DVec2) -> DVec2 {
     arc_aimed(

@@ -49,9 +49,9 @@ fn a_profile_from_an_older_settings_version_says_which_version_wrote_it() {
 
 #[test]
 fn a_profile_that_is_not_readable_json_says_so_instead_of_showing_the_parse_error() {
-    use cao_prefs::Files as _;
+    use larissa_prefs::Files as _;
 
-    let files = cao_prefs::InMemoryFiles::default();
+    let files = larissa_prefs::InMemoryFiles::default();
     let path = std::path::Path::new("/config/atelier.caoprofile");
     files
         .write(path, b"not json at all")
@@ -59,7 +59,7 @@ fn a_profile_that_is_not_readable_json_says_so_instead_of_showing_the_parse_erro
 
     let said = say(
         &Catalogue::french(),
-        &cao_prefs::Profile::import(&files, path).expect_err("not json"),
+        &larissa_prefs::Profile::import(&files, path).expect_err("not json"),
     );
 
     assert!(

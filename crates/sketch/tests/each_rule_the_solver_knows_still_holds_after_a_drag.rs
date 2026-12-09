@@ -2,11 +2,11 @@
 //! drawing is dragged: the net `docs/code-map.md` asks for before a rule is
 //! added to `rule_equations`, which carries no test of its own.
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     Constraint, DimensionTarget, Element, LaidFrom, LengthOutcome, PointId, SegmentId, Sketch,
     SketchAxis, WorkPlane,
 };
-use glam::DVec2;
 
 const AFTER_THE_SOLVER: f64 = 1e-6;
 

@@ -61,10 +61,10 @@
 
 mod driver;
 
-use cao_part::history::{BlendShape, ExtrusionMode, Operation, PointRef};
-use cao_sketch::WorkPlane;
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::{DVec2, DVec3};
+use larissa_part::history::{BlendShape, ExtrusionMode, Operation, PointRef};
+use larissa_sketch::WorkPlane;
 
 /// The four edges of the top of `driver::a_block`'s block, as the part held
 /// before any of them was blended: its top faces +X.
@@ -82,9 +82,9 @@ fn the_four_top_edges(test: &str) -> [[DVec3; 2]; 4] {
     ]
 }
 
-fn the_part(test: &str) -> cao_part::PartDocument {
+fn the_part(test: &str) -> larissa_part::PartDocument {
     let path = driver::the_part_s_file(test, "Bloc");
-    cao_part::PartDocument::load(&cao_app::adapters::files::DiskFiles, &path)
+    larissa_part::PartDocument::load(&larissa_app::adapters::files::DiskFiles, &path)
         .unwrap_or_else(|err| panic!("the part at {path:?} does not open: {err:?}"))
 }
 
@@ -415,7 +415,7 @@ fn the_lines_and_their_details(app: &driver::App) -> Vec<(String, Option<String>
         .collect()
 }
 
-fn changes_in(part: &cao_part::PartDocument) -> usize {
+fn changes_in(part: &larissa_part::PartDocument) -> usize {
     part.history
         .operations()
         .iter()
@@ -568,9 +568,9 @@ fn undoing_or_rewinding_while_a_step_is_reopened_closes_the_panel() {
 
 /// The edge the drawing of `part` holds whose every point satisfies `on`.
 fn the_drawn_edge(
-    part: &cao_part::PartDocument,
+    part: &larissa_part::PartDocument,
     on: impl Fn(DVec3) -> bool,
-) -> cao_solid::EdgeName {
+) -> larissa_solid::EdgeName {
     part.body()
         .drawn_edges()
         .into_iter()
@@ -579,7 +579,7 @@ fn the_drawn_edge(
         .name
 }
 
-fn rectangle(part: &mut cao_part::PartDocument, sketch: usize, corner: DVec2, opposite: DVec2) {
+fn rectangle(part: &mut larissa_part::PartDocument, sketch: usize, corner: DVec2, opposite: DVec2) {
     part.apply(Operation::AddRectangle {
         sketch,
         corner: PointRef::New(corner),
@@ -590,9 +590,9 @@ fn rectangle(part: &mut cao_part::PartDocument, sketch: usize, corner: DVec2, op
 
 /// Opens in `app`, standing on the start menu, `part` written where the
 /// application keeps the part « Bloc » of `test`.
-fn open_in_the_app(app: &mut driver::App, test: &str, part: &cao_part::PartDocument) {
+fn open_in_the_app(app: &mut driver::App, test: &str, part: &larissa_part::PartDocument) {
     part.save(
-        &cao_app::adapters::files::DiskFiles,
+        &larissa_app::adapters::files::DiskFiles,
         &driver::the_part_s_file(test, "Bloc"),
         "2026-11-17T10:00:00Z".parse().expect("a date"),
     )
@@ -615,9 +615,9 @@ const THE_DISC: (DVec2, f64, f64) = (DVec2::new(45.0, 5.0), 5.0, 10.0);
 /// screen, then the edge at the top of the block's front chamfered 2: the part
 /// `changing_a_blend_step.rs` declines a change of, with one edge to its
 /// chamfer.
-fn a_block_chamfered_beside_a_disc() -> cao_part::PartDocument {
+fn a_block_chamfered_beside_a_disc() -> larissa_part::PartDocument {
     let mut part =
-        cao_part::PartDocument::new("Bloc", "2026-11-17T09:00:00Z".parse().expect("a date"));
+        larissa_part::PartDocument::new("Bloc", "2026-11-17T09:00:00Z".parse().expect("a date"));
     let (centre, radius, height) = THE_DISC;
     part.apply(Operation::CreateSketch {
         plane: WorkPlane::XY,
@@ -754,9 +754,9 @@ fn a_reopened_step_whose_new_choice_the_kernel_declines_keeps_the_panel_open_wit
 /// A block 30 by 10 by 20 notched at its foot across its back, the edge at
 /// the foot of its front chamfered 2, then the notch moved across the front:
 /// the chamfer's edge is parted in two, and the step not built.
-fn a_block_whose_chamfer_lost_its_edge() -> cao_part::PartDocument {
+fn a_block_whose_chamfer_lost_its_edge() -> larissa_part::PartDocument {
     let mut part =
-        cao_part::PartDocument::new("Bloc", "2026-11-17T09:00:00Z".parse().expect("a date"));
+        larissa_part::PartDocument::new("Bloc", "2026-11-17T09:00:00Z".parse().expect("a date"));
     let on_xy = Operation::CreateSketch {
         plane: WorkPlane::XY,
         on: None,
@@ -772,7 +772,7 @@ fn a_block_whose_chamfer_lost_its_edge() -> cao_part::PartDocument {
     part.apply(on_xy);
     rectangle(&mut part, 1, DVec2::new(10.0, 7.0), DVec2::new(20.0, 13.0));
     rectangle(&mut part, 1, DVec2::new(10.0, -3.0), DVec2::new(20.0, 3.0));
-    let notch = |part: &cao_part::PartDocument, at: DVec2| Operation::Extrude {
+    let notch = |part: &larissa_part::PartDocument, at: DVec2| Operation::Extrude {
         sketch: 1,
         areas: part.areas_at(1, &[at]),
         distance: 5.0.into(),

@@ -1,7 +1,7 @@
 //! What a click of the constraint tool has been pointed at.
 
-use cao_sketch::{Element, Rule, RulePick, Sketch};
 use glam::DVec2;
+use larissa_sketch::{Element, Rule, RulePick, Sketch};
 
 /// Smallest target first, as everywhere else: a point is harder to hit on
 /// purpose than the trait it sits on. The axes of the sketch come last, being
@@ -40,7 +40,7 @@ pub(super) fn nearest_rule_pick(
         .map(RulePick::Element)
         .or_else(|| {
             matches!(rule, Rule::Collinear | Rule::Parallel | Rule::Perpendicular)
-                .then(|| cao_sketch::axis_under(cursor, snap).map(RulePick::Axis))
+                .then(|| larissa_sketch::axis_under(cursor, snap).map(RulePick::Axis))
                 .flatten()
         })
 }

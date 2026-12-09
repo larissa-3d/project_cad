@@ -2,7 +2,7 @@
 //! side a chamfer measures from, whether it is construction, or the cut taken
 //! off.
 
-use cao_sketch::{CutShape, LengthOutcome, Sketch};
+use larissa_sketch::{CutShape, LengthOutcome, Sketch};
 
 use crate::broken::Broken;
 use crate::cutting::in_units;

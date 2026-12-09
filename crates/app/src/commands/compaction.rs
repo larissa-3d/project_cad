@@ -1,4 +1,4 @@
-use cao_part::PartDocument;
+use larissa_part::PartDocument;
 
 use super::clamp_editor_to_document;
 use crate::screens::sketch::SketchEditor;

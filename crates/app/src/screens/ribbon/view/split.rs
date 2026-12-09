@@ -1,5 +1,5 @@
-use cao_prefs::{Command, Item};
 use egui::{Rect, Response, Ui, UiBuilder, vec2};
+use larissa_prefs::{Command, Item};
 
 use crate::ui::tool_button::{CHEVRON_WIDTH, chevron_button, menu_row, ribbon_menu, tooltip};
 use crate::wording::{command as wording, toolbar};

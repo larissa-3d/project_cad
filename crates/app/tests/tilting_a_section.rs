@@ -6,10 +6,10 @@
 
 mod driver;
 
-use cao_part::PartDocument;
-use cao_sketch::WorkPlane;
 use egui_kittest::kittest::NodeT;
 use glam::DVec3;
+use larissa_part::PartDocument;
+use larissa_sketch::WorkPlane;
 
 /// The ribbon's button that reads this, whichever tab it sits under.
 fn click_in_the_ribbon(app: &mut driver::App, label: &str) {

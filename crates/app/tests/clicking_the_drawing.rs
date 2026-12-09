@@ -36,7 +36,7 @@
 //!   the few positions that belong to the window kept on a short allow-list —
 //!   no test: not in this file, `screen_points.rs` holds it beside its
 //!   allow-list
-//! - `cao_app` gains a way, for tests only, to ask where a world point lands on
+//! - `larissa_app` gains a way, for tests only, to ask where a world point lands on
 //!   screen in the last frame drawn —
 //!   `each_base_plane_clicked_where_the_view_shows_it_opens_a_sketch_on_that_plane`,
 //!   `a_line_clicked_at_two_points_of_the_sketch_runs_between_those_points`,
@@ -174,7 +174,7 @@ fn the_same_two_clicks_land_on_the_same_points_whatever_the_size_of_the_window()
 /// with the grid's pull switched off: what a click lays is then the point
 /// under the hand, not the nearest node of the grid.
 fn a_sketch_on_yz(test: &str, size: egui::Vec2) -> driver::App {
-    let mut settings = cao_prefs::Settings::default();
+    let mut settings = larissa_prefs::Settings::default();
     settings.viewport.grid_snap = false;
     let mut app = driver::open_with(test, size, settings);
     driver::create_a_part(&mut app, THE_PART);

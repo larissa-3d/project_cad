@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::adapters::files::DiskFiles;
-use cao_part::PartDocument;
+use larissa_part::PartDocument;
 
 fn at(text: &str) -> chrono::DateTime<Utc> {
     text.parse().expect("a date")

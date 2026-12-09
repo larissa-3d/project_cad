@@ -11,10 +11,10 @@
 //!   here, by a test that paints the stretch alone and so cannot see the rest.
 //! - the same on an arc — `an_arc_loses_a_curve_rather_than_a_straight_line`
 
-use cao_prefs::config::ViewportConfig;
-use cao_render::camera::OrbitCamera;
-use cao_sketch::{Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_prefs::config::ViewportConfig;
+use larissa_render::camera::OrbitCamera;
+use larissa_sketch::{Sketch, WorkPlane};
 
 use super::*;
 

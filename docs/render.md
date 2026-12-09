@@ -1,6 +1,6 @@
-# GPU rendering (`cao_render`)
+# GPU rendering (`larissa_render`)
 
-The `cao_render` crate draws the contents of the viewport with `wgpu`. It
+The `larissa_render` crate draws the contents of the viewport with `wgpu`. It
 depends on no interface library: it receives a description of the frame and
 draws it. That is what will allow reusing it as it is behind a future tablet or
 web front-end.
@@ -21,12 +21,12 @@ See also: [viewport](viewport.md) · [navigation](navigation.md)
 
 The UI layer builds a `SceneFrame` every frame (matrices, vertices, cube
 rectangle in physical pixels) and hands it to the renderer. No camera or mouse
-state lives in `cao_render` — nothing but drawing data.
+state lives in `larissa_render` — nothing but drawing data.
 
 ## The pipelines and the depth buffer
 
 Since extrusion there is a **depth buffer**, asked of the window by `eframe`
-(`depth_buffer`) and whose format is decided in `cao_render`, where the
+(`depth_buffer`) and whose format is decided in `larissa_render`, where the
 pipelines are built (`SceneRenderer::DEPTH_FORMAT`). The pipelines share the
 same shader and differ mostly in what they do with that buffer:
 
@@ -46,7 +46,7 @@ deliberately: a sketch or a dimension buried in a block would be unusable, and
 the orientation cube must never be hidden by the part.
 
 The see-through matter — the ghost of a volume set « transparente », its raw
-block as `cao_part`'s `PartDocument::shown` hands it, and the matter in front
+block as `larissa_part`'s `PartDocument::shown` hands it, and the matter in front
 of a sketch or a section drawn see-through — is matter all the same, and an
 opaque face in front of it must hide it. It travels in `scene_surfaces`
 — that is where a frame's translucent triangles are read — and
@@ -118,12 +118,12 @@ hence the flag passed in the uniforms.
 ## Checking the rendering without a window
 
 ```sh
-cargo run -p cao_render --example offscreen -- /tmp
+cargo run -p larissa_render --example offscreen -- /tmp
 ```
 
 Writes three PNGs (free view, XY plane, cube hover) by running the real GPU
 pipeline. Useful for checking a rendering or comparing before and after a
 change, without having to open the application.
 
-The unit tests (`cargo test -p cao_render`) cover what an image does not check:
+The unit tests (`cargo test -p larissa_render`) cover what an image does not check:
 the grid step, the camera angles of each face and the ray cast of the cube.

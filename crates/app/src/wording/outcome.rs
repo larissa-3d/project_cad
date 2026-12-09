@@ -5,10 +5,10 @@
 //! not honour — are applied from several call sites, and this is the one place
 //! that turns what they answered into a sentence.
 
-use cao_part::history::BlendShape;
-use cao_part::{DimensionOutcome, Outcome};
-use cao_sketch::LengthOutcome;
-use cao_solid::Declined;
+use larissa_part::history::BlendShape;
+use larissa_part::{DimensionOutcome, Outcome};
+use larissa_sketch::LengthOutcome;
+use larissa_solid::Declined;
 
 use crate::lang::Catalogue;
 use crate::wording::{constraints, dimension};

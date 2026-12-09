@@ -44,7 +44,7 @@ fn outline(contour: Contour) -> Profile<'static> {
 
 /// The square pyramid standing on its own base, as #804's tests build it: a
 /// block one wider than the base all round and one higher than the apex,
-/// raised as `cao_part` raises a step, cut by the four planes through the
+/// raised as `larissa_part` raises a step, cut by the four planes through the
 /// apex and an edge of the base, each the floor of a slab.
 fn pyramid() -> Part {
     let empty = Part::default();

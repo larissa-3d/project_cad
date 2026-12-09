@@ -14,7 +14,7 @@
 use chrono::{DateTime, Utc};
 use glam::{DVec2, DVec3};
 
-use cao_sketch::{Constraint, DimensionTarget, PointId, SegmentId, WorkPlane};
+use larissa_sketch::{Constraint, DimensionTarget, PointId, SegmentId, WorkPlane};
 
 use crate::document::PartDocument;
 use crate::history::{ExtrusionMode, Operation, PointRef};

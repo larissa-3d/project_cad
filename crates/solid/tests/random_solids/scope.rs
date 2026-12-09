@@ -33,9 +33,9 @@
 
 use std::f64::consts::{PI, TAU};
 
-use cao_solid::brep::{Cone, Cylinder, EllipticCylinder};
-use cao_solid::profile::Run;
 use glam::{DVec2, DVec3};
+use larissa_solid::brep::{Cone, Cylinder, EllipticCylinder};
+use larissa_solid::profile::Run;
 
 use super::{Case, Leaf, Outline, Oval};
 

@@ -5,7 +5,7 @@
 //!   `every_corner_taken_is_shown_wherever_the_cursor_is`,
 //!   `the_side_under_the_cursor_stands_in_for_the_second_click`
 
-use cao_sketch::{ChamferMode, Corner, CutCurve, CutShape, CutSide, SegmentId, WorkPlane};
+use larissa_sketch::{ChamferMode, Corner, CutCurve, CutShape, CutSide, SegmentId, WorkPlane};
 
 use super::*;
 

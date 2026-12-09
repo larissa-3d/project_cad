@@ -4,9 +4,9 @@
 
 use std::rc::Rc;
 
-use cao_part::history::BlendShape;
-use cao_part::{Operation, PartDocument, Reduced, Shown, StepReopened};
-use cao_solid::{Declined, EdgeName};
+use larissa_part::history::BlendShape;
+use larissa_part::{Operation, PartDocument, Reduced, Shown, StepReopened};
+use larissa_solid::{Declined, EdgeName};
 
 use super::super::ViewportState;
 use crate::screens::blend::BlendState;

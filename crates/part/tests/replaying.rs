@@ -2,10 +2,10 @@
 //!
 //! Checked from outside: every door these tests go through is a public one.
 
-use cao_part::history::{Operation, PointRef};
-use cao_part::{DimensionOutcome, History, Outcome, PartState};
-use cao_sketch::{DimensionTarget, LengthOutcome, PointId, SegmentId, WorkPlane};
 use glam::DVec2;
+use larissa_part::history::{Operation, PointRef};
+use larissa_part::{DimensionOutcome, History, Outcome, PartState};
+use larissa_sketch::{DimensionTarget, LengthOutcome, PointId, SegmentId, WorkPlane};
 
 fn chain_history() -> History {
     let mut history = History::default();
@@ -22,7 +22,7 @@ fn chain_history() -> History {
     history.push(Operation::AddSegment {
         sketch: 0,
         // Point 0 is the sketch origin, so the corner just drawn is 2.
-        start: PointRef::Existing(cao_sketch::PointId(2)),
+        start: PointRef::Existing(larissa_sketch::PointId(2)),
         end: PointRef::New(DVec2::new(2.0, 1.0)),
         construction: false,
     });

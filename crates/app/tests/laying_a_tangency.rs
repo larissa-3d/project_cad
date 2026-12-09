@@ -11,8 +11,8 @@
 
 mod driver;
 
-use cao_sketch::{ArcId, Constraint, Element, SegmentId};
 use glam::DVec2;
+use larissa_sketch::{ArcId, Constraint, Element, SegmentId};
 
 const ON_THE_TRAIT: DVec2 = DVec2::new(80.0, 70.0);
 const ON_THE_ARC: DVec2 = DVec2::new(54.142, 54.142);

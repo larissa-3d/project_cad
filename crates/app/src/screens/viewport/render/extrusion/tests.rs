@@ -15,14 +15,14 @@
 //!   and a revolution's, its area turned whole about its axis —
 //!   `the_frame_carries_the_revolution_previewed_see_through_in_the_colour_of_its_mode`
 
-use cao_part::PartDocument;
-use cao_part::history::{ExtrusionMode, Operation, PointRef};
-use cao_prefs::config::ViewportConfig;
-use cao_prefs::theme::Rgba;
-use cao_render::SceneFrame;
-use cao_render::camera::OrbitCamera;
-use cao_sketch::WorkPlane;
 use chrono::Utc;
+use larissa_part::PartDocument;
+use larissa_part::history::{ExtrusionMode, Operation, PointRef};
+use larissa_prefs::config::ViewportConfig;
+use larissa_prefs::theme::Rgba;
+use larissa_render::SceneFrame;
+use larissa_render::camera::OrbitCamera;
+use larissa_sketch::WorkPlane;
 
 use super::*;
 use crate::lang::Catalogue;
@@ -53,7 +53,7 @@ fn a_part_with_one_area() -> PartDocument {
 /// What one frame paints of an extrusion being set up.
 fn shown(
     prepare: impl FnOnce(&mut ExtrusionState),
-) -> (Vec<cao_render::Vertex>, Vec<cao_render::Vertex>) {
+) -> (Vec<larissa_render::Vertex>, Vec<larissa_render::Vertex>) {
     let mut document = a_part_with_one_area();
     let mut editor = SketchEditor::default();
     let mut extrusion = ExtrusionState::default();
@@ -189,7 +189,7 @@ fn a_frame(prepare: impl FnOnce(&mut ExtrusionState)) -> SceneFrame {
 /// Whether a vertex wears `colour` as a see-through surface lit by the view
 /// does: the colour shaded between the ambient light and the full, at an
 /// opacity above none and below one.
-fn wears(vertex: &cao_render::Vertex, colour: Rgba) -> bool {
+fn wears(vertex: &larissa_render::Vertex, colour: Rgba) -> bool {
     let token = tint(colour);
     let [red, green, blue, opacity] = vertex.color;
     let shade = red / token[0];
@@ -280,7 +280,7 @@ fn turned_about_v(mode: ExtrusionMode) -> impl FnOnce(&mut ExtrusionState) {
         extrusion.arm(mode);
         extrusion.picks = vec![INSIDE];
         extrusion.shape = Shape::Revolution;
-        extrusion.axis = cao_part::RevolutionAxis::Sketch(cao_sketch::SketchAxis::V);
+        extrusion.axis = larissa_part::RevolutionAxis::Sketch(larissa_sketch::SketchAxis::V);
         extrusion.angle_input = "360".to_string();
     }
 }

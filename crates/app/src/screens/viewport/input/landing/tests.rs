@@ -3,7 +3,7 @@
 //! Closes #615.
 //! - a point dropped on the middle mark of a trait carries the midpoint rule on
 //!   that trait — `a_free_point_dropped_at_the_middle_of_a_trait_is_held_at_its_middle`;
-//!   that it then follows the middle is held in `cao_part`, by
+//!   that it then follows the middle is held in `larissa_part`, by
 //!   `a_point_dropped_at_the_middle_follows_it_when_the_trait_stretches`
 //! - that holds for the end of another trait —
 //!   `the_end_of_another_trait_dropped_at_a_middle_is_held_there`
@@ -13,13 +13,13 @@
 //!   `a_point_held_elsewhere_dropped_at_a_middle_takes_the_middle_too`
 //! - the midpoint rule replaces the hold on the trait — no test: held
 //!   `holding_a_point_at_the_middle_takes_the_place_of_its_hold_on_the_trait`
-//!   holds it in `cao_sketch`, and `cao_part` replays through it
+//!   holds it in `larissa_sketch`, and `larissa_part` replays through it
 //! - a point dropped anywhere else along a trait is held on it —
 //!   `a_point_dropped_on_a_trait_the_drag_left_in_place_is_held_on_it`
 //! - a drop where the middle of one trait crosses another is at that middle and
 //!   on the other — `a_drop_where_a_middle_crosses_another_trait_is_at_that_middle_and_on_the_other`
 //! - the drop and its rule are one step of the history — no test: held by
-//!   `one_undo_takes_back_the_drop_and_its_midpoint_rule`, in `cao_part`
+//!   `one_undo_takes_back_the_drop_and_its_midpoint_rule`, in `larissa_part`
 //! - a point dragged with the let-go key held behaves as it does today — no
 //!   test: `dragging.rs` still asks for no hold while that key is down, and is
 //!   not touched
@@ -27,7 +27,7 @@
 //!   `rule_marks` already marks a midpoint rule, and the canvas has no net
 
 use super::*;
-use cao_sketch::{CircleId, SegmentId, WorkPlane};
+use larissa_sketch::{CircleId, SegmentId, WorkPlane};
 
 /// A trait with a circle crossing it, and nothing else.
 fn a_trait_and_a_circle() -> Sketch {
@@ -116,7 +116,7 @@ fn a_corner_dropped_where_a_trait_stood_before_the_drag_moved_it_is_held_by_noth
     let sides: [SegmentId; 4] =
         std::array::from_fn(|rank| sketch.add_segment(corners[rank], corners[(rank + 1) % 4]));
     for corner in 0..3 {
-        sketch.add_constraint(cao_sketch::Constraint::Perpendicular {
+        sketch.add_constraint(larissa_sketch::Constraint::Perpendicular {
             first: sides[corner],
             second: sides[corner + 1],
         });
@@ -159,7 +159,7 @@ fn the_middle_of_a_trait_carried_sideways_is_not_held_on_it_again() {
     let east = sketch.add_point(DVec2::new(50.0, 10.0));
     let line = sketch.add_segment(west, east);
     let middle = sketch.add_point(DVec2::new(30.0, 10.0));
-    sketch.add_constraint(cao_sketch::Constraint::Midpoint {
+    sketch.add_constraint(larissa_sketch::Constraint::Midpoint {
         point: middle,
         segment: line,
     });

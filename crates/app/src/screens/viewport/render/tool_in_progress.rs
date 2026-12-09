@@ -3,9 +3,9 @@
 //! drawn, the arc it turns at its start from the trait it is drawn on from —
 //! or from the horizontal — the angle that arc spans written beside it.
 
-use cao_prefs::theme::Theme;
-use cao_sketch::{Sketch, Snap, ToolState};
 use glam::DVec2;
+use larissa_prefs::theme::Theme;
+use larissa_sketch::{Sketch, Snap, ToolState};
 
 use super::curves::{push_circle_at, push_curve};
 use super::live_fields::LIVE_FIELDS;
@@ -51,7 +51,7 @@ struct Turning {
 
 /// The ring and the arc, in the scene.
 pub(super) fn push_tool_in_progress(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     theme: &Theme,
     scale: ViewScale,

@@ -5,8 +5,8 @@
 //! The angles never repeat the same pair, so a drift that wandered instead of
 //! leaning one way would be caught too.
 
-use cao_sketch::{Constraint, DimensionTarget, Element, LengthOutcome, Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{Constraint, DimensionTarget, Element, LengthOutcome, Sketch, WorkPlane};
 
 const SCALE: f64 = 1.0;
 

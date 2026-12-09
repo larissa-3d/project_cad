@@ -104,11 +104,11 @@ mod driver;
 
 use std::path::PathBuf;
 
-use cao_app::adapters::files::DiskFiles;
-use cao_part::{ExtrusionMode, Operation, PartDocument, Picture, StepCounts};
-use cao_sketch::WorkPlane;
 use chrono::{DateTime, Utc};
 use egui_kittest::kittest::{NodeT, Queryable};
+use larissa_app::adapters::files::DiskFiles;
+use larissa_part::{ExtrusionMode, Operation, PartDocument, Picture, StepCounts};
+use larissa_sketch::WorkPlane;
 
 fn at(text: &str) -> DateTime<Utc> {
     text.parse().expect("a date")
@@ -373,7 +373,7 @@ fn a_recent_part_that_does_not_open_still_says_what_it_holds() {
     let test = "a_recent_part_that_does_not_open";
     let opened_at = at("2026-11-05T15:32:00Z");
     let mut older = two_sketches_and_an_extrusion("Support");
-    older.metadata.schema_version = cao_part::SCHEMA_VERSION - 1;
+    older.metadata.schema_version = larissa_part::SCHEMA_VERSION - 1;
     let app = driver::open_remembering_parts(
         test,
         vec![driver::RecentPart {
@@ -382,7 +382,8 @@ fn a_recent_part_that_does_not_open_still_says_what_it_holds() {
             opened_at,
         }],
     );
-    let laid = cao_prefs::default_projects_dir(&driver::locations_of(test)).join("Support.caopart");
+    let laid =
+        larissa_prefs::default_projects_dir(&driver::locations_of(test)).join("Support.caopart");
     assert!(
         PartDocument::load(&DiskFiles, &laid).is_err(),
         "the part laid down is one the application refuses to open: a line reading what it \
@@ -432,7 +433,7 @@ fn a_recent_part_moved_or_deleted_outside_the_app_still_shows_and_says_its_file_
     };
     let mut app =
         driver::open_remembering_parts(test, vec![remembered("Équerre"), remembered("Support")]);
-    let library = cao_prefs::default_projects_dir(&driver::locations_of(test));
+    let library = larissa_prefs::default_projects_dir(&driver::locations_of(test));
     let (deleted, moved) = (
         library.join("Équerre.caopart"),
         library.join("Support.caopart"),
@@ -544,7 +545,8 @@ fn a_recent_part_reads_its_name_what_it_holds_when_it_was_opened_and_a_chevron()
             opened_at,
         }],
     );
-    let laid = cao_prefs::default_projects_dir(&driver::locations_of(test)).join("Support.caopart");
+    let laid =
+        larissa_prefs::default_projects_dir(&driver::locations_of(test)).join("Support.caopart");
     assert_eq!(
         PartDocument::step_counts_in(&DiskFiles, &laid),
         Some(StepCounts {
@@ -557,7 +559,7 @@ fn a_recent_part_reads_its_name_what_it_holds_when_it_was_opened_and_a_chevron()
     let read = the_line_of(&app, "Support");
 
     let when = opened_at
-        .with_timezone(&cao_app::adapters::clock::reader_zone())
+        .with_timezone(&larissa_app::adapters::clock::reader_zone())
         .format("%d/%m/%Y %H:%M")
         .to_string();
     let missing: Vec<&str> = ["Support", "2 esquisses · 1 extrusion", &when, "›"]
@@ -606,7 +608,8 @@ fn a_recent_part_shows_the_picture_it_was_put_away_with() {
             },
         ],
     );
-    let laid = cao_prefs::default_projects_dir(&driver::locations_of(test)).join("Support.caopart");
+    let laid =
+        larissa_prefs::default_projects_dir(&driver::locations_of(test)).join("Support.caopart");
     assert_eq!(
         PartDocument::picture_in(&DiskFiles, &laid),
         Some(a_drawn_picture()),
@@ -720,7 +723,7 @@ fn one_empty_part_in(test: &str, size: egui::Vec2, folder: &str) -> driver::App 
 /// The date a recent line opened at `OPENED_AT` reads, in the reader's zone.
 fn the_date_read() -> String {
     at(OPENED_AT)
-        .with_timezone(&cao_app::adapters::clock::reader_zone())
+        .with_timezone(&larissa_app::adapters::clock::reader_zone())
         .format("%d/%m/%Y %H:%M")
         .to_string()
 }

@@ -6,8 +6,9 @@ State: agreed, ready for the implementation plan
 
 > A record of a decision, kept as it was taken. Every figure, file name and
 > branch name below is the reading of the date at the head of it, and is not
-> updated afterwards: `esquisse.md` has since become `sketch.md`, and the counts
-> have all moved. The amendments dated later are marked where they apply.
+> updated afterwards: `esquisse.md` has since become `sketch.md`, the `cao_*`
+> crates have been `larissa_*` since #1147, and the counts have all moved. The
+> amendments dated later are marked where they apply.
 
 ## 1. Why
 

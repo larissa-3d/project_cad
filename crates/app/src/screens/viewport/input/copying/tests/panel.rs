@@ -7,7 +7,7 @@
 //!   on rendered frames, which no assertion here reaches
 //! - it comes back where it was last left, one position shared by every tool
 //!   that uses it, kept across restarts — no test: here; held in
-//!   `crates/app/tests/copying_in_a_panel.rs` and in `cao_prefs`'s
+//!   `crates/app/tests/copying_in_a_panel.rs` and in `larissa_prefs`'s
 //!   `settings/tests.rs`, each under its own `Closes #321`
 //! - a position that no longer fits the view is brought back inside it — no
 //!   test: here; held in `ui/floating_panel/tests.rs`, under its own
@@ -103,11 +103,11 @@
 //!   copy following its original, whatever form a mirror saved before #320
 //!   keeps — `a_mirror_laid_from_the_panel_holds_its_copy_to_its_original`
 
-use cao_part::history::{MirrorAsked, RepeatsAsked};
-use cao_part::{Formula, Operation, PointRef};
-use cao_prefs::Command;
-use cao_sketch::{ArcId, ChosenAxis, Element, SegmentId, Selection, WorkPlane};
 use glam::DVec2;
+use larissa_part::history::{MirrorAsked, RepeatsAsked};
+use larissa_part::{Formula, Operation, PointRef};
+use larissa_prefs::Command;
+use larissa_sketch::{ArcId, ChosenAxis, Element, SegmentId, Selection, WorkPlane};
 
 use super::bench::Bench;
 use crate::screens::SketchContext;
@@ -1013,7 +1013,7 @@ fn a_mirror_laid_from_the_panel_holds_its_copy_to_its_original() {
 
     let mut sketch = bench.document.sketches()[0].clone();
     let foot = sketch.segments()[TRAIT_TO_COPY.0].start;
-    let image_of = |sketch: &cao_sketch::Sketch, place: DVec2| {
+    let image_of = |sketch: &larissa_sketch::Sketch, place: DVec2| {
         let (through, towards) = sketch.endpoints(ORDINARY_TRAIT);
         let along = (towards - through).normalize();
         let offset = place - through;

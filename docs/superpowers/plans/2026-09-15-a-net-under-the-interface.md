@@ -8,7 +8,7 @@ instead of waiting for a human to open the application.
 
 **Architecture:** Three ratchets in `crates/app/tests/architecture.rs` first, so
 that nothing added later re-tears what is woven. Then an exhaustive fixture in
-`cao_sketch` that the compiler keeps complete, consumed by the operations that
+`larissa_sketch` that the compiler keeps complete, consumed by the operations that
 sweep the whole drawing. Then a new `crates/app/tests/criteria.rs` that reads the
 issue's criteria where they are transcribed — in the test module that covers
 them — and refuses a criterion with neither a test nor a reason.
@@ -74,7 +74,7 @@ No dependency. This is what makes Pieces 5 and 6 safe to do at the water's edge.
 
 Add below `NO_NET_HEADING`, and take the entries from what
 `places_with_no_net()` returns today — run
-`cargo test -p cao_app --test architecture -- --nocapture` after a temporary
+`cargo test -p larissa_app --test architecture -- --nocapture` after a temporary
 `dbg!` if the list is not obvious, rather than copying it from this plan, which
 was written on 2026-09-15 and is not the authority.
 
@@ -120,7 +120,7 @@ fn the_places_with_no_net_are_the_ones_already_named() {
 - [ ] **Step 2: Run it and watch it fail**
 
 ```sh
-cargo test -p cao_app --test architecture the_places_with_no_net_are_the_ones_already_named
+cargo test -p larissa_app --test architecture the_places_with_no_net_are_the_ones_already_named
 ```
 
 Expected: FAIL, listing every place `docs/code-map.md` names — the empty
@@ -135,7 +135,7 @@ what is there, it does not grant anything new.
 - [ ] **Step 4: Run it and watch it pass**
 
 ```sh
-cargo test -p cao_app --test architecture
+cargo test -p larissa_app --test architecture
 ```
 
 Expected: PASS, and every other test in the file still passing.
@@ -147,7 +147,7 @@ file, run the test, read the failure, then take the line out again. A ratchet
 nobody has seen refuse anything is a ratchet nobody knows is wired up.
 
 ```sh
-cargo test -p cao_app --test architecture the_places_with_no_net_are_the_ones_already_named
+cargo test -p larissa_app --test architecture the_places_with_no_net_are_the_ones_already_named
 ```
 
 Expected: FAIL naming the file you added. Then remove the line and re-run:
@@ -220,7 +220,7 @@ fn a_mode_keeps_what_it_knows_apart_from_what_it_draws() {
 - [ ] **Step 2: Run it and watch it fail**
 
 ```sh
-cargo test -p cao_app --test architecture a_mode_keeps_what_it_knows_apart
+cargo test -p larissa_app --test architecture a_mode_keeps_what_it_knows_apart
 ```
 
 Expected: FAIL on the first mode folder that has no `state.rs`/`view.rs` pair.
@@ -234,7 +234,7 @@ is the authority on what the folder holds today.
 - [ ] **Step 4: Run the whole file**
 
 ```sh
-cargo test -p cao_app --test architecture
+cargo test -p larissa_app --test architecture
 ```
 
 Expected: PASS.
@@ -243,7 +243,7 @@ Expected: PASS.
 
 ```sh
 mkdir -p crates/app/src/screens/nowhere && touch crates/app/src/screens/nowhere/mod.rs
-cargo test -p cao_app --test architecture a_mode_keeps_what_it_knows_apart
+cargo test -p larissa_app --test architecture a_mode_keeps_what_it_knows_apart
 rm -r crates/app/src/screens/nowhere
 ```
 
@@ -311,7 +311,7 @@ body says what it sits on, and the stack is merged bottom-first per `CLAUDE.md`.
 
 **Files:**
 - Modify: `crates/sketch/src/banding.rs` (its `#[cfg(test)]` module)
-- Create or modify: wherever `cao_sketch` keeps its shared test scaffolding —
+- Create or modify: wherever `larissa_sketch` keeps its shared test scaffolding —
   check first with `grep -rn "cfg(test)" crates/sketch/src/lib.rs` and follow
   whatever is already there rather than inventing a second place.
 
@@ -372,7 +372,7 @@ band, and use the constructors `banding.rs`'s existing tests already use.
 - [ ] **Step 2: Run it**
 
 ```sh
-cargo test -p cao_sketch a_box_over_the_whole_drawing_catches_every_kind
+cargo test -p larissa_sketch a_box_over_the_whole_drawing_catches_every_kind
 ```
 
 Expected: PASS on this branch, because #325 fixed the arc. That is the point of
@@ -384,7 +384,7 @@ the fifth kind of element cannot repeat #317.
 Temporarily add a variant to `Element` in `crates/sketch/src/element.rs`.
 
 ```sh
-cargo test -p cao_sketch 2>&1 | head -30
+cargo test -p larissa_sketch 2>&1 | head -30
 ```
 
 Expected: the build fails **at the match inside `one_of_every_kind`**, not at a
@@ -544,7 +544,7 @@ fn a_file_with_no_closes_block_is_not_this_test_s_business() { /* ... */ }
 - [ ] **Step 3: Run them and watch them fail**
 
 ```sh
-cargo test -p cao_app --test criteria
+cargo test -p larissa_app --test criteria
 ```
 
 Expected: FAIL, `complaints_about` not defined.
@@ -565,7 +565,7 @@ or the words `not done:` followed by something that is not only whitespace.
 - [ ] **Step 5: Run them and watch them pass**
 
 ```sh
-cargo test -p cao_app --test criteria
+cargo test -p larissa_app --test criteria
 ```
 
 Expected: PASS, all five.
@@ -615,7 +615,7 @@ One bullet per criterion, each naming the test that answers it or saying
 - [ ] **Step 3: Run the walk**
 
 ```sh
-cargo test -p cao_app --test criteria
+cargo test -p larissa_app --test criteria
 ```
 
 Expected: PASS, and a deliberate typo in a test name inside the block makes it

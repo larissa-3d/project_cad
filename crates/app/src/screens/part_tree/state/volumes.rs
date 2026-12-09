@@ -1,9 +1,9 @@
 //! The rows of « VOLUMES »: one per step of matter, read off its operation.
 
-use cao_part::PartDocument;
-use cao_part::VolumeState;
-use cao_part::history::{ExtrusionMode, Operation};
-use cao_sketch::Area;
+use larissa_part::PartDocument;
+use larissa_part::VolumeState;
+use larissa_part::history::{ExtrusionMode, Operation};
+use larissa_sketch::Area;
 
 use super::{Body, Points, Row, gravest, numbered};
 use crate::lang::Catalogue;
@@ -86,7 +86,7 @@ pub(super) fn mode_key(mode: ExtrusionMode) -> &'static str {
 
 /// The areas a step of matter was raised from, named as the sketch names them.
 ///
-/// Which area a name answers to is `cao_part`'s answer and not one worked out
+/// Which area a name answers to is `larissa_part`'s answer and not one worked out
 /// here: a panel that reasons about it for itself is a panel that reads
 /// "fine" while the step raises nothing. One the drawing no longer encloses
 /// leaves no line, and the step's badge is what says so.

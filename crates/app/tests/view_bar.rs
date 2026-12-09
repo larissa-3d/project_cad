@@ -199,10 +199,10 @@
 
 mod driver;
 
-use cao_app::theme::tokens;
-use cao_prefs::config::ViewportCorner;
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::{DVec2, DVec3};
+use larissa_app::theme::tokens;
+use larissa_prefs::config::ViewportCorner;
 
 /// How much of the view a framed part covers at the least, across or up.
 const FILLS_THE_VIEW: f32 = 1.0 / 3.0;
@@ -925,7 +925,7 @@ fn the_bar_s_frame(app: &driver::App) -> egui::Rect {
 
 /// A part just made, the scale bar and the cube set to these corners.
 fn a_part_with(test: &str, scale_bar: ViewportCorner, cube: ViewportCorner) -> driver::App {
-    let mut settings = cao_prefs::Settings::default();
+    let mut settings = larissa_prefs::Settings::default();
     settings.viewport.ruler_corner = scale_bar;
     settings.viewport.cube_corner = cube;
     let mut app = driver::open_held_with(test, settings);
@@ -936,7 +936,7 @@ fn a_part_with(test: &str, scale_bar: ViewportCorner, cube: ViewportCorner) -> d
 /// How far the scale bar and the cube stand off the view's edges, as the
 /// settings have it.
 fn margin() -> f32 {
-    cao_prefs::ViewportConfig::default().cube_margin
+    larissa_prefs::ViewportConfig::default().cube_margin
 }
 
 /// Where a thing set to a right-hand corner ends, as it always has: the
@@ -1144,7 +1144,7 @@ fn assert_directly_under(cube: egui::Rect, button: egui::Rect, seen: &str) {
 /// A part just made, the cube set to this corner, size and margin, and the
 /// scale bar kept out of its corner.
 fn a_part_with_the_cube(test: &str, corner: ViewportCorner, size: f32, margin: f32) -> driver::App {
-    let mut settings = cao_prefs::Settings::default();
+    let mut settings = larissa_prefs::Settings::default();
     settings.viewport.cube_corner = corner;
     settings.viewport.cube_size = size;
     settings.viewport.cube_margin = margin;
@@ -1171,7 +1171,7 @@ fn the_axes_through(app: &driver::App, middle: DVec3) -> [(DVec3, egui::Vec2); 3
 }
 
 fn the_axes_a_new_part_opens_with() -> [(DVec3, egui::Vec2); 3] {
-    let opening = cao_render::OrbitCamera::default();
+    let opening = larissa_render::OrbitCamera::default();
     [DVec3::X, DVec3::Y, DVec3::Z].map(|axis| {
         let on = axis.as_vec3();
         let along = egui::vec2(opening.right().dot(on), -opening.up().dot(on));
@@ -1273,7 +1273,7 @@ fn the_axes_through_unscaled(app: &driver::App, middle: DVec3) -> [egui::Vec2; 3
 
 #[test]
 fn the_origin_view_button_shows_the_right_the_front_and_the_top() {
-    use cao_render::CubeFace;
+    use larissa_render::CubeFace;
 
     let mut app = driver::a_block("the_origin_view_button_shows_the_right_the_front_and_the_top");
     let cube_face = in_the_cube(the_cube(&app), A_FACE_OFF_THE_MIDDLE);
@@ -1296,7 +1296,7 @@ fn the_origin_view_button_shows_the_right_the_front_and_the_top() {
     let forward = looking_along(&app);
     let seen: Vec<CubeFace> = CubeFace::ALL
         .into_iter()
-        .filter(|face| cao_render::cube::is_visible(*face, forward))
+        .filter(|face| larissa_render::cube::is_visible(*face, forward))
         .collect();
     assert_eq!(
         seen,
@@ -1431,10 +1431,10 @@ fn the_origin_view_button_goes_above_a_cube_in_a_bottom_corner() {
 /// Never the zone the opening view already looks straight at, which a click
 /// would leave the view on.
 fn a_point_aiming_at(
-    kind: fn(&cao_render::CubeZone) -> bool,
-) -> (glam::Vec2, cao_render::CubeZone) {
+    kind: fn(&larissa_render::CubeZone) -> bool,
+) -> (glam::Vec2, larissa_render::CubeZone) {
     let aimed_at = |at: glam::Vec2| {
-        cao_render::cube::pick_zone(cao_render::OrbitCamera::default().rotation(), at)
+        larissa_render::cube::pick_zone(larissa_render::OrbitCamera::default().rotation(), at)
     };
     let step = 0.04;
     (-20..=20)
@@ -1451,7 +1451,7 @@ fn a_point_aiming_at(
             .all(|side| aimed_at(at + side * step) == Some(zone));
             let looked_at_already = zone
                 .direction()
-                .dot(-cao_render::OrbitCamera::default().forward())
+                .dot(-larissa_render::OrbitCamera::default().forward())
                 > 1.0 - 1e-3;
             (kind(&zone) && all_around && !looked_at_already).then_some((at, zone))
         })
@@ -1463,7 +1463,7 @@ fn in_the_cube(cube: egui::Rect, at: glam::Vec2) -> egui::Pos2 {
 }
 
 /// Which way each axis of the world runs across the screen for this camera.
-fn the_axes_of(camera: &cao_render::OrbitCamera) -> [(DVec3, egui::Vec2); 3] {
+fn the_axes_of(camera: &larissa_render::OrbitCamera) -> [(DVec3, egui::Vec2); 3] {
     [DVec3::X, DVec3::Y, DVec3::Z].map(|axis| {
         let on = axis.as_vec3();
         let along = egui::vec2(camera.right().dot(on), -camera.up().dot(on));
@@ -1473,7 +1473,7 @@ fn the_axes_of(camera: &cao_render::OrbitCamera) -> [(DVec3, egui::Vec2); 3] {
 
 #[test]
 fn clicking_a_face_an_edge_or_a_corner_of_the_cube_still_turns_the_camera() {
-    use cao_render::CubeZone;
+    use larissa_render::CubeZone;
 
     for (name, kind) in [
         (
@@ -1489,8 +1489,8 @@ fn clicking_a_face_an_edge_or_a_corner_of_the_cube_still_turns_the_camera() {
             ViewportCorner::TopRight,
         );
         let (at, zone) = a_point_aiming_at(kind);
-        let mut turned = cao_render::OrbitCamera::default();
-        let mut turn = cao_render::ViewTransition::to_zone(&turned, zone);
+        let mut turned = larissa_render::OrbitCamera::default();
+        let mut turn = larissa_render::ViewTransition::to_zone(&turned, zone);
         while turn.advance(&mut turned, 0.1) {}
 
         let before = the_axes_through(&app, DVec3::ZERO);
@@ -1541,7 +1541,7 @@ fn names_inked(app: &driver::App, wanted: egui::Color32) -> usize {
 
 #[test]
 fn hovering_a_face_of_the_cube_still_lights_its_name() {
-    use cao_render::CubeZone;
+    use larissa_render::CubeZone;
 
     let mut app = a_part_with(
         "hovering_a_face_of_the_cube_still_lights_its_name",

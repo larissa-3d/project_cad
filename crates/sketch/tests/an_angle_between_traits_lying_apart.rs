@@ -36,11 +36,11 @@
 //!   `an_angle_where_two_traits_cross.rs` stay in the gate; the one whose
 //!   words changed is the parallel pair, now refused for being parallel
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     AnnotationMetrics, DimensionMode, DimensionPick, DimensionPicks, DimensionTarget, SegmentId,
     Sketch, Toward, WorkPlane, measure_pick,
 };
-use glam::DVec2;
 
 /// A point `distance` out from the origin, `degrees` round from the horizontal.
 fn out(degrees: f64, distance: f64) -> DVec2 {

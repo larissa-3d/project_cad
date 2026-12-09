@@ -21,11 +21,11 @@
 
 use std::f64::consts::PI;
 
-use cao_solid::brep::Scale;
-use cao_solid::profile::{Contour, Frame, Profile};
-use cao_solid::soundness::{closed, uncrossed};
-use cao_solid::{Body, EdgeName, Loop};
 use glam::{DVec2, DVec3};
+use larissa_solid::brep::Scale;
+use larissa_solid::profile::{Contour, Frame, Profile};
+use larissa_solid::soundness::{closed, uncrossed};
+use larissa_solid::{Body, EdgeName, Loop};
 
 /// How near the arithmetic an exact volume comes, as a fraction of it.
 const EXACT: f64 = 1e-9;
@@ -59,7 +59,7 @@ fn ground() -> Frame {
 }
 
 /// The tool an outline drawn on the ground raises from `from` by `height`,
-/// as `cao_part` raises a step.
+/// as `larissa_part` raises a step.
 fn tool_raised(part: &Body, outline: Contour, from: f64, height: f64) -> Body {
     let frame = Frame {
         origin: DVec3::Z * from,

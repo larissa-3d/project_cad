@@ -1,5 +1,5 @@
-use cao_part::PartDocument;
-use cao_prefs::{Command, Edge, Item, Settings, ToolbarLayout};
+use larissa_part::PartDocument;
+use larissa_prefs::{Command, Edge, Item, Settings, ToolbarLayout};
 
 use crate::lang::Catalogue;
 use crate::screens::blend::BlendState;

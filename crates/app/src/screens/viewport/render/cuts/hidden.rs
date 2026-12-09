@@ -1,8 +1,8 @@
 //! The stretch of a side — trait or curve — a cut hides up to its sharp
 //! corner, as the canvas strokes it: thin, faint and dashed, lit with its cut.
 
-use cao_prefs::theme::Theme;
-use cao_sketch::{CutSide, PointId};
+use larissa_prefs::theme::Theme;
+use larissa_sketch::{CutSide, PointId};
 
 use super::super::tint_at;
 use super::{CutCanvas, HIDDEN, LINKED, Stroke};

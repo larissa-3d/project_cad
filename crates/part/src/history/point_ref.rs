@@ -3,8 +3,8 @@
 //! Settled when the user clicks and never worked out again on replay, which is
 //! the whole reason it is recorded rather than re-derived.
 
-use cao_sketch::{PointId, Support};
 use glam::DVec2;
+use larissa_sketch::{PointId, Support};
 use serde::{Deserialize, Serialize};
 
 /// Which point an operation refers to.

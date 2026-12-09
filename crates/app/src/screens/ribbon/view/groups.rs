@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use cao_prefs::{Command, GroupSize, Item};
 use egui::{
     Align, FontSelection, Galley, Id, InnerResponse, Label, Layout, Rect, RichText, Sense, Stroke,
     TextWrapMode, Ui, UiBuilder, Vec2, WidgetText, vec2,
 };
+use larissa_prefs::{Command, GroupSize, Item};
 
 use crate::ui::theme::tokens::{BORDER_GROUP, TEXT_QUIET};
 use crate::ui::tool_button::{Rows, small_column, small_grid, small_separator};

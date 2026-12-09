@@ -314,7 +314,7 @@ And on the profile draw, which adds rounded rectangles, slots and rings:
   #498 left it, ported to `main` before #526 changed anything — each tree
   built in its own target directory: the square draw from seed 8 000 000,
   the profile draw from 8 500 000. A third hour, 8c, ran the profile draw
-  through the application's body (`cao_solid::Body`: face numbers, the
+  through the application's body (`larissa_solid::Body`: face numbers, the
   drawing as it builds, its declines), from 8 500 000 too. Six campaigns
   shared the machine, so each tried about a third of what an hour tried
   alone on day 3.

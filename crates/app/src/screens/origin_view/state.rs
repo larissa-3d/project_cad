@@ -1,7 +1,7 @@
 use crate::screens::blend::BlendState;
-use cao_prefs::config::ViewportCorner;
-use cao_prefs::{Command, Shortcuts};
 use egui::{Align2, Pos2, Rect, vec2};
+use larissa_prefs::config::ViewportCorner;
+use larissa_prefs::{Command, Shortcuts};
 
 use crate::screens::SketchContext;
 use crate::screens::view_bar::Offered;

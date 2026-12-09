@@ -4,8 +4,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use cao_solid::{Body, DrawnEdge, EdgeName};
 use glam::DVec3;
+use larissa_solid::{Body, DrawnEdge, EdgeName};
 
 use super::ViewportState;
 

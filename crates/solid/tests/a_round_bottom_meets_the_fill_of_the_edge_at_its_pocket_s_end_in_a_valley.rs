@@ -1,6 +1,6 @@
 //! A round bottom meeting the fill of the floor edge at its pocket's end. The
 //! block is 30 by 10 by 20, standing on the ground's origin, raised as
-//! `cao_part` builds a step: its floor numbered nought, its top one, its sides
+//! `larissa_part` builds a step: its floor numbered nought, its top one, its sides
 //! two to five. A pocket 20 long, x from 5 to 25, 6 wide, y from 2 to 8, and
 //! 6 deep, its floor at z = 14, is cut into the middle of its top: its floor
 //! numbered six, its walls, front, right, back and left, eight to eleven. Its
@@ -530,7 +530,7 @@
 //! `campaigns` feature, in all of them —
 //!
 //! ```text
-//! cargo test -p cao_solid --features campaigns \
+//! cargo test -p larissa_solid --features campaigns \
 //!     --test a_round_bottom_meets_the_fill_of_the_edge_at_its_pocket_s_end_in_a_valley -- --ignored
 //! ```
 //!
@@ -552,10 +552,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::f64::consts::PI;
 
-use cao_solid::profile::{Contour, Frame, Profile, Run};
-use cao_solid::soundness::{closed, enclosed, uncrossed};
-use cao_solid::{Body, Declined, EdgeName, Loop};
 use glam::{DVec2, DVec3};
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::soundness::{closed, enclosed, uncrossed};
+use larissa_solid::{Body, Declined, EdgeName, Loop};
 
 /// How far a corner may stand from where the arithmetic puts it: each is
 /// placed exactly, so what is left is rounding.
@@ -668,7 +668,7 @@ fn profile(outline: Contour) -> Profile<'static> {
 }
 
 /// The tool an outline raises from `base` by `height`, for `part` to number
-/// its faces after its own, as `cao_part` raises a step: its floor first, then
+/// its faces after its own, as `larissa_part` raises a step: its floor first, then
 /// its top, then its walls, one for each run of the outline.
 fn raised_on(part: &Body, outline: Contour, base: f64, height: f64) -> Body {
     part.tool_raised(
@@ -690,7 +690,7 @@ fn joined_to(part: &Body, [from, to]: [DVec2; 2], height: f64) -> Body {
 }
 
 /// The block 30 by 10 by 20 with `outline` cut into its top down to a floor
-/// at z = 14, as `cao_part` cuts a step: the tool's faces numbered past the
+/// at z = 14, as `larissa_part` cuts a step: the tool's faces numbered past the
 /// block's, its floor six, its top, above the block, seven and gone, its walls
 /// from eight, one for each run of the outline.
 fn cut_into_the_block(outline: Contour) -> Body {

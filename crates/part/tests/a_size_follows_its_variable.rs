@@ -11,11 +11,11 @@
 //! - and a diameter a cut carries onto an arc keeps its formula, halved —
 //!   `a_diameter_written_from_a_variable_is_halved_onto_the_arc_a_cut_leaves`
 
-use cao_part::history::{ExtrusionMode, Operation, PointRef};
-use cao_part::{Formula, PartDocument, VariableChange, VariableId};
-use cao_sketch::{DimensionTarget, SegmentId, WorkPlane};
-use cao_solid::Body;
 use glam::DVec2;
+use larissa_part::history::{ExtrusionMode, Operation, PointRef};
+use larissa_part::{Formula, PartDocument, VariableChange, VariableId};
+use larissa_sketch::{DimensionTarget, SegmentId, WorkPlane};
+use larissa_solid::Body;
 
 const TOLERANCE: f64 = 1e-6;
 
@@ -170,7 +170,7 @@ fn a_right_angle_and_two_variables() -> PartDocument {
     });
     document.apply(Operation::AddSegment {
         sketch: 0,
-        start: PointRef::Existing(cao_sketch::PointId(1)),
+        start: PointRef::Existing(larissa_sketch::PointId(1)),
         end: PointRef::New(corner + DVec2::new(0.0, 10.0)),
         construction: false,
     });
@@ -185,11 +185,11 @@ fn a_chamfer_written_from_variables_lays_each_value_with_its_own_formula() {
 
     document.apply(Operation::Chamfer {
         sketch: 0,
-        corners: vec![cao_sketch::Corner::Between(
+        corners: vec![larissa_sketch::Corner::Between(
             SegmentId(0).into(),
             SegmentId(1).into(),
         )],
-        mode: cao_part::history::ChamferAsked::Angled { along, degrees },
+        mode: larissa_part::history::ChamferAsked::Angled { along, degrees },
         construction: false,
     });
 
@@ -201,7 +201,7 @@ fn a_chamfer_written_from_variables_lays_each_value_with_its_own_formula() {
         cut.shape
     };
     let angled = |along: f64, degrees: f64| {
-        cao_sketch::CutShape::Chamfer(cao_sketch::Chamfer::Angled { along, degrees })
+        larissa_sketch::CutShape::Chamfer(larissa_sketch::Chamfer::Angled { along, degrees })
     };
     assert_eq!(laid(&document), angled(3.0, 30.0));
 
@@ -225,7 +225,7 @@ fn a_diameter_written_from_a_variable_is_halved_onto_the_arc_a_cut_leaves() {
     });
     document.apply(Operation::AddCircle {
         sketch: 0,
-        center: PointRef::Existing(cao_sketch::Sketch::ORIGIN),
+        center: PointRef::Existing(larissa_sketch::Sketch::ORIGIN),
         radius: 10.0,
         rim: vec![
             PointRef::New(DVec2::new(10.0, 0.0)),
@@ -236,19 +236,19 @@ fn a_diameter_written_from_a_variable_is_halved_onto_the_arc_a_cut_leaves() {
     let bore = written(&document, "bore");
     document.apply(Operation::SetDimension {
         sketch: 0,
-        target: DimensionTarget::Diameter(cao_sketch::CircleId(0)),
+        target: DimensionTarget::Diameter(larissa_sketch::CircleId(0)),
         value: bore,
         placement: None,
     });
 
     document.apply(Operation::TrimCircle {
         sketch: 0,
-        circle: cao_sketch::CircleId(0),
-        between: Some((cao_sketch::PointId(1), cao_sketch::PointId(2))),
+        circle: larissa_sketch::CircleId(0),
+        between: Some((larissa_sketch::PointId(1), larissa_sketch::PointId(2))),
     });
 
     assert_eq!(
-        document.formula_of(0, DimensionTarget::ArcRadius(cao_sketch::ArcId(0))),
+        document.formula_of(0, DimensionTarget::ArcRadius(larissa_sketch::ArcId(0))),
         Some("bore / 2".to_string()),
         "the arc's radius goes on following the bore, as half of it",
     );

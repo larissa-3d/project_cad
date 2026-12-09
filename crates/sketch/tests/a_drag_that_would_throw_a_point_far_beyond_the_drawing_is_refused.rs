@@ -12,7 +12,7 @@
 //!
 //! the landing being the place a frame of the drag asks for, the one
 //! `Sketch::settle_around` is given, and the drawing's size
-//! `cao_sketch::precision::drawing_size` read on the drawing as the press
+//! `larissa_sketch::precision::drawing_size` read on the drawing as the press
 //! found it. Why that much: a shape stretched after a corner taken far carries
 //! its other points as far as the hand went, never farther; a shape turned
 //! about a point near the hand swings its far side by up to twice the
@@ -58,11 +58,11 @@
 #[allow(dead_code, unused_imports)]
 mod random_sketches;
 
-use cao_sketch::precision::{self, drawing_size};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::precision::{self, drawing_size};
+use larissa_sketch::{
     Constraint, DimensionTarget, LengthOutcome, PointId, SegmentId, Sketch, WorkPlane,
 };
-use glam::DVec2;
 use random_sketches::Gesture;
 
 /// The way the campaign found every flight along, as a share of the drawing's

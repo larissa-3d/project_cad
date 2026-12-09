@@ -1,12 +1,12 @@
 //! The curves a sketch is drawn with, turned into the straight steps the line
 //! renderer takes.
 //!
-//! `cao_render` knows one shape, a segment between two places. A circle, an
+//! `larissa_render` knows one shape, a segment between two places. A circle, an
 //! arc and a broken line all come down to a run of them, and the dashes of
 //! construction geometry are cut along that run, a dash long on screen.
 
-use cao_sketch::{ArcDraft, EllipseDraft, Sketch, places_along};
 use glam::{DVec2, DVec3};
+use larissa_sketch::{ArcDraft, EllipseDraft, Sketch, places_along};
 
 use crate::screens::viewport::ViewScale;
 
@@ -17,7 +17,7 @@ const DASH_PIXELS: f64 = 6.0;
 /// A straight line, plain or, for construction geometry, broken into dashes
 /// of a constant size on screen.
 pub(super) fn push_line(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     start: DVec3,
     end: DVec3,
     color: [f32; 4],
@@ -29,20 +29,20 @@ pub(super) fn push_line(
     let length = span.length();
     let dash = DASH_PIXELS * scale.units_per_pixel;
     if !construction || length < dash {
-        out.push(cao_render::Vertex::line(start.as_vec3(), color, width));
-        out.push(cao_render::Vertex::line(end.as_vec3(), color, width));
+        out.push(larissa_render::Vertex::line(start.as_vec3(), color, width));
+        out.push(larissa_render::Vertex::line(end.as_vec3(), color, width));
         return;
     }
     let direction = span / length;
     let mut walked = 0.0;
     while walked < length {
         let dash_end = (walked + dash).min(length);
-        out.push(cao_render::Vertex::line(
+        out.push(larissa_render::Vertex::line(
             (start + direction * walked).as_vec3(),
             color,
             width,
         ));
-        out.push(cao_render::Vertex::line(
+        out.push(larissa_render::Vertex::line(
             (start + direction * dash_end).as_vec3(),
             color,
             width,
@@ -55,7 +55,7 @@ pub(super) fn push_line(
 /// about segments, and at this many sides the corners are invisible.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn push_circle_at(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     center: DVec2,
     radius: f64,
@@ -77,7 +77,7 @@ pub(super) fn push_circle_at(
 
 /// The piece of a circle an arc draws, and nothing of the rest of that circle.
 pub(super) fn push_arc_at(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     drawn: ArcDraft,
     color: [f32; 4],
@@ -98,7 +98,7 @@ pub(super) fn push_arc_at(
 
 /// The curve an ellipse draws, whole or one stretch of it.
 pub(super) fn push_ellipse_at(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     places: Vec<DVec2>,
     color: [f32; 4],
@@ -130,7 +130,7 @@ pub(super) fn places_of(drawn: EllipseDraft, from: f64, sweep: f64) -> Vec<DVec2
 ///
 /// A run of no length at all draws nothing.
 pub(super) fn push_curve(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     places: impl Iterator<Item = DVec2>,
     color: [f32; 4],
@@ -147,8 +147,8 @@ pub(super) fn push_curve(
         return;
     }
     let mut stroke = |from: DVec3, to: DVec3| {
-        out.push(cao_render::Vertex::line(from.as_vec3(), color, width));
-        out.push(cao_render::Vertex::line(to.as_vec3(), color, width));
+        out.push(larissa_render::Vertex::line(from.as_vec3(), color, width));
+        out.push(larissa_render::Vertex::line(to.as_vec3(), color, width));
     };
     let dash = DASH_PIXELS * scale.units_per_pixel;
     if !construction || dash <= 0.0 {

@@ -9,10 +9,10 @@
 //!   `the_third_pair_of_the_point_is_cut_as_well`,
 //!   `a_pair_cut_again_takes_its_new_cut_and_leaves_the_other_pairs_standing`,
 //!   `two_cuts_on_one_end_of_a_side_overlap_rather_than_add_up`; the tool
-//!   laying the second pair beside the first is `cao_app`'s, held there by
+//!   laying the second pair beside the first is `larissa_app`'s, held there by
 //!   `the_second_pair_of_a_point_given_a_fillet_is_laid_beside_the_first_rather_than_retyping_it`
 //! - clicking such a point asks for the two traits — no test: the tool is
-//!   `cao_app`'s, and is held there by
+//!   `larissa_app`'s, and is held there by
 //!   `a_click_on_a_point_three_traits_meet_at_asks_for_the_traits_once_a_pair_is_cut`,
 //!   `two_pairs_of_one_point_are_taken_in_one_gesture` and
 //!   `a_click_on_a_point_two_corners_are_taken_at_lets_go_of_neither`
@@ -23,11 +23,11 @@
 //!   them hold every closed place once —
 //!   `two_arcs_of_one_point_crossing_are_allowed_and_every_closed_place_is_one_area`
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     Chamfer, Corner, CornerCutId, CutCurve, CutShape, CutSide, DrawnCut, SegmentId, Sketch,
     WorkPlane,
 };
-use glam::DVec2;
 
 /// How near the arithmetic a place read from the drawing comes.
 const EXACT: f64 = 1e-9;
@@ -95,7 +95,7 @@ fn drawn(sketch: &Sketch, cut: CornerCutId) -> DrawnCut {
     sketch.drawn_cut(cut).expect("the cut is drawn")
 }
 
-fn arc_of(cut: DrawnCut) -> cao_sketch::ArcDraft {
+fn arc_of(cut: DrawnCut) -> larissa_sketch::ArcDraft {
     match cut.curve {
         CutCurve::Arc(arc) => arc,
         CutCurve::Straight { .. } => panic!("a fillet draws an arc"),

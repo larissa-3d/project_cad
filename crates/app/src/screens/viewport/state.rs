@@ -4,12 +4,12 @@
 //! Nothing here draws: the presenter answers what the view asks, and the
 //! drawing lives in [`super::view`].
 
-use cao_prefs::{Modifier, Shortcuts, ViewportConfig, config::ViewportCorner, theme::Theme};
-use cao_render::camera::{CubeZone, view_angles_towards};
-use cao_render::{OrbitCamera, ViewTransition, adaptive_step};
-use cao_sketch::{SnapSettings, WorkPlane};
-use cao_solid::EdgeName;
 use glam::DVec3;
+use larissa_prefs::{Modifier, Shortcuts, ViewportConfig, config::ViewportCorner, theme::Theme};
+use larissa_render::camera::{CubeZone, view_angles_towards};
+use larissa_render::{OrbitCamera, ViewTransition, adaptive_step};
+use larissa_sketch::{SnapSettings, WorkPlane};
+use larissa_solid::EdgeName;
 
 use crate::screens::SketchContext;
 use crate::ui::floating_bar::TOP_ABOVE_THE_EDGE as BAR_TOP;
@@ -129,7 +129,7 @@ impl ViewportState {
 
     /// Turns the section view on, along XY through the middle of the part, or
     /// off when it is on.
-    pub(crate) fn toggle_section(&mut self, body: &cao_solid::Body) {
+    pub(crate) fn toggle_section(&mut self, body: &larissa_solid::Body) {
         self.section = match self.section {
             Some(_) => None,
             None => Some(Section::through_the_middle(WorkPlane::XY, body)),
@@ -147,7 +147,7 @@ impl ViewportState {
     }
 
     /// Opens the section view on a section the part keeps, to change it.
-    pub(crate) fn reopen_section(&mut self, kept: &cao_part::SavedSection) {
+    pub(crate) fn reopen_section(&mut self, kept: &larissa_part::SavedSection) {
         self.section = Some(Section::reopened(kept));
     }
 }
@@ -187,7 +187,7 @@ impl ViewportState {
 
     /// Frames the whole part from the direction it is seen from; with no
     /// volume to frame, turns back to the view a new part opens with.
-    pub(crate) fn frame_the_part(&mut self, body: &cao_solid::Body) {
+    pub(crate) fn frame_the_part(&mut self, body: &larissa_solid::Body) {
         match body.bounds() {
             Some(bounds) => self.fit(bounds),
             None => self.turn_to_the_opening_view(body),

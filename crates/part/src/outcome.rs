@@ -5,7 +5,7 @@
 //! holds, a value it could not honour, a rule a cut took away — and the
 //! interface is the only place that can say so.
 
-use cao_solid::Declined;
+use larissa_solid::Declined;
 
 use crate::dimensioning::DimensionOutcome;
 

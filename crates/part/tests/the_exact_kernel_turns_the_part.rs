@@ -33,7 +33,7 @@
 //!   `a_cone_crossing_a_raised_cylinder_at_a_skew_angle_holds_its_volume`,
 //!   `a_cone_of_another_axis_through_a_cone_holds_its_volume`)
 //! - #448's harness draws turns with slanted runs before the kernel code — no test:
-//!   held in `cao_solid` by `random_turned_solids.rs` (`Case::drawn_slanted`, its draw
+//!   held in `larissa_solid` by `random_turned_solids.rs` (`Case::drawn_slanted`, its draw
 //!   tests `the_slanted_generator_draws_every_kind_it_keeps` and
 //!   `the_draws_before_cones_still_give_each_seed_its_case`, and the kernel gate tests
 //!   the flip's commit un-ignored:
@@ -107,7 +107,7 @@
 //!   `a_circle_across_the_axis_turned_whole_is_turned_from_its_larger_side_alone`
 //! - #448's harness draws revolutions, written before the kernel code; a campaign is
 //!   run, its failures are named, its fast cases are in the gate, the long ones
-//!   behind `--features campaigns` — no test: held in `cao_solid` by
+//!   behind `--features campaigns` — no test: held in `larissa_solid` by
 //!   `random_turned_solids.rs` (its draw tests and the kernel gate tests the kernel's
 //!   commit un-ignored), its campaigns under `#[ignore]` below `#[cfg(feature =
 //!   "campaigns")]`, held by `the_long_campaigns_over_solids_are_compiled_only_when_asked_for`.
@@ -125,19 +125,21 @@
 //! slanted to its axis, or from arcs, as the application builds it: the exact
 //! kernel turns it, and the part stays exact after it. An ellipse turned, or
 //! a profile the reading cannot lay, is a broken step since #632, where the
-//! flats turned it. The kernel's own tests are `cao_solid`'s, in
+//! flats turned it. The kernel's own tests are `larissa_solid`'s, in
 //! `the_exact_kernel_turns.rs`.
 
 use std::f64::consts::{PI, TAU};
 use std::sync::mpsc;
 use std::time::Duration;
 
-use cao_part::history::{ExtrusionMode, FaceAnchor, Operation, PointRef, RevolutionAxis};
-use cao_part::{History, PartDocument, PartState, VariableChange, VariableId};
-use cao_sketch::{Area, Constraint, DimensionTarget, PointId, SegmentId, SketchAxis, WorkPlane};
-use cao_solid::Declined;
-use cao_solid::soundness::closed;
 use glam::{DVec2, DVec3};
+use larissa_part::history::{ExtrusionMode, FaceAnchor, Operation, PointRef, RevolutionAxis};
+use larissa_part::{History, PartDocument, PartState, VariableChange, VariableId};
+use larissa_sketch::{
+    Area, Constraint, DimensionTarget, PointId, SegmentId, SketchAxis, WorkPlane,
+};
+use larissa_solid::Declined;
+use larissa_solid::soundness::closed;
 
 /// How near the arithmetic an exact volume comes: the kernel's matter is the
 /// true cylinder, so what is left is rounding.

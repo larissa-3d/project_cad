@@ -67,7 +67,7 @@
 //! - A mirrored arc comes back as an arc (#317) —
 //!   `a_mirrored_arc_still_sweeps_as_its_original_once_the_drawing_settles`
 //! - A mirror is still one step in the history, undone in one go — no test:
-//!   the history is `cao_part`'s, out of this crate's reach; answered under a
+//!   the history is `larissa_part`'s, out of this crate's reach; answered under a
 //!   `Closes #320` block of its own in `crates/part/tests/mirroring_a_selection.rs`
 //! - Compacting the history (#191) carries the symmetry along — no test: same,
 //!   answered under that block in `crates/part/tests/mirroring_a_selection.rs`
@@ -76,12 +76,12 @@
 //!   `an_arc_mirrored_from_the_panel_comes_back_an_arc`, in
 //!   `crates/app/src/screens/viewport/input/copying/tests/panel.rs`
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     ChosenAxis, CircleId, CircleSymmetry, Constraint, CutPoint, CutShape, DimensionTarget,
     Duplicated, Element, LaidFrom, LengthOutcome, PointId, Repeats, SegmentId, Sketch, SketchAxis,
     Symmetry, WorkPlane,
 };
-use glam::DVec2;
 
 const AFTER_THE_SOLVER: f64 = 1e-6;
 

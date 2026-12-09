@@ -48,9 +48,9 @@
 //! T held on its bar in `crates/sketch/tests/an_angle_where_two_traits_cross.rs`,
 //! the fillet in `crates/sketch/src/fillet/tests.rs`.
 
-use cao_part::{Operation, PartDocument, PointRef};
-use cao_sketch::{Along, Corner, DimensionTarget, PointId, SegmentId, Toward, WorkPlane};
 use glam::DVec2;
+use larissa_part::{Operation, PartDocument, PointRef};
+use larissa_sketch::{Along, Corner, DimensionTarget, PointId, SegmentId, Toward, WorkPlane};
 
 /// The horizontal trait, from the left up to the corner.
 const ALONG: SegmentId = SegmentId(0);

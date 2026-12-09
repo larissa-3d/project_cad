@@ -19,11 +19,11 @@
 //! (`a_fixed_corner_is_what_the_shape_turns_about`), and « Colinéaire » with an
 //! axis as it was (`collinear_with_an_axis_is_what_it_was`).
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     Constraint, Element, LengthOutcome, PointId, Rule, RuleIntent, RulePick, SegmentId, Sketch,
     SketchAxis, WorkPlane, rule_intent,
 };
-use glam::DVec2;
 
 const SCALE: f64 = 1.0;
 const CLOSE: f64 = 1e-6;

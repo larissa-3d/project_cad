@@ -7,8 +7,8 @@ mod sketching;
 mod toolbar;
 mod viewport;
 
-use cao_prefs::{Command, Profiles};
 use egui::{Align, Frame, Layout, Margin, ScrollArea};
+use larissa_prefs::{Command, Profiles};
 
 use crate::lang::Catalogue;
 use crate::ports::file_dialogs::FileDialogs;

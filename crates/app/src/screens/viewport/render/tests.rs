@@ -73,7 +73,7 @@
 //!   `crates/app/src/commands/tests.rs`, under its own block for this issue,
 //!   since only a command reaches the document
 //! - "slicing a cube at mid-height gives the expected cross-section, in
-//!   `cao_solid`, with no window" — no test: in this file; held in
+//!   `larissa_solid`, with no window" — no test: in this file; held in
 //!   `crates/solid/tests/the_section_of_an_exact_part_is_filled.rs`, under its
 //!   own block for this issue
 //!
@@ -383,13 +383,13 @@
 //!   while the matter in front is hidden, and stays see-through otherwise —
 //!   `the_side_a_section_draws_see_through_is_cut_by_a_face_on_sketch_only_while_its_matter_in_front_is_hidden`
 
-use cao_part::{ExtrusionMode, Operation, PartDocument, PointRef, VolumeState};
-use cao_prefs::config::ViewportConfig;
-use cao_render::camera::{OrbitCamera, ViewTransition};
-use cao_render::{CubeFace, CubeZone, MatterInFront};
-use cao_sketch::{Element, WorkPlane};
 use chrono::Utc;
 use glam::{DVec2, DVec3, DVec4, Vec3};
+use larissa_part::{ExtrusionMode, Operation, PartDocument, PointRef, VolumeState};
+use larissa_prefs::config::ViewportConfig;
+use larissa_render::camera::{OrbitCamera, ViewTransition};
+use larissa_render::{CubeFace, CubeZone, MatterInFront};
+use larissa_sketch::{Element, WorkPlane};
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::*;
@@ -501,17 +501,18 @@ fn a_frame_carries_the_orientation_cube_wherever_the_view_is() {
 
 /// Two backgrounds no default wears, so that a frame painted with either can
 /// only have taken it from the theme it was handed.
-fn a_theme_with_two_backgrounds() -> cao_prefs::Theme {
-    cao_prefs::Theme {
-        background: cao_prefs::theme::Background::Solid(FREE_VIEW_BACKGROUND),
-        sketch_background: cao_prefs::theme::Background::Solid(SKETCH_BACKGROUND),
-        ..cao_prefs::Theme::default()
+fn a_theme_with_two_backgrounds() -> larissa_prefs::Theme {
+    larissa_prefs::Theme {
+        background: larissa_prefs::theme::Background::Solid(FREE_VIEW_BACKGROUND),
+        sketch_background: larissa_prefs::theme::Background::Solid(SKETCH_BACKGROUND),
+        ..larissa_prefs::Theme::default()
     }
 }
 
-const FREE_VIEW_BACKGROUND: cao_prefs::theme::Rgba =
-    cao_prefs::theme::Rgba::opaque(0.30, 0.10, 0.20);
-const SKETCH_BACKGROUND: cao_prefs::theme::Rgba = cao_prefs::theme::Rgba::opaque(0.10, 0.30, 0.20);
+const FREE_VIEW_BACKGROUND: larissa_prefs::theme::Rgba =
+    larissa_prefs::theme::Rgba::opaque(0.30, 0.10, 0.20);
+const SKETCH_BACKGROUND: larissa_prefs::theme::Rgba =
+    larissa_prefs::theme::Rgba::opaque(0.10, 0.30, 0.20);
 
 fn background_colours(frame: &SceneFrame) -> Vec<[f32; 4]> {
     frame
@@ -687,7 +688,7 @@ fn a_frame_through_a_block_seen(
     a_frame_of(&state, &mut document, &mut editor)
 }
 
-fn triangles(vertices: &[cao_render::Vertex]) -> Vec<[&cao_render::Vertex; 3]> {
+fn triangles(vertices: &[larissa_render::Vertex]) -> Vec<[&larissa_render::Vertex; 3]> {
     vertices
         .as_chunks::<3>()
         .0
@@ -696,7 +697,7 @@ fn triangles(vertices: &[cao_render::Vertex]) -> Vec<[&cao_render::Vertex; 3]> {
         .collect()
 }
 
-fn lies_at(triangle: &[&cao_render::Vertex; 3], height: f32) -> bool {
+fn lies_at(triangle: &[&larissa_render::Vertex; 3], height: f32) -> bool {
     triangle
         .iter()
         .all(|corner| (corner.position[2] - height).abs() <= 1e-3)
@@ -704,7 +705,7 @@ fn lies_at(triangle: &[&cao_render::Vertex; 3], height: f32) -> bool {
 
 /// Whether a triangle stands on the eye's side of the plane at `height`,
 /// touching it at most.
-fn stands_over(triangle: &[&cao_render::Vertex; 3], height: f32) -> bool {
+fn stands_over(triangle: &[&larissa_render::Vertex; 3], height: f32) -> bool {
     triangle
         .iter()
         .all(|corner| corner.position[2] >= height - 1e-3)
@@ -808,7 +809,10 @@ fn seen(state: MatterInFront) -> Seen {
 
 /// How the triangles `on_this_side` picks out of a frame are drawn: opaque
 /// with the solids, see-through with the surfaces, or not at all.
-fn how_drawn(frame: &SceneFrame, on_this_side: impl Fn(&[&cao_render::Vertex; 3]) -> bool) -> Seen {
+fn how_drawn(
+    frame: &SceneFrame,
+    on_this_side: impl Fn(&[&larissa_render::Vertex; 3]) -> bool,
+) -> Seen {
     let opaque = triangles(&frame.scene_solids).iter().any(&on_this_side);
     let veiled: Vec<_> = triangles(&frame.scene_surfaces)
         .into_iter()
@@ -1127,7 +1131,7 @@ fn the_section_is_drawn_filled_on_the_cutting_plane() {
 /// axes to the world lines, so on a free view these count the drawing alone.
 fn drawn_in(frame: &SceneFrame, plane: WorkPlane) -> (usize, usize) {
     let (origin, normal) = (plane.origin.as_vec3(), plane.normal().as_vec3());
-    let lying = |vertices: &[cao_render::Vertex]| {
+    let lying = |vertices: &[larissa_render::Vertex]| {
         vertices
             .iter()
             .filter(|vertex| (Vec3::from(vertex.position) - origin).dot(normal).abs() < 1e-4)
@@ -1177,7 +1181,7 @@ fn a_quarter_ring() -> PartDocument {
     document.apply(Operation::Revolve {
         sketch: 0,
         areas: document.areas_at(0, &[DVec2::new(5.0, 7.5)]),
-        axis: cao_part::RevolutionAxis::Sketch(cao_sketch::SketchAxis::U),
+        axis: larissa_part::RevolutionAxis::Sketch(larissa_sketch::SketchAxis::U),
         angle: 90.0.into(),
         mode: ExtrusionMode::Add,
     });
@@ -1711,7 +1715,7 @@ fn an_area_of_the_open_sketch_lit_from_the_tree_is_drawn_lit() {
 }
 
 /// Where a point of a frame stands, in the world.
-fn at(vertex: &cao_render::Vertex) -> DVec3 {
+fn at(vertex: &larissa_render::Vertex) -> DVec3 {
     Vec3::from(vertex.position).as_dvec3()
 }
 
@@ -1747,7 +1751,7 @@ struct Square {
 /// which a square holds across its diagonal; `None` when nothing translucent
 /// lies there.
 fn the_square(frame: &SceneFrame, plane: WorkPlane) -> Option<Square> {
-    let veiled: Vec<&cao_render::Vertex> = frame
+    let veiled: Vec<&larissa_render::Vertex> = frame
         .scene_surfaces
         .iter()
         .filter(|vertex| lies_in(at(vertex), plane))
@@ -2194,7 +2198,7 @@ fn the_section_panel_on_the_top_of(
     let laid = WorkPlane::from_face(&top.corners, top.normal, DVec3::Y);
     let section = bench.state.section.as_mut().expect("the section is on");
     section.choose_face(laid);
-    section.on = Some(cao_part::history::FaceAnchor { face, up: DVec3::Y });
+    section.on = Some(larissa_part::history::FaceAnchor { face, up: DVec3::Y });
     panel.run();
     let stood = {
         let bench = panel.state();
@@ -2281,7 +2285,7 @@ fn a_kept_face_section_reopened_from_the_caopart_cuts_where_it_cut_when_kept() {
         panel.get_by_label("Enregistrer la coupe").click();
     }
     panel.run();
-    let files = cao_part::InMemoryFiles::default();
+    let files = larissa_part::InMemoryFiles::default();
     let path = std::path::Path::new("/parts/tilted-on-its-top.caopart");
     panel
         .state()
@@ -2439,7 +2443,7 @@ fn a_sketch_laid_on_a_kept_tilted_section_still_lies_on_its_cut_once_matter_is_r
         (DVec2::new(60.0, 0.0), DVec2::new(70.0, 10.0)),
         40.0,
     );
-    let files = cao_part::InMemoryFiles::default();
+    let files = larissa_part::InMemoryFiles::default();
     let path = std::path::Path::new("/parts/a-sketch-on-a-tilted-section.caopart");
     document
         .save(&files, path, Utc::now())
@@ -2458,9 +2462,9 @@ fn a_sketch_laid_on_a_kept_tilted_section_still_lies_on_its_cut_once_matter_is_r
 /// A block 10 by 10 over XY raised as thick as the variable `thickness`, 4.
 fn a_block_as_thick_as_a_variable() -> PartDocument {
     let mut document = PartDocument::new("part", Utc::now());
-    document.apply(Operation::Variable(cao_part::VariableChange::Added {
+    document.apply(Operation::Variable(larissa_part::VariableChange::Added {
         name: "thickness".to_string(),
-        formula: cao_part::Formula::Number(f64::from(ON_THE_TOP)),
+        formula: larissa_part::Formula::Number(f64::from(ON_THE_TOP)),
     }));
     document.apply(Operation::CreateSketch {
         plane: WorkPlane::XY,
@@ -2500,10 +2504,10 @@ fn a_kept_tilted_section_on_a_face_follows_the_face_when_its_extrusion_grows_and
         (DVec2::new(0.0, 20.0), DVec2::new(5.0, 25.0)),
         2.0,
     );
-    document.apply(Operation::Variable(cao_part::VariableChange::Edited {
-        variable: cao_part::VariableId(0),
+    document.apply(Operation::Variable(larissa_part::VariableChange::Edited {
+        variable: larissa_part::VariableId(0),
         name: "thickness".to_string(),
-        formula: cao_part::Formula::Number(6.0),
+        formula: larissa_part::Formula::Number(6.0),
     }));
 
     let grown = the_kept_cut(&document);
@@ -2556,7 +2560,7 @@ fn a_kept_tilted_section_moved_onto_another_face_is_kept_where_it_cut_on_screen(
             .expect("the side is flat");
         let section = bench.state.section.as_mut().expect("the section is on");
         section.choose_face(WorkPlane::from_face(&side.corners, side.normal, DVec3::Z));
-        section.on = Some(cao_part::history::FaceAnchor { face, up: DVec3::Z });
+        section.on = Some(larissa_part::history::FaceAnchor { face, up: DVec3::Z });
     }
     panel.run();
     let live = the_section_on_the_bench(&panel).cutting_plane();
@@ -2574,9 +2578,9 @@ fn a_kept_tilted_section_moved_onto_another_face_is_kept_where_it_cut_on_screen(
 #[test]
 fn a_formula_typed_in_an_angle_field_takes_its_value_as_the_distance_field_does() {
     let mut document = a_block();
-    document.apply(Operation::Variable(cao_part::VariableChange::Added {
+    document.apply(Operation::Variable(larissa_part::VariableChange::Added {
         name: "slope".to_string(),
-        formula: cao_part::Formula::Number(30.0),
+        formula: larissa_part::Formula::Number(30.0),
     }));
     let mut panel = the_section_panel_over(document);
 
@@ -2752,7 +2756,7 @@ fn is_amber(colour: &[f32; 4]) -> bool {
 /// The colours `face` is drawn in. A triangle of the face lies wholly on its
 /// plane, where one of a neighbouring face touches it along an edge at most.
 fn colours_on(frame: &SceneFrame, face: CubeFace) -> Vec<[f32; 4]> {
-    let on_the_face = |vertex: &&cao_render::Vertex| {
+    let on_the_face = |vertex: &&larissa_render::Vertex| {
         (Vec3::from(vertex.position) - cube::face_center(face))
             .dot(face.normal())
             .abs()
@@ -3229,7 +3233,7 @@ const ON_THE_WALL: f32 = 1e-3;
 /// Whether a triangle is a piece of the hole's wall: every corner on the
 /// circle of radius 2 round (5, 10), and not all of them at one height, which
 /// would be a piece of the top or the bottom round the hole's rim.
-fn on_the_hole_s_wall(triangle: &[&cao_render::Vertex; 3]) -> bool {
+fn on_the_hole_s_wall(triangle: &[&larissa_render::Vertex; 3]) -> bool {
     let on_the_circle = triangle.iter().all(|corner| {
         let [x, y, _] = corner.position;
         ((x - 5.0).hypot(y - 10.0) - 2.0).abs() <= ON_THE_WALL
@@ -3243,7 +3247,7 @@ fn on_the_hole_s_wall(triangle: &[&cao_render::Vertex; 3]) -> bool {
 
 /// Whether a triangle of `layer` lies flat at the height of `point` and holds
 /// it within its outline: whether that place of a flat face is drawn there.
-fn covers(layer: &[cao_render::Vertex], point: DVec3) -> bool {
+fn covers(layer: &[larissa_render::Vertex], point: DVec3) -> bool {
     let at = DVec2::new(point.x, point.y);
     triangles(layer).into_iter().any(|triangle| {
         let flat = triangle
@@ -3514,7 +3518,7 @@ fn a_u_sectioned() -> ViewportState {
 
 /// Whether every corner of a triangle stands over the U, off the cutting plane
 /// where the section's own fill is drawn.
-fn of_the_u(triangle: &[&cao_render::Vertex; 3]) -> bool {
+fn of_the_u(triangle: &[&larissa_render::Vertex; 3]) -> bool {
     let over = triangle
         .iter()
         .all(|corner| (19.999..=30.001).contains(&corner.position[0]));
@@ -3568,7 +3572,9 @@ fn a_volume_the_section_parts_is_drawn_in_its_own_state_every_piece_of_it() {
 
 /// The triangles of the frame's see-through layer, each with whether it falls
 /// in the range drawn by the pass that tests matter against the opaque faces.
-fn veiled_and_whether_depth_tested(frame: &SceneFrame) -> Vec<([&cao_render::Vertex; 3], bool)> {
+fn veiled_and_whether_depth_tested(
+    frame: &SceneFrame,
+) -> Vec<([&larissa_render::Vertex; 3], bool)> {
     triangles(&frame.scene_surfaces)
         .into_iter()
         .enumerate()
@@ -3619,7 +3625,7 @@ fn ghosts_and_see_through_matter_go_to_the_depth_tested_pass_and_nothing_else_do
     let state = clicked(&document, THE_HOLE, 1);
     let choosing = a_frame_choosing(&state, document, &[DVec2::new(1.0, 1.0)]);
     let seen = veiled_and_whether_depth_tested(&choosing);
-    let in_the_ghost = |triangle: &[&cao_render::Vertex; 3]| {
+    let in_the_ghost = |triangle: &[&larissa_render::Vertex; 3]| {
         !lies_at(triangle, 0.0)
             && triangle.iter().all(|corner| {
                 let [x, y, _] = corner.position;
@@ -3836,14 +3842,14 @@ fn a_ball_under_a_slanted_ellipse_raised() -> PartDocument {
     });
     document.apply(Operation::AddSegment {
         sketch: 0,
-        start: PointRef::Existing(cao_sketch::PointId(first + 2)),
-        end: PointRef::Existing(cao_sketch::PointId(first + 1)),
+        start: PointRef::Existing(larissa_sketch::PointId(first + 2)),
+        end: PointRef::Existing(larissa_sketch::PointId(first + 1)),
         construction: false,
     });
     document.apply(Operation::Revolve {
         sketch: 0,
         areas: document.areas_at(0, &[DVec2::new(1.0, 0.0)]),
-        axis: cao_part::RevolutionAxis::Sketch(cao_sketch::SketchAxis::V),
+        axis: larissa_part::RevolutionAxis::Sketch(larissa_sketch::SketchAxis::V),
         angle: 360.0.into(),
         mode: ExtrusionMode::Add,
     });
@@ -3997,7 +4003,7 @@ fn a_part_read_to_a_step_draws_the_sketches_read_as_then_and_none_after_it() {
 
 /// Every segment a list of lines draws, each as its two ends, read bit for bit
 /// and in either order.
-fn segments_drawn(lines: &[cao_render::Vertex]) -> BTreeSet<[[u32; 3]; 2]> {
+fn segments_drawn(lines: &[larissa_render::Vertex]) -> BTreeSet<[[u32; 3]; 2]> {
     lines
         .as_chunks::<2>()
         .0
@@ -4270,7 +4276,7 @@ fn lit_segments(frame: &SceneFrame, document: &PartDocument) -> BTreeSet<[[u32; 
         .flat_map(|edge| edge.points)
         .collect();
     let eye = eye_of(frame);
-    let stands_for = |end: &cao_render::Vertex| {
+    let stands_for = |end: &larissa_render::Vertex| {
         let end = Vec3::from(end.position).as_dvec3();
         let pulled = |point: &DVec3| {
             (eye.distance(*point) - eye.distance(end)) / a_pixel_s_worth_at(frame, *point)
@@ -4332,7 +4338,7 @@ fn lit(
     let plain = a_frame_of(&state, document, &mut SketchEditor::default());
     light(&mut state);
     let frame = a_frame_of(&state, document, &mut SketchEditor::default());
-    let added = |lit: &[cao_render::Vertex], plain: &[cao_render::Vertex]| {
+    let added = |lit: &[larissa_render::Vertex], plain: &[larissa_render::Vertex]| {
         segments_drawn(lit)
             .difference(&segments_drawn(plain))
             .copied()
@@ -4389,7 +4395,7 @@ const IN_FRONT_BY: f32 = 1e-2;
 /// Whether a triangle of `layer` stands between the eye and `point`, worked
 /// out in `f64`: along a silhouette the ray grazes a face, and `f32` there
 /// meets it on the wrong side of the point.
-fn stands_in_front(layer: &[cao_render::Vertex], eye: Vec3, point: Vec3) -> bool {
+fn stands_in_front(layer: &[larissa_render::Vertex], eye: Vec3, point: Vec3) -> bool {
     let (eye, point) = (eye.as_dvec3(), point.as_dvec3());
     let to = point - eye;
     let reach = to.length();
@@ -4411,7 +4417,10 @@ fn stands_in_front(layer: &[cao_render::Vertex], eye: Vec3, point: Vec3) -> bool
     })
 }
 
-fn edges_where(document: &PartDocument, all: impl Fn(&DVec3) -> bool) -> Vec<cao_solid::DrawnEdge> {
+fn edges_where(
+    document: &PartDocument,
+    all: impl Fn(&DVec3) -> bool,
+) -> Vec<larissa_solid::DrawnEdge> {
     document
         .body()
         .drawn_edges()
@@ -4439,7 +4448,7 @@ fn both_rims_of_a_disc_chosen_are_drawn_in_the_pass_the_part_hides() {
         state.edges_chosen = chosen;
     });
 
-    let behind_the_disc = |edges: &[cao_solid::DrawnEdge]| {
+    let behind_the_disc = |edges: &[larissa_solid::DrawnEdge]| {
         edges
             .iter()
             .flat_map(|edge| along(&edge.points))

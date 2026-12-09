@@ -10,9 +10,9 @@
 //! - after the gesture is refused, the ends of any free trait still follow the
 //!   hand — `a_free_trait_still_follows_the_hand_after_a_refused_move`
 
-use cao_part::{Operation, PartState, PointRef};
-use cao_sketch::{Constraint, DimensionTarget, Element, PointId, SegmentId, Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_part::{Operation, PartState, PointRef};
+use larissa_sketch::{Constraint, DimensionTarget, Element, PointId, SegmentId, Sketch, WorkPlane};
 
 const BOTTOM_RIGHT: PointId = PointId(1);
 const TOP_RIGHT: PointId = PointId(2);

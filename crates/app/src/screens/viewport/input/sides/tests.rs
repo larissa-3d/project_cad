@@ -1,7 +1,7 @@
 //! What app · viewport/input/sides.rs is held to.
 
-use cao_sketch::{Curved, PointId};
 use glam::DVec2;
+use larissa_sketch::{Curved, PointId};
 
 use super::*;
 
@@ -61,7 +61,7 @@ fn a_turn() -> Turn {
 
 #[test]
 fn a_curve_turned_and_drawn_to_the_hand_writes_both_as_one_step() {
-    let arc = Curved::Arc(cao_sketch::ArcId(0));
+    let arc = Curved::Arc(larissa_sketch::ArcId(0));
 
     let written = curve_turn_operation(
         1,
@@ -85,7 +85,7 @@ fn a_curve_turned_and_drawn_to_the_hand_writes_both_as_one_step() {
 
 #[test]
 fn a_curve_writes_only_what_the_drawing_took() {
-    let arc = Curved::Arc(cao_sketch::ArcId(0));
+    let arc = Curved::Arc(larissa_sketch::ArcId(0));
 
     let turned_alone = curve_turn_operation(
         1,

@@ -19,7 +19,7 @@
 //!   point measures the visible part —
 //!   `a_dimension_from_the_free_end_to_the_tangent_point_measures_the_visible_part`;
 //!   the tool laying the point it measures from, in the dimension's own step,
-//!   is `cao_app`'s, held by
+//!   is `larissa_app`'s, held by
 //!   `a_dimension_from_a_cut_s_point_is_one_step_with_the_point_it_hangs`
 //! - the questions are settled with the owner and their answers hold — no
 //!   test: the settling is the issue's comment of 2026-11-02; each answer is
@@ -62,13 +62,13 @@
 //! - a line tangent to the arc — no test: not done here, the constraint tool
 //!   has no way yet to point at a cut's curve; it is its own issue
 
-use cao_part::history::{ChamferAsked, CutAsked, CutChange, Operation, PointRef};
-use cao_part::{History, Outcome, PartDocument, PartState, compact};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_part::history::{ChamferAsked, CutAsked, CutChange, Operation, PointRef};
+use larissa_part::{History, Outcome, PartDocument, PartState, compact};
+use larissa_sketch::{
     Chamfer, Constraint, Corner, CornerCutId, CutPoint, CutSide, DimensionTarget, Element, PointId,
     Rule, RulePick, SegmentId, Sketch, Support, WorkPlane, rule_intent,
 };
-use glam::DVec2;
 
 /// How near two places must stand to be the same place after a solve.
 const SAME: f64 = 1e-6;
@@ -447,9 +447,9 @@ fn a_cut_change_what_hangs_cannot_follow_is_refused() {
     assert!(
         matches!(
             outcome,
-            Some(Outcome::Dimension(cao_part::DimensionOutcome::Geometry(
-                cao_sketch::LengthOutcome::BestEffort
-            )))
+            Some(Outcome::Dimension(
+                larissa_part::DimensionOutcome::Geometry(larissa_sketch::LengthOutcome::BestEffort)
+            ))
         ),
         "{outcome:?}",
     );
@@ -554,7 +554,7 @@ fn a_coincidence_hangs_a_point_on_a_cut_s_point() {
         RulePick::Element(Element::Point(loose)),
         RulePick::CutPoint(CUT, CutPoint::Centre),
     ];
-    let Some(cao_sketch::RuleIntent::Constrain(rule)) =
+    let Some(larissa_sketch::RuleIntent::Constrain(rule)) =
         rule_intent(Rule::Coincident, &picks, &the_drawing(&history))
     else {
         panic!("a point and a cut's point make a coincidence");

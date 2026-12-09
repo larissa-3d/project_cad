@@ -58,11 +58,11 @@
 //!
 //! Each rectangle leans 17°, as the one the issue was measured on.
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     Along, AxisToward, Constraint, DimensionTarget, Element, LaidFrom, LengthOutcome, PointId,
     SegmentId, Sketch, SketchAxis, Toward, WorkPlane,
 };
-use glam::DVec2;
 
 const SCALE: f64 = 1.0;
 /// What the solver promises of a value it had to reach by moving points: a

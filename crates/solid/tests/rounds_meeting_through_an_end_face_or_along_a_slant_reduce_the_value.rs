@@ -332,10 +332,10 @@
 use std::collections::BTreeSet;
 use std::f64::consts::{FRAC_1_SQRT_2, PI, TAU};
 
-use cao_solid::profile::{Contour, Frame, Profile, Run};
-use cao_solid::soundness::{closed, enclosed, uncrossed};
-use cao_solid::{Body, Declined, EdgeName, Loop};
 use glam::{DVec2, DVec3};
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::soundness::{closed, enclosed, uncrossed};
+use larissa_solid::{Body, Declined, EdgeName, Loop};
 
 /// How far a corner may stand from where the arithmetic puts it, on a plane
 /// or on a round: each is placed exactly, so what is left is rounding.
@@ -404,7 +404,7 @@ fn profile(outline: Contour) -> Profile<'static> {
 }
 
 /// The part with an outline drawn on the ground raised `height` and joined
-/// to it as `cao_part` joins a step: its floor numbered first, past the
+/// to it as `larissa_part` joins a step: its floor numbered first, past the
 /// part's numbers, then its top, then its walls, one for each run of the
 /// outline.
 fn raised_with(part: &Body, outline: Contour, height: f64) -> Body {

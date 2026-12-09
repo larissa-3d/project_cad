@@ -1,10 +1,10 @@
 //! An area of a drawing as the solid takes it: its runs, for the exact kernel,
 //! and the steps and triangles it was sampled into, for the flats.
 
-use cao_sketch::{Leg, Outline, Region};
-use cao_solid::Loop;
-use cao_solid::profile::{Contour, Profile, Run};
 use glam::DVec2;
+use larissa_sketch::{Leg, Outline, Region};
+use larissa_solid::Loop;
+use larissa_solid::profile::{Contour, Profile, Run};
 
 /// Two places closer than this, relative to the drawing's reach, are one: the
 /// relative tolerance the exact kernel decides with, stated here because the

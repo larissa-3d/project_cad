@@ -24,7 +24,7 @@ can forbid a name.
 A folder exists where the role exists. Inventing `ports/` for a crate that does
 mathematics adds an indirection and removes no disk, no clock and no network.
 
-**A pure domain** — `cao_sketch`, `cao_solid`. Flat. No port, no adapter, no
+**A pure domain** — `larissa_sketch`, `larissa_solid`. Flat. No port, no adapter, no
 service, no primitive. It is already testable as it stands.
 
 ```
@@ -35,7 +35,7 @@ crates/sketch/src/
 └── regions.rs
 ```
 
-**A context that coordinates** — `cao_part` and `cao_prefs`. This is where hexagonal has something to say, because this is where
+**A context that coordinates** — `larissa_part` and `larissa_prefs`. This is where hexagonal has something to say, because this is where
 the disk, the clock and the file format are.
 
 ```
@@ -47,7 +47,7 @@ crates/part/src/
 └── services/    what coordinates a model and its ports
 ```
 
-**The shell** — `cao_app`. Window and routing, and the interface vocabulary.
+**The shell** — `larissa_app`. Window and routing, and the interface vocabulary.
 
 ```
 crates/app/src/
@@ -91,7 +91,7 @@ A screen also writes prose of its own — a heading, a placeholder, an empty
 state — that names no case of any crate. It asks the catalogue for a key on the
 spot, rather than through a `wording/` module that would be a function whose
 whole body is one `lang.t` call. Both land in `lang/fr.json` all the same, and
-`architecture.rs` counts the sentences `cao_app` writes out instead. That count
+`architecture.rs` counts the sentences `larissa_app` writes out instead. That count
 is zero since #203, so the first one written back in fails the gate.
 
 ## What may import what
@@ -100,8 +100,8 @@ Each line is a test, not a wish.
 
 | A file under | may reach for | never |
 | --- | --- | --- |
-| `ui/**` | `egui`, `std` | any `cao_*` crate, `crate::screens` |
-| `wording/**` | the `cao_*` case it names | `egui` — it says, it never draws |
+| `ui/**` | `egui`, `std` | any `larissa_*` crate, `crate::screens` |
+| `wording/**` | the `larissa_*` case it names | `egui` — it says, it never draws |
 | `screens/**/view.rs` | `crate::ui`, `egui`, its presenter | dressing a widget by hand |
 | `screens/**/state.rs` | the business crates | `egui::Ui` — **it does not draw** |
 | `model/**` | `std`, the pure domains | `crate::ports`, `crate::adapters` |
@@ -115,7 +115,7 @@ implementation goes in. That is what lets a test hand it a `HashMap` where
 production hands it a zip file.
 
 `adapters/**` is also the one place exempt from the rule that nothing below
-`cao_app` touches the disk, the clock or the environment. Reaching outside is
+`larissa_app` touches the disk, the clock or the environment. Reaching outside is
 what an adapter is for; the rule is that nothing else does.
 
 ## The presenter, which is what a hook would have been
@@ -175,7 +175,7 @@ What this bought: `settings.rs` used to build 22 `egui::Slider` and 4
 same way of showing a unit. `ui/slider.rs` and `ui/text_edit.rs` ended that —
 the few sliders that genuinely need something a plain value can't carry, a
 logarithmic scale or a custom clamp, still call `egui::Slider` directly. The
-architecture test holds what is left across `cao_app` so the count can only
+architecture test holds what is left across `larissa_app` so the count can only
 fall.
 
 `ui/formula_field.rs` shows how far plain values go: a field that completes a
@@ -189,10 +189,10 @@ primitives. Arranging a screen is the screen's own business.
 **A colour of the shell is named in `ui/theme`.** `ui/theme/tokens.rs` holds
 the redesign's tokens, each after its path in `docs/redesign/tokens.json`, and
 `ui/theme.rs` builds the `Visuals` and `Style` from them. Anywhere else in
-`cao_app`, a `Color32` written out — a named constant other than
+`larissa_app`, a `Color32` written out — a named constant other than
 `TRANSPARENT`, or a constructor fed only numbers — fails
 `architecture.rs`: a screen names the token, so a palette change is one file.
-The viewport's colours are not these: they are `cao_prefs::Theme`, which the
+The viewport's colours are not these: they are `larissa_prefs::Theme`, which the
 user sets.
 
 ## Names
@@ -221,13 +221,14 @@ the thing it serves; if it genuinely serves several, it gets a name of its own �
 
 The folders above belong to the **context**, not to the crate that happens to
 hold it. Every crate in the workspace is one context today: #26 took the
-preferences out as `cao_prefs`, and #28 renamed what was left `cao_part`. So the
-rule reads as a way of staying there, not as a split still to make.
+preferences out as `cao_prefs`, and #28 renamed what was left `cao_part` —
+`larissa_prefs` and `larissa_part` since #1147. So the rule reads as a way of
+staying there, not as a split still to make.
 
 Three consequences:
 
-- **A folder appears only where the role exists.** `cao_part` earned a `ports/`
-  and an `adapters/` with #42, `cao_prefs` with #43, and `cao_app` a `ports/`
+- **A folder appears only where the role exists.** `larissa_part` earned a `ports/`
+  and an `adapters/` with #42, `larissa_prefs` with #43, and `larissa_app` a `ports/`
   with #746, for the platform's file dialogs, beside the `adapters/` it held
   for the disk, the clock and the window's place. No other crate holds either.
   A context moving is a flat `git mv` per file, and earns its folders when a

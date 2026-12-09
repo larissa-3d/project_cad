@@ -10,8 +10,8 @@
 //! That is also what lets the two reaches be drawn in the colours of the axes
 //! they run along, which says which is which without a word.
 
-use cao_prefs::config::UnitDisplay;
-use cao_sketch::{DimensionTarget, Measured, Reading};
+use larissa_prefs::config::UnitDisplay;
+use larissa_sketch::{DimensionTarget, Measured, Reading};
 
 use crate::lang::Catalogue;
 
@@ -59,7 +59,7 @@ pub fn says(
         ]),
         Reading::Opening { degrees } => Said::Beside(vec![say(
             "measure.angle",
-            cao_prefs::config::to_figures_within(degrees, figures, 4),
+            larissa_prefs::config::to_figures_within(degrees, figures, 4),
         )]),
         // Both, and in this order: the surface is what the area *is*, and how
         // far round it is what one would cut.

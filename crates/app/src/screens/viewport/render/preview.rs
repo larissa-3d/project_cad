@@ -2,9 +2,9 @@
 //! is about to add, the marks its ends would snap to, the right angle it would
 //! square up against, and the annotation the dimension tool is offering.
 
-use cao_prefs::theme::Theme;
-use cao_sketch::{ChainAnchor, DimensionTarget, Sketch, Snap};
 use glam::DVec2;
+use larissa_prefs::theme::Theme;
+use larissa_sketch::{ChainAnchor, DimensionTarget, Sketch, Snap};
 
 use super::curves::{push_circle_at, push_line};
 use super::marks::{push_midpoint_mark, push_point_marker, push_square_mark};
@@ -79,7 +79,7 @@ fn pending_target(
 /// The shape about to be drawn, following the cursor: placing a point blind and
 /// only then seeing where it went is needlessly uncomfortable.
 pub(crate) fn push_preview(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     theme: &Theme,
     scale: ViewScale,
@@ -238,7 +238,7 @@ pub(crate) fn push_preview(
 /// A trait the next click lays, drawn at the colour and the width it is
 /// offered in.
 fn push_laying_line(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     (from, to): (DVec2, DVec2),
     (color, width): ([f32; 4], f32),
@@ -259,7 +259,7 @@ fn push_laying_line(
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn push_preview_line(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     from: DVec2,
     to: DVec2,

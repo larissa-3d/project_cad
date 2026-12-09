@@ -3,7 +3,7 @@
 //! in, the point the part is read to and the drawing open — never held apart
 //! from them.
 
-use cao_part::{PartDocument, SavedSection};
+use larissa_part::{PartDocument, SavedSection};
 
 use super::section::Section;
 

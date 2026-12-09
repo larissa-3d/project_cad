@@ -34,8 +34,8 @@
 //!   `what_a_cut_costs.rs` and `what_a_cut_leaves_of_an_arc.rs` already hold
 //!   them in the gate
 
-use cao_sketch::{CircleId, Constraint, DimensionTarget, PointId, Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{CircleId, Constraint, DimensionTarget, PointId, Sketch, WorkPlane};
 
 const REACH: f64 = 10.0;
 const TOLERANCE: f64 = 1e-9;
@@ -129,7 +129,7 @@ fn a_circle_carrying_one_point_is_taken_away_whole_and_the_point_stays() {
     sketch.add_constraint(Constraint::OnCircle {
         point: handle,
         circle,
-        from: cao_sketch::LaidFrom::Nowhere,
+        from: larissa_sketch::LaidFrom::Nowhere,
     });
 
     assert!(
@@ -239,7 +239,7 @@ fn a_round_a_trait_brushes(degrees: [f64; 2]) -> (Sketch, CircleId, [PointId; 2]
         circle,
         segment: below,
         at: None,
-        from: cao_sketch::LaidFrom::Nowhere,
+        from: larissa_sketch::LaidFrom::Nowhere,
     });
     let first = on_the_rim(&mut sketch, degrees[0]);
     let second = on_the_rim(&mut sketch, degrees[1]);
@@ -294,7 +294,7 @@ fn a_round_holding_a_point(degrees: f64) -> (Sketch, CircleId, [PointId; 2], Poi
     sketch.add_constraint(Constraint::OnCircle {
         point: held,
         circle,
-        from: cao_sketch::LaidFrom::Nowhere,
+        from: larissa_sketch::LaidFrom::Nowhere,
     });
     (sketch, circle, ends, held)
 }
@@ -313,7 +313,7 @@ fn a_point_held_on_a_circle_goes_on_being_held_by_the_arc_it_sits_on() {
         sketch.constraints().contains(&Constraint::OnArc {
             point: held,
             arc,
-            from: cao_sketch::LaidFrom::Nowhere
+            from: larissa_sketch::LaidFrom::Nowhere
         }),
         "the point stands on the stretch that stayed, so the arc holds it: {:?}",
         sketch.constraints(),

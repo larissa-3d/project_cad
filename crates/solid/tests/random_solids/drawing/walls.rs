@@ -21,7 +21,7 @@ use super::super::{Along, Axis, Case, Leaf, Mode, Outline, Oval, Plane, Section,
 use super::ovals::{in_plane, plane_axes, spanning, square_to_axis};
 use super::turns::Line;
 use super::{Among, Drawing, shifted};
-use cao_solid::soundness::Random;
+use larissa_solid::soundness::Random;
 
 /// Hairs off square or off parallel, in degrees, that move a tool as large
 /// as the part by under twenty tolerances.

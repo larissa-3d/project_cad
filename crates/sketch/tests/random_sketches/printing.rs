@@ -243,7 +243,7 @@ impl Display for Gesture {
             ),
             Gesture::Rule { rule, clicks } => write!(
                 out,
-                "Gesture::Rule {{ rule: cao_sketch::Rule::{rule:?}, clicks: {} }}",
+                "Gesture::Rule {{ rule: larissa_sketch::Rule::{rule:?}, clicks: {} }}",
                 Places(clicks)
             ),
             Gesture::Drag { from, to } => write!(

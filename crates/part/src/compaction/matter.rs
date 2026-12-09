@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 
-use cao_sketch::{Area, SegmentId};
+use larissa_sketch::{Area, SegmentId};
 
 use super::remap::{SketchIdMap, remap_area};
 use super::variables::Renumbered;

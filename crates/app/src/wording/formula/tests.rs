@@ -1,6 +1,6 @@
 //! What app · wording/formula.rs is held to.
 
-use cao_part::VariableChange;
+use larissa_part::VariableChange;
 
 use super::*;
 

@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 
-use cao_sketch::{Element, LengthOutcome, Sketch, Support};
-use cao_solid::{Body, Declined, Unstable};
+use larissa_sketch::{Element, LengthOutcome, Sketch, Support};
+use larissa_solid::{Body, Declined, Unstable};
 use serde::{Deserialize, Serialize};
 
 use crate::broken::Broken;
@@ -348,7 +348,7 @@ impl PartState {
     }
 }
 
-pub(crate) fn resolve(sketch: &mut Sketch, point: &PointRef) -> cao_sketch::PointId {
+pub(crate) fn resolve(sketch: &mut Sketch, point: &PointRef) -> larissa_sketch::PointId {
     match point {
         PointRef::Existing(id) => *id,
         PointRef::New(position) => sketch.add_point(*position),
@@ -362,7 +362,7 @@ pub(crate) fn resolve(sketch: &mut Sketch, point: &PointRef) -> cao_sketch::Poin
 
 /// Holds a point on everything it was laid on. The rules are already true
 /// where it stands, so nothing moves until the drawing is next settled.
-pub(crate) fn hold(sketch: &mut Sketch, point: cao_sketch::PointId, on: &[Support]) {
+pub(crate) fn hold(sketch: &mut Sketch, point: larissa_sketch::PointId, on: &[Support]) {
     for support in on {
         sketch.hold(point, *support);
     }

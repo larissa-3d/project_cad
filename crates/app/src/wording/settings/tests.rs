@@ -27,10 +27,10 @@ fn a_profile_the_user_named_reads_as_they_named_it() {
 #[test]
 fn the_top_of_the_measure_figures_slider_says_it_means_all_of_them() {
     let lang = Catalogue::french();
-    let top = cao_prefs::config::ALL_FIGURES;
+    let top = larissa_prefs::config::ALL_FIGURES;
 
     assert_eq!(
-        measure_figures(&lang, cao_prefs::config::FEWEST_FIGURES),
+        measure_figures(&lang, larissa_prefs::config::FEWEST_FIGURES),
         "3"
     );
     assert_eq!(measure_figures(&lang, top - 1), (top - 1).to_string());

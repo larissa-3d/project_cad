@@ -1,4 +1,4 @@
-use cao_prefs::{FileError, StorageError};
+use larissa_prefs::{FileError, StorageError};
 
 use crate::lang::Catalogue;
 use crate::wording::file;
@@ -13,7 +13,7 @@ pub fn nowhere_to_keep_settings(lang: &Catalogue) -> String {
 
 /// The only place a settings failure is turned into a sentence.
 ///
-/// `cao_prefs` names the case; this decides how it reads. What it carries from
+/// `larissa_prefs` names the case; this decides how it reads. What it carries from
 /// below — a file, a JSON document — says nothing a user can act on, so what
 /// is said here is what went wrong with their settings, not what the library
 /// reported.

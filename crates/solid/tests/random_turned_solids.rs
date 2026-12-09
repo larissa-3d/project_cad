@@ -111,7 +111,7 @@
 //! application's body:
 //!
 //! ```text
-//! CAO_FUZZ_SECONDS=3600 cargo test --release -p cao_solid --features campaigns \
+//! CAO_FUZZ_SECONDS=3600 cargo test --release -p larissa_solid --features campaigns \
 //!     --test random_turned_solids -- --ignored --nocapture \
 //!     a_campaign_of_turned_solids_on_the_exact_kernel
 //! ```
@@ -176,12 +176,12 @@ mod random_solids;
 
 use std::f64::consts::PI;
 
-use cao_solid::Declined;
-use cao_solid::brep::Scale;
-use cao_solid::profile::Run;
-use cao_solid::soundness::{Lines, Spans, shrink};
-use cao_solid::turning::{Bend, Corner, Lie, Straight};
 use glam::{DQuat, DVec2, DVec3};
+use larissa_solid::Declined;
+use larissa_solid::brep::Scale;
+use larissa_solid::profile::Run;
+use larissa_solid::soundness::{Lines, Spans, shrink};
+use larissa_solid::turning::{Bend, Corner, Lie, Straight};
 use random_solids::{
     Application, Axis, Bow, Case, Drawn, Exact, Flats, Kernel, Leaf, Mode, ON_THE_AXIS, Outline,
     Piece, Plane, Section, Step, Stretch, TESSELLATION, Trapezoid, Turned,
@@ -937,7 +937,7 @@ fn step_cosine() -> f64 {
 /// whose section bows is held between itself shrunk and grown by the
 /// sagittas of its profile's sampling and of its turn together: a circle
 /// drawn in by a share of its radius is an ellipse, which no piece holds.
-fn holds_what_its_flats_hold(leaf: &Leaf, flats: &cao_solid::Body) {
+fn holds_what_its_flats_hold(leaf: &Leaf, flats: &larissa_solid::Body) {
     let turn = turned(leaf).expect("a turn");
     let (lines, reach) = lines_over(leaf);
     let measured = lines.inside(&flats.triangles());
@@ -986,7 +986,7 @@ fn holds_what_its_flats_hold(leaf: &Leaf, flats: &cao_solid::Body) {
 /// Whether the box a leaf spans holds the box its flats span, and stands
 /// past it by no more than their sagitta, the profile's sampling counted
 /// with the turn's where an edge bows.
-fn spans_the_box_its_flats_span(leaf: &Leaf, flats: &cao_solid::Body) {
+fn spans_the_box_its_flats_span(leaf: &Leaf, flats: &larissa_solid::Body) {
     let turn = turned(leaf).expect("a turn");
     let (low, high) = leaf.bounds().expect("a box");
     let (flat_low, flat_high) = flats.bounds().expect("a box of flats");
@@ -2224,7 +2224,7 @@ fn kept_through_the_application_s_body_and_exact(
             .map(|leaf| Application.raised(leaf))
             .collect::<Result<Vec<_>, _>>()
         {
-            exact = leaves.iter().all(cao_solid::Body::is_exact);
+            exact = leaves.iter().all(larissa_solid::Body::is_exact);
             let mut body = leaves[0].clone();
             for (step, tool) in case.steps.iter().zip(&leaves[1..]) {
                 match Application.combined(&body, tool, step.mode) {
@@ -3877,7 +3877,7 @@ fn a_shaft_cut_at_a_slant_and_a_holed_wedge_are_held_by_the_flats_to_the_arithme
                     Mode::Cut => body.difference(&tool).expect("a difference"),
                 }
             });
-        let enclosed = cao_solid::soundness::enclosed(&body.triangles());
+        let enclosed = larissa_solid::soundness::enclosed(&body.triangles());
         assert!(
             (enclosed - arithmetic).abs() <= 1e-2 * arithmetic,
             "{enclosed} against {arithmetic}\n{case}"
@@ -5953,7 +5953,7 @@ mod campaign {
     use std::sync::Arc;
     use std::sync::atomic::Ordering;
 
-    use cao_solid::soundness::{Check, Flaw};
+    use larissa_solid::soundness::{Check, Flaw};
     use random_solids::campaigning::{
         Answering, BOWED, DECLINED, GRAZING, HELD, THIN, TIPS, UNSTABLE, campaign_over,
         shrunk_one_by_one, tally_conics,

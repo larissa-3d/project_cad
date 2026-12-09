@@ -2,9 +2,9 @@
 //! the one under the cursor, the axis a revolution would turn around, and the
 //! amber arrow a drag pulls, its value beside it in a pill.
 
-use cao_prefs::theme::Theme;
-use cao_sketch::Sketch;
 use glam::DVec2;
+use larissa_prefs::theme::Theme;
+use larissa_sketch::Sketch;
 
 use super::overlays::to_screen;
 use super::{tint, tint_at, token};
@@ -27,7 +27,7 @@ const PILL_PADDING: egui::Vec2 = egui::vec2(8.0, 3.0);
 /// the tip the same size at any zoom, opening across the shaft as seen along
 /// `sight`.
 pub(super) fn push_extrusion_arrow(
-    lines: &mut Vec<cao_render::Vertex>,
+    lines: &mut Vec<larissa_render::Vertex>,
     (scale, sight): (ViewScale, glam::DVec3),
     context: &SketchContext<'_>,
 ) {
@@ -48,8 +48,8 @@ pub(super) fn push_extrusion_arrow(
         * 0.5;
     let barbs = [side, -side].map(|side| (arrow.tip, arrow.tip + (side - way) * length));
     for (from, to) in run.windows(2).map(|pair| (pair[0], pair[1])).chain(barbs) {
-        lines.push(cao_render::Vertex::line(from.as_vec3(), colour, 2.0));
-        lines.push(cao_render::Vertex::line(to.as_vec3(), colour, 2.0));
+        lines.push(larissa_render::Vertex::line(from.as_vec3(), colour, 2.0));
+        lines.push(larissa_render::Vertex::line(to.as_vec3(), colour, 2.0));
     }
 }
 
@@ -89,8 +89,8 @@ pub(crate) fn paint_extrusion_pill(
 /// A chosen area is filled with the colour of the matter it is about to become,
 /// which is the only preview needed before the height is typed.
 pub(crate) fn push_chosen_areas(
-    surfaces: &mut Vec<cao_render::Vertex>,
-    lines: &mut Vec<cao_render::Vertex>,
+    surfaces: &mut Vec<larissa_render::Vertex>,
+    lines: &mut Vec<larissa_render::Vertex>,
     theme: &Theme,
     context: &SketchContext<'_>,
 ) {
@@ -105,7 +105,7 @@ pub(crate) fn push_chosen_areas(
         return;
     };
 
-    let cutting = context.extrusion.mode == Some(cao_part::ExtrusionMode::Cut);
+    let cutting = context.extrusion.mode == Some(larissa_part::ExtrusionMode::Cut);
     let chosen = if cutting {
         tint(theme.extrusion_cut)
     } else {
@@ -135,7 +135,7 @@ pub(crate) fn push_chosen_areas(
         // Holes stay empty here too: what is shown filled is exactly what will become matter.
         for [a, b, c] in region.face_triangles() {
             for corner in [a, b, c] {
-                surfaces.push(cao_render::Vertex::solid(
+                surfaces.push(larissa_render::Vertex::solid(
                     sketch.plane.to_world(corner).as_vec3(),
                     color,
                 ));
@@ -147,14 +147,14 @@ pub(crate) fn push_chosen_areas(
 /// Draws the axis a revolution turns around, well past the drawing so it reads
 /// as an axis rather than as one more line of the sketch.
 fn push_revolution_axis(
-    lines: &mut Vec<cao_render::Vertex>,
+    lines: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     theme: &Theme,
     context: &SketchContext<'_>,
 ) {
     let (origin, direction) = match context.extrusion.axis {
-        cao_part::RevolutionAxis::Sketch(axis) => (DVec2::ZERO, axis.direction()),
-        cao_part::RevolutionAxis::Segment(segment) => {
+        larissa_part::RevolutionAxis::Sketch(axis) => (DVec2::ZERO, axis.direction()),
+        larissa_part::RevolutionAxis::Segment(segment) => {
             if segment.0 >= sketch.segments().len() {
                 return;
             }
@@ -169,12 +169,12 @@ fn push_revolution_axis(
         .unwrap_or(1.0)
         .max(1.0);
     let color = tint_at(theme.sketch_free, 0.9);
-    lines.push(cao_render::Vertex::line(
+    lines.push(larissa_render::Vertex::line(
         sketch.plane.to_world(origin - direction * reach).as_vec3(),
         color,
         2.0,
     ));
-    lines.push(cao_render::Vertex::line(
+    lines.push(larissa_render::Vertex::line(
         sketch.plane.to_world(origin + direction * reach).as_vec3(),
         color,
         2.0,

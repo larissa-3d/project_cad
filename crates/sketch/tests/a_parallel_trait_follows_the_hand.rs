@@ -8,10 +8,10 @@
 //! - the rectangle does not move —
 //!   `the_rectangle_stays_while_the_parallel_trait_travels`
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     Constraint, DimensionTarget, LengthOutcome, PointId, SegmentId, Sketch, WorkPlane,
 };
-use glam::DVec2;
 
 /// A rectangle 150 by 200 from the origin, its sizes typed, and a trait 80
 /// long above it, laid parallel to its top.

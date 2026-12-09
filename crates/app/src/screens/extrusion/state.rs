@@ -1,11 +1,11 @@
 use std::collections::BTreeMap;
 
-use cao_part::{
+use glam::DVec2;
+use larissa_part::{
     ExtrusionMode, Formula, Operation, PartDocument, RevolutionAxis, Unusable, Variables,
     VolumeState,
 };
-use cao_sketch::{Area, SketchAxis};
-use glam::DVec2;
+use larissa_sketch::{Area, SketchAxis};
 
 use crate::lang::Catalogue;
 

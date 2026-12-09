@@ -1,10 +1,10 @@
 //! A case run through the kernel, and held to every rule at every step.
 
-use cao_solid::Body;
-use cao_solid::soundness::{
+use glam::DVec3;
+use larissa_solid::Body;
+use larissa_solid::soundness::{
     Flaw, Lines, NEAR, Silence, Spans, Triangle, closed, enclosed, reach, repeatable, uncrossed,
 };
-use glam::DVec3;
 
 use super::{Case, Leaf, Mode};
 

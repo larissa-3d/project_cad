@@ -10,7 +10,7 @@
 //!   `a_line_and_a_fillet_clicked_in_either_order_are_made_tangent`, the one
 //!   clicked first staying where it is —
 //!   `a_tangent_with_a_fillet_leaves_the_first_clicked_where_it_was`; the tool
-//!   pointing at the fillet's arc is `cao_app`'s, held by
+//!   pointing at the fillet's arc is `larissa_app`'s, held by
 //!   `the_tangent_tool_points_at_a_fillet_s_arc_rather_than_the_side_under_it`
 //! - The line stays tangent when the corner, its sides or the radius change,
 //!   even once the touch is outside the drawn arc —
@@ -50,7 +50,7 @@
 //! - a part holding a line tangent to a fillet is compacted without losing the
 //!   rule — `a_compacted_part_keeps_its_line_tangent_to_a_fillet`
 //! - a fillet clicked first under « Tangence » is drawn as picked, as a line
-//!   clicked first is — no test: the drawing is `cao_app`'s, held there by
+//!   clicked first is — no test: the drawing is `larissa_app`'s, held there by
 //!   `a_fillet_shown_to_a_tangent_is_drawn_as_picked` in
 //!   `screens/viewport/render/cuts/tests.rs`
 //!
@@ -88,14 +88,14 @@
 //!   `a_compacted_tangency_moves_nothing.rs` by
 //!   `a_compacted_part_whose_line_was_dragged_past_an_arc_s_touch_moves_nothing`
 
-use cao_part::history::{ChamferAsked, CutAsked, CutChange, Operation, PointRef};
-use cao_part::{History, PartDocument, PartState, compact};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_part::history::{ChamferAsked, CutAsked, CutChange, Operation, PointRef};
+use larissa_part::{History, PartDocument, PartState, compact};
+use larissa_sketch::{
     ArcDraft, Chamfer, Constraint, Corner, CornerCutId, CutCurve, CutSide, Element, LockedInput,
     PointId, Rule, RuleIntent, RulePick, SegmentId, Sketch, Support, WorkPlane,
     rectangle_dimensions, rule_intent, sweep_of,
 };
-use glam::DVec2;
 
 /// How near two places must stand to be the same place after a solve.
 const SAME: f64 = 1e-6;

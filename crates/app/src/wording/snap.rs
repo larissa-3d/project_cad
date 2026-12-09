@@ -1,4 +1,4 @@
-use cao_sketch::Snap;
+use larissa_sketch::Snap;
 
 use crate::lang::Catalogue;
 

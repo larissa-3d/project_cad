@@ -135,11 +135,11 @@
 
 mod driver;
 
-use cao_part::history::StepKind;
-use cao_part::{Operation, PartDocument};
-use cao_sketch::WorkPlane;
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::{DVec2, DVec3};
+use larissa_part::history::StepKind;
+use larissa_part::{Operation, PartDocument};
+use larissa_sketch::WorkPlane;
 
 /// The block's front face, lower: halfway down the half of the block the
 /// section opened through its middle leaves standing, well clear of the line it
@@ -837,7 +837,7 @@ fn an_eye_opened_by_hand_keeps_its_section_shown() {
 /// The part's file as it stands on disk, byte for byte.
 fn the_file_on_disk(test: &str) -> Vec<u8> {
     let path = driver::the_part_s_file(test, "Bloc");
-    cao_part::Files::read(&cao_app::adapters::files::DiskFiles, &path)
+    larissa_part::Files::read(&larissa_app::adapters::files::DiskFiles, &path)
         .unwrap_or_else(|err| panic!("the part at {path:?} does not read: {err:?}"))
 }
 

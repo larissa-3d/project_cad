@@ -33,11 +33,11 @@
 //! - The cases above hold in #501's campaign — no test: held by
 //!   `crates/sketch/tests/what_random_sketches_found.rs`, under the same issue
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     AxisToward, Constraint, DimensionTarget, PointId, SegmentId, Sketch, SketchAxis, Toward,
     WorkPlane,
 };
-use glam::DVec2;
 
 const SCALE: f64 = 1.0;
 

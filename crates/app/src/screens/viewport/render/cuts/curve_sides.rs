@@ -3,9 +3,9 @@
 //! corner — lit with the cut while it is, as a trait side is drawn. What shows
 //! is the sketch's to say.
 
-use cao_prefs::theme::Theme;
-use cao_sketch::{ArcDraft, ArcId, CutSide, EllipseId, PointId, Stretches};
 use glam::DVec2;
+use larissa_prefs::theme::Theme;
+use larissa_sketch::{ArcDraft, ArcId, CutSide, EllipseId, PointId, Stretches};
 
 use super::super::curves::{places_of, push_arc_at, push_ellipse_at};
 use super::hidden::faint;
@@ -16,7 +16,7 @@ impl CutCanvas<'_> {
     /// An arc of the drawing.
     pub(in crate::screens::viewport::render) fn push_arc(
         &self,
-        out: &mut Vec<cao_render::Vertex>,
+        out: &mut Vec<larissa_render::Vertex>,
         arc: ArcId,
         stroke: Stroke,
         (theme, scale): (&Theme, ViewScale),
@@ -28,7 +28,7 @@ impl CutCanvas<'_> {
             start: drawn.centre + DVec2::from_angle(from) * radius,
             end: drawn.centre + DVec2::from_angle(from + sweep) * radius,
         };
-        let push = |out: &mut Vec<cao_render::Vertex>, drawn: ArcDraft, stroke: Stroke| {
+        let push = |out: &mut Vec<larissa_render::Vertex>, drawn: ArcDraft, stroke: Stroke| {
             let Stroke {
                 color,
                 width,
@@ -51,12 +51,12 @@ impl CutCanvas<'_> {
     /// An ellipse of the drawing, or the stretch a cut left of one.
     pub(in crate::screens::viewport::render) fn push_ellipse(
         &self,
-        out: &mut Vec<cao_render::Vertex>,
+        out: &mut Vec<larissa_render::Vertex>,
         ellipse: EllipseId,
         stroke: Stroke,
         (theme, scale): (&Theme, ViewScale),
     ) {
-        let push = |out: &mut Vec<cao_render::Vertex>, places: Vec<DVec2>, stroke: Stroke| {
+        let push = |out: &mut Vec<larissa_render::Vertex>, places: Vec<DVec2>, stroke: Stroke| {
             let Stroke {
                 color,
                 width,
@@ -87,11 +87,11 @@ impl CutCanvas<'_> {
     /// in the stroke of the corner it hides it up to.
     fn push_stretches(
         &self,
-        out: &mut Vec<cao_render::Vertex>,
+        out: &mut Vec<larissa_render::Vertex>,
         stretches: Stretches,
         hidden: [Stroke; 2],
         stroke: Stroke,
-        push: impl Fn(&mut Vec<cao_render::Vertex>, (f64, f64), Stroke),
+        push: impl Fn(&mut Vec<larissa_render::Vertex>, (f64, f64), Stroke),
     ) {
         if let Some(shows) = stretches.shows {
             push(out, shows, stroke);

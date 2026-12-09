@@ -1,8 +1,8 @@
 //! The values a shape is drawn to, shown beside the cursor and editable on the
 //! spot: a length and an angle for a line, the two sides of a rectangle.
 
-use cao_prefs::theme::Theme;
-use cao_sketch::{ChamferMode, ToolState};
+use larissa_prefs::theme::Theme;
+use larissa_sketch::{ChamferMode, ToolState};
 
 use crate::screens::sketch::{LiveInput, Tool};
 use crate::ui::formula_field::{formula_field, shift_the_caret};
@@ -158,7 +158,7 @@ pub(super) fn value_field(
     text: &mut String,
     hint: &str,
     focus: bool,
-    variables: &cao_part::Variables,
+    variables: &larissa_part::Variables,
 ) -> egui::text_edit::TextEditOutput {
     let offers = crate::screens::variables::offered(variables);
     let output = formula_field(
@@ -211,7 +211,7 @@ fn live_field(
     live: &mut LiveInput,
     rank: usize,
     focus: bool,
-    variables: &cao_part::Variables,
+    variables: &larissa_part::Variables,
     over: Option<f64>,
 ) -> bool {
     let id = field_id(rank);

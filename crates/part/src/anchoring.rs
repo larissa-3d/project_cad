@@ -5,7 +5,7 @@
 //! face, and the plane is worked out again at every replay from the part as it
 //! then stands.
 
-use cao_sketch::WorkPlane;
+use larissa_sketch::WorkPlane;
 
 use crate::history::FaceAnchor;
 use crate::state::PartState;

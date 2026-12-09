@@ -22,8 +22,8 @@
 //!   that the short piece between the crossing and that end is both traits'
 //!   — `a_piece_two_traits_share_closes_the_same_areas_whichever_is_drawn_first`
 
-use cao_sketch::{Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{Sketch, WorkPlane};
 
 /// A rectangle from (0, 90) to (75, 270) whose top left corner stands `lean`
 /// further left, and a circle of radius 170 passing through that corner,
@@ -170,7 +170,7 @@ fn a_short_piece_shared_by_two_traits(crossing_first: bool) -> Sketch {
         traits.swap(0, 2);
     }
     let mut sketch = Sketch::new(WorkPlane::XY);
-    let mut points: Vec<(DVec2, cao_sketch::PointId)> = Vec::new();
+    let mut points: Vec<(DVec2, larissa_sketch::PointId)> = Vec::new();
     let mut point = |sketch: &mut Sketch, at: DVec2| match points.iter().find(|(p, _)| *p == at) {
         Some((_, id)) => *id,
         None => {

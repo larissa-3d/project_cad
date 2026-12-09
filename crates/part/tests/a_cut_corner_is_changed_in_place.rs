@@ -7,32 +7,32 @@
 //!   its kind or its chamfer mode —
 //!   `a_corner_cut_again_takes_its_new_kind_and_value`; asking for the two
 //!   sides wherever that is ambiguous is the tool's, unchanged since #617,
-//!   held in `cao_app` by
+//!   held in `larissa_app` by
 //!   `a_click_on_a_point_too_crowded_to_be_a_corner_asks_for_the_two_traits`
 //! - a corner of a linked group, re-cut, leaves the group with its new value —
 //!   `a_corner_of_a_group_cut_again_leaves_its_group`
 //! - a double-click on a cut's dimension retypes it, every corner of a group
 //!   following; a value too big is held back with the largest offered —
 //!   `a_group_given_new_values_changes_every_corner_in_place`. The
-//!   double-click opening the values is held in `cao_app` by
+//!   double-click opening the values is held in `larissa_app` by
 //!   `a_double_click_opens_a_fillet_s_values_with_its_whole_group` and
 //!   `retyping_the_values_of_a_whole_group_changes_it_in_place`; the value too
 //!   big by `a_value_too_big_is_held_back_and_the_field_offers_the_largest`,
 //!   the same tool the values open in
 //! - « Cote de rayon » put on a fillet opens the fillet's own value — no
-//!   test: it is the dimension tool's, held in `cao_app` by
+//!   test: it is the dimension tool's, held in `larissa_app` by
 //!   `a_radius_dimension_on_a_fillet_opens_its_value`
 //! - Suppr on a selected cut makes the corner sharp again —
-//!   `a_cut_taken_off_leaves_its_corner_sharp`; the key is held in `cao_app`
+//!   `a_cut_taken_off_leaves_its_corner_sharp`; the key is held in `larissa_app`
 //!   by `suppr_takes_a_held_cut_off_and_its_corner_is_sharp_again`
 //! - « Inverser les côtés » swaps a chamfer's two sides, chamfer by chamfer,
 //!   from the bar under the ribbon — `a_chamfer_swapped_takes_from_its_other_side`;
 //!   the button is drawn by the ribbon, which has no net, from
-//!   `chamfer_to_swap`, held in `cao_app` by
+//!   `chamfer_to_swap`, held in `larissa_app` by
 //!   `the_sides_of_a_held_chamfer_are_swapped`
 //! - « Construction » with a cut selected switches that cut alone —
 //!   `one_cut_switched_to_construction_leaves_the_outline_sharp_there`; the
-//!   toggle is held in `cao_app` by
+//!   toggle is held in `larissa_app` by
 //!   `construction_with_a_cut_held_switches_that_cut_alone`. That switching a
 //!   side leaves its cut as it was cannot happen yet: no gesture switches a
 //!   trait already drawn to construction. A cut keeps its own state, which is
@@ -45,15 +45,17 @@
 //! `a_group_retyped_from_a_variable_follows_it`.
 //!
 //! « Mesurer » on a cut, set aside from #617 and noted on this issue, comes
-//! with it: a fillet reads as its radius, held in `cao_app` by
+//! with it: a fillet reads as its radius, held in `larissa_app` by
 //! `a_measure_taken_of_a_fillet_reads_its_radius`.
 
 use std::f64::consts::PI;
 
-use cao_part::history::{ChamferAsked, CutAsked, CutChange, Operation, PointRef};
-use cao_part::{Formula, History, PartDocument, PartState, VariableChange, VariableId};
-use cao_sketch::{Chamfer, Corner, CornerCutId, CutShape, CutSide, SegmentId, Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_part::history::{ChamferAsked, CutAsked, CutChange, Operation, PointRef};
+use larissa_part::{Formula, History, PartDocument, PartState, VariableChange, VariableId};
+use larissa_sketch::{
+    Chamfer, Corner, CornerCutId, CutShape, CutSide, SegmentId, Sketch, WorkPlane,
+};
 
 /// How near the arithmetic an area read from its curves comes.
 const EXACT: f64 = 1e-9;
@@ -239,7 +241,7 @@ fn a_chamfer_swapped_takes_from_its_other_side() {
     let after = the_drawing(&history)
         .drawn_cut(chamfer)
         .expect("the chamfer");
-    let taken_from = |cut: cao_sketch::DrawnCut, side: SegmentId| {
+    let taken_from = |cut: larissa_sketch::DrawnCut, side: SegmentId| {
         let rank = cut
             .sides
             .iter()
@@ -359,7 +361,7 @@ fn swapping_a_chamfer_and_taking_cuts_off_with_traits_are_each_taken_back_by_one
         }),
         Operation::EraseMany {
             sketch: 0,
-            elements: vec![cao_sketch::Element::Segment(SegmentId(2))],
+            elements: vec![larissa_sketch::Element::Segment(SegmentId(2))],
             dimensions: Vec::new(),
             constraints: Vec::new(),
         },
@@ -425,7 +427,7 @@ fn a_group_retyped_from_a_variable_still_follows_it_once_compacted() {
         value: CutAsked::Fillet(radius),
     }));
 
-    let mut compacted = cao_part::compact(&history);
+    let mut compacted = larissa_part::compact(&history);
     compacted.push(Operation::Variable(VariableChange::Edited {
         variable: VariableId(0),
         name: "arrondi".to_string(),
@@ -451,7 +453,7 @@ fn a_cut_switched_to_construction_stays_alone_in_it_once_compacted() {
         },
     );
 
-    let compacted = PartState::rebuild(&cao_part::compact(&history));
+    let compacted = PartState::rebuild(&larissa_part::compact(&history));
 
     let construction: Vec<bool> = compacted.sketches[0]
         .live_corner_cuts()

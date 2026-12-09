@@ -8,8 +8,8 @@
 
 use std::io::Cursor;
 
-use cao_sketch::{SketchAxis, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{SketchAxis, WorkPlane};
 
 use super::*;
 use crate::adapters::InMemoryFiles;

@@ -15,25 +15,25 @@ new file goes** — which folder, what it may import — that is
 ## The six crates and the direction of the dependencies
 
 ```
-cao_app  ──►  cao_part  ──►  cao_sketch
-   │             └────────►  cao_solid
-   ├──────────►  cao_prefs
-   └──────────►  cao_render
+larissa_app  ──►  larissa_part  ──►  larissa_sketch
+   │                 └────────────►  larissa_solid
+   ├──────────────►  larissa_prefs
+   └──────────────►  larissa_render
 ```
 
-`cao_sketch` and `cao_solid` depend on nothing but `glam` and `serde`.
-`cao_render` knows only `wgpu`, `glam` and `bytemuck` — no interface framework.
-`cao_prefs` knows neither the geometry nor the interface. `cao_app` is the only
+`larissa_sketch` and `larissa_solid` depend on nothing but `glam` and `serde`.
+`larissa_render` knows only `wgpu`, `glam` and `bytemuck` — no interface framework.
+`larissa_prefs` knows neither the geometry nor the interface. `larissa_app` is the only
 one that sees `egui`/`eframe`.
 
-**The real domains are `cao_sketch` and `cao_solid`** — they depend on nothing.
-`cao_part` depends on both and orchestrates sketch, solid, history and
+**The real domains are `larissa_sketch` and `larissa_solid`** — they depend on nothing.
+`larissa_part` depends on both and orchestrates sketch, solid, history and
 persistence: it is the **application** layer, and a geometry rule never goes
 there. See the `architecture-rust` skill.
 
 ## Behaviour → file
 
-### Drawing and dimensioning — `cao_sketch`
+### Drawing and dimensioning — `larissa_sketch`
 
 | What one is after | File | Way in |
 | --- | --- | --- |
@@ -51,11 +51,11 @@ there. See the `architecture-rust` skill.
 | The closed areas, to extrude | `sketch/src/regions.rs` | `Sketch::regions()` → `Vec<Region>` |
 | Which reading of a leaning trait the cursor asks for | `sketch/src/dimensioning.rs` | `Sketch::oriented`, `Sketch::is_slanted`, `Sketch::segment_touches`, `axis_under` |
 
-### Volumes — `cao_solid`
+### Volumes — `larissa_solid`
 
 | What one is after | File | Way in |
 | --- | --- | --- |
-| The matter as every crate above sees it, and the only thing that leaves `cao_solid` | `solid/src/body.rs` | `Body`, `Body::tool_raised`, `tool_turned`, `union`, `difference`, `ray_hit`, `plane_of` |
+| The matter as every crate above sees it, and the only thing that leaves `larissa_solid` | `solid/src/body.rs` | `Body`, `Body::tool_raised`, `tool_turned`, `union`, `difference`, `ray_hit`, `plane_of` |
 | The part's triangles beside the normal at each corner, averaged within a face, which is what the view lights them by | `solid/src/body/drawn/corner_normals.rs` | `Body::triangles_with_normals` |
 | What a body is made of inside the crate: the mesh, the faces, the ray cast | `solid/src/mesh.rs` | `Mesh`, `Polygon`, `ray_hit`, `bounds` |
 | Extruding an area into a prism on the flats | `solid/src/sweep.rs` | `prism(...)`, reached as `Body::tool_raised` |
@@ -63,7 +63,7 @@ there. See the `architecture-rust` skill.
 | Adding or taking away matter | `solid/src/boolean.rs` | `Mesh::union`, `Mesh::difference` (BSP tree) |
 | The exact kernel of #498, planes and cylinders, beside the flats and not yet behind `Body` | `solid/src/brep.rs` and `brep/`, `solid/src/profile.rs` | `brep::Body::raised`, `joined`, `cut_by`, `triangles`, `volume`, `listing`, `Declined` |
 
-### History and persistence — `cao_part`
+### History and persistence — `larissa_part`
 
 | What one is after | File | Way in |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ there. See the `architecture-rust` skill.
 | The design folder: its index, one folder per major step | `part/src/document/design.rs` | `laid_out`, `read` |
 | What fails when opening a part | `part/src/errors.rs` | `PartFileError` |
 
-## Settings, profiles and recents — `cao_prefs`
+## Settings, profiles and recents — `larissa_prefs`
 
 | What one is after | File | Way in |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ there. See the `architecture-rust` skill.
 | Keyboard shortcuts | `prefs/src/shortcuts.rs` | `Shortcuts`, `Chord`, `Key` — what a chord is *called* is in `app/src/wording/shortcuts.rs` |
 | Arrangement of the toolbar | `prefs/src/toolbar.rs` | `ToolbarLayout`, `Item`, `Edge` — what a placement and an entry are *called* is in `app/src/wording/toolbar.rs` |
 
-### GPU rendering — `cao_render`
+### GPU rendering — `larissa_render`
 
 | What one is after | File | Way in |
 | --- | --- | --- |
@@ -98,9 +98,9 @@ there. See the `architecture-rust` skill.
 | Orbit camera, view transitions | `render/src/camera.rs` | `OrbitCamera`, `ViewTransition`, `view_angles_towards` |
 | The orientation cube, faces/edges/corners | `render/src/cube.rs` | `push_faces`, `zone_at`, `is_visible` |
 | Axes, adaptive grid, background, solids lit from a normal at each corner | `render/src/geometry.rs` | `push_axes`, `push_grid`, `push_background`, `push_smooth_solid`, `adaptive_step` |
-| Offscreen rendering, visual check | `render/examples/offscreen.rs` | `cargo run -p cao_render --example offscreen -- /tmp` |
+| Offscreen rendering, visual check | `render/examples/offscreen.rs` | `cargo run -p larissa_render --example offscreen -- /tmp` |
 
-### Interface — `cao_app`
+### Interface — `larissa_app`
 
 | What one is after | File | Way in |
 | --- | --- | --- |
@@ -148,11 +148,11 @@ the same operation. There is **one single** place where geometry is produced,
 to `enum Screen` and its own module in `screens/`. Never a branch grafted onto
 an existing module.
 
-**`cao_part` depends on no UI crate.** That is the condition for a future
+**`larissa_part` depends on no UI crate.** That is the condition for a future
 tablet or web front-end to reuse it as it is. No `egui`, no `eframe`, no
 `winit`, no `wgpu`.
 
-**`cao_app` is to stay a thin shell** — window and routing between modes. That
+**`larissa_app` is to stay a thin shell** — window and routing between modes. That
 is an aim, not an observation: it is the largest crate in the repository. As
 soon as a mode carries non-trivial business logic, it becomes its own crate.
 

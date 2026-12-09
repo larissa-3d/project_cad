@@ -2,7 +2,7 @@
 //! worked out against the part's variables every time the part is rebuilt —
 //! which is what lets a chamfer or a pattern follow a variable.
 
-use cao_sketch::{Chamfer, Repeats};
+use larissa_sketch::{Chamfer, Repeats};
 use serde::{Deserialize, Serialize};
 
 use super::Operation;

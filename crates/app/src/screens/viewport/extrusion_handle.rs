@@ -1,9 +1,9 @@
 //! The amber arrow on an extrusion's preview, which a drag pulls to set the
 //! depth — or, round an arc, a revolution's angle.
 
-use cao_part::{Operation, PartDocument, RevolutionAxis};
-use cao_sketch::Sketch;
 use glam::{DVec2, DVec3};
+use larissa_part::{Operation, PartDocument, RevolutionAxis};
+use larissa_sketch::Sketch;
 
 use super::section::{GRAZING_DEGREES, closest_along, grazes};
 use crate::screens::extrusion::ExtrusionState;

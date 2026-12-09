@@ -37,8 +37,8 @@ mod driver;
 
 use std::path::PathBuf;
 
-use cao_app::adapters::files::DiskFiles;
 use egui_kittest::kittest::{NodeT, Queryable};
+use larissa_app::adapters::files::DiskFiles;
 
 fn a_part_is_open(app: &driver::App) -> bool {
     app.state()
@@ -69,7 +69,7 @@ fn the_count_beside(app: &driver::App, folder: &str) -> Option<String> {
 /// Lays these part files in the library, then reads the library again with
 /// « ↺ », as a user who had put them there by hand would.
 fn parts_laid_by_hand(app: &mut driver::App, test: &str, parts: &[&str]) -> PathBuf {
-    let library = cao_prefs::default_projects_dir(&driver::locations_of(test));
+    let library = larissa_prefs::default_projects_dir(&driver::locations_of(test));
     for part in parts {
         let path = library.join(part);
         std::fs::create_dir_all(path.parent().expect("a folder")).expect("the folder is made");
@@ -128,7 +128,7 @@ fn a_part_double_clicked_in_the_column_opens() {
 fn a_part_dragged_onto_a_folder_opens_from_its_new_place() {
     let test = "a_part_dragged_onto_a_folder_opens_from_its_new_place";
     let mut app = driver::open(test);
-    let brides = cao_prefs::default_projects_dir(&driver::locations_of(test)).join("Brides");
+    let brides = larissa_prefs::default_projects_dir(&driver::locations_of(test)).join("Brides");
     std::fs::create_dir_all(&brides).expect("a folder to drop the part on");
     driver::create_a_part(&mut app, "Support");
     driver::click(&mut app, "Accueil");
@@ -250,7 +250,7 @@ fn a_part_dragged_onto_a_folder_moves_there_and_its_recent_entry_follows() {
     let test = "a_part_dragged_onto_a_folder_moves_there";
     let mut app = driver::open(test);
     let at = driver::locations_of(test);
-    let brides = cao_prefs::default_projects_dir(&at).join("Brides");
+    let brides = larissa_prefs::default_projects_dir(&at).join("Brides");
     std::fs::create_dir_all(&brides).expect("a folder to drop the part on");
     driver::create_a_part(&mut app, "Support");
     driver::click(&mut app, "Accueil");
@@ -279,8 +279,8 @@ fn a_part_dragged_onto_a_folder_moves_there_and_its_recent_entry_follows() {
     );
 }
 
-fn the_first_recent_part(at: &cao_prefs::Locations) -> PathBuf {
-    cao_prefs::RecentList::load(&DiskFiles, at)
+fn the_first_recent_part(at: &larissa_prefs::Locations) -> PathBuf {
+    larissa_prefs::RecentList::load(&DiskFiles, at)
         .expect("the recent list reads")
         .entries()
         .first()

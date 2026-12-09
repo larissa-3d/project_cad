@@ -1,9 +1,9 @@
 //! The arm a typed angle is read against, laid beside the trait just drawn.
 
-use cao_part::formula::Operator;
-use cao_part::history::PointRef;
-use cao_part::{Formula, Operation};
-use cao_sketch::{
+use larissa_part::formula::Operator;
+use larissa_part::history::PointRef;
+use larissa_part::{Formula, Operation};
+use larissa_sketch::{
     AngleArm, Constraint, DimensionTarget, ExactAngle, PointId, SegmentId, SketchAxis, angle_arm,
 };
 

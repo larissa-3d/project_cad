@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use cao_prefs::{Command, ToolbarLayout};
+use larissa_prefs::{Command, ToolbarLayout};
 
 use super::*;
 

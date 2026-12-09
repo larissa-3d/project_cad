@@ -21,8 +21,8 @@
 //!   since `regions` reads the sketch through `&self` and the weld lives in
 //!   the graph it builds
 
-use cao_sketch::{Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{Sketch, WorkPlane};
 
 fn square(sketch: &mut Sketch, corner: DVec2, side: f64) {
     let corners = [

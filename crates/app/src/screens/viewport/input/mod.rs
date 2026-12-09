@@ -5,12 +5,12 @@
 //! What is painted from the state this leaves behind lives in
 //! [`super::render`].
 
-use cao_part::Outcome;
-use cao_part::history::{Operation, PointRef};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_part::Outcome;
+use larissa_part::history::{Operation, PointRef};
+use larissa_sketch::{
     ChainAnchor, PointId, Rule, RuleIntent, SegmentId, Selection, ToolState, rule_intent,
 };
-use glam::DVec2;
 
 use crate::screens::{SketchContext, sketch::Tool};
 use crate::wording::constraints;
@@ -378,8 +378,8 @@ pub(crate) fn draw_line_point(
     let locked = context.editor.live.locked();
     let scale = super::values::shape_scale(context);
 
-    match cao_sketch::chain_click(sketch, anchor, previous, cursor, snap, locked, scale) {
-        cao_sketch::ChainClick::Started(anchor) => {
+    match larissa_sketch::chain_click(sketch, anchor, previous, cursor, snap, locked, scale) {
+        larissa_sketch::ChainClick::Started(anchor) => {
             context.editor.tool_state = ToolState::Line {
                 anchor,
                 previous: None,
@@ -387,8 +387,8 @@ pub(crate) fn draw_line_point(
             context.editor.live.open();
             false
         }
-        cao_sketch::ChainClick::Ignored => false,
-        cao_sketch::ChainClick::Drew { start, end, aimed } => {
+        larissa_sketch::ChainClick::Ignored => false,
+        larissa_sketch::ChainClick::Drew { start, end, aimed } => {
             let point_ref = |anchor: ChainAnchor| match anchor {
                 ChainAnchor::Point(id) => PointRef::Existing(id),
                 ChainAnchor::Pending(position) => born_at(sketch, position),

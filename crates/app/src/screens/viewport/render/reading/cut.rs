@@ -1,6 +1,6 @@
-use cao_prefs::theme::Theme;
-use cao_sketch::{CornerCutId, CutCurve, Sketch};
 use glam::DVec2;
+use larissa_prefs::theme::Theme;
+use larissa_sketch::{CornerCutId, CutCurve, Sketch};
 
 use super::super::curves::push_line;
 use super::super::tint;
@@ -10,7 +10,7 @@ use crate::screens::viewport::ViewScale;
 /// A chamfer is read as a run, the way a trait is. A fillet's radius runs from
 /// its centre to the middle of its arc, where « Rayon » is written.
 pub(super) fn push_cut(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     cut: CornerCutId,
     theme: &Theme,

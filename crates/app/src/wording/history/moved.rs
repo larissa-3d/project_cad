@@ -2,7 +2,7 @@
 //! point, a selection, a side, a shape turned, an annotation, or a curve drawn
 //! to another size.
 
-use cao_part::history::Operation;
+use larissa_part::history::Operation;
 
 use crate::lang::Catalogue;
 use crate::wording::dimension::short;

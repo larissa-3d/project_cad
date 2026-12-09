@@ -12,10 +12,10 @@
 //! failure. The CI sets it, a software adapter being installed there; a
 //! machine without a GPU and without the variable still skips.
 
-use cao_render::{
+use glam::{Vec2, Vec3};
+use larissa_render::{
     OrbitCamera, SceneFrame, SceneRenderer, Size, Vertex, ViewportRect, push_smooth_solid, srgb,
 };
-use glam::{Vec2, Vec3};
 
 const WIDTH: u32 = 640;
 const HEIGHT: u32 = 480;
@@ -261,7 +261,7 @@ fn drawn(device: &wgpu::Device, queue: &wgpu::Queue, frame: &SceneFrame) -> Pict
         b: 0.14,
         a: 1.0,
     };
-    Picture(cao_render::draw(
+    Picture(larissa_render::draw(
         device,
         queue,
         &mut renderer,

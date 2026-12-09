@@ -13,8 +13,8 @@
 //!   of the two is cut away, and loses it only with both —
 //!   `a_border_two_curves_lie_along_is_lost_only_with_both`
 
-use cao_sketch::SegmentId;
 use glam::DVec2;
+use larissa_sketch::SegmentId;
 
 use super::*;
 

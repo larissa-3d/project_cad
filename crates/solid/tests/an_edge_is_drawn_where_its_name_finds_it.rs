@@ -23,9 +23,9 @@
 use std::collections::BTreeSet;
 use std::f64::consts::TAU;
 
-use cao_solid::profile::{Contour, Frame, Profile};
-use cao_solid::{Body, DrawnEdge, EdgeName, Loop};
 use glam::{DVec2, DVec3};
+use larissa_solid::profile::{Contour, Frame, Profile};
+use larissa_solid::{Body, DrawnEdge, EdgeName, Loop};
 
 /// How far a point of an edge may stand from where the arithmetic puts it:
 /// every point drawn lies on the edge's own curve, so what is left is rounding.

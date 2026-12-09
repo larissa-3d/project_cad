@@ -5,13 +5,13 @@
 //! replaces the note with a gate.
 //!
 //! Both places the interface keeps its words are read: the language file, and
-//! the string literals of `cao_app`. Asking the fonts themselves rather than
+//! the string literals of `larissa_app`. Asking the fonts themselves rather than
 //! holding a list of allowed characters is what makes it one rule — the day
 //! the application embeds a font covering an arrow, the arrow is allowed here
 //! with no edit.
 //!
 //! The fonts asked are the ones the application installs, read off
-//! `cao_app::theme::font_definitions()`: Inter or JetBrains Mono first, then
+//! `larissa_app::theme::font_definitions()`: Inter or JetBrains Mono first, then
 //! every face `egui` ships behind it, which is where a mark they lack is drawn
 //! from.
 //!
@@ -134,7 +134,10 @@ fn a_mark_only_the_proportional_family_carries_is_named_with_the_family_it_lacks
 /// are the fonts the application installs at start-up — the embedded ones,
 /// and `egui`'s behind them.
 fn marks_the_fonts_draw() -> Vec<(FontFamily, BTreeSet<char>)> {
-    let mut fonts = Fonts::new(TextOptions::default(), cao_app::theme::font_definitions());
+    let mut fonts = Fonts::new(
+        TextOptions::default(),
+        larissa_app::theme::font_definitions(),
+    );
     [FontFamily::Proportional, FontFamily::Monospace]
         .into_iter()
         .map(|family| {

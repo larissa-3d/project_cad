@@ -6,11 +6,11 @@
 //! solve that holds nobody's size must reach them still; a tangency that holds
 //! a circle's must keep landing where it did.
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     ArcId, Constraint, DimensionTarget, Element, LaidFrom, LengthOutcome, Rule, RuleIntent,
     RulePick, SegmentId, Sketch, SolveOutcome, WorkPlane, rule_intent,
 };
-use glam::DVec2;
 
 /// Far under the drawing's tolerance on these hundred-unit drawings, and far
 /// over what two runs of the same deterministic solve tell apart.
@@ -316,7 +316,7 @@ fn a_tangency_picked_trait_first_slides_a_circle_held_on_an_upright_its_radius_h
 fn a_tangency_laid_from_nowhere_shares_the_gap_between_the_trait_and_a_circle_s_radius() {
     let (mut sketch, _, segment) = a_circle_below_a_level_trait();
     let rule = Constraint::Tangent {
-        circle: cao_sketch::CircleId(0),
+        circle: larissa_sketch::CircleId(0),
         segment,
         at: None,
         from: LaidFrom::Nowhere,

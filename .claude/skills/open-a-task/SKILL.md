@@ -112,7 +112,7 @@ API breaks on every minor release.
 ## The language
 
 Code, test names, documentation, branch names and commit messages are in
-**English**. What the user reads is in French, and only in `cao_app` — the
+**English**. What the user reads is in French, and only in `larissa_app` — the
 layers below return a named case and let the interface say it.
 
 Documents still in French are translated when they are touched anyway, not in a

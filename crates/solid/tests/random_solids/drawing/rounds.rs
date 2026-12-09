@@ -22,8 +22,8 @@
 //! square to the axis at the centre or the pole; and a ball or a dome on the
 //! rim of a circle raised before.
 
-use cao_solid::soundness::in_steps;
 use glam::DVec2;
+use larissa_solid::soundness::in_steps;
 
 use super::super::{Axis, Bow, Leaf, Outline, Section};
 use super::slants::{Band, banded, is_level};

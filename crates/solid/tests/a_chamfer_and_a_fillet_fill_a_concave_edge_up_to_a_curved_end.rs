@@ -710,12 +710,12 @@ mod step_reader;
 use std::collections::BTreeSet;
 use std::f64::consts::{PI, TAU};
 
-use cao_solid::brep::Scale;
-use cao_solid::profile::{Contour, Frame, Profile, Run};
-use cao_solid::soundness::{closed, enclosed, uncrossed};
-use cao_solid::turning::{Axis, Turn};
-use cao_solid::{Body, Declined, EdgeName, Loop, step};
 use glam::{DQuat, DVec2, DVec3};
+use larissa_solid::brep::Scale;
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::soundness::{closed, enclosed, uncrossed};
+use larissa_solid::turning::{Axis, Turn};
+use larissa_solid::{Body, Declined, EdgeName, Loop, step};
 
 /// How far a corner may stand from where the arithmetic puts it, on a plane
 /// or on a round: each is placed exactly, so what is left is rounding.
@@ -824,7 +824,7 @@ fn profile(outline: Contour) -> Profile<'static> {
 }
 
 /// An outline drawn on a frame raised along its normal by `height`, and
-/// joined as `cao_part` builds a step: its floor numbered nought, its top
+/// joined as `larissa_part` builds a step: its floor numbered nought, its top
 /// one, and its walls from two on, one for each run of the outline.
 fn raised_on(frame: Frame, outline: Contour, height: f64) -> Body {
     let part = Body::default();
@@ -1524,7 +1524,7 @@ fn a_fillet_at_the_foot_of_a_rib_whose_end_is_a_round_bulging_out_is_trimmed_flu
 }
 
 /// The part with an outline drawn on the ground, raised from `from` up by
-/// `height`, cut from it as `cao_part` cuts a step: the tool's faces numbered
+/// `height`, cut from it as `larissa_part` cuts a step: the tool's faces numbered
 /// past the part's.
 fn cut_from(part: &Body, outline: Contour, from: f64, height: f64) -> Body {
     let frame = Frame {
@@ -1973,7 +1973,7 @@ fn off_the_cone(point: DVec3) -> f64 {
 
 /// An outline drawn on the plane through the upright line through [`AXIS`]
 /// that runs along X, out along X and up along Z, turned whole about that
-/// line, as `cao_part` turns a step: its faces, one for each run, numbered
+/// line, as `larissa_part` turns a step: its faces, one for each run, numbered
 /// past `part`'s when the boolean that takes it numbers them.
 fn turned_about_the_round_s_axis(part: &Body, contour: Contour) -> Body {
     turned_about_the_round_s_axis_from(part, contour, 0.0)

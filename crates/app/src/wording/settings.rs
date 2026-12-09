@@ -1,5 +1,5 @@
-use cao_prefs::config::ALL_FIGURES;
-use cao_prefs::settings::DEFAULT_PROFILE;
+use larissa_prefs::config::ALL_FIGURES;
+use larissa_prefs::settings::DEFAULT_PROFILE;
 
 use crate::lang::Catalogue;
 

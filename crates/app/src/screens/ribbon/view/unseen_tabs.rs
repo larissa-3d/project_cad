@@ -1,5 +1,5 @@
-use cao_prefs::Item;
 use egui::{Id, Pos2, RawInput, Rect, Ui, UiBuilder, ViewportId, vec2};
+use larissa_prefs::Item;
 
 use super::super::state::{Context, Ribbon};
 use super::groups;

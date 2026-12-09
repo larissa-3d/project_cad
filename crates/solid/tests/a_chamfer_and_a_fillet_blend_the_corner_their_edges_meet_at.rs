@@ -1408,17 +1408,17 @@
 //! own —
 //!
 //! ```text
-//! cargo test --release -p cao_solid --features campaigns \
+//! cargo test --release -p larissa_solid --features campaigns \
 //!     --test a_chamfer_and_a_fillet_blend_the_corner_their_edges_meet_at -- --ignored
 //! ```
 
 use std::collections::BTreeSet;
 use std::f64::consts::PI;
 
-use cao_solid::profile::{Contour, Frame, Profile, Run};
-use cao_solid::soundness::{closed, enclosed, uncrossed};
-use cao_solid::{Body, Declined, EdgeName, Loop};
 use glam::{DMat3, DVec2, DVec3};
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::soundness::{closed, enclosed, uncrossed};
+use larissa_solid::{Body, Declined, EdgeName, Loop};
 
 /// How far a corner may stand from where the arithmetic puts it, on a plane:
 /// each is placed exactly, so what is left is rounding.
@@ -1478,7 +1478,7 @@ fn profile(outline: Contour) -> Profile<'static> {
     }
 }
 
-/// An outline drawn on the ground raised `height` as `cao_part` builds a
+/// An outline drawn on the ground raised `height` as `larissa_part` builds a
 /// step: its floor numbered nought, its top one, then its walls, one for each
 /// run of the outline.
 fn raised(outline: Contour, height: f64) -> Body {
@@ -2152,7 +2152,7 @@ fn met_from_outside(body: &Body, face: usize, round: &Round, what: &str) {
 }
 
 /// The part with a block between the corners `from` and `to`, raised from
-/// `from_height` by `height`, joined to it as `cao_part` joins a step: the
+/// `from_height` by `height`, joined to it as `larissa_part` joins a step: the
 /// tool's faces numbered past the part's, its floor first, then its top, then
 /// its sides from the front round to the left.
 fn joined_to(part: &Body, [from, to]: [DVec2; 2], from_height: f64, height: f64) -> Body {
@@ -4337,7 +4337,7 @@ fn full_round_tool(part: &Body) -> Body {
 /// edges, rounded at [`FULL_ROUND`], meet across the top in one full round:
 /// the part, and its two ends, the right then the left. Its left end is
 /// square, at the origin; its right end's wall may stand at an angle, seen
-/// from above. Raised as `cao_part` raises a step, its floor is numbered
+/// from above. Raised as `larissa_part` raises a step, its floor is numbered
 /// nought, its top one, then its front, its right end, its back and its left
 /// end, two to five, as the block's are.
 struct Plate {

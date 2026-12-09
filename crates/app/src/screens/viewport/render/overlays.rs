@@ -5,11 +5,11 @@
 //! These paint straight into the frame rather than handing back vertices: they
 //! are the part of the viewport egui owns, not the part the GPU does.
 
-use cao_prefs::theme::{Rgba, Theme};
-use cao_render::camera::CubeZone;
-use cao_render::cube;
-use cao_sketch::{Constraint, Going, Selection};
 use glam::{DVec2, DVec3};
+use larissa_prefs::theme::{Rgba, Theme};
+use larissa_render::camera::CubeZone;
+use larissa_render::cube;
+use larissa_sketch::{Constraint, Going, Selection};
 
 use crate::lang::Catalogue;
 use crate::screens::SketchContext;
@@ -76,7 +76,7 @@ pub(crate) fn paint_face_labels(
     let forward = state.camera.forward();
     let preferred = (state.config.cube_size * 0.11).max(cube_labels::MINIMUM_READABLE_FONT);
 
-    for face in cao_render::CubeFace::ALL {
+    for face in larissa_render::CubeFace::ALL {
         if !cube::is_visible(face, forward) {
             continue;
         }

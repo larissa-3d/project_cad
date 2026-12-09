@@ -13,11 +13,11 @@ more than a random one that passes. This adds the cases nobody listed.
 
 ## The rules
 
-They live in `cao_solid::soundness` (`crates/solid/src/soundness/`), behind
+They live in `larissa_solid::soundness` (`crates/solid/src/soundness/`), behind
 the `test-support` feature: the application never checks its own solids while
 it runs. They read **triangles and nothing else**, which is what lets them
 hold any kernel to the same account — the one written here, or one adopted
-behind `cao_solid` (#447).
+behind `larissa_solid` (#447).
 
 | Rule | Function | What breaks it |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ behind `cao_solid` (#447).
 | Uncrossed | `uncrossed` | two faces passing through each other, or lying on each other over an area |
 | Volume | `enclosed`, `Lines` | the matter enclosed is not what the operation promised |
 | Repeatable | `repeatable` | the same input answered twice, differently, down to one bit |
-| Undone | `first_difference`, in `cao_part`'s tests | an operation and its undo give back a part other than the one they started from |
+| Undone | `first_difference`, in `larissa_part`'s tests | an operation and its undo give back a part other than the one they started from |
 | Answers | `answer` | the kernel panics, does not come back within the patience given, or declines to raise a solid its input describes |
 
 A few decisions are worth knowing before reading a report.
@@ -90,10 +90,10 @@ even compiled unless asked for, with `--features campaigns`: work on any other
 issue never pays for them (#526).
 
 ```sh
-CAO_FUZZ_SECONDS=300 cargo test --release -p cao_solid --features campaigns \
+CAO_FUZZ_SECONDS=300 cargo test --release -p larissa_solid --features campaigns \
     --test every_solid_keeps_its_rules -- --ignored --nocapture
 
-CAO_FUZZ_SECONDS=300 cargo test --release -p cao_part \
+CAO_FUZZ_SECONDS=300 cargo test --release -p larissa_part \
     --test an_undo_gives_back_the_part -- --ignored --nocapture
 ```
 

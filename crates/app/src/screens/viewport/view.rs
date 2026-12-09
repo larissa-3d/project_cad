@@ -3,10 +3,10 @@
 //!
 //! What it decides lives in [`super::state`].
 
-use cao_prefs::Command;
-use cao_prefs::config::LengthUnit;
-use cao_render::SceneFrame;
 use glam::DVec3;
+use larissa_prefs::Command;
+use larissa_prefs::config::LengthUnit;
+use larissa_render::SceneFrame;
 
 use crate::screens::SketchContext;
 use crate::screens::blend::BlendState;
@@ -250,7 +250,7 @@ impl egui_wgpu::CallbackTrait for ViewportCallback {
         _encoder: &mut wgpu::CommandEncoder,
         resources: &mut egui_wgpu::CallbackResources,
     ) -> Vec<wgpu::CommandBuffer> {
-        if let Some(renderer) = resources.get_mut::<cao_render::SceneRenderer>() {
+        if let Some(renderer) = resources.get_mut::<larissa_render::SceneRenderer>() {
             renderer.prepare(device, queue, &self.frame);
         }
         Vec::new()
@@ -262,7 +262,7 @@ impl egui_wgpu::CallbackTrait for ViewportCallback {
         render_pass: &mut wgpu::RenderPass<'static>,
         resources: &egui_wgpu::CallbackResources,
     ) {
-        if let Some(renderer) = resources.get::<cao_render::SceneRenderer>() {
+        if let Some(renderer) = resources.get::<larissa_render::SceneRenderer>() {
             renderer.paint(render_pass);
         }
     }

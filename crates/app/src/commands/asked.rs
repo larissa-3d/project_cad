@@ -1,5 +1,5 @@
-use cao_prefs::Command;
-use cao_render::MatterInFront;
+use larissa_prefs::Command;
+use larissa_render::MatterInFront;
 
 /// What the user asks for: a command, or a state of the matter in front
 /// picked from the view bar's menu, which no `Command` names and which is run

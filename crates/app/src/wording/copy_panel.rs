@@ -1,8 +1,8 @@
 //! What the steps of the copy tools' panel say, and what the drawing says the
 //! panel's current step asks for.
 
-use cao_prefs::Command;
-use cao_sketch::{ChosenAxis, Element, SketchAxis};
+use larissa_prefs::Command;
+use larissa_sketch::{ChosenAxis, Element, SketchAxis};
 
 use crate::lang::Catalogue;
 use crate::wording::dimension::short;

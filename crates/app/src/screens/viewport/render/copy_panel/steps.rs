@@ -4,7 +4,7 @@
 //! mirror's axis, the rectangular pattern's direction; a pattern's number and
 //! step; the circular pattern's direction. Then « Annuler » and « Valider ↵ ».
 
-use cao_sketch::PointId;
+use larissa_sketch::PointId;
 
 use super::super::step_panel::{foot, step, title};
 use super::{Asked, values};

@@ -3,7 +3,7 @@ mod view;
 
 use std::path::{Path, PathBuf};
 
-use cao_part::{Files, Folders};
+use larissa_part::{Files, Folders};
 
 pub use state::Explorer;
 pub use view::ExplorerAction;

@@ -16,7 +16,7 @@
 //! - an angle that never comes back round leaves the count alone —
 //!   `an_angle_that_never_comes_back_round_leaves_the_count_as_typed`
 
-use cao_sketch::{SketchAxis, WorkPlane};
+use larissa_sketch::{SketchAxis, WorkPlane};
 
 use super::*;
 
@@ -27,7 +27,7 @@ mod panel;
 mod steps;
 
 /// A trait standing well clear of both sketch axes.
-fn a_drawing() -> (Sketch, cao_sketch::SegmentId) {
+fn a_drawing() -> (Sketch, larissa_sketch::SegmentId) {
     let mut sketch = Sketch::new(WorkPlane::XY);
     let low = sketch.add_point(DVec2::new(4.0, -5.0));
     let high = sketch.add_point(DVec2::new(4.0, 5.0));
@@ -141,8 +141,8 @@ fn a_count_under_two_is_no_pattern_at_all() {
 }
 
 fn a_count_written_as(text: &str) -> Option<(Formula, f64)> {
-    let mut variables = cao_part::Variables::default();
-    variables.change(&cao_part::VariableChange::Added {
+    let mut variables = larissa_part::Variables::default();
+    variables.change(&larissa_part::VariableChange::Added {
         name: "holes".to_string(),
         formula: Formula::Number(8.0),
     });
@@ -178,7 +178,7 @@ fn typed(count: &str, degrees: &str) -> crate::screens::sketch::LiveInput {
     let mut live = crate::screens::sketch::LiveInput::default();
     for (rank, text) in [(0, count), (1, degrees)] {
         live.field(rank).text = text.to_string();
-        live.take(rank, &cao_part::Variables::default(), None);
+        live.take(rank, &larissa_part::Variables::default(), None);
     }
     live
 }
@@ -188,7 +188,7 @@ fn a_count_typed_above_a_full_turn_is_brought_down_to_it() {
     let mut live = typed("6", "90");
 
     assert_eq!(
-        count_brought_down(&mut live, &cao_part::Variables::default()),
+        count_brought_down(&mut live, &larissa_part::Variables::default()),
         Some(4)
     );
     assert_eq!(live.typed(0), Some(4.0));
@@ -199,15 +199,15 @@ fn a_count_typed_above_a_full_turn_is_brought_down_to_it() {
 fn an_angle_typed_after_the_count_brings_the_count_down_too() {
     let mut live = typed("6", "");
     assert_eq!(
-        count_brought_down(&mut live, &cao_part::Variables::default()),
+        count_brought_down(&mut live, &larissa_part::Variables::default()),
         None
     );
 
     live.field(1).text = "72".to_string();
-    live.take(1, &cao_part::Variables::default(), None);
+    live.take(1, &larissa_part::Variables::default(), None);
 
     assert_eq!(
-        count_brought_down(&mut live, &cao_part::Variables::default()),
+        count_brought_down(&mut live, &larissa_part::Variables::default()),
         Some(5)
     );
     assert_eq!(live.typed(0), Some(5.0));
@@ -218,7 +218,7 @@ fn an_angle_that_never_comes_back_round_leaves_the_count_as_typed() {
     let mut live = typed("60", "7.3");
 
     assert_eq!(
-        count_brought_down(&mut live, &cao_part::Variables::default()),
+        count_brought_down(&mut live, &larissa_part::Variables::default()),
         None
     );
     assert_eq!(live.typed(0), Some(60.0));

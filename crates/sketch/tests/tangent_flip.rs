@@ -6,8 +6,8 @@
 //! trait itself. A solve that reaches such a state used to be reported as
 //! `Exact` all the same.
 
-use cao_sketch::{Constraint, LengthOutcome, Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{Constraint, LengthOutcome, Sketch, WorkPlane};
 
 #[test]
 fn a_tangency_refuses_to_slide_its_contact_past_the_end_of_its_segment() {
@@ -27,13 +27,13 @@ fn a_tangency_refuses_to_slide_its_contact_past_the_end_of_its_segment() {
         circle,
         segment: ab,
         at: None,
-        from: cao_sketch::LaidFrom::Nowhere,
+        from: larissa_sketch::LaidFrom::Nowhere,
     });
     sketch.add_constraint(Constraint::Tangent {
         circle,
         segment: bc,
         at: None,
-        from: cao_sketch::LaidFrom::Nowhere,
+        from: larissa_sketch::LaidFrom::Nowhere,
     });
     assert_eq!(sketch.resolve(1.0), LengthOutcome::Exact);
 

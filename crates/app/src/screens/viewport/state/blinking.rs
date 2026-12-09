@@ -1,7 +1,7 @@
 //! What a refusal named, blinking on the canvas: values on a drawing, faces
 //! of the part.
 
-use cao_sketch::DimensionTarget;
+use larissa_sketch::DimensionTarget;
 
 use super::ViewportState;
 

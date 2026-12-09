@@ -11,7 +11,7 @@
 //!   sketch's two axes by its own —
 //!   `the_axis_held_is_named_a_trait_by_its_row_and_each_sketch_axis_by_its_own`
 
-use cao_sketch::SegmentId;
+use larissa_sketch::SegmentId;
 
 use super::*;
 

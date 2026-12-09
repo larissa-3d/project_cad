@@ -447,7 +447,7 @@ fn the_extrusion_offers_a_sketch_by_its_number_and_raises_that_one() {
             .iter()
             .rev()
             .find_map(|operation| match operation {
-                cao_part::Operation::Extrude { sketch, .. } => Some(*sketch),
+                larissa_part::Operation::Extrude { sketch, .. } => Some(*sketch),
                 _ => None,
             });
     assert_eq!(

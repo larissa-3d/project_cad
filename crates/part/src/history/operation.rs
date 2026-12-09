@@ -1,9 +1,9 @@
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     ArcId, Area, ChosenAxis, CircleId, Constraint, Corner, DimensionTarget, Element, EllipseId,
     PointId, SegmentId, Support, WorkPlane,
 };
-use cao_solid::EdgeName;
-use glam::DVec2;
+use larissa_solid::EdgeName;
 use serde::{Deserialize, Serialize};
 
 use super::{

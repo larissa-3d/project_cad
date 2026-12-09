@@ -10,8 +10,8 @@
 //! on to what is behind it, as the caller asks. A curved face stops the ray
 //! where it is met.
 
-use cao_solid::{Body, FaceHit};
 use glam::DVec3;
+use larissa_solid::{Body, FaceHit};
 
 use super::{Drawn, drawn_under};
 

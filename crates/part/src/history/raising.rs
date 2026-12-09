@@ -2,8 +2,8 @@
 //! goes, what it is swept around, and which of the faces it leaves a later
 //! drawing was laid on.
 
-use cao_sketch::{SegmentId, SketchAxis};
 use glam::DVec3;
+use larissa_sketch::{SegmentId, SketchAxis};
 use serde::{Deserialize, Serialize};
 
 /// What an extrusion does to the part.

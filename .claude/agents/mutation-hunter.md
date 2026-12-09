@@ -1,6 +1,6 @@
 ---
 name: mutation-hunter
-description: Runs cargo-mutants on the part of a CAO diff that touches cao_sketch or cao_solid and reports the mutants the tests let live. Changes nothing, never blocks. Mutants step of the resolve-issue skill.
+description: Runs cargo-mutants on the part of a CAO diff that touches larissa_sketch or larissa_solid and reports the mutants the tests let live. Changes nothing, never blocks. Mutants step of the resolve-issue skill.
 tools: Bash, Read
 model: haiku
 ---

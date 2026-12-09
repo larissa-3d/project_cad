@@ -1,8 +1,8 @@
 //! The icon a command's button wears, in the ribbon or on the view bar, looked
 //! up by what it does.
 
-use cao_prefs::Command;
-use cao_render::MatterInFront;
+use larissa_prefs::Command;
+use larissa_render::MatterInFront;
 
 use crate::ui::icon::{self, Icon};
 

@@ -3,7 +3,7 @@
 //! nor clears.
 //!
 //! Closes #965.
-//! - Two checkouts running `cargo test -p cao_app --test the_edge_panel --test the_alerts`
+//! - Two checkouts running `cargo test -p larissa_app --test the_edge_panel --test the_alerts`
 //!   at the same time both pass —
 //!   `a_second_run_opening_the_same_test_leaves_what_the_first_run_saved_alone`:
 //!   the timing between two checkouts is not something a test can arrange,
@@ -11,7 +11,7 @@
 //!   opens the same test while the first still holds its application, and the
 //!   first reads back what it had saved
 //! - The driver's tests and every app test still pass — no test: held by
-//!   `cargo test -p cao_app` going green, which is a run of the suite rather
+//!   `cargo test -p larissa_app` going green, which is a run of the suite rather
 //!   than something an assertion reaches
 //!
 //! The second run is this same test binary started again on this one test,
@@ -24,7 +24,7 @@ mod driver;
 
 use std::process::Command;
 
-use cao_prefs::Settings;
+use larissa_prefs::Settings;
 
 const PLAY_THE_SECOND_RUN: &str = "CAO_DRIVER_PLAY_THE_SECOND_RUN";
 

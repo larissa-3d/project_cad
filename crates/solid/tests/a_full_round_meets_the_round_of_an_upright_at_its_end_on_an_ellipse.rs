@@ -1,6 +1,6 @@
 //! A full round meeting the round of an upright at its end. The block is 30
 //! long, 6 wide and 10 high, standing on the ground's origin, raised as
-//! `cao_part` builds a step: its floor numbered nought, its top one, then its
+//! `larissa_part` builds a step: its floor numbered nought, its top one, then its
 //! front, along y = 0, two; its end, along x = 30, three; its back four; and
 //! its left end five. Its top's front and back edges, rounded at half the
 //! width, meet across the top in one full round, as #698 lays it: a half
@@ -462,7 +462,7 @@
 //! takes 24 of them, each held as the gate holds its own —
 //!
 //! ```text
-//! cargo test --release -p cao_solid --features campaigns \
+//! cargo test --release -p larissa_solid --features campaigns \
 //!     --test a_full_round_meets_the_round_of_an_upright_at_its_end_on_an_ellipse -- --ignored
 //! ```
 //!
@@ -640,10 +640,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::f64::consts::{PI, SQRT_2};
 
-use cao_solid::profile::{Contour, Frame, Profile, Run};
-use cao_solid::soundness::{closed, enclosed, uncrossed};
-use cao_solid::{Body, Declined, EdgeName, Loop};
 use glam::{DVec2, DVec3};
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::soundness::{closed, enclosed, uncrossed};
+use larissa_solid::{Body, Declined, EdgeName, Loop};
 
 /// How far a point may stand from where the arithmetic puts it: each is placed
 /// exactly, so what is left is rounding.
@@ -666,7 +666,7 @@ const CLEAR_OF_THE_MITRE: f64 = 0.1;
 /// last of the four decimals it was written down with.
 const AS_MEASURED: f64 = 5e-5;
 
-/// The numbers the block's faces answer to, raised as `cao_part` builds a
+/// The numbers the block's faces answer to, raised as `larissa_part` builds a
 /// step: its floor, its top, then a wall for each side of its outline — the
 /// front along y = 0, the end along x = [`LENGTH`], the back and the left end.
 const FLOOR: usize = 0;
@@ -749,7 +749,7 @@ fn profile(outline: Contour) -> Profile<'static> {
 }
 
 /// The block [`LENGTH`] long, `width` wide and [`HEIGHT`] high, drawn on the
-/// ground from its origin and raised as `cao_part` builds a step.
+/// ground from its origin and raised as `larissa_part` builds a step.
 fn block(width: f64) -> Body {
     let part = Body::default();
     let tool = part
@@ -763,7 +763,7 @@ fn block(width: f64) -> Body {
 }
 
 /// A plate [`HEIGHT`] high raised from `outline`, anticlockwise seen from
-/// above, as `cao_part` builds a step: its floor nought, its top one, then a
+/// above, as `larissa_part` builds a step: its floor nought, its top one, then a
 /// wall for each run of the outline, from two.
 fn plate(outline: Vec<DVec2>) -> Body {
     let part = Body::default();

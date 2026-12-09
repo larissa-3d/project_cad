@@ -1,7 +1,7 @@
 //! A fillet or a chamfer changed in place after it was laid. Each is one step
 //! of the history, taken back by one undo, as any value retyped is.
 
-use cao_sketch::CornerCutId;
+use larissa_sketch::CornerCutId;
 use serde::{Deserialize, Serialize};
 
 use super::ChamferAsked;

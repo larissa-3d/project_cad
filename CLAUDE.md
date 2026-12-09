@@ -69,7 +69,7 @@ clause is what kept half of this repository French, because a document nobody
 has a reason to open never gets touched.
 
 **The one exception is the interface.** Text the user reads is in **French**,
-and lives only in `cao_app`. Layers below return a named case —
+and lives only in `larissa_app`. Layers below return a named case —
 `ExtrusionMode::Cut`, not "Enlèvement de matière" — and the interface decides
 how it is said. That is what will make translation a wiring job rather than a
 rewrite; the i18n system itself is still to come. A separate rule, in
@@ -87,9 +87,9 @@ are.
 `crates/app/tests/architecture.rs` enforces what follows, in the gate. It is the
 authority; this section is the summary.
 
-- `cao_part` never depends on a UI crate (`egui`, `eframe`, …). That is the only
+- `larissa_part` never depends on a UI crate (`egui`, `eframe`, …). That is the only
   way to keep it reusable by a future tablet or web front-end.
-- `cao_sketch` and `cao_solid` take nothing but `glam` and `serde`. They are the
+- `larissa_sketch` and `larissa_solid` take nothing but `glam` and `serde`. They are the
   real domains; a geometry rule goes in one of them.
 - No `std::fs`, `directories` or `Utc::now()` below a domain boundary without a
   trait. The list of files that predate the rule is empty since #44, and the
@@ -98,9 +98,9 @@ authority; this section is the summary.
 - A new mode (sketching, assembly, …) is a new `Screen` variant
   (`crates/app/src/screens/mod.rs`) plus its own module in `screens/`. Never
   several modes piled into one file or one match.
-- Once a mode outgrows a single screen, it becomes its own crate (`cao_sketch`,
-  `cao_assembly`, …) rather than swelling `cao_app`.
-- `cao_app` stays a thin shell: window and routing between modes, no business
+- Once a mode outgrows a single screen, it becomes its own crate (`larissa_sketch`,
+  `larissa_assembly`, …) rather than swelling `larissa_app`.
+- `larissa_app` stays a thin shell: window and routing between modes, no business
   logic.
 
 ## Where a file goes
@@ -120,13 +120,13 @@ crates/part/src/            crates/app/src/
 └── services/                   └── view.rs          the drawing
 ```
 
-A folder appears only where the role exists. `cao_sketch` and `cao_solid` do
+A folder appears only where the role exists. `larissa_sketch` and `larissa_solid` do
 mathematics and stay flat: a port there removes no disk, no clock, no network,
 and buys nothing.
 
 - **A colour of the shell is a token of `ui/theme`.** No `Color32` is written
-  out anywhere else in `cao_app`; a screen names the token.
-- **`ui/` knows no `cao_*` crate.** A primitive takes plain values and hands
+  out anywhere else in `larissa_app`; a screen names the token.
+- **`ui/` knows no `larissa_*` crate.** A primitive takes plain values and hands
   back what the user did. A screen that dresses an `egui::Slider` by hand is
   writing the same slider for the twenty-third time.
 - **A presenter never takes `&mut egui::Ui`.** That is what makes it testable

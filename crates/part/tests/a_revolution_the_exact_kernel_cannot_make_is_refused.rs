@@ -1,7 +1,7 @@
 //! Closes #632.
 //! - a profile with an arc turned about an axis leaning 0.1° is declined by
 //!   the application's body, not turned — no test: #633 lays that section
-//!   since, raised in `cao_solid` by
+//!   since, raised in `larissa_solid` by
 //!   `a_grooved_ring_about_an_axis_leaning_a_tenth_of_a_degree_or_1e_5_is_raised_exactly`
 //!   in `a_groove_turned_about_a_leaning_axis.rs`; the rule, a profile the
 //!   reading cannot lay is a broken step, is held through the part on that
@@ -13,7 +13,7 @@
 //! - seed 5577103202's case through the application's body is refused at its
 //!   first step, in about a second — no test: #633 raises that step since,
 //!   and the case keeps every rule through the body in about a second, held
-//!   in `cao_solid` by
+//!   in `larissa_solid` by
 //!   `seed_5577103202_leaning_a_tenth_of_a_degree_keeps_every_rule_through_the_body_as_fast_as_straight`
 //!   in `a_groove_turned_about_a_leaning_axis.rs`
 //! - a part saved with such a revolution opens, that step « non construite » —
@@ -52,11 +52,11 @@
 
 use std::f64::consts::{FRAC_PI_2, PI};
 
-use cao_part::history::{ExtrusionMode, Operation, PointRef, RevolutionAxis};
-use cao_part::{History, PartDocument, PartState};
-use cao_sketch::{Area, PointId, SegmentId, SketchAxis, WorkPlane};
-use cao_solid::Declined;
 use glam::DVec2;
+use larissa_part::history::{ExtrusionMode, Operation, PointRef, RevolutionAxis};
+use larissa_part::{History, PartDocument, PartState};
+use larissa_sketch::{Area, PointId, SegmentId, SketchAxis, WorkPlane};
+use larissa_solid::Declined;
 
 const EXACT: f64 = 1e-9;
 

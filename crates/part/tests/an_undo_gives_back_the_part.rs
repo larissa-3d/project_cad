@@ -7,7 +7,7 @@
 //!
 //! Closes #448.
 //! - an operation and its undo give back the part it started from, at the
-//!   level of `cao_part` — `a_rectangle_raised_then_undone_gives_back_the_empty_part`,
+//!   level of `larissa_part` — `a_rectangle_raised_then_undone_gives_back_the_empty_part`,
 //!   `a_campaign_of_random_parts_undoes_every_gesture`; caught out by a part
 //!   broken on purpose — `a_part_whose_undo_leaves_the_matter_standing_is_caught`
 //! - a broken part prints as Rust that pastes into a named test —
@@ -25,7 +25,7 @@
 //! The campaign is run by hand, like the one over solids:
 //!
 //! ```text
-//! CAO_FUZZ_SECONDS=300 cargo test --release -p cao_part \
+//! CAO_FUZZ_SECONDS=300 cargo test --release -p larissa_part \
 //!     --test an_undo_gives_back_the_part -- --ignored --nocapture
 //! ```
 
@@ -33,14 +33,14 @@ use std::fmt::{self, Display, Formatter};
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
 
-use cao_part::PartDocument;
-use cao_part::history::{ExtrusionMode, FaceAnchor, Operation, PointRef, RevolutionAxis};
-use cao_sketch::{SketchAxis, WorkPlane};
-use cao_solid::soundness::{
+use glam::{DVec2, DVec3};
+use larissa_part::PartDocument;
+use larissa_part::history::{ExtrusionMode, FaceAnchor, Operation, PointRef, RevolutionAxis};
+use larissa_sketch::{SketchAxis, WorkPlane};
+use larissa_solid::soundness::{
     Check, Flaw, Random, Report, Triangle, answer, campaign, closed, first_difference, repeatable,
     uncrossed,
 };
-use glam::{DVec2, DVec3};
 
 /// One gesture of a random part, in the words a printed case is written in.
 ///

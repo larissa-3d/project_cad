@@ -2,7 +2,7 @@
 //! each level of a part's alerts is seen in: the one the theme chose over the
 //! chrome's tokens, when it chose one.
 
-use cao_prefs::{Rgba, Theme};
+use larissa_prefs::{Rgba, Theme};
 
 use crate::ui::badge::Level;
 

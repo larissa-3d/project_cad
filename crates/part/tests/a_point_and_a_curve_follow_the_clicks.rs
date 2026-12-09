@@ -48,12 +48,12 @@
 //! - nothing else moves — no test: every test above holds a trait apart and
 //!   asserts it did not move
 
-use cao_part::{Operation, Outcome, PartDocument, PointRef};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_part::{Operation, Outcome, PartDocument, PointRef};
+use larissa_sketch::{
     ArcId, CLEAR_OF_AN_END, CircleId, Constraint, Element, EllipseId, PointId, Rule, RuleIntent,
     RulePick, SegmentId, Sketch, WorkPlane, rule_intent,
 };
-use glam::DVec2;
 
 /// How far a point held still may be found from where it was: nothing moves
 /// it, so nothing but rounding.

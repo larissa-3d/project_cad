@@ -97,11 +97,11 @@
 //! following the pointer from one pull to the next rather than jumping at
 //! half a turn.
 
-use cao_part::{ExtrusionMode, Formula, Operation, PartDocument, PointRef, VariableChange};
-use cao_prefs::Command;
-use cao_sketch::{DimensionTarget, SegmentId, WorkPlane};
 use chrono::Utc;
 use glam::{DVec2, DVec3, Vec3};
+use larissa_part::{ExtrusionMode, Formula, Operation, PartDocument, PointRef, VariableChange};
+use larissa_prefs::Command;
+use larissa_sketch::{DimensionTarget, SegmentId, WorkPlane};
 
 use super::*;
 use crate::lang::Catalogue;
@@ -935,7 +935,7 @@ fn on_the_screen(state: &ViewportState, at: DVec3) -> egui::Pos2 {
 /// The amber of the chrome as the scene carries it.
 fn amber() -> [f32; 4] {
     let [r, g, b, a] = ACCENT_AMBER.to_normalized_gamma_f32();
-    cao_render::srgb(r, g, b, a)
+    larissa_render::srgb(r, g, b, a)
 }
 
 /// Where one frame of the square, its extrusion as `extrusion` says, draws
@@ -1345,7 +1345,7 @@ fn seen_from_the_front_or_the_back_the_arrow_s_head_still_opens_across_its_shaft
         let mut extrusion = extruding_the_square();
         let lang = Catalogue::french();
         let mut state = ViewportState::default();
-        let (yaw, pitch) = cao_render::camera::view_angles_towards(looking);
+        let (yaw, pitch) = larissa_render::camera::view_angles_towards(looking);
         state.camera.set_view_angles(yaw, pitch);
         let context = SketchContext {
             document: &mut document,
@@ -1385,7 +1385,7 @@ fn seen_from_the_front_or_the_back_the_arrow_s_head_still_opens_across_its_shaft
 fn turning_a_rectangle(
     corner: DVec2,
     opposite: DVec2,
-    axis: cao_sketch::SketchAxis,
+    axis: larissa_sketch::SketchAxis,
 ) -> (PartDocument, ExtrusionState) {
     let mut document = PartDocument::new("part", Utc::now());
     document.apply(Operation::CreateSketch {
@@ -1403,7 +1403,7 @@ fn turning_a_rectangle(
     extrusion.picks = vec![(corner + opposite) / 2.0];
     extrusion.arm(ExtrusionMode::Add);
     extrusion.shape = Shape::Revolution;
-    extrusion.axis = cao_part::RevolutionAxis::Sketch(axis);
+    extrusion.axis = larissa_part::RevolutionAxis::Sketch(axis);
     extrusion.angle_input = "90".to_owned();
     (document, extrusion)
 }
@@ -1416,7 +1416,7 @@ fn turned_about(axis: DVec3, place: DVec3, degrees: f64) -> DVec3 {
 
 #[test]
 fn for_a_revolution_of_areas_across_the_axis_the_arrow_stands_on_their_far_edge() {
-    use cao_sketch::SketchAxis;
+    use larissa_sketch::SketchAxis;
 
     for (said, (corner, opposite), axis, along, far_edges) in [
         (
@@ -1472,7 +1472,7 @@ fn for_a_revolution_of_areas_across_the_axis_pulling_the_arrow_round_changes_the
     let (document, mut extrusion) = turning_a_rectangle(
         DVec2::new(-10.0, -5.0),
         DVec2::new(10.0, 5.0),
-        cao_sketch::SketchAxis::V,
+        larissa_sketch::SketchAxis::V,
     );
     let foot = ExtrusionHandle::drawn(&extrusion, &document)
         .expect("a rectangle centred on V, turned 90° about it, has no arrow drawn")

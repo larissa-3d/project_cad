@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use cao_prefs::Locations;
+use larissa_prefs::Locations;
 
 /// Where a crash is written down.
 ///

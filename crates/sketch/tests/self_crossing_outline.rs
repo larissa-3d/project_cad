@@ -3,8 +3,8 @@
 //! their own are invisible to that walk, so a crossing is given one: the
 //! bowtie a plain drag produces encloses the two triangles it actually bounds.
 
-use cao_sketch::{Region, Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{Region, Sketch, WorkPlane};
 
 fn area(region: &Region) -> f64 {
     region

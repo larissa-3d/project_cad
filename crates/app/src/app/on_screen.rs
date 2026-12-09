@@ -2,8 +2,8 @@
 //! click it there: through the camera and the canvas of the last frame drawn.
 #![cfg(feature = "test-support")]
 
-use cao_solid::EdgeName;
 use glam::{DVec2, DVec3};
+use larissa_solid::EdgeName;
 
 use super::CaoApp;
 use crate::screens::part_tree::state::{PartTree, Points};

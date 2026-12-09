@@ -1,9 +1,9 @@
 //! A typed value that a dimension already fixed rules out: refused rather
 //! than bent to whatever the solver could reach.
 
-use cao_part::{DimensionOutcome, Operation, Outcome, PartState, PointRef};
-use cao_sketch::{ArcId, DimensionTarget, LengthOutcome, Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_part::{DimensionOutcome, Operation, Outcome, PartState, PointRef};
+use larissa_sketch::{ArcId, DimensionTarget, LengthOutcome, Sketch, WorkPlane};
 
 #[test]
 fn a_radius_a_fixed_chord_rules_out_is_refused_rather_than_bent_to_fit() {
@@ -23,7 +23,7 @@ fn a_radius_a_fixed_chord_rules_out_is_refused_rather_than_bent_to_fit() {
         sketch: 0,
         target: DimensionTarget::Distance {
             from: Sketch::ORIGIN,
-            to: cao_sketch::PointId(2),
+            to: larissa_sketch::PointId(2),
         },
         value: 80.0.into(),
         placement: None,

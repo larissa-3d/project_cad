@@ -1,4 +1,4 @@
-use cao_prefs::Theme;
+use larissa_prefs::Theme;
 
 use crate::lang::Catalogue;
 use crate::screens::theme_colours::worn;

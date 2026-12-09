@@ -38,8 +38,8 @@ use glam::DVec2;
 
 /// The magnets at their defaults, the grid's aside: a point clicked down then
 /// lands exactly under the hand, so the distances below are the ones on screen.
-fn a_grid_that_pulls_nothing() -> cao_prefs::Settings {
-    let mut settings = cao_prefs::Settings::default();
+fn a_grid_that_pulls_nothing() -> larissa_prefs::Settings {
+    let mut settings = larissa_prefs::Settings::default();
     settings.viewport.grid_snap = false;
     settings
 }

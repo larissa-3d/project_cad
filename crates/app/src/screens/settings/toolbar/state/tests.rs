@@ -79,7 +79,7 @@
 //!   `reset_puts_back_the_whole_default_layout_and_nothing_stays_selected`;
 //!   nothing waits for an answer between the press and the reset
 
-use cao_prefs::{Chord, Command, Edge, Item, Key, Landing, Shortcuts, ToolbarLayout};
+use larissa_prefs::{Chord, Command, Edge, Item, Key, Landing, Shortcuts, ToolbarLayout};
 
 use super::*;
 use crate::lang::Catalogue;

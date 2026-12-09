@@ -7,7 +7,7 @@ mod view;
 
 use std::path::Path;
 
-use cao_part::PartDocument;
+use larissa_part::PartDocument;
 
 pub use state::{Held, TitleBar, settle};
 pub use view::show;

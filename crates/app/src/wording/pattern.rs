@@ -1,7 +1,7 @@
 //! What the user reads of a circular pattern a full turn holds fewer copies
 //! of than were asked for.
 
-use cao_part::Capped;
+use larissa_part::Capped;
 
 use crate::lang::Catalogue;
 

@@ -52,10 +52,10 @@
 
 mod driver;
 
-use cao_app::app::on_screen::LitRow;
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::DVec2;
+use larissa_app::app::on_screen::LitRow;
 
 const TOLERANCE: f32 = 0.5;
 
@@ -307,7 +307,7 @@ fn a_row_that_asks_nothing_is_no_button_and_is_not_filled_under_the_hand() {
         app.hover_at(at.center());
         app.run();
         let under_the_hand: Vec<egui::Rect> =
-            filled_in(&app, cao_app::theme::tokens::BACKGROUND_HOVER)
+            filled_in(&app, larissa_app::theme::tokens::BACKGROUND_HOVER)
                 .into_iter()
                 .filter(|filled| filled.contains(at.center()))
                 .collect();
@@ -338,7 +338,7 @@ fn a_variable_whose_value_is_long_keeps_its_name_and_the_value_gives_way() {
         .debug_painter()
         .layout_no_wrap(
             "total".to_string(),
-            egui::FontId::proportional(cao_app::theme::tokens::TYPOGRAPHY_SIZES_BUTTON),
+            egui::FontId::proportional(larissa_app::theme::tokens::TYPOGRAPHY_SIZES_BUTTON),
             egui::Color32::WHITE,
         )
         .size()

@@ -39,14 +39,16 @@
 //!   `compacting_leaves_an_erased_variable_out_and_the_others_still_answer`,
 //!   `compacting_keeps_a_pattern_written_from_a_variable_following_it`
 
-use cao_part::history::{
+use glam::{DVec2, DVec3};
+use larissa_part::history::{
     ChamferAsked, ExtrusionMode, FaceAnchor, Operation, PointRef, RepeatsAsked,
 };
-use cao_part::{
+use larissa_part::{
     Broken, Formula, NameProblem, PartDocument, Refused, Use, VariableChange, VariableId,
 };
-use cao_sketch::{ChosenAxis, Corner, DimensionTarget, Element, SegmentId, SketchAxis, WorkPlane};
-use glam::{DVec2, DVec3};
+use larissa_sketch::{
+    ChosenAxis, Corner, DimensionTarget, Element, SegmentId, SketchAxis, WorkPlane,
+};
 
 fn at_nine() -> chrono::DateTime<chrono::Utc> {
     "2026-01-02T09:00:00Z".parse().expect("a date")
@@ -391,8 +393,8 @@ fn a_change_that_would_leave_a_count_no_longer_whole_is_refused_naming_the_patte
     let count = written(&document, "holes / 2");
     document.apply(Operation::CircularPattern {
         sketch: 0,
-        elements: vec![cao_sketch::Element::Segment(SegmentId(0))],
-        centre: cao_sketch::Sketch::ORIGIN,
+        elements: vec![larissa_sketch::Element::Segment(SegmentId(0))],
+        centre: larissa_sketch::Sketch::ORIGIN,
         degrees: 90.0.into(),
         count,
     });
@@ -418,13 +420,13 @@ fn a_change_the_drawing_could_not_hold_is_refused_naming_the_value() {
     document.apply(Operation::AddArc {
         sketch: 0,
         center: PointRef::New(DVec2::new(40.0, 30.0)),
-        start: PointRef::Existing(cao_sketch::Sketch::ORIGIN),
+        start: PointRef::Existing(larissa_sketch::Sketch::ORIGIN),
         end: PointRef::New(DVec2::new(80.0, 0.0)),
         construction: false,
     });
     let chord = DimensionTarget::Distance {
-        from: cao_sketch::Sketch::ORIGIN,
-        to: cao_sketch::PointId(2),
+        from: larissa_sketch::Sketch::ORIGIN,
+        to: larissa_sketch::PointId(2),
     };
     document.apply(Operation::SetDimension {
         sketch: 0,
@@ -432,7 +434,7 @@ fn a_change_the_drawing_could_not_hold_is_refused_naming_the_value() {
         value: 80.0.into(),
         placement: None,
     });
-    let radius = DimensionTarget::ArcRadius(cao_sketch::ArcId(0));
+    let radius = DimensionTarget::ArcRadius(larissa_sketch::ArcId(0));
     let written_radius = written(&document, "radius");
     document.apply(Operation::SetDimension {
         sketch: 0,
@@ -474,8 +476,8 @@ fn a_pattern_counted_by_a_variable(then_a_trait: bool) -> PartDocument {
     let count = written(&document, "copies");
     document.apply(Operation::CircularPattern {
         sketch: 0,
-        elements: vec![cao_sketch::Element::Segment(SegmentId(0))],
-        centre: cao_sketch::Sketch::ORIGIN,
+        elements: vec![larissa_sketch::Element::Segment(SegmentId(0))],
+        centre: larissa_sketch::Sketch::ORIGIN,
         degrees: 30.0.into(),
         count,
     });

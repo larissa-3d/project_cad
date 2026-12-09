@@ -29,7 +29,7 @@ use std::path::{Path, PathBuf};
 const EXTENSIONS_A_FILE_NAME_ENDS_ON: [&str; 8] =
     ["bin", "caopart", "json", "log", "md", "rs", "sh", "toml"];
 
-/// Where a key is named. Below `cao_app` nothing speaks to a user, so nothing
+/// Where a key is named. Below `larissa_app` nothing speaks to a user, so nothing
 /// there holds one.
 const INTERFACE_SOURCES: &str = "crates/app/src";
 

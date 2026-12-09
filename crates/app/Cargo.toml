@@ -1,15 +1,15 @@
 [package]
-name = "cao_app"
+name = "larissa_app"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-cao_part = { path = "../part" }
-cao_prefs = { path = "../prefs" }
-cao_render = { path = "../render" }
-cao_sketch = { path = "../sketch" }
-cao_solid = { path = "../solid" }
+larissa_part = { path = "../part" }
+larissa_prefs = { path = "../prefs" }
+larissa_render = { path = "../render" }
+larissa_sketch = { path = "../sketch" }
+larissa_solid = { path = "../solid" }
 chrono.workspace = true
 directories.workspace = true
 eframe.workspace = true
@@ -30,14 +30,14 @@ test-support = []
 
 # The crate itself, with that switched on, for its integration tests.
 [dev-dependencies]
-cao_app = { path = ".", features = ["test-support"] }
-cao_part = { path = "../part", features = ["test-support"] }
-cao_prefs = { path = "../prefs", features = ["test-support"] }
+larissa_app = { path = ".", features = ["test-support"] }
+larissa_part = { path = "../part", features = ["test-support"] }
+larissa_prefs = { path = "../prefs", features = ["test-support"] }
 egui_kittest.workspace = true
 serde_json.workspace = true
 
 [lib]
-name = "cao_app"
+name = "larissa_app"
 path = "src/lib.rs"
 
 [[bin]]

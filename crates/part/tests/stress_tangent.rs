@@ -4,11 +4,11 @@
 //! sends a coordinate to infinity or takes the application down, which is what
 //! a solver fed contradictory values is apt to do.
 
-use cao_part::{Operation, PartDocument, PointRef};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_part::{Operation, PartDocument, PointRef};
+use larissa_sketch::{
     AxisToward, Constraint, DimensionTarget, PointId, SegmentId, SketchAxis, Toward, WorkPlane,
 };
-use glam::DVec2;
 
 /// Random enough to shuffle the order of the changes, and repeatable so a
 /// failure can be looked at again.
@@ -57,7 +57,7 @@ fn a_tangent_circle_hammered_with_values_never_goes_to_pieces() {
             rim: Vec::new(),
             construction: false,
         });
-        let circle = cao_sketch::CircleId(0);
+        let circle = larissa_sketch::CircleId(0);
         let tangents = 2 + rng.range(2);
         for line in 0..tangents {
             doc.apply(Operation::Constrain {
@@ -66,7 +66,7 @@ fn a_tangent_circle_hammered_with_values_never_goes_to_pieces() {
                     circle,
                     segment: SegmentId(line),
                     at: None,
-                    from: cao_sketch::LaidFrom::Nowhere,
+                    from: larissa_sketch::LaidFrom::Nowhere,
                 },
             });
         }

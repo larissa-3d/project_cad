@@ -20,12 +20,12 @@
 //! leaves' own. Each leaf grown by the tolerance, less the same leaf shrunk
 //! by it, holds all of that.
 
-use cao_solid::Declined;
-use cao_solid::brep::Scale;
-use cao_solid::soundness::{
+use glam::DVec3;
+use larissa_solid::Declined;
+use larissa_solid::brep::Scale;
+use larissa_solid::soundness::{
     Along, Flaw, Lines, Silence, Spans, Triangle, closed, enclosed, listed, repeatable, uncrossed,
 };
-use glam::DVec3;
 
 use super::{Case, Crossing, Kernel, Leaf, Mode, Outline, within_reach};
 

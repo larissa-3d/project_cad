@@ -1,4 +1,4 @@
-use cao_sketch::{Preview, Repeats, Sketch};
+use larissa_sketch::{Preview, Repeats, Sketch};
 
 use crate::screens::sketch::{CopyTarget, SketchEditor, Tool};
 

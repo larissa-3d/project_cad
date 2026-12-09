@@ -1,5 +1,5 @@
 //! Everything a developer reads is in English. The interface is the one
-//! exception, and it lives in `cao_app`.
+//! exception, and it lives in `larissa_app`.
 //!
 //! The rule used to say French documents were "translated when touched
 //! anyway", which is how half the repository stayed French: a document nobody
@@ -88,7 +88,7 @@ fn no_document_and_no_comment_is_written_in_french() {
     );
 }
 
-/// Below `cao_app` no sentence is ever aimed at a user, so a French one is a
+/// Below `larissa_app` no sentence is ever aimed at a user, so a French one is a
 /// developer being spoken to in French — an assertion message, most of the
 /// time. `architecture.rs` guards what ships; this guards what fails.
 #[test]
@@ -109,9 +109,9 @@ fn no_string_below_the_interface_is_written_in_french() {
 
     assert!(
         guilty.is_empty(),
-        "French below cao_app:\n  {}\n\
+        "French below larissa_app:\n  {}\n\
          An assertion message is read by a developer, so it is English — see\n\
-         CLAUDE.md, Language. French lives in cao_app and nowhere else.",
+         CLAUDE.md, Language. French lives in larissa_app and nowhere else.",
         guilty.join("\n  "),
     );
 }
@@ -227,7 +227,7 @@ fn french_words_in(prose: &str) -> BTreeSet<String> {
         .collect()
 }
 
-/// Every crate but `cao_app`, which is where the interface says things.
+/// Every crate but `larissa_app`, which is where the interface says things.
 fn sits_below_the_interface(path: &Path) -> bool {
     let relative = relative(path).replace('\\', "/");
     extension(path) == Some("rs")

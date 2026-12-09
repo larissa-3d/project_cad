@@ -1,7 +1,7 @@
 //! The panel the variables are edited in: one row each — its name, its
 //! formula, what it comes to — and a row at the foot that adds one.
 
-use cao_part::{PartDocument, VariableId};
+use larissa_part::{PartDocument, VariableId};
 
 use crate::lang::Catalogue;
 use crate::screens::variables::state::{Problem, Row, VariablesPanel};

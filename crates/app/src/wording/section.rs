@@ -1,7 +1,7 @@
 //! What the section view's panel says, and what the message pill says while
 //! the section waits on one of its steps.
 
-use cao_prefs::Command;
+use larissa_prefs::Command;
 
 use crate::lang::Catalogue;
 

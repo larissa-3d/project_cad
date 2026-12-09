@@ -101,13 +101,13 @@
 //!   edge speaks of « son arête » —
 //!   `a_blend_of_several_edges_not_built_speaks_of_its_edges_in_the_plural`
 
-use cao_part::history::{
+use chrono::{DateTime, Utc};
+use glam::{DVec2, DVec3};
+use larissa_part::history::{
     BlendShape, ExtrusionMode, FaceAnchor, Operation, PointRef, RevolutionAxis, SectionAsked,
     SideDrawing,
 };
-use cao_sketch::{DimensionTarget, Element, PointId, SegmentId, SketchAxis, WorkPlane};
-use chrono::{DateTime, Utc};
-use glam::{DVec2, DVec3};
+use larissa_sketch::{DimensionTarget, Element, PointId, SegmentId, SketchAxis, WorkPlane};
 
 use super::*;
 use crate::screens::part_tree::TreeAction;
@@ -894,13 +894,13 @@ fn a_blend_of_several_edges_not_built_speaks_of_its_edges_in_the_plural() {
         crate::wording::alerts::blend_not_built(
             &lang,
             BlendShape::Chamfer,
-            cao_solid::Declined::Lost(cao_solid::Lost::Split { now: 2 }),
+            larissa_solid::Declined::Lost(larissa_solid::Lost::Split { now: 2 }),
             1,
         ),
         crate::wording::alerts::blend_not_built(
             &lang,
             BlendShape::Chamfer,
-            cao_solid::Declined::Unsupported,
+            larissa_solid::Declined::Unsupported,
             1,
         ),
     ];

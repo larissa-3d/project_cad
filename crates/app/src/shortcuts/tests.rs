@@ -9,7 +9,7 @@
 //!   `every_default_chord_fires_its_own_command_and_no_other`
 
 #[cfg(test)]
-use cao_prefs::{Chord, Key, Settings, Shortcuts};
+use larissa_prefs::{Chord, Key, Settings, Shortcuts};
 
 use super::*;
 

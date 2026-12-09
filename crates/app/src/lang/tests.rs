@@ -1,7 +1,7 @@
 //! What app · lang/mod.rs is held to.
 
-use cao_prefs::InMemoryFiles;
 use chrono::{FixedOffset, TimeZone};
+use larissa_prefs::InMemoryFiles;
 
 use super::*;
 

@@ -2,7 +2,7 @@
 //! patterns, each reading its lengths in millimetres and settling the drawing
 //! around what it left.
 
-use cao_sketch::{ChosenAxis, Element, PointId, Repeats, largest_count_around};
+use larissa_sketch::{ChosenAxis, Element, PointId, Repeats, largest_count_around};
 use serde::{Deserialize, Serialize};
 
 use crate::broken::Broken;

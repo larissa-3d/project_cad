@@ -20,10 +20,10 @@
 // `compaction.rs`, but carries no such literal of its own — so an unrelated
 // import wears it here to keep the scan from reading this file's own
 // assertion messages as sentences owed to a reader.
-use cao_sketch::DimensionTarget;
-#[cfg(test)]
-use cao_sketch::WorkPlane;
 use glam::{DVec2, DVec3};
+use larissa_sketch::DimensionTarget;
+#[cfg(test)]
+use larissa_sketch::WorkPlane;
 
 use super::*;
 use crate::history::Step;
@@ -55,7 +55,7 @@ fn a_history_with_nothing_undone_compacts_to_itself_in_shape() {
     );
 }
 
-fn volume(body: &cao_solid::Body) -> f64 {
+fn volume(body: &larissa_solid::Body) -> f64 {
     body.volume()
 }
 
@@ -228,7 +228,7 @@ fn a_merge_and_a_deletion_leave_only_what_is_still_drawn() {
     });
     history.push(Operation::EraseMany {
         sketch: 0,
-        elements: vec![cao_sketch::Element::Segment(SegmentId(2))],
+        elements: vec![larissa_sketch::Element::Segment(SegmentId(2))],
         dimensions: Vec::new(),
         constraints: Vec::new(),
     });
@@ -284,7 +284,7 @@ fn a_revolution_around_a_segment_erased_afterwards_still_compacts() {
     // ordinary use, not a special case.
     history.push(Operation::EraseMany {
         sketch: 0,
-        elements: vec![cao_sketch::Element::Segment(SegmentId(0))],
+        elements: vec![larissa_sketch::Element::Segment(SegmentId(0))],
         dimensions: Vec::new(),
         constraints: Vec::new(),
     });
@@ -298,7 +298,7 @@ fn a_revolution_around_a_segment_erased_afterwards_still_compacts() {
 
 /// Drawing a circle keeps the place clicked on its rim as a point of the
 /// drawing, held there by an `OnCircle` constraint added in the very same
-/// step — not a separate one, the way `cao_sketch::rim_of` describes it for
+/// step — not a separate one, the way `larissa_sketch::rim_of` describes it for
 /// every circle mode.
 #[test]
 fn a_circles_rim_point_stays_bundled_in_its_own_step_after_compacting() {
@@ -334,10 +334,10 @@ fn a_circles_rim_point_stays_bundled_in_its_own_step_after_compacting() {
     assert!(
         sketch
             .constraints()
-            .contains(&cao_sketch::Constraint::OnCircle {
+            .contains(&larissa_sketch::Constraint::OnCircle {
                 point: rim_point,
-                circle: cao_sketch::CircleId(0),
-                from: cao_sketch::LaidFrom::Nowhere,
+                circle: larissa_sketch::CircleId(0),
+                from: larissa_sketch::LaidFrom::Nowhere,
             }),
         "the rim point no longer holds the circle: {:?}",
         sketch.constraints()

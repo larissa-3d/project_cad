@@ -1,12 +1,12 @@
 //! Renders the viewport to PNG files without opening a window, so the scene
 //! can be inspected (and diffed) without a GPU-enabled test harness.
 //!
-//! `cargo run -p cao_render --example offscreen -- <output directory>`
+//! `cargo run -p larissa_render --example offscreen -- <output directory>`
 
 use std::path::PathBuf;
 
-use cao_render::camera::{CubeFace, CubeZone};
-use cao_render::{
+use larissa_render::camera::{CubeFace, CubeZone};
+use larissa_render::{
     AxisStyle, GridPlane, GridStyle, OrbitCamera, SceneFrame, SceneRenderer, ViewportRect,
     adaptive_step, cube, push_axes, push_grid,
 };
@@ -57,16 +57,16 @@ fn main() {
     {
         let hovered = index == 0;
         let fill = if hovered {
-            cao_render::srgb(0.30, 0.60, 0.95, 0.35)
+            larissa_render::srgb(0.30, 0.60, 0.95, 0.35)
         } else {
-            cao_render::srgb(0.55, 0.60, 0.68, 0.12)
+            larissa_render::srgb(0.55, 0.60, 0.68, 0.12)
         };
         let outline = if hovered {
-            cao_render::srgb(0.45, 0.75, 1.0, 1.0)
+            larissa_render::srgb(0.45, 0.75, 1.0, 1.0)
         } else {
-            cao_render::srgb(0.65, 0.70, 0.78, 0.7)
+            larissa_render::srgb(0.65, 0.70, 0.78, 0.7)
         };
-        cao_render::push_plane_quad(
+        larissa_render::push_plane_quad(
             &mut frame.scene_surfaces,
             glam::Vec3::ZERO,
             u,
@@ -74,7 +74,7 @@ fn main() {
             half_size,
             fill,
         );
-        cao_render::push_plane_outline(
+        larissa_render::push_plane_outline(
             &mut frame.scene_lines,
             glam::Vec3::ZERO,
             u,
@@ -223,12 +223,12 @@ fn render(
     frame: &SceneFrame,
     path: &std::path::Path,
 ) {
-    let pixels = cao_render::draw(
+    let pixels = larissa_render::draw(
         device,
         queue,
         renderer,
         frame,
-        cao_render::Size {
+        larissa_render::Size {
             width: WIDTH,
             height: HEIGHT,
             format: FORMAT,

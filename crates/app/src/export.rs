@@ -2,8 +2,8 @@
 
 use std::path::{Path, PathBuf};
 
-use cao_part::{Files, PartDocument, PartFileError};
-use cao_prefs::Command;
+use larissa_part::{Files, PartDocument, PartFileError};
+use larissa_prefs::Command;
 
 use crate::lang::Catalogue;
 use crate::screens::SketchContext;
@@ -57,9 +57,9 @@ pub(crate) fn stl(
 ) {
     let body = part.document.body();
     let scale = request.millimetres_per_unit;
-    let Ok(bytes) = cao_solid::stl::of(body, request.gap, scale) else {
+    let Ok(bytes) = larissa_solid::stl::of(body, request.gap, scale) else {
         let fits = in_place_of(asked).into_iter().find(|level| {
-            gap(*level).is_some_and(|gap| cao_solid::stl::of(body, gap, scale).is_ok())
+            gap(*level).is_some_and(|gap| larissa_solid::stl::of(body, gap, scale).is_ok())
         });
         part.editor.message = Some(wording::export::uncovered(part.lang, asked, fits));
         return;
@@ -83,7 +83,7 @@ pub(crate) fn step(
     destination: impl FnOnce(&str) -> Option<PathBuf>,
     error: &mut Option<String>,
 ) {
-    let text = match cao_solid::step::of(part.document.body(), part.document.scale()) {
+    let text = match larissa_solid::step::of(part.document.body(), part.document.scale()) {
         Ok(text) => text,
         Err(refused) => {
             part.editor.message = Some(wording::export::unwritten(part.lang, refused));

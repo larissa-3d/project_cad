@@ -2,8 +2,8 @@
 //! a trait grown both ways from its middle, a rectangle — laid down again as
 //! the history replays them.
 
-use cao_sketch::Support;
 use glam::DVec2;
+use larissa_sketch::Support;
 
 use crate::history::PointRef;
 use crate::outcome::Outcome;
@@ -60,7 +60,7 @@ impl PartState {
             } else {
                 sketch.add_segment(start, end)
             };
-            sketch.add_constraint(cao_sketch::Constraint::Midpoint {
+            sketch.add_constraint(larissa_sketch::Constraint::Midpoint {
                 point: middle,
                 segment,
             });

@@ -1,7 +1,7 @@
 //! What the history says of a fillet or a chamfer changed after it was laid.
 
-use cao_part::Variables;
-use cao_part::history::{CutAsked, CutChange};
+use larissa_part::Variables;
+use larissa_part::history::{CutAsked, CutChange};
 
 use crate::lang::Catalogue;
 use crate::wording::dimension::short;

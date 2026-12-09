@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use cao_sketch::{
+use larissa_sketch::{
     ArcId, Area, ChosenAxis, CircleId, CircleSymmetry, Constraint, CornerCutId, CurveId,
     DimensionTarget, Element, EllipseId, PointId, SegmentId, Symmetry,
 };

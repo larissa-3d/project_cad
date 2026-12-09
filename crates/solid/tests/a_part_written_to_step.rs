@@ -64,14 +64,14 @@
 //!   against a tolerance of 6·10⁻⁷ mm; at 10⁻⁸ mm the kernel takes the walls
 //!   for tangent and the curve needs few pieces
 //! - a part on the flats is refused — `a_body_on_the_flats_is_not_written`;
-//!   the message saying why is `cao_app`'s, held in `wording/export/tests.rs`
+//!   the message saying why is `larissa_app`'s, held in `wording/export/tests.rs`
 //! - with the step named — no test: since #632 no step sends a body to the
 //!   flats, only a cache older than `REBUILT_BY = 17` held one, and it is
 //!   rebuilt on opening; nothing records which step it was, so there is no
 //!   step to name
 //! - a drawing in units other than millimetres is written in millimetres —
 //!   `a_part_drawn_in_units_of_two_and_a_half_millimetres_is_written_in_millimetres`;
-//!   that the part's own scale is the one handed down is `cao_app`'s
+//!   that the part's own scale is the one handed down is `larissa_app`'s
 //! - to try it: each of those parts opens in FreeCAD as one valid solid, and
 //!   FreeCAD's volume matches the application's — no test: a human opens the
 //!   files in FreeCAD, which nothing in this workspace runs
@@ -80,11 +80,11 @@ mod step_reader;
 
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
-use cao_solid::brep::Scale;
-use cao_solid::profile::{Contour, Frame, Profile, Run};
-use cao_solid::turning::{Axis, Turn};
-use cao_solid::{Body, Loop, step};
 use glam::{DVec2, DVec3};
+use larissa_solid::brep::Scale;
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::turning::{Axis, Turn};
+use larissa_solid::{Body, Loop, step};
 
 const GROUND: Frame = Frame {
     origin: DVec3::ZERO,

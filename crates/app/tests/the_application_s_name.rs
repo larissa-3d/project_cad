@@ -2,7 +2,7 @@
 //!
 //! Closes #1146.
 //! - The window opens titled « Larissa 3D » — `the_window_opens_titled_larissa_3d`;
-//!   found in review: read off the options `cao_app::app::native_options`
+//!   found in review: read off the options `larissa_app::app::native_options`
 //!   builds for `main.rs`, the title and the name the system knows the window
 //!   by both set there, rather than off the source of `main.rs`, which a
 //!   `with_title` added beside the name would have fooled
@@ -57,9 +57,9 @@
 //! - `Cargo.toml`'s `repository` names `larissa-3d` — no test: a field of the
 //!   manifest that nothing in the workspace reads
 //! - `cargo test --workspace` is green — no test: it is the CI's own job
-//! - not renamed: the `cao_*` crates, the `.caopart` extension and the
-//!   `dev.cao.cao` settings folder — no test: they stay as they are, and
-//!   renaming the last would lose every user's settings
+//! - not renamed: the `.caopart` extension and the `dev.cao.cao` settings
+//!   folder — no test: they stay as they are, and renaming the last would
+//!   lose every user's settings; the crates followed in #1147
 
 mod driver;
 
@@ -70,7 +70,7 @@ const NAME: &str = "Larissa 3D";
 
 #[test]
 fn the_window_opens_titled_larissa_3d() {
-    let options = cao_app::app::native_options();
+    let options = larissa_app::app::native_options();
 
     assert_eq!(
         options.viewport.title.as_deref(),
@@ -91,10 +91,10 @@ fn the_window_opens_titled_larissa_3d() {
         Some(egui::vec2(1280.0, 800.0)),
         "the window no longer opens at the size it did",
     );
-    assert_eq!(options.multisampling, cao_app::MSAA_SAMPLES);
+    assert_eq!(options.multisampling, larissa_app::MSAA_SAMPLES);
     assert_eq!(
         options.depth_buffer,
-        cao_render::SceneRenderer::DEPTH_BITS,
+        larissa_render::SceneRenderer::DEPTH_BITS,
         "the window no longer asks for the depth the renderer needs",
     );
 }
@@ -191,10 +191,10 @@ fn the_recent_parts_under_cao_follow_it_into_larissa_3d() {
     let documents = documents_of(test);
     let outside = documents.join("CAO ancien/Platine.caopart");
     let first = driver::open_over_documents(test, |documents| {
-        let files = cao_app::adapters::files::DiskFiles;
+        let files = larissa_app::adapters::files::DiskFiles;
         let opened_at: chrono::DateTime<chrono::Utc> =
             "2026-11-02T09:00:00Z".parse().expect("a date");
-        let mut recents = cao_prefs::RecentList::default();
+        let mut recents = larissa_prefs::RecentList::default();
         for (lies_at, name) in [
             (outside.clone(), "Platine"),
             (documents.join("CAO/Brides/Bride.caopart"), "Bride"),
@@ -202,7 +202,7 @@ fn the_recent_parts_under_cao_follow_it_into_larissa_3d() {
         ] {
             fs::create_dir_all(lies_at.parent().expect("a folder holds the part"))
                 .expect("the part's folder is made");
-            cao_part::PartDocument::new(name, opened_at)
+            larissa_part::PartDocument::new(name, opened_at)
                 .put_away(&files, &lies_at, opened_at)
                 .expect("the part is written");
             recents.push(lies_at, name, opened_at);
@@ -222,12 +222,13 @@ fn the_recent_parts_under_cao_follow_it_into_larissa_3d() {
             driver::on_screen(&again),
         );
     }
-    let remembered: Vec<_> = cao_prefs::RecentList::load(&cao_app::adapters::files::DiskFiles, &at)
-        .expect("the recent parts are read back")
-        .entries()
-        .iter()
-        .map(|entry| (entry.name.clone(), entry.path.clone()))
-        .collect();
+    let remembered: Vec<_> =
+        larissa_prefs::RecentList::load(&larissa_app::adapters::files::DiskFiles, &at)
+            .expect("the recent parts are read back")
+            .entries()
+            .iter()
+            .map(|entry| (entry.name.clone(), entry.path.clone()))
+            .collect();
     assert_eq!(
         remembered,
         [
@@ -277,7 +278,7 @@ fn a_rename_with_no_recent_part_under_cao_leaves_the_recent_list_as_it_was() {
         lay(&documents.join("CAO/Support.caopart"), b"PK support");
         let elsewhere = documents.join("Ailleurs/Platine.caopart");
         lay(&elsewhere, b"PK platine");
-        let mut list = cao_prefs::RecentList::default();
+        let mut list = larissa_prefs::RecentList::default();
         list.push(
             elsewhere,
             "Platine",
@@ -320,14 +321,14 @@ fn a_recent_list_the_system_refuses_to_write_at_the_rename_is_said() {
     let app = driver::open_over_documents(test, |documents| {
         let support = documents.join("CAO/Support.caopart");
         lay(&support, b"PK support");
-        let mut list = cao_prefs::RecentList::default();
+        let mut list = larissa_prefs::RecentList::default();
         list.push(
             support,
             "Support",
             "2026-11-02T09:00:00Z".parse().expect("a date"),
         );
         list.save(
-            &cao_app::adapters::files::DiskFiles,
+            &larissa_app::adapters::files::DiskFiles,
             &driver::locations_of(test),
         )
         .expect("the recent parts are written where the application reads them");

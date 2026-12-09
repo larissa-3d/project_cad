@@ -15,10 +15,10 @@
 //! - a T read past its foot draws its stem prolonged, thin, out to the arc —
 //!   `a_t_read_past_its_foot_draws_its_stem_prolonged_out_to_the_arc`
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     AnnotationMetrics, AxisToward, DimensionTarget, Sketch, SketchAxis, Toward, WorkPlane,
 };
-use glam::DVec2;
 
 const METRICS: AnnotationMetrics = AnnotationMetrics {
     offset_pixels: 22.0,
@@ -157,14 +157,14 @@ fn trait_about(middle: DVec2, degrees: f64) -> (Sketch, DimensionTarget) {
 /// Whether a line out from the pivot stops on the arc: another stroke of the
 /// annotation — the arc's last step, an arrowhead — starts or ends where it
 /// does, and nothing reaches further out along it.
-fn stops_on_the_arc(placement: &cao_sketch::Placement, pivot: DVec2, line: DVec2) -> bool {
+fn stops_on_the_arc(placement: &larissa_sketch::Placement, pivot: DVec2, line: DVec2) -> bool {
     let end = pivot + line;
     placement.shape.iter().any(|(from, to)| {
         (from.distance(pivot) > 1e-9) && (from.distance(end) < 1e-9 || to.distance(end) < 1e-9)
     })
 }
 
-fn arms_from(placement: &cao_sketch::Placement, pivot: DVec2) -> Vec<DVec2> {
+fn arms_from(placement: &larissa_sketch::Placement, pivot: DVec2) -> Vec<DVec2> {
     placement
         .shape
         .iter()

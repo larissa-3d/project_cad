@@ -9,7 +9,7 @@
 //!   above are what would break if a second reading of the cursor crept in
 
 use super::*;
-use cao_sketch::WorkPlane;
+use larissa_sketch::WorkPlane;
 
 /// A trait laid across the top of a curve that grazes it, so that one click
 /// is within reach of both.

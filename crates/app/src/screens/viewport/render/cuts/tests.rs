@@ -33,17 +33,17 @@
 //!   the value a fillet or a chamfer is labelled with is written in the
 //!   monospace family — `a_cut_s_value_is_written_in_the_monospace_family`
 
-use cao_part::history::PointRef;
-use cao_part::{Operation, PartDocument};
-use cao_sketch::{Corner, CornerCutId, SegmentId, Selection, ToolState, WorkPlane};
 use glam::DVec2;
+use larissa_part::history::PointRef;
+use larissa_part::{Operation, PartDocument};
+use larissa_sketch::{Corner, CornerCutId, SegmentId, Selection, ToolState, WorkPlane};
 
 use super::*;
 use crate::lang::Catalogue;
 use crate::screens::extrusion::ExtrusionState;
 use crate::screens::sketch::{SketchEditor, SketchPhase, Tool};
-use cao_prefs::config::ViewportConfig;
-use cao_render::camera::OrbitCamera;
+use larissa_prefs::config::ViewportConfig;
+use larissa_render::camera::OrbitCamera;
 
 /// A plate forty by twenty, its four corners rounded together by five.
 fn a_rounded_plate() -> PartDocument {
@@ -74,7 +74,7 @@ fn lit_holding(held: Vec<Selection>, hovered: Option<Selection>) -> Lit {
     let mut editor = SketchEditor {
         phase: SketchPhase::Editing(0),
         tool: Tool::Select,
-        tool_state: ToolState::Select(Box::new(cao_sketch::SelectState {
+        tool_state: ToolState::Select(Box::new(larissa_sketch::SelectState {
             held,
             ..Default::default()
         })),
@@ -98,9 +98,9 @@ fn a_fillet_shown_to_a_tangent_is_drawn_as_picked() {
     let shown = CornerCutId(0);
     let mut editor = SketchEditor {
         phase: SketchPhase::Editing(0),
-        tool: Tool::Constrain(cao_sketch::Rule::Tangent),
+        tool: Tool::Constrain(larissa_sketch::Rule::Tangent),
         tool_state: ToolState::Constrain {
-            picks: vec![cao_sketch::RulePick::CutCurve(shown)],
+            picks: vec![larissa_sketch::RulePick::CutCurve(shown)],
         },
         ..Default::default()
     };
@@ -182,12 +182,12 @@ fn nothing_held_lights_no_cut() {
 
 #[test]
 fn a_cut_lit_at_a_point_carrying_another_lights_its_own_sides_alone() {
-    let mut sketch = cao_sketch::Sketch::new(WorkPlane::XY);
+    let mut sketch = larissa_sketch::Sketch::new(WorkPlane::XY);
     let corner = sketch.add_point(DVec2::ZERO);
     let ends =
         [(0.0, 40.0), (30.0, 30.0), (40.0, 0.0)].map(|(x, y)| sketch.add_point(DVec2::new(x, y)));
     let [top, middle, bottom] = ends.map(|end| sketch.add_segment(corner, end));
-    let shape = cao_sketch::CutShape::Fillet { radius: 2.0 };
+    let shape = larissa_sketch::CutShape::Fillet { radius: 2.0 };
     let near = sketch
         .cut_corner(top, middle, shape, false, 0)
         .expect("a corner");
@@ -197,7 +197,7 @@ fn a_cut_lit_at_a_point_carrying_another_lights_its_own_sides_alone() {
 
     let lit = ends_of(&sketch, &[near]);
 
-    let side = cao_sketch::CutSide::Trait;
+    let side = larissa_sketch::CutSide::Trait;
     assert!(lit.contains(&(corner, side(top))) && lit.contains(&(corner, side(middle))));
     assert!(!lit.contains(&(corner, side(bottom))));
 }
@@ -222,7 +222,7 @@ fn fillet_points_lit_with_the_cursor_beside_one(box_pulled: bool) -> usize {
     let mut editor = SketchEditor {
         phase: SketchPhase::Editing(0),
         tool: Tool::Select,
-        tool_state: ToolState::Select(Box::new(cao_sketch::SelectState {
+        tool_state: ToolState::Select(Box::new(larissa_sketch::SelectState {
             band: box_pulled.then_some((DVec2::new(-30.0, -30.0), beside)),
             ..Default::default()
         })),
@@ -421,20 +421,20 @@ fn a_trait_and_an_arc_rounded(far: DVec2, radius: f64) -> PartDocument {
     });
     document.apply(Operation::AddSegment {
         sketch: 0,
-        start: PointRef::Existing(cao_sketch::PointId(1)),
+        start: PointRef::Existing(larissa_sketch::PointId(1)),
         end: PointRef::New(DVec2::new(50.0, 10.0)),
         construction: false,
     });
     document.apply(Operation::AddArc {
         sketch: 0,
         center: PointRef::New(DVec2::new(2.0, 10.0)),
-        start: PointRef::Existing(cao_sketch::PointId(1)),
+        start: PointRef::Existing(larissa_sketch::PointId(1)),
         end: PointRef::New(far),
         construction: false,
     });
     document.apply(Operation::Fillet {
         sketch: 0,
-        corners: vec![Corner::At(cao_sketch::PointId(1))],
+        corners: vec![Corner::At(larissa_sketch::PointId(1))],
         radius: radius.into(),
         construction: false,
     });
@@ -466,20 +466,20 @@ fn an_arc_of_ellipse_and_an_arc_rounded() -> PartDocument {
             PointRef::New(DVec2::new(27.0, 24.0)),
         ],
         construction: false,
-        drawn: Some([PointRef::Existing(cao_sketch::PointId(1)), back]),
+        drawn: Some([PointRef::Existing(larissa_sketch::PointId(1)), back]),
     });
     document.apply(Operation::AddArc {
         sketch: 0,
         center: PointRef::New(DVec2::new(42.4, 26.8)),
-        start: PointRef::Existing(cao_sketch::PointId(1)),
+        start: PointRef::Existing(larissa_sketch::PointId(1)),
         end: PointRef::New(DVec2::new(42.4, 16.8)),
         construction: false,
     });
     document.apply(Operation::Fillet {
         sketch: 0,
         corners: vec![Corner::Between(
-            cao_sketch::EllipseId(0).into(),
-            cao_sketch::ArcId(0).into(),
+            larissa_sketch::EllipseId(0).into(),
+            larissa_sketch::ArcId(0).into(),
         )],
         radius: 2.0.into(),
         construction: false,
@@ -757,7 +757,7 @@ fn a_trait_and_an_arc_of_ellipse_rounded() -> PartDocument {
     });
     document.apply(Operation::AddSegment {
         sketch: 0,
-        start: PointRef::Existing(cao_sketch::PointId(1)),
+        start: PointRef::Existing(larissa_sketch::PointId(1)),
         end: PointRef::New(DVec2::new(46.0, 54.0)),
         construction: false,
     });
@@ -771,11 +771,11 @@ fn a_trait_and_an_arc_of_ellipse_rounded() -> PartDocument {
             PointRef::New(DVec2::new(40.0, 35.0)),
         ],
         construction: false,
-        drawn: Some([PointRef::Existing(cao_sketch::PointId(1)), back]),
+        drawn: Some([PointRef::Existing(larissa_sketch::PointId(1)), back]),
     });
     document.apply(Operation::Fillet {
         sketch: 0,
-        corners: vec![Corner::At(cao_sketch::PointId(1))],
+        corners: vec![Corner::At(larissa_sketch::PointId(1))],
         radius: 3.0.into(),
         construction: false,
     });

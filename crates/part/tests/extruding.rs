@@ -4,11 +4,11 @@
 //! is a public one, and `state.rs` is long past the length a single file is
 //! meant to hold.
 
-use cao_part::history::{ExtrusionMode, Operation, PointRef};
-use cao_part::{History, PartDocument, PartState};
-use cao_sketch::{Area, DimensionTarget, WorkPlane};
-use cao_solid::Body;
 use glam::{DVec2, DVec3};
+use larissa_part::history::{ExtrusionMode, Operation, PointRef};
+use larissa_part::{History, PartDocument, PartState};
+use larissa_sketch::{Area, DimensionTarget, WorkPlane};
+use larissa_solid::Body;
 
 /// The areas these places fall in, as the drawing stands — what the
 /// interface works out at the moment of the click, for a test that has no
@@ -100,7 +100,7 @@ fn two_circles_extrude_to_a_tube() {
     });
     history.push(Operation::AddCircle {
         sketch: 0,
-        center: PointRef::Existing(cao_sketch::PointId(1)),
+        center: PointRef::Existing(larissa_sketch::PointId(1)),
         radius: 6.0,
         rim: Vec::new(),
         construction: false,
@@ -175,7 +175,7 @@ fn a_revolution_sweeps_an_area_around_an_axis() {
     history.push(Operation::Revolve {
         sketch: 0,
         areas: clicked(&history, 0, DVec2::new(4.0, 1.0)),
-        axis: cao_part::history::RevolutionAxis::Sketch(cao_sketch::SketchAxis::V),
+        axis: larissa_part::history::RevolutionAxis::Sketch(larissa_sketch::SketchAxis::V),
         angle: 360.0.into(),
         mode: ExtrusionMode::Add,
     });
@@ -200,7 +200,7 @@ fn a_revolution_can_turn_around_a_drawn_line() {
     history.push(Operation::Revolve {
         sketch: 0,
         areas: clicked(&history, 0, DVec2::new(4.0, 1.0)),
-        axis: cao_part::history::RevolutionAxis::Segment(cao_sketch::SegmentId(0)),
+        axis: larissa_part::history::RevolutionAxis::Segment(larissa_sketch::SegmentId(0)),
         angle: 360.0.into(),
         mode: ExtrusionMode::Add,
     });
@@ -220,7 +220,7 @@ fn a_revolution_across_its_axis_is_turned_on_both_sides_and_joined() {
     history.push(Operation::Revolve {
         sketch: 0,
         areas: clicked(&history, 0, DVec2::new(1.0, 1.0)),
-        axis: cao_part::history::RevolutionAxis::Sketch(cao_sketch::SketchAxis::V),
+        axis: larissa_part::history::RevolutionAxis::Sketch(larissa_sketch::SketchAxis::V),
         angle: 360.0.into(),
         mode: ExtrusionMode::Add,
     });
@@ -248,7 +248,7 @@ fn cutting_into_a_revolved_part_from_its_own_face() {
     history.push(Operation::Revolve {
         sketch: 0,
         areas: clicked(&history, 0, DVec2::new(-14.8, -26.5)),
-        axis: cao_part::history::RevolutionAxis::Sketch(cao_sketch::SketchAxis::V),
+        axis: larissa_part::history::RevolutionAxis::Sketch(larissa_sketch::SketchAxis::V),
         angle: 360.0.into(),
         mode: ExtrusionMode::Add,
     });
@@ -305,8 +305,8 @@ fn merging_two_points_replays() {
 
     history.push(Operation::MergePoints {
         sketch: 0,
-        kept: cao_sketch::PointId(2),
-        dropped: cao_sketch::PointId(3),
+        kept: larissa_sketch::PointId(2),
+        dropped: larissa_sketch::PointId(3),
     });
 
     let state = PartState::rebuild(&history);
@@ -326,7 +326,7 @@ fn a_whole_selection_goes_in_one_step() {
     rectangle(&mut history, DVec2::ZERO, DVec2::new(10.0, 10.0));
     history.push(Operation::SetDimension {
         sketch: 0,
-        target: DimensionTarget::Length(cao_sketch::SegmentId(0)),
+        target: DimensionTarget::Length(larissa_sketch::SegmentId(0)),
         value: 10.0.into(),
         placement: None,
     });
@@ -338,10 +338,10 @@ fn a_whole_selection_goes_in_one_step() {
     history.push(Operation::EraseMany {
         sketch: 0,
         elements: vec![
-            cao_sketch::Element::Segment(cao_sketch::SegmentId(0)),
-            cao_sketch::Element::Segment(cao_sketch::SegmentId(2)),
+            larissa_sketch::Element::Segment(larissa_sketch::SegmentId(0)),
+            larissa_sketch::Element::Segment(larissa_sketch::SegmentId(2)),
         ],
-        dimensions: vec![DimensionTarget::Length(cao_sketch::SegmentId(0))],
+        dimensions: vec![DimensionTarget::Length(larissa_sketch::SegmentId(0))],
         constraints: Vec::new(),
     });
 
@@ -374,7 +374,9 @@ fn a_deletion_replays_like_any_other_step() {
 
     history.push(Operation::EraseMany {
         sketch: 0,
-        elements: vec![cao_sketch::Element::Segment(cao_sketch::SegmentId(0))],
+        elements: vec![larissa_sketch::Element::Segment(larissa_sketch::SegmentId(
+            0,
+        ))],
         dimensions: Vec::new(),
         constraints: Vec::new(),
     });
@@ -418,7 +420,7 @@ fn an_extrusion_is_given_in_millimetres() {
     rectangle(&mut history, DVec2::ZERO, DVec2::new(1.0, 1.0));
     history.push(Operation::SetDimension {
         sketch: 0,
-        target: cao_sketch::DimensionTarget::Length(cao_sketch::SegmentId(0)),
+        target: larissa_sketch::DimensionTarget::Length(larissa_sketch::SegmentId(0)),
         value: 50.0.into(),
         placement: None,
     });

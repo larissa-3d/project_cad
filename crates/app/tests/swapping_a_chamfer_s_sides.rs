@@ -20,11 +20,11 @@
 
 mod driver;
 
-use cao_part::history::{ChamferAsked, PointRef};
-use cao_part::{Operation, PartDocument};
-use cao_sketch::{Chamfer, Corner, SegmentId, WorkPlane};
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::DVec2;
+use larissa_part::history::{ChamferAsked, PointRef};
+use larissa_part::{Operation, PartDocument};
+use larissa_sketch::{Chamfer, Corner, SegmentId, WorkPlane};
 
 /// Halfway along the chamfer `a_plate_with_a_chamfer_of_two_sides` lays, from
 /// 20 along the plate's foot to 30 up its right side.
@@ -75,7 +75,7 @@ fn its_sketch_open(test: &str) -> driver::App {
     driver::the_part_put_away(&mut app, test, "Plaque");
     a_plate_with_a_chamfer_of_two_sides()
         .save(
-            &cao_app::adapters::files::DiskFiles,
+            &larissa_app::adapters::files::DiskFiles,
             &driver::the_part_s_file(test, "Plaque"),
             "2026-11-16T10:00:00Z".parse().expect("a date"),
         )

@@ -11,7 +11,7 @@
 //!   with a `text.on_accent` knob when on —
 //!   `an_on_switch_is_amber_its_knob_in_the_ink_on_accent_to_the_right`. It
 //!   takes plain values and hands back what the user did —
-//!   `a_click_turns_a_switch_over_and_says_it_changed` — and knows no `cao_*`
+//!   `a_click_turns_a_switch_over_and_says_it_changed` — and knows no `larissa_*`
 //!   crate, which `a_primitive_knows_the_interface_and_nothing_else`, in
 //!   `crates/app/tests/architecture.rs`, already refuses of every file under
 //!   `ui/`.

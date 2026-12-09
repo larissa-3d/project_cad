@@ -2,8 +2,8 @@
 //! the message pill says while it is open — and, on the cutting plane, its
 //! square, its arrow and its handle.
 
-use cao_prefs::Command;
-use cao_render::{push_plane_outline, push_plane_quad};
+use larissa_prefs::Command;
+use larissa_render::{push_plane_outline, push_plane_quad};
 
 use super::overlays::{tint_to_color, to_screen};
 use super::{tint, tint_at};
@@ -123,8 +123,8 @@ pub(crate) fn paint_section_handle(
 /// centred on the handle, outlined, and the arrow the way it faces, both the
 /// same size on screen at any zoom.
 pub(super) fn push_section_plane(
-    surfaces: &mut Vec<cao_render::Vertex>,
-    lines: &mut Vec<cao_render::Vertex>,
+    surfaces: &mut Vec<larissa_render::Vertex>,
+    lines: &mut Vec<larissa_render::Vertex>,
     state: &ViewportState,
     scale: ViewScale,
     context: &SketchContext<'_>,
@@ -152,8 +152,8 @@ pub(super) fn push_section_plane(
     let tip = centre + facing * length;
     let barb = |side: glam::DVec3| tip + (side * 0.5 - facing) * length * 0.2;
     for (from, to) in [(centre, tip), (tip, barb(cut.u)), (tip, barb(-cut.u))] {
-        lines.push(cao_render::Vertex::line(from.as_vec3(), outline, 2.0));
-        lines.push(cao_render::Vertex::line(to.as_vec3(), outline, 2.0));
+        lines.push(larissa_render::Vertex::line(from.as_vec3(), outline, 2.0));
+        lines.push(larissa_render::Vertex::line(to.as_vec3(), outline, 2.0));
     }
 }
 

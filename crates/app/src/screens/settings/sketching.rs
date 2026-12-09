@@ -1,4 +1,4 @@
-use cao_prefs::Profiles;
+use larissa_prefs::Profiles;
 
 use crate::lang::Catalogue;
 use crate::ui::switch::switch;

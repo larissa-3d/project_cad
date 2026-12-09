@@ -3,7 +3,7 @@
 mod state;
 mod view;
 
-use cao_part::{PartDocument, Variables};
+use larissa_part::{PartDocument, Variables};
 
 pub use state::{Named, VariablesPanel};
 pub use view::VariablesAction;
@@ -15,8 +15,8 @@ use crate::wording::dimension::short;
 /// What makes a name, as the formula reader has it: what a field completes
 /// is what a formula reads.
 pub const NAMING: Naming = Naming {
-    starts: cao_part::formula::starts_a_name,
-    goes_on: cao_part::formula::goes_on_a_name,
+    starts: larissa_part::formula::starts_a_name,
+    goes_on: larissa_part::formula::goes_on_a_name,
 };
 
 /// The part's variables as a field offers them to complete a name typed:

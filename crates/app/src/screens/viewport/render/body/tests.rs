@@ -26,13 +26,13 @@
 //!   `a_part_that_has_been_extruded_shows_its_matter` in
 //!   `crates/app/src/picture/scene/tests.rs`
 
-use cao_part::{ExtrusionMode, Operation, PartDocument, PointRef};
-use cao_prefs::config::ViewportConfig;
-use cao_render::camera::{OrbitCamera, view_angles_towards};
-use cao_render::{SceneFrame, Vertex};
-use cao_sketch::WorkPlane;
 use chrono::Utc;
 use glam::{DVec2, Vec3};
+use larissa_part::{ExtrusionMode, Operation, PartDocument, PointRef};
+use larissa_prefs::config::ViewportConfig;
+use larissa_render::camera::{OrbitCamera, view_angles_towards};
+use larissa_render::{SceneFrame, Vertex};
+use larissa_sketch::WorkPlane;
 
 use crate::lang::Catalogue;
 use crate::screens::SketchContext;

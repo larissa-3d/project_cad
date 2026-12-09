@@ -1,7 +1,7 @@
 //! How a size written from the part's variables is said, and what is wrong
 //! with a formula that does not read.
 
-use cao_part::{Formula, Unreadable, Unusable, Variables};
+use larissa_part::{Formula, Unreadable, Unusable, Variables};
 
 use crate::lang::Catalogue;
 

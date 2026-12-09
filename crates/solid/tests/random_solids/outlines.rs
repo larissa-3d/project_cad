@@ -6,8 +6,8 @@
 
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
-use cao_solid::profile::{Contour, Run};
 use glam::DVec2;
+use larissa_solid::profile::{Contour, Run};
 
 use super::{CIRCLE_STEPS, Outline};
 

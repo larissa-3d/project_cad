@@ -172,17 +172,17 @@
 //! `sketch_construction` and `tool_in_progress`, in the one test where a
 //! profile sets them.
 
-use cao_part::PartDocument;
-use cao_part::history::{Operation, PointRef};
-use cao_prefs::config::ViewportConfig;
-use cao_prefs::theme::Rgba;
-use cao_render::camera::OrbitCamera;
-use cao_sketch::{
+use chrono::Utc;
+use glam::Vec3;
+use larissa_part::PartDocument;
+use larissa_part::history::{Operation, PointRef};
+use larissa_prefs::config::ViewportConfig;
+use larissa_prefs::theme::Rgba;
+use larissa_render::camera::OrbitCamera;
+use larissa_sketch::{
     AxisToward, ChainAnchor, DimensionTarget, SegmentId, SketchAxis, Snap, Stretch, ToolState,
     Toward, WorkPlane,
 };
-use chrono::Utc;
-use glam::Vec3;
 
 use super::*;
 use crate::lang::Catalogue;
@@ -223,7 +223,7 @@ fn a_view() -> ViewScale {
 }
 
 /// What one frame paints of the drawing, as lines and as surfaces.
-fn painted(active: bool) -> (Vec<cao_render::Vertex>, Vec<cao_render::Vertex>) {
+fn painted(active: bool) -> (Vec<larissa_render::Vertex>, Vec<larissa_render::Vertex>) {
     let mut document = a_part_with_a_rectangle();
     let mut editor = SketchEditor::default();
     let mut extrusion = ExtrusionState::default();
@@ -258,8 +258,8 @@ fn painted(active: bool) -> (Vec<cao_render::Vertex>, Vec<cao_render::Vertex>) {
 /// A sketch drawn whole, as one with its eye lit and nothing lit from the
 /// tree is.
 fn push_sketch(
-    out: &mut Vec<cao_render::Vertex>,
-    surfaces: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
+    surfaces: &mut Vec<larissa_render::Vertex>,
     shown: &Shown<'_>,
     theme: &Theme,
     scale: ViewScale,
@@ -271,7 +271,7 @@ fn push_sketch(
 /// The areas of a sketch tinted, as they are with its eye lit and nothing lit
 /// from the tree.
 fn push_regions(
-    surfaces: &mut Vec<cao_render::Vertex>,
+    surfaces: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     theme: &Theme,
     active: bool,
@@ -279,7 +279,7 @@ fn push_regions(
     tint_regions(surfaces, sketch, theme, active, Seen::default());
 }
 
-fn place(vertex: &cao_render::Vertex, sketch: &Sketch) -> DVec2 {
+fn place(vertex: &larissa_render::Vertex, sketch: &Sketch) -> DVec2 {
     sketch
         .plane
         .to_local(Vec3::from(vertex.position).as_dvec3())
@@ -376,7 +376,7 @@ fn a_shape_drawn_inside_another_takes_more_of_the_tint_than_the_one_around_it() 
 /// The rectangle with a length on one of its sides, and a cut that would take
 /// that side away — the length said to go with it or not, and nothing else
 /// told apart, so that what changes between the two is the value alone.
-fn painted_with_the_length_going(said_to_go: bool) -> Vec<cao_render::Vertex> {
+fn painted_with_the_length_going(said_to_go: bool) -> Vec<larissa_render::Vertex> {
     let mut document = a_part_with_a_rectangle();
     let mut sketch = document.sketches()[0].clone();
     let side = SegmentId(0);
@@ -425,7 +425,7 @@ fn painted_with_the_length_going(said_to_go: bool) -> Vec<cao_render::Vertex> {
 #[test]
 fn a_value_the_cut_would_take_is_drawn_in_the_alert_colour() {
     let alert = tint(Theme::default().going);
-    let in_alert = |lines: Vec<cao_render::Vertex>| {
+    let in_alert = |lines: Vec<larissa_render::Vertex>| {
         lines.iter().filter(|vertex| vertex.color == alert).count()
     };
 
@@ -454,7 +454,7 @@ fn a_plate_beside_an_arc(rounded: bool) -> PartDocument {
         position: DVec2::new(10.0, 10.0),
         on: Vec::new(),
     });
-    let corner = cao_sketch::PointId(1);
+    let corner = larissa_sketch::PointId(1);
     document.apply(Operation::AddSegment {
         sketch: 0,
         start: PointRef::Existing(corner),
@@ -470,20 +470,20 @@ fn a_plate_beside_an_arc(rounded: bool) -> PartDocument {
     });
     document.apply(Operation::AddSegment {
         sketch: 0,
-        start: PointRef::Existing(cao_sketch::PointId(2)),
+        start: PointRef::Existing(larissa_sketch::PointId(2)),
         end: PointRef::New(DVec2::new(50.0, 30.0)),
         construction: false,
     });
     document.apply(Operation::AddSegment {
         sketch: 0,
-        start: PointRef::Existing(cao_sketch::PointId(5)),
-        end: PointRef::Existing(cao_sketch::PointId(4)),
+        start: PointRef::Existing(larissa_sketch::PointId(5)),
+        end: PointRef::Existing(larissa_sketch::PointId(4)),
         construction: false,
     });
     if rounded {
         document.apply(Operation::Fillet {
             sketch: 0,
-            corners: vec![cao_sketch::Corner::At(corner)],
+            corners: vec![larissa_sketch::Corner::At(corner)],
             radius: 5.0.into(),
             construction: false,
         });
@@ -557,7 +557,7 @@ const DESIGN: &str = include_str!("../../../../../../../docs/redesign/tokens.jso
 /// `rgba(r,g,b,a)`, as the bytes a hex code writes and the opacity.
 ///
 /// The path comes as its keys one by one rather than dotted: a dotted literal
-/// in a source of `cao_app` reads as a key of the language file to
+/// in a source of `larissa_app` reads as a key of the language file to
 /// `language_keys.rs`, and these are keys of the design file.
 fn redesign(keys: &[&str]) -> ([u8; 3], f32) {
     let path = keys.join(".");
@@ -662,7 +662,11 @@ fn a_frame_of(
     mut document: PartDocument,
     mut editor: SketchEditor,
     theme: &Theme,
-) -> (Sketch, Vec<cao_render::Vertex>, Vec<cao_render::Vertex>) {
+) -> (
+    Sketch,
+    Vec<larissa_render::Vertex>,
+    Vec<larissa_render::Vertex>,
+) {
     let mut extrusion = ExtrusionState::default();
     let lang = Catalogue::french();
     let sketch = document.sketches()[0].clone();
@@ -697,7 +701,7 @@ struct Step {
 /// The steps painted along the stretch from `from` to `to`: both their ends on
 /// it, between its two ends. A dashed stretch comes back as several.
 fn painted_along(
-    lines: &[cao_render::Vertex],
+    lines: &[larissa_render::Vertex],
     sketch: &Sketch,
     from: DVec2,
     to: DVec2,
@@ -975,7 +979,7 @@ fn a_copy_s_preview_shows_with_the_pointer_off_the_drawing() {
         lang: &lang,
     };
     crate::commands::run(
-        cao_prefs::Command::ToolMirror,
+        larissa_prefs::Command::ToolMirror,
         &mut context,
         &mut crate::screens::ribbon::Ribbon::default(),
         &mut crate::screens::viewport::ViewportState::default(),
@@ -1062,7 +1066,11 @@ fn a_dimension_is_drawn_with_an_arrow_at_each_end() {
 }
 
 /// The steps one frame paints in `hex`, in the coordinates of the drawing.
-fn painted_in(lines: &[cao_render::Vertex], sketch: &Sketch, hex: [u8; 3]) -> Vec<(DVec2, DVec2)> {
+fn painted_in(
+    lines: &[larissa_render::Vertex],
+    sketch: &Sketch,
+    hex: [u8; 3],
+) -> Vec<(DVec2, DVec2)> {
     lines
         .chunks(2)
         .filter(|ends| hex_of(ends[0].color) == hex)
@@ -1350,7 +1358,7 @@ fn only_a_tool_that_places_a_point_rings_its_snap() {
         Tool::Split,
         Tool::Chamfer,
         Tool::Fillet,
-        Tool::Constrain(cao_sketch::Rule::Coincident),
+        Tool::Constrain(larissa_sketch::Rule::Coincident),
     ];
     let unringed: Vec<Tool> = placing.into_iter().filter(|tool| !rings(*tool)).collect();
     let ringed: Vec<Tool> = picking.into_iter().filter(|tool| rings(*tool)).collect();

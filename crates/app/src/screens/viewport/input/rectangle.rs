@@ -2,9 +2,9 @@
 //! earns on its own: three right angles held by construction, and whichever
 //! of its two sizes the user typed while dragging it.
 
-use cao_part::Operation;
-use cao_sketch::{DimensionTarget, SegmentId, ToolState};
 use glam::DVec2;
+use larissa_part::Operation;
+use larissa_sketch::{DimensionTarget, SegmentId, ToolState};
 
 use super::super::values::{lay_values, shape_scale};
 use super::point_ref_at;
@@ -52,7 +52,7 @@ pub(crate) fn rectangle_corner(context: &SketchContext<'_>, cursor: DVec2) -> DV
     let ToolState::Rectangle { start } = context.editor.tool_state else {
         return cursor;
     };
-    cao_sketch::rectangle_corner(
+    larissa_sketch::rectangle_corner(
         start,
         cursor,
         context.editor.live.locked(),
@@ -78,8 +78,12 @@ fn dimension_the_rectangle(context: &mut SketchContext<'_>, index: usize, pixel:
 
     let scale = shape_scale(context);
     let locked = context.editor.live.locked();
-    let (corners, wanted) =
-        cao_sketch::rectangle_dimensions(&context.document.sketches()[index], sides, locked, scale);
+    let (corners, wanted) = larissa_sketch::rectangle_dimensions(
+        &context.document.sketches()[index],
+        sides,
+        locked,
+        scale,
+    );
 
     for constraint in corners {
         context.document.apply(Operation::Constrain {

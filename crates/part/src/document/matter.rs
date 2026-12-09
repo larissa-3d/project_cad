@@ -1,7 +1,7 @@
 //! The matter of a part as its steps made it: which faces each one raised or
 //! cut, for what names a step to show it where it stands.
 
-use cao_solid::{Body, Declined, Unstable};
+use larissa_solid::{Body, Declined, Unstable};
 
 use super::PartDocument;
 use crate::history::Operation;
@@ -90,7 +90,7 @@ impl PartDocument {
 
     /// The mirrored twins the erase of that number took along beyond the
     /// elements it was given.
-    pub fn twins_erased_at(&self, step: u32) -> &[cao_sketch::Element] {
+    pub fn twins_erased_at(&self, step: u32) -> &[larissa_sketch::Element] {
         self.state
             .twins_erased
             .get(&step)

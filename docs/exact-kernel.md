@@ -1,7 +1,7 @@
 # An exact kernel on planes and cylinders: the design #498 builds
 
 #498's maquette, put behind `Body` by #526: it computes the part the
-application shows wherever it can, and nothing above `cao_solid` may name it.
+application shows wherever it can, and nothing above `larissa_solid` may name it.
 Four designs were written
 independently on day 1 and judged against the sixteen cases, the harness and
 the product; this is what was kept from them. [`exact-kernel-journal.md`](exact-kernel-journal.md)
@@ -3429,11 +3429,11 @@ different chords.
 `crates/solid/src/brep.rs` and `brep/`, beside the flats. The profile
 vocabulary it reads — `Contour`, `Run`, `Frame` — is `profile.rs`.
 
-It is public inside `cao_solid` so that the crate's own tests can reach it,
+It is public inside `larissa_solid` so that the crate's own tests can reach it,
 and refused above: `the_exact_kernel_stays_behind_the_body`, in
 `crates/app/tests/architecture.rs`, fails on any production file of
-`cao_part` or `cao_app` that names `cao_solid::brep`, and
-`the_insides_of_the_matter_stay_in_cao_solid` on any of their tests. What the
+`larissa_part` or `larissa_app` that names `larissa_solid::brep`, and
+`the_insides_of_the_matter_stay_in_larissa_solid` on any of their tests. What the
 rest of the workspace computes with is `Body` (`body.rs`, `body/exact.rs`,
 `body/drawn.rs`), which holds the exact body or the flats and decides alone
 which one an operation goes to: the flats only for a profile handed without

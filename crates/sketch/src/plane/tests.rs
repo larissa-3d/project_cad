@@ -8,7 +8,7 @@
 //! - a sketch on one of the three base planes is unchanged —
 //!   `the_planes_of_the_origin_come_back_as_they_are`
 //! - the drawing's own axes are drawn at that origin — no test: emitted by
-//!   `push_plane_axes` in `cao_render`, which holds the assertion for it
+//!   `push_plane_axes` in `larissa_render`, which holds the assertion for it
 //! - a sketch reopened finds the axes it was created with — no test: the plane
 //!   is stored on `CreateSketch` and read back, and nothing derives it again
 

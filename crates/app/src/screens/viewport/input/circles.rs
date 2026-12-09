@@ -1,8 +1,8 @@
 //! What one click of the circle tool does, and the circle the picks so far make.
 
-use cao_part::Operation;
-use cao_sketch::{CircleId, CircleMode, DimensionTarget, Found, ToolState};
 use glam::DVec2;
+use larissa_part::Operation;
+use larissa_sketch::{CircleId, CircleMode, DimensionTarget, Found, ToolState};
 
 use super::super::values::{as_typed, shape_scale};
 use super::{annotation_position, point_ref_at};
@@ -25,16 +25,16 @@ pub(crate) fn draw_circle(
     };
     let sketch = &context.document.sketches()[index];
 
-    match cao_sketch::circle_progress(mode, &points, &segments, sketch, cursor, snap) {
-        cao_sketch::CircleProgress::NeedsSegment => {
+    match larissa_sketch::circle_progress(mode, &points, &segments, sketch, cursor, snap) {
+        larissa_sketch::CircleProgress::NeedsSegment => {
             context.editor.message = Some(context.lang.t("sketch.click_a_trait"));
             false
         }
-        cao_sketch::CircleProgress::AlreadyPicked => {
+        larissa_sketch::CircleProgress::AlreadyPicked => {
             context.editor.message = Some(crate::wording::circle::asks_for(context.lang, mode));
             false
         }
-        cao_sketch::CircleProgress::AddPoint(point) => {
+        larissa_sketch::CircleProgress::AddPoint(point) => {
             let mut points = points;
             points.push(point);
             context.editor.tool_state = ToolState::Circle { points, segments };
@@ -42,7 +42,7 @@ pub(crate) fn draw_circle(
             context.editor.message = Some(crate::wording::circle::asks_for(context.lang, mode));
             false
         }
-        cao_sketch::CircleProgress::AddSegment(segment) => {
+        larissa_sketch::CircleProgress::AddSegment(segment) => {
             let mut segments = segments;
             segments.push(segment);
             context.editor.tool_state = ToolState::Circle { points, segments };
@@ -50,7 +50,7 @@ pub(crate) fn draw_circle(
             context.editor.message = Some(crate::wording::circle::asks_for(context.lang, mode));
             false
         }
-        cao_sketch::CircleProgress::Ready => {
+        larissa_sketch::CircleProgress::Ready => {
             let Some(found) = circle_from(context, index, cursor, snap) else {
                 context.editor.message = Some(context.lang.t("sketch.no_circle_from_these"));
                 return false;
@@ -72,10 +72,11 @@ pub(crate) fn draw_circle(
             // everywhere else, so shapes hang together instead of stacking
             // points.
             let center = point_ref_at(context, index, found.centre, snap);
-            let rim: Vec<cao_part::PointRef> = cao_sketch::rim_of(mode, &points, cursor, found)
-                .into_iter()
-                .map(|place| point_ref_at(context, index, place, snap))
-                .collect();
+            let rim: Vec<larissa_part::PointRef> =
+                larissa_sketch::rim_of(mode, &points, cursor, found)
+                    .into_iter()
+                    .map(|place| point_ref_at(context, index, place, snap))
+                    .collect();
             let opened = context.document.history.mark();
             context.document.apply(Operation::AddCircle {
                 sketch: index,
@@ -96,11 +97,11 @@ pub(crate) fn draw_circle(
             for segment in touched {
                 context.document.apply(Operation::Constrain {
                     sketch: index,
-                    constraint: cao_sketch::Constraint::Tangent {
+                    constraint: larissa_sketch::Constraint::Tangent {
                         circle: drawn,
                         segment,
                         at: None,
-                        from: cao_sketch::LaidFrom::Nowhere,
+                        from: larissa_sketch::LaidFrom::Nowhere,
                     },
                 });
             }
@@ -154,7 +155,7 @@ pub(crate) fn circle_from(
         .map(|segment| sketch.endpoints(*segment))
         .collect();
 
-    cao_sketch::circle_from(
+    larissa_sketch::circle_from(
         mode,
         &points,
         &lines,

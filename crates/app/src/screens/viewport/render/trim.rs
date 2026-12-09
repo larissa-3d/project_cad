@@ -6,8 +6,8 @@
 //! drawn over the drawing rather than in place of it. What is aimed at stays
 //! visible: hiding it already would take away the very thing being aimed at.
 
-use cao_prefs::theme::Theme;
-use cao_sketch::{Going, Sketch, Stretch};
+use larissa_prefs::theme::Theme;
+use larissa_sketch::{Going, Sketch, Stretch};
 
 use super::curves::{places_of, push_arc_at, push_circle_at, push_ellipse_at, push_line};
 use super::tint;
@@ -35,7 +35,7 @@ pub(crate) fn what_would_go(context: &SketchContext<'_>, scale: ViewScale) -> Op
 }
 
 pub(crate) fn push_going(
-    out: &mut Vec<cao_render::Vertex>,
+    out: &mut Vec<larissa_render::Vertex>,
     sketch: &Sketch,
     going: &Going,
     theme: &Theme,

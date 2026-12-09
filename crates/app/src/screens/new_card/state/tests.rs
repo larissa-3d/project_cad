@@ -6,7 +6,7 @@
 
 use std::path::{Path, PathBuf};
 
-use cao_part::{Files, Folders, InMemoryFiles};
+use larissa_part::{Files, Folders, InMemoryFiles};
 
 use super::*;
 
@@ -157,7 +157,7 @@ fn a_blank_name_makes_nothing() {
 #[test]
 fn the_folders_offered_are_the_root_then_each_folder_before_those_inside_it_and_no_part() {
     let files = a_library();
-    let library = cao_part::library::read(&files, Path::new(ROOT)).expect("the library reads");
+    let library = larissa_part::library::read(&files, Path::new(ROOT)).expect("the library reads");
 
     let offered: Vec<(usize, PathBuf)> = folders_offered(&library)
         .into_iter()

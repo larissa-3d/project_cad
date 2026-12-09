@@ -35,7 +35,7 @@ mod random_solids;
 
 use std::time::Instant;
 
-use cao_solid::Declined;
+use larissa_solid::Declined;
 use random_solids::{Application, Axis, Case, Exact, Kernel, Leaf, Outline, Plane, Section, Step};
 
 /// Seed 5577103202's first leaf, turned about `axis`: a ring from 30 to 90

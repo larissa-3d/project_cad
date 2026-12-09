@@ -11,11 +11,11 @@
 //! - with the option off, the line tool behaves as today —
 //!   `with_the_option_off_a_trait_drawn_nearly_square_gets_an_angle_of_ninety`
 
-use cao_part::history::PointRef;
-use cao_part::{Formula, Operation, PartDocument, VariableChange};
-use cao_sketch::{Aim, DimensionTarget, SegmentId, WorkPlane};
 use chrono::Utc;
 use glam::DVec2;
+use larissa_part::history::PointRef;
+use larissa_part::{Formula, Operation, PartDocument, VariableChange};
+use larissa_sketch::{Aim, DimensionTarget, SegmentId, WorkPlane};
 
 use super::*;
 use crate::lang::Catalogue;
@@ -72,7 +72,7 @@ fn a_length_typed_as_a_formula_is_what_its_dimension_keeps() {
 
 /// Two traits chained from (2, 3), the second clicked 2° off square to the
 /// first.
-fn nearly_square(sketching: cao_prefs::SketchingConfig) -> PartDocument {
+fn nearly_square(sketching: larissa_prefs::SketchingConfig) -> PartDocument {
     let mut document = PartDocument::new("part", Utc::now());
     document.apply(Operation::CreateSketch {
         plane: WorkPlane::XY,
@@ -102,12 +102,12 @@ fn nearly_square(sketching: cao_prefs::SketchingConfig) -> PartDocument {
 
 #[test]
 fn a_trait_drawn_nearly_square_to_the_one_before_carries_the_rule() {
-    let document = nearly_square(cao_prefs::SketchingConfig::default());
+    let document = nearly_square(larissa_prefs::SketchingConfig::default());
 
     let sketch = &document.sketches()[0];
     assert_eq!(
         sketch.constraints(),
-        &[cao_sketch::Constraint::Perpendicular {
+        &[larissa_sketch::Constraint::Perpendicular {
             first: SegmentId(0),
             second: SegmentId(1),
         }],
@@ -118,7 +118,7 @@ fn a_trait_drawn_nearly_square_to_the_one_before_carries_the_rule() {
 
 #[test]
 fn with_the_option_off_a_trait_drawn_nearly_square_gets_an_angle_of_ninety() {
-    let document = nearly_square(cao_prefs::SketchingConfig {
+    let document = nearly_square(larissa_prefs::SketchingConfig {
         exact_angles_lay_rules: false,
     });
 

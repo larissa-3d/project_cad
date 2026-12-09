@@ -2,8 +2,8 @@
 
 use super::*;
 use crate::history::{Operation, PointRef};
-use cao_sketch::WorkPlane;
 use glam::DVec2;
+use larissa_sketch::WorkPlane;
 
 fn drawn(operations: impl IntoIterator<Item = Operation>) -> History {
     let mut history = History::default();

@@ -96,10 +96,10 @@
 
 use std::path::Path;
 
-use cao_part::{Operation, PartDocument, PointRef, RevolutionAxis};
-use cao_sketch::{PointId, SegmentId, SketchAxis, WorkPlane};
 use chrono::Utc;
 use glam::DVec3;
+use larissa_part::{Operation, PartDocument, PointRef, RevolutionAxis};
+use larissa_sketch::{PointId, SegmentId, SketchAxis, WorkPlane};
 
 use super::*;
 use crate::screens::sketch::SketchEditor;
@@ -175,7 +175,7 @@ fn an_extrusion_speaks_where_the_drawing_did_rather_than_beside_it() {
 
 fn a_table_holding_a_turn() -> Variables {
     let mut variables = Variables::default();
-    variables.change(&cao_part::VariableChange::Added {
+    variables.change(&larissa_part::VariableChange::Added {
         name: "turn".to_string(),
         formula: Formula::Number(90.0),
     });
@@ -205,8 +205,8 @@ fn a_distance_that_does_not_read_says_why_and_is_not_ready() {
 
     assert_eq!(
         extrusion.wrong(&variables),
-        Some(cao_part::Unusable::Unreadable(
-            cao_part::Unreadable::UnknownName("depth".to_string())
+        Some(larissa_part::Unusable::Unreadable(
+            larissa_part::Unreadable::UnknownName("depth".to_string())
         )),
     );
     assert!(!extrusion.is_ready(&variables));

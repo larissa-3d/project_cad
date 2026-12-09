@@ -95,9 +95,9 @@
 #[allow(dead_code, unused_imports)]
 mod random_solids;
 
-use cao_solid::brep::Surface;
-use cao_solid::soundness::{closed, uncrossed};
 use glam::DVec3;
+use larissa_solid::brep::Surface;
+use larissa_solid::soundness::{closed, uncrossed};
 use random_solids::{Axis, Case, Exact, Kernel, Leaf, Outline, Plane, Section, Step, TESSELLATION};
 
 /// Builds a case on the exact kernel and cuts its last body into triangles

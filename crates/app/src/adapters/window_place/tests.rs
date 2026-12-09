@@ -35,7 +35,7 @@
 //! which no test of this workspace has, and is tried in the app, on a second
 //! screen of another scale if one is at hand.
 
-use cao_prefs::Monitor;
+use larissa_prefs::Monitor;
 
 use super::*;
 

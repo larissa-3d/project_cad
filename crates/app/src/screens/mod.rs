@@ -20,7 +20,7 @@ pub mod viewport;
 
 use std::path::PathBuf;
 
-use cao_part::PartDocument;
+use larissa_part::PartDocument;
 
 use crate::lang::Catalogue;
 use extrusion::ExtrusionState;
