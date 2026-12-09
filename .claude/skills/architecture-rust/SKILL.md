@@ -190,7 +190,7 @@ Naming them matters because an agent that does not see them breaks them.
 the projection. Undo, redo and stepping back are the same operation because
 they are all replay. The consequence is hard: **an `Operation` is immutable once
 written and its meaning is frozen** — changing how one replays changes what
-every existing `.caopart` draws. A new behaviour is a new variant, never a new
+every existing `.lpart` draws. A new behaviour is a new variant, never a new
 reading of an old one.
 
 **Aggregate root.** `Sketch` is one. Points, segments, circles, dimensions and

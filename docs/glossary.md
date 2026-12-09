@@ -125,7 +125,8 @@ wording. Where a term carries a rule, the rule is on the line under it.
 | `Step` | étape | One major step — a sketch, an extrusion — and the operations under it. |
 | `PartState` | — | The geometry, rebuilt from the history. |
 | `rebuild` | — | Replaying the history from nothing. |
-| `PartDocument` | pièce | The history and its metadata. What a `.caopart` holds. |
+| `PartDocument` | pièce | The history and its metadata. What a `.lpart` holds. |
+| `.lassem` | — | The extension kept for the assembly, which does not exist yet. |
 | `PointRef` | — | Which point an operation meant: an existing one, or a position. |
 | `Variables`, `Variable` | variables | The part's table of named values, one for the whole part. |
 | `Formula` | formule | A size as written: a number, or a calculation over the variables. |
@@ -137,7 +138,7 @@ wording. Where a term carries a rule, the rule is on the line under it.
 > keeps its formula and is worked out again at every rebuild — never frozen to
 > the number it came to.
 
-> **The geometry is never the truth.** A `.caopart` is a design; `PartState` is
+> **The geometry is never the truth.** A `.lpart` is a design; `PartState` is
 > a projection of it, cached in the file and dropped for a replay the moment it
 > stops answering to that design. Undo, redo and stepping back are the same
 > operation, which is why they cannot disagree.

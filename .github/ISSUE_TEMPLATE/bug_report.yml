@@ -51,4 +51,4 @@ body:
     id: file
     attributes:
       label: A file that shows it
-      description: Drag a `.caopart` file here if the problem is in one. Zip it first, GitHub refuses the extension.
+      description: Drag a `.lpart` file here if the problem is in one. Zip it first, GitHub refuses the extension.

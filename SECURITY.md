@@ -16,7 +16,7 @@ if you are not sure it is exploitable.
 CAO is a desktop program that opens files and runs nothing on a network. The
 surface that matters is therefore what it reads:
 
-- a `.caopart` file (a part and its history),
+- a `.lpart` file (a part and its history),
 - a settings profile imported from a file,
 - the list of recent files kept between sessions.
 

@@ -12,9 +12,11 @@
 //!   `a_part_file_under_another_extension_is_refused_naming_its_path`,
 //!   `a_part_from_a_later_version_of_the_format_is_refused_naming_that_version`
 //! - The migration crate exists with its chain and a test that migrates a
-//!   hand-written file through a stub step — no test: here; held by the
-//!   crate's own test in `crates/migrate/`, which this crate cannot reach, and
-//!   transcribed there again once the crate exists
+//!   hand-written file through a stub step — no test: here; held by
+//!   `a_hand_written_version_1_file_is_brought_to_version_2_through_a_stub_step`,
+//!   in `crates/migrate/tests/a_file_is_brought_to_the_current_version.rs`,
+//!   where the criterion is transcribed again with the rest of the chain's
+//!   behaviour
 //! - The documents name `.lpart` and `.lassem`; none names `.caopart` — no
 //!   test: a sweep of the documents, checked by grep; nothing an assertion
 //!   here reaches

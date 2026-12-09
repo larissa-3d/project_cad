@@ -75,7 +75,7 @@ lists the variables too, read only.
 On the home screen only, on the left, resizable, and always there: choosing a
 part is what that screen is for. The part screen has no Files panel and no
 command for one. It lists the folders and the parts of the parts folder — the one
-new parts land in — and nothing else: a file that is not a `.caopart` is left
+new parts land in — and nothing else: a file that is not a `.lpart` is left
 out, and so is a symbolic link, which is what keeps a folder pointing at one of
 its own parents from being walked for ever.
 

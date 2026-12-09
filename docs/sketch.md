@@ -1781,7 +1781,7 @@ opens in; « transparente », the half in front drawn see-through; « opaque »,
 body drawn whole. Put back on the ribbon from the preferences,
 « Matière devant » steps round the same three.
 
-The cut is a way of looking. No operation enters the history, the `.caopart` is
+The cut is a way of looking. No operation enters the history, the `.lpart` is
 unchanged, and closing the sketch puts the whole body back. Nothing is put back
 to close the surface where the plane went through — the body reads as open,
 which is what a section view (#193) will be for.
@@ -2229,7 +2229,7 @@ observation that it did not get there.
 
 ## Saving
 
-Every gesture becomes an operation recorded in the `.caopart` — a zip archive,
+Every gesture becomes an operation recorded in the `.lpart` — a zip archive,
 described in [history.md](history.md). The drawing itself is not stored:
 it is rebuilt by replaying those operations.
 

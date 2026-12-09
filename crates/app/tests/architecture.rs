@@ -108,7 +108,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const CRATE_DIRECTORIES: [&str; 6] = ["sketch", "solid", "render", "part", "prefs", "app"];
+const CRATE_DIRECTORIES: [&str; 7] = [
+    "sketch", "solid", "render", "part", "prefs", "migrate", "app",
+];
 
 /// The heading in `docs/code-map.md` under which the uncovered places are
 /// listed, one per bullet, each named by a path from the workspace root.
@@ -153,12 +155,13 @@ const PLACES_ALLOWED_TO_HAVE_NO_NET: [&str; 20] = [
 /// the `larissa_*` dependencies every manifest actually declares, so an edge named
 /// here that no `Cargo.toml` carries fails just as surely as one nobody allowed.
 /// An entry is added in the same commit as the dependency it describes.
-const ALLOWED_EDGES: [(&str, &[&str]); 6] = [
+const ALLOWED_EDGES: [(&str, &[&str]); 7] = [
     ("sketch", &[]),
     ("solid", &[]),
     ("render", &[]),
     ("part", &["larissa_sketch", "larissa_solid"]),
     ("prefs", &[]),
+    ("migrate", &[]),
     (
         "app",
         &[
@@ -405,7 +408,7 @@ fn the_two_geometry_crates_stay_alone_with_their_maths() {
 
 #[test]
 fn no_interface_crate_is_ever_pulled_in_below_the_shell() {
-    for directory in ["sketch", "solid", "render", "part", "prefs"] {
+    for directory in ["sketch", "solid", "render", "part", "prefs", "migrate"] {
         let declared = declared_dependencies(&manifest(directory));
         for interface in INTERFACE_CRATES {
             assert!(
@@ -415,7 +418,7 @@ fn no_interface_crate_is_ever_pulled_in_below_the_shell() {
         }
     }
 
-    for directory in ["sketch", "solid", "part", "prefs"] {
+    for directory in ["sketch", "solid", "part", "prefs", "migrate"] {
         assert!(
             !declared_dependencies(&manifest(directory)).contains("wgpu"),
             "crates/{directory} depends on wgpu: the GPU stops at larissa_render",

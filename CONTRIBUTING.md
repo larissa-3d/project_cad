@@ -14,7 +14,7 @@ gesture should feel, which crate owns a rule — and the choice is cheaper to ma
 in a sentence than in a diff.
 
 - **A bug**: use the *Bug report* form. The steps to make it happen again, and a
-  `.caopart` file when there is one, are worth more than any theory.
+  `.lpart` file when there is one, are worth more than any theory.
 - **A feature**: use the *Feature request* form, and describe the task you are
   stuck on rather than the button you would like.
 - **A security problem**: never in a public issue, see [SECURITY.md](SECURITY.md).

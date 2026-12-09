@@ -1,6 +1,6 @@
 ---
 name: code-map
-description: Find where to act in the CAO code. Use as soon as one is looking for which file or which function carries a behaviour — sketching, dimensioning, solver, constraints, extrusion, revolution, booleans, history, undo, viewport, camera, orientation cube, grid, wgpu rendering, settings, profiles, shortcuts, toolbar, .caopart format, start menu.
+description: Find where to act in the CAO code. Use as soon as one is looking for which file or which function carries a behaviour — sketching, dimensioning, solver, constraints, extrusion, revolution, booleans, history, undo, viewport, camera, orientation cube, grid, wgpu rendering, settings, profiles, shortcuts, toolbar, .lpart format, start menu.
 ---
 
 # Where what lives
@@ -70,7 +70,7 @@ there. See the `architecture-rust` skill.
 | The list of operations, undo, redo | `part/src/history.rs` | `History`, `Operation`, `applied_operations` — what a step is *called* is in `app/src/wording/history.rs` |
 | The major steps a design is grouped into | `part/src/history/step.rs` | `Step`, `StepKind` |
 | **Replaying the history to get the geometry** | `part/src/replay.rs`, `part/src/state.rs` | `PartState::rebuild`, `PartState::apply` |
-| The `.caopart` file (zip), reading and writing | `part/src/document.rs` | `PartDocument`, `SCHEMA_VERSION` |
+| The `.lpart` file (zip), reading and writing | `part/src/document.rs` | `PartDocument`, `SCHEMA_VERSION` |
 | The design folder: its index, one folder per major step | `part/src/document/design.rs` | `laid_out`, `read` |
 | What fails when opening a part | `part/src/errors.rs` | `PartFileError` |
 
@@ -136,7 +136,7 @@ metre long described in millimetres has a step of no better than 6·10⁻⁵ mm,
 the error accumulates in the booleans — that is what once sent the partition of
 space into a loop.
 
-**The geometry is never read as the truth.** A `.caopart` carries one when the
+**The geometry is never read as the truth.** A `.lpart` carries one when the
 part is put away, and it is a cache: it says which design it was rebuilt from,
 and one that is missing, damaged or answers to another design is dropped for a
 replay. The geometry is rebuilt by `PartState::rebuild`, which replays the
