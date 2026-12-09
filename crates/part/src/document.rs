@@ -120,7 +120,7 @@ impl PartDocument {
     }
 
     /// The matter of the part, as one surface.
-    pub fn body(&self) -> &cao_solid::Body {
+    pub fn body(&self) -> &larissa_solid::Body {
         &self.state.body
     }
 

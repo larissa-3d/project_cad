@@ -3,13 +3,13 @@
 //! #448's rules and to the arithmetic, beside what OpenCascade answered when
 //! #447 measured it.
 //!
-//! The maquette's branch ran a third column, truck behind `cao_solid` (#449),
+//! The maquette's branch ran a third column, truck behind `larissa_solid` (#449),
 //! which answered fourteen of the eighteen rows with nothing. truck did not come
 //! to `main` (#526): what it answered is written on #497 and in
 //! `docs/exact-kernel-journal.md`.
 //!
 //! ```text
-//! cargo test --release -p cao_solid --test a_bored_cylinder_on_two_kernels \
+//! cargo test --release -p larissa_solid --test a_bored_cylinder_on_two_kernels \
 //!     -- --nocapture
 //! ```
 //!
@@ -53,13 +53,13 @@ use std::f64::consts::{PI, TAU};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::time::Instant;
 
-use cao_solid::brep;
-use cao_solid::profile::{Contour, Frame, Run};
-use cao_solid::soundness::{
+use glam::{DVec2, DVec3};
+use larissa_solid::brep;
+use larissa_solid::profile::{Contour, Frame, Run};
+use larissa_solid::soundness::{
     Flaw, Lines, Silence, Spans, Triangle, closed, enclosed, listed, uncrossed,
 };
-use cao_solid::{Body, Loop};
-use glam::{DVec2, DVec3};
+use larissa_solid::{Body, Loop};
 
 /// A solid a case is made of.
 #[derive(Clone, Copy)]
@@ -374,7 +374,7 @@ fn raised_as_flats(solid: Solid) -> Body {
             (outline, vec![None; 4], triangles)
         }
     };
-    let profile = cao_solid::profile::Profile {
+    let profile = larissa_solid::profile::Profile {
         exact: None,
         sampled: Loop {
             points: &outline,

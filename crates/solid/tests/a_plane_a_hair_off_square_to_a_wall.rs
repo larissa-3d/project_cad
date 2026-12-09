@@ -6,10 +6,10 @@
 
 use std::f64::consts::PI;
 
-use cao_solid::brep::{Body, Curve, Surface};
-use cao_solid::profile::{Contour, Frame};
-use cao_solid::soundness::{closed, listed, uncrossed};
 use glam::{DVec2, DVec3};
+use larissa_solid::brep::{Body, Curve, Surface};
+use larissa_solid::profile::{Contour, Frame};
+use larissa_solid::soundness::{closed, listed, uncrossed};
 
 const MESH: f64 = 0.01;
 

@@ -894,13 +894,13 @@ fn a_blend_of_several_edges_not_built_speaks_of_its_edges_in_the_plural() {
         crate::wording::alerts::blend_not_built(
             &lang,
             BlendShape::Chamfer,
-            cao_solid::Declined::Lost(cao_solid::Lost::Split { now: 2 }),
+            larissa_solid::Declined::Lost(larissa_solid::Lost::Split { now: 2 }),
             1,
         ),
         crate::wording::alerts::blend_not_built(
             &lang,
             BlendShape::Chamfer,
-            cao_solid::Declined::Unsupported,
+            larissa_solid::Declined::Unsupported,
             1,
         ),
     ];

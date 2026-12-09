@@ -133,12 +133,12 @@
 use std::collections::BTreeSet;
 use std::f64::consts::{PI, TAU};
 
-use cao_solid::brep::Scale;
-use cao_solid::profile::{Contour, Frame, Profile, Run};
-use cao_solid::soundness::{closed, enclosed, uncrossed};
-use cao_solid::turning::{Axis, Turn};
-use cao_solid::{Body, Declined, Loop};
 use glam::{DVec2, DVec3};
+use larissa_solid::brep::Scale;
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::soundness::{closed, enclosed, uncrossed};
+use larissa_solid::turning::{Axis, Turn};
+use larissa_solid::{Body, Declined, Loop};
 
 /// How far the matter a body holds may stand from what the arithmetic
 /// leaves, as a share of it: the kernel's billionth.

@@ -4,9 +4,9 @@
 
 use cao_part::history::FaceAnchor;
 use cao_render::MatterInFront;
-use cao_solid::Body;
 use glam::DVec3;
 use larissa_sketch::WorkPlane;
+use larissa_solid::Body;
 
 /// The plane tilted about its own `u` and `v` around its pivot, then moved
 /// `offset` along its tilted normal; behind is against that normal, in front

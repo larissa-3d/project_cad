@@ -78,11 +78,11 @@
 
 use std::f64::consts::{PI, TAU};
 
-use cao_solid::Lean;
-use cao_solid::brep::{Body, Curve, Declined, Surface};
-use cao_solid::profile::{Contour, Frame, Run};
-use cao_solid::soundness::{closed, listed, uncrossed};
 use glam::{DVec2, DVec3};
+use larissa_solid::Lean;
+use larissa_solid::brep::{Body, Curve, Declined, Surface};
+use larissa_solid::profile::{Contour, Frame, Run};
+use larissa_solid::soundness::{closed, listed, uncrossed};
 
 /// How far a triangle may stand from the surface it stands for.
 const MESH: f64 = 0.01;

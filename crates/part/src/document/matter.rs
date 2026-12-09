@@ -1,7 +1,7 @@
 //! The matter of a part as its steps made it: which faces each one raised or
 //! cut, for what names a step to show it where it stands.
 
-use cao_solid::{Body, Declined, Unstable};
+use larissa_solid::{Body, Declined, Unstable};
 
 use super::PartDocument;
 use crate::history::Operation;

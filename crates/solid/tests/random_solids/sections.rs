@@ -16,10 +16,10 @@
 //! axis — but never crosses it, nor touches it between its corners or lies
 //! along it at one of them, which would pinch the turn.
 
-use cao_solid::profile::{Contour, Run};
-use cao_solid::soundness::NEAR;
-use cao_solid::turning;
 use glam::DVec2;
+use larissa_solid::profile::{Contour, Run};
+use larissa_solid::soundness::NEAR;
+use larissa_solid::turning;
 
 use super::rounds::Bow;
 

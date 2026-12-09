@@ -8,16 +8,16 @@
 //! a cylinder or a cone off its axis is declined as unsupported, unless the
 //! two stand clear of each other.
 //!
-//! The profiles are handed to `cao_solid::brep::Body::turned` already laid
-//! square to their axis, as `cao_solid::turning::Straight` literals: what
+//! The profiles are handed to `larissa_solid::brep::Body::turned` already laid
+//! square to their axis, as `larissa_solid::turning::Straight` literals: what
 //! reads a drawn profile into one is tested beside it. The tests through
-//! `cao_solid::Body` are the ones a drawn profile reaches.
+//! `larissa_solid::Body` are the ones a drawn profile reaches.
 //!
 //! A smoke campaign of turned leaves, alone and combined with prisms, is run
 //! by hand:
 //!
 //! ```text
-//! CAO_FUZZ_SECONDS=3600 cargo test --release -p cao_solid --features campaigns \
+//! CAO_FUZZ_SECONDS=3600 cargo test --release -p larissa_solid --features campaigns \
 //!     --test the_exact_kernel_turns -- --ignored --nocapture \
 //!     a_campaign_of_turned_leaves_and_prisms_keeps_every_rule
 //! ```
@@ -27,12 +27,12 @@
 
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
-use cao_solid::brep::{Body, Declined, Surface};
-use cao_solid::profile::{Contour, Frame, Profile, Run};
-use cao_solid::soundness::{closed, listed, uncrossed};
-use cao_solid::turning::{Axis, Corner, Straight, Turn};
-use cao_solid::{Body as Part, Loop};
 use glam::{DVec2, DVec3};
+use larissa_solid::brep::{Body, Declined, Surface};
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::soundness::{closed, listed, uncrossed};
+use larissa_solid::turning::{Axis, Corner, Straight, Turn};
+use larissa_solid::{Body as Part, Loop};
 
 /// A profile laid square to its axis, its corners `(h, r)`: along the axis
 /// and away from it on the side `side` names. The outline comes first; run
@@ -1357,7 +1357,7 @@ fn every_cone_body_above_is_drawn_closed_and_uncrossed() {
 #[cfg(feature = "campaigns")]
 mod campaign {
     use super::*;
-    use cao_solid::soundness::Random;
+    use larissa_solid::soundness::Random;
     use std::time::{Duration, Instant, SystemTime};
 
     /// A turned leaf drawn from a seed: a stepped profile on or off its

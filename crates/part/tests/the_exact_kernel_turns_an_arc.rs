@@ -41,11 +41,11 @@
 //!   already on the flats, whole and part way; against the numbers that gave
 //!   on `main` since #632, which leaves no step a way to the flats); every
 //!   rounded leaf of the
-//!   harness's draw is held to the flats' numbers in `cao_solid` by
+//!   harness's draw is held to the flats' numbers in `larissa_solid` by
 //!   `a_rounded_leaf_names_its_faces_as_the_flats_name_them`
 //! - #448's harness draws arcs turned, before the kernel code: whole and part
 //!   way, alone and against coaxial and other walls, weighted towards hairs
-//!   and tangencies — no test: held in `cao_solid` by
+//!   and tangencies — no test: held in `larissa_solid` by
 //!   `random_turned_solids.rs` (`Case::drawn_rounded`,
 //!   `Case::drawn_rounded_off_the_lattice`,
 //!   `the_rounded_generator_draws_every_kind_it_keeps`,
@@ -72,16 +72,16 @@
 //!
 //! A part holding an arc turned, as the application builds it: the sphere or
 //! the torus is the exact kernel's, and so is every step after it. The
-//! kernel's own tests are `cao_solid`'s, beside the code in `brep/` and in
+//! kernel's own tests are `larissa_solid`'s, beside the code in `brep/` and in
 //! `random_turned_solids.rs`.
 
 use std::f64::consts::PI;
 
 use cao_part::history::{ExtrusionMode, Operation, PointRef, RevolutionAxis};
 use cao_part::{History, PartDocument, PartState};
-use cao_solid::Declined;
 use glam::{DVec2, DVec3};
 use larissa_sketch::{Area, PointId, SketchAxis, WorkPlane};
+use larissa_solid::Declined;
 
 /// How near the arithmetic an exact volume comes: the kernel's matter is the
 /// true sphere or torus, so what is left is rounding.

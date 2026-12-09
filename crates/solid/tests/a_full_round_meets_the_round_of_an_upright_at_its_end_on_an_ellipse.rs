@@ -462,7 +462,7 @@
 //! takes 24 of them, each held as the gate holds its own —
 //!
 //! ```text
-//! cargo test --release -p cao_solid --features campaigns \
+//! cargo test --release -p larissa_solid --features campaigns \
 //!     --test a_full_round_meets_the_round_of_an_upright_at_its_end_on_an_ellipse -- --ignored
 //! ```
 //!
@@ -640,10 +640,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::f64::consts::{PI, SQRT_2};
 
-use cao_solid::profile::{Contour, Frame, Profile, Run};
-use cao_solid::soundness::{closed, enclosed, uncrossed};
-use cao_solid::{Body, Declined, EdgeName, Loop};
 use glam::{DVec2, DVec3};
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::soundness::{closed, enclosed, uncrossed};
+use larissa_solid::{Body, Declined, EdgeName, Loop};
 
 /// How far a point may stand from where the arithmetic puts it: each is placed
 /// exactly, so what is left is rounding.

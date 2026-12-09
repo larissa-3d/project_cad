@@ -9,7 +9,7 @@ test-support = []
 
 [dependencies]
 larissa_sketch = { path = "../sketch" }
-cao_solid = { path = "../solid" }
+larissa_solid = { path = "../solid" }
 glam.workspace = true
 zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
 serde.workspace = true
@@ -23,4 +23,4 @@ name = "draw_a_part"
 required-features = ["test-support"]
 
 [dev-dependencies]
-cao_solid = { path = "../solid", features = ["test-support"] }
+larissa_solid = { path = "../solid", features = ["test-support"] }

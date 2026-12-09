@@ -9,7 +9,7 @@
 //! and rings beside rectangles and circles, each handed to the kernel as its
 //! straight runs and arcs. Both draws stay what they were for a seed, so a
 //! campaign on either is comparable with the ones before it.
-//! Every leaf is raised by `cao_solid::brep::Body::raised` and every step
+//! Every leaf is raised by `larissa_solid::brep::Body::raised` and every step
 //! joined or cut; a leaf or a step declined is no answer. At every step the
 //! body's listing is held to its geometry, its triangles are closed and
 //! uncrossed, they hold along the harness's lines what arithmetic promised
@@ -54,19 +54,19 @@
 //! ellipses:
 //!
 //! ```text
-//! CAO_FUZZ_SECONDS=3600 cargo test --release -p cao_solid --features campaigns \
+//! CAO_FUZZ_SECONDS=3600 cargo test --release -p larissa_solid --features campaigns \
 //!     --test random_exact_solids -- --ignored --nocapture \
 //!     a_campaign_of_random_square_solids
-//! CAO_FUZZ_SECONDS=3600 cargo test --release -p cao_solid --features campaigns \
+//! CAO_FUZZ_SECONDS=3600 cargo test --release -p larissa_solid --features campaigns \
 //!     --test random_exact_solids -- --ignored --nocapture \
 //!     a_campaign_of_random_profiles_on
-//! CAO_FUZZ_SECONDS=3600 cargo test --release -p cao_solid --features campaigns \
+//! CAO_FUZZ_SECONDS=3600 cargo test --release -p larissa_solid --features campaigns \
 //!     --test random_exact_solids -- --ignored --nocapture \
 //!     a_campaign_of_random_ellipses_crossed_on
 //! ```
 //!
 //! `a_campaign_of_random_profiles_through_the_application_s_body` runs the
-//! profiles through `cao_solid::Body`, as the application computes them: the
+//! profiles through `larissa_solid::Body`, as the application computes them: the
 //! face numbers, the drawing as each body is built, the declines it adds.
 //! The campaigns of ellipses run either way too:
 //! `a_campaign_of_random_ellipses_…`, `…_ellipses_crossed_…` and
@@ -102,11 +102,11 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use cao_solid::Declined;
-use cao_solid::brep::{Curve, Line, ListedEdge, Listing, Scale};
-use cao_solid::profile::Run;
-use cao_solid::soundness::{Flaw, Lines, Mislisted, Silence, Spans, Triangle, shrink};
 use glam::{DVec2, DVec3};
+use larissa_solid::Declined;
+use larissa_solid::brep::{Curve, Line, ListedEdge, Listing, Scale};
+use larissa_solid::profile::Run;
+use larissa_solid::soundness::{Flaw, Lines, Mislisted, Silence, Spans, Triangle, shrink};
 use random_solids::{
     Application, Axis, Case, Exact, Flats, Kernel, Leaf, Mode, Outline, Oval, Plane, Section, Step,
     Stretch,
@@ -1426,9 +1426,9 @@ impl Broken {
 }
 
 impl Kernel for Broken {
-    type Body = cao_solid::Body;
+    type Body = larissa_solid::Body;
 
-    fn raised(&self, leaf: &Leaf) -> Result<cao_solid::Body, Declined> {
+    fn raised(&self, leaf: &Leaf) -> Result<larissa_solid::Body, Declined> {
         if self.breaking == Breaking::DeclinesLeaves {
             return Err(Declined::Unfinished);
         }
@@ -1437,10 +1437,10 @@ impl Kernel for Broken {
 
     fn combined(
         &self,
-        body: &cao_solid::Body,
-        tool: &cao_solid::Body,
+        body: &larissa_solid::Body,
+        tool: &larissa_solid::Body,
         mode: Mode,
-    ) -> Result<cao_solid::Body, Declined> {
+    ) -> Result<larissa_solid::Body, Declined> {
         match (self.breaking, mode) {
             (Breaking::ForgetsItsCuts, Mode::Cut) => Ok(body.clone()),
             (Breaking::DeclinesSteps, _) => Err(Declined::Unfinished),
@@ -1448,7 +1448,7 @@ impl Kernel for Broken {
         }
     }
 
-    fn triangles(&self, body: &cao_solid::Body) -> (Vec<Triangle>, f64) {
+    fn triangles(&self, body: &larissa_solid::Body) -> (Vec<Triangle>, f64) {
         let (mut triangles, tolerance) = self.flats.triangles(body);
         self.calls.set(self.calls.get() + 1);
         match self.breaking {
@@ -1471,14 +1471,14 @@ impl Kernel for Broken {
 
     fn crossings(
         &self,
-        _body: &cao_solid::Body,
+        _body: &larissa_solid::Body,
         _origin: DVec3,
         _direction: DVec3,
     ) -> Option<Vec<(f64, i32)>> {
         (self.breaking == Breaking::HoldsNothingExactly).then(Vec::new)
     }
 
-    fn listing(&self, _body: &cao_solid::Body) -> Option<(Listing, f64)> {
+    fn listing(&self, _body: &larissa_solid::Body) -> Option<(Listing, f64)> {
         (self.breaking == Breaking::ListsWrong).then(|| {
             let line = Line::through(DVec3::ZERO, DVec3::X);
             let edge = ListedEdge {
@@ -1840,7 +1840,7 @@ fn distance_to_the_wall(oval: Oval, place: DVec2) -> f64 {
 
 #[test]
 fn an_ellipse_grown_holds_every_place_within_reach_of_it_and_shrunk_none_nearer_its_wall() {
-    let mut random = cao_solid::soundness::Random::seeded(571);
+    let mut random = larissa_solid::soundness::Random::seeded(571);
     let mut shrunk_ones = 0;
     for _ in 0..200 {
         let first = DVec2::from_angle(random.between(0.0, 6.3)) * random.between(0.2, 8.0);
@@ -2163,7 +2163,7 @@ fn a_slot_with_elliptic_ends_or_an_elliptic_ring_shrunk_holds_no_place_nearer_it
 /// round hole or an elliptic one.
 fn elliptic_prisms(count: usize) -> Vec<Leaf> {
     use std::f64::consts::TAU;
-    let mut random = cao_solid::soundness::Random::seeded(5_571);
+    let mut random = larissa_solid::soundness::Random::seeded(5_571);
     (0..count)
         .map(|_| {
             let plane = match random.below(4) {
@@ -3565,12 +3565,12 @@ fn ellipse_cases_the_exact_kernel_keeps_are_kept_through_the_application_s_body_
             if kept.declined > 0 {
                 return None;
             }
-            let leaves: Vec<cao_solid::Body> = case
+            let leaves: Vec<larissa_solid::Body> = case
                 .leaves()
                 .map(|leaf| Application.raised(leaf))
                 .collect::<Result<_, _>>()
                 .ok()?;
-            let mut exact = leaves.iter().all(cao_solid::Body::is_exact);
+            let mut exact = leaves.iter().all(larissa_solid::Body::is_exact);
             let mut body = leaves[0].clone();
             for (step, tool) in case.steps.iter().zip(&leaves[1..]) {
                 match Application.combined(&body, tool, step.mode) {
@@ -3737,7 +3737,7 @@ mod campaign {
     use std::sync::Arc;
     use std::sync::atomic::Ordering;
 
-    use cao_solid::soundness::Check;
+    use larissa_solid::soundness::Check;
     use random_solids::campaigning::{
         Answering, DECLINED, GRAZING, HELD, UNSTABLE, campaign_over, shrunk_one_by_one,
         tally_conics,

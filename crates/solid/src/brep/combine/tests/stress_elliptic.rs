@@ -6,7 +6,7 @@
 //! adding up, for every seed of [`SEEDS`]:
 //!
 //! ```text
-//! cargo test --release -p cao_solid --lib a_stress_of -- --ignored
+//! cargo test --release -p larissa_solid --lib a_stress_of -- --ignored
 //! ```
 
 use std::f64::consts::{PI, TAU};

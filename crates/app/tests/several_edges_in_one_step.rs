@@ -68,8 +68,8 @@ mod driver;
 
 use cao_app::app::EDGE_REACH;
 use cao_part::history::StepKind;
-use cao_solid::{Body, DrawnEdge, EdgeName};
 use glam::{DVec2, DVec3};
+use larissa_solid::{Body, DrawnEdge, EdgeName};
 
 /// The block of `driver::a_block`, as the part holds it, seen from +X, -Y
 /// and +Z: the face towards +X is the near face.

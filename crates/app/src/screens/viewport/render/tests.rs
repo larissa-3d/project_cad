@@ -73,7 +73,7 @@
 //!   `crates/app/src/commands/tests.rs`, under its own block for this issue,
 //!   since only a command reaches the document
 //! - "slicing a cube at mid-height gives the expected cross-section, in
-//!   `cao_solid`, with no window" — no test: in this file; held in
+//!   `larissa_solid`, with no window" — no test: in this file; held in
 //!   `crates/solid/tests/the_section_of_an_exact_part_is_filled.rs`, under its
 //!   own block for this issue
 //!
@@ -4411,7 +4411,10 @@ fn stands_in_front(layer: &[cao_render::Vertex], eye: Vec3, point: Vec3) -> bool
     })
 }
 
-fn edges_where(document: &PartDocument, all: impl Fn(&DVec3) -> bool) -> Vec<cao_solid::DrawnEdge> {
+fn edges_where(
+    document: &PartDocument,
+    all: impl Fn(&DVec3) -> bool,
+) -> Vec<larissa_solid::DrawnEdge> {
     document
         .body()
         .drawn_edges()
@@ -4439,7 +4442,7 @@ fn both_rims_of_a_disc_chosen_are_drawn_in_the_pass_the_part_hides() {
         state.edges_chosen = chosen;
     });
 
-    let behind_the_disc = |edges: &[cao_solid::DrawnEdge]| {
+    let behind_the_disc = |edges: &[larissa_solid::DrawnEdge]| {
         edges
             .iter()
             .flat_map(|edge| along(&edge.points))

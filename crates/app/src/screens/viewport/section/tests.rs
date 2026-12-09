@@ -29,10 +29,10 @@
 //!   `the_handle_is_pulled_no_further_than_the_part_reaches`
 
 use cao_render::MatterInFront;
-use cao_solid::Body;
-use cao_solid::profile::{Contour, Frame, Profile};
 use glam::{DVec2, DVec3};
 use larissa_sketch::WorkPlane;
+use larissa_solid::Body;
+use larissa_solid::profile::{Contour, Frame, Profile};
 
 use super::*;
 
@@ -58,7 +58,7 @@ fn block() -> Body {
             Contour::rectangle(DVec2::ZERO, DVec2::new(10.0, 10.0)),
             Vec::new(),
         )),
-        sampled: cao_solid::Loop::straight(&corners),
+        sampled: larissa_solid::Loop::straight(&corners),
         sampled_holes: Vec::new(),
         triangles: &triangles,
     };

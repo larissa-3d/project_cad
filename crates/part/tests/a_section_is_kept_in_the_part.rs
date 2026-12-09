@@ -297,14 +297,14 @@ fn a_saved_section_leaves_the_volume_the_stl_and_the_step_as_they_were() {
         kept.body().volume(),
     );
     let stl = |document: &PartDocument| {
-        cao_solid::stl::of(document.body(), 0.02, document.scale()).expect("an STL")
+        larissa_solid::stl::of(document.body(), 0.02, document.scale()).expect("an STL")
     };
     assert!(
         stl(&kept) == stl(&whole),
         "the STL of a part holding a section differs from the whole part's",
     );
     let step = |document: &PartDocument| {
-        cao_solid::step::of(document.body(), document.scale()).expect("a STEP file")
+        larissa_solid::step::of(document.body(), document.scale()).expect("a STEP file")
     };
     assert!(
         step(&kept) == step(&whole),

@@ -291,7 +291,7 @@ fn a_whole_ring_joined_to_a_coaxial_tube_whose_bore_it_touches_keeps_every_rule(
 }
 
 /// The case raised and its steps taken on the exact kernel.
-fn exactly(case: &Case) -> cao_solid::brep::Body {
+fn exactly(case: &Case) -> larissa_solid::brep::Body {
     let mut body = Exact.raised(&case.start).expect("the leaf is raised");
     for step in &case.steps {
         let tool = Exact.raised(&step.tool).expect("the tool is raised");

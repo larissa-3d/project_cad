@@ -83,10 +83,10 @@ mod step_reader;
 use std::collections::BTreeSet;
 use std::f64::consts::PI;
 
-use cao_solid::profile::{Contour, Frame, Profile, Run};
-use cao_solid::soundness::{closed, enclosed, uncrossed};
-use cao_solid::{Body, Declined, EdgeName, Filleted, Loop, Lost, step};
 use glam::{DVec2, DVec3};
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::soundness::{closed, enclosed, uncrossed};
+use larissa_solid::{Body, Declined, EdgeName, Filleted, Loop, Lost, step};
 
 /// How far a corner may stand from where the arithmetic puts it, on a plane
 /// or on the round: each is placed exactly, so what is left is rounding.

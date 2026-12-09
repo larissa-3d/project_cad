@@ -97,11 +97,11 @@
 use std::collections::BTreeSet;
 use std::f64::consts::TAU;
 
-use cao_solid::brep::{self, EdgeId, VertexId};
-use cao_solid::profile::{Contour, Frame, Profile, Run};
-use cao_solid::turning::{Axis, Corner, Straight, Turn};
-use cao_solid::{Body, EdgeName, Loop, Lost, VertexName};
 use glam::{DVec2, DVec3};
+use larissa_solid::brep::{self, EdgeId, VertexId};
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::turning::{Axis, Corner, Straight, Turn};
+use larissa_solid::{Body, EdgeName, Loop, Lost, VertexName};
 
 /// How far a named edge or vertex may stand from where the drawing put it.
 const PLACE: f64 = 1e-9;

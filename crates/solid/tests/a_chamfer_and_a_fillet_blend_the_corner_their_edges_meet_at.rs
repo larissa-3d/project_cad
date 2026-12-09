@@ -1408,17 +1408,17 @@
 //! own —
 //!
 //! ```text
-//! cargo test --release -p cao_solid --features campaigns \
+//! cargo test --release -p larissa_solid --features campaigns \
 //!     --test a_chamfer_and_a_fillet_blend_the_corner_their_edges_meet_at -- --ignored
 //! ```
 
 use std::collections::BTreeSet;
 use std::f64::consts::PI;
 
-use cao_solid::profile::{Contour, Frame, Profile, Run};
-use cao_solid::soundness::{closed, enclosed, uncrossed};
-use cao_solid::{Body, Declined, EdgeName, Loop};
 use glam::{DMat3, DVec2, DVec3};
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::soundness::{closed, enclosed, uncrossed};
+use larissa_solid::{Body, Declined, EdgeName, Loop};
 
 /// How far a corner may stand from where the arithmetic puts it, on a plane:
 /// each is placed exactly, so what is left is rounding.

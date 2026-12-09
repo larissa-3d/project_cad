@@ -6,12 +6,12 @@
 
 use std::f64::consts::TAU;
 
-use cao_solid::Declined;
-use cao_solid::brep::{Body, Listing};
-use cao_solid::profile::{Contour, Frame, Profile, Run};
-use cao_solid::soundness::Triangle;
-use cao_solid::turning::Straight;
 use glam::{DVec2, DVec3};
+use larissa_solid::Declined;
+use larissa_solid::brep::{Body, Listing};
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::soundness::Triangle;
+use larissa_solid::turning::Straight;
 
 use super::{CIRCLE_STEPS, Case, Leaf, Mode, Outline, Turned};
 
@@ -61,7 +61,7 @@ pub trait Kernel {
     }
 }
 
-/// The exact kernel of #498, `cao_solid::brep`.
+/// The exact kernel of #498, `larissa_solid::brep`.
 pub struct Exact;
 
 /// How far the exact kernel's triangles are asked to stand from its
@@ -105,53 +105,53 @@ impl Kernel for Exact {
     }
 }
 
-/// The exact kernel as the application reaches it: behind `cao_solid::Body`,
+/// The exact kernel as the application reaches it: behind `larissa_solid::Body`,
 /// which numbers the faces, draws the body as it builds it and declines what
 /// it cannot draw, catching what stops on a bug.
 pub struct Application;
 
 impl Kernel for Application {
-    type Body = cao_solid::Body;
+    type Body = larissa_solid::Body;
 
     /// A turned leaf is handed over as the application hands an area, both
     /// ways, each side of a section across its axis turned apart and the two
     /// joined.
-    fn raised(&self, leaf: &Leaf) -> Result<cao_solid::Body, Declined> {
+    fn raised(&self, leaf: &Leaf) -> Result<larissa_solid::Body, Declined> {
         let tool = match leaf.as_turned() {
             Some(turned) => turned.tool(true)?,
             None => {
                 let (contour, holes, frame, travel) = exact_prism(leaf).ok_or(Declined::Profile)?;
                 let profile = Profile {
                     exact: Some((contour, holes)),
-                    sampled: cao_solid::Loop::straight(&[]),
+                    sampled: larissa_solid::Loop::straight(&[]),
                     sampled_holes: Vec::new(),
                     triangles: &[],
                 };
-                cao_solid::Body::default().tool_raised(&profile, frame, travel)?
+                larissa_solid::Body::default().tool_raised(&profile, frame, travel)?
             }
         };
-        cao_solid::Body::default().union(&tool)
+        larissa_solid::Body::default().union(&tool)
     }
 
     fn combined(
         &self,
-        body: &cao_solid::Body,
-        tool: &cao_solid::Body,
+        body: &larissa_solid::Body,
+        tool: &larissa_solid::Body,
         mode: Mode,
-    ) -> Result<cao_solid::Body, Declined> {
+    ) -> Result<larissa_solid::Body, Declined> {
         match mode {
             Mode::Add => body.union(tool),
             Mode::Cut => body.difference(tool),
         }
     }
 
-    fn unstable(&self, body: &cao_solid::Body) -> bool {
+    fn unstable(&self, body: &larissa_solid::Body) -> bool {
         body.unstable().is_some()
     }
 
     /// The triangles the application draws, held to the room the exact
     /// kernel's own are: the application draws finer.
-    fn triangles(&self, body: &cao_solid::Body) -> (Vec<Triangle>, f64) {
+    fn triangles(&self, body: &larissa_solid::Body) -> (Vec<Triangle>, f64) {
         let reach = body
             .bounds()
             .map_or(1.0, |(low, high)| low.abs().max(high.abs()).max_element());
@@ -318,25 +318,25 @@ pub fn sagitta_of(turned: &Turned) -> f64 {
 }
 
 impl Kernel for Flats {
-    type Body = cao_solid::Body;
+    type Body = larissa_solid::Body;
 
-    fn raised(&self, leaf: &Leaf) -> Result<cao_solid::Body, Declined> {
+    fn raised(&self, leaf: &Leaf) -> Result<larissa_solid::Body, Declined> {
         leaf.solid().ok_or(Declined::Profile)
     }
 
     fn combined(
         &self,
-        body: &cao_solid::Body,
-        tool: &cao_solid::Body,
+        body: &larissa_solid::Body,
+        tool: &larissa_solid::Body,
         mode: Mode,
-    ) -> Result<cao_solid::Body, Declined> {
+    ) -> Result<larissa_solid::Body, Declined> {
         match mode {
             Mode::Add => body.union(tool),
             Mode::Cut => body.difference(tool),
         }
     }
 
-    fn triangles(&self, body: &cao_solid::Body) -> (Vec<Triangle>, f64) {
+    fn triangles(&self, body: &larissa_solid::Body) -> (Vec<Triangle>, f64) {
         (body.triangles(), self.tolerance)
     }
 }

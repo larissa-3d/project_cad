@@ -66,9 +66,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use cao_solid::profile::{Contour, Frame, Profile};
-use cao_solid::{Body, EdgeName, FacePlane, Loop};
 use glam::{DVec2, DVec3};
+use larissa_solid::profile::{Contour, Frame, Profile};
+use larissa_solid::{Body, EdgeName, FacePlane, Loop};
 
 /// How far a point may stand from where the other order puts it: both are
 /// placed exactly, so what is left is rounding.

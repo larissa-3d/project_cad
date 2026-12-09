@@ -47,7 +47,7 @@ mod random_solids;
 
 use std::f64::consts::PI;
 
-use cao_solid::soundness::{closed, uncrossed};
+use larissa_solid::soundness::{closed, uncrossed};
 use random_solids::{
     Application, Axis, Case, Exact, Kernel, Leaf, Mode, Outline, Plane, Section, Step,
 };

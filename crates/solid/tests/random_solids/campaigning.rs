@@ -9,7 +9,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
-use cao_solid::soundness::{Check, Flaw, Random, Report, Rerun, campaign_across, shrunk_across};
+use larissa_solid::soundness::{
+    Check, Flaw, Random, Report, Rerun, campaign_across, shrunk_across,
+};
 
 use super::Case;
 

@@ -1,10 +1,10 @@
 //! A leaf handed to the kernel, and what the kernel was promised for it.
 
-use cao_solid::profile::{Contour, Frame, Profile, Run};
-use cao_solid::soundness::NEAR;
-use cao_solid::turning::{self, Turn};
-use cao_solid::{Body, Declined, Loop};
 use glam::DVec2;
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::soundness::NEAR;
+use larissa_solid::turning::{self, Turn};
+use larissa_solid::{Body, Declined, Loop};
 
 use super::{Axis, Bow, CIRCLE_STEPS, Leaf, Outline, Piece, Section, Turned};
 

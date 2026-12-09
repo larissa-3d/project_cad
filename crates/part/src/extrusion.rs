@@ -2,10 +2,10 @@
 //! along the plane's normal; and what every step of matter shares with the
 //! sweep around an axis, in `revolution.rs`.
 
-use cao_solid::profile::{Frame, Profile};
-use cao_solid::{Body, Declined};
 use glam::{DVec2, DVec3};
 use larissa_sketch::{Area, Region, Sketch};
+use larissa_solid::profile::{Frame, Profile};
+use larissa_solid::{Body, Declined};
 
 use crate::broken::Broken;
 use crate::formula::Formula;

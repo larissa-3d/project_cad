@@ -137,9 +137,9 @@ use cao_part::history::{SectionAsked, SideDrawing};
 use cao_part::{ExtrusionMode, Operation, PointRef};
 use cao_render::CubeFace;
 use cao_render::camera::CubeZone;
-use cao_solid::profile::{Contour, Frame, Profile};
 use glam::{DVec2, DVec3, Vec2};
 use larissa_sketch::WorkPlane;
+use larissa_solid::profile::{Contour, Frame, Profile};
 
 use super::*;
 use crate::lang::Catalogue;
@@ -184,7 +184,7 @@ fn a_body_through_the_plane() -> Body {
     ];
     let profile = Profile {
         exact: Some((Contour::straight(corners.to_vec()), Vec::new())),
-        sampled: cao_solid::Loop::straight(&corners),
+        sampled: larissa_solid::Loop::straight(&corners),
         sampled_holes: Vec::new(),
         triangles: &triangles,
     };
@@ -310,7 +310,7 @@ fn a_disc_through_the_plane() -> Body {
         .collect();
     let profile = Profile {
         exact: Some((Contour::circle(DVec2::ZERO, 5.0), Vec::new())),
-        sampled: cao_solid::Loop {
+        sampled: larissa_solid::Loop {
             points: &points,
             curves: &curves,
         },

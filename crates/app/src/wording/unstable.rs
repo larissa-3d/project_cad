@@ -2,7 +2,7 @@
 //! unstably (#552): which way the plane, or the wall (#577), leans, and by
 //! how little.
 
-use cao_solid::{Lean, Unstable};
+use larissa_solid::{Lean, Unstable};
 
 use crate::lang::Catalogue;
 

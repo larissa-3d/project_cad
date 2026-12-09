@@ -30,11 +30,11 @@
 
 use std::f64::consts::TAU;
 
-use cao_solid::profile::{Contour, Frame, Profile, Run};
-use cao_solid::soundness::{Triangle, closed, enclosed, uncrossed};
-use cao_solid::turning::{Axis, Turn};
-use cao_solid::{Body, Loop, stl};
 use glam::{DVec2, DVec3, Vec3};
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::soundness::{Triangle, closed, enclosed, uncrossed};
+use larissa_solid::turning::{Axis, Turn};
+use larissa_solid::{Body, Loop, stl};
 
 /// « Grossière », « Normale » and « Fine », in millimetres.
 const LEVELS: [f64; 3] = [0.1, 0.02, 0.005];

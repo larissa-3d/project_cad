@@ -68,7 +68,7 @@
 //! still a quarter of a minute long would not be drawn the way the view
 //! needs it. Each cut is timed alone on the wall clock, once, its first read of
 //! its triangles with it, and held under [`QUICK`] in the profile the tests
-//! run in, which builds `cao_solid` at `opt-level` 2 —
+//! run in, which builds `larissa_solid` at `opt-level` 2 —
 //! `a_half_ball_cut_up_to_its_centre_by_a_shaft_from_five_under_it_whose_rim_falls_within_a_hundredth_of_a_step_of_its_equator_s_row_is_cut_and_drawn_in_under_a_second`.
 //!
 //! And the hairs beside the band, drawn sound on `main`, which a change to
@@ -131,12 +131,12 @@
 use std::f64::consts::{PI, TAU};
 use std::time::{Duration, Instant};
 
-use cao_solid::brep::Scale;
-use cao_solid::profile::{Contour, Frame, Profile, Run};
-use cao_solid::soundness::{closed, uncrossed};
-use cao_solid::turning::{Axis, Turn};
-use cao_solid::{Body, Declined, Loop};
 use glam::{DVec2, DVec3};
+use larissa_solid::brep::Scale;
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::soundness::{closed, uncrossed};
+use larissa_solid::turning::{Axis, Turn};
+use larissa_solid::{Body, Declined, Loop};
 
 /// How far the matter a body holds may stand from what the arithmetic
 /// leaves, as a share of it: the kernel's billionth.

@@ -5,8 +5,8 @@
 //! colour of its mode.
 
 use cao_part::{ExtrusionMode, PartDocument};
-use cao_solid::Body;
 use glam::{DVec3, Vec3};
+use larissa_solid::Body;
 
 use super::{tint, tint_at};
 use crate::screens::SketchContext;

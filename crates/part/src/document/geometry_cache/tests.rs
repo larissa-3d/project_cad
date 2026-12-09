@@ -2,10 +2,10 @@ use std::collections::BTreeSet;
 use std::io::{Cursor, Read, Write};
 use std::path::Path;
 
-use cao_solid::{EdgeName, VertexName};
 use chrono::{DateTime, Utc};
 use glam::DVec2;
 use larissa_sketch::WorkPlane;
+use larissa_solid::{EdgeName, VertexName};
 
 use super::*;
 use crate::adapters::InMemoryFiles;
@@ -267,7 +267,9 @@ fn a_cache_stamped_by_the_flats_rebuild_is_replayed_though_written_as_today() {
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut marked = a_part_with_matter().state;
-    marked.declined.insert(3, cao_solid::Declined::Unsupported);
+    marked
+        .declined
+        .insert(3, larissa_solid::Declined::Unsupported);
     let today = String::from_utf8(encoded(&marked, &borrowed(&design)).expect("a cache"))
         .expect("a cache is text");
     let stamped = today.replacen(
@@ -290,7 +292,7 @@ fn a_cache_stamped_by_the_flats_rebuild_is_replayed_though_written_as_today() {
 }
 
 /// Every corner of the matter, in the order the faces give them.
-fn corners(body: &cao_solid::Body) -> Vec<glam::DVec3> {
+fn corners(body: &larissa_solid::Body) -> Vec<glam::DVec3> {
     body.triangles().iter().flatten().copied().collect()
 }
 
@@ -602,7 +604,9 @@ fn an_exact_body_comes_back_from_the_cache_as_the_replay_leaves_it() {
         .put_away(&files, path, at("2026-10-05T10:00:00Z"))
         .expect("the part is put away");
     let mut marked = bored.state.clone();
-    marked.declined.insert(99, cao_solid::Declined::Unsupported);
+    marked
+        .declined
+        .insert(99, larissa_solid::Declined::Unsupported);
     let design = design_of(&files, path);
     let cache = encoded(&marked, &borrowed(&design)).expect("a cache");
     replacing(&files, path, GEOMETRY_ENTRY, Some(&cache));
@@ -720,7 +724,9 @@ fn an_exact_body_s_edge_and_vertex_names_come_back_from_the_cache_as_the_replay_
         .expect("the part is put away");
     let written_by_the_part = geometry_written(&files, path);
     let mut marked = part.state.clone();
-    marked.declined.insert(99, cao_solid::Declined::Unsupported);
+    marked
+        .declined
+        .insert(99, larissa_solid::Declined::Unsupported);
     let design = design_of(&files, path);
     let cache = encoded(&marked, &borrowed(&design)).expect("a cache");
     replacing(&files, path, GEOMETRY_ENTRY, Some(&cache));
@@ -796,7 +802,7 @@ fn a_declined_step_is_still_named_once_the_part_opens_on_its_cache() {
     let mut declined = a_part_with_matter().state;
     declined
         .declined
-        .insert(3, cao_solid::Declined::Unsupported);
+        .insert(3, larissa_solid::Declined::Unsupported);
     let cached = encoded(&declined, &borrowed(&design)).expect("a cache");
     replacing(&files, path, GEOMETRY_ENTRY, Some(&cached));
 
@@ -818,7 +824,7 @@ fn a_declined_step_keeps_its_reason_once_the_part_opens_on_its_cache() {
     let mut declined = a_part_with_matter().state;
     declined
         .declined
-        .insert(3, cao_solid::Declined::Unsupported);
+        .insert(3, larissa_solid::Declined::Unsupported);
     let cached = encoded(&declined, &borrowed(&design)).expect("a cache");
     replacing(&files, path, GEOMETRY_ENTRY, Some(&cached));
 
@@ -826,7 +832,7 @@ fn a_declined_step_keeps_its_reason_once_the_part_opens_on_its_cache() {
 
     assert_eq!(
         reopened.declined_because(3),
-        Some(cao_solid::Declined::Unsupported),
+        Some(larissa_solid::Declined::Unsupported),
         "the reason is known only by computing the matter, which a part \
          opened on its cache does not do",
     );
@@ -840,7 +846,9 @@ fn a_cache_written_before_turns_were_exact_is_replayed() {
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut marked = a_part_with_matter().state;
-    marked.declined.insert(3, cao_solid::Declined::Unsupported);
+    marked
+        .declined
+        .insert(3, larissa_solid::Declined::Unsupported);
     let today = String::from_utf8(encoded(&marked, &borrowed(&design)).expect("a cache"))
         .expect("a cache is text");
     let stamped = today.replacen(
@@ -869,7 +877,9 @@ fn a_cache_written_before_cones_were_exact_is_replayed() {
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut marked = a_part_with_matter().state;
-    marked.declined.insert(3, cao_solid::Declined::Unsupported);
+    marked
+        .declined
+        .insert(3, larissa_solid::Declined::Unsupported);
     let today = String::from_utf8(encoded(&marked, &borrowed(&design)).expect("a cache"))
         .expect("a cache is text");
     let stamped = today.replacen(
@@ -898,7 +908,9 @@ fn a_cache_written_before_conics_were_exact_is_replayed() {
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut marked = a_part_with_matter().state;
-    marked.declined.insert(3, cao_solid::Declined::Unsupported);
+    marked
+        .declined
+        .insert(3, larissa_solid::Declined::Unsupported);
     let today = String::from_utf8(encoded(&marked, &borrowed(&design)).expect("a cache"))
         .expect("a cache is text");
     let stamped = today.replacen(
@@ -927,8 +939,8 @@ fn an_unstable_step_keeps_its_lean_once_the_part_opens_on_its_cache() {
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut noted = a_part_with_matter().state;
-    let unstable = cao_solid::Unstable {
-        lean: cao_solid::Lean::Along,
+    let unstable = larissa_solid::Unstable {
+        lean: larissa_solid::Lean::Along,
         degrees: 0.01,
     };
     noted.unstable.insert(2, unstable);
@@ -953,7 +965,9 @@ fn a_cache_written_before_unstable_steps_were_noted_is_replayed() {
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut marked = a_part_with_matter().state;
-    marked.declined.insert(3, cao_solid::Declined::Unsupported);
+    marked
+        .declined
+        .insert(3, larissa_solid::Declined::Unsupported);
     let today = String::from_utf8(encoded(&marked, &borrowed(&design)).expect("a cache"))
         .expect("a cache is text");
     let stamped = today.replacen(
@@ -983,7 +997,9 @@ fn a_cache_written_before_arcs_turned_were_exact_is_replayed() {
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut marked = a_part_with_matter().state;
-    marked.declined.insert(3, cao_solid::Declined::Unsupported);
+    marked
+        .declined
+        .insert(3, larissa_solid::Declined::Unsupported);
     let today = String::from_utf8(encoded(&marked, &borrowed(&design)).expect("a cache"))
         .expect("a cache is text");
     let stamped = today.replacen(
@@ -1012,7 +1028,9 @@ fn a_cache_written_before_ellipses_were_exact_is_replayed() {
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut marked = a_part_with_matter().state;
-    marked.declined.insert(3, cao_solid::Declined::Unsupported);
+    marked
+        .declined
+        .insert(3, larissa_solid::Declined::Unsupported);
     let today = String::from_utf8(encoded(&marked, &borrowed(&design)).expect("a cache"))
         .expect("a cache is text");
     let stamped = today.replacen(
@@ -1041,7 +1059,9 @@ fn a_cache_written_while_the_flats_still_turned_is_replayed() {
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut marked = a_part_with_matter().state;
-    marked.declined.insert(3, cao_solid::Declined::Unsupported);
+    marked
+        .declined
+        .insert(3, larissa_solid::Declined::Unsupported);
     let today = String::from_utf8(encoded(&marked, &borrowed(&design)).expect("a cache"))
         .expect("a cache is text");
     let stamped = today.replacen(
@@ -1139,7 +1159,7 @@ fn a_part_saved_with_a_turned_ellipse_opens_with_that_step_declined() {
         );
         assert_eq!(
             opened.declined_because(turned),
-            Some(cao_solid::Declined::Profile),
+            Some(larissa_solid::Declined::Profile),
             "{how}: with its reason",
         );
         assert!(
@@ -1162,7 +1182,7 @@ fn a_cache_written_before_a_groove_about_a_leaning_axis_was_laid_is_replayed() {
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut marked = a_part_with_matter().state;
-    marked.declined.insert(3, cao_solid::Declined::Profile);
+    marked.declined.insert(3, larissa_solid::Declined::Profile);
     let today = String::from_utf8(encoded(&marked, &borrowed(&design)).expect("a cache"))
         .expect("a cache is text");
     let stamped = today.replacen(
@@ -1191,7 +1211,9 @@ fn a_cache_written_before_edges_and_vertices_were_named_is_replayed() {
     put_away(&files, path);
     let design = design_of(&files, path);
     let mut marked = a_part_with_matter().state;
-    marked.declined.insert(3, cao_solid::Declined::Unsupported);
+    marked
+        .declined
+        .insert(3, larissa_solid::Declined::Unsupported);
     let today = String::from_utf8(encoded(&marked, &borrowed(&design)).expect("a cache"))
         .expect("a cache is text");
     let stamped = today.replacen(

@@ -54,12 +54,12 @@
 //! - no signature in `cao_part` or `cao_app` names `Mesh` or `Polygon` —
 //!   `the_insides_of_the_matter_stay_in_cao_solid`, which reads their sources
 //!   and their tests alike
-//! - a rule refuses them outside `cao_solid` —
+//! - a rule refuses them outside `larissa_solid` —
 //!   `the_insides_of_the_matter_stay_in_cao_solid`, and what counts as naming
 //!   one — `naming_the_insides_of_the_matter_is_told_from_mentioning_them`
 //! - the tests' copies of a `volume` helper go through `Body` — no test: a copy
 //!   that did not would have to name `Mesh`, which the rule above refuses, and
-//!   what `Body::volume` comes to is held beside it in `cao_solid`
+//!   what `Body::volume` comes to is held beside it in `larissa_solid`
 //! - every existing test passes with no assertion changed — no test: the gate
 //!   runs them all, and whether an assertion moved is read in the diff
 //! - the geometry cache reads what it wrote before — no test: the assertion is
@@ -149,7 +149,7 @@ const ALLOWED_EDGES: [(&str, &[&str]); 6] = [
     ("sketch", &[]),
     ("solid", &[]),
     ("render", &[]),
-    ("part", &["larissa_sketch", "cao_solid"]),
+    ("part", &["larissa_sketch", "larissa_solid"]),
     ("prefs", &[]),
     (
         "app",
@@ -158,7 +158,7 @@ const ALLOWED_EDGES: [(&str, &[&str]); 6] = [
             "cao_prefs",
             "cao_render",
             "larissa_sketch",
-            "cao_solid",
+            "larissa_solid",
         ],
     ),
 ];
@@ -180,7 +180,7 @@ const REACHES_OUTSIDE: [&str; 6] = [
 /// code that needs it.
 const FILES_ALLOWED_TO_REACH_OUTSIDE: [&str; 0] = [];
 
-/// What the matter is made of inside `cao_solid`. Everything above it talks to
+/// What the matter is made of inside `larissa_solid`. Everything above it talks to
 /// a `Body`, so that whatever computes the matter next — this kernel, another
 /// one, the same flats with their true surfaces — can change what a body is
 /// made of without the rest of the workspace noticing (#499).
@@ -195,7 +195,7 @@ const FILES_ALLOWED_TO_REACH_OUTSIDE: [&str; 0] = [];
 /// it already; this holds the tests too (#526).
 const INSIDES_OF_THE_MATTER: [&str; 3] = ["Mesh", "Polygon", "brep"];
 
-/// The files outside `cao_solid` that still name one of
+/// The files outside `larissa_solid` that still name one of
 /// [`INSIDES_OF_THE_MATTER`]. An equality, as [`FILES_ALLOWED_TO_REACH_OUTSIDE`]
 /// is. Empty since #499 handed every one of them a `Body`, and the first file
 /// to name one again fails the test.
@@ -365,13 +365,13 @@ name = \"probe\"
 fn a_crate_naming_itself_for_its_own_tests_reaches_for_nothing_new() {
     let manifest = "\
 [package]
-name = \"cao_solid\"
+name = \"larissa_solid\"
 
 [dependencies]
 glam = \"0.33\"
 
 [dev-dependencies]
-cao_solid = { path = \".\", features = [\"test-support\"] }
+larissa_solid = { path = \".\", features = [\"test-support\"] }
 ";
 
     let expected: BTreeSet<String> = ["glam".to_string()].into_iter().collect();
@@ -466,7 +466,7 @@ fn the_insides_of_the_matter_stay_in_cao_solid() {
     let newly: Vec<&String> = naming.difference(&known).collect();
     assert!(
         newly.is_empty(),
-        "{newly:?} name what the matter is made of inside cao_solid. \
+        "{newly:?} name what the matter is made of inside larissa_solid. \
          Talk to a Body: it is the one thing the matter shows the rest of the workspace.",
     );
     let handed_a_body: Vec<&String> = known.difference(&naming).collect();
@@ -480,11 +480,11 @@ fn the_insides_of_the_matter_stay_in_cao_solid() {
 #[test]
 fn naming_the_insides_of_the_matter_is_told_from_mentioning_them() {
     for named in [
-        "use cao_solid::Mesh;",
-        "fn volume(mesh: &cao_solid::Mesh) -> f64 {",
+        "use larissa_solid::Mesh;",
+        "fn volume(mesh: &larissa_solid::Mesh) -> f64 {",
         "    polygons: faces.into_iter().filter_map(Polygon::new).collect(),",
         "let solid: Option<Mesh> = None;",
-        "use cao_solid::brep::{Body, Listing};",
+        "use larissa_solid::brep::{Body, Listing};",
         "let raised = brep::Body::raised(&outline, &[], frame, travel);",
         "fn volume(mesh: &Mesh) -> f64 {",
         "let painted_and_matter: (egui::Mesh, Mesh) = both();",
@@ -529,7 +529,7 @@ fn the_exact_kernel_stays_behind_the_body() {
 
     assert!(
         reaching.is_empty(),
-        "{reaching:?} reach for cao_solid::brep. The exact kernel computes the matter \
+        "{reaching:?} reach for larissa_solid::brep. The exact kernel computes the matter \
          behind a Body; talk to the Body, as for the flats.",
     );
 }
@@ -557,20 +557,20 @@ fn the_long_campaigns_over_solids_are_compiled_only_when_asked_for() {
     );
     assert!(
         manifest("solid").contains("campaigns = []"),
-        "cao_solid declares the feature its campaigns are compiled under",
+        "larissa_solid declares the feature its campaigns are compiled under",
     );
 }
 
 #[test]
 fn reaching_for_the_exact_kernel_is_told_from_mentioning_it() {
     for reaching in [
-        "use cao_solid::brep;",
-        "use cao_solid::brep::{Body, Declined};",
-        "let body = cao_solid::brep::Body::raised(&outline, &[], frame, travel);",
-        "use cao_solid::{Body, brep};",
-        "use cao_solid::{\n    FaceHit,\n    brep::Declined,\n};",
-        "use cao_solid::{FaceHit, brep as exact};",
-        "use cao_solid::{profile::Frame, brep::{self, Listing}};",
+        "use larissa_solid::brep;",
+        "use larissa_solid::brep::{Body, Declined};",
+        "let body = larissa_solid::brep::Body::raised(&outline, &[], frame, travel);",
+        "use larissa_solid::{Body, brep};",
+        "use larissa_solid::{\n    FaceHit,\n    brep::Declined,\n};",
+        "use larissa_solid::{FaceHit, brep as exact};",
+        "use larissa_solid::{profile::Frame, brep::{self, Listing}};",
     ] {
         assert!(
             reaches_the_exact_kernel(reaching),
@@ -578,14 +578,14 @@ fn reaching_for_the_exact_kernel_is_told_from_mentioning_it() {
         );
     }
     for mentioning in [
-        "// cao_solid::brep is what computes the matter behind the body",
-        "/// Raised by `cao_solid::brep` once the body holds it.",
+        "// larissa_solid::brep is what computes the matter behind the body",
+        "/// Raised by `larissa_solid::brep` once the body holds it.",
         "let brep = faces.len();",
-        "use cao_solid::{Body, FaceHit};",
-        "let path = \"cao_solid::brep\";",
-        "use cao_solid::profile::{Contour, Frame};",
-        "use cao_solid::{Body, breps};",
-        "pub fn raised() {}\n\n#[cfg(test)]\nmod tests;\nuse cao_solid::brep;",
+        "use larissa_solid::{Body, FaceHit};",
+        "let path = \"larissa_solid::brep\";",
+        "use larissa_solid::profile::{Contour, Frame};",
+        "use larissa_solid::{Body, breps};",
+        "pub fn raised() {}\n\n#[cfg(test)]\nmod tests;\nuse larissa_solid::brep;",
     ] {
         assert!(
             !reaches_the_exact_kernel(mentioning),
@@ -1313,19 +1313,19 @@ fn names_in_code(source: &str, name: &str) -> bool {
     })
 }
 
-/// Whether the production code of a source names `cao_solid::brep`, alone, in
-/// a longer path, or inside a group of `cao_solid::{…}`.
+/// Whether the production code of a source names `larissa_solid::brep`, alone, in
+/// a longer path, or inside a group of `larissa_solid::{…}`.
 fn reaches_the_exact_kernel(source: &str) -> bool {
     let code: Vec<String> = production(source).lines().map(code_of).collect();
     let code = code.join(" ");
     let is_identifier = |character: char| character.is_alphanumeric() || character == '_';
-    code.match_indices("cao_solid::").any(|(at, prefix)| {
+    code.match_indices("larissa_solid::").any(|(at, prefix)| {
         !code[..at].chars().next_back().is_some_and(is_identifier)
             && path_leads_to_the_exact_kernel(&code[at + prefix.len()..])
     })
 }
 
-/// Whether what follows `cao_solid::` starts with `brep`, or opens a group
+/// Whether what follows `larissa_solid::` starts with `brep`, or opens a group
 /// one of whose items does.
 fn path_leads_to_the_exact_kernel(path: &str) -> bool {
     let path = path.trim_start();

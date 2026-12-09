@@ -21,7 +21,7 @@
 //!   `a_chamfer_or_a_fillet_broken_on_a_later_replay_says_why_in_the_user_s_words`
 
 use cao_part::history::BlendShape;
-use cao_solid::{Declined, Lost};
+use larissa_solid::{Declined, Lost};
 
 use super::*;
 

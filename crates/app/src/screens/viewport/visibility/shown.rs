@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use cao_part::{History, Operation, PartDocument, Shown, StepReopened, VolumeState};
-use cao_solid::Body;
+use larissa_solid::Body;
 
 use super::super::ViewportState;
 

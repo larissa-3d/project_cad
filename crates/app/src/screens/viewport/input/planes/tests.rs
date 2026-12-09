@@ -17,7 +17,7 @@
 //! - a flat face answers exactly as before —
 //!   `a_flat_end_still_offers_its_plane`
 //! - a curved wall is one face made of many pieces, and a cut leaves it one —
-//!   no test: held in `cao_solid`, where the faces are made and carried, by
+//!   no test: held in `larissa_solid`, where the faces are made and carried, by
 //!   `a_curve_raises_one_wall_however_finely_it_was_sampled` and
 //!   `a_cut_across_a_face_leaves_it_one_face`
 //!
@@ -140,7 +140,7 @@ use crate::screens::viewport::matter::shown;
 use crate::screens::viewport::section::Section;
 use cao_part::{PartDocument, VolumeState};
 use cao_render::{MatterInFront, OrbitCamera};
-use cao_solid::profile::{Contour, Run};
+use larissa_solid::profile::{Contour, Run};
 
 /// Which way is up on screen once the view has swung onto a face — the same
 /// answer `once_facing` gives, without a viewport to ask.
@@ -164,16 +164,16 @@ fn cylinder(radius: f64, height: f64) -> Body {
     let triangles: Vec<[DVec2; 3]> = (1..points.len() - 1)
         .map(|index| [points[0], points[index], points[index + 1]])
         .collect();
-    let profile = cao_solid::profile::Profile {
+    let profile = larissa_solid::profile::Profile {
         exact: Some((Contour::circle(DVec2::ZERO, radius), Vec::new())),
-        sampled: cao_solid::Loop {
+        sampled: larissa_solid::Loop {
             points: &points,
             curves: &curves,
         },
         sampled_holes: Vec::new(),
         triangles: &triangles,
     };
-    let frame = cao_solid::profile::Frame {
+    let frame = larissa_solid::profile::Frame {
         origin: DVec3::Z * 0.0,
         u: DVec3::X,
         v: DVec3::Y,
@@ -196,16 +196,16 @@ fn block(width: f64, depth: f64, height: f64) -> Body {
         [points[0], points[1], points[2]],
         [points[0], points[2], points[3]],
     ];
-    let profile = cao_solid::profile::Profile {
+    let profile = larissa_solid::profile::Profile {
         exact: Some((
             Contour::rectangle(DVec2::ZERO, DVec2::new(width, depth)),
             Vec::new(),
         )),
-        sampled: cao_solid::Loop::straight(&points),
+        sampled: larissa_solid::Loop::straight(&points),
         sampled_holes: Vec::new(),
         triangles: &triangles,
     };
-    let frame = cao_solid::profile::Frame {
+    let frame = larissa_solid::profile::Frame {
         origin: DVec3::Z * 0.0,
         u: DVec3::X,
         v: DVec3::Y,
@@ -312,7 +312,7 @@ fn a_click_on_an_exact_cylinders_wall_lands_on_its_one_curved_face() {
 /// flats are handed nothing, which is why a body that fell back to them
 /// would be empty.
 fn elliptic_cylinder(a: f64, b: f64, height: f64) -> Body {
-    let profile = cao_solid::profile::Profile {
+    let profile = larissa_solid::profile::Profile {
         exact: Some((
             Contour {
                 corners: vec![DVec2::X * a],
@@ -325,11 +325,11 @@ fn elliptic_cylinder(a: f64, b: f64, height: f64) -> Body {
             },
             Vec::new(),
         )),
-        sampled: cao_solid::Loop::straight(&[]),
+        sampled: larissa_solid::Loop::straight(&[]),
         sampled_holes: Vec::new(),
         triangles: &[],
     };
-    let frame = cao_solid::profile::Frame {
+    let frame = larissa_solid::profile::Frame {
         origin: DVec3::ZERO,
         u: DVec3::X,
         v: DVec3::Y,

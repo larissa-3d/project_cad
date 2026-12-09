@@ -570,7 +570,7 @@ fn undoing_or_rewinding_while_a_step_is_reopened_closes_the_panel() {
 fn the_drawn_edge(
     part: &cao_part::PartDocument,
     on: impl Fn(DVec3) -> bool,
-) -> cao_solid::EdgeName {
+) -> larissa_solid::EdgeName {
     part.body()
         .drawn_edges()
         .into_iter()

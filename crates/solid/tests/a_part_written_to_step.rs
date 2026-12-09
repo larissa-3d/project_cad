@@ -80,11 +80,11 @@ mod step_reader;
 
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
-use cao_solid::brep::Scale;
-use cao_solid::profile::{Contour, Frame, Profile, Run};
-use cao_solid::turning::{Axis, Turn};
-use cao_solid::{Body, Loop, step};
 use glam::{DVec2, DVec3};
+use larissa_solid::brep::Scale;
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::turning::{Axis, Turn};
+use larissa_solid::{Body, Loop, step};
 
 const GROUND: Frame = Frame {
     origin: DVec3::ZERO,

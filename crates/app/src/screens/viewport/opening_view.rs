@@ -8,7 +8,7 @@ impl ViewportState {
     /// Turns to the angles a new part opens with and frames the whole part;
     /// with no volume to frame, comes back to the very camera a new part opens
     /// with. Those angles are oblique, so the view lies on no plane any more.
-    pub(crate) fn turn_to_the_opening_view(&mut self, body: &cao_solid::Body) {
+    pub(crate) fn turn_to_the_opening_view(&mut self, body: &larissa_solid::Body) {
         let opening = Self::default().camera;
         match body.bounds() {
             Some(bounds) => self.fit(bounds),

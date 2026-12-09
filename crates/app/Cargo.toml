@@ -9,7 +9,7 @@ cao_part = { path = "../part" }
 cao_prefs = { path = "../prefs" }
 cao_render = { path = "../render" }
 larissa_sketch = { path = "../sketch" }
-cao_solid = { path = "../solid" }
+larissa_solid = { path = "../solid" }
 chrono.workspace = true
 directories.workspace = true
 eframe.workspace = true

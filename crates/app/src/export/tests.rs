@@ -221,7 +221,7 @@ fn an_export_writes_the_bytes_where_the_user_chose_clears_the_last_message_and_s
     });
 
     let request = export_request(Command::ExportStlNormal, &document).expect("an export");
-    let bytes = cao_solid::stl::of(document.body(), request.gap, request.millimetres_per_unit)
+    let bytes = larissa_solid::stl::of(document.body(), request.gap, request.millimetres_per_unit)
         .expect("a block is covered");
     assert_eq!(
         files.read(&path).ok(),
@@ -336,7 +336,8 @@ fn a_step_export_writes_the_exact_solid_where_the_user_chose_and_says_where() {
         Some(path.clone())
     });
 
-    let text = cao_solid::step::of(document.body(), document.scale()).expect("a block is exact");
+    let text =
+        larissa_solid::step::of(document.body(), document.scale()).expect("a block is exact");
     assert_eq!(
         files.read(&path).ok(),
         Some(text.into_bytes()),
@@ -367,8 +368,8 @@ fn a_step_export_of_a_part_drawn_at_a_scale_is_written_at_its_millimetres_per_un
 
     exported_to_step(&mut document, &files, |_| Some(path.clone()));
 
-    let in_millimetres = cao_solid::step::of(document.body(), 2.5).expect("a block is exact");
-    let in_units = cao_solid::step::of(document.body(), 1.0).expect("a block is exact");
+    let in_millimetres = larissa_solid::step::of(document.body(), 2.5).expect("a block is exact");
+    let in_units = larissa_solid::step::of(document.body(), 1.0).expect("a block is exact");
     let written = files.read(&path).expect("the file is written");
     assert_eq!(
         written,

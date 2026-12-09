@@ -93,7 +93,7 @@
 //! tint that never changes wears one colour in every state.
 //!
 //! What is read are the shapes the frame painted, not the triangles they
-//! become: `architecture.rs` keeps the word for those to `cao_solid`, whose
+//! become: `architecture.rs` keeps the word for those to `larissa_solid`, whose
 //! matter it names.
 
 use std::sync::Arc;

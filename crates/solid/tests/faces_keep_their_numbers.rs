@@ -7,10 +7,10 @@
 
 use std::f64::consts::{PI, TAU};
 
-use cao_solid::brep::{Body, FaceId, Surface};
-use cao_solid::profile::{Contour, Frame, Run};
-use cao_solid::turning::{Axis, Corner, Straight, Turn};
 use glam::{DVec2, DVec3};
+use larissa_solid::brep::{Body, FaceId, Surface};
+use larissa_solid::profile::{Contour, Frame, Run};
+use larissa_solid::turning::{Axis, Corner, Straight, Turn};
 
 /// How far a face's plane may stand from where the arithmetic puts it.
 const PLACE: f64 = 1e-9;

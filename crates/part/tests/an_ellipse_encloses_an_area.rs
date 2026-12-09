@@ -11,9 +11,9 @@
 
 use cao_part::history::{ExtrusionMode, Operation, PointRef};
 use cao_part::{History, PartState};
-use cao_solid::Body;
 use glam::DVec2;
 use larissa_sketch::{Area, WorkPlane};
+use larissa_solid::Body;
 
 fn volume(body: &Body) -> f64 {
     body.volume()

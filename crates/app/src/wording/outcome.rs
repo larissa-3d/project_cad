@@ -7,8 +7,8 @@
 
 use cao_part::history::BlendShape;
 use cao_part::{DimensionOutcome, Outcome};
-use cao_solid::Declined;
 use larissa_sketch::LengthOutcome;
+use larissa_solid::Declined;
 
 use crate::lang::Catalogue;
 use crate::wording::{constraints, dimension};

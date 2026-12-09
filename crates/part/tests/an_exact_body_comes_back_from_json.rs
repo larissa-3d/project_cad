@@ -7,9 +7,9 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
-use cao_solid::Body;
-use cao_solid::profile::{Contour, Frame, Profile, Run};
 use glam::{DVec2, DVec3};
+use larissa_solid::Body;
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
 
 /// A frame turned off every axis, so that no coordinate of the body is one
 /// a short decimal writes exactly.
@@ -30,7 +30,7 @@ fn raised(part: &Body, outline: Contour, height: f64) -> Body {
 fn raised_on(part: &Body, outline: Contour, frame: Frame, height: f64) -> Body {
     let profile = Profile {
         exact: Some((outline, Vec::new())),
-        sampled: cao_solid::Loop::straight(&[]),
+        sampled: larissa_solid::Loop::straight(&[]),
         sampled_holes: Vec::new(),
         triangles: &[],
     };

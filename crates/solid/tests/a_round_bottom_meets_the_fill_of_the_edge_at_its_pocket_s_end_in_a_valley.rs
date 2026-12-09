@@ -530,7 +530,7 @@
 //! `campaigns` feature, in all of them —
 //!
 //! ```text
-//! cargo test -p cao_solid --features campaigns \
+//! cargo test -p larissa_solid --features campaigns \
 //!     --test a_round_bottom_meets_the_fill_of_the_edge_at_its_pocket_s_end_in_a_valley -- --ignored
 //! ```
 //!
@@ -552,10 +552,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::f64::consts::PI;
 
-use cao_solid::profile::{Contour, Frame, Profile, Run};
-use cao_solid::soundness::{closed, enclosed, uncrossed};
-use cao_solid::{Body, Declined, EdgeName, Loop};
 use glam::{DVec2, DVec3};
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::soundness::{closed, enclosed, uncrossed};
+use larissa_solid::{Body, Declined, EdgeName, Loop};
 
 /// How far a corner may stand from where the arithmetic puts it: each is
 /// placed exactly, so what is left is rounding.

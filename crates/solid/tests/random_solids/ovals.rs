@@ -15,8 +15,8 @@
 
 use std::f64::consts::{PI, TAU};
 
-use cao_solid::profile::{Contour, Run};
 use glam::{DVec2, DVec3};
+use larissa_solid::profile::{Contour, Run};
 
 use super::Outline;
 use super::along::{Crossing, Seen, Stretch, clipped, far, meet, outside, union};

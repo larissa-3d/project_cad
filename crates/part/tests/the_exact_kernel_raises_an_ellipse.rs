@@ -22,7 +22,7 @@
 //!   an ellipse beyond a trait, parted at the end of its axis),
 //!   `an_ellipse_trimmed_between_two_traits_is_raised_exactly` (two pieces a
 //!   cut left of one ellipse, in one outline); every elliptic
-//!   leaf of the harness's draws is held to the flats' numbers in `cao_solid`
+//!   leaf of the harness's draws is held to the flats' numbers in `larissa_solid`
 //!   by `an_elliptic_leaf_names_its_faces_as_the_flats_name_them`
 //! - a block's side crossing or touching an elliptic wall, and round and
 //!   elliptic walls parallel to it, crossing at up to four rulings or touching
@@ -54,7 +54,7 @@
 //!   2026-10-13 to decision 8's hair for a whole ellipse, the hair being below
 //!   any step the software shows (#514 holds the user's precision at 0.1 µm,
 //!   the hair is 2 nm on a 100 mm part); an arc of ellipse keeps the
-//!   tolerance, held in `cao_solid` by
+//!   tolerance, held in `larissa_solid` by
 //!   `an_ellipse_whose_half_axes_are_one_within_the_tolerance_is_raised_as_a_circular_cylinder`.
 //! - what still declines is an elliptic wall against a cone, where the faces
 //!   may cross, with its reason: a broken step, never the flats —
@@ -64,7 +64,7 @@
 //! - #448's harness draws ellipses before the kernel code: raised and cut, whole
 //!   and in arcs, beside and through blocks, round and elliptic walls parallel
 //!   and square to them, slanted planes, weighted towards hairs and tangencies
-//!   — no test: held in `cao_solid` by `random_exact_solids.rs`
+//!   — no test: held in `larissa_solid` by `random_exact_solids.rs`
 //!   (`Case::drawn_ellipses`, `…_crossed`, `…_tilted`,
 //!   `the_ellipse_generators_draw_every_kind_they_keep`,
 //!   `the_draws_before_ellipses_still_give_each_seed_its_case`)
@@ -96,17 +96,17 @@
 //!
 //! A part holding an ellipse, as the application builds it: the elliptic
 //! wall is the exact kernel's, and so is every step after it. The kernel's
-//! own tests are `cao_solid`'s, beside the code in `brep/` and in
+//! own tests are `larissa_solid`'s, beside the code in `brep/` and in
 //! `random_exact_solids.rs`.
 
 use std::f64::consts::{FRAC_PI_2, PI};
 
 use cao_part::history::{ExtrusionMode, FaceAnchor, Operation, PointRef, RevolutionAxis};
 use cao_part::{History, PartDocument, PartState};
-use cao_solid::soundness::closed;
-use cao_solid::{Declined, Lean};
 use glam::{DVec2, DVec3};
 use larissa_sketch::{Area, EllipseId, PointId, SketchAxis, WorkPlane};
+use larissa_solid::soundness::closed;
+use larissa_solid::{Declined, Lean};
 
 /// How near the arithmetic an exact volume comes: the kernel's matter is the
 /// true surface, so what is left is rounding.

@@ -48,5 +48,5 @@ opt-level = 2
 [profile.dev.package.larissa_sketch]
 opt-level = 2
 
-[profile.dev.package.cao_solid]
+[profile.dev.package.larissa_solid]
 opt-level = 2

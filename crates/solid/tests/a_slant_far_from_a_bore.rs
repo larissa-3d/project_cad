@@ -12,10 +12,10 @@
 
 use std::f64::consts::{PI, TAU};
 
-use cao_solid::brep::{Body, Declined};
-use cao_solid::profile::{Contour, Frame, Run};
-use cao_solid::soundness::{Random, closed, enclosed, listed, repeatable, uncrossed};
 use glam::{DQuat, DVec2, DVec3};
+use larissa_solid::brep::{Body, Declined};
+use larissa_solid::profile::{Contour, Frame, Run};
+use larissa_solid::soundness::{Random, closed, enclosed, listed, repeatable, uncrossed};
 
 /// How far a triangle may stand from the surface it stands for.
 const MESH: f64 = 0.01;

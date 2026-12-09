@@ -4,8 +4,8 @@
 use std::borrow::Cow;
 
 use cao_render::MatterInFront;
-use cao_solid::{Body, DrawnEdge, EdgeName};
 use glam::DVec3;
+use larissa_solid::{Body, DrawnEdge, EdgeName};
 
 use crate::screens::blend::BlendState;
 

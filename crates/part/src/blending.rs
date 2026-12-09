@@ -1,7 +1,7 @@
 //! Edges of the part chamfered or rounded together by the kernel, at the size
 //! asked or at the most their faces give.
 
-use cao_solid::{Body, Declined, EdgeName};
+use larissa_solid::{Body, Declined, EdgeName};
 use serde::{Deserialize, Serialize};
 
 use crate::document::PartDocument;

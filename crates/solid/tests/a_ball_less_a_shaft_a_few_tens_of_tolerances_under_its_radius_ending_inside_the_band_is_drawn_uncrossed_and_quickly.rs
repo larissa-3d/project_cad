@@ -36,7 +36,7 @@
 //!   each cut timed alone on the wall clock, once, the shaft raised before
 //!   and the checks run after, and held under [`QUICK`] in the profile the
 //!   tests run in. The cut draws the body as it builds it, so the time is
-//!   that of the drawing too. That profile builds `cao_solid` and every
+//!   that of the drawing too. That profile builds `larissa_solid` and every
 //!   dependency at `opt-level` 2 (the workspace's `Cargo.toml`): it is no
 //!   faster than release, and the same cuts beside the shafts of 2, 5 and 15
 //!   tolerances took as long there as in release, about a tenth of a second,
@@ -115,12 +115,12 @@
 use std::f64::consts::{PI, TAU};
 use std::time::{Duration, Instant};
 
-use cao_solid::brep::Scale;
-use cao_solid::profile::{Contour, Frame, Profile, Run};
-use cao_solid::soundness::{Triangle, closed, enclosed, uncrossed};
-use cao_solid::turning::{Axis, Turn};
-use cao_solid::{Body, Loop, stl};
 use glam::{DVec2, DVec3, Vec3};
+use larissa_solid::brep::Scale;
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::soundness::{Triangle, closed, enclosed, uncrossed};
+use larissa_solid::turning::{Axis, Turn};
+use larissa_solid::{Body, Loop, stl};
 
 /// How far the matter a body holds may stand from the arithmetic's, as a
 /// share of the matter in play: the kernel's billionth.

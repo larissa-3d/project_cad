@@ -320,7 +320,7 @@ fn a_size_the_kernel_reduces_shows_the_asked_and_the_taken_values_in_the_panel()
 fn the_drawn_edge(
     part: &cao_part::PartDocument,
     on: impl Fn(DVec3) -> bool,
-) -> cao_solid::EdgeName {
+) -> larissa_solid::EdgeName {
     part.body()
         .drawn_edges()
         .into_iter()

@@ -13,7 +13,7 @@ fn clicked(history: &History, sketch: usize, place: DVec2) -> Vec<Area> {
     PartState::rebuild(history).areas_at(sketch, &[place])
 }
 
-fn volume(body: &cao_solid::Body) -> f64 {
+fn volume(body: &larissa_solid::Body) -> f64 {
     body.volume()
 }
 

@@ -14,8 +14,8 @@
 //! lattice the angles come a hair from parallel, from square, and from the
 //! cone's own slope, where the kernel has to decide which curve it cuts.
 
-use cao_solid::soundness::Lines;
 use glam::{DVec2, DVec3};
+use larissa_solid::soundness::Lines;
 
 use super::super::{Leaf, Mode, Outline, Plane, Step};
 use super::turns::{Line, world_axis};

@@ -40,7 +40,7 @@
 //!   `the_section_of_an_exact_part_keeps_only_what_lies_behind_the_plane`;
 //!   the cut it left open is filled since #578, by a flat face on the plane
 //! - #498's eighteen cases and the harness's fast tests run in the gate, the
-//!   long campaigns stay under `--ignored` — no test: held in `cao_solid`, by
+//!   long campaigns stay under `--ignored` — no test: held in `larissa_solid`, by
 //!   `a_bored_cylinder_on_two_kernels` and the fast tests of
 //!   `random_exact_solids`, which the gate runs — the cases the exact kernel
 //!   keeps held again through the application's body by
@@ -49,7 +49,7 @@
 //!   campaign; the campaigns are compiled only with `--features campaigns`,
 //!   held by `the_long_campaigns_over_solids_are_compiled_only_when_asked_for`
 //!   in `crates/app/tests/architecture.rs`
-//! - `cao_solid` takes `glam` and `serde` only, no truck — no test: held by
+//! - `larissa_solid` takes `glam` and `serde` only, no truck — no test: held by
 //!   `the_two_geometry_crates_stay_alone_with_their_maths` in
 //!   `crates/app/tests/architecture.rs`
 //! - the geometry cache reads an exact body back, and `REBUILT_BY` moves — no
@@ -74,9 +74,9 @@ use cao_part::history::{ExtrusionMode, FaceAnchor, Operation, PointRef, Revoluti
 use cao_part::{
     Broken, Formula, History, PartDocument, PartState, Refused, VariableChange, VariableId,
 };
-use cao_solid::soundness;
 use glam::{DVec2, DVec3};
 use larissa_sketch::{Area, Corner, PointId, SegmentId, SketchAxis, WorkPlane};
+use larissa_solid::soundness;
 
 /// How near the arithmetic an exact volume comes: the kernel's matter is the
 /// true cylinder, so what is left is rounding.

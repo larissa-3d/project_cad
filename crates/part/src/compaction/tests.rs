@@ -55,7 +55,7 @@ fn a_history_with_nothing_undone_compacts_to_itself_in_shape() {
     );
 }
 
-fn volume(body: &cao_solid::Body) -> f64 {
+fn volume(body: &larissa_solid::Body) -> f64 {
     body.volume()
 }
 

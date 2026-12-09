@@ -32,10 +32,10 @@
 
 use cao_part::PartDocument;
 use cao_part::history::{ExtrusionMode, Operation, PointRef};
-use cao_solid::soundness;
 use chrono::{DateTime, Utc};
 use glam::{DVec2, DVec3};
 use larissa_sketch::{PointId, Region, WorkPlane};
+use larissa_solid::soundness;
 
 const DEPTH: f64 = 10.0;
 

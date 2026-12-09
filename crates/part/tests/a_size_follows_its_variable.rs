@@ -13,9 +13,9 @@
 
 use cao_part::history::{ExtrusionMode, Operation, PointRef};
 use cao_part::{Formula, PartDocument, VariableChange, VariableId};
-use cao_solid::Body;
 use glam::DVec2;
 use larissa_sketch::{DimensionTarget, SegmentId, WorkPlane};
+use larissa_solid::Body;
 
 const TOLERANCE: f64 = 1e-6;
 

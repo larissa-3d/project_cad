@@ -35,7 +35,7 @@
 //! The campaign is run by hand:
 //!
 //! ```text
-//! CAO_FUZZ_SECONDS=300 cargo test --release -p cao_solid --features campaigns \
+//! CAO_FUZZ_SECONDS=300 cargo test --release -p larissa_solid --features campaigns \
 //!     --test every_solid_keeps_its_rules -- --ignored --nocapture
 //! ```
 //!
@@ -48,8 +48,8 @@
 #[allow(dead_code, unused_imports)]
 mod random_solids;
 
-use cao_solid::soundness::{Flaw, shrink};
 use glam::DVec2;
+use larissa_solid::soundness::{Flaw, shrink};
 use random_solids::{Case, Leaf, Mode, Outline, Plane, Step};
 
 #[test]
@@ -337,7 +337,7 @@ fn a_result_with_matter_outside_what_its_inputs_span_is_a_volume_flaw() {
         stray.solid().expect("a cube"),
     );
     let region = block.bounds().expect("a box");
-    let lines = cao_solid::soundness::Lines::across(region.0, region.1, 16);
+    let lines = larissa_solid::soundness::Lines::across(region.0, region.1, 16);
     let promised = lines.inside(&block.triangles());
 
     assert_eq!(
@@ -503,7 +503,7 @@ mod campaign {
     use std::sync::Arc;
     use std::time::{Duration, Instant, SystemTime};
 
-    use cao_solid::soundness::{Check, Random, Report, campaign};
+    use larissa_solid::soundness::{Check, Random, Report, campaign};
 
     use super::*;
 

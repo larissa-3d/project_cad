@@ -22,8 +22,8 @@
 
 use std::collections::BTreeMap;
 
-use cao_solid::Body;
 use larissa_sketch::WorkPlane;
+use larissa_solid::Body;
 
 use crate::document::PartDocument;
 use crate::history::{ExtrusionMode, History};
