@@ -19,6 +19,10 @@
 //!   one allowed, add up to one knot short of its points and its order is
 //!   declined as malformed — every knot counted, not only the lists' lengths
 //!   matched — `a_b_spline_whose_knots_fall_one_short_of_its_points_is_declined_as_malformed`
+//! - found by the second mutants campaign: lists nested as deep as the
+//!   reader's bound read, one level deeper is declined as malformed, and lists
+//!   side by side, however many, never count as depth —
+//!   `lists_nested_to_the_bound_read_one_deeper_are_declined_and_side_by_side_never_count_as_depth`
 //! - found in review: whatever the kernel would panic on while building a
 //!   file's body is caught and declined, as the booleans are — no test: no
 //!   file found reaches a panic of the kernel honestly; the reader is wrapped
@@ -233,5 +237,52 @@ fn a_b_spline_whose_knots_fall_one_short_of_its_points_is_declined_as_malformed(
         matches!(read, Err(Unread::Malformed { entity: Some(entity) }) if entity == spline),
         "a B-spline one knot short is not declined as malformed at #{spline}: {:?}",
         read.err()
+    );
+}
+
+/// The OpenCascade box, `instance` added at the end of its data.
+fn the_box_holding(instance: &str) -> String {
+    let last = BOX_WITH_A_HOLE_BY_OPEN_CASCADE
+        .rfind("ENDSEC;")
+        .expect("the data section closes");
+    format!(
+        "{}{instance}\n{}",
+        &BOX_WITH_A_HOLE_BY_OPEN_CASCADE[..last],
+        &BOX_WITH_A_HOLE_BY_OPEN_CASCADE[last..]
+    )
+}
+
+/// An instance of no kind the reader takes, its record's values nested
+/// `depth` lists deep, the record's own list the first.
+fn nested(depth: usize) -> String {
+    format!(
+        "#5000 = NESTED({}{});",
+        "(".repeat(depth - 1),
+        ")".repeat(depth - 1)
+    )
+}
+
+#[test]
+fn lists_nested_to_the_bound_read_one_deeper_are_declined_and_side_by_side_never_count_as_depth() {
+    let side_by_side = format!("#5001 = SIDE_BY_SIDE({});", vec!["()"; 200].join(","));
+
+    let to_the_bound = step::read(&the_box_holding(&nested(64)), 1.0);
+    let one_deeper = step::read(&the_box_holding(&nested(65)), 1.0);
+    let many_lists = step::read(&the_box_holding(&side_by_side), 1.0);
+
+    assert!(
+        to_the_bound.is_ok(),
+        "a record nested sixty-four lists deep is not read: {:?}",
+        to_the_bound.err()
+    );
+    assert_eq!(
+        one_deeper.err(),
+        Some(Unread::Malformed { entity: None }),
+        "a record nested sixty-five lists deep is not declined as malformed"
+    );
+    assert!(
+        many_lists.is_ok(),
+        "a record of two hundred lists side by side is not read: {:?}",
+        many_lists.err()
     );
 }

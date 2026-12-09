@@ -128,6 +128,57 @@
 //!   of their axis, both ends of the arc on that side, read back exact — the
 //!   two ends' parameters keep their order —
 //!   `a_parabola_and_a_hyperbola_kept_on_one_side_of_their_axis_read_back_exact`
+//! - found on the way: a circle another CAD program writes as a B-spline
+//!   between a plane and a cylinder reads back on the kernel's own circle, not
+//!   declined as a curve the reader does not hold —
+//!   `a_circle_a_foreign_cad_writes_as_a_b_spline_reads_back_on_the_kernel_s_circle`;
+//!   and a straight edge written as a B-spline of degree one between two
+//!   planes reads back on the kernel's own line —
+//!   `a_straight_edge_a_foreign_cad_writes_as_a_b_spline_of_degree_one_reads_back_on_the_kernel_s_line`;
+//!   a circle written as a rational B-spline is #1198's
+//! - found by the second mutants campaign: a file in each prefix of the
+//!   metre, and in the metre itself, reads at its true size —
+//!   `a_block_written_in_every_prefix_of_the_metre_reads_at_its_true_size`
+//! - found by the second mutants campaign: the uncertainty a file declares
+//!   is read in the unit it is declared in and given back in the part's —
+//!   `the_uncertainty_a_file_declares_is_read_in_its_own_unit_and_given_back_in_the_part_s`
+//! - found by the second mutants campaign: the units are those of the
+//!   context of the representation holding the solid, neither another
+//!   representation's nor that of an instance shaped like one —
+//!   `the_units_are_those_of_the_representation_holding_the_solid`
+//! - found by the second mutants campaign: a conversion whose factor is
+//!   written as a measure of another kind is declined by the unit —
+//!   `a_length_converted_by_a_measure_of_angle_is_declined_by_its_unit`
+//! - found by the second mutants campaign: a name holding a semicolon, the
+//!   marks of a comment and a doubled quote is read whole, and comments
+//!   between and within instances are passed over —
+//!   `a_name_holding_a_semicolon_the_marks_of_a_comment_and_a_doubled_quote_is_read_whole`,
+//!   `comments_between_and_within_instances_are_passed_over`
+//! - found by the second mutants campaign: a plane on a placement of a kind
+//!   the reader does not take is declined by that placement, not taken for a
+//!   face on a surface the kernel does not hold —
+//!   `a_plane_on_a_placement_the_reader_does_not_take_is_declined_by_the_placement`
+//! - found by the second mutants campaign: a cylinder of no radius is
+//!   declined as malformed —
+//!   `a_cylinder_of_no_radius_is_declined_as_malformed`
+//! - found by the second mutants campaign: an elliptic wall raised along a
+//!   slant is declined as a surface the kernel does not hold —
+//!   `an_elliptic_wall_raised_along_a_slant_is_declined_as_a_surface_the_kernel_does_not_hold`
+//! - found by the second mutants campaign: an ellipse placed with a reference
+//!   direction leaning on its axis reads as the projection of it —
+//!   `an_ellipse_placed_with_a_reference_leaning_on_its_axis_reads_as_its_projection`
+//! - found by the second mutants campaign: arcs of circles less than a turn,
+//!   standing a quarter turn apart round a block's corners, read back exact —
+//!   `a_block_rounded_at_its_four_upright_edges_reads_back_exact`
+//! - found by the second mutants campaign, judged equivalent — no test: a
+//!   cone's way, an elliptic wall's way and its raise square to the ellipse,
+//!   a line's way and a circle's way tried with `>=` rather than `>`, differ
+//!   only on a dot or a cross product exactly at its bound, which the checks
+//!   before them exclude; a whole edge left to the next arm comes out as it
+//!   does, its two ends' one parameter being no more than itself; a `/` not
+//!   followed by `*` stands in no file outside a string; a value opening on
+//!   neither a letter nor any mark a value opens on finds no name and is
+//!   declined either way; and an unprefixed unit divides or multiplies by one
 //! - found by the mutants campaign, judged equivalent — no test: an edge's
 //!   gap tried against its allowance with `>=` rather than `>`, and its way
 //!   tried with `>= 0.0`, differ only on an exact equality of two computed
@@ -1878,5 +1929,534 @@ fn a_parabola_written_as_a_coarse_b_spline_on_uneven_simple_knots_reads_back_exa
         faces(&read),
         faces(&cut),
         "the cut cone read has other faces"
+    );
+}
+
+/// The box with a hole of `BOX_WITH_A_HOLE_BY_OPEN_CASCADE`, both rims of its
+/// hole written by the same hand the way another program writes a circle it
+/// does not name one: a cubic B-spline of four arcs, one to each quarter
+/// turn, its handles 4/3 tan(π/8) of the radius along the tangents — within
+/// 2.7·10⁻⁴ of the radius of the circle — on knots 0, 1, 3, 4 and 7, three
+/// times over inside; the file declaring an uncertainty of 10⁻⁵ mm.
+const BOX_WITH_A_HOLE_ITS_RIMS_AS_B_SPLINES: &str =
+    include_str!("fixtures/a_box_with_a_hole_whose_rims_are_written_as_b_splines.step");
+
+/// The same box, every straight edge of it written by the same hand as a
+/// B-spline of degree one from one end to the other.
+const BOX_WITH_A_HOLE_ITS_STRAIGHT_EDGES_AS_B_SPLINES: &str =
+    include_str!("fixtures/a_box_with_a_hole_whose_straight_edges_are_written_as_b_splines.step");
+
+/// `text` read to the very body the box with a hole written with circles and
+/// lines reads to: exact, of its volume within the kernel's tolerance, its
+/// faces and its bounds.
+fn reads_to_the_box_with_a_hole(text: &str, written: &str) {
+    let as_written = step::read(BOX_WITH_A_HOLE_BY_OPEN_CASCADE, 1.0)
+        .unwrap_or_else(|unread| panic!("the box with a hole is not read: {unread:?}"));
+    let tolerance = kernel_tolerance(&as_written);
+
+    let read = step::read(text, 1.0).unwrap_or_else(|unread| {
+        panic!("the box with a hole whose {written} is not read: {unread:?}")
+    });
+
+    assert!(
+        read.is_exact(),
+        "the box whose {written} is on the flats, not exact"
+    );
+    let allowed = tolerance * area(&as_written);
+    assert!(
+        (read.volume() - as_written.volume()).abs() <= allowed,
+        "the box whose {written} encloses {}, the box with circles and lines {} — {allowed} \
+         allowed",
+        read.volume(),
+        as_written.volume()
+    );
+    assert_eq!(
+        faces(&read),
+        faces(&as_written),
+        "the box whose {written} has other faces"
+    );
+    let (low, high) = read.bounds().expect("the box read holds matter");
+    let (written_low, written_high) = as_written.bounds().expect("the box holds matter");
+    assert!(
+        (low - written_low).abs().max_element() <= tolerance
+            && (high - written_high).abs().max_element() <= tolerance,
+        "the box whose {written} spans {low} to {high}, with circles and lines {written_low} \
+         to {written_high}"
+    );
+}
+
+#[test]
+fn a_circle_a_foreign_cad_writes_as_a_b_spline_reads_back_on_the_kernel_s_circle() {
+    reads_to_the_box_with_a_hole(
+        BOX_WITH_A_HOLE_ITS_RIMS_AS_B_SPLINES,
+        "rims are written as B-splines",
+    );
+}
+
+#[test]
+fn a_straight_edge_a_foreign_cad_writes_as_a_b_spline_of_degree_one_reads_back_on_the_kernel_s_line()
+ {
+    reads_to_the_box_with_a_hole(
+        BOX_WITH_A_HOLE_ITS_STRAIGHT_EDGES_AS_B_SPLINES,
+        "straight edges are written as B-splines of degree one",
+    );
+}
+
+/// `text`, every point of it and its declared uncertainty given in units
+/// of `millimetres` each.
+fn in_units_of(text: &str, millimetres: f64) -> String {
+    let scaled = |value: &str| real(value.parse::<f64>().expect("a length") / millimetres);
+    let lines: Vec<String> = (text.lines())
+        .map(|line| {
+            if let Some((head, coordinates)) = line
+                .split_once("=CARTESIAN_POINT('',(")
+                .filter(|_| line.ends_with("));"))
+            {
+                let each: Vec<String> = (coordinates.trim_end_matches("));").split(','))
+                    .map(scaled)
+                    .collect();
+                format!("{head}=CARTESIAN_POINT('',({}));", each.join(","))
+            } else if let Some((head, rest)) = line.split_once("LENGTH_MEASURE(") {
+                let (value, tail) = rest.split_once(')').expect("a measure closed");
+                format!("{head}LENGTH_MEASURE({}){tail}", scaled(value))
+            } else {
+                line.to_owned()
+            }
+        })
+        .collect();
+    lines.join("\n") + "\n"
+}
+
+#[test]
+fn a_block_written_in_every_prefix_of_the_metre_reads_at_its_true_size() {
+    let block = block();
+    let tolerance = kernel_tolerance(&block);
+    let in_millimetres = step::of(&block, 1.0).expect("the block is written");
+    let unit = "SI_UNIT(.MILLI.,.METRE.)";
+    assert!(
+        in_millimetres.contains(unit),
+        "the block is not written in millimetres"
+    );
+    let prefixes = [
+        (".EXA.", 18),
+        (".PETA.", 15),
+        (".TERA.", 12),
+        (".GIGA.", 9),
+        (".MEGA.", 6),
+        (".KILO.", 3),
+        (".HECTO.", 2),
+        (".DECA.", 1),
+        ("$", 0),
+        (".DECI.", -1),
+        (".CENTI.", -2),
+        (".MICRO.", -6),
+        (".NANO.", -9),
+        (".PICO.", -12),
+        (".FEMTO.", -15),
+        (".ATTO.", -18),
+    ];
+
+    for (prefix, power) in prefixes {
+        let text = in_units_of(&in_millimetres, 1000.0 * 10f64.powi(power))
+            .replace(unit, &format!("SI_UNIT({prefix},.METRE.)"));
+
+        let read = step::read(&text, 1.0).unwrap_or_else(|unread| {
+            panic!("the block in {prefix} metres is not read: {unread:?}")
+        });
+
+        assert!(
+            (read.volume() - block.volume()).abs() <= tolerance * area(&block),
+            "the block in {prefix} metres encloses {} mm³, not {} mm³",
+            read.volume(),
+            block.volume()
+        );
+        let (low, high) = read.bounds().expect("the block read holds matter");
+        let (block_low, block_high) = block.bounds().expect("the block holds matter");
+        assert!(
+            (low - block_low).abs().max_element() <= tolerance
+                && (high - block_high).abs().max_element() <= tolerance,
+            "the block in {prefix} metres spans {low} to {high} mm"
+        );
+    }
+}
+
+#[test]
+fn the_uncertainty_a_file_declares_is_read_in_its_own_unit_and_given_back_in_the_part_s() {
+    let shaft = shaft_cut_at_a_slant();
+    let (moved_a_little, _) = the_slanted_shaft_with_its_ellipse_s_end_moved(5e-3, None);
+    let last = moved_a_little
+        .rfind("ENDSEC;")
+        .expect("the data section closes");
+    let in_metres = format!(
+        "{}#9000=(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT($,.METRE.));\n{}",
+        &moved_a_little[..last],
+        &moved_a_little[last..]
+    );
+    let start = in_metres
+        .find("UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(")
+        .expect("the file declares its uncertainty");
+    let (head, rest) = in_metres.split_at(start);
+    let (_, tail) = rest.split_once("),#").expect("a measure, then its unit");
+    let (_, after_unit) = tail.split_once(',').expect("then its name");
+    let declared_in_metres =
+        format!("{head}UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-6),#9000,{after_unit}");
+
+    let read = step::read(&declared_in_metres, 1.0).unwrap_or_else(|unread| {
+        panic!(
+            "an ellipse end five thousandths of a millimetre off, in a file declaring a \
+             micrometre, is not read: {unread:?}"
+        )
+    });
+    assert!(
+        (read.volume() - shaft.volume()).abs() <= kernel_tolerance(&shaft) * area(&shaft),
+        "the shaft read encloses {}, not {}",
+        read.volume(),
+        shaft.volume()
+    );
+
+    let (moved_further, edge) = the_slanted_shaft_with_its_ellipse_s_end_moved(1e-2, None);
+    let declined = step::read(&moved_further, 1000.0).err();
+
+    assert_eq!(
+        declined,
+        Some(step::Unread::EdgeOffItsFaces { edge }),
+        "an ellipse end a hundredth of a millimetre off, in a file declaring four tenths of a \
+         micrometre, read into a part in metres, is not declined by its number, #{edge}"
+    );
+}
+
+/// The OpenCascade box with its instance #9 written as `decoy`, beside a
+/// context of its own assigning inches.
+fn the_box_with_a_decoy(decoy: &str) -> String {
+    let lines: Vec<String> = (BOX_WITH_A_HOLE_BY_OPEN_CASCADE.lines())
+        .map(|line| {
+            if line.starts_with("#9 = ") {
+                decoy.to_owned()
+            } else {
+                line.to_owned()
+            }
+        })
+        .collect();
+    let text = lines.join("\n") + "\n";
+    let last = text.rfind("ENDSEC;").expect("the data section closes");
+    format!(
+        "{}#1000 = ( GEOMETRIC_REPRESENTATION_CONTEXT(3) \
+         GLOBAL_UNIT_ASSIGNED_CONTEXT((#1001,#432,#433)) REPRESENTATION_CONTEXT('','') );\n\
+         #1001 = ( CONVERSION_BASED_UNIT('INCH',#1002) LENGTH_UNIT() NAMED_UNIT(#1003) );\n\
+         #1002 = LENGTH_MEASURE_WITH_UNIT(LENGTH_MEASURE(25.4),#431);\n\
+         #1003 = DIMENSIONAL_EXPONENTS(1.,0.,0.,0.,0.,0.,0.);\n{}",
+        &text[..last],
+        &text[last..]
+    )
+}
+
+#[test]
+fn the_units_are_those_of_the_representation_holding_the_solid() {
+    let as_written = step::read(BOX_WITH_A_HOLE_BY_OPEN_CASCADE, 1.0)
+        .unwrap_or_else(|unread| panic!("the box with a hole is not read: {unread:?}"));
+    assert!(
+        BOX_WITH_A_HOLE_BY_OPEN_CASCADE.contains("#9 = PRODUCT_DEFINITION_CONTEXT(")
+            && BOX_WITH_A_HOLE_BY_OPEN_CASCADE
+                .contains("ADVANCED_BREP_SHAPE_REPRESENTATION('',(#11,#15),")
+            && BOX_WITH_A_HOLE_BY_OPEN_CASCADE
+                .contains("#10 = ADVANCED_BREP_SHAPE_REPRESENTATION("),
+        "the box's representation is no longer #10, holding the solid #15 beside its placement"
+    );
+
+    for (decoy, what) in [
+        (
+            "#9 = SHAPE_REPRESENTATION('',(#11),#1000);",
+            "a representation in inches of the placement alone",
+        ),
+        (
+            "#9 = SOLID_GROUP('',(#15),#1000);",
+            "an instance in inches shaped as a representation of the solid",
+        ),
+    ] {
+        let read = step::read(&the_box_with_a_decoy(decoy), 1.0)
+            .unwrap_or_else(|unread| panic!("the box beside {what} is not read: {unread:?}"));
+
+        assert!(
+            (read.volume() - as_written.volume()).abs()
+                <= kernel_tolerance(&as_written) * area(&as_written),
+            "the box beside {what} encloses {} mm³, not {} mm³",
+            read.volume(),
+            as_written.volume()
+        );
+    }
+}
+
+#[test]
+fn a_length_converted_by_a_measure_of_angle_is_declined_by_its_unit() {
+    let conversion = "#432 = LENGTH_MEASURE_WITH_UNIT(LENGTH_MEASURE(25.4),#433);";
+    assert!(
+        BOX_WITH_A_HOLE_IN_INCHES.contains(conversion),
+        "the inch is no longer converted by {conversion}"
+    );
+    let text = BOX_WITH_A_HOLE_IN_INCHES.replace(
+        conversion,
+        "#432 = LENGTH_MEASURE_WITH_UNIT(PLANE_ANGLE_MEASURE(25.4),#433);",
+    );
+
+    let declined = step::read(&text, 1.0).err();
+
+    assert_eq!(
+        declined,
+        Some(step::Unread::UnheldUnit { entity: 431 }),
+        "an inch converted by twenty-five radians and a half is not declined by its unit, #431"
+    );
+}
+
+#[test]
+fn a_name_holding_a_semicolon_the_marks_of_a_comment_and_a_doubled_quote_is_read_whole() {
+    let (text, top) = box_bulging_on_two_b_spline_faces();
+    let named = text.replace(
+        "ADVANCED_FACE('Top',",
+        "ADVANCED_FACE('Top; it''s /* not a comment */',",
+    );
+    assert_ne!(named, text, "the face 'Top' is not renamed");
+
+    let declined = step::read(&named, 1.0).err();
+
+    assert_eq!(
+        declined,
+        Some(step::Unread::UnheldSurface {
+            face: top,
+            name: "Top; it's /* not a comment */".to_owned(),
+            keyword: "B_SPLINE_SURFACE_WITH_KNOTS".to_owned(),
+        }),
+        "the face's name is not read whole"
+    );
+}
+
+#[test]
+fn comments_between_and_within_instances_are_passed_over() {
+    let as_written = step::read(BOX_WITH_A_HOLE_BY_OPEN_CASCADE, 1.0)
+        .unwrap_or_else(|unread| panic!("the box with a hole is not read: {unread:?}"));
+    let shell = "#16 = CLOSED_SHELL('',(";
+    assert!(
+        BOX_WITH_A_HOLE_BY_OPEN_CASCADE.contains(shell),
+        "the box's shell is no longer #16"
+    );
+    let commented = BOX_WITH_A_HOLE_BY_OPEN_CASCADE
+        .replace(
+            "DATA;\n",
+            "DATA;\n/* written by hand: a lone * and a lone / stand in this comment */\n",
+        )
+        .replace(shell, "#16 = CLOSED_SHELL('',/* its faces, a/b * c */(");
+
+    let read = step::read(&commented, 1.0)
+        .unwrap_or_else(|unread| panic!("the box with comments is not read: {unread:?}"));
+
+    assert!(
+        (read.volume() - as_written.volume()).abs()
+            <= kernel_tolerance(&as_written) * area(&as_written),
+        "the box with comments encloses {} mm³, without them {} mm³",
+        read.volume(),
+        as_written.volume()
+    );
+    assert_eq!(
+        faces(&read),
+        faces(&as_written),
+        "the box with comments has other faces"
+    );
+}
+
+#[test]
+fn a_plane_on_a_placement_the_reader_does_not_take_is_declined_by_the_placement() {
+    let mut lines: Vec<String> = BOX_WITH_A_HOLE_BY_OPEN_CASCADE
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    let face = (lines.iter())
+        .find(|line| line.contains("= ADVANCED_FACE("))
+        .expect("the box has a face")
+        .clone();
+    let (_, after_bounds) = face.split_once("),#").expect("the face names its surface");
+    let plane = after_bounds[..after_bounds.find(',').expect("then its sense")].to_owned();
+    let placement = (lines.iter())
+        .find(|line| line.starts_with(&format!("#{plane} = PLANE('',#")))
+        .and_then(|line| line.split_once(",#"))
+        .map(|(_, rest)| rest.trim_end_matches(");").to_owned())
+        .expect("the box's first face stands on a plane");
+    let at = (lines.iter())
+        .position(|line| line.starts_with(&format!("#{placement} = AXIS2_PLACEMENT_3D(")))
+        .expect("the plane's placement");
+    lines[at] = lines[at].replace("AXIS2_PLACEMENT_3D(", "AXIS2_PLACEMENT_2D(");
+
+    let declined = step::read(&(lines.join("\n") + "\n"), 1.0).err();
+
+    assert_eq!(
+        declined,
+        Some(step::Unread::Unheld {
+            entity: placement.parse().expect("a placement number"),
+            keyword: "AXIS2_PLACEMENT_2D".to_owned(),
+        }),
+        "a plane on a placement in two dimensions is not declined by the placement"
+    );
+}
+
+#[test]
+fn a_cylinder_of_no_radius_is_declined_as_malformed() {
+    let mut lines: Vec<String> = BOX_WITH_A_HOLE_BY_OPEN_CASCADE
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    let at = (lines.iter())
+        .position(|line| line.contains("= CYLINDRICAL_SURFACE("))
+        .expect("the hole's wall is a cylinder");
+    let cylinder = instance_of(&lines[at]);
+    let (head, _) = lines[at].rsplit_once(',').expect("its radius comes last");
+    lines[at] = format!("{head},0.);");
+
+    let declined = step::read(&(lines.join("\n") + "\n"), 1.0).err();
+
+    assert_eq!(
+        declined,
+        Some(step::Unread::Malformed {
+            entity: Some(cylinder)
+        }),
+        "a cylinder of radius nought is not declined as malformed"
+    );
+}
+
+#[test]
+fn an_elliptic_wall_raised_along_a_slant_is_declined_as_a_surface_the_kernel_does_not_hold() {
+    let text = step::of(&elliptic_post(), 1.0).expect("the post is written");
+    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
+    let wall = (lines.iter())
+        .find(|line| line.contains("=SURFACE_OF_LINEAR_EXTRUSION("))
+        .expect("the post's wall is an ellipse raised")
+        .clone();
+    let surface = instance_of(&wall);
+    let vector: usize = wall
+        .trim_end_matches(");")
+        .rsplit_once(",#")
+        .and_then(|(_, number)| number.parse().ok())
+        .expect("the wall is raised along a vector");
+    let direction: usize = (lines.iter())
+        .find(|line| line.starts_with(&format!("#{vector}=VECTOR('',#")))
+        .and_then(|line| line.split_once("('',#"))
+        .and_then(|(_, rest)| rest.split(',').next()?.parse().ok())
+        .expect("the vector's direction");
+    let at = (lines.iter())
+        .position(|line| line.starts_with(&format!("#{direction}=DIRECTION(")))
+        .expect("the direction is in the file");
+    lines[at] = format!("#{direction}=DIRECTION('',(0.3,0.0,1.0));");
+    let face = (lines.iter())
+        .find(|line| line.contains("=ADVANCED_FACE(") && line.contains(&format!("),#{surface},")))
+        .map(|line| instance_of(line))
+        .expect("a face stands on the wall");
+
+    let declined = step::read(&(lines.join("\n") + "\n"), 1.0).err();
+
+    assert_eq!(
+        declined,
+        Some(step::Unread::UnheldSurface {
+            face,
+            name: String::new(),
+            keyword: "SURFACE_OF_LINEAR_EXTRUSION".to_owned(),
+        }),
+        "an ellipse raised along a slant is not declined as a surface the kernel does not hold"
+    );
+}
+
+#[test]
+fn an_ellipse_placed_with_a_reference_leaning_on_its_axis_reads_as_its_projection() {
+    let shaft = shaft_cut_at_a_slant();
+    let text = step::of(&shaft, 1.0).expect("the shaft is written");
+    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
+    let placement: usize = (lines.iter())
+        .find(|line| line.contains("=ELLIPSE('',#"))
+        .and_then(|line| line.split_once("('',#"))
+        .and_then(|(_, rest)| rest.split(',').next()?.parse().ok())
+        .expect("the shaft's rim is an ellipse");
+    let references: Vec<usize> = (lines.iter())
+        .find(|line| line.starts_with(&format!("#{placement}=AXIS2_PLACEMENT_3D(")))
+        .map(|line| {
+            (line.split('#').skip(2))
+                .map(|reference| {
+                    (reference.trim_end_matches(");").trim_end_matches(','))
+                        .parse()
+                        .expect("a reference")
+                })
+                .collect()
+        })
+        .expect("the ellipse's placement");
+    let direction = |number: usize| {
+        let line = (lines.iter())
+            .find(|line| line.starts_with(&format!("#{number}=DIRECTION(")))
+            .expect("a direction of the placement");
+        let (_, coordinates) = line.split_once("('',(").expect("its coordinates");
+        let each: Vec<f64> = (coordinates.trim_end_matches("));").split(','))
+            .map(|coordinate| coordinate.parse().expect("a coordinate"))
+            .collect();
+        DVec3::new(each[0], each[1], each[2])
+    };
+    let leaning = direction(references[2]) + direction(references[1]) * 0.5;
+    let at = (lines.iter())
+        .position(|line| line.starts_with(&format!("#{}=DIRECTION(", references[2])))
+        .expect("the reference direction is in the file");
+    lines[at] = format!(
+        "#{}=DIRECTION('',({},{},{}));",
+        references[2],
+        real(leaning.x),
+        real(leaning.y),
+        real(leaning.z)
+    );
+
+    let read = step::read(&(lines.join("\n") + "\n"), 1.0).unwrap_or_else(|unread| {
+        panic!("an ellipse whose reference leans on its axis is not read: {unread:?}")
+    });
+
+    assert!(
+        (read.volume() - shaft.volume()).abs() <= kernel_tolerance(&shaft) * area(&shaft),
+        "the shaft read encloses {}, not {}",
+        read.volume(),
+        shaft.volume()
+    );
+    assert_eq!(
+        faces(&read),
+        faces(&shaft),
+        "the shaft read has other faces"
+    );
+}
+
+/// A block of 30 by 20 by 10, its four upright edges rounded to a radius of
+/// 4: on its top and its bottom, four arcs of a quarter turn each, standing
+/// a quarter turn apart.
+fn block_rounded_at_its_upright_edges() -> Body {
+    let corners = vec![
+        DVec2::new(4.0, 0.0),
+        DVec2::new(26.0, 0.0),
+        DVec2::new(30.0, 4.0),
+        DVec2::new(30.0, 16.0),
+        DVec2::new(26.0, 20.0),
+        DVec2::new(4.0, 20.0),
+        DVec2::new(0.0, 16.0),
+        DVec2::new(0.0, 4.0),
+    ];
+    let round = |x: f64, y: f64| Run::Round {
+        center: DVec2::new(x, y),
+        turn: FRAC_PI_2,
+    };
+    let runs = vec![
+        Run::Straight,
+        round(26.0, 4.0),
+        Run::Straight,
+        round(26.0, 16.0),
+        Run::Straight,
+        round(4.0, 16.0),
+        Run::Straight,
+        round(4.0, 4.0),
+    ];
+    on_a_part(raised(Contour { corners, runs }, GROUND, 10.0))
+}
+
+#[test]
+fn a_block_rounded_at_its_four_upright_edges_reads_back_exact() {
+    reads_back_as_written_with(
+        &block_rounded_at_its_upright_edges(),
+        &["CIRCLE", "CYLINDRICAL_SURFACE"],
     );
 }
