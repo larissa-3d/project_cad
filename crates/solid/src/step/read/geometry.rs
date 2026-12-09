@@ -1,14 +1,16 @@
 //! The entities of ISO 10303-42 a solid stands on, read onto the kernel's
 //! surfaces and curves in their canonical form, each with whether it runs the
-//! way the file's does: a plane's or a cone's normal, a line's or a circle's
-//! parameter, may come out the other way round.
+//! way the file's does: a plane's, a cone's or a torus's normal, a line's or
+//! a circle's parameter, may come out the other way round.
 
 use glam::{DVec2, DVec3};
 
 use super::text::Value;
 use super::units::PLANE_ANGLE;
 use super::{Entity, Exchange};
-use crate::brep::{Circle, Cone, Curve, Cylinder, Line, Plane, Surface};
+use crate::brep::{
+    Circle, Cone, Curve, Cylinder, EllipticCylinder, Line, Plane, Scale, Sphere, Surface, Torus,
+};
 use crate::step::Unread;
 
 impl Exchange {
@@ -41,17 +43,60 @@ impl Exchange {
                 let cone = Cone::through(origin, axis, meridian);
                 Ok((Surface::Cone(cone), cone.ruling.x > 0.0))
             }
+            "SPHERICAL_SURFACE" => {
+                let (center, axis) = self.placement(surface.reference(1)?)?;
+                let sphere = Sphere::through(center, axis, 0.0, self.radius(&surface, 2)?);
+                Ok((Surface::Sphere(sphere), true))
+            }
+            "TOROIDAL_SURFACE" | "DEGENERATE_TOROIDAL_SURFACE" => {
+                let (center, axis) = self.placement(surface.reference(1)?)?;
+                let (major, minor) = (self.radius(&surface, 2)?, self.radius(&surface, 3)?);
+                let outer = surface.keyword == "TOROIDAL_SURFACE" || surface.flag(4)?;
+                let meridian = DVec2::new(0.0, if outer { major } else { -major });
+                // The file holds no seam: the chart is centred on the crest, about
+                // which a spindle's own lobe lies, and the kernel closes a ring's
+                // face reaching across the cut along it.
+                let crest = meridian + DVec2::new(0.0, minor);
+                let torus = Torus::through(center, axis, meridian, minor, crest);
+                Ok((Surface::Torus(torus), outer))
+            }
+            "SURFACE_OF_LINEAR_EXTRUSION" => self.elliptic(&surface),
             _ => Err(surface.unheld()),
         }
     }
 
-    /// The curve, and whether its parameter grows the way the file's does. A
-    /// curve on surfaces, a seam's among them, is the curve in space it
-    /// carries: the kernel reads its own curve on each surface.
-    pub(super) fn curve(&self, number: usize) -> Result<(Curve, bool), Unread> {
+    /// The wall an ellipse is raised into square to its plane, and whether
+    /// the file raises it along the ellipse's own normal; one raised along
+    /// anything else is no surface the kernel holds.
+    fn elliptic(&self, surface: &Entity) -> Result<(Surface, bool), Unread> {
+        let Ok(ellipse) = self.expect(surface.reference(1)?, "ELLIPSE") else {
+            return Err(surface.unheld());
+        };
+        let (center, axis, first) = self.axes(ellipse.reference(1)?)?;
+        let (major, minor) = (self.radius(&ellipse, 2)?, self.radius(&ellipse, 3)?);
+        let vector = self.expect(surface.reference(2)?, "VECTOR")?;
+        let along = self.direction(vector.reference(1)?)?;
+        if along.cross(axis).length() > Scale::RELATIVE {
+            return Err(surface.unheld());
+        }
+        let wall = EllipticCylinder::about(center, axis, first * major, minor);
+        Ok((Surface::Elliptic(wall), along.dot(axis) > 0.0))
+    }
+
+    /// The curve of an edge running between the surfaces `on`, `through`
+    /// its two ends, and whether its parameter grows the way the file's
+    /// does. A curve on surfaces, a seam's among them, is the curve in space
+    /// it carries: the kernel reads its own curve on each surface.
+    pub(super) fn curve(
+        &self,
+        number: usize,
+        on: &[Surface],
+        through: [DVec3; 2],
+        scale: Scale,
+    ) -> Result<(Curve, bool), Unread> {
         let curve = self.entity(number)?;
         match curve.keyword {
-            "SURFACE_CURVE" | "SEAM_CURVE" => self.curve(curve.reference(1)?),
+            "SURFACE_CURVE" | "SEAM_CURVE" => self.curve(curve.reference(1)?, on, through, scale),
             "LINE" => {
                 let origin = self.point(curve.reference(1)?)?;
                 let vector = self.expect(curve.reference(2)?, "VECTOR")?;
@@ -64,6 +109,7 @@ impl Exchange {
                 let circle = Circle::about(center, axis, self.radius(&curve, 2)?);
                 Ok((Curve::Circle(circle), circle.axis.dot(axis) > 0.0))
             }
+            "ELLIPSE" | "HYPERBOLA" | "PARABOLA" => self.conic(&curve, on, through, scale),
             _ => Err(curve.unheld()),
         }
     }
@@ -87,6 +133,18 @@ impl Exchange {
         let placement = self.expect(number, "AXIS2_PLACEMENT_3D")?;
         let origin = self.point(placement.reference(1)?)?;
         Ok((origin, self.direction(placement.reference(2)?)?))
+    }
+
+    /// Where a placement stands, its axis, and its reference direction made
+    /// square to the axis: where an ellipse's first half-axis lies.
+    pub(super) fn axes(&self, number: usize) -> Result<(DVec3, DVec3, DVec3), Unread> {
+        let (origin, axis) = self.placement(number)?;
+        let placement = self.expect(number, "AXIS2_PLACEMENT_3D")?;
+        let reference = self.direction(placement.reference(3)?)?;
+        let across = (reference - axis * axis.dot(reference))
+            .try_normalize()
+            .ok_or_else(|| placement.malformed())?;
+        Ok((origin, axis, across))
     }
 
     fn radius(&self, entity: &Entity, rank: usize) -> Result<f64, Unread> {

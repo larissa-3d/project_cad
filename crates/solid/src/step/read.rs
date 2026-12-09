@@ -3,6 +3,7 @@
 //! walked from its shell down to its points, each surface and curve read onto
 //! the kernel's own, a cone's angle in the unit the file's angles are in.
 
+mod conic;
 mod geometry;
 mod shell;
 mod text;

@@ -15,7 +15,22 @@
 //!   `a_bored_cylinder_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces`,
 //!   `a_chamfered_shaft_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces`;
 //!   and a part drawn in units other than millimetres comes back in its own —
-//!   `a_part_drawn_in_units_of_two_and_a_half_millimetres_reads_back_in_its_own_units`
+//!   `a_part_drawn_in_units_of_two_and_a_half_millimetres_reads_back_in_its_own_units`;
+//!   so does a part on every other surface and curve Larissa writes, the
+//!   B-spline of a meet curve no conic holds aside: a sphere, its poles a
+//!   loop of one vertex each —
+//!   `a_ball_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces`;
+//!   a torus — `a_ring_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces`;
+//!   the outer and the inner part of a degenerate torus, ending at its apexes —
+//!   `a_spindle_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces`,
+//!   `a_rugby_ball_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces`;
+//!   an elliptic wall raised along its axis —
+//!   `an_elliptic_post_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces`;
+//!   an ellipse, a parabola and a hyperbola as edges —
+//!   `a_shaft_cut_at_a_slant_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces`,
+//!   `a_cone_cut_along_a_ruling_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces`,
+//!   `a_cone_cut_steeper_than_its_rulings_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces`;
+//!   and a cone's tip — `a_cone_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces`
 //! - A STEP of a box with a cylindrical hole from another CAD opens exactly —
 //!   an exact body of the box's volume less the hole's within the kernel's
 //!   tolerance, of seven faces, the hole's wall one face round its seam,
@@ -49,7 +64,7 @@
 //! - An imported body cannot be edited and the interface says so — no test:
 //!   the kernel has no editing to refuse; the criterion is the interface's
 
-use std::f64::consts::{PI, TAU};
+use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 use glam::{DVec2, DVec3};
 use larissa_solid::brep::Scale;
@@ -112,11 +127,10 @@ fn bored_cylinder() -> Body {
         .expect("the exact kernel bores it")
 }
 
-/// A profile turned whole about the sketch's Y axis, its corners the drawing
-/// it was read from.
-fn turned(corners: Vec<DVec2>) -> Body {
-    let sampled: &'static [DVec2] = Box::leak(corners.clone().into_boxed_slice());
-    let runs = vec![Run::Straight; corners.len()];
+/// A profile turned whole about the sketch's Y axis, `sampled` the drawing the
+/// profile was read from.
+fn turned_from(corners: Vec<DVec2>, runs: Vec<Run>, sampled: Vec<DVec2>) -> Body {
+    let sampled: &'static [DVec2] = Box::leak(sampled.into_boxed_slice());
     let profile = Profile {
         exact: Some((Contour { corners, runs }, Vec::new())),
         sampled: Loop::straight(sampled),
@@ -132,6 +146,163 @@ fn turned(corners: Vec<DVec2>) -> Body {
             .tool_turned(&profile, GROUND, &Turn::of(about_y, TAU, 1e-4, &profile))
             .expect("the exact kernel turns it"),
     )
+}
+
+/// A profile of straight runs turned whole about the sketch's Y axis, its
+/// corners the drawing it was read from.
+fn turned(corners: Vec<DVec2>) -> Body {
+    let runs = vec![Run::Straight; corners.len()];
+    turned_from(corners.clone(), runs, corners)
+}
+
+fn arc(center: DVec2, radius: f64, from: f64, turn: f64) -> Vec<DVec2> {
+    (0..=32)
+        .map(|step| center + DVec2::from_angle(from + turn * f64::from(step) / 32.0) * radius)
+        .collect()
+}
+
+/// A ball of radius 5: a half disc turned about its diameter.
+fn ball() -> Body {
+    turned_from(
+        vec![DVec2::new(0.0, -5.0), DVec2::new(0.0, 5.0)],
+        vec![
+            Run::Round {
+                center: DVec2::ZERO,
+                turn: PI,
+            },
+            Run::Straight,
+        ],
+        arc(DVec2::ZERO, 5.0, -FRAC_PI_2, PI),
+    )
+}
+
+/// A ring from radius 2 to 6 and 4 high, its outer wall bulging by a half
+/// circle of radius 2: a band of a torus between two planes and a cylinder.
+fn ring() -> Body {
+    let center = DVec2::new(6.0, 2.0);
+    let mut sampled = vec![DVec2::new(2.0, 0.0)];
+    sampled.extend(arc(center, 2.0, -FRAC_PI_2, PI));
+    sampled.push(DVec2::new(2.0, 4.0));
+    turned_from(
+        vec![
+            DVec2::new(2.0, 0.0),
+            DVec2::new(6.0, 0.0),
+            DVec2::new(6.0, 4.0),
+            DVec2::new(2.0, 4.0),
+        ],
+        vec![
+            Run::Straight,
+            Run::Round { center, turn: PI },
+            Run::Straight,
+            Run::Straight,
+        ],
+        sampled,
+    )
+}
+
+/// An arc of radius 3 about (2, 0), from the axis back to the axis the long
+/// way round, turned: a spindle, the outer part of a degenerate torus of
+/// major radius 2, its two apexes on the axis.
+fn spindle() -> Body {
+    let center = DVec2::new(2.0, 0.0);
+    let reach = 5f64.sqrt();
+    let from = DVec2::new(-2.0, -reach).to_angle();
+    let turn = (DVec2::new(-2.0, reach).to_angle() - from).rem_euclid(TAU);
+    turned_from(
+        vec![DVec2::new(0.0, -reach), DVec2::new(0.0, reach)],
+        vec![Run::Round { center, turn }, Run::Straight],
+        arc(center, 3.0, from, turn),
+    )
+}
+
+/// An arc of radius 3 about (-2, 0), from the axis back to the axis the
+/// short way, turned: a rugby ball, the inner part of the same degenerate
+/// torus.
+fn rugby_ball() -> Body {
+    let center = DVec2::new(-2.0, 0.0);
+    let reach = 5f64.sqrt();
+    let from = DVec2::new(2.0, -reach).to_angle();
+    let turn = DVec2::new(2.0, reach).to_angle() - from;
+    turned_from(
+        vec![DVec2::new(0.0, -reach), DVec2::new(0.0, reach)],
+        vec![Run::Round { center, turn }, Run::Straight],
+        arc(center, 3.0, from, turn),
+    )
+}
+
+/// An ellipse of semi-axes 15 and 8 raised 10.
+fn elliptic_post() -> Body {
+    on_a_part(raised(
+        Contour {
+            corners: vec![DVec2::new(15.0, 0.0)],
+            runs: vec![Run::Oval {
+                center: DVec2::ZERO,
+                first: DVec2::new(15.0, 0.0),
+                second: 8.0,
+                turn: TAU,
+            }],
+        },
+        GROUND,
+        10.0,
+    ))
+}
+
+/// The cylinder of radius 20 from 0 to 10, everything above the plane
+/// `z = 5 + 0.2 x` taken away: its top an ellipse, its rim a conic.
+fn shaft_cut_at_a_slant() -> Body {
+    let slant = Frame {
+        origin: DVec3::new(0.0, 0.0, 5.0),
+        u: DVec3::new(1.0, 0.0, 0.2).normalize(),
+        v: DVec3::Y,
+    };
+    on_a_part(raised(disc(DVec2::ZERO, 20.0), GROUND, 10.0))
+        .difference(&raised(
+            Contour::rectangle(DVec2::splat(-40.0), DVec2::splat(40.0)),
+            slant,
+            30.0,
+        ))
+        .expect("the exact kernel cuts it")
+}
+
+/// A cone of radius 10 on the ground and height 20 along Y, its apex up.
+fn cone() -> Body {
+    turned(vec![
+        DVec2::new(0.0, 0.0),
+        DVec2::new(10.0, 0.0),
+        DVec2::new(0.0, 20.0),
+    ])
+}
+
+/// Everything of the cone on the far side of a plane through `origin`, its
+/// first direction `along` and its second Z, taken away.
+fn cone_cut(origin: DVec3, along: DVec3) -> Body {
+    let plane = Frame {
+        origin,
+        u: along,
+        v: DVec3::Z,
+    };
+    cone()
+        .difference(&raised(
+            Contour::rectangle(DVec2::splat(-40.0), DVec2::splat(40.0)),
+            plane,
+            30.0,
+        ))
+        .expect("the exact kernel cuts the cone")
+}
+
+/// The cone cut by the plane `2x + y = 10`, parallel to a ruling: the cut
+/// runs along a parabola.
+fn cone_cut_along_a_ruling() -> Body {
+    cone_cut(
+        DVec3::new(5.0, 0.0, 0.0),
+        DVec3::new(-1.0, 2.0, 0.0).normalize(),
+    )
+}
+
+/// The cone cut by the plane `x = 4`, steeper than its rulings: the cut runs
+/// along a hyperbola.
+fn cone_cut_steeper_than_its_rulings() -> Body {
+    cone_cut(DVec3::new(4.0, 0.0, 0.0), DVec3::Y)
 }
 
 /// A shaft of radius 10 and length 30 along Y, its far end chamfered by 2:
@@ -229,6 +400,71 @@ fn a_chamfered_shaft_larissa_wrote_reads_back_exact_with_its_volume_and_its_face
 #[test]
 fn a_part_drawn_in_units_of_two_and_a_half_millimetres_reads_back_in_its_own_units() {
     reads_back_as_written(&bored_cylinder(), 2.5);
+}
+
+/// [`reads_back_as_written`] in millimetres, for a body whose file holds an
+/// instance of each of `entities`: what the test is there to read.
+fn reads_back_as_written_with(body: &Body, entities: &[&str]) {
+    let text = step::of(body, 1.0).expect("an exact body is written");
+    for entity in entities {
+        assert!(
+            text.contains(&format!("={entity}(")),
+            "the file is written with no {entity}"
+        );
+    }
+    reads_back_as_written(body, 1.0);
+}
+
+#[test]
+fn a_ball_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces() {
+    reads_back_as_written_with(&ball(), &["SPHERICAL_SURFACE", "VERTEX_LOOP"]);
+}
+
+#[test]
+fn a_ring_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces() {
+    reads_back_as_written_with(&ring(), &["TOROIDAL_SURFACE"]);
+}
+
+#[test]
+fn a_spindle_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces() {
+    reads_back_as_written_with(&spindle(), &["DEGENERATE_TOROIDAL_SURFACE", "VERTEX_LOOP"]);
+}
+
+#[test]
+fn a_rugby_ball_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces() {
+    reads_back_as_written_with(
+        &rugby_ball(),
+        &["DEGENERATE_TOROIDAL_SURFACE", "VERTEX_LOOP"],
+    );
+}
+
+#[test]
+fn an_elliptic_post_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces() {
+    reads_back_as_written_with(
+        &elliptic_post(),
+        &["SURFACE_OF_LINEAR_EXTRUSION", "ELLIPSE"],
+    );
+}
+
+#[test]
+fn a_shaft_cut_at_a_slant_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces() {
+    reads_back_as_written_with(&shaft_cut_at_a_slant(), &["ELLIPSE"]);
+}
+
+#[test]
+fn a_cone_cut_along_a_ruling_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces() {
+    reads_back_as_written_with(&cone_cut_along_a_ruling(), &["PARABOLA"]);
+}
+
+#[test]
+fn a_cone_cut_steeper_than_its_rulings_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces()
+ {
+    reads_back_as_written_with(&cone_cut_steeper_than_its_rulings(), &["HYPERBOLA"]);
+}
+
+#[test]
+fn a_cone_larissa_wrote_reads_back_exact_with_its_volume_and_its_faces() {
+    reads_back_as_written_with(&cone(), &["CONICAL_SURFACE"]);
 }
 
 /// A STEP file written by hand, entity by entity, each numbered in the order
