@@ -39,9 +39,8 @@ use std::f64::consts::{FRAC_PI_2, PI, TAU};
 use glam::{DVec2, DVec3};
 
 use super::*;
-use crate::mesh::tests::fan;
+use crate::Loop;
 use crate::profile::{Contour, Frame, Run};
-use crate::sweep::Loop;
 use crate::turning::{Axis, Turn};
 
 const FLAT: Frame = Frame {
@@ -249,79 +248,12 @@ fn ring_turned_about_y() -> Body {
         [outline[0], outline[1], outline[2]],
         [outline[0], outline[2], outline[3]],
     ];
-    let profile = Profile {
-        exact: None,
-        sampled: Loop::straight(&outline),
-        sampled_holes: Vec::new(),
-        triangles: &triangles,
-    };
+    let profile = straight(&outline, &triangles);
     let ring = Body::default()
         .tool_turned(&profile, FLAT, &about_v(&profile, TAU))
-        .expect("the flats never decline");
+        .expect("the exact kernel turns a ring");
     assert!(!ring.is_empty(), "a ring on one side of its axis");
     ring
-}
-
-#[test]
-fn a_revolution_joined_to_an_exact_body_is_flats_from_then_on() {
-    let block = block(DVec2::ZERO, DVec2::splat(10.0), 10.0);
-    let ring = ring_turned_about_y();
-    let part = block.union(&ring).expect("the flats never decline");
-
-    assert!(
-        (part.volume() - (1000.0 + ring.volume())).abs() < 1e-6,
-        "{} against {}",
-        part.volume(),
-        1000.0 + ring.volume(),
-    );
-
-    let (points, curves, triangles) = sampled_disc(DVec2::splat(5.0), 3.0);
-    let profile = Profile {
-        exact: Some((disc(DVec2::splat(5.0), 3.0), vec![])),
-        sampled: Loop {
-            points: &points,
-            curves: &curves,
-        },
-        sampled_holes: Vec::new(),
-        triangles: &triangles,
-    };
-    let boss = part
-        .tool_raised(&profile, FLAT, DVec3::Z * 20.0)
-        .expect("the flats never decline");
-    let flats = polygon_area(&points) * 20.0;
-    assert!(
-        (boss.volume() - flats).abs() < 1e-9 * flats,
-        "raised by the flats: {} against {flats}",
-        boss.volume(),
-    );
-}
-
-#[test]
-fn a_profile_the_exact_kernel_cannot_raise_is_raised_by_the_flats() {
-    let part = block(DVec2::ZERO, DVec2::splat(10.0), 10.0);
-    let (points, curves, triangles) = sampled_disc(DVec2::splat(5.0), 3.0);
-    let oval = Profile {
-        exact: None,
-        sampled: Loop {
-            points: &points,
-            curves: &curves,
-        },
-        sampled_holes: Vec::new(),
-        triangles: &triangles,
-    };
-
-    let boss = part
-        .tool_raised(&oval, FLAT, DVec3::Z * 20.0)
-        .expect("the flats never decline");
-    let joined = part.union(&boss).expect("the flats never decline");
-
-    let flats = polygon_area(&points) * 10.0;
-    assert!(
-        (joined.volume() - (1000.0 + flats)).abs() < 1e-6,
-        "{} against {}",
-        joined.volume(),
-        1000.0 + flats,
-    );
 }
 
 #[test]
@@ -1173,7 +1105,7 @@ fn a_revolution_after_a_declined_step_numbers_its_faces_past_every_number_the_ex
     ));
     let ring = ring_turned_about_y();
 
-    let turned = part.union(&ring).expect("the flats never decline");
+    let turned = part.union(&ring).expect("the kernel joins them");
 
     assert_eq!(turned.faces_end(), 12 + ring.faces_end());
     assert!(
@@ -1182,8 +1114,8 @@ fn a_revolution_after_a_declined_step_numbers_its_faces_past_every_number_the_ex
     );
     assert!((12..turned.faces_end()).all(|face| turned.has_face(face)));
     let raised = turned
-        .union(&flats_block(1.0, 1.0, 20.0))
-        .expect("the flats never decline");
+        .union(&block(DVec2::new(1.0, 1.0), DVec2::new(2.0, 2.0), 20.0))
+        .expect("the kernel joins them");
     assert!(raised.has_face(turned.faces_end() + TOP));
 }
 
@@ -1206,65 +1138,11 @@ fn a_revolution_after_a_cut_numbers_its_faces_past_the_tool_s_faces_the_cut_thre
     let notched = part.difference(&notch).expect("the kernel cuts it");
     let ring = ring_turned_about_y();
 
-    let turned = notched.union(&ring).expect("the flats never decline");
+    let turned = notched.union(&ring).expect("the kernel joins them");
 
     assert_eq!(notched.faces_end(), 12);
     assert_eq!(turned.faces_end(), 12 + ring.faces_end());
     assert!((12..turned.faces_end()).all(|face| turned.has_face(face)));
-}
-
-/// A block the flats raise, its top one flat face stored as two triangles.
-fn flats_block(width: f64, depth: f64, height: f64) -> Body {
-    let corners = [
-        DVec2::ZERO,
-        DVec2::new(width, 0.0),
-        DVec2::new(width, depth),
-        DVec2::new(0.0, depth),
-    ];
-    let triangles = [
-        [corners[0], corners[1], corners[2]],
-        [corners[0], corners[2], corners[3]],
-    ];
-    let profile = Profile {
-        exact: None,
-        sampled: Loop::straight(&corners),
-        sampled_holes: Vec::new(),
-        triangles: &triangles,
-    };
-    Body::default()
-        .tool_raised(&profile, FLAT, DVec3::Z * height)
-        .expect("the flats never decline")
-}
-
-#[test]
-fn a_face_of_the_flats_is_drawn_with_the_triangles_it_was_raised_from() {
-    let body = flats_block(10.0, 6.0, 4.0);
-
-    let triangles: Vec<[DVec3; 3]> = body.triangles_of(TOP).collect();
-
-    assert_eq!(triangles.len(), 2, "{triangles:?}");
-    assert!(
-        triangles.iter().flatten().all(|corner| corner.z == 4.0),
-        "every triangle of the top lies on it: {triangles:?}",
-    );
-    assert_eq!(body.triangles_of(body.faces_end()).count(), 0);
-}
-
-#[test]
-fn a_flat_face_of_the_flats_offers_its_plane_with_every_corner_of_every_piece() {
-    let body = flats_block(10.0, 6.0, 4.0);
-
-    let plane = body.plane_of(TOP).expect("the block has a top");
-
-    assert!(body.is_flat(TOP));
-    assert!(plane.normal.dot(DVec3::Z) > 0.999, "{}", plane.normal);
-    assert_eq!(plane.corners.len(), 6, "two triangles: {:?}", plane.corners);
-    assert_eq!(body.plane_of(body.faces_end()), None);
-    let hit = body
-        .ray_hit(DVec3::new(5.0, 2.0, 20.0), DVec3::NEG_Z)
-        .expect("the top of the block");
-    assert_eq!(hit.face, TOP);
-    assert!((hit.distance - 16.0).abs() < 1e-9, "{}", hit.distance);
 }
 
 #[test]
@@ -1381,6 +1259,13 @@ fn a_hole_touching_its_outline_at_one_point_is_raised_and_drawn_closed_and_uncro
     }
 }
 
+/// A polygon cut into triangles by a fan from its first corner.
+fn fan(points: &[DVec2]) -> Vec<[DVec2; 3]> {
+    (1..points.len() - 1)
+        .map(|index| [points[0], points[index], points[index + 1]])
+        .collect()
+}
+
 fn straight<'a>(points: &'a [DVec2], triangles: &'a [[DVec2; 3]]) -> Profile<'a> {
     Profile {
         exact: Some((Contour::straight(points.to_vec()), vec![])),
@@ -1399,47 +1284,7 @@ fn about_v(area: &Profile, angle: f64) -> Turn {
 }
 
 #[test]
-fn a_profile_handed_without_its_runs_or_to_the_flats_is_the_flats_revolution() {
-    let ring = Contour::rectangle(DVec2::new(30.0, 0.0), DVec2::new(34.0, 4.0)).corners;
-    let ring_triangles = fan(&ring);
-    let sampled_only = Profile {
-        exact: None,
-        ..straight(&ring, &ring_triangles)
-    };
-    let mut cases = vec![(ring_turned_about_y(), straight(&ring, &ring_triangles))];
-    for part in [
-        Body::default(),
-        block(DVec2::ZERO, DVec2::splat(10.0), 10.0),
-    ] {
-        cases.push((part, sampled_only.clone()));
-    }
-    for (part, profile) in cases {
-        for angle in [TAU, -TAU, PI / 2.0, -PI] {
-            let turned = part
-                .tool_turned(&profile, FLAT, &about_v(&profile, angle))
-                .expect("the flats never decline");
-            let flats = sweep::revolution(
-                profile.sampled,
-                &[],
-                profile.triangles,
-                |point| FLAT.at(point),
-                DVec2::ZERO,
-                DVec2::Y,
-                angle,
-            )
-            .expect("a profile on one side of its axis");
-            assert_eq!(
-                turned,
-                Body::raised_flats(flats),
-                "{:?} turned {angle} rad",
-                profile.sampled.points,
-            );
-        }
-    }
-}
-
-#[test]
-fn a_profile_the_exact_kernel_does_not_turn_is_declined_never_the_flats_revolution() {
+fn a_profile_the_exact_kernel_does_not_turn_is_declined_counted_past_the_numbers_its_turn_names() {
     let ring = Contour::rectangle(DVec2::new(30.0, 0.0), DVec2::new(34.0, 4.0)).corners;
     let ring_triangles = fan(&ring);
     let mut bulging = Contour::straight(ring.clone());
@@ -1455,7 +1300,7 @@ fn a_profile_the_exact_kernel_does_not_turn_is_declined_never_the_flats_revoluti
         Body::default(),
         block(DVec2::ZERO, DVec2::splat(10.0), 10.0),
     ] {
-        for angle in [TAU, -TAU, PI / 2.0, -PI] {
+        for (angle, numbers) in [(TAU, 4), (-TAU, 4), (PI / 2.0, 6), (-PI, 6)] {
             let turn = about_v(&rounded, angle);
             assert_eq!(
                 part.tool_turned(&rounded, FLAT, &turn),
@@ -1468,52 +1313,12 @@ fn a_profile_the_exact_kernel_does_not_turn_is_declined_never_the_flats_revoluti
                 declined.is_exact(),
                 "turned {angle} rad: the part stays exact"
             );
-            let flats = sweep::revolution(
-                rounded.sampled,
-                &[],
-                rounded.triangles,
-                |point| FLAT.at(point),
-                DVec2::ZERO,
-                DVec2::Y,
-                angle,
-            )
-            .expect("a profile on one side of its axis");
             assert_eq!(
                 declined.faces_end(),
-                part.faces_end() + flats.faces_end(),
-                "turned {angle} rad: counted past the numbers the flats gave the turn",
+                part.faces_end() + numbers,
+                "turned {angle} rad: counted past the numbers the flats gave the turn, a wall a \
+                 run and an end each side of a turn part way",
             );
-        }
-    }
-}
-
-#[test]
-fn a_straight_profile_turned_on_an_exact_part_never_comes_back_as_flats() {
-    let ring = Contour::rectangle(DVec2::new(30.0, 0.0), DVec2::new(34.0, 4.0)).corners;
-    let ring_triangles = fan(&ring);
-    let slanted = [
-        DVec2::new(30.0, 0.0),
-        DVec2::new(34.0, 0.0),
-        DVec2::new(33.0, 4.0),
-        DVec2::new(30.0, 4.0),
-    ];
-    let slanted_triangles = fan(&slanted);
-    for profile in [
-        straight(&ring, &ring_triangles),
-        straight(&slanted, &slanted_triangles),
-    ] {
-        for part in [
-            Body::default(),
-            block(DVec2::ZERO, DVec2::splat(10.0), 10.0),
-        ] {
-            for angle in [TAU, -TAU, PI / 2.0, -PI] {
-                let turned = part.tool_turned(&profile, FLAT, &about_v(&profile, angle));
-                assert!(
-                    turned.as_ref().map_or(true, Body::is_exact),
-                    "{:?} turned {angle} rad: {turned:?}",
-                    profile.sampled.points,
-                );
-            }
         }
     }
 }
@@ -1559,7 +1364,7 @@ fn a_disc_a_hair_thick_turned_on_an_exact_part_is_nothing_counted_past_its_numbe
 }
 
 #[test]
-fn a_turn_declined_on_an_exact_body_counts_past_the_numbers_the_flats_give_it() {
+fn a_turn_declined_on_an_exact_body_counts_past_the_numbers_its_turn_names() {
     let on_the_axis = [
         DVec2::new(0.0, 0.0),
         DVec2::new(5.0, 0.0),
@@ -1573,26 +1378,6 @@ fn a_turn_declined_on_an_exact_body_counts_past_the_numbers_the_flats_give_it() 
         part.count_past_turned(&profile, FLAT, &about_v(&profile, angle));
         assert_eq!(part.faces_end(), 6 + numbers, "turned {angle} rad");
     }
-
-    let mut flats = ring_turned_about_y();
-    let end = flats.faces_end();
-    flats.count_past_turned(&profile, FLAT, &about_v(&profile, TAU));
-    assert_eq!(flats.faces_end(), end, "the flats never decline");
-}
-
-#[test]
-fn a_body_tells_whether_the_exact_kernel_computed_it() {
-    let part = block(DVec2::ZERO, DVec2::splat(10.0), 10.0);
-    assert!(part.is_exact());
-    assert!(Body::default().is_exact());
-    let ring = ring_turned_about_y();
-    assert!(!ring.is_exact());
-    assert!(
-        !part
-            .union(&ring)
-            .expect("the flats never decline")
-            .is_exact()
-    );
 }
 
 /// A shaft of radius five about Z, thirty high, cut by a block whose floor

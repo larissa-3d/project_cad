@@ -15,13 +15,13 @@
 //! along every line, and to Pappus's volume, which the corners the kernels
 //! are handed are held to here in turn. A section across its axis is handed
 //! over as its two sides, each turned and the two joined, so that the
-//! kernel's own joins of the halves are tried at every angle. The flats hold
-//! the arithmetic where they can be trusted with a turn: lone leaves turned
-//! forwards, off their axis, within the sagitta of their steps. Whole cases
-//! of turns are too slow on the flats and too often broken for the gate
-//! (#418, #486, #492), so they hold the arithmetic once, by hand, behind
-//! `campaigns`: the flats answered 161 of the first 300 turned cases by
-//! their own rules when it was written, and the arithmetic held every one.
+//! kernel's own joins of the halves are tried at every angle. The flats held
+//! the arithmetic where they could be trusted with a turn, lone leaves
+//! turned forwards and off their axis, and once by hand over whole cases:
+//! they answered 161 of the first 300 turned cases by their own rules when
+//! it was written, and the arithmetic held every one. Since they went
+//! (#579), those leaves are held to the exact kernel's triangles instead,
+//! within the room the triangles are drawn within.
 //!
 //! Runs slant too (#536), in a draw of their own (`Case::drawn_slanted`),
 //! which keeps every seed of `drawn_turned` its case: three fresh sections
@@ -84,21 +84,19 @@
 //! and whatever its other edge turns into, a line against a sphere one
 //! quadratic and against a torus a quartic, and encloses the volume Pappus
 //! gives its arc; a line through a pole is counted as one through a cone's
-//! tip. The flats turn an arc sampled as the application samples one, and
-//! are held to the arithmetic within the sagittas of the profile's sampling
+//! tip. The flats turned an arc sampled as the application samples one, and
+//! were held to the arithmetic within the sagittas of the profile's sampling
 //! and of the turn together. A sphere or a torus is built along circles
 //! alone, so a decline as unsupported is excused only on a case asking
 //! beyond them (`Case::asks_a_round_beyond_its_circles`): a plane at a
 //! slant, a block's side, a hole or a cone off the axis. The exact kernel
 //! turns a profile with an arc into the sphere or torus it sweeps (#576),
 //! each run of the section's contour handed over as the application hands
-//! it, a whole circle as one. The gate holds the drawn rounded leaves off
-//! their axis to the flats, as it holds the turned and the slanted ones; a
-//! whole rounded case on the flats takes the better part of a minute where
-//! a torus is cut several times, so the cases are held to them once, by
-//! hand, behind `campaigns`: the flats answered 236 of the first 300
-//! rounded cases by their own rules when the draw was written, and the
-//! arithmetic held every one.
+//! it, a whole circle as one. The gate held the drawn rounded leaves off
+//! their axis to the flats, as it held the turned and the slanted ones, and
+//! holds them to the exact kernel's triangles since #579; the flats
+//! answered 236 of the first 300 rounded cases by their own rules when the
+//! draw was written, and the arithmetic held every one.
 //!
 //! The exact kernel lays a section against its axis before turning it; a
 //! hole a hair from its band's edge is laid onto the outline, and the wall
@@ -168,6 +166,41 @@
 //!   and its run through the application's body, behind `--ignored` and too
 //!   long for the gate; its count of broken cases against `main`'s is what
 //!   the pull request reports
+//!
+//! Closes #579.
+//! - No code path builds a body on the flats. The architecture test refuses
+//!   `Mesh` and the BSP coming back — no test: not answered yet; the test
+//!   that refuses them lands with their removal, in `larissa_app`'s
+//!   `tests/architecture.rs`
+//! - A part whose cache was computed on the flats is refused, with the step
+//!   named. A part computed exactly opens and replays the same, face numbers
+//!   included — no test: in this file; answered beside the cache, in
+//!   `larissa_part`'s `document/geometry_cache/tests.rs`, where it is
+//!   reworded after Tom's decision of 2026-11-17: such a cache is replayed on
+//!   the exact kernel rather than refused. The face numbers a turn names are
+//!   pinned here and in `random_exact_solids.rs`, below
+//! - The harness checks that measured the exact kernel against the flats are
+//!   held to the arithmetic instead, or removed. Examples are
+//!   `…_the_flats_answer_by_their_own_rules…` and
+//!   `an_elliptic_leaf_names_its_faces_as_the_flats_name_them` — the faces
+//!   each leaf of a draw is numbered with are pinned as the exact kernel and
+//!   the flats both numbered them when the flats went,
+//!   `a_turned_leaf_names_its_faces_as_pinned`,
+//!   `a_sloped_leaf_names_its_faces_as_pinned`,
+//!   `a_rounded_leaf_names_its_faces_as_pinned`, and an elliptic leaf's by
+//!   `an_elliptic_leaf_names_its_faces_as_pinned` in `random_exact_solids.rs`;
+//!   the lines and the boxes the arithmetic promises a lone leaf are held to
+//!   the exact kernel's triangles within the room they are drawn within,
+//!   `a_turned_leaf_off_its_axis_holds_along_every_line_what_its_exact_triangles_hold_but_for_their_tolerance`,
+//!   `the_box_a_turned_leaf_spans_holds_the_box_its_exact_triangles_span_within_their_tolerance`;
+//!   a case once held by the flats is held through the application's body,
+//!   `a_shaft_cut_at_a_slant_and_a_holed_wedge_are_held_to_the_arithmetic_through_the_application_s_body`.
+//!   The campaigns of cases the flats answered by their own rules are
+//!   removed: the exact kernel's own campaigns hold the same draws to the
+//!   arithmetic
+//! - `docs/` no longer describes the flats as a road. The glossary entry
+//!   goes, or becomes a history note — no test: prose, held by `language.rs`
+//!   alone
 
 // The drawing, the promise and the checks are shared with the other
 // campaigns; each file uses its own part of them.
@@ -180,11 +213,11 @@ use glam::{DQuat, DVec2, DVec3};
 use larissa_solid::Declined;
 use larissa_solid::brep::Scale;
 use larissa_solid::profile::Run;
-use larissa_solid::soundness::{Lines, Spans, shrink};
+use larissa_solid::soundness::{Lines, Spans, Triangle, shrink};
 use larissa_solid::turning::{Bend, Corner, Lie, Straight};
 use random_solids::{
-    Application, Axis, Bow, Case, Drawn, Exact, Flats, Kernel, Leaf, Mode, ON_THE_AXIS, Outline,
-    Piece, Plane, Section, Step, Stretch, TESSELLATION, Trapezoid, Turned,
+    Application, Axis, Bow, Case, Drawn, Exact, Kernel, Leaf, Mode, ON_THE_AXIS, Outline, Piece,
+    Plane, Section, Step, Stretch, TESSELLATION, Trapezoid, Turned,
 };
 
 fn spans_of(stretches: &[Stretch]) -> Spans {
@@ -811,7 +844,7 @@ fn a_section_across_its_axis_is_handed_over_as_its_two_sides() {
         let line = turn.turn(0.0);
         for (side, expected) in drawn.iter().zip([1.0, -1.0]) {
             assert_eq!(
-                line.lie(&side.profile(true)),
+                line.lie(&side.profile()),
                 Lie::Side(expected),
                 "{:?}",
                 turn.section
@@ -897,10 +930,9 @@ fn the_pieces_of_a_section_turn_into_pappus_s_volume_of_its_corners() {
     }
 }
 
-/// The lone turns among `leaves` that the flats answer by their own rules,
-/// turned forwards and off their axis: where the flats can be trusted with
-/// a turn.
-fn turns_the_flats_hold(leaves: Vec<Leaf>) -> Vec<Leaf> {
+/// The lone turns among `leaves` turned forwards and off their axis, on one
+/// side of it, that the exact kernel raises.
+fn turns_off_their_axis(leaves: Vec<Leaf>) -> Vec<Leaf> {
     let leaves: Vec<Leaf> = leaves
         .into_iter()
         .filter(|leaf| {
@@ -915,67 +947,36 @@ fn turns_the_flats_hold(leaves: Vec<Leaf>) -> Vec<Leaf> {
             })
         })
         .collect();
-    let kept = random_solids::on_every_core(&leaves, |leaf| {
-        random_solids::check(&Case::new(leaf.clone(), vec![])).is_ok()
-    });
+    let raised = random_solids::on_every_core(&leaves, |leaf| Exact.raised(leaf).is_ok());
     leaves
         .into_iter()
-        .zip(kept)
-        .filter_map(|(leaf, kept)| kept.then_some(leaf))
+        .zip(raised)
+        .filter_map(|(leaf, raised)| raised.then_some(leaf))
         .collect()
 }
 
-/// How far in a flat laid across a step of a turn stands from the circle:
-/// the flats take at most a sixty-fourth of a turn a step.
-fn step_cosine() -> f64 {
-    (PI / 64.0).cos()
+/// The triangles the exact kernel draws a leaf with, and how far they may
+/// stand from its true surfaces.
+fn drawn_exactly(leaf: &Leaf) -> (Vec<Triangle>, f64) {
+    let body = Exact
+        .raised(leaf)
+        .unwrap_or_else(|declined| panic!("{leaf}: {declined:?}"));
+    Exact.triangles(&body)
 }
 
-/// Whether the flats a leaf is turned into hold along every line what the
-/// leaf holds with its outer walls drawn in by their sagitta, and no more
-/// than it holds with its inner walls drawn in by theirs. A leaf an edge of
-/// whose section bows is held between itself shrunk and grown by the
-/// sagittas of its profile's sampling and of its turn together: a circle
-/// drawn in by a share of its radius is an ellipse, which no piece holds.
-fn holds_what_its_flats_hold(leaf: &Leaf, flats: &larissa_solid::Body) {
+/// Whether the triangles the exact kernel draws a leaf with hold along every
+/// line what the leaf holds shrunk by the room they are drawn within, and no
+/// more than it holds grown by it: the arithmetic's lines held to the matter.
+fn holds_what_its_triangles_hold(leaf: &Leaf) {
     let turn = turned(leaf).expect("a turn");
+    let (triangles, tolerance) = drawn_exactly(leaf);
     let (lines, reach) = lines_over(leaf);
-    let measured = lines.inside(&flats.triangles());
+    let measured = lines.inside(&triangles);
     let room = 1e-9 * reach;
-    if turn.section.bows() {
-        let sagitta = random_solids::sagitta_of(&turn);
-        for (index, measure) in measured.iter().enumerate() {
-            let (origin, direction) = lines.line(index);
-            let least = spans_of(&turn.along_grown(origin, direction, -sagitta));
-            let most = spans_of(&turn.along_grown(origin, direction, sagitta));
-            assert!(
-                least.without(measure).length() <= room && measure.without(&most).length() <= room,
-                "line {index} across {leaf}: {measure:?} not between {least:?} and {most:?}"
-            );
-        }
-        return;
-    }
-    let pieces = turn.section.pieces();
-    let least: Vec<Piece> = pieces
-        .iter()
-        .map(|piece| Piece {
-            away: [piece.away[0], piece.away[1] * step_cosine()],
-            ending: [piece.ending[0], piece.ending[1] * step_cosine()],
-            ..*piece
-        })
-        .collect();
-    let most: Vec<Piece> = pieces
-        .iter()
-        .map(|piece| Piece {
-            away: [piece.away[0] * step_cosine(), piece.away[1]],
-            ending: [piece.ending[0] * step_cosine(), piece.ending[1]],
-            ..*piece
-        })
-        .collect();
     for (index, measure) in measured.iter().enumerate() {
         let (origin, direction) = lines.line(index);
-        let least = spans_of(&turn.along_pieces(&least, origin, direction, 0.0));
-        let most = spans_of(&turn.along_pieces(&most, origin, direction, 0.0));
+        let least = spans_of(&turn.along_grown(origin, direction, -tolerance));
+        let most = spans_of(&turn.along_grown(origin, direction, tolerance));
         assert!(
             least.without(measure).length() <= room && measure.without(&most).length() <= room,
             "line {index} across {leaf}: {measure:?} not between {least:?} and {most:?}"
@@ -983,39 +984,42 @@ fn holds_what_its_flats_hold(leaf: &Leaf, flats: &larissa_solid::Body) {
     }
 }
 
-/// Whether the box a leaf spans holds the box its flats span, and stands
-/// past it by no more than their sagitta, the profile's sampling counted
-/// with the turn's where an edge bows.
-fn spans_the_box_its_flats_span(leaf: &Leaf, flats: &larissa_solid::Body) {
-    let turn = turned(leaf).expect("a turn");
+/// Whether the box a leaf spans holds the box the exact kernel's triangles
+/// of it span, and stands past it by no more than the room they are drawn
+/// within.
+fn spans_the_box_its_triangles_span(leaf: &Leaf) {
     let (low, high) = leaf.bounds().expect("a box");
-    let (flat_low, flat_high) = flats.bounds().expect("a box of flats");
+    let (triangles, tolerance) = drawn_exactly(leaf);
+    let corners = || triangles.iter().flatten().copied();
+    let drawn_low = corners().fold(DVec3::INFINITY, DVec3::min);
+    let drawn_high = corners().fold(DVec3::NEG_INFINITY, DVec3::max);
     let reach = low.abs().max(high.abs()).max_element();
-    let sagitta = random_solids::sagitta_of(&turn) + 1e-9 * reach;
+    let room = tolerance + 1e-9 * reach;
     assert!(
-        (low - flat_low).max_element() <= 1e-9 * reach
-            && (flat_high - high).max_element() <= 1e-9 * reach,
-        "{leaf}: {low} {high} against the flats' {flat_low} {flat_high}"
+        (low - drawn_low).max_element() <= 1e-9 * reach
+            && (drawn_high - high).max_element() <= 1e-9 * reach,
+        "{leaf}: {low} {high} against the triangles' {drawn_low} {drawn_high}"
     );
     assert!(
-        (flat_low - low).max_element() <= sagitta && (high - flat_high).max_element() <= sagitta,
-        "{leaf}: {low} {high} past the flats' {flat_low} {flat_high}"
+        (drawn_low - low).max_element() <= room && (high - drawn_high).max_element() <= room,
+        "{leaf}: {low} {high} past the triangles' {drawn_low} {drawn_high}"
     );
 }
 
 #[test]
-fn a_turned_leaf_off_its_axis_holds_along_every_line_what_its_flats_hold_but_for_their_sagitta() {
-    let leaves = turns_the_flats_hold(drawn_turns(400));
+fn a_turned_leaf_off_its_axis_holds_along_every_line_what_its_exact_triangles_hold_but_for_their_tolerance()
+ {
+    let leaves = turns_off_their_axis(drawn_turns(400));
     assert!(leaves.len() > 60, "{} leaves", leaves.len());
     for leaf in &leaves {
-        holds_what_its_flats_hold(leaf, &leaf.solid().expect("a turn the flats make"));
+        holds_what_its_triangles_hold(leaf);
     }
 }
 
 #[test]
-fn the_box_a_turned_leaf_spans_holds_the_box_its_flats_span_within_their_sagitta() {
-    for leaf in &turns_the_flats_hold(drawn_turns(400)) {
-        spans_the_box_its_flats_span(leaf, &leaf.solid().expect("a turn the flats make"));
+fn the_box_a_turned_leaf_spans_holds_the_box_its_exact_triangles_span_within_their_tolerance() {
+    for leaf in &turns_off_their_axis(drawn_turns(400)) {
+        spans_the_box_its_triangles_span(leaf);
     }
 }
 
@@ -2109,13 +2113,13 @@ fn placed_half_way(turn: &Turned) -> impl Fn(DVec2) -> DVec3 {
 }
 
 #[test]
-fn a_turned_leaf_names_its_faces_as_the_flats_name_them() {
+fn a_turned_leaf_names_its_faces_as_pinned() {
     let leaves: Vec<Leaf> = drawn_turns(300)
         .into_iter()
         .filter(|leaf| turned(leaf).is_some_and(|turn| turn.section.side().is_some()))
         .collect();
     assert!(leaves.len() > 100, "{} leaves", leaves.len());
-    let exact = name_their_faces_as_the_flats_name_them(&leaves);
+    let exact = name_their_faces_as_pinned(&leaves, &pins(TURNED_FACES));
     assert_eq!(
         exact,
         leaves.len(),
@@ -2123,32 +2127,118 @@ fn a_turned_leaf_names_its_faces_as_the_flats_name_them() {
     );
 }
 
+/// Where a turned leaf's numbers end, and which of the numbers below that
+/// end a face of it answers to, one bit each.
+type Numbered = (usize, u64);
+
+fn numbered(body: &larissa_solid::Body) -> Numbered {
+    let end = body.faces_end();
+    assert!(end <= 64, "{end} numbers, more than a pin holds");
+    let faces = (0..end)
+        .filter(|face| body.has_face(*face))
+        .fold(0, |faces, face| faces | 1 << face);
+    (end, faces)
+}
+
+/// Pins written `end:faces`, the faces in hexadecimal, one leaf after
+/// another.
+fn pins(written: &str) -> Vec<Numbered> {
+    written
+        .split_whitespace()
+        .map(|pin| {
+            let (end, faces) = pin.split_once(':').expect("a pin written end:faces");
+            (
+                end.parse().expect("where the numbers end"),
+                u64::from_str_radix(faces, 16).expect("the faces, in hexadecimal"),
+            )
+        })
+        .collect()
+}
+
+/// How the exact kernel numbered the faces of each leaf of
+/// `a_turned_leaf_names_its_faces_as_pinned` when the flats went (#579):
+/// the flats ended every one of them at the same number, and gave a face
+/// every number a run laid off the axis turns into.
+const TURNED_FACES: &str = "
+    6:3f 4:e 6:3e 4:f 4:e 6:3f 4:f 7:7c 4:f 4:f 4:e 4:e 9:1ff 8:ff 7:7c 9:1f8 4:e 6:3e
+    9:1fe 4:b 6:3e 4:f 6:3e 4:f 4:e 6:3b 4:f 6:3e 7:7f 4:e 4:e 4:b 12:ff0 4:f 6:3b 6:3f
+    6:3e 4:e 10:3fe 6:3f 4:f 6:3e 6:3f 6:3f 11:7ff 6:3e 6:3e 8:ff 12:ff0 9:1cf 6:3e
+    6:3f 13:1ff0 7:7c 6:3e 7:7c 12:fff 7:7c 4:f 9:1fc 4:e 9:1ff 13:1fff 10:3ff 6:3f 4:e
+    6:3f 7:7c 6:3e 4:e 4:e 7:7c 6:3f 12:ff0 8:ff 9:1fc 4:f 6:3f 6:3f 12:ff0 6:3b 4:f
+    4:f 7:7f 4:e 9:1f8 8:ff 4:e 6:3f 9:1ff 7:7f 4:f 4:e 12:e3f 4:f 6:3c 7:7f 9:1ff 7:7e
+    6:3e 9:1fc 13:1ff0 8:ff 4:e 6:3f 9:1f8 6:3f 6:3e 6:3f 6:3e 9:1fc 6:3e 4:f 8:ff
+    12:ff8 10:3f8 4:e 6:3e 6:3e 4:f 12:ff0 6:3f 6:3b 4:e 6:3e 6:3e 10:3ff 14:3fff 9:1fc
+    15:7ff0 8:ff 9:1ff 4:e 4:e 9:1ff 6:3e 10:3fb 11:71f 6:3e 7:4f 9:1ff 4:f 8:fe 6:3e
+    4:e 4:e 9:1ff 6:3e 6:3e 4:f 14:3ff0 6:3e 6:3e 6:3f 10:3d8 4:b 4:e 4:e 9:1ff 4:e
+    13:1ff0 7:5f 14:387f 6:3f 6:3f 4:f 6:3e 9:1fc 8:ff 6:3f 4:e 13:1ff0 4:e 6:3e 10:378
+    4:e 7:7c 6:3e 4:f 4:f 4:f 6:3f 8:df 4:e 6:3f 7:7c 4:e 6:3f 9:1ff 7:4f 4:e 14:3ff0
+    10:3ff 4:e 6:3f 4:e 4:f 6:3e 6:3f 6:3f 9:1f8 7:7f 14:3fff 10:3d8 6:3e 4:f 15:7ff0
+    7:7f 9:1ff 6:3e 4:f 6:3e 6:3e 6:3f 9:1ff 8:fb 6:3e 8:ff 10:3ff 15:7ff0 9:1ff 6:3e
+    4:b 7:7c 4:e 4:e 7:7f 4:e 9:1ff 10:3fe 6:3f 6:3f 14:3fff 10:3fe 4:e 4:f 4:f 4:f
+    12:87f 10:3ff 4:e 6:3e 6:3f 6:3e 7:7c 4:e 9:1cf 6:3e 4:e 7:7f 13:1ff0 4:f 4:e 6:3e
+    4:b 4:e 6:3f 6:3f 6:3e 4:e 7:7f 4:e 9:1ff 7:7f 12:ff8 12:ff8 7:4f 4:f 4:f 4:f 4:e
+    4:f 6:3f 4:e 4:f 4:e 6:3e 7:7f 10:3fe 6:3e 6:3e 6:3e 4:e 6:3e 6:3e 9:1ff 4:f 6:3e
+    9:1fc 6:3f 6:3e 7:7c 7:7c 4:e 8:ff 9:1ff 9:1fc 6:3f 10:3df 14:3ff0 4:f 4:e 4:f 4:f
+    4:f 4:b 4:e 6:3b 8:ff 6:3e 6:3f 7:7c 4:e 10:3ff 14:3ff0 8:fe 4:e 12:ff0 4:f 4:e
+    6:3e 6:3f 6:3f 4:e 4:f 10:3f8 7:7c 6:3e 6:3f 6:3e 4:f 6:3f 4:f 7:4f 14:3fff 4:f
+    7:7f 9:1ff 4:f 4:e 4:f 4:e 6:3f 8:ff 4:e 6:3e 6:3e 4:e 4:f 4:f 4:f 9:11f 4:e 4:f
+    9:1cf 10:3ff 7:7c 13:10ff 9:1fc 4:b 4:e 4:e 4:e 6:3e 6:3e 8:df 8:fe 6:3e 12:87f
+    6:3f 13:1fff 6:3e 7:7f 4:e 4:f 4:f 6:3f 6:3e 9:1ec 15:7ff0 6:3f 6:3f 7:7c 10:38f
+    8:ff 4:e 6:3e 4:e 12:fff 7:7f 10:3ff 6:3f 4:f 6:3f 4:e 6:3e 13:1ff0 6:3e 4:f
+    14:3fff 6:3f 13:1ff0 6:3e 9:1ff 6:3f 7:7f 4:f 4:f 4:b 4:e 11:7ff 6:3f 6:3e 10:3ff
+    15:7ff0 4:e 4:f 4:e 4:b 10:3f8 7:7f 4:f 10:23f 4:e 9:1fc 4:e 6:3e 4:f 4:e 10:3ff
+    13:1ef0 4:e 6:3f 9:1f8 9:11f 6:3e 6:3e 9:1ff 4:e 9:1ff 6:3e 4:f 8:ff 13:1ff0 9:1ff
+    12:fff 9:1cf 8:fc 6:3e 6:3e 6:3e 4:b 6:3f 4:e 6:3b 10:3f8 6:3e 4:f 4:b 4:f 4:f 4:f
+    9:1fc 14:3ff0 10:3f8 7:7c 7:7e 4:e 10:3fe 4:f 7:7e 10:3ff 6:3e 4:f 6:3e 4:b 4:f 4:e
+    4:e 8:ff 7:7c 4:e 4:e
+";
+
+/// The same, for `a_sloped_leaf_names_its_faces_as_pinned`.
+const SLOPED_FACES: &str = "
+    9:1ff 7:67 6:3c 14:3ff0 6:37 7:7f 15:7fff 9:1ff 10:3ff 3:5 12:fe0 10:3f0 6:3f
+    16:ffc0 11:7ff 6:3f 12:fff 9:1ff 4:e 11:71f 3:6 6:3f 15:7fe0 8:ff 9:1fc 4:e 5:1d
+    8:ff 13:1ffc 13:1be0 12:fff 16:dfe0 6:3f 13:1fff 5:1f 6:3b 8:fb 8:f8 6:3c 16:dfc0
+    9:11b 6:3f 5:1f 15:7fe0 6:3e 11:7ff 11:7f8 5:1f 9:17f 15:7fff 19:7ffc0 15:7fe0 6:3f
+    11:7f8 13:1dff 4:f 6:3d 6:3f 15:7fe0 15:6fff 6:3c 8:ff 6:3c 6:27 13:1fe0 10:3ff
+    10:3ff 8:ff 12:f78 6:3f 6:3f 8:ff 4:f 8:ff 6:3f 10:3f8 14:3fff 6:3f 14:3ff0 6:3f
+    10:3ff 11:7ff
+";
+
+/// The same, for `a_rounded_leaf_names_its_faces_as_pinned`.
+const ROUNDED_FACES: &str = "
+    4:e 4:e 5:1e 4:e 2:2 4:e 5:1e 2:2 4:e 2:2 2:2 1:1 3:5 4:e 4:e 2:2 4:e 3:6 1:1 3:7
+    3:6 4:e 2:2 2:2 4:e 4:e 14:3e60 4:e 2:2 3:6 3:5 3:7 20:ffe80 1:1 1:1 4:d 1:1 5:1e
+    2:2 5:1e 2:2 4:e 4:e 4:d 4:e 3:6 2:2 6:3e 4:d 4:e 5:1e 4:e 3:6 4:e 4:e 4:e 4:e 3:7
+    1:1 2:2 6:3b 1:1 9:1f7 18:3ff80 4:e 3:6 2:2 4:e 1:1 2:2 2:2 4:e 1:1 4:e 4:f 4:e
+    23:7fff80 3:7 4:e 3:7 4:e 3:5 2:2 3:7 1:1 5:1e 4:e 2:2 15:57fd 2:2 12:ff0 1:1 5:1e
+    4:e 2:2
+";
+
 /// Whether every one of `leaves`, turned on one side of its axis, is
-/// numbered by the exact kernel as the flats number it, and each run it
-/// lays turns into the face of its own number: or of a run on its line or
-/// its circle, or of one the kernel tells apart past the flats' numbers;
-/// and how many of them the application's body turned, all by the exact
-/// kernel since #632, which declines the others. A bowed section the
-/// reading declines to lay is counted and printed, as is one laid.
-fn name_their_faces_as_the_flats_name_them(leaves: &[Leaf]) -> usize {
+/// numbered by the exact kernel as `pinned` says, and each run it lays turns
+/// into the face of its own number: or of a run on its line or its circle,
+/// or of one the kernel tells apart past the numbers a step gives; and how
+/// many of them the application's body turned, all by the exact kernel
+/// since #632, which declines the others. A bowed section the reading
+/// declines to lay is counted and printed, as is one laid.
+///
+/// The numbers were pinned when the flats went (#579), from the exact
+/// kernel, which ended every leaf's numbers where the flats did and gave a
+/// face every number a laid run turns into, as they did: a drawing laid on
+/// a face keeps it.
+fn name_their_faces_as_pinned(leaves: &[Leaf], pinned: &[Numbered]) -> usize {
+    assert_eq!(leaves.len(), pinned.len(), "one pin for every leaf");
     let mut turned_exactly = 0;
     let mut bowed = BowedSections::default();
-    for leaf in leaves {
+    for (leaf, pin) in leaves.iter().zip(pinned) {
         let turn = turned(leaf).expect("a turn");
         let Ok(exact) = Application.raised(leaf) else {
             bowed.declined += usize::from(turn.section.bows());
             continue;
         };
         turned_exactly += usize::from(exact.is_exact());
-        let flats = Flats::for_case(&Case::new(leaf.clone(), vec![]))
-            .raised(leaf)
-            .expect("a turn the flats make");
-        if turn.has_a_wall_a_hair_thin() {
-            assert!(exact.faces_end() >= flats.faces_end(), "{leaf}");
-        } else {
-            assert_eq!(exact.faces_end(), flats.faces_end(), "{leaf}");
-        }
-        let Some((numbers, runs)) = laid_runs(&turn) else {
+        assert_eq!(numbered(&exact), *pin, "{leaf}");
+        let Some((_, runs)) = laid_runs(&turn) else {
             assert!(
                 turn.has_a_wall_a_hair_thin() || turn.section.bows(),
                 "{leaf}: not laid, though the reading declines a bowed section or a wall a hair thin only"
@@ -2157,14 +2247,6 @@ fn name_their_faces_as_the_flats_name_them(leaves: &[Leaf]) -> usize {
             continue;
         };
         bowed.laid += usize::from(turn.section.bows());
-        let laid = |face: usize| numbers.contains(&(face as u32)) || face as u32 >= runs_of(&turn);
-        for face in (0..flats.faces_end()).filter(|face| laid(*face)) {
-            assert_eq!(
-                exact.has_face(face),
-                flats.has_face(face),
-                "{leaf}: face {face}"
-            );
-        }
         let (_, reach) = lines_over(leaf);
         let at = placed_half_way(&turn);
         let drawn_to = TESSELLATION * reach;
@@ -2179,7 +2261,7 @@ fn name_their_faces_as_the_flats_name_them(leaves: &[Leaf]) -> usize {
             let on_its_curve = runs
                 .iter()
                 .any(|other| other.run as usize == hit.face && run.on_the_same_curve(other, reach));
-            let told_apart = hit.face >= flats.faces_end()
+            let told_apart = hit.face >= exact.faces_end()
                 && runs.iter().filter(|other| other.run == run.run).count() > 1;
             assert!(
                 hit.face == run.run as usize || on_its_curve || told_apart,
@@ -2191,12 +2273,6 @@ fn name_their_faces_as_the_flats_name_them(leaves: &[Leaf]) -> usize {
     }
     println!("{bowed}");
     turned_exactly
-}
-
-/// How many runs a section's outline and holes have.
-fn runs_of(turn: &Turned) -> u32 {
-    let (outline, holes) = turn.section.corners();
-    (outline.len() + holes.iter().map(Vec::len).sum::<usize>()) as u32
 }
 
 #[test]
@@ -2346,13 +2422,13 @@ fn every_sloped_leaf_raised_by_the_exact_kernel_alone_keeps_every_rule_and_enclo
 }
 
 #[test]
-fn a_sloped_leaf_names_its_faces_as_the_flats_name_them() {
+fn a_sloped_leaf_names_its_faces_as_pinned() {
     let leaves: Vec<Leaf> = drawn_slants(120)
         .into_iter()
         .filter(|leaf| turned(leaf).is_some_and(|turn| turn.section.side().is_some()))
         .collect();
     assert!(leaves.len() > 40, "{} leaves", leaves.len());
-    let exact = name_their_faces_as_the_flats_name_them(&leaves);
+    let exact = name_their_faces_as_pinned(&leaves, &pins(SLOPED_FACES));
     assert_eq!(
         exact,
         leaves.len(),
@@ -3004,7 +3080,7 @@ fn a_sloped_section_across_its_axis_is_handed_over_as_its_two_sides() {
         let line = turn.turn(0.0);
         for (side, expected) in drawn.iter().zip([1.0, -1.0]) {
             assert_eq!(
-                line.lie(&side.profile(true)),
+                line.lie(&side.profile()),
                 Lie::Side(expected),
                 "{:?}",
                 turn.section
@@ -3353,14 +3429,13 @@ fn a_sloped_turn_backwards_holds_along_every_line_what_the_turn_forwards_holds_a
 }
 
 #[test]
-fn a_sloped_leaf_off_its_axis_holds_along_every_line_and_spans_the_box_its_flats_hold_but_for_their_sagitta()
+fn a_sloped_leaf_off_its_axis_holds_along_every_line_and_spans_the_box_its_exact_triangles_hold_but_for_their_tolerance()
  {
-    let leaves = turns_the_flats_hold(drawn_slants(300).into_iter().take(160).collect());
+    let leaves = turns_off_their_axis(drawn_slants(300).into_iter().take(160).collect());
     assert!(leaves.len() > 20, "{} leaves", leaves.len());
     for leaf in &leaves {
-        let flats = leaf.solid().expect("a turn the flats make");
-        holds_what_its_flats_hold(leaf, &flats);
-        spans_the_box_its_flats_span(leaf, &flats);
+        holds_what_its_triangles_hold(leaf);
+        spans_the_box_its_triangles_span(leaf);
     }
 }
 
@@ -3823,7 +3898,8 @@ fn a_tilted_plane_shrinks_to_the_lattice_and_to_a_plane_of_the_origin() {
 }
 
 #[test]
-fn a_shaft_cut_at_a_slant_and_a_holed_wedge_are_held_by_the_flats_to_the_arithmetic() {
+fn a_shaft_cut_at_a_slant_and_a_holed_wedge_are_held_to_the_arithmetic_through_the_application_s_body()
+ {
     let tan30 = 30f64.to_radians().tan();
     let face = DVec3::new(10.0, 10.0, 5.0 + 10.0 * tan30);
     let normal = Plane::leaning(0, 30.0, face).normal();
@@ -3863,24 +3939,21 @@ fn a_shaft_cut_at_a_slant_and_a_holed_wedge_are_held_by_the_flats_to_the_arithme
         ),
     ];
     for (case, arithmetic) in cases {
-        random_solids::holds(&case);
-        let flats = Flats::for_case(&case);
-        let held = random_solids::held_to_arithmetic(&case, &flats);
+        let held = random_solids::held_to_arithmetic(&case, &Application);
         assert!(held.is_ok(), "{held:?}\n{case}");
-        let body = case
-            .steps
-            .iter()
-            .fold(case.start.solid().expect("a solid"), |body, step| {
-                let tool = step.tool.solid().expect("a solid");
-                match step.mode {
-                    Mode::Add => body.union(&tool).expect("a union"),
-                    Mode::Cut => body.difference(&tool).expect("a difference"),
-                }
-            });
-        let enclosed = larissa_solid::soundness::enclosed(&body.triangles());
+        let body = case.steps.iter().fold(
+            Application.raised(&case.start).expect("a solid"),
+            |body, step| {
+                let tool = Application.raised(&step.tool).expect("a solid");
+                Application
+                    .combined(&body, &tool, step.mode)
+                    .expect("the exact kernel combines them")
+            },
+        );
         assert!(
-            (enclosed - arithmetic).abs() <= 1e-2 * arithmetic,
-            "{enclosed} against {arithmetic}\n{case}"
+            (body.volume() - arithmetic).abs() <= 1e-9 * arithmetic,
+            "{} against {arithmetic}\n{case}",
+            body.volume()
         );
     }
 }
@@ -4620,19 +4693,19 @@ fn a_rounded_leaf_grown_holds_every_line_it_held_and_shrunk_holds_none_it_did_no
 }
 
 #[test]
-fn a_rounded_leaf_off_its_axis_holds_along_every_line_and_spans_the_box_its_flats_hold_but_for_their_sagittas()
+fn a_rounded_leaf_off_its_axis_holds_along_every_line_and_spans_the_box_its_exact_triangles_hold_but_for_their_tolerance()
  {
-    let leaves = turns_the_flats_hold(rounded_by_hand());
+    let leaves = turns_off_their_axis(rounded_by_hand());
     assert!(leaves.len() >= 4, "{} leaves", leaves.len());
     for leaf in &leaves {
-        let flats = leaf.solid().expect("a turn the flats make");
-        holds_what_its_flats_hold(leaf, &flats);
-        spans_the_box_its_flats_span(leaf, &flats);
+        holds_what_its_triangles_hold(leaf);
+        spans_the_box_its_triangles_span(leaf);
     }
 }
 
 #[test]
-fn a_ball_whose_centre_stands_a_hair_off_the_axis_spans_the_box_its_flats_span_on_either_side() {
+fn a_ball_whose_centre_stands_a_hair_off_the_axis_spans_the_box_its_exact_triangles_span_on_either_side()
+ {
     for (low, bows, degrees) in [
         (-2e-7, [[3.5, -2e-7, -2.5], [0.0; 3]], -180.0),
         (2e-7, [[0.0; 3], [3.5, 2e-7, 2.5]], 270.0),
@@ -4643,10 +4716,9 @@ fn a_ball_whose_centre_stands_a_hair_off_the_axis_spans_the_box_its_flats_span_o
             Section::bands(1.0, &[[5.0, low, low]]).bowed(&[bows]),
             degrees,
         );
-        let flats = leaf.solid().expect("a turn the flats make");
-        spans_the_box_its_flats_span(&leaf, &flats);
+        spans_the_box_its_triangles_span(&leaf);
         let alone = Case::new(leaf.clone(), vec![]);
-        let held = random_solids::held_to_arithmetic(&alone, &Flats::for_case(&alone));
+        let held = random_solids::held_to_arithmetic(&alone, &Exact);
         assert!(held.is_ok(), "{leaf}: {held:?}");
     }
 }
@@ -4675,13 +4747,13 @@ fn a_ball_whose_centre_stands_a_hair_below_the_axis_is_boxed_as_the_arithmetic_l
         ),
     ];
     for leaf in &leaves {
-        spans_the_box_its_flats_span(leaf, &leaf.solid().expect("a turn the flats make"));
+        spans_the_box_its_triangles_span(leaf);
     }
     raised_alone_keep_every_rule_and_enclose_pappus_s_volume(&leaves);
 }
 
 #[test]
-fn a_ball_or_a_ring_turned_about_a_leaning_axis_spans_the_box_its_flats_span_and_is_held_on_the_exact_kernel()
+fn a_ball_or_a_ring_turned_about_a_leaning_axis_spans_the_box_its_exact_triangles_span_and_is_held_on_the_exact_kernel()
  {
     let leaves = [
         Leaf::turned(
@@ -4704,7 +4776,7 @@ fn a_ball_or_a_ring_turned_about_a_leaning_axis_spans_the_box_its_flats_span_and
         ),
     ];
     for leaf in &leaves {
-        spans_the_box_its_flats_span(leaf, &leaf.solid().expect("a turn the flats make"));
+        spans_the_box_its_triangles_span(leaf);
     }
     raised_alone_keep_every_rule_and_enclose_pappus_s_volume(&leaves);
 }
@@ -5752,13 +5824,13 @@ fn every_rounded_leaf_raised_by_the_exact_kernel_alone_keeps_every_rule_and_encl
 }
 
 #[test]
-fn a_rounded_leaf_names_its_faces_as_the_flats_name_them() {
+fn a_rounded_leaf_names_its_faces_as_pinned() {
     let leaves: Vec<Leaf> = drawn_rounds(120)
         .into_iter()
         .filter(|leaf| turned(leaf).is_some_and(|turn| turn.section.side().is_some()))
         .collect();
     assert!(leaves.len() > 40, "{} leaves", leaves.len());
-    let exact = name_their_faces_as_the_flats_name_them(&leaves);
+    let exact = name_their_faces_as_pinned(&leaves, &pins(ROUNDED_FACES));
     assert_eq!(
         exact,
         leaves.len(),
@@ -5778,14 +5850,13 @@ fn random_rounded_cases_keep_every_rule_on_the_exact_kernel() {
 }
 
 #[test]
-fn a_drawn_rounded_leaf_off_its_axis_holds_along_every_line_and_spans_the_box_its_flats_hold_but_for_their_sagittas()
+fn a_drawn_rounded_leaf_off_its_axis_holds_along_every_line_and_spans_the_box_its_exact_triangles_hold_but_for_their_tolerance()
  {
-    let leaves = turns_the_flats_hold(drawn_rounds(300));
+    let leaves = turns_off_their_axis(drawn_rounds(300));
     assert!(leaves.len() > 20, "{} leaves", leaves.len());
     for leaf in &leaves {
-        let flats = leaf.solid().expect("a turn the flats make");
-        holds_what_its_flats_hold(leaf, &flats);
-        spans_the_box_its_flats_span(leaf, &flats);
+        holds_what_its_triangles_hold(leaf);
+        spans_the_box_its_triangles_span(leaf);
     }
 }
 
@@ -6101,78 +6172,5 @@ mod campaign {
             _ => Case::drawn_turned_off_the_lattice,
         };
         shrunk_one_by_one(seeds, draw, check);
-    }
-
-    /// How many of the cases `draw` gives the first 300 seeds the flats
-    /// answer by their own rules, each of them asserted answered by the
-    /// arithmetic too: every seed that is not is printed before the
-    /// assertion, since a campaign this long is not run twice to find the
-    /// second.
-    fn held_by_the_flats_and_the_arithmetic(draw: fn(u64) -> Case) -> usize {
-        let seeds: Vec<u64> = (0..300).collect();
-        let weighed = random_solids::on_every_core(&seeds, |seed| {
-            let case = draw(*seed);
-            random_solids::check(&case).ok()?;
-            let measured = random_solids::held_to_arithmetic(&case, &Flats::for_case(&case));
-            Some((measured, case))
-        });
-        let mut held = 0;
-        let mut failed = Vec::new();
-        for (seed, (measured, case)) in seeds
-            .iter()
-            .zip(weighed)
-            .filter_map(|(seed, one)| Some((seed, one?)))
-        {
-            held += 1;
-            if let Err(flaw) = measured {
-                println!("seed {seed}: {flaw:?}\n{case}");
-                failed.push(*seed);
-            }
-        }
-        println!("{held} cases of {} held", seeds.len());
-        assert!(failed.is_empty(), "seeds {failed:?} broke a rule");
-        held
-    }
-
-    /// The harness held to the flats, where whole cases of turns are too slow
-    /// and too often broken for the gate (#418, #486, #492): every case the
-    /// flats answer by their own rules is answered by the arithmetic too.
-    #[test]
-    #[ignore = "a campaign, run by hand once: see the head of this file"]
-    fn turned_cases_the_flats_answer_by_their_own_rules_keep_every_rule_held_to_the_arithmetic() {
-        let held = held_by_the_flats_and_the_arithmetic(Case::drawn_turned);
-        assert!(held > 100, "{held} cases held");
-    }
-
-    /// The cone arithmetic held to the flats before the exact kernel turns a
-    /// cone (#536): the flats were written long before it, and owe it
-    /// nothing.
-    #[test]
-    #[ignore = "a campaign, run by hand once: see the head of this file"]
-    fn slanted_cases_the_flats_answer_by_their_own_rules_keep_every_rule_held_to_the_arithmetic() {
-        let held = held_by_the_flats_and_the_arithmetic(Case::drawn_slanted);
-        assert!(held > 100, "{held} cases held");
-    }
-
-    /// The arithmetic of leaning tools held to the flats before the exact
-    /// kernel cuts a conic (#552): a seam where a conic was approximated
-    /// would show on the flats, which owe the draw nothing.
-    #[test]
-    #[ignore = "a campaign, run by hand once: see the head of this file"]
-    fn tilted_cases_the_flats_answer_by_their_own_rules_keep_every_rule_held_to_the_arithmetic() {
-        let held = held_by_the_flats_and_the_arithmetic(Case::drawn_tilted);
-        assert!(held > 100, "{held} cases held");
-    }
-
-    /// The arithmetic of arcs held to the flats before the exact kernel
-    /// turns one (#576): the flats were written long before it, and owe it
-    /// nothing. A whole rounded case on the flats takes the better part of a
-    /// minute where a torus is cut several times, so the gate holds the
-    /// drawn leaves alone to them and the cases are held here, once.
-    #[test]
-    #[ignore = "a campaign, run by hand once: see the head of this file"]
-    fn rounded_cases_the_flats_answer_by_their_own_rules_keep_every_rule_held_to_the_arithmetic() {
-        let held = held_by_the_flats_and_the_arithmetic(Case::drawn_rounded);
-        assert!(held > 100, "{held} cases held");
     }
 }

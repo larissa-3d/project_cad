@@ -12,10 +12,8 @@
 use std::f64::consts::TAU;
 
 use super::*;
-use crate::mesh::Mesh;
-use crate::mesh::tests::{box_of, fan};
-use crate::soundness::tests::{cube, unit_cube};
-use crate::sweep::Loop;
+use crate::Body;
+use crate::soundness::tests::{Combined, box_of, cube, turned_whole, unit_cube};
 
 fn spans(stretches: Vec<(f64, f64)>) -> Spans {
     Spans {
@@ -250,7 +248,7 @@ fn a_cube_cut_by_another_encloses_along_every_line_what_is_left_of_it() {
     assert_eq!(lines.compare(&left, &cut), Ok(()));
 }
 
-fn lines_around(solids: &[&Mesh], count: usize) -> Lines {
+fn lines_around(solids: &[&Body], count: usize) -> Lines {
     let (mut low, mut high) = (DVec3::INFINITY, DVec3::NEG_INFINITY);
     for (least, most) in solids.iter().filter_map(|solid| solid.bounds()) {
         (low, high) = (low.min(least), high.max(most));
@@ -262,7 +260,7 @@ fn lines_around(solids: &[&Mesh], count: usize) -> Lines {
 fn two_boxes_the_kernel_added_enclose_along_every_line_what_either_did() {
     let a = box_of(10.0, 10.0, DVec3::ZERO);
     let b = box_of(10.0, 10.0, DVec3::new(5.0, 3.0, 2.0));
-    let joined = a.union(&b);
+    let joined = a.plus(&b);
     let lines = lines_around(&[&a, &b], 64);
     let (a, b) = (lines.inside(&a.triangles()), lines.inside(&b.triangles()));
     let promised: Vec<Spans> = a.iter().zip(&b).map(|(a, b)| a.union(b)).collect();
@@ -276,7 +274,7 @@ fn two_boxes_the_kernel_added_enclose_along_every_line_what_either_did() {
 fn a_pocket_the_kernel_cut_encloses_along_every_line_what_the_block_kept() {
     let block = box_of(10.0, 10.0, DVec3::ZERO);
     let tool = box_of(4.0, 20.0, DVec3::new(3.0, 3.0, -5.0));
-    let cut = block.difference(&tool);
+    let cut = block.less(&tool);
     let lines = lines_around(&[&block, &tool], 64);
     let (block, tool) = (
         lines.inside(&block.triangles()),
@@ -289,47 +287,11 @@ fn a_pocket_the_kernel_cut_encloses_along_every_line_what_the_block_kept() {
     );
 }
 
-fn turned(outline: &[DVec2], turn: f64) -> Mesh {
-    crate::sweep::revolution(
-        Loop::straight(outline),
-        &[],
-        &fan(outline),
-        |point| DVec3::new(point.x, point.y, 0.0),
-        DVec2::ZERO,
-        DVec2::Y,
-        turn,
-    )
-    .expect("a profile on one side of the axis")
-}
-
-#[test]
-fn a_ring_the_kernel_turned_then_cut_encloses_along_every_line_what_the_ring_kept() {
-    let outline = [
-        DVec2::new(3.0, 0.0),
-        DVec2::new(9.0, 0.0),
-        DVec2::new(9.0, 6.0),
-        DVec2::new(3.0, 6.0),
-    ];
-    let ring = turned(&outline, TAU);
-    let tool = box_of(3.0, 30.0, DVec3::new(4.0, 1.0, -15.0));
-    let cut = ring.difference(&tool);
-    let lines = lines_around(&[&ring, &tool], 64);
-    let (ring, tool) = (
-        lines.inside(&ring.triangles()),
-        lines.inside(&tool.triangles()),
-    );
-    let promised: Vec<Spans> = ring.iter().zip(&tool).map(|(r, t)| r.without(t)).collect();
-    assert_eq!(
-        lines.compare(&promised, &lines.inside(&cut.triangles())),
-        Ok(())
-    );
-}
-
 #[test]
 fn two_boxes_the_kernel_added_face_to_face_enclose_along_every_line_what_either_did() {
     let a = box_of(10.0, 10.0, DVec3::ZERO);
     let b = box_of(10.0, 10.0, DVec3::new(10.0, 4.0, 0.0));
-    let joined = a.union(&b);
+    let joined = a.plus(&b);
     let lines = lines_around(&[&a, &b], 64);
     let (a, b) = (lines.inside(&a.triangles()), lines.inside(&b.triangles()));
     let promised: Vec<Spans> = a.iter().zip(&b).map(|(a, b)| a.union(b)).collect();
@@ -344,7 +306,7 @@ fn two_cuts_the_kernel_made_with_faces_landing_on_each_other_enclose_what_was_le
     let block = box_of(20.0, 10.0, DVec3::ZERO);
     let small = box_of(4.0, 10.0, DVec3::new(2.0, 2.0, 0.0));
     let wide = box_of(8.0, 10.0, DVec3::new(0.0, 8.0, 0.0));
-    let twice = block.difference(&small).difference(&wide);
+    let twice = block.less(&small).less(&wide);
     let lines = lines_around(&[&block, &small, &wide], 64);
     let [block, small, wide] =
         [&block, &small, &wide].map(|solid| lines.inside(&solid.triangles()));
@@ -398,7 +360,7 @@ fn lines_count_a_shell_left_inside_another_twice_as_enclosed_does() {
 fn a_box_the_kernel_added_inside_another_encloses_along_every_line_what_the_outer_did() {
     let block = box_of(10.0, 10.0, DVec3::ZERO);
     let buried = box_of(2.0, 2.0, DVec3::splat(4.0));
-    let joined = block.union(&buried);
+    let joined = block.plus(&buried);
     let lines = lines_around(&[&block, &buried], 64);
     let (block, buried) = (
         lines.inside(&block.triangles()),
@@ -440,7 +402,7 @@ fn twenty_thousand_facets_are_measured_along_sixty_thousand_lines_within_a_secon
     let outline: Vec<DVec2> = (0..160)
         .map(|step| DVec2::new(5.0, 0.0) + 2.0 * DVec2::from_angle(TAU * step as f64 / 160.0))
         .collect();
-    let torus = turned(&outline, TAU).triangles();
+    let torus = turned_whole(&outline, 64);
     assert!(torus.len() >= 20_000, "{}", torus.len());
     let lines = Lines::across(DVec3::new(-7.0, -2.0, -7.0), DVec3::new(7.0, 2.0, 7.0), 256);
 

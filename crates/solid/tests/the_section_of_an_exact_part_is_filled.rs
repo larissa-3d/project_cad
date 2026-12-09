@@ -37,8 +37,9 @@
 //!   this file; `behind` and `parted` borrow the body and hand back another,
 //!   and leaving the view is `larissa_app`'s, held by
 //!   `closing_the_sketch_puts_the_whole_body_back` in the same matter tests
-//! - must not break: a part still on the flats is clipped as today —
-//!   `a_part_on_the_flats_is_clipped_as_before`
+//! - must not break: a part still on the flats is clipped as today — no
+//!   test: the flats are gone (#579), and no part is on them any more;
+//!   `a_part_on_the_flats_is_clipped_as_before` went with them
 //! - from What it does: the cut is computed once each time the plane changes,
 //!   never every frame — no test: in this file; it is the view's, in
 //!   `larissa_app`, held by `the_section_is_cut_once_while_the_plane_stays_put`,
@@ -631,48 +632,12 @@ fn a_section_the_kernel_declines_is_clipped_from_the_drawn_triangles() {
     let part = ring();
     let normal = DVec3::new(1.0, 1.0, 0.0).normalize();
     assert!(
-        part.is_exact() && !part.behind(normal, 1.0).is_exact(),
-        "the ring is exact, and the kernel declines its section at a slant, which #805's third \
-         slice is to build"
+        part.is_exact(),
+        "the ring is exact; the kernel declines its section at a slant, which #805's third slice \
+         is to build"
     );
 
     is_its_drawing_clipped(&part, normal, 1.0);
-}
-
-/// A disc of radius 20 drawn as 32 flat sides, raised 10 by the flats: the
-/// drawing handed no runs.
-fn flats_disc() -> Body {
-    let corners: &'static [DVec2] = Box::leak(
-        (0..32)
-            .map(|index| DVec2::from_angle(index as f64 * TAU / 32.0) * 20.0)
-            .collect::<Vec<_>>()
-            .into_boxed_slice(),
-    );
-    let triangles: &'static [[DVec2; 3]] = Box::leak(
-        (1..corners.len() - 1)
-            .map(|index| [corners[0], corners[index], corners[index + 1]])
-            .collect::<Vec<_>>()
-            .into_boxed_slice(),
-    );
-    let profile = Profile {
-        exact: None,
-        sampled: Loop::straight(corners),
-        sampled_holes: Vec::new(),
-        triangles,
-    };
-    Body::default()
-        .tool_raised(&profile, GROUND, DVec3::Z * 10.0)
-        .expect("the flats never decline")
-}
-
-#[test]
-fn a_part_on_the_flats_is_clipped_as_before() {
-    let part = flats_disc();
-    assert!(!part.is_exact());
-
-    is_its_drawing_clipped(&part, DVec3::new(1.0, 0.0, 0.5).normalize(), 3.0);
-
-    assert!(!part.behind(DVec3::X, 3.0).is_exact());
 }
 
 #[test]

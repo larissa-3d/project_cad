@@ -57,8 +57,9 @@
 //!   `a_whole_rim_a_later_slot_interrupts_is_reported_split_rather_than_gone`,
 //!   `two_pieces_a_shortened_slot_joins_back_into_one_edge_are_both_reported_gone_rather_than_found_on_it`,
 //!   `a_hole_bored_on_through_a_shaft_reports_its_one_rim_split_in_two`,
-//!   `an_arc_of_a_rim_looked_up_once_the_slot_is_gone_is_reported_gone_rather_than_found_on_the_whole_rim`,
-//!   `every_name_is_reported_gone_on_a_part_the_flats_computed`
+//!   `an_arc_of_a_rim_looked_up_once_the_slot_is_gone_is_reported_gone_rather_than_found_on_the_whole_rim`;
+//!   on a part the flats computed every name was reported gone, until the
+//!   flats went (#579)
 //! - The names are written in the body, read back from the geometry cache,
 //!   and replayed the same — no test: held by
 //!   `an_exact_body_s_edge_and_vertex_names_come_back_from_the_cache_as_the_replay_leaves_them`
@@ -1267,43 +1268,6 @@ fn an_edge_a_later_step_leaves_alone_is_not_reported() {
         [(top_front(), Lost::Split { now: 2 })],
         "a notch reports the edge it cuts, and no other"
     );
-}
-
-/// The block raised by the flats: the drawing handed its outline sampled,
-/// and no runs.
-fn flat_block() -> Body {
-    let corners = [
-        DVec2::ZERO,
-        DVec2::new(BLOCK[0], 0.0),
-        DVec2::new(BLOCK[0], BLOCK[1]),
-        DVec2::new(0.0, BLOCK[1]),
-    ];
-    let triangles = [
-        [corners[0], corners[1], corners[2]],
-        [corners[0], corners[2], corners[3]],
-    ];
-    let profile = Profile {
-        exact: None,
-        sampled: Loop::straight(&corners),
-        sampled_holes: Vec::new(),
-        triangles: &triangles,
-    };
-    let part = Body::default();
-    let tool = part
-        .tool_raised(&profile, ground(), DVec3::Z * BLOCK[2])
-        .expect("the flats never decline");
-    part.union(&tool).expect("the flats never decline")
-}
-
-#[test]
-fn every_name_is_reported_gone_on_a_part_the_flats_computed() {
-    let names = part(&block(BLOCK), ground()).edge_names();
-    assert_eq!(names.len(), 12);
-    let flats = flat_block();
-    assert!(!flats.is_exact());
-    for name in &names {
-        assert_eq!(flats.lost(name), Some(Lost::Gone), "{name:?}");
-    }
 }
 
 #[test]

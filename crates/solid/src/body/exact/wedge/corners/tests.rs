@@ -16,10 +16,10 @@
 use glam::{DVec2, DVec3};
 
 use super::admit;
+use crate::Loop;
 use crate::body::{Body, Matter};
 use crate::brep::{self, Declined, EdgeId};
 use crate::profile::{Contour, Frame, Profile};
-use crate::sweep::Loop;
 
 /// The number a raised part's top answers to.
 const TOP: u32 = 1;
@@ -117,10 +117,11 @@ const STEM_RIGHT: u32 = 5;
 
 /// The exact body a part is computed as.
 fn brep_of(part: &Body) -> &brep::Body {
-    match &part.matter {
-        Matter::Exact(exact) => &exact.brep,
-        Matter::Flats(_) => panic!("the exact kernel computed the part"),
-    }
+    #[allow(irrefutable_let_patterns)]
+    let Matter::Exact(exact) = &part.matter else {
+        panic!("the exact kernel computed the part")
+    };
+    &exact.brep
 }
 
 /// The edge between the faces numbered `first` and `second`, as the body

@@ -1,8 +1,7 @@
 //! The kernels a case can be run through and held to the arithmetic: the
-//! exact kernel of #498, the body the application computes with, which puts
-//! that kernel behind numbers, a drawing and its declines (#526), and the
-//! flats written before it, on which the harness itself is held to the
-//! arithmetic.
+//! exact kernel of #498, and the body the application computes with, which
+//! puts that kernel behind numbers, a drawing and its declines (#526). The
+//! flats written before it are gone (#579): nothing here is held to them.
 
 use std::f64::consts::TAU;
 
@@ -13,7 +12,7 @@ use larissa_solid::profile::{Contour, Frame, Profile, Run};
 use larissa_solid::soundness::Triangle;
 use larissa_solid::turning::Straight;
 
-use super::{CIRCLE_STEPS, Case, Leaf, Mode, Outline, Turned};
+use super::{Leaf, Mode, Outline, Turned};
 
 /// What the check held to the arithmetic asks of a kernel.
 pub trait Kernel {
@@ -118,7 +117,7 @@ impl Kernel for Application {
     /// joined.
     fn raised(&self, leaf: &Leaf) -> Result<larissa_solid::Body, Declined> {
         let tool = match leaf.as_turned() {
-            Some(turned) => turned.tool(true)?,
+            Some(turned) => turned.tool()?,
             None => {
                 let (contour, holes, frame, travel) = exact_prism(leaf).ok_or(Declined::Profile)?;
                 let profile = Profile {
@@ -163,7 +162,7 @@ impl Kernel for Application {
 /// frame it is drawn in and its travel; nothing for a leaf it does not raise.
 ///
 /// A rectangle as the profile's own rectangle, a circle as one whole turn
-/// from the angle its flats start at, a ring as two whole turns from nought,
+/// from the angle its sampling starts at, a ring as two whole turns from nought,
 /// the outer one with the inner one as its hole, a rounded rectangle and a
 /// slot as their contour of straight runs and arcs, an outline an ellipse
 /// bounds as its arcs of ellipse among its straight runs (#571); the plane
@@ -229,114 +228,5 @@ pub fn whole_circle(center: DVec2, radius: f64, from: f64) -> Contour {
     Contour {
         corners: vec![center + DVec2::from_angle(from.to_radians()) * radius],
         runs: vec![Run::Round { center, turn: TAU }],
-    }
-}
-
-/// The flats written before the exact kernel: circles and ellipses laid as
-/// the flats the application samples them into, held to the true curves
-/// within the deepest of their sagittas — an ellipse's no deeper than a
-/// circle's of its major half-axis, its flats the images of a circle's
-/// under a map that stretches no length further.
-pub struct Flats {
-    tolerance: f64,
-}
-
-/// How far the flats may stand from a promise along a line wherever nothing
-/// curves, as a fraction of the reach: the room the harness's own lines of
-/// measure leave them.
-const ALONG_A_LINE: f64 = 1e-6;
-
-/// How many flats the flats lay round a whole turn, at most: a partial turn
-/// takes its share of them, never fewer than three.
-const TURN_STEPS: f64 = 64.0;
-
-impl Flats {
-    pub fn for_case(case: &Case) -> Flats {
-        let reach = case
-            .leaves()
-            .filter_map(Leaf::bounds)
-            .map(|(low, high)| low.abs().max(high.abs()).max_element())
-            .fold(1.0, f64::max);
-        let sagitta = case
-            .leaves()
-            .filter_map(|leaf| match leaf {
-                Leaf::Prism {
-                    outline: Outline::Circle { radius, .. },
-                    ..
-                } => Some(*radius),
-                Leaf::Prism {
-                    outline: Outline::Ring { outer, .. },
-                    ..
-                } => Some(*outer),
-                Leaf::Prism {
-                    outline: Outline::Rounded { radius, .. } | Outline::Slot { radius, .. },
-                    ..
-                } => Some(*radius),
-                Leaf::Prism { outline, .. } => outline
-                    .ovals()
-                    .iter()
-                    .map(|oval| oval.major())
-                    .reduce(f64::max),
-                _ => None,
-            })
-            .map(|radius| radius * (1.0 - (std::f64::consts::PI / CIRCLE_STEPS as f64).cos()))
-            .fold(0.0, f64::max);
-        let turned = case
-            .leaves()
-            .filter_map(Leaf::as_turned)
-            .map(|turned| sagitta_of(&turned))
-            .fold(0.0, f64::max);
-        let sagitta = sagitta.max(turned);
-        Flats {
-            tolerance: sagitta.max(ALONG_A_LINE * reach),
-        }
-    }
-}
-
-/// How far the flats a turned leaf is turned into may stand inside its true
-/// surfaces: the sagitta of a step of the turn at its outer radius, and,
-/// where an edge of its section bows, the sagitta of a step of the arc's
-/// own sampling besides, since the profile is a polygon before it turns.
-pub fn sagitta_of(turned: &Turned) -> f64 {
-    let pieces = turned.section.pieces();
-    let outer = pieces
-        .iter()
-        .map(|piece| {
-            piece.away[1]
-                .max(piece.ending[1])
-                .max(piece.bows[1].map_or(0.0, |bow| bow.extreme(piece.chord(1)).y))
-        })
-        .fold(0.0, f64::max);
-    let arc = pieces
-        .iter()
-        .flat_map(|piece| piece.bows)
-        .flatten()
-        .map(|bow| bow.radius.abs())
-        .fold(0.0, f64::max);
-    outer * (1.0 - (std::f64::consts::PI / TURN_STEPS).cos())
-        + arc * (1.0 - (std::f64::consts::PI / CIRCLE_STEPS as f64).cos())
-}
-
-impl Kernel for Flats {
-    type Body = larissa_solid::Body;
-
-    fn raised(&self, leaf: &Leaf) -> Result<larissa_solid::Body, Declined> {
-        leaf.solid().ok_or(Declined::Profile)
-    }
-
-    fn combined(
-        &self,
-        body: &larissa_solid::Body,
-        tool: &larissa_solid::Body,
-        mode: Mode,
-    ) -> Result<larissa_solid::Body, Declined> {
-        match mode {
-            Mode::Add => body.union(tool),
-            Mode::Cut => body.difference(tool),
-        }
-    }
-
-    fn triangles(&self, body: &larissa_solid::Body) -> (Vec<Triangle>, f64) {
-        (body.triangles(), self.tolerance)
     }
 }

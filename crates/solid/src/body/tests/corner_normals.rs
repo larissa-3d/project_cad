@@ -121,27 +121,3 @@ fn every_corner_of_a_flat_face_faces_the_way_the_face_does() {
         }
     }
 }
-
-#[test]
-fn the_flats_light_a_round_wall_smooth_and_keep_its_rim_apart() {
-    let (points, curves, triangles) = sampled_disc(DVec2::ZERO, 20.0);
-    let profile = Profile {
-        exact: None,
-        sampled: Loop {
-            points: &points,
-            curves: &curves,
-        },
-        sampled_holes: Vec::new(),
-        triangles: &triangles,
-    };
-    let post = Body::default()
-        .tool_raised(&profile, FLAT, DVec3::Z * 10.0)
-        .expect("the flats never decline");
-    assert!(
-        !post.is_exact(),
-        "the post was meant to be raised by the flats"
-    );
-
-    holds_a_smooth_round_wall(&post, 5f64.to_radians());
-    holds_its_rim_apart(&post, 10.0);
-}

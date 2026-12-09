@@ -38,7 +38,7 @@
 //!   `the_draws_before_cones_still_give_each_seed_its_case`, and the kernel gate tests
 //!   the flip's commit un-ignored:
 //!   `every_sloped_leaf_raised_by_the_exact_kernel_alone_keeps_every_rule_and_encloses_pappus_s_volume`,
-//!   `a_sloped_leaf_names_its_faces_as_the_flats_name_them`,
+//!   `a_sloped_leaf_names_its_faces_as_pinned`,
 //!   `sloped_cases_the_exact_kernel_keeps_are_kept_through_the_application_s_body_and_stay_exact`,
 //!   `a_case_asking_for_a_conic_is_declined_as_unsupported_or_held`, which #552 split into
 //!   `a_case_that_asked_for_a_conic_is_built_now` and

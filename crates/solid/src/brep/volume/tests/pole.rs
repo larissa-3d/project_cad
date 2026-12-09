@@ -15,11 +15,11 @@
 
 use crate::Body as Part;
 use crate::EdgeName;
+use crate::Loop;
 use crate::brep::Face;
 use crate::brep::Sphere;
 use crate::brep::turned::tests::round::{ball, turned};
 use crate::profile::Profile;
-use crate::sweep::Loop;
 
 use super::*;
 

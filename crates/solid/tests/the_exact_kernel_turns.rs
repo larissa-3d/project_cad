@@ -704,26 +704,20 @@ fn rectangle_from(left: f64) -> ([DVec2; 4], [[DVec2; 3]; 2]) {
 fn a_whole_turn_whose_last_side_lies_near_the_axis_names_the_numbers_main_named() {
     for (left, named) in [(0.0, 3), (1e-5, 3), (5e-3, 4), (0.03, 4), (0.06, 4)] {
         let (corners, triangles) = rectangle_from(left);
-        let exact = drawn(&corners, &triangles);
-        let flats = Profile {
-            exact: None,
-            ..drawn(&corners, &triangles)
-        };
-        for profile in [&exact, &flats] {
-            let turn = about_the_sketch_s_y(TAU, profile);
-            let tool = part()
-                .tool_turned(profile, ground(), &turn)
-                .expect("the rectangle turns");
-            assert_eq!(
-                (tool.is_exact(), tool.faces_end()),
-                (profile.exact.is_some(), named),
-                "a side at {left} from the axis"
-            );
-            let mut declined = part();
-            let before = declined.faces_end();
-            declined.count_past_turned(profile, ground(), &turn);
-            assert_eq!(declined.faces_end(), before + named, "a side at {left}");
-        }
+        let profile = drawn(&corners, &triangles);
+        let turn = about_the_sketch_s_y(TAU, &profile);
+        let tool = part()
+            .tool_turned(&profile, ground(), &turn)
+            .expect("the rectangle turns");
+        assert_eq!(
+            (tool.is_exact(), tool.faces_end()),
+            (true, named),
+            "a side at {left} from the axis"
+        );
+        let mut declined = part();
+        let before = declined.faces_end();
+        declined.count_past_turned(&profile, ground(), &turn);
+        assert_eq!(declined.faces_end(), before + named, "a side at {left}");
     }
 }
 

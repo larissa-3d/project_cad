@@ -6,8 +6,8 @@ use std::f64::consts::{FRAC_PI_2, PI, TAU};
 use glam::DVec2;
 
 use super::{FLAT, RESOLUTION, V, laid};
+use crate::Loop;
 use crate::profile::{Contour, Profile, Run};
-use crate::sweep::Loop;
 use crate::turning::{Axis, Bend, ON_THE_AXIS, Straight, Turn};
 
 /// A contour drawn in the profile's `(x, y)`, the axis along Y and the
@@ -278,7 +278,7 @@ fn a_whole_circle_off_the_axis_is_laid_as_a_ring_of_two_halves() {
 }
 
 #[test]
-fn a_hole_bowed_keeps_its_bend_and_an_arc_of_ellipse_leaves_the_profile_to_the_flats() {
+fn a_hole_bowed_keeps_its_bend_and_an_arc_of_ellipse_leaves_the_profile_unlaid() {
     let plate = drawn(
         &[[1.0, 0.0], [8.0, 0.0], [8.0, 10.0], [1.0, 10.0]],
         vec![Run::Straight; 4],
@@ -323,7 +323,7 @@ fn a_hole_bowed_keeps_its_bend_and_an_arc_of_ellipse_leaves_the_profile_to_the_f
 }
 
 #[test]
-fn an_arc_crossing_a_level_or_a_corner_within_the_tolerance_of_one_goes_to_the_flats() {
+fn an_arc_crossing_a_level_or_a_corner_within_the_tolerance_of_one_leaves_the_profile_unlaid() {
     let stepped = drawn(
         &[
             [0.0, 0.0],
@@ -410,7 +410,7 @@ fn an_arc_crossing_a_level_or_a_corner_within_the_tolerance_of_one_goes_to_the_f
 }
 
 #[test]
-fn an_arc_reaching_the_axis_between_its_ends_or_tangent_to_it_goes_to_the_flats() {
+fn an_arc_reaching_the_axis_between_its_ends_or_tangent_to_it_leaves_the_profile_unlaid() {
     let bulb = drawn(
         &[[0.0, 0.0], [4.0, 0.0], [4.0, 10.0], [0.0, 14.0]],
         vec![
@@ -515,8 +515,8 @@ fn grooved_ring_drawn_leaning(drawn: f64, axis: f64) -> (Contour, Turn) {
         runs,
     };
     let area = Profile {
-        exact: None,
-        sampled: Loop::straight(&contour.corners),
+        exact: Some((contour.clone(), Vec::new())),
+        sampled: Loop::straight(&[]),
         sampled_holes: Vec::new(),
         triangles: &[],
     };
@@ -596,8 +596,8 @@ fn tube_rounded_at_its_end_about_an_axis_leaning(degrees: f64) -> (Contour, Turn
         runs,
     };
     let area = Profile {
-        exact: None,
-        sampled: Loop::straight(&contour.corners),
+        exact: Some((contour.clone(), Vec::new())),
+        sampled: Loop::straight(&[]),
         sampled_holes: Vec::new(),
         triangles: &[],
     };

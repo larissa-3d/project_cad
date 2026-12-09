@@ -44,13 +44,14 @@
 //! as no answer.
 
 // The promise worked out by arithmetic and the square drawing are the exact
-// kernel's campaign's; this file draws every kind and measures the flats.
+// kernel's campaign's; this file draws every kind and holds them through the
+// application's body, the flats it measured once being gone (#579).
 #[allow(dead_code, unused_imports)]
 mod random_solids;
 
 use glam::DVec2;
 use larissa_solid::soundness::{Flaw, shrink};
-use random_solids::{Case, Leaf, Mode, Outline, Plane, Step};
+use random_solids::{Application, Case, Kernel, Leaf, Mode, Outline, Plane, Step};
 
 #[test]
 fn the_same_seed_draws_the_same_case() {
@@ -237,7 +238,7 @@ fn plane_kind(plane: &Plane) -> u8 {
 
 #[test]
 fn a_block_bored_through_and_given_a_boss_keeps_every_rule() {
-    random_solids::holds(&Case::new(
+    random_solids::holds_through_the_application(&Case::new(
         Leaf::prism(
             Plane::xy(0.0),
             Outline::rectangle([0.0, 0.0], [20.0, 10.0]),
@@ -294,7 +295,7 @@ fn a_solid_raised_short_of_its_promise_is_a_volume_flaw() {
         Outline::rectangle([0.0, 0.0], [4.0, 2.5]),
         5.0,
     );
-    let raised = |leaf: &Leaf| leaf.solid().expect("a solid").triangles();
+    let raised = |leaf: &Leaf| Application.raised(leaf).expect("a solid").triangles();
 
     assert_eq!(
         random_solids::kept_its_promise(&block, &raised(&block)),
@@ -333,8 +334,8 @@ fn a_result_with_matter_outside_what_its_inputs_span_is_a_volume_flaw() {
         10.0,
     );
     let (block, stray) = (
-        block.solid().expect("a block"),
-        stray.solid().expect("a cube"),
+        Application.raised(&block).expect("a block"),
+        Application.raised(&stray).expect("a cube"),
     );
     let region = block.bounds().expect("a box");
     let lines = larissa_solid::soundness::Lines::across(region.0, region.1, 16);
@@ -532,7 +533,9 @@ mod campaign {
         let deadline = Instant::now() + Duration::from_secs(seconds);
         println!("campaign from seed {first}, for {seconds} s");
 
-        let check: Check<Case> = Arc::new(random_solids::check);
+        let check: Check<Case> = Arc::new(|case: &Case| {
+            random_solids::held_to_arithmetic(case, &Application).map(|_| ())
+        });
         let quiet = std::panic::take_hook();
         std::panic::set_hook(Box::new(|_| {}));
         let report = campaign(first.., drawn, check, Case::smaller, patience, || {
@@ -556,7 +559,7 @@ mod campaign {
         }
         for finding in &report.findings {
             println!(
-                "\n── {:?}, seed {} ──\nas drawn: {}\nshrunk:   {}\n\n#[test]\nfn seed_{}_keeps_every_rule() {{\n    random_solids::holds(&{});\n}}",
+                "\n── {:?}, seed {} ──\nas drawn: {}\nshrunk:   {}\n\n#[test]\nfn seed_{}_keeps_every_rule() {{\n    random_solids::holds_through_the_application(&{});\n}}",
                 finding.flaw.rule(),
                 finding.seed,
                 describe(&finding.flaw),
