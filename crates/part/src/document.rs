@@ -21,6 +21,7 @@ mod glance;
 mod insertion;
 mod matter;
 mod picture_entries;
+mod reference;
 mod rule_in_place;
 mod sections;
 mod step_counts;
@@ -72,6 +73,9 @@ pub struct PartDocument {
     /// Whether each kept section's eye was opened or shut by hand, by section.
     /// No step of the history: undo leaves it alone.
     section_choices: SectionChoices,
+    /// A body another program drew, with no history to replay it from, and
+    /// never written: not over the file it was read from, nor beside it.
+    reference: bool,
 }
 
 impl PartDocument {
@@ -88,6 +92,7 @@ impl PartDocument {
             state: PartState::default(),
             picture: None,
             section_choices: SectionChoices::new(),
+            reference: false,
         }
     }
 
@@ -279,6 +284,9 @@ impl PartDocument {
         now: DateTime<Utc>,
         writing: Writing,
     ) -> Result<(), PartFileError> {
+        if self.reference {
+            return Ok(());
+        }
         let metadata = PartMetadata {
             modified_at: now,
             ..self.metadata.clone()
@@ -343,6 +351,7 @@ impl PartDocument {
             state,
             picture: picture_entries::read(&mut archive),
             section_choices,
+            reference: false,
         })
     }
 }

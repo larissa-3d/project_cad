@@ -282,6 +282,7 @@
   "part_file.broken_design": "La conception de cette pièce est incomplète : ses étapes ne correspondent pas à ce que son sommaire annonce.",
   "part_file.blank_name": "Une pièce a besoin d'un nom.",
   "part_file.name_taken": "« {name} » est déjà pris à cet endroit.",
+  "part_file.step_unread": "Ce fichier STEP n'a pas pu être lu.",
 
   "command.label.new_sketch": "Nouvelle esquisse",
   "command.label.finish_sketch": "Terminer",

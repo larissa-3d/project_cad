@@ -1,0 +1,291 @@
+//! A STEP file opened as a part: read through the `Files` port into a part of
+//! no history, named after the file, its body the solid the file holds — a
+//! reference that is never written, to the file it came from or beside it.
+//!
+//! Closes #1185 — the kernel's half is transcribed in
+//! `crates/solid/tests/a_part_read_from_step.rs`; these are the bullets the
+//! part document holds.
+//! - A STEP exported by Larissa 3D opens, with the same volume and face count —
+//!   the document a STEP Larissa wrote opens as is named after the file, holds
+//!   no history, says it is a reference, and its body is the exported one's,
+//!   of the same volume, faces and bounds —
+//!   `a_step_file_larissa_wrote_opens_as_a_reference_part_named_after_it_with_its_body`
+//! - A STEP with a B-spline face is declined, and the message names the face —
+//!   the part file error carries the reader's case, which names the face —
+//!   `a_step_file_the_reader_declines_comes_back_as_a_part_file_error_carrying_its_case`;
+//!   the message is the interface's
+//! - An imported body cannot be edited and the interface says so — a
+//!   reference part's save and put-away write nothing, to the STEP file it
+//!   came from or anywhere else, while a part of its own is written as before —
+//!   `a_reference_part_is_never_written_whether_saved_or_put_away`; that no
+//!   command edits it and the notice saying so are the interface's
+
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use chrono::{DateTime, Utc};
+use glam::DVec2;
+use larissa_part::history::{ExtrusionMode, Operation, PointRef};
+use larissa_part::{FileError, Files, PartDocument, PartFileError};
+use larissa_sketch::WorkPlane;
+use larissa_solid::Body;
+use larissa_solid::step::{self, Unread};
+
+/// Files that never leave the process, and every path anything was written
+/// to, in order.
+#[derive(Default)]
+struct Memory {
+    files: RefCell<BTreeMap<PathBuf, Vec<u8>>>,
+    written: RefCell<Vec<PathBuf>>,
+}
+
+impl Memory {
+    fn holding(path: &Path, text: &str) -> Memory {
+        let memory = Memory::default();
+        memory
+            .files
+            .borrow_mut()
+            .insert(path.to_path_buf(), text.as_bytes().to_vec());
+        memory
+    }
+
+    fn contents(&self) -> BTreeMap<PathBuf, Vec<u8>> {
+        self.files.borrow().clone()
+    }
+}
+
+impl Files for Memory {
+    fn read(&self, path: &Path) -> Result<Vec<u8>, FileError> {
+        self.files
+            .borrow()
+            .get(path)
+            .cloned()
+            .ok_or_else(|| FileError::Absent(path.to_path_buf()))
+    }
+
+    fn write(&self, path: &Path, bytes: &[u8]) -> Result<(), FileError> {
+        self.written.borrow_mut().push(path.to_path_buf());
+        self.files
+            .borrow_mut()
+            .insert(path.to_path_buf(), bytes.to_vec());
+        Ok(())
+    }
+
+    fn exists(&self, path: &Path) -> bool {
+        self.files.borrow().contains_key(path)
+    }
+}
+
+fn at(text: &str) -> DateTime<Utc> {
+    text.parse().expect("a date")
+}
+
+const IMPORTED: &str = "/imports/bracket.step";
+
+/// A part drawn the way the application draws one: a rectangle of 30 by 20
+/// on the ground, raised 10.
+fn bracket() -> PartDocument {
+    let mut document = PartDocument::new("Bracket", at("2026-12-09T09:00:00Z"));
+    document.apply(Operation::CreateSketch {
+        plane: WorkPlane::XY,
+        on: None,
+    });
+    document.apply(Operation::AddRectangle {
+        sketch: 0,
+        corner: PointRef::New(DVec2::ZERO),
+        opposite: PointRef::New(DVec2::new(30.0, 20.0)),
+        construction: false,
+    });
+    let areas = document.areas_at(0, &[DVec2::new(15.0, 10.0)]);
+    document.apply(Operation::Extrude {
+        sketch: 0,
+        areas,
+        distance: 10.0.into(),
+        mode: ExtrusionMode::Add,
+    });
+    document
+}
+
+/// How far apart two measures of one exact body may stand, relative to their
+/// size: a billionth, the kernel's own, which rounding stays under and any
+/// surface moved, or any corner, does not.
+const EXACT: f64 = 1e-9;
+
+/// The faces a body answers to: each number a step gave that a face of it
+/// still carries, and each piece a cut parted from a face.
+fn faces(body: &Body) -> usize {
+    let numbered = (0..body.faces_end())
+        .filter(|&face| body.has_face(face))
+        .count();
+    numbered + body.pieces().len()
+}
+
+#[test]
+fn a_step_file_larissa_wrote_opens_as_a_reference_part_named_after_it_with_its_body() {
+    let exported = bracket();
+    let text = step::of(exported.body(), 1.0).expect("the bracket is written to STEP");
+    let files = Memory::holding(Path::new(IMPORTED), &text);
+
+    let imported = PartDocument::imported(&files, Path::new(IMPORTED), at("2026-12-09T10:00:00Z"))
+        .unwrap_or_else(|error| panic!("the bracket's STEP does not open: {error:?}"));
+
+    assert_eq!(
+        imported.name(),
+        "bracket",
+        "the part is named after the file"
+    );
+    assert!(
+        imported.history.is_empty(),
+        "an imported part has no history"
+    );
+    assert!(
+        imported.is_reference(),
+        "an imported part is not a reference"
+    );
+    assert!(
+        !exported.is_reference(),
+        "a part drawn here is taken for a reference"
+    );
+    let body = imported.body();
+    assert!(
+        body.is_exact(),
+        "the imported body is on the flats, not exact"
+    );
+    let (low, high) = exported.body().bounds().expect("the bracket holds matter");
+    let reach = high.abs().max(low.abs()).max_element();
+    assert!(
+        (body.volume() - exported.body().volume()).abs() <= EXACT * exported.body().volume(),
+        "the imported body encloses {}, the bracket {}",
+        body.volume(),
+        exported.body().volume()
+    );
+    assert_eq!(
+        faces(body),
+        faces(exported.body()),
+        "the imported body answers to {} faces, the bracket to {}",
+        faces(body),
+        faces(exported.body())
+    );
+    let (read_low, read_high) = body.bounds().expect("the imported body holds matter");
+    assert!(
+        (read_low - low).abs().max_element() <= EXACT * reach
+            && (read_high - high).abs().max_element() <= EXACT * reach,
+        "the imported body spans {read_low} to {read_high}, the bracket {low} to {high}"
+    );
+}
+
+/// The file `step::of` writes for the bracket, its first face named 'Top'
+/// and laid on a B-spline surface rather than its plane: a face the reader
+/// declines. Handed back with that face's number.
+fn bracket_with_a_b_spline_face() -> (String, usize) {
+    let text = step::of(bracket().body(), 1.0).expect("the bracket is written to STEP");
+    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
+    let number_of = |line: &str| -> usize {
+        let (number, _) = line.split_once('=').expect("an instance line");
+        number
+            .trim_start_matches('#')
+            .parse()
+            .expect("an instance number")
+    };
+    let at_face = (lines.iter())
+        .position(|line| line.contains("=ADVANCED_FACE('',"))
+        .expect("the file holds a face");
+    let face = number_of(&lines[at_face]);
+    let (_, after_bounds) = lines[at_face]
+        .split_once("),#")
+        .expect("the face names its surface");
+    let surface: usize = after_bounds[..after_bounds.find(',').expect("then its sense")]
+        .parse()
+        .expect("a surface number");
+    lines[at_face] = lines[at_face].replace("=ADVANCED_FACE('',", "=ADVANCED_FACE('Top',");
+    let at_surface = (lines.iter())
+        .position(|line| line.starts_with(&format!("#{surface}=PLANE(")))
+        .expect("the face stands on a plane");
+    let (_, placement) = lines[at_surface]
+        .split_once(",#")
+        .expect("the plane's placement");
+    let placement: usize = placement
+        .trim_end_matches(");")
+        .parse()
+        .expect("a placement");
+    let origin = (lines.iter())
+        .find(|line| line.starts_with(&format!("#{placement}=AXIS2_PLACEMENT_3D(")))
+        .and_then(|line| line.split_once(",#"))
+        .and_then(|(_, rest)| rest.split(',').next())
+        .expect("the placement's origin")
+        .to_owned();
+    lines[at_surface] = format!(
+        "#{surface}=B_SPLINE_SURFACE_WITH_KNOTS('',1,1,((#{origin},#{origin}),(#{origin},#{origin})),\
+         .UNSPECIFIED.,.F.,.F.,.F.,(2,2),(2,2),(0.,1.),(0.,1.),.UNSPECIFIED.);"
+    );
+    (lines.join("\n") + "\n", face)
+}
+
+#[test]
+fn a_step_file_the_reader_declines_comes_back_as_a_part_file_error_carrying_its_case() {
+    let (text, top) = bracket_with_a_b_spline_face();
+    let files = Memory::holding(Path::new(IMPORTED), &text);
+
+    let opened = PartDocument::imported(&files, Path::new(IMPORTED), at("2026-12-09T10:00:00Z"));
+
+    match opened {
+        Err(PartFileError::Unread(Unread::UnheldSurface {
+            face,
+            name,
+            keyword,
+        })) => {
+            assert_eq!(face, top, "the face declined is not the one on a B-spline");
+            assert_eq!(
+                name, "Top",
+                "the face declined is not named as the file names it"
+            );
+            assert_eq!(keyword, "B_SPLINE_SURFACE_WITH_KNOTS");
+        }
+        Err(other) => panic!("the STEP is declined, but not by the reader's case: {other:?}"),
+        Ok(_) => panic!("a STEP with a face on a B-spline opens"),
+    }
+}
+
+#[test]
+fn a_reference_part_is_never_written_whether_saved_or_put_away() {
+    let exported = bracket();
+    let text = step::of(exported.body(), 1.0).expect("the bracket is written to STEP");
+    let files = Memory::holding(Path::new(IMPORTED), &text);
+    let imported = PartDocument::imported(&files, Path::new(IMPORTED), at("2026-12-09T10:00:00Z"))
+        .unwrap_or_else(|error| panic!("the bracket's STEP does not open: {error:?}"));
+    let before = files.contents();
+    let later = at("2026-12-09T11:00:00Z");
+    let beside = Path::new("/imports/bracket.lpart");
+
+    for path in [Path::new(IMPORTED), beside] {
+        assert!(
+            imported.save(&files, path, later).is_ok(),
+            "saving a reference part to {} is an error",
+            path.display()
+        );
+        assert!(
+            imported.put_away(&files, path, later).is_ok(),
+            "putting a reference part away to {} is an error",
+            path.display()
+        );
+    }
+
+    assert_eq!(
+        files.written.borrow().as_slice(),
+        &[] as &[PathBuf],
+        "a reference part was written"
+    );
+    assert!(
+        files.contents() == before,
+        "the files changed under a reference part"
+    );
+    exported
+        .save(&files, beside, later)
+        .expect("the bracket drawn here is saved");
+    assert_eq!(
+        files.written.borrow().as_slice(),
+        &[beside.to_path_buf()],
+        "a part drawn here is no longer written where it is saved"
+    );
+}

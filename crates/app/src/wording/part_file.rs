@@ -35,6 +35,7 @@ pub fn say(lang: &Catalogue, error: &PartFileError) -> String {
             "part_file.name_taken",
             &[("name", &larissa_part::library::name_of(path))],
         ),
+        PartFileError::Unread(_) => lang.t("part_file.step_unread"),
     }
 }
 
