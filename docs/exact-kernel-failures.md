@@ -12,6 +12,10 @@ harness's when a rule misjudges a right answer. The share is what the failure
 explains of its campaign, estimated from a shrunk sample of each rule weighted
 by that rule's count.
 
+The flats, the polygon kernel the application once fell back to, are gone
+since #579. Where a failure below is the flats', it is history, and the tests
+that held it went with them.
+
 ## Campaign 1
 
 One hour from seed 1 000 000, on the kernel of 30 September: 51 298 cases,
@@ -890,7 +894,7 @@ digits after 533:
   application's body: a hole a hair inside its outline's side, turned
   whole or part way, alone or joined to the part. The exact kernel declines the section as no profile, the application
   turns it on the flats, which are main's sweep unchanged
-  (`a_profile_beyond_the_band_of_its_axis_is_turned_by_the_flats_as_main_turned_it`),
+  (a test of the flats, removed by #579),
   and they leave an end facing the wrong way along that wall: the flats' own
   defect, out of #533's scope. Named by 400107. The others: 400076 400215
   400360 400461 400495 400628 401117 401440 401642 401891 401925 402109
@@ -1057,10 +1061,10 @@ across its axis whose two sides are joined, 31 a later tool across its
 axis, and 14 answer past the patience, every one a join on the flats. A
 fifteen-minute campaign from 533600000 on both trees, side by side: 5 569
 seeds reached by both, 24 failures before and 18 after, none failing after
-alone; six of the fifteen `flats-ends` seeds in that range hold. Held by
-`a_part_turn_is_closed_either_way_on_its_axis_and_off_it`,
+alone; six of the fifteen `flats-ends` seeds in that range hold. Held, until #579
+removed the flats, by `a_part_turn_is_closed_either_way_on_its_axis_and_off_it`,
 `a_wall_a_hair_thin_keeps_its_two_ends` and
-`a_turn_a_hair_short_of_whole_closes_on_itself`, #486's
+`a_turn_a_hair_short_of_whole_closes_on_itself`, and still by #486's
 `a_quarter_turn_backwards_keeps_every_rule`, and the parts 533900197 and
 533900883, a circle across its axis turned -45 degrees.
 
@@ -2525,7 +2529,7 @@ bit.
   one after the other as one curve, and the exact kernel named a face per
   half (seed 25 of the rounded draw, a ring turned 150°: four numbers
   against three). The section's contour is now handed over a run per
-  circle, and `a_rounded_leaf_names_its_faces_as_the_flats_name_them` holds.
+  circle, and `a_rounded_leaf_names_its_faces_as_pinned` holds.
 - **A ball joined with a quarter shaft over its pole** fails `Backwards {
   face: 0, lap: 0 }`; the test was written and left out of `f660771` because
   it failed.

@@ -40,12 +40,11 @@ The dependencies go one way only, and each crate is one context since #26 and
   test, magnetism, aiming, what a click means. No rendering, no interface. See
   [sketch.md](sketch.md).
 - `larissa_solid`: the volumes — the extrusion of an area into a prism, boolean
-  operations (adding and taking away matter), behind one `Body`. Two kernels sit
-  behind it: the exact kernel on planes, cylinders, elliptic walls, cones,
-  spheres and tori, which computes a part wherever it can, turning a profile
-  of straight runs and arcs too, and a polygon
-  mesh (the flats), which takes over from a revolution of an ellipse on. No
-  rendering, no interface. See
+  operations (adding and taking away matter), behind one `Body`. One kernel
+  computes every part, the exact kernel on planes, cylinders, elliptic walls,
+  cones, spheres and tori, turning a profile of straight runs and arcs too; a
+  step it cannot compute is a broken step with its reason, never another
+  kernel's answer. No rendering, no interface. See
   [extrusion.md](extrusion.md) and [exact-kernel.md](exact-kernel.md).
 - `larissa_render`: GPU rendering of the viewport (`wgpu`), with no interface
   dependency. See [render.md](render.md).
