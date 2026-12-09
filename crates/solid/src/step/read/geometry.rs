@@ -6,6 +6,7 @@
 use glam::{DVec2, DVec3};
 
 use super::text::Value;
+use super::units::PLANE_ANGLE;
 use super::{Entity, Exchange};
 use crate::brep::{Circle, Cone, Curve, Cylinder, Line, Plane, Surface};
 use crate::step::Unread;
@@ -31,7 +32,7 @@ impl Exchange {
             "CONICAL_SURFACE" => {
                 let (origin, axis) = self.placement(surface.reference(1)?)?;
                 let radius = self.length(surface.number(2)?);
-                let angle = surface.number(3)?;
+                let angle = surface.number(3)? * self.unit(&PLANE_ANGLE)?;
                 if !(radius >= 0.0 && angle > 0.0 && angle < std::f64::consts::FRAC_PI_2) {
                     return Err(surface.malformed());
                 }

@@ -30,7 +30,16 @@
 //!   `a_box_with_a_hole_written_in_inches_or_in_metres_reads_at_its_true_size`;
 //!   and a length unit the reader cannot make sense of is declined by its
 //!   number, never taken for millimetres —
-//!   `a_length_unit_the_reader_cannot_make_sense_of_is_declined_by_its_number`
+//!   `a_length_unit_the_reader_cannot_make_sense_of_is_declined_by_its_number`;
+//!   so are its angles: a countersunk hole whose cone is written in degrees
+//!   reads to the same body as the one written in radians —
+//!   `a_countersunk_hole_written_in_degrees_reads_to_the_same_body_as_in_radians`;
+//!   and a plane angle unit the reader cannot make sense of is declined by its
+//!   number, never taken for radians —
+//!   `a_plane_angle_unit_the_reader_cannot_make_sense_of_is_declined_by_its_number`
+//! - set aside for a follow-up issue, several bodies in one file: a file
+//!   holding two solids is declined by a case of its own rather than read as
+//!   its first — `a_file_holding_two_solids_is_declined_rather_than_read_as_its_first`
 //! - A STEP with a B-spline face is declined, and the message names the face —
 //!   the decline names the first such face the file lists, by its number in
 //!   the file, its name and its surface's keyword, rather than the surface's
@@ -318,7 +327,9 @@ impl Draft {
         ))
     }
 
-    fn file(mut self, faces: &[usize]) -> String {
+    /// The file of one manifold solid for each list of faces, every one of
+    /// them an item of one representation.
+    fn file(mut self, solids: &[&[usize]]) -> String {
         let length = self.add("(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.))".into());
         let angle = self.add("(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.))".into());
         let solid_angle =
@@ -332,11 +343,16 @@ impl Draft {
              GLOBAL_UNIT_ASSIGNED_CONTEXT((#{length},#{angle},#{solid_angle}))\
              REPRESENTATION_CONTEXT('',''))"
         ));
-        let faces: Vec<String> = faces.iter().map(|face| format!("#{face}")).collect();
-        let shell = self.add(format!("CLOSED_SHELL('',({}))", faces.join(",")));
-        let solid = self.add(format!("MANIFOLD_SOLID_BREP('',#{shell})"));
+        let mut items = Vec::new();
+        for faces in solids {
+            let faces: Vec<String> = faces.iter().map(|face| format!("#{face}")).collect();
+            let shell = self.add(format!("CLOSED_SHELL('',({}))", faces.join(",")));
+            let solid = self.add(format!("MANIFOLD_SOLID_BREP('',#{shell})"));
+            items.push(format!("#{solid}"));
+        }
         self.add(format!(
-            "ADVANCED_BREP_SHAPE_REPRESENTATION('',(#{solid}),#{context})"
+            "ADVANCED_BREP_SHAPE_REPRESENTATION('',({}),#{context})",
+            items.join(",")
         ));
         let data: String = self
             .lines
@@ -423,7 +439,7 @@ fn box_bulging_on_two_b_spline_faces() -> (String, usize) {
         ),
     ];
     let top = faces[1];
-    (draft.file(&faces), top)
+    (draft.file(&[&faces]), top)
 }
 
 #[test]
@@ -570,5 +586,176 @@ fn a_length_unit_the_reader_cannot_make_sense_of_is_declined_by_its_number() {
         declined,
         Some(step::Unread::UnheldUnit { entity: 431 }),
         "a box whose lengths are in grams is not declined by its unit, #431"
+    );
+}
+
+/// The box of `BOX_WITH_A_HOLE_BY_OPEN_CASCADE`, its hole countersunk at the
+/// top for an imperial flat head: a cone of 41° about the hole's axis, from
+/// the hole's radius at 10.15 mm up to the top face. Written by the same
+/// hand, its angles in radians as OpenCascade writes them.
+const BOX_WITH_A_COUNTERSUNK_HOLE_IN_RADIANS: &str = include_str!(
+    "fixtures/a_box_with_a_countersunk_hole_written_the_way_open_cascade_writes_it.step"
+);
+
+/// The countersunk box, written by the same hand with its plane angles in
+/// degrees, through a conversion-based unit told in radians.
+const BOX_WITH_A_COUNTERSUNK_HOLE_IN_DEGREES: &str =
+    include_str!("fixtures/a_box_with_a_countersunk_hole_written_in_degrees.step");
+
+/// The countersunk box in radians, its plane angle unit written as a
+/// steradian: a unit no plane angle can be read in.
+const BOX_WITH_A_COUNTERSUNK_HOLE_IN_STERADIANS: &str = include_str!(
+    "fixtures/a_box_with_a_countersunk_hole_written_with_its_plane_angles_in_steradians.step"
+);
+
+#[test]
+fn a_countersunk_hole_written_in_degrees_reads_to_the_same_body_as_in_radians() {
+    let (width, depth, height, radius, floor) = (52.4, 31.7, 12.3, 4.35, 10.15);
+    let sink = height - floor;
+    let brim = radius + sink * 41f64.to_radians().tan();
+    let volume = width * depth * height
+        - PI * radius * radius * floor
+        - PI * sink * (radius * radius + radius * brim + brim * brim) / 3.0;
+    let in_radians = step::read(BOX_WITH_A_COUNTERSUNK_HOLE_IN_RADIANS, 1.0)
+        .unwrap_or_else(|unread| panic!("the box in radians is not read: {unread:?}"));
+    let tolerance = kernel_tolerance(&in_radians);
+    let allowed = tolerance * area(&in_radians);
+    assert!(
+        (in_radians.volume() - volume).abs() <= allowed,
+        "the box in radians encloses {} mm³, the box less its countersunk hole {volume} mm³",
+        in_radians.volume()
+    );
+
+    let read = step::read(BOX_WITH_A_COUNTERSUNK_HOLE_IN_DEGREES, 1.0)
+        .unwrap_or_else(|unread| panic!("the box in degrees is not read: {unread:?}"));
+
+    assert!(
+        read.is_exact(),
+        "the box in degrees is on the flats, not exact"
+    );
+    assert!(
+        (read.volume() - in_radians.volume()).abs() <= allowed,
+        "the box in degrees encloses {} mm³, the box in radians {} mm³ — {allowed} allowed",
+        read.volume(),
+        in_radians.volume()
+    );
+    assert_eq!(
+        faces(&read),
+        faces(&in_radians),
+        "the box in degrees answers to {} faces, the box in radians to {}",
+        faces(&read),
+        faces(&in_radians)
+    );
+    let (low, high) = read.bounds().expect("the box in degrees holds matter");
+    let (radians_low, radians_high) = in_radians
+        .bounds()
+        .expect("the box in radians holds matter");
+    assert!(
+        (low - radians_low).abs().max_element() <= tolerance
+            && (high - radians_high).abs().max_element() <= tolerance,
+        "the box in degrees spans {low} to {high}, the box in radians {radians_low} to \
+         {radians_high}"
+    );
+}
+
+#[test]
+fn a_plane_angle_unit_the_reader_cannot_make_sense_of_is_declined_by_its_number() {
+    let unit = "#487 = ( NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.STERADIAN.) );";
+    assert!(
+        BOX_WITH_A_COUNTERSUNK_HOLE_IN_STERADIANS
+            .lines()
+            .any(|line| line == unit),
+        "the file's plane angle unit is no longer {unit}"
+    );
+
+    let declined = step::read(BOX_WITH_A_COUNTERSUNK_HOLE_IN_STERADIANS, 1.0).err();
+
+    assert_eq!(
+        declined,
+        Some(step::Unread::UnheldUnit { entity: 487 }),
+        "a countersunk box whose plane angles are in steradians is not declined by its unit, #487"
+    );
+}
+
+/// A box from `low` to `high` on six planes, written into `draft`: the faces
+/// of one solid.
+fn plain_box(draft: &mut Draft, low: DVec3, high: DVec3) -> Vec<usize> {
+    let front = draft.plane(low, DVec3::NEG_Y, DVec3::X);
+    let right = draft.plane(high, DVec3::X, DVec3::Y);
+    let back = draft.plane(high, DVec3::Y, DVec3::NEG_X);
+    let left = draft.plane(low, DVec3::NEG_X, DVec3::NEG_Y);
+    let bottom = draft.plane(low, DVec3::NEG_Z, DVec3::X);
+    let top = draft.plane(high, DVec3::Z, DVec3::X);
+    let [a, b, c, d, e, f, g, h] = [
+        DVec3::new(low.x, low.y, low.z),
+        DVec3::new(high.x, low.y, low.z),
+        DVec3::new(high.x, high.y, low.z),
+        DVec3::new(low.x, high.y, low.z),
+        DVec3::new(low.x, low.y, high.z),
+        DVec3::new(high.x, low.y, high.z),
+        DVec3::new(high.x, high.y, high.z),
+        DVec3::new(low.x, high.y, high.z),
+    ]
+    .map(|corner| draft.vertex(corner));
+    let [ab, bc, cd, da] = [(a, b), (b, c), (c, d), (d, a)].map(|(s, t)| draft.line(s, t));
+    let [ef, fg, gh, he] = [(e, f), (f, g), (g, h), (h, e)].map(|(s, t)| draft.line(s, t));
+    let [ae, bf, cg, dh] = [(a, e), (b, f), (c, g), (d, h)].map(|(s, t)| draft.line(s, t));
+    vec![
+        draft.face(
+            "Front",
+            front,
+            true,
+            &[(ab, true), (bf, true), (ef, false), (ae, false)],
+        ),
+        draft.face(
+            "Right",
+            right,
+            true,
+            &[(bc, true), (cg, true), (fg, false), (bf, false)],
+        ),
+        draft.face(
+            "Back",
+            back,
+            true,
+            &[(cd, true), (dh, true), (gh, false), (cg, false)],
+        ),
+        draft.face(
+            "Left",
+            left,
+            true,
+            &[(da, true), (ae, true), (he, false), (dh, false)],
+        ),
+        draft.face(
+            "Bottom",
+            bottom,
+            true,
+            &[(da, false), (cd, false), (bc, false), (ab, false)],
+        ),
+        draft.face(
+            "Top",
+            top,
+            true,
+            &[(ef, true), (fg, true), (gh, true), (he, true)],
+        ),
+    ]
+}
+
+#[test]
+fn a_file_holding_two_solids_is_declined_rather_than_read_as_its_first() {
+    let mut draft = Draft::default();
+    let first = plain_box(&mut draft, DVec3::ZERO, DVec3::new(30.0, 20.0, 10.0));
+    let second = plain_box(
+        &mut draft,
+        DVec3::new(40.0, 0.0, 0.0),
+        DVec3::new(50.0, 10.0, 10.0),
+    );
+    let text = draft.file(&[&first, &second]);
+
+    let declined = step::read(&text, 1.0).err();
+
+    assert_eq!(
+        declined,
+        Some(step::Unread::SeveralSolids { count: 2 }),
+        "a file of two boxes is not declined as holding two solids"
     );
 }

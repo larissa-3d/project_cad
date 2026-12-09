@@ -1,65 +1,96 @@
-//! The unit a solid's lengths are written in, as millimetres: the length
-//! unit the context of the representation holding the solid assigns, a metre
+//! The units a solid's lengths and angles are written in: the ones the
+//! context of the representation holding the solid assigns, each an SI unit
 //! with or without a prefix, or a unit converted from another.
 
-use super::text::Value;
+use std::collections::BTreeMap;
+
+use super::text::{Record, Value};
 use super::{Entity, Exchange};
 use crate::step::Unread;
 
-impl Exchange {
-    /// How many millimetres one of the file's lengths stands for, by the
-    /// length unit the context of the solid's representation assigns. A file
-    /// that gives no such unit is malformed; a unit read as no length is
-    /// declined by its number.
-    pub(super) fn length_unit(&self, solid: usize) -> Result<f64, Unread> {
-        let context = (self.context_of(solid)).ok_or(Unread::Malformed {
+/// What a unit of one kind is called, and how much the reader's own unit of
+/// that kind its SI unit, unprefixed, stands for.
+pub(super) struct Quantity {
+    unit: &'static str,
+    si: &'static str,
+    size: f64,
+    with_unit: &'static str,
+    measure: &'static str,
+}
+
+/// Lengths, in millimetres.
+pub(super) const LENGTH: Quantity = Quantity {
+    unit: "LENGTH_UNIT",
+    si: ".METRE.",
+    size: 1000.0,
+    with_unit: "LENGTH_MEASURE_WITH_UNIT",
+    measure: "LENGTH_MEASURE",
+};
+
+/// Plane angles, in radians.
+pub(super) const PLANE_ANGLE: Quantity = Quantity {
+    unit: "PLANE_ANGLE_UNIT",
+    si: ".RADIAN.",
+    size: 1.0,
+    with_unit: "PLANE_ANGLE_MEASURE_WITH_UNIT",
+    measure: "PLANE_ANGLE_MEASURE",
+};
+
+/// The context of the representation that holds `solid` among its items:
+/// malformed where none does.
+pub(super) fn context_of(
+    instances: &BTreeMap<usize, Vec<Record>>,
+    solid: usize,
+) -> Result<usize, Unread> {
+    let holds = |items: &[Value]| {
+        (items.iter()).any(|item| matches!(item, Value::Reference(number) if *number == solid))
+    };
+    (instances.values())
+        .find_map(|records| match records.as_slice() {
+            [record] if record.keyword.ends_with("REPRESENTATION") => {
+                match record.values.as_slice() {
+                    [_, Value::List(items), Value::Reference(context)] if holds(items) => {
+                        Some(*context)
+                    }
+                    _ => None,
+                }
+            }
+            _ => None,
+        })
+        .ok_or(Unread::Malformed {
             entity: Some(solid),
-        })?;
+        })
+}
+
+impl Exchange {
+    /// How much of the reader's own unit of a quantity one of the file's
+    /// stands for, by the unit of that kind the solid's context assigns. A
+    /// file that assigns none is malformed; a unit read as none of that kind
+    /// is declined by its number.
+    pub(super) fn unit(&self, quantity: &Quantity) -> Result<f64, Unread> {
         let malformed = Unread::Malformed {
-            entity: Some(context),
+            entity: Some(self.context),
         };
-        let assigned = (self.part(context, "GLOBAL_UNIT_ASSIGNED_CONTEXT"))
+        let assigned = (self.part(self.context, "GLOBAL_UNIT_ASSIGNED_CONTEXT"))
             .ok_or_else(|| malformed.clone())?;
         let unit = (assigned.references(0)?.into_iter())
-            .find(|&unit| self.part(unit, "LENGTH_UNIT").is_some())
+            .find(|&unit| self.part(unit, quantity.unit).is_some())
             .ok_or(malformed)?;
-        (self.millimetres(unit)).ok_or(Unread::UnheldUnit { entity: unit })
+        (self.size(unit, quantity)).ok_or(Unread::UnheldUnit { entity: unit })
     }
 
-    /// The context of the representation that holds the solid among its
-    /// items.
-    fn context_of(&self, solid: usize) -> Option<usize> {
-        let holds = |items: &[Value]| {
-            (items.iter()).any(|item| matches!(item, Value::Reference(number) if *number == solid))
-        };
-        self.instances
-            .values()
-            .find_map(|records| match records.as_slice() {
-                [record] if record.keyword.ends_with("REPRESENTATION") => {
-                    match record.values.as_slice() {
-                        [_, Value::List(items), Value::Reference(context)] if holds(items) => {
-                            Some(*context)
-                        }
-                        _ => None,
-                    }
-                }
-                _ => None,
-            })
-    }
-
-    /// The millimetres a unit stands for, each conversion followed down to
-    /// the metre it is told in; none for a unit of anything else, or a
-    /// conversion that comes back on itself.
-    fn millimetres(&self, mut unit: usize) -> Option<f64> {
+    /// How much a unit stands for, each conversion followed down to the SI
+    /// unit it is told in; none for a unit of another kind, or a conversion
+    /// that comes back on itself.
+    fn size(&self, mut unit: usize, quantity: &Quantity) -> Option<f64> {
         let mut factor = 1.0;
         for _ in 0..self.instances.len() {
             if let Some(si) = self.part(unit, "SI_UNIT") {
-                return Some(factor * si.metre()?);
+                return Some(factor * si.si(quantity)?);
             }
             let conversion = self.part(unit, "CONVERSION_BASED_UNIT")?;
-            let measure =
-                (self.expect(conversion.reference(1).ok()?, "LENGTH_MEASURE_WITH_UNIT")).ok()?;
-            factor *= measure.measure(0)?;
+            let measure = (self.expect(conversion.reference(1).ok()?, quantity.with_unit)).ok()?;
+            factor *= measure.measure(quantity)?;
             unit = measure.reference(1).ok()?;
         }
         None
@@ -67,13 +98,13 @@ impl Exchange {
 }
 
 impl Entity<'_> {
-    /// The millimetres an SI unit stands for: a metre, its prefix a power of
+    /// How much an SI unit of the quantity stands for, its prefix a power of
     /// ten or none.
-    fn metre(&self) -> Option<f64> {
-        if !matches!(self.value(1).ok()?, Value::Enumeration(name) if name == ".METRE.") {
+    fn si(&self, quantity: &Quantity) -> Option<f64> {
+        if !matches!(self.value(1).ok()?, Value::Enumeration(name) if name == quantity.si) {
             return None;
         }
-        let exponent = match self.value(0).ok()? {
+        let exponent: i32 = match self.value(0).ok()? {
             Value::Unset => 0,
             Value::Enumeration(prefix) => match prefix.as_str() {
                 ".EXA." => 18,
@@ -96,14 +127,19 @@ impl Entity<'_> {
             },
             _ => return None,
         };
-        Some(10f64.powi(exponent + 3))
+        let ten = 10f64.powi(exponent.abs());
+        Some(if exponent < 0 {
+            quantity.size / ten
+        } else {
+            quantity.size * ten
+        })
     }
 
-    /// A length a measure with its unit gives, typed as one.
-    fn measure(&self, rank: usize) -> Option<f64> {
-        match self.value(rank).ok()? {
-            Value::Typed(name, values) if name == "LENGTH_MEASURE" => match values[..] {
-                [Value::Number(length)] => Some(length),
+    /// The measure a measure with its unit gives, typed as the quantity's.
+    fn measure(&self, quantity: &Quantity) -> Option<f64> {
+        match self.value(0).ok()? {
+            Value::Typed(name, values) if name == quantity.measure => match values[..] {
+                [Value::Number(measure)] => Some(measure),
                 _ => None,
             },
             _ => None,

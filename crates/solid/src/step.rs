@@ -40,12 +40,13 @@ pub fn of(body: &Body, millimetres_per_unit: f64) -> Result<String, Unwritten> {
 
 /// Why a file is not read: it is not the clear text of an exchange file, or
 /// an instance in it does not hold what its keyword takes, by the instance
-/// when one is to blame; it holds no manifold solid; a face of the solid
-/// stands on a surface of a kind the reader does not take — the first the
-/// shell lists, by its number, its name and its surface's keyword; another
-/// instance the solid is made of is of a kind the reader does not take where
-/// it stands, by its number and its keyword; its length unit is none the
-/// reader makes a length of, by its number; or the kernel builds no body of
+/// when one is to blame; it holds no manifold solid, or several, by how many;
+/// a face of the solid stands on a surface of a kind the reader does not
+/// take — the first the shell lists, by its number, its name and its
+/// surface's keyword; another instance the solid is made of is of a kind the
+/// reader does not take where it stands, by its number and its keyword; its
+/// length unit, or the plane angle unit a cone of it is written in, is none
+/// the reader makes sense of, by its number; or the kernel builds no body of
 /// what it holds.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Unread {
@@ -53,6 +54,9 @@ pub enum Unread {
         entity: Option<usize>,
     },
     NoSolid,
+    SeveralSolids {
+        count: usize,
+    },
     UnheldSurface {
         face: usize,
         name: String,

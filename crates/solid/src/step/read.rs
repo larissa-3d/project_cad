@@ -1,7 +1,7 @@
-//! A file's text read back into the listing of the solid it holds: its
+//! A file's text read back into the listing of the one solid it holds: its
 //! instances parsed, the unit its lengths are written in read, then the solid
 //! walked from its shell down to its points, each surface and curve read onto
-//! the kernel's own.
+//! the kernel's own, a cone's angle in the unit the file's angles are in.
 
 mod geometry;
 mod shell;
@@ -14,25 +14,42 @@ use super::Unread;
 use crate::brep::Listing;
 use text::{Record, Value};
 
-/// The listing of the file's first manifold solid, its lengths, read in the
-/// unit its representation assigns, in units of `millimetres_per_unit`.
+/// The listing of the file's manifold solid, its lengths, read in the unit
+/// its representation assigns, in units of `millimetres_per_unit`. A file
+/// holding several is declined, by how many it holds.
 pub fn listing(text: &str, millimetres_per_unit: f64) -> Result<Listing, Unread> {
+    let instances = text::instances(text)?;
+    let solids: Vec<usize> = (instances.iter())
+        .filter(|(_, records)| {
+            matches!(records.as_slice(), [record] if record.keyword == "MANIFOLD_SOLID_BREP")
+        })
+        .map(|(&number, _)| number)
+        .collect();
+    let solid = match solids[..] {
+        [] => return Err(Unread::NoSolid),
+        [solid] => solid,
+        _ => {
+            return Err(Unread::SeveralSolids {
+                count: solids.len(),
+            });
+        }
+    };
+    let context = units::context_of(&instances, solid)?;
     let mut exchange = Exchange {
-        instances: text::instances(text)?,
+        instances,
+        context,
         millimetres_per_file_unit: 1.0,
         millimetres_per_unit,
     };
-    let solid = (exchange.first("MANIFOLD_SOLID_BREP"))
-        .ok_or(Unread::NoSolid)?
-        .number;
-    exchange.millimetres_per_file_unit = exchange.length_unit(solid)?;
+    exchange.millimetres_per_file_unit = exchange.unit(&units::LENGTH)?;
     shell::listing(&exchange, solid)
 }
 
-/// The instances of a file, the unit its lengths are written in, and the
-/// unit they are given back in.
+/// The instances of a file, the context of its solid's representation, the
+/// unit its lengths are written in, and the unit they are given back in.
 struct Exchange {
     instances: BTreeMap<usize, Vec<Record>>,
+    context: usize,
     millimetres_per_file_unit: f64,
     millimetres_per_unit: f64,
 }
@@ -45,20 +62,6 @@ struct Entity<'a> {
 }
 
 impl Exchange {
-    /// The first instance of `keyword`, in the order of their numbers.
-    fn first(&self, keyword: &str) -> Option<Entity<'_>> {
-        self.instances
-            .iter()
-            .find_map(|(&number, records)| match records.as_slice() {
-                [record] if record.keyword == keyword => Some(Entity {
-                    number,
-                    keyword: &record.keyword,
-                    values: &record.values,
-                }),
-                _ => None,
-            })
-    }
-
     /// The instance numbered `number`: malformed where there is none, and
     /// unheld where it is complex, several records the reader takes none of.
     fn entity(&self, number: usize) -> Result<Entity<'_>, Unread> {
