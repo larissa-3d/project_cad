@@ -90,9 +90,15 @@ fn statements(text: &str) -> Option<Vec<String>> {
     current.trim().is_empty().then_some(statements)
 }
 
+/// How deep lists and typed values may nest in one record: a few levels in
+/// any file, and a bound that keeps a statement of nothing but parentheses
+/// from overflowing the stack.
+const NESTING: usize = 64;
+
 struct Cursor {
     chars: Vec<char>,
     at: usize,
+    depth: usize,
 }
 
 impl Cursor {
@@ -100,6 +106,7 @@ impl Cursor {
         Cursor {
             chars: statement.chars().collect(),
             at: 0,
+            depth: 0,
         }
     }
 
@@ -162,6 +169,10 @@ impl Cursor {
 
     fn values(&mut self) -> Option<Vec<Value>> {
         self.take('(')?;
+        self.depth += 1;
+        if self.depth > NESTING {
+            return None;
+        }
         let mut values = Vec::new();
         if self.peek()? != ')' {
             values.push(self.value()?);
@@ -171,6 +182,7 @@ impl Cursor {
             }
         }
         self.take(')')?;
+        self.depth -= 1;
         Some(values)
     }
 

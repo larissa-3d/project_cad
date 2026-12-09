@@ -14,11 +14,13 @@ use crate::brep::{
 use crate::step::Unread;
 
 /// What an edge's curve is read against: the surfaces of the faces it
-/// bounds, its two ends, the scale the kernel cuts a curve of two surfaces
-/// at, and the edge's number in the file.
+/// bounds, its two ends, whether it runs from the first to the second the
+/// way its curve does, the scale the kernel cuts a curve of two surfaces at,
+/// and the edge's number in the file.
 pub(super) struct Bounding<'a> {
     pub on: &'a [Surface],
     pub through: [DVec3; 2],
+    pub same_sense: bool,
     pub scale: Scale,
     pub edge: usize,
 }
@@ -95,11 +97,22 @@ impl Exchange {
 
     /// The curve of an edge, and whether its parameter grows the way the
     /// file's does. A curve on surfaces, a seam's among them, is the curve in
-    /// space it carries: the kernel reads its own curve on each surface.
+    /// space it carries: the kernel reads its own curve on each surface. One
+    /// carrying another curve on surfaces is malformed, which is what keeps a
+    /// file naming them round in a loop from being followed for ever.
     pub(super) fn curve(&self, number: usize, along: &Bounding) -> Result<(Curve, bool), Unread> {
         let curve = self.entity(number)?;
         match curve.keyword {
-            "SURFACE_CURVE" | "SEAM_CURVE" => self.curve(curve.reference(1)?, along),
+            "SURFACE_CURVE" | "SEAM_CURVE" => {
+                let carried = curve.reference(1)?;
+                if matches!(
+                    self.entity(carried)?.keyword,
+                    "SURFACE_CURVE" | "SEAM_CURVE"
+                ) {
+                    return Err(curve.malformed());
+                }
+                self.curve(carried, along)
+            }
             "LINE" => {
                 let origin = self.point(curve.reference(1)?)?;
                 let vector = self.expect(curve.reference(2)?, "VECTOR")?;
@@ -151,7 +164,7 @@ impl Exchange {
         Ok((origin, axis, across))
     }
 
-    fn radius(&self, entity: &Entity, rank: usize) -> Result<f64, Unread> {
+    pub(super) fn radius(&self, entity: &Entity, rank: usize) -> Result<f64, Unread> {
         let radius = self.length(entity.number(rank)?);
         if radius > 0.0 {
             Ok(radius)

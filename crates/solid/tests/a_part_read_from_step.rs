@@ -74,6 +74,31 @@
 //!   the message is the interface's
 //! - An imported body cannot be edited and the interface says so — no test:
 //!   the kernel has no editing to refuse; the criterion is the interface's
+//! - found in review: two pipes meeting in a mitre, whose walls meet along an
+//!   ellipse no plane face holds, read back exact —
+//!   `mitred_pipes_meeting_along_an_ellipse_between_two_cylinders_read_back_exact`
+//! - found in review: a conic edge whose end stands off the cut of its two
+//!   faces is declined by its number, as a B-spline edge is, rather than taken
+//!   for a curve the reader does not hold —
+//!   `a_conic_edge_whose_end_stands_far_off_its_cut_is_declined_by_its_number`;
+//!   and how far off is allowed comes from the uncertainty the file declares,
+//!   not from the kernel's own tolerance —
+//!   `a_conic_edge_whose_end_stands_a_few_declared_uncertainties_off_its_cut_reads`
+//! - found in review: an edge written against its curve, and used the other
+//!   way round, reads to the same body —
+//!   `a_box_whose_every_edge_runs_against_its_curve_reads_to_the_same_body`;
+//!   the two fixtures are the OpenCascade-style boxes above, written again by
+//!   the same hand with every edge reversed and every use of it flipped
+//! - found in review: a file holding no solid is declined as holding none —
+//!   `a_file_holding_no_solid_is_declined_as_holding_none`
+//! - found in review: the middle of each edge the listing samples to tell one
+//!   surface from another alike — no test: the samples only decide between two
+//!   surfaces the reader takes for alike, and of those only planes and cones
+//!   lean on them. A plane is told apart from a parallel one by any single
+//!   point, so the middle never decides. A cone is compared without its apex,
+//!   but a middle moved along its own edge stays on its curve, and a face
+//!   whose every other sample lies on a second cone of the same slope needs
+//!   two cones tangent along a ruling, which no part was found to write
 
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
@@ -1123,5 +1148,233 @@ fn a_file_holding_two_solids_is_declined_rather_than_read_as_its_first() {
         declined,
         Some(step::Unread::SeveralSolids { count: 2 }),
         "a file of two boxes is not declined as holding two solids"
+    );
+}
+
+/// Two pipes of radius 5 meeting in a mitre: one along X from x = -30, one
+/// along Y up to y = 30, each cut on the plane x + y = 0 that bisects their
+/// elbow, where their walls meet along an ellipse and no face of a plane
+/// stands.
+fn mitred_pipes() -> Body {
+    let diagonal = (DVec3::X - DVec3::Y).normalize();
+    let along_x = Frame {
+        origin: DVec3::new(-30.0, 0.0, 0.0),
+        u: DVec3::Y,
+        v: DVec3::Z,
+    };
+    let along_y = Frame {
+        origin: DVec3::new(0.0, -10.0, 0.0),
+        u: DVec3::Z,
+        v: DVec3::X,
+    };
+    let beyond = Frame {
+        origin: DVec3::ZERO,
+        u: DVec3::Z,
+        v: diagonal,
+    };
+    let before = Frame {
+        origin: DVec3::ZERO,
+        u: diagonal,
+        v: DVec3::Z,
+    };
+    let everything = || Contour::rectangle(DVec2::splat(-60.0), DVec2::splat(60.0));
+    let first = on_a_part(raised(disc(DVec2::ZERO, 5.0), along_x, 40.0))
+        .difference(&raised(everything(), beyond, 60.0))
+        .expect("the exact kernel cuts the first pipe");
+    let second = on_a_part(raised(disc(DVec2::ZERO, 5.0), along_y, 40.0))
+        .difference(&raised(everything(), before, 60.0))
+        .expect("the exact kernel cuts the second pipe");
+    first
+        .union(&second)
+        .expect("the exact kernel joins the two pipes")
+}
+
+#[test]
+fn mitred_pipes_meeting_along_an_ellipse_between_two_cylinders_read_back_exact() {
+    reads_back_as_written_with(&mitred_pipes(), &["ELLIPSE", "CYLINDRICAL_SURFACE"]);
+}
+
+/// The file `step::of` writes for the shaft cut at a slant, declaring
+/// `uncertainty` when given one, the vertex its ellipse edge runs from and
+/// back to moved `by` along Z: off the slanted plane, still on the wall.
+/// Handed back with the number of that edge.
+fn the_slanted_shaft_with_its_ellipse_s_end_moved(
+    by: f64,
+    uncertainty: Option<&str>,
+) -> (String, usize) {
+    let text = step::of(&shaft_cut_at_a_slant(), 1.0).expect("the shaft is written");
+    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
+    let ellipse = instance_of(
+        (lines.iter())
+            .find(|line| line.contains("=ELLIPSE("))
+            .expect("the shaft's rim is written as an ellipse"),
+    );
+    let edge_line = (lines.iter())
+        .find(|line| line.contains("=EDGE_CURVE(") && line.contains(&format!(",#{ellipse},")))
+        .expect("an edge runs along the ellipse")
+        .clone();
+    let edge = instance_of(&edge_line);
+    let (_, after) = edge_line
+        .split_once("('',#")
+        .expect("the edge's first vertex");
+    let vertex: usize = after[..after.find(',').expect("then its second")]
+        .parse()
+        .expect("a vertex number");
+    let point: usize = (lines.iter())
+        .find(|line| line.starts_with(&format!("#{vertex}=VERTEX_POINT(")))
+        .and_then(|line| line.split_once(",#"))
+        .and_then(|(_, rest)| rest.trim_end_matches(");").parse().ok())
+        .expect("the vertex's point");
+    let at = (lines.iter())
+        .position(|line| line.starts_with(&format!("#{point}=CARTESIAN_POINT(")))
+        .expect("the point is in the file");
+    let (head, coordinates) = lines[at].split_once("('',(").expect("its coordinates");
+    let mut each: Vec<String> = (coordinates.trim_end_matches("));").split(','))
+        .map(str::to_owned)
+        .collect();
+    let z: f64 = each[2].parse().expect("a height");
+    each[2] = format!("{:?}", z + by);
+    lines[at] = format!("{head}('',({}));", each.join(","));
+    if let Some(declared) = uncertainty {
+        let line = (lines.iter_mut())
+            .find(|line| line.contains("=UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE("))
+            .expect("the file declares its uncertainty");
+        let (head, rest) = line.split_once("LENGTH_MEASURE(").expect("as a length");
+        let (_, tail) = rest.split_once(')').expect("closed");
+        *line = format!("{head}LENGTH_MEASURE({declared}){tail}");
+    }
+    (lines.join("\n") + "\n", edge)
+}
+
+#[test]
+fn a_conic_edge_whose_end_stands_far_off_its_cut_is_declined_by_its_number() {
+    let (text, edge) = the_slanted_shaft_with_its_ellipse_s_end_moved(1.0, None);
+
+    let declined = step::read(&text, 1.0).err();
+
+    assert_eq!(
+        declined,
+        Some(step::Unread::EdgeOffItsFaces { edge }),
+        "an ellipse edge whose end stands a millimetre off its plane is not declined by its \
+         number, #{edge}"
+    );
+}
+
+#[test]
+fn a_conic_edge_whose_end_stands_a_few_declared_uncertainties_off_its_cut_reads() {
+    let shaft = shaft_cut_at_a_slant();
+    let tolerance = kernel_tolerance(&shaft);
+    let off = 5e-3;
+    assert!(
+        off > 1e3 * tolerance,
+        "the end is not moved further than a thousand of the kernel's tolerances"
+    );
+    let (text, _) = the_slanted_shaft_with_its_ellipse_s_end_moved(off, Some("1.E-3"));
+
+    let read = step::read(&text, 1.0).unwrap_or_else(|unread| {
+        panic!(
+            "an ellipse edge whose end stands five of the file's declared uncertainties off its \
+             plane is not read: {unread:?}"
+        )
+    });
+
+    assert!(read.is_exact(), "the shaft read is on the flats, not exact");
+    let allowed = tolerance * area(&shaft) * (1.0 + 1e-12);
+    assert!(
+        (read.volume() - shaft.volume()).abs() <= allowed,
+        "the shaft read encloses {}, the shaft written {} — {allowed} allowed",
+        read.volume(),
+        shaft.volume()
+    );
+    assert_eq!(
+        faces(&read),
+        faces(&shaft),
+        "the shaft read has other faces"
+    );
+}
+
+/// The box with a hole of `BOX_WITH_A_HOLE_BY_OPEN_CASCADE`, written by the
+/// same hand with every edge from its end to its start against its curve,
+/// and every use of it flipped: the same solid.
+const BOX_WITH_A_HOLE_EVERY_EDGE_AGAINST_ITS_CURVE: &str =
+    include_str!("fixtures/a_box_with_a_hole_written_with_every_edge_against_its_curve.step");
+
+/// The countersunk box of `BOX_WITH_A_COUNTERSUNK_HOLE_IN_RADIANS`, written
+/// the same way.
+const BOX_WITH_A_COUNTERSUNK_HOLE_EVERY_EDGE_AGAINST_ITS_CURVE: &str = include_str!(
+    "fixtures/a_box_with_a_countersunk_hole_written_with_every_edge_against_its_curve.step"
+);
+
+#[test]
+fn a_box_whose_every_edge_runs_against_its_curve_reads_to_the_same_body() {
+    for (shape, along, against) in [
+        (
+            "box with a hole",
+            BOX_WITH_A_HOLE_BY_OPEN_CASCADE,
+            BOX_WITH_A_HOLE_EVERY_EDGE_AGAINST_ITS_CURVE,
+        ),
+        (
+            "countersunk box",
+            BOX_WITH_A_COUNTERSUNK_HOLE_IN_RADIANS,
+            BOX_WITH_A_COUNTERSUNK_HOLE_EVERY_EDGE_AGAINST_ITS_CURVE,
+        ),
+    ] {
+        let as_written = step::read(along, 1.0)
+            .unwrap_or_else(|unread| panic!("the {shape} is not read: {unread:?}"));
+        let tolerance = kernel_tolerance(&as_written);
+
+        let reversed = step::read(against, 1.0).unwrap_or_else(|unread| {
+            panic!("the {shape} with every edge against its curve is not read: {unread:?}")
+        });
+
+        assert!(
+            reversed.is_exact(),
+            "the reversed {shape} is on the flats, not exact"
+        );
+        let allowed = tolerance * area(&as_written);
+        assert!(
+            (reversed.volume() - as_written.volume()).abs() <= allowed,
+            "the {shape} with every edge against its curve encloses {}, written along them {} — \
+             {allowed} allowed",
+            reversed.volume(),
+            as_written.volume()
+        );
+        assert_eq!(
+            faces(&reversed),
+            faces(&as_written),
+            "the {shape} with every edge against its curve has other faces"
+        );
+        let (low, high) = reversed.bounds().expect("the reversed body holds matter");
+        let (written_low, written_high) = as_written.bounds().expect("the body holds matter");
+        assert!(
+            (low - written_low).abs().max_element() <= tolerance
+                && (high - written_high).abs().max_element() <= tolerance,
+            "the reversed {shape} spans {low} to {high}, written along its edges {written_low} \
+             to {written_high}"
+        );
+    }
+}
+
+#[test]
+fn a_file_holding_no_solid_is_declined_as_holding_none() {
+    let text = step::of(&block(), 1.0).expect("the block is written");
+    let solid = (text.lines())
+        .find(|line| line.contains("=MANIFOLD_SOLID_BREP("))
+        .expect("the file holds the block's solid");
+    let (number, rest) = solid.split_once('=').expect("an instance line");
+    let shell = rest
+        .trim_start_matches("MANIFOLD_SOLID_BREP('',")
+        .trim_end_matches(");");
+    let surfaces_alone = text.replace(
+        solid,
+        &format!("{number}=SHELL_BASED_SURFACE_MODEL('',({shell}));"),
+    );
+
+    let declined = step::read(&surfaces_alone, 1.0).err();
+
+    assert_eq!(
+        declined,
+        Some(step::Unread::NoSolid),
+        "a file of surfaces alone is not declined as holding no solid"
     );
 }

@@ -1,63 +1,21 @@
 //! A B-spline edge read onto the kernel's own curve of the two surfaces it
-//! runs between — their meet, or a conic whose centre stands too far for an
-//! entity of its own — as a boolean of the two would build it, never onto
-//! the B-spline, which a file fits within its own uncertainty at best. The
-//! B-spline says which component of that curve the edge follows and which
-//! way, and is first held to both surfaces.
+//! runs between, as `between.rs` reads one — their meet, or a conic whose
+//! centre stands too far for an entity of its own — never onto the
+//! B-spline: its points, two in each knot span, say which component the
+//! edge follows and which way.
 
 use glam::DVec3;
 
 use super::geometry::Bounding;
 use super::text::Value;
 use super::{Entity, Exchange};
-use crate::brep::{Curve, Relation, Scale, relation};
+use crate::brep::Curve;
 use crate::step::Unread;
 
-/// How many times the uncertainty a file declares its B-spline may stray
-/// from the surfaces it runs between: another program fits a meet more
-/// loosely than the distance it declares two points one under.
-const LOOSENESS: f64 = 1e3;
-
 impl Exchange {
-    /// The kernel's curve of the edge's two surfaces through the B-spline's
-    /// points, and whether its parameter grows the way the B-spline's does.
-    /// An edge whose B-spline stands further off either surface than the
-    /// file's uncertainty allows is declined by its number; one between
-    /// surfaces that meet along no such curve, or along none it follows, is
-    /// no curve the kernel holds.
     pub(super) fn fitted(&self, curve: &Entity, along: &Bounding) -> Result<(Curve, bool), Unread> {
         let samples = self.samples(curve)?;
-        let &[one, other] = along.on else {
-            return Err(curve.unheld());
-        };
-        let allowed = LOOSENESS * (self.uncertainty()).unwrap_or(Scale::HAIR * along.scale.eps());
-        let off = |point: &DVec3| one.distance(*point).abs().max(other.distance(*point).abs());
-        if (samples.iter().map(off)).any(|gap| gap.is_nan() || gap > allowed) {
-            return Err(Unread::EdgeOffItsFaces { edge: along.edge });
-        }
-        let candidates: Vec<Curve> = match relation(&one, &other, along.scale) {
-            Relation::Meet(meeting) => meeting.components.into_iter().map(Curve::Meet).collect(),
-            Relation::Conic(conics) => conics.into_iter().map(Curve::Conic).collect(),
-            _ => Vec::new(),
-        };
-        let strays = |candidate: &Curve| {
-            (samples.iter())
-                .map(|point| {
-                    candidate
-                        .point(candidate.parameter(*point))
-                        .distance(*point)
-                })
-                .fold(0.0, f64::max)
-        };
-        let found = (candidates.into_iter())
-            .min_by(|one, other| strays(one).total_cmp(&strays(other)))
-            .filter(|candidate| strays(candidate) <= allowed)
-            .ok_or_else(|| curve.unheld())?;
-        let [first, second, ..] = samples[..] else {
-            return Err(curve.malformed());
-        };
-        let agrees = found.derivative(found.parameter(first)).dot(second - first) > 0.0;
-        Ok((found, agrees))
+        self.between(curve, along, &samples)
     }
 
     /// Points of a B-spline, two in each of its knot spans, in the order its
@@ -67,23 +25,22 @@ impl Exchange {
         let poles = (curve.references(2)?.into_iter())
             .map(|pole| self.point(pole))
             .collect::<Result<Vec<_>, _>>()?;
-        let (multiplicities, values) = (curve.list(6)?, curve.list(7)?);
+        if !counts(degree, 1, poles.len().saturating_sub(1)) {
+            return Err(curve.malformed());
+        }
         let order = degree as usize + 1;
+        let (multiplicities, values) = (curve.list(6)?, curve.list(7)?);
         let mut knots = Vec::new();
         for (multiplicity, knot) in multiplicities.iter().zip(values) {
             let (Value::Number(multiplicity), Value::Number(knot)) = (multiplicity, knot) else {
                 return Err(curve.malformed());
             };
-            let count = *multiplicity as usize;
-            if knots.len() + count > poles.len() + order {
+            if !counts(*multiplicity, 1, poles.len() + order - knots.len()) {
                 return Err(curve.malformed());
             }
-            knots.extend(std::iter::repeat_n(*knot, count));
+            knots.extend(std::iter::repeat_n(*knot, *multiplicity as usize));
         }
-        if degree < 1.0
-            || multiplicities.len() != values.len()
-            || knots.len() != poles.len() + order
-        {
+        if multiplicities.len() != values.len() || knots.len() != poles.len() + order {
             return Err(curve.malformed());
         }
         Ok((order - 1..poles.len())
@@ -102,6 +59,13 @@ impl Exchange {
             })
             .collect())
     }
+}
+
+/// Whether a number read is a whole count from `least` to `most`: checked
+/// before it is cast, which would saturate a number past any count and
+/// overflow what is added to it.
+fn counts(number: f64, least: usize, most: usize) -> bool {
+    number.fract() == 0.0 && number >= least as f64 && number <= most as f64
 }
 
 /// The point of a B-spline of `degree` at `u`, within the knot span

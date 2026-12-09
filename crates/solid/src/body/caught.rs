@@ -22,7 +22,7 @@ pub(super) fn caught<T>(work: impl FnOnce() -> Result<T, Declined>) -> Result<T,
 }
 
 /// What `work` answers, or nothing when it stopped on a bug.
-pub(super) fn quietly<T>(work: impl FnOnce() -> T) -> Option<T> {
+pub(crate) fn quietly<T>(work: impl FnOnce() -> T) -> Option<T> {
     SILENCED.call_once(silence_caught_panics);
     let outer = CATCHING.replace(true);
     let answer = catch_unwind(AssertUnwindSafe(work)).ok();

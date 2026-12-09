@@ -161,6 +161,7 @@ impl Walk<'_> {
         let bounding = Bounding {
             on,
             through: [ends.start.1, ends.end.1],
+            same_sense: ends.same_sense,
             scale,
             edge: ends.edge,
         };

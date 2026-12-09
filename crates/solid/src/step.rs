@@ -10,6 +10,7 @@ mod read;
 mod shell;
 
 use crate::Body;
+use crate::body::caught::quietly;
 use crate::brep::{Declined, Scale};
 use instances::Instances;
 
@@ -81,6 +82,7 @@ pub enum Unread {
 /// millimetres and given back in units of `millimetres_per_unit`, each face
 /// answering to its rank in the file's closed shell.
 pub fn read(text: &str, millimetres_per_unit: f64) -> Result<Body, Unread> {
-    let listing = read::listing(text, millimetres_per_unit)?;
+    let listing = quietly(|| read::listing(text, millimetres_per_unit))
+        .unwrap_or(Err(Unread::Declined(Declined::Panicked)))?;
     Body::listed(&listing).map_err(Unread::Declined)
 }
