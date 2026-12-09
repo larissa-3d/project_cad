@@ -7,8 +7,8 @@
 
 use cao_part::history::{Operation, PointRef};
 use cao_part::{History, PartState, compact};
-use cao_sketch::{CircleId, Constraint, PointId, SegmentId, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{CircleId, Constraint, PointId, SegmentId, WorkPlane};
 
 fn a_circle_brushing_a_trait() -> History {
     let mut history = History::default();
@@ -35,7 +35,7 @@ fn a_circle_brushing_a_trait() -> History {
             circle: CircleId(0),
             segment: SegmentId(0),
             at: None,
-            from: cao_sketch::LaidFrom::Nowhere,
+            from: larissa_sketch::LaidFrom::Nowhere,
         },
     });
     history

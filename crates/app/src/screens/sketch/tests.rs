@@ -28,7 +28,7 @@
 use super::*;
 
 use cao_render::MatterInFront;
-use cao_sketch::{DimensionPicks, DimensionTarget, Measured, PointId};
+use larissa_sketch::{DimensionPicks, DimensionTarget, Measured, PointId};
 
 fn measuring() -> SketchEditor {
     SketchEditor {

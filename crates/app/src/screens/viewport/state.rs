@@ -7,9 +7,9 @@
 use cao_prefs::{Modifier, Shortcuts, ViewportConfig, config::ViewportCorner, theme::Theme};
 use cao_render::camera::{CubeZone, view_angles_towards};
 use cao_render::{OrbitCamera, ViewTransition, adaptive_step};
-use cao_sketch::{SnapSettings, WorkPlane};
 use cao_solid::EdgeName;
 use glam::DVec3;
+use larissa_sketch::{SnapSettings, WorkPlane};
 
 use crate::screens::SketchContext;
 use crate::ui::floating_bar::TOP_ABOVE_THE_EDGE as BAR_TOP;

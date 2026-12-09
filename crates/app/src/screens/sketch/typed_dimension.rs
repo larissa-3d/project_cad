@@ -2,7 +2,7 @@
 //! makes of it.
 
 use cao_part::{DimensionOutcome, Outcome, PartDocument, history::Operation};
-use cao_sketch::{DimensionTarget, LengthOutcome, ToolState};
+use larissa_sketch::{DimensionTarget, LengthOutcome, ToolState};
 
 use super::SketchEditor;
 

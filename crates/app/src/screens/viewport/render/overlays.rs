@@ -8,8 +8,8 @@
 use cao_prefs::theme::{Rgba, Theme};
 use cao_render::camera::CubeZone;
 use cao_render::cube;
-use cao_sketch::{Constraint, Going, Selection};
 use glam::{DVec2, DVec3};
+use larissa_sketch::{Constraint, Going, Selection};
 
 use crate::lang::Catalogue;
 use crate::screens::SketchContext;

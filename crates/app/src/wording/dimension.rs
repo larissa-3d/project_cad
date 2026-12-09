@@ -1,5 +1,5 @@
 use cao_prefs::config::to_places;
-use cao_sketch::{DimensionTarget, SketchAxis};
+use larissa_sketch::{DimensionTarget, SketchAxis};
 
 use crate::lang::Catalogue;
 use crate::wording::constraints;

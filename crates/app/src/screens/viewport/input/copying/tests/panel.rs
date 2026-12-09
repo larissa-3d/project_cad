@@ -106,8 +106,8 @@
 use cao_part::history::{MirrorAsked, RepeatsAsked};
 use cao_part::{Formula, Operation, PointRef};
 use cao_prefs::Command;
-use cao_sketch::{ArcId, ChosenAxis, Element, SegmentId, Selection, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{ArcId, ChosenAxis, Element, SegmentId, Selection, WorkPlane};
 
 use super::bench::Bench;
 use crate::screens::SketchContext;
@@ -1013,7 +1013,7 @@ fn a_mirror_laid_from_the_panel_holds_its_copy_to_its_original() {
 
     let mut sketch = bench.document.sketches()[0].clone();
     let foot = sketch.segments()[TRAIT_TO_COPY.0].start;
-    let image_of = |sketch: &cao_sketch::Sketch, place: DVec2| {
+    let image_of = |sketch: &larissa_sketch::Sketch, place: DVec2| {
         let (through, towards) = sketch.endpoints(ORDINARY_TRAIT);
         let along = (towards - through).normalize();
         let offset = place - through;

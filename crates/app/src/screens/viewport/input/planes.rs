@@ -4,9 +4,9 @@
 
 use cao_part::history::{FaceAnchor, Operation};
 use cao_render::camera::view_angles_towards;
-use cao_sketch::WorkPlane;
 use cao_solid::Body;
 use glam::{DVec2, DVec3};
+use larissa_sketch::WorkPlane;
 
 use crate::screens::SketchContext;
 use crate::screens::sketch::PlaneChoice;

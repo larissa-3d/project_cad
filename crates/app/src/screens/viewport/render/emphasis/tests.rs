@@ -17,7 +17,7 @@
 use super::*;
 use cao_part::history::{MirrorAsked, PointRef};
 use cao_part::{Operation, PartDocument};
-use cao_sketch::{ChosenAxis, Element, PointId, SegmentId, SketchAxis, ToolState, WorkPlane};
+use larissa_sketch::{ChosenAxis, Element, PointId, SegmentId, SketchAxis, ToolState, WorkPlane};
 
 use crate::lang::Catalogue;
 use crate::screens::extrusion::ExtrusionState;
@@ -147,7 +147,7 @@ fn colour_of(document: &mut PartDocument, held: Element, drawn: Element) -> [f32
     let mut editor = SketchEditor {
         phase: SketchPhase::Editing(0),
         tool: Tool::Select,
-        tool_state: ToolState::Select(Box::new(cao_sketch::SelectState {
+        tool_state: ToolState::Select(Box::new(larissa_sketch::SelectState {
             held: vec![Selection::Element(held)],
             ..Default::default()
         })),
@@ -237,13 +237,13 @@ fn a_circle_held_by_the_selection_lights_its_mirrored_twin() {
             rim: Vec::new(),
             construction: false,
         }],
-        vec![Element::Circle(cao_sketch::CircleId(0))],
+        vec![Element::Circle(larissa_sketch::CircleId(0))],
         SketchAxis::V,
     );
     let lit = tint_at(Theme::default().highlight, 1.0);
     let (original, copy) = (
-        Element::Circle(cao_sketch::CircleId(0)),
-        Element::Circle(cao_sketch::CircleId(1)),
+        Element::Circle(larissa_sketch::CircleId(0)),
+        Element::Circle(larissa_sketch::CircleId(1)),
     );
 
     assert_eq!(colour_of(&mut document, original, original), lit);

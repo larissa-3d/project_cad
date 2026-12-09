@@ -2,9 +2,9 @@
 //! - « Parallèle » and « Perpendiculaire » take a sketch axis as one of their
 //!   two picks — `parallel_and_perpendicular_can_be_pointed_at_an_axis`; in
 //!   both orders, which is `rule_intent`'s to read — no test here:
-//!   `cao_sketch`'s `a_trait_square_to_an_axis.rs` holds it
+//!   `larissa_sketch`'s `a_trait_square_to_an_axis.rs` holds it
 
-use cao_sketch::{SketchAxis, WorkPlane};
+use larissa_sketch::{SketchAxis, WorkPlane};
 
 use super::*;
 
@@ -44,7 +44,7 @@ fn a_coincidence_points_at_a_cut_s_point_and_another_rule_at_the_side_under_it()
         .cut_corner(
             side,
             other,
-            cao_sketch::CutShape::Fillet { radius: 5.0 },
+            larissa_sketch::CutShape::Fillet { radius: 5.0 },
             false,
             0,
         )
@@ -53,7 +53,7 @@ fn a_coincidence_points_at_a_cut_s_point_and_another_rule_at_the_side_under_it()
     let tangent_point = DVec2::new(15.0, 10.0);
     assert_eq!(
         nearest_rule_pick(&sketch, tangent_point, SNAP, Rule::Coincident),
-        Some(RulePick::CutPoint(cut, cao_sketch::CutPoint::First)),
+        Some(RulePick::CutPoint(cut, larissa_sketch::CutPoint::First)),
     );
     assert_eq!(
         nearest_rule_pick(&sketch, tangent_point, SNAP, Rule::Parallel),
@@ -73,7 +73,7 @@ fn the_tangent_tool_points_at_a_fillet_s_arc_rather_than_the_side_under_it() {
         .cut_corner(
             side,
             other,
-            cao_sketch::CutShape::Fillet { radius: 5.0 },
+            larissa_sketch::CutShape::Fillet { radius: 5.0 },
             false,
             0,
         )

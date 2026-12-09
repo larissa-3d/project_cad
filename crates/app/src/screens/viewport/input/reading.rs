@@ -5,11 +5,11 @@
 //! trace" comes down to: the flag is what tells the canvas an operation was
 //! recorded, and it is what marks the part as modified further up.
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     DimensionMode, DimensionPick, DimensionPicks, DimensionTarget, Measured, SegmentId, Sketch,
     ToolState,
 };
-use glam::DVec2;
 
 use crate::screens::SketchContext;
 use crate::wording::constraints;
@@ -52,7 +52,7 @@ pub(crate) fn read(
     }
 
     let (picks, outcome) =
-        cao_sketch::measure_pick(sketch, DimensionMode::Auto, picks, cursor, snap);
+        larissa_sketch::measure_pick(sketch, DimensionMode::Auto, picks, cursor, snap);
 
     // A measure left standing while the next one is gathered would be showing
     // a value nobody is asking about any more. Only `Unchanged` — a click that

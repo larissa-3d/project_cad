@@ -9,10 +9,10 @@
 //!   reference — `a_width_the_values_already_decide_is_still_read_only`
 
 use cao_part::{DimensionOutcome, Operation, Outcome, PartState, PointRef};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     Constraint, DimensionTarget, Element, LengthOutcome, PointId, SegmentId, Sketch, WorkPlane,
 };
-use glam::DVec2;
 
 const BOTTOM: SegmentId = SegmentId(0);
 const RIGHT: SegmentId = SegmentId(1);

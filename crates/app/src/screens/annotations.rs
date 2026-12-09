@@ -1,7 +1,7 @@
 use cao_prefs::theme::Theme;
 use cao_render::{Vertex, srgb};
-use cao_sketch::{AnnotationMetrics, DimensionTarget, Sketch};
 use glam::DVec2;
+use larissa_sketch::{AnnotationMetrics, DimensionTarget, Sketch};
 
 /// The three drawing norms shared by every style: how far a dimension stands
 /// off on its own, how long an arrow is, and the radius of an angle's arc.

@@ -80,12 +80,12 @@
 #[allow(dead_code, unused_imports)]
 mod random_sketches;
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     DimensionTarget, Element, Rule, RuleIntent, RulePick, SegmentId, SnapSettings, SolveOutcome,
     WorkPlane, rule_intent,
 };
-use cao_sketch::{PointId, Sketch};
-use glam::DVec2;
+use larissa_sketch::{PointId, Sketch};
 use random_sketches::{Axis, Gesture, laid};
 
 fn standing_at(sketch: &Sketch, place: [f64; 2]) -> PointId {
@@ -395,7 +395,7 @@ fn an_arc_beside_a_point_off_its_centre(off: DVec2) -> (Sketch, [PointId; 3], Po
 }
 
 fn use_precision(sketch: &Sketch) -> f64 {
-    cao_sketch::precision::drawing_size(sketch) * cao_sketch::precision::USE
+    larissa_sketch::precision::drawing_size(sketch) * larissa_sketch::precision::USE
 }
 
 /// Whether the first arc of [`an_arc_beside_a_point_off_its_centre`] is
@@ -552,7 +552,7 @@ fn an_arc_s_end_dragged_within_the_use_precision_of_its_centre_leaves_the_arc_a_
 /// 1e-4; an arc of radius 1e-5 about (500, 100), drawn so by its own step;
 /// and a short trait from (600, 100). The arc, its centre, and that trait's
 /// end at (600, 100).
-fn an_arc_drawn_tiny_beside_a_trait_end() -> (Sketch, cao_sketch::ArcId, PointId, PointId) {
+fn an_arc_drawn_tiny_beside_a_trait_end() -> (Sketch, larissa_sketch::ArcId, PointId, PointId) {
     let mut sketch = Sketch::new(WorkPlane::XY);
     for (from, to) in [
         ((10.0, 10.0), (810.0, 610.0)),
@@ -703,7 +703,7 @@ fn an_arc_s_end_made_one_with_another_point_on_its_centre_takes_the_arc_beside_a
 
 /// An arc about (20, 20), 10 round, from (30, 20) to (20, 30), alone: its
 /// centre, start and end.
-fn an_arc_alone() -> (Sketch, cao_sketch::ArcId, [PointId; 3]) {
+fn an_arc_alone() -> (Sketch, larissa_sketch::ArcId, [PointId; 3]) {
     let mut sketch = Sketch::new(WorkPlane::XY);
     let [centre, start, end] =
         [(20.0, 20.0), (30.0, 20.0), (20.0, 30.0)].map(|at| sketch.add_point(DVec2::from(at)));

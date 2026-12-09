@@ -4,7 +4,7 @@
 
 use cao_part::history::{ChamferAsked, CutAsked, CutChange};
 use cao_part::{Formula, Operation, Variables};
-use cao_sketch::{
+use larissa_sketch::{
     Chamfer, ChamferMode, Corner, CornerCutId, CutShape, CutSide, LockedInput, PointId, Sketch,
 };
 

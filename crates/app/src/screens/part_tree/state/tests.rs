@@ -406,12 +406,12 @@
 use cao_part::VariableChange;
 use cao_part::VolumeState;
 use cao_part::history::{FaceAnchor, PointRef, RevolutionAxis, SectionAsked, SideDrawing};
-use cao_sketch::{
+use chrono::{DateTime, Utc};
+use glam::{DVec2, DVec3};
+use larissa_sketch::{
     Constraint, DimensionTarget, Element, PointId, Rule, RulePick, SegmentId, Selection,
     SketchAxis, ToolState, WorkPlane,
 };
-use chrono::{DateTime, Utc};
-use glam::{DVec2, DVec3};
 
 use super::*;
 use crate::screens::part_tree::TreeAction;
@@ -581,7 +581,7 @@ fn a_drag_leaves_no_line_of_its_own() {
 
     document.apply(Operation::MovePoint {
         sketch: 0,
-        point: cao_sketch::PointId(2),
+        point: larissa_sketch::PointId(2),
         position: DVec2::new(11.0, 21.0),
         merged_into: None,
         let_go: false,

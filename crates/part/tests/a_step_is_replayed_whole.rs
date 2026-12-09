@@ -18,9 +18,9 @@
 
 use cao_part::history::{ExtrusionMode, Operation, PointRef};
 use cao_part::{History, PartDocument, PartState};
-use cao_sketch::{Area, PointId, WorkPlane};
 use cao_solid::Body;
 use glam::DVec2;
+use larissa_sketch::{Area, PointId, WorkPlane};
 
 /// The areas these places fall in, as the drawing stands — what the
 /// interface works out at the moment of the click, for a test that has no

@@ -134,10 +134,12 @@ use std::time::Duration;
 
 use cao_part::history::{ExtrusionMode, FaceAnchor, Operation, PointRef, RevolutionAxis};
 use cao_part::{History, PartDocument, PartState, VariableChange, VariableId};
-use cao_sketch::{Area, Constraint, DimensionTarget, PointId, SegmentId, SketchAxis, WorkPlane};
 use cao_solid::Declined;
 use cao_solid::soundness::closed;
 use glam::{DVec2, DVec3};
+use larissa_sketch::{
+    Area, Constraint, DimensionTarget, PointId, SegmentId, SketchAxis, WorkPlane,
+};
 
 /// How near the arithmetic an exact volume comes: the kernel's matter is the
 /// true cylinder, so what is left is rounding.

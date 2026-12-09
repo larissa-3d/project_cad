@@ -3,8 +3,8 @@
 //! change them.
 
 use cao_prefs::theme::Theme;
-use cao_sketch::{CornerCutId, Element, Going, PointId, Preview, Selection, Sketch};
 use glam::DVec2;
+use larissa_sketch::{CornerCutId, Element, Going, PointId, Preview, Selection, Sketch};
 
 use super::curves::push_circle_at;
 use super::cuts::{CutCanvas, Stroke};
@@ -300,7 +300,7 @@ impl Seen {
             push_going(out, sketch, going, theme, scale);
         }
 
-        if let Some(cao_sketch::DimensionTarget::Length(selected)) = context.editor.selected()
+        if let Some(larissa_sketch::DimensionTarget::Length(selected)) = context.editor.selected()
             && selected.0 < sketch.segments().len()
         {
             let (start, end) = sketch.endpoints(selected);

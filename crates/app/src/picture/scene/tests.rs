@@ -8,7 +8,7 @@
 use super::*;
 
 use cao_part::{Operation, PointRef};
-use cao_sketch::{Corner, WorkPlane};
+use larissa_sketch::{Corner, WorkPlane};
 
 fn at(text: &str) -> chrono::DateTime<chrono::Utc> {
     text.parse().expect("a date")
@@ -261,14 +261,14 @@ fn curves_rounded_at_their_ends() -> PartDocument {
         },
         Operation::AddSegment {
             sketch: 0,
-            start: PointRef::Existing(cao_sketch::PointId(1)),
+            start: PointRef::Existing(larissa_sketch::PointId(1)),
             end: PointRef::New(DVec2::new(50.0, 10.0)),
             construction: false,
         },
         Operation::AddArc {
             sketch: 0,
             center: PointRef::New(DVec2::new(2.0, 10.0)),
-            start: PointRef::Existing(cao_sketch::PointId(1)),
+            start: PointRef::Existing(larissa_sketch::PointId(1)),
             end: PointRef::New(DVec2::new(2.0, 18.0)),
             construction: false,
         },
@@ -278,7 +278,7 @@ fn curves_rounded_at_their_ends() -> PartDocument {
             on: Vec::new(),
         },
     ]);
-    let other_corner = cao_sketch::PointId(document.sketches()[0].points().len() - 1);
+    let other_corner = larissa_sketch::PointId(document.sketches()[0].points().len() - 1);
     let back = PointRef::New(DVec2::new(22.0, 54.0));
     for operation in [
         Operation::AddEllipse {
@@ -301,15 +301,15 @@ fn curves_rounded_at_their_ends() -> PartDocument {
         },
         Operation::Fillet {
             sketch: 0,
-            corners: vec![Corner::At(cao_sketch::PointId(1))],
+            corners: vec![Corner::At(larissa_sketch::PointId(1))],
             radius: 5.0.into(),
             construction: false,
         },
         Operation::Fillet {
             sketch: 0,
             corners: vec![Corner::Between(
-                cao_sketch::EllipseId(0).into(),
-                cao_sketch::ArcId(1).into(),
+                larissa_sketch::EllipseId(0).into(),
+                larissa_sketch::ArcId(1).into(),
             )],
             radius: 2.0.into(),
             construction: false,

@@ -11,8 +11,8 @@
 
 use cao_part::PartDocument;
 use cao_part::history::PointRef;
-use cao_sketch::WorkPlane;
 use chrono::Utc;
+use larissa_sketch::WorkPlane;
 
 use super::*;
 use crate::lang::Catalogue;
@@ -33,7 +33,7 @@ fn a_part_with_a_corner() -> PartDocument {
     for end in [DVec2::new(100.0, 0.0), DVec2::new(0.0, 100.0)] {
         document.apply(Operation::AddSegment {
             sketch: 0,
-            start: PointRef::Existing(cao_sketch::PointId(0)),
+            start: PointRef::Existing(larissa_sketch::PointId(0)),
             end: PointRef::New(end),
             construction: false,
         });

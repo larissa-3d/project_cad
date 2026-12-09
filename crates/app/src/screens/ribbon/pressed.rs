@@ -2,7 +2,7 @@
 //! the toggle on — so that its button shows pressed.
 
 use cao_prefs::Command;
-use cao_sketch::Rule;
+use larissa_sketch::Rule;
 
 use super::state::Context;
 use crate::screens::extrusion::Shape;

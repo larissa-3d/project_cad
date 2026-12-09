@@ -6,7 +6,7 @@
 //!   `a_whole_rectangle_dragged_moves_unbent_and_unturned`
 //! - 21, the curve carried by its centre — no test: here;
 //!   `a_circle_dragged_by_its_centre_is_carried_at_its_size` in
-//!   cao_sketch's settling/tests.rs holds it
+//!   larissa_sketch's settling/tests.rs holds it
 //! - 22: replaying the history rebuilds the same drawing, how far a side
 //!   travelled and the angle a shape turned recorded with the step —
 //!   `a_side_moved_and_a_shape_turned_are_rebuilt_as_they_were_left`, a pivot
@@ -23,12 +23,12 @@
 //!   `compacting_keeps_the_shape_a_side_moved_and_a_turn_left`
 
 use cao_part::{Operation, PartDocument, PointRef};
-use cao_sketch::{
+use chrono::{DateTime, Utc};
+use glam::DVec2;
+use larissa_sketch::{
     ArcId, Constraint, CurveDrag, Curved, DimensionTarget, EllipseId, PointId, SegmentId, Sketch,
     SnapSettings, Support, WorkPlane,
 };
-use chrono::{DateTime, Utc};
-use glam::DVec2;
 
 const SETTLED: f64 = 1e-4;
 
@@ -185,7 +185,7 @@ fn a_trait_pivoted_onto_a_grid_point_is_rebuilt_on_it() {
     });
     let sketch = &document.sketches()[0];
     let pull = sketch.pull(PointId(2), document.scale());
-    let grid = cao_sketch::SnapSettings {
+    let grid = larissa_sketch::SnapSettings {
         point_reach: 1.0,
         curve_reach: 1.0,
         grid_step: Some(10.0),

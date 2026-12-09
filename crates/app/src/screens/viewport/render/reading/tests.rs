@@ -69,11 +69,11 @@ use cao_part::history::{Operation, PointRef};
 use cao_prefs::config::ViewportConfig;
 use cao_prefs::theme::{Rgba, Theme};
 use cao_render::OrbitCamera;
-use cao_sketch::{
+use chrono::Utc;
+use larissa_sketch::{
     Chamfer, Corner, CornerCutId, CutCurve, DimensionTarget, PointId, SegmentId, ToolState,
     WorkPlane,
 };
-use chrono::Utc;
 
 use super::*;
 use crate::lang::Catalogue;
@@ -110,8 +110,8 @@ fn measuring_a_run(to: DVec2, showing: Option<DimensionTarget>) -> (PartDocument
         plane: Some(WorkPlane::XY),
         tool: Tool::Measure,
         tool_state: ToolState::Measure {
-            picks: cao_sketch::DimensionPicks::default(),
-            showing: showing.map(cao_sketch::Measured::Of),
+            picks: larissa_sketch::DimensionPicks::default(),
+            showing: showing.map(larissa_sketch::Measured::Of),
         },
         ..SketchEditor::default()
     };
@@ -641,7 +641,7 @@ fn measuring_the_area_inside() -> (PartDocument, SketchEditor) {
                 position: DVec2::new(x, y),
                 on: Vec::new(),
             });
-            PointRef::Existing(cao_sketch::PointId(
+            PointRef::Existing(larissa_sketch::PointId(
                 document.sketches()[0].points().len() - 1,
             ))
         })
@@ -659,8 +659,8 @@ fn measuring_the_area_inside() -> (PartDocument, SketchEditor) {
         plane: Some(WorkPlane::XY),
         tool: Tool::Measure,
         tool_state: ToolState::Measure {
-            picks: cao_sketch::DimensionPicks::default(),
-            showing: Some(cao_sketch::Measured::Inside(DVec2::new(20.0, 12.0))),
+            picks: larissa_sketch::DimensionPicks::default(),
+            showing: Some(larissa_sketch::Measured::Inside(DVec2::new(20.0, 12.0))),
         },
         ..SketchEditor::default()
     };
@@ -790,8 +790,8 @@ fn measuring_a_cut(
         plane: Some(WorkPlane::XY),
         tool: Tool::Measure,
         tool_state: ToolState::Measure {
-            picks: cao_sketch::DimensionPicks::default(),
-            showing: Some(cao_sketch::Measured::Cut(CornerCutId(0))),
+            picks: larissa_sketch::DimensionPicks::default(),
+            showing: Some(larissa_sketch::Measured::Cut(CornerCutId(0))),
         },
         ..SketchEditor::default()
     };

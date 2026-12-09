@@ -3,7 +3,7 @@
 //! variables leaves a dimension that goes on following them.
 
 use cao_part::{Formula, Operation, PartDocument};
-use cao_sketch::DimensionTarget;
+use larissa_sketch::DimensionTarget;
 
 use super::input::annotation_position;
 use crate::screens::SketchContext;

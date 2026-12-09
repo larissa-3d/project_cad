@@ -18,13 +18,13 @@
 
 use std::f64::consts::TAU;
 
-use cao_sketch::{CutCurve, EllipseDraft, Sketch, sweep_of};
 use glam::DVec2;
+use larissa_sketch::{CutCurve, EllipseDraft, Sketch, sweep_of};
 
 /// Nearer than this, two places are one: twice the distance the drawing calls
 /// one place, and under the five times a campaign misses a coincidence by when
 /// it misses one on purpose.
-const ONE_PLACE: f64 = 2.0 * cao_sketch::precision::USE;
+const ONE_PLACE: f64 = 2.0 * larissa_sketch::precision::USE;
 
 pub fn one_place(at: DVec2) -> f64 {
     ONE_PLACE * (1.0 + at.abs().max_element())
@@ -523,8 +523,8 @@ fn closest(distance: &impl Fn(f64) -> f64, mut low: f64, mut high: f64) -> f64 {
 /// tangent stays clear of the curve only to the second order, so a hair can
 /// still land in between.
 const DOUBT: (f64, f64) = (
-    cao_sketch::precision::USE / 10.0,
-    5.0 * cao_sketch::precision::USE,
+    larissa_sketch::precision::USE / 10.0,
+    5.0 * larissa_sketch::precision::USE,
 );
 
 fn doubtful(gap: f64, at: DVec2) -> bool {

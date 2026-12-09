@@ -1,4 +1,4 @@
-use cao_sketch::{Constraint, Rule, SketchAxis};
+use larissa_sketch::{Constraint, Rule, SketchAxis};
 
 use crate::lang::Catalogue;
 

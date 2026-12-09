@@ -177,12 +177,12 @@ use cao_part::history::{Operation, PointRef};
 use cao_prefs::config::ViewportConfig;
 use cao_prefs::theme::Rgba;
 use cao_render::camera::OrbitCamera;
-use cao_sketch::{
+use chrono::Utc;
+use glam::Vec3;
+use larissa_sketch::{
     AxisToward, ChainAnchor, DimensionTarget, SegmentId, SketchAxis, Snap, Stretch, ToolState,
     Toward, WorkPlane,
 };
-use chrono::Utc;
-use glam::Vec3;
 
 use super::*;
 use crate::lang::Catalogue;
@@ -454,7 +454,7 @@ fn a_plate_beside_an_arc(rounded: bool) -> PartDocument {
         position: DVec2::new(10.0, 10.0),
         on: Vec::new(),
     });
-    let corner = cao_sketch::PointId(1);
+    let corner = larissa_sketch::PointId(1);
     document.apply(Operation::AddSegment {
         sketch: 0,
         start: PointRef::Existing(corner),
@@ -470,20 +470,20 @@ fn a_plate_beside_an_arc(rounded: bool) -> PartDocument {
     });
     document.apply(Operation::AddSegment {
         sketch: 0,
-        start: PointRef::Existing(cao_sketch::PointId(2)),
+        start: PointRef::Existing(larissa_sketch::PointId(2)),
         end: PointRef::New(DVec2::new(50.0, 30.0)),
         construction: false,
     });
     document.apply(Operation::AddSegment {
         sketch: 0,
-        start: PointRef::Existing(cao_sketch::PointId(5)),
-        end: PointRef::Existing(cao_sketch::PointId(4)),
+        start: PointRef::Existing(larissa_sketch::PointId(5)),
+        end: PointRef::Existing(larissa_sketch::PointId(4)),
         construction: false,
     });
     if rounded {
         document.apply(Operation::Fillet {
             sketch: 0,
-            corners: vec![cao_sketch::Corner::At(corner)],
+            corners: vec![larissa_sketch::Corner::At(corner)],
             radius: 5.0.into(),
             construction: false,
         });
@@ -1350,7 +1350,7 @@ fn only_a_tool_that_places_a_point_rings_its_snap() {
         Tool::Split,
         Tool::Chamfer,
         Tool::Fillet,
-        Tool::Constrain(cao_sketch::Rule::Coincident),
+        Tool::Constrain(larissa_sketch::Rule::Coincident),
     ];
     let unringed: Vec<Tool> = placing.into_iter().filter(|tool| !rings(*tool)).collect();
     let ringed: Vec<Tool> = picking.into_iter().filter(|tool| rings(*tool)).collect();

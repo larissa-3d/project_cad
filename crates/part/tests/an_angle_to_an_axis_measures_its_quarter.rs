@@ -39,8 +39,10 @@
 //!   way it was drawn — `a_trait_lying_along_the_axis_measures_nothing_whichever_way_it_was_drawn`
 
 use cao_part::{DimensionOutcome, Operation, Outcome, PartDocument, PointRef};
-use cao_sketch::{AxisToward, DimensionTarget, PointId, SegmentId, SketchAxis, Toward, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{
+    AxisToward, DimensionTarget, PointId, SegmentId, SketchAxis, Toward, WorkPlane,
+};
 
 const TRAIT: SegmentId = SegmentId(0);
 

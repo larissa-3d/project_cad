@@ -1,11 +1,11 @@
 //! A circle, an arc or an ellipse drawn to another size by hand, about the centre it
 //! already has.
 //!
-//! The geometry is the drawing's own — `cao_sketch` decides what a new size
+//! The geometry is the drawing's own — `larissa_sketch` decides what a new size
 //! does to the rest of it. What is here is the replay: which curve, and how
 //! far out it now stands.
 
-use cao_sketch::{ArcId, CircleId, EllipseId};
+use larissa_sketch::{ArcId, CircleId, EllipseId};
 
 use crate::outcome::Outcome;
 use crate::state::PartState;

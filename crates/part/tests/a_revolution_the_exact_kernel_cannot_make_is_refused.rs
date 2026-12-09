@@ -54,9 +54,9 @@ use std::f64::consts::{FRAC_PI_2, PI};
 
 use cao_part::history::{ExtrusionMode, Operation, PointRef, RevolutionAxis};
 use cao_part::{History, PartDocument, PartState};
-use cao_sketch::{Area, PointId, SegmentId, SketchAxis, WorkPlane};
 use cao_solid::Declined;
 use glam::DVec2;
+use larissa_sketch::{Area, PointId, SegmentId, SketchAxis, WorkPlane};
 
 const EXACT: f64 = 1e-9;
 

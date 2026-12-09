@@ -3,7 +3,7 @@
 //! rule being laid down.
 
 use cao_prefs::theme::Theme;
-use cao_sketch::{Element, PointId, RulePick, Selection, Sketch};
+use larissa_sketch::{Element, PointId, RulePick, Selection, Sketch};
 
 use super::super::input::corners_taken;
 use super::pattern::{amber, dashes_its_copies};

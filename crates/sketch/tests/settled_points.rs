@@ -3,8 +3,8 @@
 //! The verdict is read once per state of the drawing and kept until that state
 //! changes, so each of these makes a change of one kind and asks again.
 
-use cao_sketch::{DimensionTarget, Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{DimensionTarget, Sketch, WorkPlane};
 
 const SCALE: f64 = 1.0;
 

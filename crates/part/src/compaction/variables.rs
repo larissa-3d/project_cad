@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use cao_sketch::Dimension;
+use larissa_sketch::Dimension;
 
 use super::record;
 use crate::formula::Formula;

@@ -23,11 +23,11 @@
 //!   them hold every closed place once —
 //!   `two_arcs_of_one_point_crossing_are_allowed_and_every_closed_place_is_one_area`
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     Chamfer, Corner, CornerCutId, CutCurve, CutShape, CutSide, DrawnCut, SegmentId, Sketch,
     WorkPlane,
 };
-use glam::DVec2;
 
 /// How near the arithmetic a place read from the drawing comes.
 const EXACT: f64 = 1e-9;
@@ -95,7 +95,7 @@ fn drawn(sketch: &Sketch, cut: CornerCutId) -> DrawnCut {
     sketch.drawn_cut(cut).expect("the cut is drawn")
 }
 
-fn arc_of(cut: DrawnCut) -> cao_sketch::ArcDraft {
+fn arc_of(cut: DrawnCut) -> larissa_sketch::ArcDraft {
     match cut.curve {
         CutCurve::Arc(arc) => arc,
         CutCurve::Straight { .. } => panic!("a fillet draws an arc"),

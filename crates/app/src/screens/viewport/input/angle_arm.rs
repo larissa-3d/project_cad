@@ -3,7 +3,7 @@
 use cao_part::formula::Operator;
 use cao_part::history::PointRef;
 use cao_part::{Formula, Operation};
-use cao_sketch::{
+use larissa_sketch::{
     AngleArm, Constraint, DimensionTarget, ExactAngle, PointId, SegmentId, SketchAxis, angle_arm,
 };
 

@@ -7,7 +7,7 @@
 //! down again operation by operation, every formula said in the ranks the
 //! compacted table gives its variables.
 
-use cao_sketch::{ArcId, CircleId, CornerCutId, EllipseId, PointId, SegmentId, Sketch};
+use larissa_sketch::{ArcId, CircleId, CornerCutId, EllipseId, PointId, SegmentId, Sketch};
 
 use super::record;
 use super::remap::SketchIdMap;

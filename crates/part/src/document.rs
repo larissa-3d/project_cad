@@ -1,9 +1,9 @@
 use std::io::{Cursor, Read, Write};
 use std::path::{Path, PathBuf};
 
-use cao_sketch::{Area, Sketch};
 use chrono::{DateTime, Utc};
 use glam::DVec2;
+use larissa_sketch::{Area, Sketch};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -166,13 +166,13 @@ impl PartDocument {
     }
 
     /// What the geometry measures for a dimension target, right now.
-    pub fn measured(&self, sketch: usize, target: cao_sketch::DimensionTarget) -> Option<f64> {
+    pub fn measured(&self, sketch: usize, target: larissa_sketch::DimensionTarget) -> Option<f64> {
         self.state.measured(sketch, target)
     }
 
     /// Whether a value on this target is kept as a readout rather than driving
     /// the drawing: what a click would record, asked before it.
-    pub fn lays_as_readout(&self, sketch: usize, target: cao_sketch::DimensionTarget) -> bool {
+    pub fn lays_as_readout(&self, sketch: usize, target: larissa_sketch::DimensionTarget) -> bool {
         self.state.lays_as_readout(sketch, target)
     }
 

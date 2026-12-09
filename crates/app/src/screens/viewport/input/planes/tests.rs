@@ -9,7 +9,7 @@
 //!   answers and a sliver of it stays behind: a corner of the part beats a
 //!   point that is on no corner at all.
 //! - which way up it reads, and the base planes — no test: the rule is
-//!   `WorkPlane::from_face`, held by the tests beside it in `cao_sketch`
+//!   `WorkPlane::from_face`, held by the tests beside it in `larissa_sketch`
 //!
 //! Closes #192.
 //! - a sketch on a curved face is refused, and the click starts nothing —

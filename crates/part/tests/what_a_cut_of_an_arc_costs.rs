@@ -5,8 +5,8 @@
 
 use cao_part::history::{Operation, PointRef};
 use cao_part::{Outcome, PartState};
-use cao_sketch::{ArcId, DimensionTarget, PointId, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{ArcId, DimensionTarget, PointId, WorkPlane};
 
 const CUT: ArcId = ArcId(0);
 const REACH: f64 = 10.0;

@@ -200,7 +200,7 @@
 //!
 //! Closes #1039.
 //! - The rectangle stays settled when another shape is attached at the origin,
-//!   and the freedom count is 3 — no test: held at the `cao_sketch` API,
+//!   and the freedom count is 3 — no test: held at the `larissa_sketch` API,
 //!   with the count corrected to the chain's own 4, in
 //!   `crates/sketch/tests/shapes_meeting_at_the_origin.rs`
 //! - The cases above hold in #501's campaign — the issue's case and the
@@ -1101,7 +1101,7 @@ fn a_merge_that_would_leave_a_value_measuring_a_point_against_itself_is_refused(
             value: 0.5,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[0.5, 0.0], [0.0, 0.0]],
         },
     ]);
@@ -1122,7 +1122,7 @@ fn a_tangency_between_an_arc_and_a_trait_through_its_centre_is_refused() {
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Parallel,
+            rule: larissa_sketch::Rule::Parallel,
             clicks: vec![[0.0, -9.600189391222042], [3.75, 2.5]],
         },
         Gesture::Dimension {
@@ -1133,7 +1133,7 @@ fn a_tangency_between_an_arc_and_a_trait_through_its_centre_is_refused() {
             value: 3.6,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Tangent,
+            rule: larissa_sketch::Rule::Tangent,
             clicks: vec![
                 [-5.9617084529937e-12, 0.6611054965051814],
                 [1.7999999999956326, 3.117691453616419],
@@ -1162,7 +1162,7 @@ fn a_tangency_between_an_arc_of_free_radius_and_a_trait_through_its_centre_is_re
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Tangent,
+            rule: larissa_sketch::Rule::Tangent,
             clicks: vec![[3.75, 2.5], [-2.598076211353316, 1.5]],
         },
     ]);
@@ -1186,7 +1186,7 @@ fn a_tangency_between_a_circle_and_a_trait_through_its_centre_is_refused() {
             value: 7.2,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Tangent,
+            rule: larissa_sketch::Rule::Tangent,
             clicks: vec![[3.75, 2.5], [-3.1176914536239795, 1.8]],
         },
     ]);
@@ -1206,7 +1206,7 @@ fn a_tangency_between_a_circle_of_free_radius_and_a_trait_through_its_centre_is_
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Tangent,
+            rule: larissa_sketch::Rule::Tangent,
             clicks: vec![[3.75, 2.5], [-2.598076211353316, 1.5]],
         },
     ]);
@@ -1226,11 +1226,11 @@ fn a_tangency_between_a_circle_of_free_radius_and_a_trait_its_centre_is_held_on_
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[4.0, 8.0], [10.0, 11.75]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Tangent,
+            rule: larissa_sketch::Rule::Tangent,
             clicks: vec![[10.0, 11.75], [2.41000317999046, 10.543994912015265]],
         },
     ]);
@@ -1250,11 +1250,11 @@ fn a_tangency_between_a_circle_of_free_radius_and_a_trait_its_centre_is_the_midd
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Midpoint,
+            rule: larissa_sketch::Rule::Midpoint,
             clicks: vec![[4.0, 8.0], [10.0, 11.75]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Tangent,
+            rule: larissa_sketch::Rule::Tangent,
             clicks: vec![[10.0, 11.75], [2.41000317999046, 10.543994912015265]],
         },
     ]);
@@ -1274,7 +1274,7 @@ fn a_tangency_between_a_circle_and_a_trait_merely_crossing_its_centre_lands() {
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Tangent,
+            rule: larissa_sketch::Rule::Tangent,
             clicks: vec![[10.0, 11.75], [2.41000317999046, 10.543994912015265]],
         },
     ]);
@@ -1295,11 +1295,11 @@ fn a_tangency_between_an_arc_of_free_radius_and_a_trait_its_centre_is_held_on_is
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[4.0, 8.0], [10.0, 11.75]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Tangent,
+            rule: larissa_sketch::Rule::Tangent,
             clicks: vec![[10.0, 11.75], [2.41000317999046, 10.543994912015265]],
         },
     ]);
@@ -1320,11 +1320,11 @@ fn a_tangency_between_an_arc_of_free_radius_and_a_trait_its_centre_is_the_middle
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Midpoint,
+            rule: larissa_sketch::Rule::Midpoint,
             clicks: vec![[4.0, 8.0], [10.0, 11.75]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Tangent,
+            rule: larissa_sketch::Rule::Tangent,
             clicks: vec![[10.0, 11.75], [2.41000317999046, 10.543994912015265]],
         },
     ]);
@@ -1345,7 +1345,7 @@ fn a_tangency_between_an_arc_and_a_trait_merely_crossing_its_centre_lands() {
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Tangent,
+            rule: larissa_sketch::Rule::Tangent,
             clicks: vec![[10.0, 11.75], [2.41000317999046, 10.543994912015265]],
         },
     ]);
@@ -1366,7 +1366,7 @@ fn a_tangency_between_half_an_ellipse_and_a_trait_through_its_centre_is_refused(
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Tangent,
+            rule: larissa_sketch::Rule::Tangent,
             clicks: vec![[30.0, 15.0], [2.6794919243112254, 7.499999999999999]],
         },
     ]);
@@ -1389,14 +1389,14 @@ fn a_circle_s_centre_held_on_a_trait_it_is_tangent_to_is_refused() {
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Tangent,
+            rule: larissa_sketch::Rule::Tangent,
             clicks: vec![
                 [8.41000317999046, 14.293994912015265],
                 [5.5899968200095405, 5.456005087984735],
             ],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[8.41000317999046, 14.293994912015265], [4.0, 8.0]],
         },
     ]);
@@ -1419,14 +1419,14 @@ fn a_circle_s_centre_made_the_middle_of_a_trait_it_is_tangent_to_is_refused() {
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Tangent,
+            rule: larissa_sketch::Rule::Tangent,
             clicks: vec![
                 [8.41000317999046, 14.293994912015265],
                 [5.5899968200095405, 5.456005087984735],
             ],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Midpoint,
+            rule: larissa_sketch::Rule::Midpoint,
             clicks: vec![[8.41000317999046, 14.293994912015265], [4.0, 8.0]],
         },
     ]);
@@ -1450,14 +1450,14 @@ fn an_arc_s_centre_held_on_a_trait_it_is_tangent_to_is_refused() {
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Tangent,
+            rule: larissa_sketch::Rule::Tangent,
             clicks: vec![
                 [8.41000317999046, 14.293994912015265],
                 [5.5899968200095405, 5.456005087984735],
             ],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[8.41000317999046, 14.293994912015265], [4.0, 8.0]],
         },
     ]);
@@ -1481,14 +1481,14 @@ fn an_arc_s_centre_made_the_middle_of_a_trait_it_is_tangent_to_is_refused() {
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Tangent,
+            rule: larissa_sketch::Rule::Tangent,
             clicks: vec![
                 [8.41000317999046, 14.293994912015265],
                 [5.5899968200095405, 5.456005087984735],
             ],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Midpoint,
+            rule: larissa_sketch::Rule::Midpoint,
             clicks: vec![[8.41000317999046, 14.293994912015265], [4.0, 8.0]],
         },
     ]);
@@ -1503,7 +1503,7 @@ fn a_circle_s_centre_put_on_its_own_circle_is_refused() {
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[20.0, 15.0], [44.0, 22.0]],
         },
     ]);
@@ -1519,7 +1519,7 @@ fn an_arc_s_centre_put_on_its_own_arc_is_refused() {
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[20.0, 15.0], [35.0, 35.0]],
         },
     ]);
@@ -1535,7 +1535,7 @@ fn half_an_ellipse_s_centre_put_on_its_own_curve_is_refused() {
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[20.0, 0.0], [32.0, 12.0]],
         },
     ]);
@@ -1561,15 +1561,15 @@ fn a_green_rectangle_stays_green_when_a_chain_is_joined_at_the_origin() {
                     value: 2.0,
                 },
                 Gesture::Rule {
-                    rule: cao_sketch::Rule::Perpendicular,
+                    rule: larissa_sketch::Rule::Perpendicular,
                     clicks: vec![[2.0, 0.0], [4.0, 1.0]],
                 },
                 Gesture::Rule {
-                    rule: cao_sketch::Rule::Perpendicular,
+                    rule: larissa_sketch::Rule::Perpendicular,
                     clicks: vec![[4.0, 1.0], [2.0, 2.0]],
                 },
                 Gesture::Rule {
-                    rule: cao_sketch::Rule::Perpendicular,
+                    rule: larissa_sketch::Rule::Perpendicular,
                     clicks: vec![[2.0, 2.0], [0.0, 1.0]],
                 },
             ],
@@ -1580,7 +1580,7 @@ fn a_green_rectangle_stays_green_when_a_chain_is_joined_at_the_origin() {
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[6.0, 3.0], [0.0, 0.0]],
         },
     ]);
@@ -1614,7 +1614,7 @@ fn a_green_square_stays_green_when_a_trait_is_joined_at_the_origin() {
                     value: 3.5,
                 },
                 Gesture::Rule {
-                    rule: cao_sketch::Rule::Perpendicular,
+                    rule: larissa_sketch::Rule::Perpendicular,
                     clicks: vec![[1.75, 0.0], [0.0, 1.75]],
                 },
             ],
@@ -1625,7 +1625,7 @@ fn a_green_square_stays_green_when_a_trait_is_joined_at_the_origin() {
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[4.0, 3.0], [0.0, 0.0]],
         },
     ]);
@@ -1643,7 +1643,7 @@ fn a_green_straight_chain_stays_green_when_a_free_trait_is_drawn_from_the_origin
             piece: vec![[5.0, 5.0], [5.0, -12.5], [5.0, -22.5], [5.0, -37.5]],
             given: vec![
                 Gesture::Rule {
-                    rule: cao_sketch::Rule::Coincident,
+                    rule: larissa_sketch::Rule::Coincident,
                     clicks: vec![[5.0, 5.0], [0.0, 0.0]],
                 },
                 Gesture::Dimension {
@@ -1700,7 +1700,7 @@ fn a_fixed_side_stays_put_when_a_circle_is_made_tangent_to_it_curve_first() {
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Fixed,
+            rule: larissa_sketch::Rule::Fixed,
             clicks: vec![[15.0, 47.0]],
         },
         Gesture::Circle {
@@ -1709,7 +1709,7 @@ fn a_fixed_side_stays_put_when_a_circle_is_made_tangent_to_it_curve_first() {
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Tangent,
+            rule: larissa_sketch::Rule::Tangent,
             clicks: vec![[20.0, 35.0], [15.0, 47.0]],
         },
     ];
@@ -1742,15 +1742,15 @@ fn a_circle_s_centre_put_on_a_fixed_side_leaves_the_side_where_it_was() {
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Fixed,
+            rule: larissa_sketch::Rule::Fixed,
             clicks: vec![[1.0, 5.0]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Tangent,
+            rule: larissa_sketch::Rule::Tangent,
             clicks: vec![[2.75, 4.0], [9.0, 3.0]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[3.5, 2.5], [1.0, 5.0]],
         },
     ];
@@ -1773,11 +1773,11 @@ fn a_drag_never_moves_a_fixed_point_it_did_not_grab() {
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Fixed,
+            rule: larissa_sketch::Rule::Fixed,
             clicks: vec![[8.0, 2.0]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Parallel,
+            rule: larissa_sketch::Rule::Parallel,
             clicks: vec![[5.0, 2.0], [20.0, 0.0]],
         },
         Gesture::Dimension {
@@ -1808,7 +1808,7 @@ fn a_trait_given_a_horizontal_value_is_not_turned_vertical() {
             value: 6.0,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Parallel,
+            rule: larissa_sketch::Rule::Parallel,
             clicks: vec![[5.0, 2.5], [0.0, 20.0]],
         },
     ]);
@@ -1833,11 +1833,11 @@ fn half_an_ellipse_given_a_horizontal_value_across_its_axis_is_not_turned() {
             to: [273.1731453597358, -86.82685464026417],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[36.966991411008884, 359.24621202458735], [120.0, 180.0]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Parallel,
+            rule: larissa_sketch::Rule::Parallel,
             clicks: vec![
                 [196.5865726798679, -28.413427320132087],
                 [0.0, -339.7706031132992],
@@ -1859,7 +1859,7 @@ fn half_an_ellipse_given_a_horizontal_value_across_its_axis_is_not_turned() {
             value: 1123.725120328554,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Parallel,
+            rule: larissa_sketch::Rule::Parallel,
             clicks: vec![
                 [-848.7917100641204, 0.0],
                 [904.1953030066924, 439.9731851010184],
@@ -1896,7 +1896,7 @@ fn a_trait_given_a_value_along_an_axis_is_not_turned_square_to_a_side_against_it
             value: 13.385,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Perpendicular,
+            rule: larissa_sketch::Rule::Perpendicular,
             clicks: vec![[3.0, 7.25], [11.351973915491572, 1.256579915742154]],
         },
     ]);
@@ -1912,7 +1912,7 @@ fn half_an_ellipse_whose_end_is_made_one_with_its_centre_encloses_nothing_new() 
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[3.5, -1.0], [3.5, 1.5]],
         },
     ]);
@@ -1927,7 +1927,7 @@ fn collinear_between_two_equal_sides_an_angle_holds_apart_is_refused() {
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Equal,
+            rule: larissa_sketch::Rule::Equal,
             clicks: vec![[0.5, -2.5], [0.0, -1.0]],
         },
         Gesture::Dimension {
@@ -1955,7 +1955,7 @@ fn collinear_between_two_equal_sides_an_angle_holds_apart_is_refused() {
             value: 81.25800000001097,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Collinear,
+            rule: larissa_sketch::Rule::Collinear,
             clicks: vec![
                 [-2.725310900930187e-12, -2.182894887207884],
                 [0.4999999999986858, -2.6118858950394626],
@@ -2023,7 +2023,7 @@ fn a_circle_s_centre_made_one_with_a_corner_leaves_its_old_place_out_of_the_area
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[5.0, 5.0], [0.0, 2.0]],
         },
     ]);
@@ -2043,7 +2043,7 @@ fn a_place_on_a_circle_made_one_with_the_origin_leaves_its_old_place_out_of_the_
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Equal,
+            rule: larissa_sketch::Rule::Equal,
             clicks: vec![[10.0, 7.0], [9.0, 8.0]],
         },
         Gesture::Drag {
@@ -2051,11 +2051,11 @@ fn a_place_on_a_circle_made_one_with_the_origin_leaves_its_old_place_out_of_the_
             to: [11.472877613848995, 7.722877613848995],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[12.5, 0.0], [0.0, 0.0]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Collinear,
+            rule: larissa_sketch::Rule::Collinear,
             clicks: vec![
                 [-10.044679889994793, 0.0],
                 [10.239575754363916, 9.214033028722536],
@@ -2076,11 +2076,11 @@ fn an_arc_whose_two_ends_are_brought_onto_one_place_keeps_the_rules_of_its_areas
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[8.5, 1.0], [0.0, 3.0]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[7.131839854487193, -2.2632899575621437], [0.0, 0.0]],
         },
     ]);
@@ -2095,7 +2095,7 @@ fn a_chain_folded_onto_itself_by_collinear_closes_no_area() {
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Collinear,
+            rule: larissa_sketch::Rule::Collinear,
             clicks: vec![[2.0, -2.0], [11.0, 7.0]],
         },
     ]);
@@ -2120,11 +2120,11 @@ fn two_crossed_rectangles_under_a_parallel_and_a_collinear_keep_their_areas() {
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Parallel,
+            rule: larissa_sketch::Rule::Parallel,
             clicks: vec![[0.0, -49.0], [40.0, 4.0]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Collinear,
+            rule: larissa_sketch::Rule::Collinear,
             clicks: vec![[52.5, 22.5], [45.0, 7.5]],
         },
     ]);
@@ -2145,19 +2145,19 @@ fn a_circle_and_an_ellipse_made_one_curve_by_coincident_are_one_area() {
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[14.0, 6.0], [18.0, 6.0]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Fixed,
+            rule: larissa_sketch::Rule::Fixed,
             clicks: vec![[8.0, 10.0]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[2.0, 6.0], [0.0, 0.0]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![
                 [20.6921262997093, 6.916127641909394],
                 [8.000000000028958, 10.0],
@@ -2180,14 +2180,14 @@ fn an_ellipse_mirrored_across_the_axis_its_centre_is_brought_onto_is_one_area_wi
             axis: Axis::V,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Perpendicular,
+            rule: larissa_sketch::Rule::Perpendicular,
             clicks: vec![
                 [0.0, -7.205304147987005],
                 [5.787867965644036, 8.787867965644036],
             ],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[0.0, 0.0], [6.219669914110387, 7.969669914110086]],
         },
     ]);
@@ -2208,7 +2208,7 @@ fn a_tangency_between_a_circle_and_the_axis_of_an_ellipse_of_the_same_centre_is_
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Tangent,
+            rule: larissa_sketch::Rule::Tangent,
             clicks: vec![[2.2, 0.0], [8.299014201065226, 1.3298409299760279]],
         },
     ]);
@@ -2228,15 +2228,15 @@ fn a_tangency_to_a_trait_from_a_rim_point_straight_above_or_below_the_centre_is_
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Parallel,
+            rule: larissa_sketch::Rule::Parallel,
             clicks: vec![[1.5, 3.0], [0.0, -6.5]],
         },
     ];
     let sketch = laid(&gestures);
-    let circle = sketch.circle(cao_sketch::CircleId(0));
+    let circle = sketch.circle(larissa_sketch::CircleId(0));
     let centre = sketch.point(circle.center);
-    let (origin, corner) = sketch.endpoints(cao_sketch::SegmentId(0));
-    let (_, foot) = sketch.endpoints(cao_sketch::SegmentId(1));
+    let (origin, corner) = sketch.endpoints(larissa_sketch::SegmentId(0));
+    let (_, foot) = sketch.endpoints(larissa_sketch::SegmentId(1));
     assert!(
         (origin.x - corner.x).abs() < 1e-6
             && centre.x.abs() < 1e-6
@@ -2246,7 +2246,7 @@ fn a_tangency_to_a_trait_from_a_rim_point_straight_above_or_below_the_centre_is_
         circle.radius
     );
     gestures.push(Gesture::Rule {
-        rule: cao_sketch::Rule::Tangent,
+        rule: larissa_sketch::Rule::Tangent,
         clicks: vec![
             (centre - DVec2::X * circle.radius).into(),
             ((corner + foot) / 2.0).into(),
@@ -2279,11 +2279,11 @@ fn collinear_bringing_a_trait_tangent_to_a_circle_through_its_centre_is_refused(
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Tangent,
+            rule: larissa_sketch::Rule::Tangent,
             clicks: vec![[4.366009467376818, 0.8865606199840186], [9.7499795, 9.0]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Collinear,
+            rule: larissa_sketch::Rule::Collinear,
             clicks: vec![
                 [3.2918894443644473, 3.996719624824003],
                 [-11.92422641927401, 0.0],
@@ -2315,18 +2315,18 @@ fn an_arc_s_end_made_one_with_its_mirror_s_is_refused_rather_than_shrinking_them
             axis: Axis::U,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[47.00961894323342, 82.5], [45.0, 0.0]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![
                 [44.09207696395175, 89.23179435564785],
                 [71.9589620358558, 4.185344086103531],
             ],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![
                 [44.09207696399786, -89.23179435565704],
                 [44.09207696395175, 89.23179435564785],
@@ -2353,7 +2353,7 @@ fn a_drag_after_two_mirrored_arcs_are_tied_stops_short_of_shrinking_them() {
             axis: Axis::U,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[8.5, -6.0], [8.5, 6.0]],
         },
         Gesture::Drag {
@@ -2361,11 +2361,11 @@ fn a_drag_after_two_mirrored_arcs_are_tied_stops_short_of_shrinking_them() {
             to: [2.069273733843902, 10.066230394236461],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[0.0, 0.0], [2.5837811533561186, -8.932493948245206]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![
                 [9.572769548800967, 5.4085440256488434e-12],
                 [4.786384774413328, 5.236530304488603],
@@ -2398,18 +2398,18 @@ fn an_arc_s_end_put_on_a_trait_from_its_centre_to_its_start_keeps_its_areas_mirr
             construction: true,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Perpendicular,
+            rule: larissa_sketch::Rule::Perpendicular,
             clicks: vec![[-10.0, 0.0], [-1.0, -0.0]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![
                 [1.914213562373095, 0.6213203435596427],
                 [0.5, -3.6213203435596424],
             ],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[5.99795, 2.5], [0.5, -1.5]],
         },
     ]);
@@ -2434,7 +2434,7 @@ fn an_arc_s_end_put_on_a_trait_ending_at_its_centre_keeps_the_tint_the_measure()
             to: [5.5, 7.378679656440358],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[5.499999999998556, 7.378679656443246], [6.0, 6.5]],
         },
     ]);
@@ -2465,19 +2465,19 @@ fn a_half_turn_on_a_rectangle_folded_corner_to_corner_keeps_its_areas() {
             construction: true,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[10.0, 5.0], [7.0, 9.0]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[3.0, 8.0], [1.0, 0.0]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Parallel,
+            rule: larissa_sketch::Rule::Parallel,
             clicks: vec![[8.50046617259751, 5.037393856121566], [-1.5, 9.75]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![
                 [-9.527587556853724, -0.9629252925700684],
                 [-9.583678341036075, -3.212226033673803],
@@ -2500,11 +2500,11 @@ fn a_circle_brought_through_a_rectangle_s_corner_along_its_side_keeps_its_three_
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Parallel,
+            rule: larissa_sketch::Rule::Parallel,
             clicks: vec![[38.0, 270.0], [-244.0, 0.0]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[0.0, 270.0], [353.3004733688409, 314.3280309992009]],
         },
         Gesture::Drag {
@@ -2561,15 +2561,15 @@ fn a_rectangle_its_mirror_and_a_circle_an_ellipse_and_arcs_on_its_corner_are_rea
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[2.0, 4.5], [0.0, 0.0]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[3.504490166442015, 1.3862728934118294], [0.0, 8.0]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Perpendicular,
+            rule: larissa_sketch::Rule::Perpendicular,
             clicks: vec![
                 [0.5100058981171911, 0.5565058132957],
                 [0.0, -6.343359997811891],
@@ -2591,11 +2591,11 @@ fn a_circle_s_centre_put_on_a_circle_it_is_joined_to() -> Vec<Gesture> {
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[20.0, 35.0], [49.33004733688409, 39.43280309992009]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[35.0, 35.0], [19.10672978251212, 40.91040413322679]],
         },
     ]
@@ -2614,11 +2614,11 @@ fn a_small_circle_s_centre_put_on_a_larger_one_it_is_joined_to() -> Vec<Gesture>
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[0.955336489125606, 8.29552020666134], [7.0, 8.0]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Coincident,
+            rule: larissa_sketch::Rule::Coincident,
             clicks: vec![[0.0, 8.0], [6.866009467376818, 8.886560619984019]],
         },
     ]
@@ -2717,7 +2717,7 @@ fn a_rectangle_s_side_made_tangent_to_a_circle() -> Vec<Gesture> {
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Tangent,
+            rule: larissa_sketch::Rule::Tangent,
             clicks: vec![[4.3436777119396215, 3.0343207233146883], [3.5, 1.0]],
         },
     ]
@@ -2735,10 +2735,10 @@ fn shoelace(corners: &[DVec2]) -> f64 {
 fn a_point_kept_where_a_side_touches_a_circle_leaves_both_areas_whichever_way_the_drawing_lies() {
     let sketch = laid(&a_rectangle_s_side_made_tangent_to_a_circle());
     assert!(
-        sketch
-            .constraints()
-            .iter()
-            .any(|rule| matches!(rule, cao_sketch::Constraint::Tangent { at: Some(_), .. })),
+        sketch.constraints().iter().any(|rule| matches!(
+            rule,
+            larissa_sketch::Constraint::Tangent { at: Some(_), .. }
+        )),
         "the tangency keeps a point where the side touches the circle"
     );
     let (_, circle) = sketch.live_circles().next().expect("the circle");
@@ -2876,7 +2876,7 @@ fn a_rectangle_s_side_made_tangent_to_a_round_ellipse() -> Vec<Gesture> {
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Tangent,
+            rule: larissa_sketch::Rule::Tangent,
             clicks: vec![[0.0, 2.0], [9.0, 3.0]],
         },
     ]
@@ -2913,11 +2913,11 @@ fn two_ellipses_a_hair_apart_touching_at_both_ends_of_their_major_axis() -> Vec<
         },
         Gesture::Erase { at: [3.0, 9.0] },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Collinear,
+            rule: larissa_sketch::Rule::Collinear,
             clicks: vec![[3.0, 10.5], [-8.0, 0.0]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Parallel,
+            rule: larissa_sketch::Rule::Parallel,
             clicks: vec![
                 [0.0, -8.812587134140179],
                 [-0.028766705561837247, 4.500000000002752],
@@ -2982,11 +2982,11 @@ fn an_arc_touching_an_ellipse_at_both_minor_vertices_its_start_dragged_to(
             construction: false,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Perpendicular,
+            rule: larissa_sketch::Rule::Perpendicular,
             clicks: vec![[7.800000000000001, 1.0], [0.0, -5.667892024377317]],
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Midpoint,
+            rule: larissa_sketch::Rule::Midpoint,
             clicks: vec![[6.0, 5.5], [7.0, 1.0]],
         },
         Gesture::Drag {

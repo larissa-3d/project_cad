@@ -1,7 +1,7 @@
 //! What the title bar says of where the view stands, in its pill at the end of
 //! the breadcrumb.
 
-use cao_sketch::WorkPlane;
+use larissa_sketch::WorkPlane;
 
 use crate::lang::Catalogue;
 use crate::wording::plane;

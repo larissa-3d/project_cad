@@ -33,8 +33,10 @@
 //!   the rise at the third — no test: the fields a tool shows are the
 //!   application's, held by `crates/app/src/screens/viewport/render/ellipse`
 
-use cao_sketch::{EllipseId, EllipseMode, PointId, Rise, Sketch, WorkPlane, ellipse_from, rise_of};
 use glam::DVec2;
+use larissa_sketch::{
+    EllipseId, EllipseMode, PointId, Rise, Sketch, WorkPlane, ellipse_from, rise_of,
+};
 
 /// The two ends of a half-ellipse sixty wide, and a rise of twenty above them.
 const LEFT: DVec2 = DVec2::new(-30.0, 10.0);

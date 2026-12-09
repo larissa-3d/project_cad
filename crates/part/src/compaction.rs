@@ -11,7 +11,7 @@
 
 use std::collections::{BTreeMap, HashSet};
 
-use cao_sketch::{ArcId, CircleId, Constraint, PointId, Segment, SegmentId, Sketch};
+use larissa_sketch::{ArcId, CircleId, Constraint, PointId, Segment, SegmentId, Sketch};
 
 use crate::history::{History, Operation, PointRef, RevolutionAxis};
 use crate::state::PartState;

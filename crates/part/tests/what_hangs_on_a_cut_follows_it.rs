@@ -64,11 +64,11 @@
 
 use cao_part::history::{ChamferAsked, CutAsked, CutChange, Operation, PointRef};
 use cao_part::{History, Outcome, PartDocument, PartState, compact};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     Chamfer, Constraint, Corner, CornerCutId, CutPoint, CutSide, DimensionTarget, Element, PointId,
     Rule, RulePick, SegmentId, Sketch, Support, WorkPlane, rule_intent,
 };
-use glam::DVec2;
 
 /// How near two places must stand to be the same place after a solve.
 const SAME: f64 = 1e-6;
@@ -448,7 +448,7 @@ fn a_cut_change_what_hangs_cannot_follow_is_refused() {
         matches!(
             outcome,
             Some(Outcome::Dimension(cao_part::DimensionOutcome::Geometry(
-                cao_sketch::LengthOutcome::BestEffort
+                larissa_sketch::LengthOutcome::BestEffort
             )))
         ),
         "{outcome:?}",
@@ -554,7 +554,7 @@ fn a_coincidence_hangs_a_point_on_a_cut_s_point() {
         RulePick::Element(Element::Point(loose)),
         RulePick::CutPoint(CUT, CutPoint::Centre),
     ];
-    let Some(cao_sketch::RuleIntent::Constrain(rule)) =
+    let Some(larissa_sketch::RuleIntent::Constrain(rule)) =
         rule_intent(Rule::Coincident, &picks, &the_drawing(&history))
     else {
         panic!("a point and a cut's point make a coincidence");

@@ -212,10 +212,10 @@ mod driver;
 
 use cao_app::theme::tokens;
 use cao_part::{ExtrusionMode, Operation, PartDocument, PointRef, RevolutionAxis};
-use cao_sketch::{PointId, SketchAxis, WorkPlane};
 use egui::accesskit::Role;
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::{DVec2, DVec3};
+use larissa_sketch::{PointId, SketchAxis, WorkPlane};
 
 #[test]
 fn the_count_stands_on_the_right_of_the_title_bar_in_the_colour_of_the_worst_alert() {

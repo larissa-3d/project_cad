@@ -56,9 +56,9 @@ mod driver;
 use cao_part::history::PointRef;
 use cao_part::{Operation, PartDocument};
 use cao_prefs::{Rgba, Settings};
-use cao_sketch::{Corner, SegmentId, Snap, SnapSettings, WorkPlane};
 use egui_kittest::kittest::Queryable;
 use glam::DVec2;
+use larissa_sketch::{Corner, SegmentId, Snap, SnapSettings, WorkPlane};
 
 /// The tool's colour the tests' profile sets, as bytes.
 const TOOL: [u8; 3] = [40, 180, 160];

@@ -26,8 +26,8 @@
 //!   `replaying_the_history_rebuilds_the_rectangle_and_its_scale`
 
 use cao_part::{PartDocument, VariableChange, Variables};
-use cao_sketch::{Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{Sketch, WorkPlane};
 
 use super::*;
 use crate::lang::Catalogue;
@@ -412,7 +412,7 @@ fn replaying_the_history_rebuilds_the_rectangle_and_its_scale() {
 fn an_arc_by_its_ends_takes_the_scale_from_its_chord_and_bends_to_it() {
     let mut document = a_part_with_no_scale();
     let mut editor = SketchEditor {
-        arc_mode: cao_sketch::ArcMode::ByEnds,
+        arc_mode: larissa_sketch::ArcMode::ByEnds,
         ..SketchEditor::default()
     };
     let mut extrusion = ExtrusionState::default();
@@ -439,7 +439,7 @@ fn an_arc_by_its_ends_takes_the_scale_from_its_chord_and_bends_to_it() {
             "an end should stand at {expected}, 20 units apart as drawn, and the ends are {ends:?}",
         );
     }
-    let radius = drawing(&document).arc_radius(cao_sketch::ArcId(0));
+    let radius = drawing(&document).arc_radius(larissa_sketch::ArcId(0));
     assert!(
         (radius - 12.0).abs() < 1e-6,
         "60 mm at 5 mm a unit bends the arc to 12 units, and it is bent to {radius}",

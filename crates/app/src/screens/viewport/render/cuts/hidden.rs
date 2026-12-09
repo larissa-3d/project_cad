@@ -2,7 +2,7 @@
 //! corner, as the canvas strokes it: thin, faint and dashed, lit with its cut.
 
 use cao_prefs::theme::Theme;
-use cao_sketch::{CutSide, PointId};
+use larissa_sketch::{CutSide, PointId};
 
 use super::super::tint_at;
 use super::{CutCanvas, HIDDEN, LINKED, Stroke};

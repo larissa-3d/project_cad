@@ -1,12 +1,12 @@
 //! A point or a selection dragged, a side moved across or a shape turned by
 //! hand.
 //!
-//! The geometry is the drawing's own — `cao_sketch` decides what the rest of
+//! The geometry is the drawing's own — `larissa_sketch` decides what the rest of
 //! it does. What is here is the replay: which side, how far; which points,
 //! about where, how far round.
 
-use cao_sketch::{PointId, SegmentId, Support};
 use glam::DVec2;
+use larissa_sketch::{PointId, SegmentId, Support};
 
 use crate::outcome::Outcome;
 use crate::state::{PartState, hold};

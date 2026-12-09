@@ -12,8 +12,8 @@ use cao_part::history::{
     ExtrusionMode, FaceAnchor, Operation, PointRef, SectionAsked, SideDrawing,
 };
 use cao_part::{FileError, Files, Formula, PartDocument, VariableChange, VariableId};
-use cao_sketch::{Element, SegmentId, WorkPlane};
 use glam::{DVec2, DVec3};
+use larissa_sketch::{Element, SegmentId, WorkPlane};
 
 const TOLERANCE: f64 = 1e-6;
 

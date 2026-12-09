@@ -4,7 +4,7 @@
 //! preview shown while the hand moves, and the step written once on release.
 
 use cao_part::Operation;
-use cao_sketch::{Curved, LengthOutcome, SegmentId, SideDrag, Turn};
+use larissa_sketch::{Curved, LengthOutcome, SegmentId, SideDrag, Turn};
 
 use crate::screens::SketchContext;
 

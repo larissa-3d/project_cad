@@ -5,8 +5,8 @@
 //!   held it before the issue and holds it still: the fix never reached here
 //! - a reference value stays a readout — `a_redundant_dimension_becomes_a_readout`
 
-use cao_sketch::{AxisToward, CircleId, DimensionTarget, SegmentId, Toward, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{AxisToward, CircleId, DimensionTarget, SegmentId, Toward, WorkPlane};
 
 use super::*;
 use crate::history::{Operation, PointRef};
@@ -60,7 +60,7 @@ fn an_angle_never_defines_the_scale() {
     });
     state.apply(&Operation::AddSegment {
         sketch: 0,
-        start: PointRef::Existing(cao_sketch::PointId(1)),
+        start: PointRef::Existing(larissa_sketch::PointId(1)),
         end: PointRef::New(DVec2::new(0.0, 10.0)),
         construction: false,
     });
@@ -93,7 +93,7 @@ fn a_rectangle_on_the_origin() -> PartState {
     });
     state.apply(&Operation::AddRectangle {
         sketch: 0,
-        corner: PointRef::Existing(cao_sketch::Sketch::ORIGIN),
+        corner: PointRef::Existing(larissa_sketch::Sketch::ORIGIN),
         opposite: PointRef::New(DVec2::new(70.0, 30.0)),
         construction: false,
     });
@@ -114,7 +114,7 @@ fn give_it_everything_it_needs(state: &mut PartState) {
             DimensionTarget::AxisAngle {
                 segment: SegmentId(0),
                 segment_toward: Toward::End,
-                axis: cao_sketch::SketchAxis::U,
+                axis: larissa_sketch::SketchAxis::U,
                 axis_toward: AxisToward::Positive,
             },
             0.0,
@@ -183,7 +183,7 @@ fn a_redundant_dimension_becomes_a_readout() {
     // Hung off the sketch origin, so only the far point can still move.
     state.apply(&Operation::AddSegment {
         sketch: 0,
-        start: PointRef::Existing(cao_sketch::Sketch::ORIGIN),
+        start: PointRef::Existing(larissa_sketch::Sketch::ORIGIN),
         end: PointRef::New(DVec2::new(10.0, 0.0)),
         construction: false,
     });
@@ -198,7 +198,7 @@ fn a_redundant_dimension_becomes_a_readout() {
         target: DimensionTarget::AxisAngle {
             segment: SegmentId(0),
             segment_toward: Toward::End,
-            axis: cao_sketch::SketchAxis::U,
+            axis: larissa_sketch::SketchAxis::U,
             axis_toward: AxisToward::Positive,
         },
         value: 0.0.into(),
@@ -209,8 +209,8 @@ fn a_redundant_dimension_becomes_a_readout() {
     // the redundant one has to be a target that has never been set.
     state.apply(&Operation::AddSegment {
         sketch: 0,
-        start: PointRef::Existing(cao_sketch::Sketch::ORIGIN),
-        end: PointRef::Existing(cao_sketch::PointId(1)),
+        start: PointRef::Existing(larissa_sketch::Sketch::ORIGIN),
+        end: PointRef::Existing(larissa_sketch::PointId(1)),
         construction: false,
     });
 

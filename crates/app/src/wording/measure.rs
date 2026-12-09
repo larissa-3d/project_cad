@@ -11,7 +11,7 @@
 //! they run along, which says which is which without a word.
 
 use cao_prefs::config::UnitDisplay;
-use cao_sketch::{DimensionTarget, Measured, Reading};
+use larissa_sketch::{DimensionTarget, Measured, Reading};
 
 use crate::lang::Catalogue;
 

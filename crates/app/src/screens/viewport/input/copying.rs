@@ -1,9 +1,9 @@
 use cao_part::history::{MirrorAsked, RepeatsAsked};
 use cao_part::{Formula, Operation, Variables};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     ChosenAxis, LockedInput, Repeats, Selection, Sketch, axis_under, largest_count_around,
 };
-use glam::DVec2;
 
 use crate::screens::SketchContext;
 use crate::screens::sketch::{CopySlot, CopyTarget, LiveInput, Tool};
@@ -130,7 +130,7 @@ pub(crate) fn enter_in_the_panel(context: &mut SketchContext<'_>) -> bool {
 /// Opens the panel of the tool in hand, holding what it is given — whatever
 /// the selection tool had in hand when the tool was reached for. With
 /// elements already held, the values open on them and the target is next.
-pub(crate) fn take_up(context: &mut SketchContext<'_>, held: Vec<cao_sketch::Element>) {
+pub(crate) fn take_up(context: &mut SketchContext<'_>, held: Vec<larissa_sketch::Element>) {
     let holding = !held.is_empty();
     context.editor.open_copy_panel(held);
     if holding {
@@ -234,8 +234,8 @@ fn asked(context: &mut SketchContext<'_>, index: usize) -> Option<Operation> {
 fn around(
     context: &mut SketchContext<'_>,
     index: usize,
-    elements: Vec<cao_sketch::Element>,
-    centre: cao_sketch::PointId,
+    elements: Vec<larissa_sketch::Element>,
+    centre: larissa_sketch::PointId,
 ) -> Option<Operation> {
     let Some((degrees, count)) = turned(context.editor.live.locked()) else {
         context.editor.message = Some(context.lang.t("sketch.pattern_needs_its_values"));
@@ -262,7 +262,7 @@ fn around(
 fn in_rows(
     context: &mut SketchContext<'_>,
     index: usize,
-    elements: Vec<cao_sketch::Element>,
+    elements: Vec<larissa_sketch::Element>,
     direction: ChosenAxis,
 ) -> Option<Operation> {
     let live = &context.editor.live;

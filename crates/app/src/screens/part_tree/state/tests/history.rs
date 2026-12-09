@@ -91,7 +91,7 @@
 //!   `erasing_a_trait_with_no_twin_reads_as_it_always_has`
 
 use cao_part::history::{BlendShape, MirrorAsked};
-use cao_sketch::ChosenAxis;
+use larissa_sketch::ChosenAxis;
 
 use super::*;
 use crate::screens::part_tree::state::History;

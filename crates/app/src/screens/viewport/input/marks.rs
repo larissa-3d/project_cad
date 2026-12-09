@@ -1,7 +1,7 @@
 //! A rule taken by its mark, the way a dimension is taken by its value.
 
-use cao_sketch::{Constraint, Selection, Sketch};
 use glam::DVec2;
+use larissa_sketch::{Constraint, Selection, Sketch};
 
 use crate::screens::viewport::render::{mark_under, placed_marks};
 use crate::screens::viewport::{ViewportState, to_ndc};

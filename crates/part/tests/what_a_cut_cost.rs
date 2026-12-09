@@ -5,8 +5,8 @@
 
 use cao_part::history::{Operation, PointRef};
 use cao_part::{Outcome, PartState};
-use cao_sketch::{Constraint, DimensionTarget, PointId, SegmentId, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{Constraint, DimensionTarget, PointId, SegmentId, WorkPlane};
 
 const CUT: SegmentId = SegmentId(0);
 const ALONGSIDE: SegmentId = SegmentId(1);

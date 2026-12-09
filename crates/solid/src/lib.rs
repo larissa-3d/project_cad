@@ -1,7 +1,7 @@
 //! The volumes: a sketch area raised into a prism or turned about an axis, and
 //! the boolean operations that add or take away matter, computed by the exact
 //! kernel on planes and cylinders or by flat pieces where it cannot. No
-//! rendering and no interface, like `cao_sketch`.
+//! rendering and no interface, like `larissa_sketch`.
 //!
 //! What leaves the crate is a [`Body`] and what it answers, its faces named by
 //! their numbers and its edges and vertices by their faces' ([`EdgeName`],

@@ -97,9 +97,9 @@
 use std::path::Path;
 
 use cao_part::{Operation, PartDocument, PointRef, RevolutionAxis};
-use cao_sketch::{PointId, SegmentId, SketchAxis, WorkPlane};
 use chrono::Utc;
 use glam::DVec3;
+use larissa_sketch::{PointId, SegmentId, SketchAxis, WorkPlane};
 
 use super::*;
 use crate::screens::sketch::SketchEditor;

@@ -6,10 +6,10 @@
 //! any other gesture. A value is drawn around what the drawing measures at
 //! that moment; a piece made entirely constrained is `greening.rs`'s.
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     ArcId, CircleId, EllipseId, PointId, Rule, SegmentId, Sketch, SketchAxis, precision,
 };
-use glam::DVec2;
 
 use super::Gesture;
 use super::greening::{alone, corners, pieces};
@@ -316,8 +316,10 @@ impl Asker<'_> {
         let reached = picks.len() == on.len()
             && on.iter().all(|target| {
                 picks.iter().any(|pick| match (pick, target) {
-                    (cao_sketch::RulePick::Axis(axis), Target::Axis(wanted)) => axis == wanted,
-                    (cao_sketch::RulePick::Element(element), _) => element_is(*element, *target),
+                    (larissa_sketch::RulePick::Axis(axis), Target::Axis(wanted)) => axis == wanted,
+                    (larissa_sketch::RulePick::Element(element), _) => {
+                        element_is(*element, *target)
+                    }
                     _ => false,
                 })
             });
@@ -476,21 +478,25 @@ impl Asker<'_> {
         let sketch = &self.sketch;
         let clear_of_points =
             |at: DVec2| sketch.nearest_point(at, reach(at, UNDER_A_PLACE)).is_none();
-        let picks = |at: DVec2| -> Option<cao_sketch::Element> {
+        let picks = |at: DVec2| -> Option<larissa_sketch::Element> {
             let near = reach(at, UNDER_A_PLACE);
             sketch
                 .nearest_segment(at, near)
-                .map(cao_sketch::Element::Segment)
+                .map(larissa_sketch::Element::Segment)
                 .or_else(|| {
                     sketch
                         .nearest_circle(at, near)
-                        .map(cao_sketch::Element::Circle)
+                        .map(larissa_sketch::Element::Circle)
                 })
-                .or_else(|| sketch.nearest_arc(at, near).map(cao_sketch::Element::Arc))
+                .or_else(|| {
+                    sketch
+                        .nearest_arc(at, near)
+                        .map(larissa_sketch::Element::Arc)
+                })
                 .or_else(|| {
                     sketch
                         .nearest_ellipse(at, near)
-                        .map(cao_sketch::Element::Ellipse)
+                        .map(larissa_sketch::Element::Ellipse)
                 })
         };
         let lands = |at: DVec2| {
@@ -552,8 +558,8 @@ impl Asker<'_> {
     }
 }
 
-fn element_is(element: cao_sketch::Element, target: Target) -> bool {
-    use cao_sketch::Element;
+fn element_is(element: larissa_sketch::Element, target: Target) -> bool {
+    use larissa_sketch::Element;
     matches!(
         (element, target),
         (Element::Point(one), Target::Point(other)) if one == other

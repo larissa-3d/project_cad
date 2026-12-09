@@ -1,7 +1,7 @@
 //! What a part does when a selection is erased from a drawing: a mirrored
 //! twin goes with its original, and the erase notes the twins it took along.
 
-use cao_sketch::{Constraint, DimensionTarget, Element};
+use larissa_sketch::{Constraint, DimensionTarget, Element};
 
 use crate::outcome::Outcome;
 use crate::state::PartState;

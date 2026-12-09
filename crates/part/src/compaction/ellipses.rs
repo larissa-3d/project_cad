@@ -9,7 +9,7 @@
 //! The cuts come after every point of the drawing is laid, since a cut names
 //! the two points its stretch runs between.
 
-use cao_sketch::{Ellipse, EllipseId, PointId, SegmentId, Sketch};
+use larissa_sketch::{Ellipse, EllipseId, PointId, SegmentId, Sketch};
 
 use super::remap::SketchIdMap;
 use super::{claim, point_ref, record};

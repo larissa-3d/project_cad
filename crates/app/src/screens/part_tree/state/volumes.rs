@@ -3,7 +3,7 @@
 use cao_part::PartDocument;
 use cao_part::VolumeState;
 use cao_part::history::{ExtrusionMode, Operation};
-use cao_sketch::Area;
+use larissa_sketch::Area;
 
 use super::{Body, Points, Row, gravest, numbered};
 use crate::lang::Catalogue;

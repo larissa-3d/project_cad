@@ -13,8 +13,8 @@
 
 use cao_prefs::config::ViewportConfig;
 use cao_render::camera::OrbitCamera;
-use cao_sketch::{Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{Sketch, WorkPlane};
 
 use super::*;
 

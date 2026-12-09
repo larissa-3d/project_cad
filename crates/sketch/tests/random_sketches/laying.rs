@@ -3,11 +3,11 @@
 //! what it lays alongside — and nothing solved afterwards. A value, a rule or
 //! a drag moves the drawing as the solver moves it, in `holding.rs`.
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     Chamfer, ChosenAxis, Crossing, CutShape, Element, EllipseMode, PointId, Repeats, SegmentId,
     Sketch, SketchAxis, Support, WorkPlane, ellipse_from, rise_of,
 };
-use glam::DVec2;
 
 use super::{Axis, Gesture, holding};
 

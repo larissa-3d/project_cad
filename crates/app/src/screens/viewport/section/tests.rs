@@ -29,10 +29,10 @@
 //!   `the_handle_is_pulled_no_further_than_the_part_reaches`
 
 use cao_render::MatterInFront;
-use cao_sketch::WorkPlane;
 use cao_solid::Body;
 use cao_solid::profile::{Contour, Frame, Profile};
 use glam::{DVec2, DVec3};
+use larissa_sketch::WorkPlane;
 
 use super::*;
 

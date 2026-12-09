@@ -2,7 +2,7 @@
 //! spot: a length and an angle for a line, the two sides of a rectangle.
 
 use cao_prefs::theme::Theme;
-use cao_sketch::{ChamferMode, ToolState};
+use larissa_sketch::{ChamferMode, ToolState};
 
 use crate::screens::sketch::{LiveInput, Tool};
 use crate::ui::formula_field::{formula_field, shift_the_caret};

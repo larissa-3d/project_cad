@@ -16,11 +16,11 @@
 
 use cao_part::history::{MirrorAsked, Operation, PointRef};
 use cao_part::{PartDocument, PartState};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     AnnotationMetrics, ChosenAxis, Constraint, Element, PointId, SegmentId, Selection, Sketch,
     SketchAxis, WorkPlane,
 };
-use glam::DVec2;
 
 const TOLERANCE: f64 = 1e-9;
 

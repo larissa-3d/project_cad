@@ -11,7 +11,7 @@ pub use detail::detail_in;
 
 use cao_part::history::{BlendShape, ExtrusionMode, FaceAnchor, Operation};
 use cao_part::{VariableChange, Variables};
-use cao_sketch::{Constraint, DimensionTarget, Element, WorkPlane};
+use larissa_sketch::{Constraint, DimensionTarget, Element, WorkPlane};
 
 use crate::lang::Catalogue;
 use crate::wording::{constraints, dimension, formula, plane};
@@ -20,7 +20,7 @@ use crate::wording::{constraints, dimension, formula, plane};
 /// plane set off from the origin with no face under it.
 pub fn laid_on(lang: &Catalogue, laid: &WorkPlane, on: &Option<FaceAnchor>) -> String {
     match (laid.kind(), on) {
-        (cao_sketch::PlaneKind::OffOrigin, None) => lang.t("plane.offset"),
+        (larissa_sketch::PlaneKind::OffOrigin, None) => lang.t("plane.offset"),
         (kind, _) => plane::label(lang, kind),
     }
 }

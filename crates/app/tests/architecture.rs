@@ -149,7 +149,7 @@ const ALLOWED_EDGES: [(&str, &[&str]); 6] = [
     ("sketch", &[]),
     ("solid", &[]),
     ("render", &[]),
-    ("part", &["cao_sketch", "cao_solid"]),
+    ("part", &["larissa_sketch", "cao_solid"]),
     ("prefs", &[]),
     (
         "app",
@@ -157,7 +157,7 @@ const ALLOWED_EDGES: [(&str, &[&str]); 6] = [
             "cao_part",
             "cao_prefs",
             "cao_render",
-            "cao_sketch",
+            "larissa_sketch",
             "cao_solid",
         ],
     ),
@@ -221,7 +221,7 @@ const FILES_OVER_THE_LINE_BUDGET: [(&str, usize); 3] = [
 /// rewrites as a chain of `if let` tomorrow, which is what `pick` is.
 ///
 /// Owed: the `.caopart` round trip. The fixture is `#[cfg(test)]` inside
-/// `cao_sketch`, so `cao_part` cannot see it without a `test-support` feature,
+/// `larissa_sketch`, so `cao_part` cannot see it without a `test-support` feature,
 /// and #327 is building that machinery there.
 const OPERATIONS_THAT_SWEEP_THE_WHOLE_DRAWING: [(&str, &str); 4] = [
     (

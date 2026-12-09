@@ -6,8 +6,8 @@
 //! cursor is, about the centre it already has. A click is still a click — only
 //! a drag resizes — and the centre still carries the whole shape.
 
-use cao_sketch::{CurveDrag, Curved};
 use glam::DVec2;
+use larissa_sketch::{CurveDrag, Curved};
 
 use crate::screens::SketchContext;
 

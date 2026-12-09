@@ -1,10 +1,10 @@
-use cao_sketch::CircleMode;
+use larissa_sketch::CircleMode;
 
 use crate::lang::Catalogue;
 
 /// The only place a way of drawing a circle is turned into an instruction.
 ///
-/// `cao_sketch` knows what each mode needs and how many clicks that is; this
+/// `larissa_sketch` knows what each mode needs and how many clicks that is; this
 /// decides how the waiting is said while the tool asks for them.
 pub fn asks_for(lang: &Catalogue, mode: CircleMode) -> String {
     lang.t(match mode {

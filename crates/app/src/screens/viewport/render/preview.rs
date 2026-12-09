@@ -3,8 +3,8 @@
 //! square up against, and the annotation the dimension tool is offering.
 
 use cao_prefs::theme::Theme;
-use cao_sketch::{ChainAnchor, DimensionTarget, Sketch, Snap};
 use glam::DVec2;
+use larissa_sketch::{ChainAnchor, DimensionTarget, Sketch, Snap};
 
 use super::curves::{push_circle_at, push_line};
 use super::marks::{push_midpoint_mark, push_point_marker, push_square_mark};

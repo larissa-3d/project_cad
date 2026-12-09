@@ -30,8 +30,8 @@
 
 use super::*;
 
-use cao_sketch::{Measured, PointId, SegmentId};
 use glam::DVec2;
+use larissa_sketch::{Measured, PointId, SegmentId};
 
 fn french() -> Catalogue {
     Catalogue::french()
@@ -128,7 +128,7 @@ fn a_length_carries_its_two_offsets_as_a_distance_does() {
 fn a_round_says_both_the_radius_and_the_diameter() {
     let Said::Beside(lines) = says(
         &french(),
-        Measured::Of(DimensionTarget::ArcRadius(cao_sketch::ArcId(0))),
+        Measured::Of(DimensionTarget::ArcRadius(larissa_sketch::ArcId(0))),
         Reading::Round { radius: 12.5 },
         millimetres(),
         figures(),

@@ -19,8 +19,8 @@
 //!   `an_angle_typed_for_an_ellipse_leans_on_an_arm_from_its_centre`
 
 use cao_part::PartDocument;
-use cao_sketch::{DimensionTarget, EllipseMode, SketchAxis, WorkPlane};
 use chrono::Utc;
+use larissa_sketch::{DimensionTarget, EllipseMode, SketchAxis, WorkPlane};
 
 use super::*;
 use crate::lang::Catalogue;
@@ -152,7 +152,7 @@ fn an_end_worked_out_rather_than_clicked_is_not_welded_to_a_point_beside_it() {
 
     let drawing = &document.sketches()[0];
     let (id, _) = drawing.live_ellipses().next().expect("an ellipse");
-    let lone = cao_sketch::PointId(1);
+    let lone = larissa_sketch::PointId(1);
     assert!(
         !drawing.ellipse_points(id).contains(&lone),
         "the far end of the first axis was never clicked, and took the point beside it",

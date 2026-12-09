@@ -35,12 +35,12 @@ use std::time::{Duration, Instant, SystemTime};
 
 use cao_part::PartDocument;
 use cao_part::history::{ExtrusionMode, FaceAnchor, Operation, PointRef, RevolutionAxis};
-use cao_sketch::{SketchAxis, WorkPlane};
 use cao_solid::soundness::{
     Check, Flaw, Random, Report, Triangle, answer, campaign, closed, first_difference, repeatable,
     uncrossed,
 };
 use glam::{DVec2, DVec3};
+use larissa_sketch::{SketchAxis, WorkPlane};
 
 /// One gesture of a random part, in the words a printed case is written in.
 ///

@@ -1,7 +1,7 @@
 //! A source of drawings random enough to find what nobody listed, and
 //! repeatable enough that a drawing found once is found again from its seed.
 
-/// SplitMix64, written out rather than taken from a crate: `cao_sketch` takes
+/// SplitMix64, written out rather than taken from a crate: `larissa_sketch` takes
 /// nothing but `glam` and `serde`, and a generator whose every number is a
 /// function of the seed alone is what makes a failure worth reporting.
 #[derive(Clone, Debug)]

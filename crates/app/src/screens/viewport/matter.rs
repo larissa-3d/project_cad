@@ -6,9 +6,9 @@ use std::cell::RefCell;
 
 use cao_part::PartDocument;
 use cao_render::MatterInFront;
-use cao_sketch::WorkPlane;
 use cao_solid::{Body, FaceHit};
 use glam::{DVec3, Vec3};
+use larissa_sketch::WorkPlane;
 
 use super::section::Section;
 use super::{ViewMode, ViewportState, to_ndc};

@@ -31,11 +31,11 @@
 //!   The issue said the point would be dropped there; the circle's rule won
 //!   instead, since neither curve has ends and one point divides neither.
 
-use cao_sketch::{Crossing, Sketch, Snap, SnapSettings, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{Crossing, Sketch, Snap, SnapSettings, WorkPlane};
 
 /// How much ground a region covers, read off the triangles it is cut into.
-fn spanned(region: &cao_sketch::Region) -> f64 {
+fn spanned(region: &larissa_sketch::Region) -> f64 {
     region
         .face_triangles()
         .iter()
@@ -404,7 +404,7 @@ fn two_ellipses_sharing_one_end_of_their_major_axis_and_a_hair_apart_at_the_othe
     let area_of = |ends: [DVec2; 2], across: [DVec2; 2]| {
         std::f64::consts::PI * ends[0].distance(ends[1]) * across[0].distance(across[1]) / 4.0
     };
-    let place = |id: cao_sketch::PointId| sketch.point(id);
+    let place = |id: larissa_sketch::PointId| sketch.point(id);
     let outer = area_of(
         [place(outer_end), place(shared_end)],
         outer_across.map(place),

@@ -3,11 +3,11 @@
 
 use cao_part::PartState;
 use cao_part::history::{Operation, PointRef};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     AnnotationMetrics, ChosenAxis, Element, PointId, Repeats, SegmentId, Selection, SketchAxis,
     WorkPlane,
 };
-use glam::DVec2;
 
 const TOLERANCE: f64 = 1e-9;
 const CENTRE: PointId = PointId(1);

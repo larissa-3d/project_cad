@@ -137,9 +137,9 @@ mod driver;
 
 use cao_part::history::StepKind;
 use cao_part::{Operation, PartDocument};
-use cao_sketch::WorkPlane;
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::{DVec2, DVec3};
+use larissa_sketch::WorkPlane;
 
 /// The block's front face, lower: halfway down the half of the block the
 /// section opened through its middle leaves standing, well clear of the line it

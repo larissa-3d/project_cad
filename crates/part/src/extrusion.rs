@@ -2,10 +2,10 @@
 //! along the plane's normal; and what every step of matter shares with the
 //! sweep around an axis, in `revolution.rs`.
 
-use cao_sketch::{Area, Region, Sketch};
 use cao_solid::profile::{Frame, Profile};
 use cao_solid::{Body, Declined};
 use glam::{DVec2, DVec3};
+use larissa_sketch::{Area, Region, Sketch};
 
 use crate::broken::Broken;
 use crate::formula::Formula;
@@ -183,7 +183,7 @@ impl PartState {
         places
             .iter()
             .filter_map(|place| {
-                let rank = cao_sketch::area_under(&regions, *place)?;
+                let rank = larissa_sketch::area_under(&regions, *place)?;
                 Some(Area::of(&regions[rank], *place))
             })
             .collect()

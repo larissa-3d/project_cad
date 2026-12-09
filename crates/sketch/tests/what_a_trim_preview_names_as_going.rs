@@ -27,9 +27,9 @@
 //!   `a_reach_a_piece_of_the_arc_keeps_is_not_said_to_be_going_and_a_sweep_is`
 //!   and `a_point_held_on_the_stretch_that_goes_loses_what_held_it`
 
-use cao_sketch::LaidFrom;
-use cao_sketch::{Constraint, DimensionTarget, PointId, SegmentId, Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::LaidFrom;
+use larissa_sketch::{Constraint, DimensionTarget, PointId, SegmentId, Sketch, WorkPlane};
 
 const REACH: f64 = 10.0;
 

@@ -4,7 +4,7 @@
 //! text is here.
 
 use cao_prefs::theme::Theme;
-use cao_sketch::{DimensionTarget, Going};
+use larissa_sketch::{DimensionTarget, Going};
 
 use crate::screens::sketch::apply_dimension_value;
 

@@ -1,5 +1,5 @@
-use cao_sketch::{Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{Sketch, WorkPlane};
 
 #[test]
 fn a_construction_side_leaves_the_shape_open() {

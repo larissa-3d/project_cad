@@ -1,5 +1,5 @@
-use cao_sketch::{Constraint, DimensionTarget, InPlace, SegmentId, SketchAxis, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{Constraint, DimensionTarget, InPlace, SegmentId, SketchAxis, WorkPlane};
 
 use super::*;
 use crate::history::PointRef;
@@ -18,7 +18,7 @@ fn a_corner() -> (PartDocument, DimensionTarget) {
     ] {
         document.apply(Operation::AddSegment {
             sketch: 0,
-            start: PointRef::Existing(cao_sketch::Sketch::ORIGIN),
+            start: PointRef::Existing(larissa_sketch::Sketch::ORIGIN),
             end: PointRef::New(end),
             construction: false,
         });

@@ -49,8 +49,8 @@
 //! the fillet in `crates/sketch/src/fillet/tests.rs`.
 
 use cao_part::{Operation, PartDocument, PointRef};
-use cao_sketch::{Along, Corner, DimensionTarget, PointId, SegmentId, Toward, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{Along, Corner, DimensionTarget, PointId, SegmentId, Toward, WorkPlane};
 
 /// The horizontal trait, from the left up to the corner.
 const ALONG: SegmentId = SegmentId(0);

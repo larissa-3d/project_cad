@@ -3,7 +3,7 @@
 //! canvas in the others.
 
 use cao_part::PartDocument;
-use cao_sketch::{Selection, ToolState};
+use larissa_sketch::{Selection, ToolState};
 
 use super::Points;
 use crate::screens::sketch::{SketchEditor, Tool};

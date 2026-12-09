@@ -5,11 +5,11 @@
 //! piece that place fell on. A length measures a trait that is no longer
 //! there.
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     AxisToward, CircleId, Constraint, DimensionTarget, PointId, SegmentId, Sketch, SketchAxis,
     Toward, WorkPlane,
 };
-use glam::DVec2;
 
 fn a_trait_alongside_another() -> (Sketch, SegmentId, SegmentId, [PointId; 2]) {
     let mut sketch = Sketch::new(WorkPlane::XY);

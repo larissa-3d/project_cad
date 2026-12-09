@@ -49,7 +49,7 @@ pub(crate) fn pick_areas(
     }
 
     let regions = sketch.regions();
-    let Some(under) = cao_sketch::area_under(&regions, cursor) else {
+    let Some(under) = larissa_sketch::area_under(&regions, cursor) else {
         return;
     };
     context.extrusion.hovered = Some(under);

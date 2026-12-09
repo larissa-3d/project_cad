@@ -8,7 +8,7 @@ license.workspace = true
 cao_part = { path = "../part" }
 cao_prefs = { path = "../prefs" }
 cao_render = { path = "../render" }
-cao_sketch = { path = "../sketch" }
+larissa_sketch = { path = "../sketch" }
 cao_solid = { path = "../solid" }
 chrono.workspace = true
 directories.workspace = true

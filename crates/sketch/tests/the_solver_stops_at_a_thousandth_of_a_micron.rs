@@ -14,10 +14,10 @@
 //! - the random-drawing campaign before and after, compared like for like —
 //!   no test: the record in the pull request
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     Constraint, DimensionTarget, LengthOutcome, PointId, SegmentId, Sketch, WorkPlane,
 };
-use glam::DVec2;
 
 /// A thousandth of a micron on a part up to a metre, as a share of the
 /// drawing's size, with room for the solver to stop just under it.
@@ -57,9 +57,9 @@ fn a_typed_height_lands_where_it_was_typed_at_any_size() {
         sketch.set_dimension(
             DimensionTarget::AxisAngle {
                 segment: sides[0],
-                segment_toward: cao_sketch::Toward::End,
-                axis: cao_sketch::SketchAxis::U,
-                axis_toward: cao_sketch::AxisToward::Positive,
+                segment_toward: larissa_sketch::Toward::End,
+                axis: larissa_sketch::SketchAxis::U,
+                axis_toward: larissa_sketch::AxisToward::Positive,
             },
             30.0,
             false,
@@ -122,7 +122,7 @@ fn a_tangent_circle_stands_on_its_line_to_the_stop_line() {
         circle,
         segment: ground,
         at: None,
-        from: cao_sketch::LaidFrom::Nowhere,
+        from: larissa_sketch::LaidFrom::Nowhere,
     });
     assert_eq!(sketch.resolve(1.0), LengthOutcome::Exact);
     let target = DimensionTarget::Radius(circle);
@@ -142,7 +142,7 @@ fn touch_gap(
     sketch: &Sketch,
     ground: SegmentId,
     centre: PointId,
-    circle: cao_sketch::CircleId,
+    circle: larissa_sketch::CircleId,
 ) -> f64 {
     let drawn = sketch.segments()[ground.0];
     let (a, b) = (sketch.point(drawn.start), sketch.point(drawn.end));

@@ -15,8 +15,8 @@
 //! awkward angles — traits lying apart, a trait against an axis.
 
 use cao_prefs::theme::{Rgba, Theme};
-use cao_sketch::{Measured, Reading, Sketch};
 use glam::DVec2;
+use larissa_sketch::{Measured, Reading, Sketch};
 
 mod cut;
 
@@ -96,7 +96,7 @@ pub(crate) fn what_is_measured(context: &SketchContext<'_>) -> Option<Measuring>
         }),
         Measured::Inside(place) => {
             let regions = sketch.regions();
-            let area = &regions[cao_sketch::area_under(&regions, place)?];
+            let area = &regions[larissa_sketch::area_under(&regions, place)?];
             Some(Measuring {
                 reading: area.read(),
                 lit: area.face_triangles(),

@@ -1,10 +1,10 @@
-use cao_sketch::PlaneKind;
+use larissa_sketch::PlaneKind;
 
 use crate::lang::Catalogue;
 
 /// The only place a work plane is turned into a name.
 ///
-/// `cao_sketch` decides which plane it is; this decides how that reads. What
+/// `larissa_sketch` decides which plane it is; this decides how that reads. What
 /// the geometry can only call "not through the origin" reads as a face of the
 /// part: a sketch laid on a section's cut lands there too, and nothing in the
 /// plane tells the two apart.

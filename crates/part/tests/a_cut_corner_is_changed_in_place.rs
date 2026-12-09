@@ -52,8 +52,10 @@ use std::f64::consts::PI;
 
 use cao_part::history::{ChamferAsked, CutAsked, CutChange, Operation, PointRef};
 use cao_part::{Formula, History, PartDocument, PartState, VariableChange, VariableId};
-use cao_sketch::{Chamfer, Corner, CornerCutId, CutShape, CutSide, SegmentId, Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{
+    Chamfer, Corner, CornerCutId, CutShape, CutSide, SegmentId, Sketch, WorkPlane,
+};
 
 /// How near the arithmetic an area read from its curves comes.
 const EXACT: f64 = 1e-9;
@@ -239,7 +241,7 @@ fn a_chamfer_swapped_takes_from_its_other_side() {
     let after = the_drawing(&history)
         .drawn_cut(chamfer)
         .expect("the chamfer");
-    let taken_from = |cut: cao_sketch::DrawnCut, side: SegmentId| {
+    let taken_from = |cut: larissa_sketch::DrawnCut, side: SegmentId| {
         let rank = cut
             .sides
             .iter()
@@ -359,7 +361,7 @@ fn swapping_a_chamfer_and_taking_cuts_off_with_traits_are_each_taken_back_by_one
         }),
         Operation::EraseMany {
             sketch: 0,
-            elements: vec![cao_sketch::Element::Segment(SegmentId(2))],
+            elements: vec![larissa_sketch::Element::Segment(SegmentId(2))],
             dimensions: Vec::new(),
             constraints: Vec::new(),
         },

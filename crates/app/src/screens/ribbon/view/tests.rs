@@ -262,8 +262,8 @@ fn a_group_too_narrow_for_its_widest_button_wraps_instead_of_breaking_its_letter
 
 fn a_raised_block() -> PartDocument {
     use cao_part::{ExtrusionMode, Operation, PointRef};
-    use cao_sketch::WorkPlane;
     use glam::DVec2;
+    use larissa_sketch::WorkPlane;
 
     let mut document = PartDocument::new("part", Utc::now());
     document.apply(Operation::CreateSketch {
@@ -347,8 +347,10 @@ fn a_click_on_the_icon_of_the_stl_export_reaches_the_normal_level() {
 fn a_chamfer_held() -> (PartDocument, SketchEditor) {
     use cao_part::Operation;
     use cao_part::history::{ChamferAsked, PointRef};
-    use cao_sketch::{Chamfer, Corner, CornerCutId, SegmentId, Selection, ToolState, WorkPlane};
     use glam::DVec2;
+    use larissa_sketch::{
+        Chamfer, Corner, CornerCutId, SegmentId, Selection, ToolState, WorkPlane,
+    };
 
     use crate::screens::sketch::{SketchPhase, Tool};
 
@@ -375,7 +377,7 @@ fn a_chamfer_held() -> (PartDocument, SketchEditor) {
     let editor = SketchEditor {
         phase: SketchPhase::Editing(0),
         tool: Tool::Select,
-        tool_state: ToolState::Select(Box::new(cao_sketch::SelectState {
+        tool_state: ToolState::Select(Box::new(larissa_sketch::SelectState {
             held: vec![Selection::Cut(CornerCutId(0))],
             ..Default::default()
         })),

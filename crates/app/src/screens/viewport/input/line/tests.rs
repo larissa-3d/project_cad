@@ -13,9 +13,9 @@
 
 use cao_part::history::PointRef;
 use cao_part::{Formula, Operation, PartDocument, VariableChange};
-use cao_sketch::{Aim, DimensionTarget, SegmentId, WorkPlane};
 use chrono::Utc;
 use glam::DVec2;
+use larissa_sketch::{Aim, DimensionTarget, SegmentId, WorkPlane};
 
 use super::*;
 use crate::lang::Catalogue;
@@ -107,7 +107,7 @@ fn a_trait_drawn_nearly_square_to_the_one_before_carries_the_rule() {
     let sketch = &document.sketches()[0];
     assert_eq!(
         sketch.constraints(),
-        &[cao_sketch::Constraint::Perpendicular {
+        &[larissa_sketch::Constraint::Perpendicular {
             first: SegmentId(0),
             second: SegmentId(1),
         }],

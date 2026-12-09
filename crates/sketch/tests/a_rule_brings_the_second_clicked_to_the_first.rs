@@ -53,12 +53,12 @@
 //! - The cases above hold in #501's campaign — no test: not in this file;
 //!   `what_random_sketches_found.rs` holds the two drawings
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     CircleId, Constraint, CutCurve, CutShape, DimensionTarget, Element, LaidFrom, LengthOutcome,
     PointId, Rule, RuleIntent, RulePick, SegmentId, Sketch, Support, Toward, WorkPlane,
     rule_intent,
 };
-use glam::DVec2;
 
 const SCALE: f64 = 1.0;
 const CLOSE: f64 = 1e-6;

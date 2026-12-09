@@ -3,7 +3,7 @@
 
 use cao_part::Variables;
 use cao_part::history::{ChamferAsked, PointRef, RevolutionAxis};
-use cao_sketch::ChosenAxis;
+use larissa_sketch::ChosenAxis;
 
 use crate::lang::Catalogue;
 use crate::wording::{constraints, dimension, formula};

@@ -2,10 +2,10 @@
 
 use std::collections::BTreeSet;
 
-use cao_sketch::{ArcId, CircleId, Element, PointId, SegmentId};
+use larissa_sketch::{ArcId, CircleId, Element, PointId, SegmentId};
 
 use super::*;
-use cao_sketch::LaidFrom;
+use larissa_sketch::LaidFrom;
 
 const FIRST: SegmentId = SegmentId(0);
 const SECOND: SegmentId = SegmentId(1);
@@ -91,7 +91,7 @@ fn named_rules() -> [(Constraint, &'static str); 14] {
                 circle: CircleId(0),
                 segment: FIRST,
                 at: None,
-                from: cao_sketch::LaidFrom::Nowhere,
+                from: larissa_sketch::LaidFrom::Nowhere,
             },
             "Tangence",
         ),
@@ -100,7 +100,7 @@ fn named_rules() -> [(Constraint, &'static str); 14] {
                 arc: ArcId(0),
                 segment: FIRST,
                 at: None,
-                from: cao_sketch::LaidFrom::Nowhere,
+                from: larissa_sketch::LaidFrom::Nowhere,
             },
             "Tangence",
         ),

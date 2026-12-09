@@ -118,11 +118,11 @@ use std::f64::consts::PI;
 
 use cao_part::history::{ExtrusionMode, Operation, PointRef};
 use cao_part::{Formula, History, Outcome, PartDocument, PartState, VariableChange, VariableId};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     Area, Chamfer, ChosenAxis, Constraint, Corner, CornerCutId, CutShape, DimensionTarget, Element,
     PointId, SegmentId, Sketch, SketchAxis, WorkPlane,
 };
-use glam::DVec2;
 
 /// How near the arithmetic an exact volume or area comes.
 const EXACT: f64 = 1e-9;

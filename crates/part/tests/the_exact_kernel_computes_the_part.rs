@@ -74,9 +74,9 @@ use cao_part::history::{ExtrusionMode, FaceAnchor, Operation, PointRef, Revoluti
 use cao_part::{
     Broken, Formula, History, PartDocument, PartState, Refused, VariableChange, VariableId,
 };
-use cao_sketch::{Area, Corner, PointId, SegmentId, SketchAxis, WorkPlane};
 use cao_solid::soundness;
 use glam::{DVec2, DVec3};
+use larissa_sketch::{Area, Corner, PointId, SegmentId, SketchAxis, WorkPlane};
 
 /// How near the arithmetic an exact volume comes: the kernel's matter is the
 /// true cylinder, so what is left is rounding.

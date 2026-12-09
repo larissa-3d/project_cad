@@ -22,8 +22,8 @@
 //!   format, set aside — `a_face_sketch_from_a_file_older_than_its_anchor_reads_as_an_offset_plane`
 
 use cao_part::history::{PointRef, RevolutionAxis};
-use cao_sketch::{Area, CircleId, CurveId, PointId, SegmentId, SketchAxis, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{Area, CircleId, CurveId, PointId, SegmentId, SketchAxis, WorkPlane};
 
 use super::*;
 

@@ -139,11 +139,11 @@
 
 use cao_part::history::{CutAsked, CutChange, Operation, PointRef};
 use cao_part::{History, Outcome, PartState};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     ArcId, Constraint, Corner, CornerCutId, CutPoint, CutSide, DimensionTarget, Element, EllipseId,
     Grip, PointId, Rule, RuleIntent, RulePick, SegmentId, Sketch, Support, WorkPlane, rule_intent,
 };
-use glam::DVec2;
 
 /// How near two places must stand to be the same place after a solve.
 const SAME: f64 = 1e-6;

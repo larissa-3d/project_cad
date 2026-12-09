@@ -90,7 +90,7 @@ impl PartDocument {
 
     /// The mirrored twins the erase of that number took along beyond the
     /// elements it was given.
-    pub fn twins_erased_at(&self, step: u32) -> &[cao_sketch::Element] {
+    pub fn twins_erased_at(&self, step: u32) -> &[larissa_sketch::Element] {
         self.state
             .twins_erased
             .get(&step)

@@ -44,8 +44,8 @@
 
 use cao_prefs::config::LengthUnit;
 use cao_render::MatterInFront;
-use cao_sketch::{Aim, WorkPlane};
 use glam::{DVec2, DVec3};
+use larissa_sketch::{Aim, WorkPlane};
 
 use super::*;
 use crate::lang::Catalogue;

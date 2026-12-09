@@ -30,9 +30,9 @@
 use cao_part::{Operation, PartDocument, PointRef};
 use cao_prefs::config::ViewportConfig;
 use cao_render::camera::OrbitCamera;
-use cao_sketch::{DimensionTarget, SegmentId, SketchAxis, ToolState, WorkPlane};
 use chrono::Utc;
 use glam::Vec3;
+use larissa_sketch::{DimensionTarget, SegmentId, SketchAxis, ToolState, WorkPlane};
 
 use super::*;
 use crate::lang::Catalogue;

@@ -47,11 +47,11 @@ use std::f64::consts::PI;
 
 use cao_part::history::ExtrusionMode;
 use cao_part::{DimensionOutcome, Operation, Outcome, PartDocument, PointRef, RevolutionAxis};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     Constraint, DimensionTarget, LengthOutcome, PointId, SegmentId, Sketch, SketchAxis, Support,
     WorkPlane,
 };
-use glam::DVec2;
 
 /// The issue's drawing: a rectangle from a corner held on V to its opposite.
 const HELD: DVec2 = DVec2::new(0.0, 3.5305);

@@ -2,10 +2,10 @@ use std::collections::BTreeSet;
 use std::io::{Cursor, Read, Write};
 use std::path::Path;
 
-use cao_sketch::WorkPlane;
 use cao_solid::{EdgeName, VertexName};
 use chrono::{DateTime, Utc};
 use glam::DVec2;
+use larissa_sketch::WorkPlane;
 
 use super::*;
 use crate::adapters::InMemoryFiles;
@@ -295,7 +295,7 @@ fn corners(body: &cao_solid::Body) -> Vec<glam::DVec3> {
 }
 
 fn a_part_of_every_kind_of_drawing() -> PartDocument {
-    use cao_sketch::{
+    use larissa_sketch::{
         Chamfer, ChosenAxis, Constraint, Corner, DimensionTarget, Element, PointId, SegmentId,
         SketchAxis,
     };
@@ -358,12 +358,12 @@ fn a_part_of_every_kind_of_drawing() -> PartDocument {
     });
     document.apply(Operation::Mirror {
         sketch: 0,
-        elements: vec![Element::Arc(cao_sketch::ArcId(0))],
+        elements: vec![Element::Arc(larissa_sketch::ArcId(0))],
         axis: ChosenAxis::Sketch(SketchAxis::V),
     });
     document.apply(Operation::CircularPattern {
         sketch: 0,
-        elements: vec![Element::Circle(cao_sketch::CircleId(0))],
+        elements: vec![Element::Circle(larissa_sketch::CircleId(0))],
         centre: PointId(0),
         degrees: 45.0.into(),
         count: 3.0.into(),
@@ -404,7 +404,7 @@ fn a_part_of_every_kind_of_drawing() -> PartDocument {
 /// The solver settles the same drawing a hair differently depending on whether
 /// it was walked step by step or replayed in one go — a couple of last bits of
 /// an `f64`, far under anything a part is drawn to.
-fn rounded(sketch: &cao_sketch::Sketch) -> serde_json::Value {
+fn rounded(sketch: &larissa_sketch::Sketch) -> serde_json::Value {
     fn round(value: &mut serde_json::Value) {
         match value {
             serde_json::Value::Number(number) => {
@@ -1090,7 +1090,7 @@ fn a_part_with_a_turned_ellipse() -> (PartDocument, u32, u32) {
     document.apply(Operation::Revolve {
         sketch: 1,
         areas: document.areas_at(1, &[center]),
-        axis: crate::history::RevolutionAxis::Sketch(cao_sketch::SketchAxis::V),
+        axis: crate::history::RevolutionAxis::Sketch(larissa_sketch::SketchAxis::V),
         angle: 90.0.into(),
         mode: ExtrusionMode::Add,
     });

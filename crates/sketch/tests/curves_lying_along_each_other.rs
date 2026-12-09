@@ -18,8 +18,8 @@ mod random_sketches;
 
 use std::f64::consts::SQRT_2;
 
-use cao_sketch::{Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{Sketch, WorkPlane};
 use random_sketches::Gesture;
 
 fn rectangle(corner: [f64; 2], opposite: [f64; 2]) -> Gesture {

@@ -1,8 +1,8 @@
 //! What a section kept in the part asks for: a plane to look through, never a
 //! step of matter.
 
-use cao_sketch::WorkPlane;
 use glam::DVec3;
+use larissa_sketch::WorkPlane;
 use serde::{Deserialize, Serialize};
 
 use super::{FaceAnchor, Operation};

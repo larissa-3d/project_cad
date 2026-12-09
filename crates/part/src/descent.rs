@@ -16,7 +16,7 @@
 
 use std::collections::BTreeMap;
 
-use cao_sketch::{Area, CurveId, Standing};
+use larissa_sketch::{Area, CurveId, Standing};
 
 /// Which curves stand where each curve the replay has cut used to.
 #[derive(Debug, Clone, Default, PartialEq)]

@@ -49,10 +49,10 @@ use cao_part::history::{FaceAnchor, SectionAsked, SideDrawing};
 use cao_part::{
     ExtrusionMode, Operation, PartDocument, PointRef, RevolutionAxis, Shown, VolumeState,
 };
-use cao_sketch::{SketchAxis, WorkPlane};
 use cao_solid::Body;
 use chrono::Utc;
 use glam::{DVec2, DVec3};
+use larissa_sketch::{SketchAxis, WorkPlane};
 
 /// How far from the arithmetic a volume of flat-sided matter may stand.
 const VOLUME: f64 = 1e-6;

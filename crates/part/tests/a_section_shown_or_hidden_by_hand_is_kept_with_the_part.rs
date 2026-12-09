@@ -51,8 +51,8 @@ use std::path::{Path, PathBuf};
 
 use cao_part::history::{Operation, SectionAsked, SideDrawing};
 use cao_part::{FileError, Files, PartDocument};
-use cao_sketch::WorkPlane;
 use glam::DVec3;
+use larissa_sketch::WorkPlane;
 
 #[derive(Default)]
 struct Memory(RefCell<HashMap<PathBuf, Vec<u8>>>);

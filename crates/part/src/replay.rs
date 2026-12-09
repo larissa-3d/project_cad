@@ -17,7 +17,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use cao_sketch::Sketch;
+use larissa_sketch::Sketch;
 
 use crate::formula::Formula;
 use crate::history::{History, Operation, StepKind};

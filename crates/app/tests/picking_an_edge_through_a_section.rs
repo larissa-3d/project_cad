@@ -51,9 +51,9 @@ mod driver;
 
 use cao_app::app::EDGE_REACH;
 use cao_part::history::{BlendShape, ExtrusionMode, Operation, PointRef};
-use cao_sketch::WorkPlane;
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::{DVec2, DVec3};
+use larissa_sketch::WorkPlane;
 
 const SIDE: f64 = 100.0;
 const HEIGHT: f64 = 50.0;

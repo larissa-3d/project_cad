@@ -562,7 +562,6 @@ dependencies = [
  "cao_part",
  "cao_prefs",
  "cao_render",
- "cao_sketch",
  "cao_solid",
  "chrono",
  "directories",
@@ -572,6 +571,7 @@ dependencies = [
  "egui_extras",
  "egui_kittest",
  "glam",
+ "larissa_sketch",
  "rfd",
  "serde_json",
  "trash",
@@ -583,10 +583,10 @@ dependencies = [
 name = "cao_part"
 version = "0.1.0"
 dependencies = [
- "cao_sketch",
  "cao_solid",
  "chrono",
  "glam",
+ "larissa_sketch",
  "serde",
  "serde_json",
  "thiserror 1.0.69",
@@ -613,14 +613,6 @@ dependencies = [
  "image",
  "pollster 0.4.0",
  "wgpu",
-]
-
-[[package]]
-name = "cao_sketch"
-version = "0.1.0"
-dependencies = [
- "glam",
- "serde",
 ]
 
 [[package]]
@@ -1754,6 +1746,14 @@ dependencies = [
  "euclid",
  "polycool",
  "smallvec",
+]
+
+[[package]]
+name = "larissa_sketch"
+version = "0.1.0"
+dependencies = [
+ "glam",
+ "serde",
 ]
 
 [[package]]

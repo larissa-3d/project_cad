@@ -86,8 +86,10 @@
 
 use cao_part::history::ChamferAsked;
 use cao_part::{Formula, Operation, Variables};
-use cao_sketch::{Chamfer, Corner, CutSide, LockedInput, PointId, SegmentId, Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{
+    Chamfer, Corner, CutSide, LockedInput, PointId, SegmentId, Sketch, WorkPlane,
+};
 
 use super::*;
 
@@ -353,7 +355,7 @@ fn a_click_on_a_point_three_traits_meet_at_asks_for_the_traits_once_a_pair_is_cu
         .cut_corner(
             along,
             up,
-            cao_sketch::CutShape::Fillet { radius: 1.0 },
+            larissa_sketch::CutShape::Fillet { radius: 1.0 },
             false,
             0,
         )
@@ -1001,7 +1003,7 @@ fn two_sides_clicked_that_share_both_ends_take_the_corner_nearest_the_click() {
             corners_held(&context),
             vec![Corner::BetweenAt(
                 end,
-                CutSide::Arc(cao_sketch::ArcId(0)),
+                CutSide::Arc(larissa_sketch::ArcId(0)),
                 CutSide::Trait(SegmentId(0))
             )],
             "the arc and the trait clicked near {end:?} name the corner between them there"
@@ -1157,7 +1159,7 @@ fn two_sides_clicked_are_the_corner_taken_whatever_else_ends_there() {
         lang: &lang,
     };
     let (arc, base) = (
-        CutSide::Arc(cao_sketch::ArcId(0)),
+        CutSide::Arc(larissa_sketch::ArcId(0)),
         CutSide::Trait(SegmentId(0)),
     );
 
@@ -1205,9 +1207,12 @@ fn a_sketch_chamfer_or_fillet_still_takes_its_values_by_the_cursor_and_its_keys(
     for (tool, laid) in [
         (
             Tool::Chamfer,
-            cao_sketch::CutShape::Chamfer(Chamfer::Equal(2.0)),
+            larissa_sketch::CutShape::Chamfer(Chamfer::Equal(2.0)),
         ),
-        (Tool::Fillet, cao_sketch::CutShape::Fillet { radius: 2.0 }),
+        (
+            Tool::Fillet,
+            larissa_sketch::CutShape::Fillet { radius: 2.0 },
+        ),
     ] {
         let mut document = a_plate();
         let mut editor = editing_with(tool);
@@ -1242,7 +1247,7 @@ fn a_sketch_chamfer_or_fillet_still_takes_its_values_by_the_cursor_and_its_keys(
             "{tool:?}: ↵ lays the value typed in the field at the cursor"
         );
 
-        let cuts: Vec<cao_sketch::CutShape> = context.document.sketches()[0]
+        let cuts: Vec<larissa_sketch::CutShape> = context.document.sketches()[0]
             .live_corner_cuts()
             .map(|(_, cut)| cut.shape)
             .collect();

@@ -6,8 +6,8 @@
 //! the drawing, in `drawing` and `emphasis`.
 
 use cao_prefs::theme::Theme;
-use cao_sketch::{Element, Sketch};
 use glam::DVec2;
+use larissa_sketch::{Element, Sketch};
 
 use super::curves::{push_circle_at, push_line};
 use super::overlays::to_screen;
@@ -104,7 +104,7 @@ pub(crate) fn turning_guides(context: &SketchContext<'_>) -> Option<Guides> {
 /// Where one element stands: a point where it is, a trait at its middle, a
 /// curve at its centre.
 fn stands_at(sketch: &Sketch, element: Element) -> Option<DVec2> {
-    let at = |point: cao_sketch::PointId| sketch.points().get(point.0).copied();
+    let at = |point: larissa_sketch::PointId| sketch.points().get(point.0).copied();
     match element {
         Element::Point(point) => at(point),
         Element::Segment(id) => {

@@ -3,8 +3,8 @@
 //! down faces. Worked out as the cursor moves rather than at the click, so that
 //! what is drawn on screen is exactly what a click would record.
 
-use cao_sketch::{Aim, ArcMode, ChainAnchor, SegmentId, ToolState, arc_turned_round};
 use glam::DVec2;
+use larissa_sketch::{Aim, ArcMode, ChainAnchor, SegmentId, ToolState, arc_turned_round};
 
 use crate::screens::SketchContext;
 use crate::screens::viewport::HOLD_PIXELS;

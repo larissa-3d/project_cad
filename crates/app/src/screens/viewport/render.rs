@@ -8,8 +8,8 @@ use cao_prefs::theme::{Background, Theme};
 use cao_render::{
     AxisStyle, BackgroundShape, CubeFace, SceneFrame, ViewportRect, cube, push_axes, srgb,
 };
-use cao_sketch::{DimensionTarget, Going, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{DimensionTarget, Going, WorkPlane};
 
 mod arc;
 mod body;

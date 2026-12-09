@@ -2,7 +2,7 @@
 //! distance, the two tilts, the two sides with « Inverser » — and its main
 //! button, « Enregistrer la coupe ».
 
-use cao_sketch::WorkPlane;
+use larissa_sketch::WorkPlane;
 
 use super::super::live_fields::{left_on_enter, value_field};
 use super::super::step_panel::{foot, step, title};

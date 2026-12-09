@@ -31,9 +31,9 @@ use cao_part::history::{BlendShape, Operation, PointRef, StepKind};
 use cao_part::{
     ExtrusionMode, FileError, Files, Formula, PartDocument, VariableChange, VariableId,
 };
-use cao_sketch::WorkPlane;
 use cao_solid::{Body, Declined, EdgeName};
 use glam::{DVec2, DVec3};
+use larissa_sketch::WorkPlane;
 
 /// Planes and cylinders the exact kernel computes: what is left between two
 /// replays of the same step is rounding.

@@ -1,8 +1,8 @@
 //! What one click of the split tool does.
 
 use cao_part::Operation;
-use cao_sketch::Crossing;
 use glam::DVec2;
+use larissa_sketch::Crossing;
 
 use crate::screens::SketchContext;
 use crate::wording::outcome;

@@ -1,6 +1,6 @@
 //! A rule laid where a dimension stood, as one step.
 
-use cao_sketch::{DimensionTarget, InPlace, LengthOutcome};
+use larissa_sketch::{DimensionTarget, InPlace, LengthOutcome};
 
 use super::PartDocument;
 use crate::history::Operation;

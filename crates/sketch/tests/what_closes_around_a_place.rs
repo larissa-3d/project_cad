@@ -63,8 +63,8 @@
 #[allow(dead_code, unused_imports)]
 mod random_sketches;
 
-use cao_sketch::{EllipseDraft, EllipseMode, Sketch, WorkPlane, ellipse_from, rise_of};
 use glam::DVec2;
+use larissa_sketch::{EllipseDraft, EllipseMode, Sketch, WorkPlane, ellipse_from, rise_of};
 use random_sketches::areas::areas_of;
 use random_sketches::checking::carried;
 use random_sketches::enclosing::{Curve, Enclosure, curves_of};

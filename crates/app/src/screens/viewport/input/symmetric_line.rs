@@ -3,8 +3,10 @@
 //! typed reaches one edge, the way the plain line tool reads its own anchor.
 
 use cao_part::history::{Operation, PointRef};
-use cao_sketch::{ChainAnchor, Constraint, SegmentId, SymmetricClick, ToolState, symmetric_click};
 use glam::DVec2;
+use larissa_sketch::{
+    ChainAnchor, Constraint, SegmentId, SymmetricClick, ToolState, symmetric_click,
+};
 
 use super::super::values::{lay_values, shape_scale};
 use super::{born_at, lean_on_an_arm};
@@ -72,11 +74,11 @@ fn dimension_the_symmetric_line(
     context: &mut SketchContext<'_>,
     index: usize,
     segment: SegmentId,
-    locked: cao_sketch::LockedInput,
+    locked: larissa_sketch::LockedInput,
     pixel: f64,
 ) {
     let scale = shape_scale(context);
-    let wanted = cao_sketch::symmetric_segment_dimensions(
+    let wanted = larissa_sketch::symmetric_segment_dimensions(
         &context.document.sketches()[index],
         segment,
         locked,
@@ -91,7 +93,7 @@ fn dimension_the_symmetric_line(
         .typed_as_written(0)
         .map(|(written, value)| (written.times(2.0), value * 2.0));
     let typed = |target| match target {
-        cao_sketch::DimensionTarget::Length(drawn) if drawn == segment => half.clone(),
+        larissa_sketch::DimensionTarget::Length(drawn) if drawn == segment => half.clone(),
         _ => None,
     };
     lay_values(context, index, wanted, typed, pixel);

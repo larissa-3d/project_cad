@@ -10,8 +10,8 @@
 
 use cao_part::history::{Operation, PointRef};
 use cao_part::{History, PartState};
-use cao_sketch::{PointId, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{PointId, WorkPlane};
 
 const TOLERANCE: f64 = 1e-9;
 

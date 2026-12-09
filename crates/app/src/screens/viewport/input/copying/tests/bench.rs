@@ -4,9 +4,9 @@
 
 use cao_part::{Operation, PartDocument, PointRef, Variables};
 use cao_prefs::Command;
-use cao_sketch::{Element, PointId, SegmentId, Selection, WorkPlane};
 use chrono::Utc;
 use glam::DVec2;
+use larissa_sketch::{Element, PointId, SegmentId, Selection, WorkPlane};
 
 use super::super::{copy, enter_in_the_panel, previewed};
 use crate::lang::Catalogue;

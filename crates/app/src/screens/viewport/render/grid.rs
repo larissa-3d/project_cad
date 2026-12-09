@@ -2,8 +2,8 @@
 
 use cao_prefs::theme::Theme;
 use cao_render::{GridPlane, GridStyle, push_grid, push_plane_axes};
-use cao_sketch::WorkPlane;
 use glam::Vec3;
+use larissa_sketch::WorkPlane;
 
 use super::{axis_style, tint};
 use crate::screens::viewport::ViewScale;

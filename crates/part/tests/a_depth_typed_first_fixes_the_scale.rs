@@ -19,10 +19,10 @@
 
 use cao_part::history::{ExtrusionMode, Operation, PointRef, RevolutionAxis};
 use cao_part::{PartDocument, PartState};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     ChosenAxis, DimensionTarget, Element, Repeats, SegmentId, Sketch, SketchAxis, WorkPlane,
 };
-use glam::DVec2;
 
 const TOLERANCE: f64 = 1e-6;
 

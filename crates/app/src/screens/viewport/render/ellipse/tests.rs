@@ -3,9 +3,9 @@
 use cao_part::PartDocument;
 use cao_prefs::config::ViewportConfig;
 use cao_render::camera::OrbitCamera;
-use cao_sketch::{LockedInput, ToolState, WorkPlane};
 use chrono::Utc;
 use glam::Vec3;
+use larissa_sketch::{LockedInput, ToolState, WorkPlane};
 
 use super::*;
 use crate::lang::Catalogue;
@@ -89,7 +89,7 @@ fn with_the_first_axis_given_the_curve_is_shown_through_the_cursor() {
         DVec2::new(0.0, 10.0),
     );
 
-    let drawn = cao_sketch::EllipseDraft {
+    let drawn = larissa_sketch::EllipseDraft {
         centre: DVec2::ZERO,
         first: DVec2::new(30.0, 0.0),
         second: 10.0,

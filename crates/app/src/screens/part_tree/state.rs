@@ -14,7 +14,7 @@
 use cao_part::PartDocument;
 use cao_part::VolumeState;
 use cao_part::history::{ExtrusionMode, Operation};
-use cao_sketch::{DimensionTarget, Element, Sketch};
+use larissa_sketch::{DimensionTarget, Element, Sketch};
 
 use crate::lang::Catalogue;
 use crate::screens::sketch_pill::laid_on;

@@ -14,8 +14,8 @@
 
 use cao_part::history::{Operation, PointRef};
 use cao_part::{History, PartState, compact};
-use cao_sketch::{CircleId, PointId, Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{CircleId, PointId, Sketch, WorkPlane};
 
 const CUT: CircleId = CircleId(0);
 const REACH: f64 = 10.0;

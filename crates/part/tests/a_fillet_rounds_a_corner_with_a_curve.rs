@@ -110,12 +110,12 @@ use std::f64::consts::{PI, TAU};
 
 use cao_part::history::{ExtrusionMode, Operation, PointRef};
 use cao_part::{History, Outcome, PartDocument, PartState};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     ArcDraft, ArcId, Area, Chamfer, ChosenAxis, Corner, CornerCutId, CutCurve, CutRefused,
     CutShape, CutSide, Element, EllipseId, PointId, SegmentId, Sketch, SketchAxis, SnapSettings,
     WorkPlane, sweep_of,
 };
-use glam::DVec2;
 
 /// How near the arithmetic a place worked out in closed form comes.
 const EXACT: f64 = 1e-9;

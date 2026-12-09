@@ -2,7 +2,7 @@
 //! before a thing is applied — a name that does not do, a loop, a variable
 //! something still uses, a change that would leave a size not holding.
 
-use cao_sketch::DimensionTarget;
+use larissa_sketch::DimensionTarget;
 
 use super::PartDocument;
 use crate::broken::Broken;
@@ -62,7 +62,11 @@ impl PartDocument {
 
     /// Each value of a fillet or a chamfer as it was written, with the names
     /// the variables go by now — what its fields open on again.
-    pub fn cut_written(&self, sketch: usize, cut: cao_sketch::CornerCutId) -> [Option<String>; 2] {
+    pub fn cut_written(
+        &self,
+        sketch: usize,
+        cut: larissa_sketch::CornerCutId,
+    ) -> [Option<String>; 2] {
         let Some(drawing) = self.sketches().get(sketch) else {
             return [None, None];
         };

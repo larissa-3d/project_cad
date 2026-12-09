@@ -87,10 +87,10 @@
 mod driver;
 
 use cao_part::{ExtrusionMode, Operation, PartDocument, RevolutionAxis};
-use cao_sketch::SketchAxis;
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::DVec3;
+use larissa_sketch::SketchAxis;
 
 /// `driver::INSIDE_THE_RECTANGLE` in the world, the sketch lying on YZ: where
 /// the area is clicked once the sketch is finished and the view no longer

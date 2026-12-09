@@ -1,5 +1,5 @@
 #[cfg(test)]
-use cao_sketch::SegmentId;
+use larissa_sketch::SegmentId;
 
 use super::*;
 

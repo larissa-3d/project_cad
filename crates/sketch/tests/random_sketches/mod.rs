@@ -123,7 +123,7 @@ pub enum Gesture {
     Dimension { clicks: Vec<[f64; 2]>, value: f64 },
     /// The constraint tool, set to `rule`, clicked at each place in turn.
     Rule {
-        rule: cao_sketch::Rule,
+        rule: larissa_sketch::Rule,
         clicks: Vec<[f64; 2]>,
     },
     /// A press at `from` dragged to `to` and let go.

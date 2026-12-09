@@ -6,12 +6,12 @@
 //! given fixes its scale in `cao_part`, out of reach here, and a value that
 //! only set the scale would move nothing.
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     Constraint, CurveDrag, DimensionMode, DimensionPick, DimensionPicks, DimensionTarget, Element,
     LengthOutcome, PointId, Pulled, Rule, RuleIntent, RulePick, SideDrag, Sketch, SnapSettings,
     Support, axis_under, measure_pick, rule_intent,
 };
-use glam::DVec2;
 
 use super::laying::{ON_A_POINT, UNDER_A_PLACE, reach};
 

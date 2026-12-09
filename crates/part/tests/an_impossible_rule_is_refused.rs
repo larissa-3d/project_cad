@@ -19,7 +19,7 @@
 //!   `an_arc_s_centre_put_on_its_own_arc_is_refused`,
 //!   `half_an_ellipse_s_centre_put_on_its_own_curve_is_refused`
 //! - The cases above hold in #501's campaign — no test: the campaign lives in
-//!   `cao_sketch`, and the three drawings are held to its rules there, under
+//!   `larissa_sketch`, and the three drawings are held to its rules there, under
 //!   the same names, in `crates/sketch/tests/what_random_sketches_found.rs`
 //!
 //! Closes #1037.
@@ -47,7 +47,7 @@
 //!   `a_tangency_between_a_circle_and_a_trait_merely_crossing_its_centre_lands`,
 //!   `a_tangency_between_an_arc_and_a_trait_merely_crossing_its_centre_lands`
 //! - The cases above hold in #501's campaign — no test: the campaign lives in
-//!   `cao_sketch`, and the drawings are held to its rules there, under the
+//!   `larissa_sketch`, and the drawings are held to its rules there, under the
 //!   same names, in `crates/sketch/tests/what_random_sketches_found.rs`
 //!
 //! Closes #1042.
@@ -63,7 +63,7 @@
 //!   and two points a horizontal value holds apart are not made one —
 //!   `two_points_a_horizontal_value_holds_apart_are_not_made_one`
 //! - The cases above hold in #501's campaign — no test: the campaign lives in
-//!   `cao_sketch`, and the trait, the half-ellipse and the perpendicular
+//!   `larissa_sketch`, and the trait, the half-ellipse and the perpendicular
 //!   drawings it found are held to its rules there, in
 //!   `crates/sketch/tests/what_random_sketches_found.rs`
 //!
@@ -79,7 +79,7 @@
 //!   between them, and a distance elsewhere in the drawing do not keep them
 //!   apart
 //! - The case above holds in #501's campaign — no test: the campaign lives in
-//!   `cao_sketch`, and the drawing is held to its rules there, in
+//!   `larissa_sketch`, and the drawing is held to its rules there, in
 //!   `crates/sketch/tests/what_random_sketches_found.rs`
 //!
 //! Closes #1044.
@@ -90,7 +90,7 @@
 //!   equal sides no angle holds apart still become collinear, both keeping
 //!   their length — `collinear_between_two_equal_sides_no_angle_holds_apart_lands`
 //! - The case above holds in #501's campaign — no test: the campaign lives in
-//!   `cao_sketch`, and the drawing is held to its rules there, under the same
+//!   `larissa_sketch`, and the drawing is held to its rules there, under the same
 //!   name, in `crates/sketch/tests/what_random_sketches_found.rs`
 //!
 //! Closes #1054.
@@ -115,7 +115,7 @@
 //!   `half_an_ellipse_a_trim_left_on_its_second_axis_is_refused_while_its_height_is_typed`;
 //!   with no value, the issue's case, it goes, held in `two_points_made_one.rs`
 //! - The cases above hold in #501's campaign — no test: the campaign lives in
-//!   `cao_sketch`, and the drawing is held to its rules there, in
+//!   `larissa_sketch`, and the drawing is held to its rules there, in
 //!   `crates/sketch/tests/what_random_sketches_found.rs`
 //!
 //! Closes #1060.
@@ -155,7 +155,7 @@
 //!   them —
 //!   `a_tangency_to_a_trait_from_a_rim_point_straight_above_or_below_the_centre_is_refused`,
 //!   `collinear_bringing_a_trait_tangent_to_a_circle_through_its_centre_is_refused`;
-//!   the campaign's own cases are held in `cao_sketch`, in
+//!   the campaign's own cases are held in `larissa_sketch`, in
 //!   `crates/sketch/tests/what_random_sketches_found.rs`, and the merges of
 //!   seeds 30005683 and 31000310 at the sketch's level in
 //!   `crates/sketch/tests/a_curve_is_never_shrunk_to_nothing.rs`. Only a
@@ -165,7 +165,7 @@
 //!   `a_rule_elsewhere_still_lands_beside_a_circle_drawn_tiny`,
 //!   `a_rule_elsewhere_still_lands_beside_an_arc_drawn_tiny`
 //! - The drag of seed 31000310 stops short — no test: a drag is the sketch's,
-//!   held in `cao_sketch`
+//!   held in `larissa_sketch`
 //! - The 88 seeds no longer shrink a curve to nothing — no test: it is a
 //!   measurement over #501's campaign once the guard is in, not a test the
 //!   gate can hold
@@ -360,12 +360,12 @@
 //!   `a_tangency_to_a_fixed_trait_whose_end_is_held_on_the_rim_of_a_fixed_circle_is_refused_in_both_click_orders`
 
 use cao_part::{DimensionOutcome, Operation, Outcome, PartDocument, PartState, PointRef};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     Along, AxisToward, Constraint, DimensionTarget, Element, EllipseId, LengthOutcome, PointId,
     Rule, RuleIntent, RulePick, SegmentId, Sketch, SketchAxis, Support, Toward, WorkPlane,
     rule_intent,
 };
-use glam::DVec2;
 
 /// Two traits apart, 50 and 80 long, both typed.
 fn two_typed_traits() -> PartDocument {
@@ -534,7 +534,7 @@ fn a_circle_s_centre_put_on_its_own_circle_is_refused() {
         construction: false,
     });
 
-    centre_put_on_its_own_curve_is_refused(document, Element::Circle(cao_sketch::CircleId(0)));
+    centre_put_on_its_own_curve_is_refused(document, Element::Circle(larissa_sketch::CircleId(0)));
 }
 
 #[test]
@@ -548,7 +548,7 @@ fn an_arc_s_centre_put_on_its_own_arc_is_refused() {
         construction: false,
     });
 
-    centre_put_on_its_own_curve_is_refused(document, Element::Arc(cao_sketch::ArcId(0)));
+    centre_put_on_its_own_curve_is_refused(document, Element::Arc(larissa_sketch::ArcId(0)));
 }
 
 #[test]
@@ -568,7 +568,10 @@ fn half_an_ellipse_s_centre_put_on_its_own_curve_is_refused() {
         drawn: Some([right, left]),
     });
 
-    centre_put_on_its_own_curve_is_refused(document, Element::Ellipse(cao_sketch::EllipseId(0)));
+    centre_put_on_its_own_curve_is_refused(
+        document,
+        Element::Ellipse(larissa_sketch::EllipseId(0)),
+    );
 }
 
 /// A circle of radius 25 about (20, 15), and a trait starting on its centre,
@@ -592,7 +595,7 @@ fn a_circle_and_a_trait_from_its_centre(typed: bool) -> PartDocument {
     if typed {
         document.apply(Operation::SetDimension {
             sketch: 0,
-            target: DimensionTarget::Radius(cao_sketch::CircleId(0)),
+            target: DimensionTarget::Radius(larissa_sketch::CircleId(0)),
             value: 25.0.into(),
             placement: None,
         });
@@ -621,7 +624,7 @@ fn an_arc_and_a_trait_from_its_centre(typed: bool) -> PartDocument {
     if typed {
         document.apply(Operation::SetDimension {
             sketch: 0,
-            target: DimensionTarget::ArcRadius(cao_sketch::ArcId(0)),
+            target: DimensionTarget::ArcRadius(larissa_sketch::ArcId(0)),
             value: 25.0.into(),
             placement: None,
         });
@@ -731,7 +734,7 @@ fn step_refused_with_the_drawing_unchanged(
 fn a_tangency_between_an_arc_and_a_trait_through_its_centre_is_refused() {
     tangency_through_the_centre_is_refused(
         an_arc_and_a_trait_from_its_centre(true),
-        Element::Arc(cao_sketch::ArcId(0)),
+        Element::Arc(larissa_sketch::ArcId(0)),
     );
 }
 
@@ -739,7 +742,7 @@ fn a_tangency_between_an_arc_and_a_trait_through_its_centre_is_refused() {
 fn a_tangency_between_an_arc_of_free_radius_and_a_trait_through_its_centre_is_refused() {
     tangency_through_the_centre_is_refused(
         an_arc_and_a_trait_from_its_centre(false),
-        Element::Arc(cao_sketch::ArcId(0)),
+        Element::Arc(larissa_sketch::ArcId(0)),
     );
 }
 
@@ -747,7 +750,7 @@ fn a_tangency_between_an_arc_of_free_radius_and_a_trait_through_its_centre_is_re
 fn a_tangency_between_a_circle_and_a_trait_through_its_centre_is_refused() {
     tangency_through_the_centre_is_refused(
         a_circle_and_a_trait_from_its_centre(true),
-        Element::Circle(cao_sketch::CircleId(0)),
+        Element::Circle(larissa_sketch::CircleId(0)),
     );
 }
 
@@ -755,11 +758,11 @@ fn a_tangency_between_a_circle_and_a_trait_through_its_centre_is_refused() {
 fn a_tangency_between_a_circle_of_free_radius_and_a_trait_through_its_centre_is_refused() {
     tangency_through_the_centre_is_refused(
         a_circle_and_a_trait_from_its_centre(false),
-        Element::Circle(cao_sketch::CircleId(0)),
+        Element::Circle(larissa_sketch::CircleId(0)),
     );
 }
 
-fn last_trait(sketch: &cao_sketch::Sketch) -> SegmentId {
+fn last_trait(sketch: &larissa_sketch::Sketch) -> SegmentId {
     SegmentId(sketch.segments().len() - 1)
 }
 
@@ -787,7 +790,10 @@ fn a_tangency_between_half_an_ellipse_and_a_trait_through_its_centre_is_refused(
         construction: false,
     });
 
-    tangency_through_the_centre_is_refused(document, Element::Ellipse(cao_sketch::EllipseId(0)));
+    tangency_through_the_centre_is_refused(
+        document,
+        Element::Ellipse(larissa_sketch::EllipseId(0)),
+    );
 }
 
 /// `curve`'s centre held on a trait from (0, 0) to (40, 30) — whose middle is
@@ -852,7 +858,7 @@ fn a_free_arc() -> PartDocument {
 
 #[test]
 fn a_tangency_between_a_circle_of_free_radius_and_a_trait_its_centre_is_held_on_is_refused() {
-    let circle = Element::Circle(cao_sketch::CircleId(0));
+    let circle = Element::Circle(larissa_sketch::CircleId(0));
     tangency_through_the_centre_is_refused(
         the_centre_held_on_a_trait(a_free_circle(), circle, Rule::Coincident),
         circle,
@@ -861,7 +867,7 @@ fn a_tangency_between_a_circle_of_free_radius_and_a_trait_its_centre_is_held_on_
 
 #[test]
 fn a_tangency_between_an_arc_of_free_radius_and_a_trait_its_centre_is_held_on_is_refused() {
-    let arc = Element::Arc(cao_sketch::ArcId(0));
+    let arc = Element::Arc(larissa_sketch::ArcId(0));
     tangency_through_the_centre_is_refused(
         the_centre_held_on_a_trait(a_free_arc(), arc, Rule::Coincident),
         arc,
@@ -870,7 +876,7 @@ fn a_tangency_between_an_arc_of_free_radius_and_a_trait_its_centre_is_held_on_is
 
 #[test]
 fn a_tangency_between_a_circle_of_free_radius_and_a_trait_its_centre_is_the_middle_of_is_refused() {
-    let circle = Element::Circle(cao_sketch::CircleId(0));
+    let circle = Element::Circle(larissa_sketch::CircleId(0));
     tangency_through_the_centre_is_refused(
         the_centre_held_on_a_trait(a_free_circle(), circle, Rule::Midpoint),
         circle,
@@ -879,7 +885,7 @@ fn a_tangency_between_a_circle_of_free_radius_and_a_trait_its_centre_is_the_midd
 
 #[test]
 fn a_tangency_between_an_arc_of_free_radius_and_a_trait_its_centre_is_the_middle_of_is_refused() {
-    let arc = Element::Arc(cao_sketch::ArcId(0));
+    let arc = Element::Arc(larissa_sketch::ArcId(0));
     tangency_through_the_centre_is_refused(
         the_centre_held_on_a_trait(a_free_arc(), arc, Rule::Midpoint),
         arc,
@@ -948,7 +954,7 @@ fn a_tangency_with_a_trait_merely_crossing_the_centre_lands(
 fn a_tangency_between_a_circle_and_a_trait_merely_crossing_its_centre_lands() {
     a_tangency_with_a_trait_merely_crossing_the_centre_lands(
         a_free_circle(),
-        Element::Circle(cao_sketch::CircleId(0)),
+        Element::Circle(larissa_sketch::CircleId(0)),
     );
 }
 
@@ -956,7 +962,7 @@ fn a_tangency_between_a_circle_and_a_trait_merely_crossing_its_centre_lands() {
 fn a_tangency_between_an_arc_and_a_trait_merely_crossing_its_centre_lands() {
     a_tangency_with_a_trait_merely_crossing_the_centre_lands(
         a_free_arc(),
-        Element::Arc(cao_sketch::ArcId(0)),
+        Element::Arc(larissa_sketch::ArcId(0)),
     );
 }
 
@@ -986,7 +992,7 @@ fn the_centre_then_held_on_the_tangent_trait_is_refused(
 #[test]
 fn a_circle_s_centre_held_on_a_trait_it_is_tangent_to_is_refused() {
     the_centre_then_held_on_the_tangent_trait_is_refused(
-        Element::Circle(cao_sketch::CircleId(0)),
+        Element::Circle(larissa_sketch::CircleId(0)),
         a_free_circle(),
         Rule::Coincident,
     );
@@ -995,7 +1001,7 @@ fn a_circle_s_centre_held_on_a_trait_it_is_tangent_to_is_refused() {
 #[test]
 fn a_circle_s_centre_made_the_middle_of_a_trait_it_is_tangent_to_is_refused() {
     the_centre_then_held_on_the_tangent_trait_is_refused(
-        Element::Circle(cao_sketch::CircleId(0)),
+        Element::Circle(larissa_sketch::CircleId(0)),
         a_free_circle(),
         Rule::Midpoint,
     );
@@ -1004,7 +1010,7 @@ fn a_circle_s_centre_made_the_middle_of_a_trait_it_is_tangent_to_is_refused() {
 #[test]
 fn an_arc_s_centre_held_on_a_trait_it_is_tangent_to_is_refused() {
     the_centre_then_held_on_the_tangent_trait_is_refused(
-        Element::Arc(cao_sketch::ArcId(0)),
+        Element::Arc(larissa_sketch::ArcId(0)),
         a_free_arc(),
         Rule::Coincident,
     );
@@ -1013,7 +1019,7 @@ fn an_arc_s_centre_held_on_a_trait_it_is_tangent_to_is_refused() {
 #[test]
 fn an_arc_s_centre_made_the_middle_of_a_trait_it_is_tangent_to_is_refused() {
     the_centre_then_held_on_the_tangent_trait_is_refused(
-        Element::Arc(cao_sketch::ArcId(0)),
+        Element::Arc(larissa_sketch::ArcId(0)),
         a_free_arc(),
         Rule::Midpoint,
     );
@@ -2070,7 +2076,7 @@ fn a_tangency_between_a_circle_and_the_axis_of_an_ellipse_of_the_same_centre_is_
         rim: Vec::new(),
         construction: false,
     });
-    let circle = Element::Circle(cao_sketch::CircleId(0));
+    let circle = Element::Circle(larissa_sketch::CircleId(0));
 
     let (document, rule) =
         a_tangency_to_the_axis_of_an_ellipse_of_the_same_centre(document, circle);
@@ -2087,7 +2093,7 @@ fn a_tangency_between_an_arc_and_the_axis_of_an_ellipse_of_the_same_centre_is_re
         end: PointRef::New(DVec2::new(20.0, 40.0)),
         construction: false,
     });
-    let arc = Element::Arc(cao_sketch::ArcId(0));
+    let arc = Element::Arc(larissa_sketch::ArcId(0));
 
     let (document, rule) = a_tangency_to_the_axis_of_an_ellipse_of_the_same_centre(document, arc);
     refused_with_the_drawing_unchanged(document, rule, Some(arc));
@@ -2188,11 +2194,11 @@ fn a_tangency_to_a_trait_from_a_rim_point_straight_above_or_below_the_centre_is_
         rim: Vec::new(),
         construction: false,
     });
-    let circle = Element::Circle(cao_sketch::CircleId(0));
+    let circle = Element::Circle(larissa_sketch::CircleId(0));
     let corner = a_point_held_on(
         &mut document,
         (3.0, 6.0),
-        vec![Support::Circle(cao_sketch::CircleId(0))],
+        vec![Support::Circle(larissa_sketch::CircleId(0))],
     );
     let foot = a_point_held_on(
         &mut document,
@@ -2215,7 +2221,7 @@ fn a_tangency_to_a_trait_from_a_rim_point_straight_above_or_below_the_centre_is_
     );
     let sketch = &document.sketches()[0];
     let (end, middle) = (sketch.point(corner), sketch.point(centre));
-    let radius = sketch.circle(cao_sketch::CircleId(0)).radius;
+    let radius = sketch.circle(larissa_sketch::CircleId(0)).radius;
     assert!(
         end.x.abs() < 1e-6 && middle.x.abs() < 1e-6 && (end.distance(middle) - radius).abs() < 1e-6,
         "the corner {end} stands on the rim, straight above or below the centre {middle}, \
@@ -2248,7 +2254,7 @@ fn collinear_bringing_a_trait_tangent_to_a_circle_through_its_centre_is_refused(
         rim: Vec::new(),
         construction: false,
     });
-    let circle = Element::Circle(cao_sketch::CircleId(0));
+    let circle = Element::Circle(larissa_sketch::CircleId(0));
     document.apply(Operation::AddRectangle {
         sketch: 0,
         corner: PointRef::New(DVec2::new(7.0, 9.0)),
@@ -2337,7 +2343,7 @@ fn a_trait_merely_ending_at_the_circle_s_centre() -> PartDocument {
 /// with the point where the two touch, and is a step.
 fn a_tangency_landed(
     document: &mut PartDocument,
-    circle: cao_sketch::CircleId,
+    circle: larissa_sketch::CircleId,
     segment: SegmentId,
 ) {
     let rule = the_rule(
@@ -2371,7 +2377,7 @@ fn a_tangency_landed(
 /// and its centre, and the origin stays where it is. Where the trait's own ends
 /// go is the solver's to choose.
 fn the_trait_moves_away_from_the_circle_s_centre(mut document: PartDocument, segment: SegmentId) {
-    let circle = cao_sketch::CircleId(0);
+    let circle = larissa_sketch::CircleId(0);
     let before = document.sketches()[0].clone();
     let drawn = before.circle(circle).radius;
     let centre = before.circle(circle).center;
@@ -2455,7 +2461,7 @@ fn a_tangency_between_a_circle_and_the_axis_of_an_ellipse_standing_on_its_centre
         construction: false,
         drawn: None,
     });
-    let circle = cao_sketch::CircleId(0);
+    let circle = larissa_sketch::CircleId(0);
     let axis = document.sketches()[0].ellipses()[0].first;
     assert_ne!(
         document.sketches()[0].circle(circle).center,
@@ -2487,7 +2493,7 @@ fn a_tangency_between_a_circle_and_the_axis_of_an_ellipse_standing_on_its_centre
 fn a_tangency_picked_trait_first_to_a_trait_drawn_out_from_the_circle_s_centre_never_shrinks_the_circle()
  {
     let mut document = a_trait_merely_ending_at_the_circle_s_centre();
-    let circle = cao_sketch::CircleId(0);
+    let circle = larissa_sketch::CircleId(0);
     let before = document.sketches()[0].clone();
     let drawn = before.circle(circle).radius;
     let recorded = steps(&document);
@@ -2605,7 +2611,7 @@ fn parallel_to_v_brings_a_point_held_on_a_circle_onto_its_rim_without_collapsing
         rim: Vec::new(),
         construction: false,
     });
-    let circle = cao_sketch::CircleId(0);
+    let circle = larissa_sketch::CircleId(0);
     let held = a_point_held_on(&mut document, (3.0, 6.0), vec![Support::Circle(circle)]);
     document.apply(Operation::AddSegment {
         sketch: 0,
@@ -2641,7 +2647,8 @@ fn parallel_to_v_brings_a_point_held_on_a_circle_onto_its_rim_without_collapsing
     );
     let round = sketch.circle(circle);
     let reach = sketch.point(held).distance(sketch.point(round.center));
-    let tolerance = cao_sketch::precision::drawing_size(sketch) * cao_sketch::precision::SOLVED;
+    let tolerance =
+        larissa_sketch::precision::drawing_size(sketch) * larissa_sketch::precision::SOLVED;
     assert!(
         (reach - round.radius).abs() < tolerance,
         "the point held on the circle lies {reach} from its centre, at {}, not one radius {}",
@@ -2667,7 +2674,7 @@ fn a_solve_never_reports_solved_while_a_point_held_on_a_circle_sits_at_its_centr
         rim: Vec::new(),
         construction: false,
     });
-    let circle = cao_sketch::CircleId(0);
+    let circle = larissa_sketch::CircleId(0);
     let held = a_point_held_on(&mut document, (3.0, 6.0), vec![Support::Circle(circle)]);
     document.apply(Operation::AddSegment {
         sketch: 0,
@@ -2688,9 +2695,10 @@ fn a_solve_never_reports_solved_while_a_point_held_on_a_circle_sits_at_its_centr
 
     let round = sketch.circle(circle);
     let reach = sketch.point(held).distance(sketch.point(round.center));
-    let tolerance = cao_sketch::precision::drawing_size(&sketch) * cao_sketch::precision::SOLVED;
+    let tolerance =
+        larissa_sketch::precision::drawing_size(&sketch) * larissa_sketch::precision::SOLVED;
     assert!(
-        outcome != cao_sketch::SolveOutcome::Solved || (reach - round.radius).abs() < tolerance,
+        outcome != larissa_sketch::SolveOutcome::Solved || (reach - round.radius).abs() < tolerance,
         "the solve reports {outcome:?} with the point held on the circle {reach} from its centre, \
          at {}, not one radius {}",
         sketch.point(held),
@@ -2790,7 +2798,8 @@ fn what_the_tangency_breaks(
     let (start, end) = sketch.endpoints(segment);
     let side = (end - start).normalize().perp_dot(centre - start);
     let across = side.abs();
-    let tolerance = cao_sketch::precision::drawing_size(sketch) * cao_sketch::precision::SOLVED;
+    let tolerance =
+        larissa_sketch::precision::drawing_size(sketch) * larissa_sketch::precision::SOLVED;
     let moved = !sketch
         .points()
         .iter()
@@ -2909,7 +2918,7 @@ fn a_tangency_to_a_trait_ending_at_the_circle_s_centre_lands_with_the_radius_kep
         |corner_to_foot| {
             (
                 a_trait_ending_at_the_circle_s_centre_drawn(corner_to_foot),
-                Element::Circle(cao_sketch::CircleId(0)),
+                Element::Circle(larissa_sketch::CircleId(0)),
                 SegmentId(1),
             )
         },
@@ -2953,7 +2962,7 @@ fn a_trait_held_on_u_and_a_circle_centred_on_u(
     });
     (
         document,
-        Element::Circle(cao_sketch::CircleId(0)),
+        Element::Circle(larissa_sketch::CircleId(0)),
         SegmentId(0),
     )
 }
@@ -3008,7 +3017,7 @@ fn a_tangency_to_a_trait_through_a_free_circle_s_centre_lands_with_the_radius_ke
         |outwards| {
             a_trait_through_the_centre_of(
                 a_free_circle(),
-                Element::Circle(cao_sketch::CircleId(0)),
+                Element::Circle(larissa_sketch::CircleId(0)),
                 outwards,
             )
         },
@@ -3024,7 +3033,7 @@ fn a_tangency_to_a_trait_through_a_fixed_circle_s_centre_lands_with_the_radius_k
  {
     let complaints = complaints_in_every_order(
         |outwards| {
-            let circle = Element::Circle(cao_sketch::CircleId(0));
+            let circle = Element::Circle(larissa_sketch::CircleId(0));
             let mut document = a_free_circle();
             landed(&mut document, Rule::Fixed, &[RulePick::Element(circle)]);
             a_trait_through_the_centre_of(document, circle, outwards)
@@ -3043,7 +3052,7 @@ fn a_tangency_to_a_trait_through_an_arc_s_centre_lands_with_the_radius_kept_in_e
         |outwards| {
             a_trait_through_the_centre_of(
                 a_free_arc(),
-                Element::Arc(cao_sketch::ArcId(0)),
+                Element::Arc(larissa_sketch::ArcId(0)),
                 outwards,
             )
         },
@@ -3081,7 +3090,7 @@ fn an_arc_tied_to_a_trait_of_typed_length_and_a_free_trait(
 #[test]
 fn a_tangency_to_an_arc_tied_to_a_trait_of_typed_length_lands_with_the_radius_and_the_length_kept_in_every_click_order_and_direction()
  {
-    let arc = Element::Arc(cao_sketch::ArcId(0));
+    let arc = Element::Arc(larissa_sketch::ArcId(0));
     let mut complaints = Vec::new();
     for (free, way) in [
         (
@@ -3131,7 +3140,7 @@ fn a_tangency_between_a_fixed_circle_and_a_fixed_trait_off_its_rim_is_refused_in
                 rim: Vec::new(),
                 construction: false,
             });
-            let circle = Element::Circle(cao_sketch::CircleId(0));
+            let circle = Element::Circle(larissa_sketch::CircleId(0));
             let (left, right) = (DVec2::new(10.0, 38.0), DVec2::new(30.0, 38.0));
             let (start, end) = if rightwards {
                 (left, right)
@@ -3168,7 +3177,7 @@ fn a_tangency_to_a_second_fixed_line_too_far_from_the_first_is_refused_in_every_
                 rim: Vec::new(),
                 construction: false,
             });
-            let circle = cao_sketch::CircleId(0);
+            let circle = larissa_sketch::CircleId(0);
             for y in [10.0, 40.0] {
                 let (left, right) = (DVec2::new(0.0, y), DVec2::new(60.0, y));
                 let (start, end) = if rightwards {
@@ -3211,7 +3220,7 @@ fn a_tangency_the_circle_tool_lays_shares_the_gap_with_the_radius_as_it_always_h
         end: PointRef::New(DVec2::new(20.0, 10.0)),
         construction: false,
     });
-    let circle = cao_sketch::CircleId(0);
+    let circle = larissa_sketch::CircleId(0);
     let (drawn, gap) = (9.9, 0.1);
 
     let outcome = document.apply(Operation::Constrain {
@@ -3220,7 +3229,7 @@ fn a_tangency_the_circle_tool_lays_shares_the_gap_with_the_radius_as_it_always_h
             circle,
             segment: SegmentId(0),
             at: None,
-            from: cao_sketch::LaidFrom::Nowhere,
+            from: larissa_sketch::LaidFrom::Nowhere,
         },
     });
 
@@ -3229,7 +3238,8 @@ fn a_tangency_the_circle_tool_lays_shares_the_gap_with_the_radius_as_it_always_h
     let (centre, radius) = the_round_curve(sketch, Element::Circle(circle));
     let (start, end) = sketch.endpoints(SegmentId(0));
     let across = (end - start).normalize().perp_dot(centre - start).abs();
-    let tolerance = cao_sketch::precision::drawing_size(sketch) * cao_sketch::precision::SOLVED;
+    let tolerance =
+        larissa_sketch::precision::drawing_size(sketch) * larissa_sketch::precision::SOLVED;
     assert!(
         (across - radius).abs() < tolerance,
         "the trait's line lies {across} from the centre, not one radius {radius}"
@@ -3274,7 +3284,7 @@ fn a_slot_and_a_free_trait(
     if far_radius_typed {
         a_value_typed(
             &mut document,
-            DimensionTarget::ArcRadius(cao_sketch::ArcId(1)),
+            DimensionTarget::ArcRadius(larissa_sketch::ArcId(1)),
             10.0,
         );
     }
@@ -3295,7 +3305,7 @@ fn complaints_about_the_slot(
     tie: &dyn Fn(&mut PartDocument),
     still_tied: &dyn Fn(&Sketch) -> Option<String>,
 ) -> Vec<String> {
-    let near = Element::Arc(cao_sketch::ArcId(0));
+    let near = Element::Arc(larissa_sketch::ArcId(0));
     let mut complaints = Vec::new();
     for (upwards, direction) in [(true, "upwards"), (false, "downwards")] {
         for order in [Picked::TraitFirst, Picked::CurveFirst] {
@@ -3313,7 +3323,7 @@ fn complaints_about_the_slot(
                 _ => None,
             });
             if order == Picked::TraitFirst
-                && kept_from.is_some_and(|from| from != cao_sketch::LaidFrom::Trait)
+                && kept_from.is_some_and(|from| from != larissa_sketch::LaidFrom::Trait)
             {
                 found.push(format!(
                     "the tangency picked trait first is kept as laid from {kept_from:?}"
@@ -3375,7 +3385,7 @@ fn a_fixed_circle_of_typed_diameter(document: &mut PartDocument) -> Element {
         rim: Vec::new(),
         construction: false,
     });
-    let circle = cao_sketch::CircleId(0);
+    let circle = larissa_sketch::CircleId(0);
     a_value_typed(document, DimensionTarget::Diameter(circle), 10.0);
     fixed(document, Element::Circle(circle));
     Element::Circle(circle)
@@ -3465,7 +3475,7 @@ fn the_slot_s_lower_left_corner(document: &PartDocument) -> PointId {
 #[test]
 fn a_tangency_to_one_arc_of_a_slot_already_tangent_to_a_circle_lands_in_every_click_order_and_direction()
  {
-    let circle = cao_sketch::CircleId(0);
+    let circle = larissa_sketch::CircleId(0);
     let complaints = complaints_about_the_slot(
         false,
         &|document| {
@@ -3483,7 +3493,7 @@ fn a_tangency_to_one_arc_of_a_slot_already_tangent_to_a_circle_lands_in_every_cl
             let (start, end) = sketch.endpoints(SegmentId(0));
             let across = (end - start).normalize().perp_dot(centre - start).abs();
             let tolerance =
-                cao_sketch::precision::drawing_size(sketch) * cao_sketch::precision::SOLVED;
+                larissa_sketch::precision::drawing_size(sketch) * larissa_sketch::precision::SOLVED;
             ((across - radius).abs() >= tolerance).then(|| {
                 format!(
                     "the circle beside the slot lies {across} from its bottom side, \
@@ -3625,7 +3635,7 @@ fn a_tangency_picked_trait_first_to_an_ellipse_a_trait_crosses_through_its_centr
     });
     assert_eq!(
         kept,
-        Some(cao_sketch::LaidFrom::Trait),
+        Some(larissa_sketch::LaidFrom::Trait),
         "the tangency is kept as laid from the trait clicked first"
     );
     for point in ellipse_points {
@@ -3646,7 +3656,8 @@ fn a_tangency_picked_trait_first_to_an_ellipse_a_trait_crosses_through_its_centr
     let reach = normal
         .dot(half(shape.first))
         .hypot(normal.dot(half(shape.second)));
-    let tolerance = cao_sketch::precision::drawing_size(sketch) * cao_sketch::precision::SOLVED;
+    let tolerance =
+        larissa_sketch::precision::drawing_size(sketch) * larissa_sketch::precision::SOLVED;
     assert!(
         (across - reach).abs() < tolerance,
         "the trait's line lies {across} from the ellipse's centre, where touching it is {reach}"
@@ -3655,7 +3666,7 @@ fn a_tangency_picked_trait_first_to_an_ellipse_a_trait_crosses_through_its_centr
 
 #[test]
 fn a_tangency_to_a_trait_cutting_an_arc_off_its_centre_keeps_the_arc_on_the_side_it_was_drawn_on() {
-    let arc = Element::Arc(cao_sketch::ArcId(0));
+    let arc = Element::Arc(larissa_sketch::ArcId(0));
     let off = DVec2::new(-3.0, 4.0);
     let mut complaints = Vec::new();
     for arc_fixed in [false, true] {
@@ -3698,7 +3709,7 @@ fn parallel_to_v_brings_a_point_held_on_an_arc_onto_its_curve_without_collapsing
         end: PointRef::New(DVec2::new(0.0, 9.0)),
         construction: false,
     });
-    let arc = cao_sketch::ArcId(0);
+    let arc = larissa_sketch::ArcId(0);
     let held = a_point_held_on(&mut document, (3.0, 6.0), vec![Support::Arc(arc)]);
     document.apply(Operation::AddSegment {
         sketch: 0,
@@ -3735,7 +3746,8 @@ fn parallel_to_v_brings_a_point_held_on_an_arc_onto_its_curve_without_collapsing
     let centre = sketch.point(sketch.arc(arc).center);
     let radius = sketch.arc_radius(arc);
     let reach = sketch.point(held).distance(centre);
-    let tolerance = cao_sketch::precision::drawing_size(sketch) * cao_sketch::precision::SOLVED;
+    let tolerance =
+        larissa_sketch::precision::drawing_size(sketch) * larissa_sketch::precision::SOLVED;
     assert!(
         (reach - radius).abs() < tolerance,
         "the point held on the arc lies {reach} from its centre, at {}, not one radius {radius}",
@@ -3807,7 +3819,8 @@ fn the_centre_of_an_ellipse_through_the_origin_put_on_the_axis_across_is_refused
         assert!(sketch.carries(rule), "the rule is kept");
         let origin = sketch.point(PointId(0));
         let off = sketch.distance_to_ellipse(ellipse, origin);
-        let tolerance = cao_sketch::precision::drawing_size(sketch) * cao_sketch::precision::SOLVED;
+        let tolerance =
+            larissa_sketch::precision::drawing_size(sketch) * larissa_sketch::precision::SOLVED;
         assert!(
             off < tolerance,
             "the centre on {axis:?} lands with the origin at {origin}, {off} off the ellipse about {}",
@@ -3927,8 +3940,8 @@ fn what_the_rounded_corner_lost(
     let mut found = Vec::new();
     let arc = sketch.arcs()[0];
     let (drawn, sweep) = (
-        before.arc_sweep(cao_sketch::ArcId(0)),
-        sketch.arc_sweep(cao_sketch::ArcId(0)),
+        before.arc_sweep(larissa_sketch::ArcId(0)),
+        sketch.arc_sweep(larissa_sketch::ArcId(0)),
     );
     if (sweep - drawn).abs() > 1e-6 {
         found.push(format!(
@@ -3956,7 +3969,7 @@ fn what_the_rounded_corner_lost(
 }
 
 fn complaints_about_the_rounded_corner(outline: Outline, wall: Wall) -> Vec<String> {
-    let corner = Element::Arc(cao_sketch::ArcId(0));
+    let corner = Element::Arc(larissa_sketch::ArcId(0));
     let mut complaints = Vec::new();
     for (upwards, direction) in [(true, "upwards"), (false, "downwards")] {
         for order in [Picked::TraitFirst, Picked::CurveFirst] {
@@ -4128,7 +4141,7 @@ fn the_outline_the_tools_draw_rounded_beside_a_fixed_trait() -> PartDocument {
 #[test]
 fn a_tangency_to_the_rounded_corner_of_the_outline_the_tools_draw_against_a_fixed_trait_lands_with_the_radius_the_sides_and_the_right_angles_kept_in_both_click_orders()
  {
-    let corner = Element::Arc(cao_sketch::ArcId(0));
+    let corner = Element::Arc(larissa_sketch::ArcId(0));
     let wall = SegmentId(0);
     let sides = [
         (SegmentId(1), 60.0),
@@ -4200,7 +4213,8 @@ fn the_centre_of_an_ellipse_through_the_origin_put_on_the_axis_across_lands_with
         let sketch = &document.sketches()[0];
         let origin = sketch.point(PointId(0));
         let off = sketch.distance_to_ellipse(ellipse, origin);
-        let tolerance = cao_sketch::precision::drawing_size(sketch) * cao_sketch::precision::SOLVED;
+        let tolerance =
+            larissa_sketch::precision::drawing_size(sketch) * larissa_sketch::precision::SOLVED;
         let laid = outcome.is_none() && sketch.carries(rule) && steps(&document) == recorded + 1;
         if !laid || off >= tolerance {
             astray.push(format!(
@@ -4238,7 +4252,7 @@ fn a_trait_ending_held_on_a_circle_s_rim() -> (PartDocument, PointId, PointId) {
         start: PointRef::New(DVec2::new(-20.0, -15.0)),
         end: PointRef::Held {
             at: DVec2::new(98.0, 76.0),
-            on: vec![Support::Circle(cao_sketch::CircleId(0))],
+            on: vec![Support::Circle(larissa_sketch::CircleId(0))],
         },
         construction: false,
     });
@@ -4247,10 +4261,10 @@ fn a_trait_ending_held_on_a_circle_s_rim() -> (PartDocument, PointId, PointId) {
     assert!(
         sketch
             .holds_on(end)
-            .contains(&Support::Circle(cao_sketch::CircleId(0)))
+            .contains(&Support::Circle(larissa_sketch::CircleId(0)))
             && sketch
                 .holds_on(rim_point)
-                .contains(&Support::Circle(cao_sketch::CircleId(0))),
+                .contains(&Support::Circle(larissa_sketch::CircleId(0))),
         "the trait's end and the rim point are held on the circle as the tools lay them"
     );
     (document, end, rim_point)
@@ -4259,7 +4273,7 @@ fn a_trait_ending_held_on_a_circle_s_rim() -> (PartDocument, PointId, PointId) {
 #[test]
 fn a_tangency_to_a_trait_whose_end_is_held_on_the_circle_s_rim_lands_touching_at_that_end_in_both_click_orders()
  {
-    let circle = Element::Circle(cao_sketch::CircleId(0));
+    let circle = Element::Circle(larissa_sketch::CircleId(0));
     let mut complaints = Vec::new();
     for order in [Picked::TraitFirst, Picked::CurveFirst] {
         let (mut document, end, rim_point) = a_trait_ending_held_on_a_circle_s_rim();
@@ -4271,8 +4285,8 @@ fn a_tangency_to_a_trait_whose_end_is_held_on_the_circle_s_rim_lands_touching_at
         }
         let sketch = &document.sketches()[0];
         let (centre, radius) = the_round_curve(sketch, circle);
-        let size = cao_sketch::precision::drawing_size(sketch);
-        let solved = size * cao_sketch::precision::SOLVED;
+        let size = larissa_sketch::precision::drawing_size(sketch);
+        let solved = size * larissa_sketch::precision::SOLVED;
         let (start, finish) = sketch.endpoints(SegmentId(0));
         let along = (finish - start).normalize();
         let foot = start + along * along.dot(centre - start);
@@ -4288,7 +4302,7 @@ fn a_tangency_to_a_trait_whose_end_is_held_on_the_circle_s_rim_lands_touching_at
                 ));
             }
         }
-        if foot.distance(touch) >= size * cao_sketch::precision::USE {
+        if foot.distance(touch) >= size * larissa_sketch::precision::USE {
             complaints.push(format!(
                 "{order:?}: the trait touches the circle at {foot}, not at its end {touch}"
             ));
@@ -4305,7 +4319,7 @@ fn a_tangency_to_a_trait_whose_end_is_held_on_the_circle_s_rim_lands_touching_at
 #[test]
 fn a_tangency_to_a_fixed_trait_whose_end_is_held_on_the_rim_of_a_fixed_circle_is_refused_in_both_click_orders()
  {
-    let circle = Element::Circle(cao_sketch::CircleId(0));
+    let circle = Element::Circle(larissa_sketch::CircleId(0));
     let mut complaints = Vec::new();
     for order in [Picked::TraitFirst, Picked::CurveFirst] {
         let (mut document, _, _) = a_trait_ending_held_on_a_circle_s_rim();

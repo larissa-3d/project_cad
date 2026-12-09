@@ -25,11 +25,11 @@
 //! What the tool lays with all this is answered where it lays it, in
 //! `crates/app/src/screens/viewport/input/angle_arm/`.
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     AngleArm, Constraint, DimensionTarget, Element, PointId, SegmentId, Sketch, SketchAxis,
     WorkPlane, angle_arm,
 };
-use glam::DVec2;
 
 const TOLERANCE: f64 = 1e-6;
 

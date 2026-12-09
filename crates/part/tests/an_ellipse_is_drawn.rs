@@ -10,9 +10,9 @@
 //!   `a_drawing_read_back_holds_its_ellipse`
 
 use cao_part::{Operation, PartDocument, PointRef};
-use cao_sketch::{Constraint, DimensionTarget, EllipseId, Support, WorkPlane};
 use chrono::{DateTime, Utc};
 use glam::DVec2;
+use larissa_sketch::{Constraint, DimensionTarget, EllipseId, Support, WorkPlane};
 
 fn at(text: &str) -> DateTime<Utc> {
     text.parse().expect("a date")
@@ -147,7 +147,7 @@ fn a_drawing_read_back_holds_its_ellipse() {
     let drawing = &document.sketches()[0];
 
     let written = serde_json::to_string(drawing).expect("written");
-    let read: cao_sketch::Sketch = serde_json::from_str(&written).expect("read back");
+    let read: larissa_sketch::Sketch = serde_json::from_str(&written).expect("read back");
 
     assert_eq!(read.live_ellipses().count(), 1);
     assert_eq!(

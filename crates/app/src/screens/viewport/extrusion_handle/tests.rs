@@ -99,9 +99,9 @@
 
 use cao_part::{ExtrusionMode, Formula, Operation, PartDocument, PointRef, VariableChange};
 use cao_prefs::Command;
-use cao_sketch::{DimensionTarget, SegmentId, WorkPlane};
 use chrono::Utc;
 use glam::{DVec2, DVec3, Vec3};
+use larissa_sketch::{DimensionTarget, SegmentId, WorkPlane};
 
 use super::*;
 use crate::lang::Catalogue;
@@ -1385,7 +1385,7 @@ fn seen_from_the_front_or_the_back_the_arrow_s_head_still_opens_across_its_shaft
 fn turning_a_rectangle(
     corner: DVec2,
     opposite: DVec2,
-    axis: cao_sketch::SketchAxis,
+    axis: larissa_sketch::SketchAxis,
 ) -> (PartDocument, ExtrusionState) {
     let mut document = PartDocument::new("part", Utc::now());
     document.apply(Operation::CreateSketch {
@@ -1416,7 +1416,7 @@ fn turned_about(axis: DVec3, place: DVec3, degrees: f64) -> DVec3 {
 
 #[test]
 fn for_a_revolution_of_areas_across_the_axis_the_arrow_stands_on_their_far_edge() {
-    use cao_sketch::SketchAxis;
+    use larissa_sketch::SketchAxis;
 
     for (said, (corner, opposite), axis, along, far_edges) in [
         (
@@ -1472,7 +1472,7 @@ fn for_a_revolution_of_areas_across_the_axis_pulling_the_arrow_round_changes_the
     let (document, mut extrusion) = turning_a_rectangle(
         DVec2::new(-10.0, -5.0),
         DVec2::new(10.0, 5.0),
-        cao_sketch::SketchAxis::V,
+        larissa_sketch::SketchAxis::V,
     );
     let foot = ExtrusionHandle::drawn(&extrusion, &document)
         .expect("a rectangle centred on V, turned 90° about it, has no arrow drawn")

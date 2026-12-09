@@ -3,8 +3,8 @@
 
 use cao_part::history::{Operation, PointRef};
 use cao_part::{Outcome, PartState};
-use cao_sketch::{ArcId, DimensionTarget, SegmentId, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{ArcId, DimensionTarget, SegmentId, WorkPlane};
 
 const ACROSS: SegmentId = SegmentId(0);
 const UP: SegmentId = SegmentId(1);

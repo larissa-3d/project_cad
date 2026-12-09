@@ -16,7 +16,7 @@
 //! - an angle that never comes back round leaves the count alone —
 //!   `an_angle_that_never_comes_back_round_leaves_the_count_as_typed`
 
-use cao_sketch::{SketchAxis, WorkPlane};
+use larissa_sketch::{SketchAxis, WorkPlane};
 
 use super::*;
 
@@ -27,7 +27,7 @@ mod panel;
 mod steps;
 
 /// A trait standing well clear of both sketch axes.
-fn a_drawing() -> (Sketch, cao_sketch::SegmentId) {
+fn a_drawing() -> (Sketch, larissa_sketch::SegmentId) {
     let mut sketch = Sketch::new(WorkPlane::XY);
     let low = sketch.add_point(DVec2::new(4.0, -5.0));
     let high = sketch.add_point(DVec2::new(4.0, 5.0));

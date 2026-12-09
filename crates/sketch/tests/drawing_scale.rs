@@ -4,8 +4,8 @@
 //! enough drawing has its angles read as flat and left where they are, with
 //! nothing said about it.
 
-use cao_sketch::{DimensionTarget, Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{DimensionTarget, Sketch, WorkPlane};
 
 const SCALE: f64 = 1.0;
 const WANTED: f64 = 60.0;

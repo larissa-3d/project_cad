@@ -11,8 +11,8 @@
 //! - #516's acceptance matrix still holds at every turn — no test: it is
 //!   `a_tangency_is_one_touch.rs`'s own matrix, run in the same gate
 
-use cao_sketch::{Region, Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{Region, Sketch, WorkPlane};
 
 const FLIPS: [DVec2; 4] = [
     DVec2::new(1.0, 1.0),

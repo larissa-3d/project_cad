@@ -1,8 +1,8 @@
 //! What the trim tool makes of an arc: the stretch clicked goes, and the two
 //! ends of the curve stay as arcs around the same centre.
 
-use cao_sketch::{ArcId, Constraint, DimensionTarget, PointId, Sketch, Support, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{ArcId, Constraint, DimensionTarget, PointId, Sketch, Support, WorkPlane};
 
 const REACH: f64 = 10.0;
 const TOLERANCE: f64 = 1e-9;
@@ -179,7 +179,7 @@ fn a_line_brushing_an_arc_goes_on_brushing_the_piece_it_touches() {
         arc,
         segment: grazing,
         at: None,
-        from: cao_sketch::LaidFrom::Nowhere,
+        from: larissa_sketch::LaidFrom::Nowhere,
     });
 
     let trimmed = sketch
@@ -192,7 +192,7 @@ fn a_line_brushing_an_arc_goes_on_brushing_the_piece_it_touches() {
             arc: far,
             segment: grazing,
             at: None,
-            from: cao_sketch::LaidFrom::Nowhere,
+            from: larissa_sketch::LaidFrom::Nowhere,
         }),
         "the line touches the curve at the top, which the far piece still holds",
     );
@@ -209,7 +209,7 @@ fn a_cut_counts_the_brush_it_took_away_with_the_stretch_it_touched() {
         arc,
         segment: grazing,
         at: None,
-        from: cao_sketch::LaidFrom::Nowhere,
+        from: larissa_sketch::LaidFrom::Nowhere,
     });
 
     let trimmed = sketch
@@ -301,7 +301,7 @@ fn a_point_held_on_an_arc_goes_on_being_held_by_the_piece_it_sits_on() {
     sketch.add_constraint(Constraint::OnArc {
         point: held,
         arc,
-        from: cao_sketch::LaidFrom::Nowhere,
+        from: larissa_sketch::LaidFrom::Nowhere,
     });
 
     let trimmed = sketch
@@ -324,7 +324,7 @@ fn a_point_held_on_the_stretch_a_cut_takes_away_loses_what_held_it() {
     sketch.add_constraint(Constraint::OnArc {
         point: held,
         arc,
-        from: cao_sketch::LaidFrom::Nowhere,
+        from: larissa_sketch::LaidFrom::Nowhere,
     });
 
     let trimmed = sketch

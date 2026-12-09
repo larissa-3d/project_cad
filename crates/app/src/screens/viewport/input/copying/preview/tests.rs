@@ -107,7 +107,7 @@ fn a_step_typed_in_millimetres_lands_the_copies_where_the_drawing_measures() {
     let shown =
         super::previewed(sketch, &bench.editor, 2.0).expect("a direction held to run along");
 
-    let [cao_sketch::Element::Point(first), ..] = shown.laid.as_slice() else {
+    let [larissa_sketch::Element::Point(first), ..] = shown.laid.as_slice() else {
         panic!(
             "the copy stands on corners of its own, got {:?}",
             shown.laid

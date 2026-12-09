@@ -3,8 +3,8 @@
 //! one — carried through to an extrusion.
 
 use cao_part::{ExtrusionMode, History, Operation, PartState, PointRef};
-use cao_sketch::{Area, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{Area, WorkPlane};
 
 /// The areas these places fall in, as the drawing stands — what the
 /// interface works out at the moment of the click, for a test that has no

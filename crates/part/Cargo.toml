@@ -8,7 +8,7 @@ license.workspace = true
 test-support = []
 
 [dependencies]
-cao_sketch = { path = "../sketch" }
+larissa_sketch = { path = "../sketch" }
 cao_solid = { path = "../solid" }
 glam.workspace = true
 zip = { version = "9.0.5", default-features = false, features = ["deflate"] }

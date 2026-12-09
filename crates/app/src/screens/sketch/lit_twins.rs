@@ -3,7 +3,7 @@
 
 use std::cell::RefCell;
 
-use cao_sketch::{Element, Selection, Sketch};
+use larissa_sketch::{Element, Selection, Sketch};
 
 /// The mirror images of what is selected in the sketch being edited, kept
 /// for the frame that read them.

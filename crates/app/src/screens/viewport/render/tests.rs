@@ -387,9 +387,9 @@ use cao_part::{ExtrusionMode, Operation, PartDocument, PointRef, VolumeState};
 use cao_prefs::config::ViewportConfig;
 use cao_render::camera::{OrbitCamera, ViewTransition};
 use cao_render::{CubeFace, CubeZone, MatterInFront};
-use cao_sketch::{Element, WorkPlane};
 use chrono::Utc;
 use glam::{DVec2, DVec3, DVec4, Vec3};
+use larissa_sketch::{Element, WorkPlane};
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::*;
@@ -1177,7 +1177,7 @@ fn a_quarter_ring() -> PartDocument {
     document.apply(Operation::Revolve {
         sketch: 0,
         areas: document.areas_at(0, &[DVec2::new(5.0, 7.5)]),
-        axis: cao_part::RevolutionAxis::Sketch(cao_sketch::SketchAxis::U),
+        axis: cao_part::RevolutionAxis::Sketch(larissa_sketch::SketchAxis::U),
         angle: 90.0.into(),
         mode: ExtrusionMode::Add,
     });
@@ -3836,14 +3836,14 @@ fn a_ball_under_a_slanted_ellipse_raised() -> PartDocument {
     });
     document.apply(Operation::AddSegment {
         sketch: 0,
-        start: PointRef::Existing(cao_sketch::PointId(first + 2)),
-        end: PointRef::Existing(cao_sketch::PointId(first + 1)),
+        start: PointRef::Existing(larissa_sketch::PointId(first + 2)),
+        end: PointRef::Existing(larissa_sketch::PointId(first + 1)),
         construction: false,
     });
     document.apply(Operation::Revolve {
         sketch: 0,
         areas: document.areas_at(0, &[DVec2::new(1.0, 0.0)]),
-        axis: cao_part::RevolutionAxis::Sketch(cao_sketch::SketchAxis::V),
+        axis: cao_part::RevolutionAxis::Sketch(larissa_sketch::SketchAxis::V),
         angle: 360.0.into(),
         mode: ExtrusionMode::Add,
     });

@@ -4,7 +4,7 @@
 
 use cao_part::history::CutChange;
 use cao_part::{Operation, PartDocument};
-use cao_sketch::{Chamfer, ChamferMode, Corner, CornerCutId, CutShape, Selection, ToolState};
+use larissa_sketch::{Chamfer, ChamferMode, Corner, CornerCutId, CutShape, Selection, ToolState};
 
 use crate::screens::SketchContext;
 use crate::screens::sketch::{SketchEditor, Tool};

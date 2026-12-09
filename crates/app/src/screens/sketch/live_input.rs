@@ -241,8 +241,8 @@ impl LiveInput {
 
     /// The first two decisions, as the drawing reads them — the pair every
     /// shape is drawn to.
-    pub fn locked(&self) -> cao_sketch::LockedInput {
-        cao_sketch::LockedInput {
+    pub fn locked(&self) -> larissa_sketch::LockedInput {
+        larissa_sketch::LockedInput {
             first: self.typed(0),
             second: self.typed(1),
         }

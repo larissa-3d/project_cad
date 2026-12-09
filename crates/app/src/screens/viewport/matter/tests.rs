@@ -137,9 +137,9 @@ use cao_part::history::{SectionAsked, SideDrawing};
 use cao_part::{ExtrusionMode, Operation, PointRef};
 use cao_render::CubeFace;
 use cao_render::camera::CubeZone;
-use cao_sketch::WorkPlane;
 use cao_solid::profile::{Contour, Frame, Profile};
 use glam::{DVec2, DVec3, Vec2};
+use larissa_sketch::WorkPlane;
 
 use super::*;
 use crate::lang::Catalogue;

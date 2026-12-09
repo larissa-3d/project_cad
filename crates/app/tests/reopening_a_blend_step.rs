@@ -62,9 +62,9 @@
 mod driver;
 
 use cao_part::history::{BlendShape, ExtrusionMode, Operation, PointRef};
-use cao_sketch::WorkPlane;
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::{DVec2, DVec3};
+use larissa_sketch::WorkPlane;
 
 /// The four edges of the top of `driver::a_block`'s block, as the part held
 /// before any of them was blended: its top faces +X.

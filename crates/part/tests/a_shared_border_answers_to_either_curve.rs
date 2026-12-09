@@ -28,8 +28,8 @@
 
 use cao_part::history::{ExtrusionMode, Operation, PointRef};
 use cao_part::{History, PartState};
-use cao_sketch::{CircleId, Element, PointId, SegmentId, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{CircleId, Element, PointId, SegmentId, WorkPlane};
 
 const DEPTH: f64 = 4.0;
 

@@ -3,7 +3,7 @@
 
 use cao_part::history::{ChamferAsked, RepeatsAsked};
 use cao_part::{Formula, Variables};
-use cao_sketch::{ChosenAxis, PointId};
+use larissa_sketch::{ChosenAxis, PointId};
 
 use crate::lang::Catalogue;
 use crate::wording::dimension::short;

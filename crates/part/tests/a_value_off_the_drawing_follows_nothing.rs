@@ -17,10 +17,10 @@
 
 use cao_part::history::{Operation, PointRef};
 use cao_part::{Formula, PartDocument, VariableChange, VariableId};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     ArcId, CircleId, DimensionTarget, Element, PointId, SegmentId, Sketch, WorkPlane,
 };
-use glam::DVec2;
 
 const TOLERANCE: f64 = 1e-6;
 

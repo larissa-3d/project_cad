@@ -2,8 +2,8 @@
 //! angle of the first axis while its end is picked, and the width of the
 //! second while it is.
 
-use cao_sketch::{EllipseDraft, EllipseMode, Sketch, rise_of};
 use glam::DVec2;
+use larissa_sketch::{EllipseDraft, EllipseMode, Sketch, rise_of};
 
 use super::curves::{places_of, push_ellipse_at};
 use super::marks::push_point_marker;

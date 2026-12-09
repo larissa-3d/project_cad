@@ -125,9 +125,9 @@
 
 use cao_part::history::PointRef;
 use cao_part::{Formula, Operation, PartDocument, VariableChange};
-use cao_sketch::{DimensionMode, DimensionTarget, SegmentId, ToolState, WorkPlane};
 use chrono::Utc;
 use glam::DVec2;
+use larissa_sketch::{DimensionMode, DimensionTarget, SegmentId, ToolState, WorkPlane};
 
 use super::*;
 use crate::lang::Catalogue;
@@ -334,7 +334,7 @@ fn a_first_dimension_left_as_it_reads_is_the_first_value_itself() {
         "the dimension left as it read said a unit is a millimetre, and a unit is worth {} mm",
         document.scale(),
     );
-    let length = document.sketches()[0].segment_length(cao_sketch::SegmentId(0));
+    let length = document.sketches()[0].segment_length(larissa_sketch::SegmentId(0));
     assert!(
         (length - 100.0).abs() < 1e-6,
         "the trait is drawn to the 100 typed later, and runs {length}",
@@ -356,7 +356,7 @@ fn a_value_typed_right_after_a_later_dimension_is_placed_moves_the_drawing() {
         end: PointRef::New(DVec2::new(22.0, 30.0)),
         construction: false,
     });
-    let other = DimensionTarget::Length(cao_sketch::SegmentId(1));
+    let other = DimensionTarget::Length(larissa_sketch::SegmentId(1));
     let mut editor = SketchEditor::default();
     let mut extrusion = ExtrusionState::default();
     let lang = Catalogue::french();
@@ -384,8 +384,8 @@ fn a_value_typed_right_after_a_later_dimension_is_placed_moves_the_drawing() {
         "the scale the first value gave stands, and a unit is worth {} mm",
         document.scale(),
     );
-    let length =
-        document.to_millimeters(document.sketches()[0].segment_length(cao_sketch::SegmentId(1)));
+    let length = document
+        .to_millimeters(document.sketches()[0].segment_length(larissa_sketch::SegmentId(1)));
     assert!(
         (length - 100.0).abs() < 1e-3,
         "the second trait gives way to the 100 mm typed for it, and measures {length} mm",
@@ -422,7 +422,7 @@ fn replaying_the_history_rebuilds_the_first_dimension_and_its_scale() {
         replayed.sketches[0].points(),
         document.sketches()[0].points()
     );
-    let said = |state: Option<&cao_sketch::Dimension>| {
+    let said = |state: Option<&larissa_sketch::Dimension>| {
         state.map(|dimension| (dimension.value, dimension.offset))
     };
     assert_eq!(
@@ -437,7 +437,7 @@ fn a_corner_with_one_side_measured() -> PartDocument {
     let mut document = a_trait_and_no_scale();
     document.apply(Operation::AddSegment {
         sketch: 0,
-        start: PointRef::Existing(cao_sketch::PointId(1)),
+        start: PointRef::Existing(larissa_sketch::PointId(1)),
         end: PointRef::New(DVec2::new(10.0, 40.0)),
         construction: false,
     });
@@ -664,13 +664,13 @@ fn a_rounded_corner() -> PartDocument {
     let mut document = a_trait_and_no_scale();
     document.apply(Operation::AddSegment {
         sketch: 0,
-        start: PointRef::Existing(cao_sketch::PointId(1)),
+        start: PointRef::Existing(larissa_sketch::PointId(1)),
         end: PointRef::New(DVec2::new(10.0, 50.0)),
         construction: false,
     });
     document.apply(Operation::Fillet {
         sketch: 0,
-        corners: vec![cao_sketch::Corner::Between(
+        corners: vec![larissa_sketch::Corner::Between(
             SegmentId(0).into(),
             SegmentId(1).into(),
         )],
@@ -703,19 +703,19 @@ fn a_dimension_from_a_cut_s_point_is_one_step_with_the_point_it_hangs() {
         measure(&mut context, 0, DVec2::new(34.0, 10.0), 1.0, 0.05);
         measure(&mut context, 0, DVec2::new(25.0, 0.0), 1.0, 0.05);
 
-        let hung = cao_sketch::PointId(points);
+        let hung = larissa_sketch::PointId(points);
         let sketch = &document.sketches()[0];
         assert_eq!(
             sketch.holds_on(hung),
-            vec![cao_sketch::Support::CutPoint(
-                cao_sketch::CornerCutId(0),
-                cao_sketch::CutPoint::First
+            vec![larissa_sketch::Support::CutPoint(
+                larissa_sketch::CornerCutId(0),
+                larissa_sketch::CutPoint::First
             )],
             "{mode:?}",
         );
         let visible = DimensionTarget::Distance {
             from: hung,
-            to: cao_sketch::PointId(2),
+            to: larissa_sketch::PointId(2),
         };
         let laid = sketch
             .dimension_of(visible)
@@ -1220,7 +1220,7 @@ fn a_read_only_angle_goes_with_a_trait_it_measures() {
 
     document.apply(Operation::EraseMany {
         sketch: 0,
-        elements: vec![cao_sketch::Element::Segment(SegmentId(1))],
+        elements: vec![larissa_sketch::Element::Segment(SegmentId(1))],
         dimensions: vec![],
         constraints: vec![],
     });

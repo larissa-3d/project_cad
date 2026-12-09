@@ -40,12 +40,12 @@
 //!   past the foot or along the stem —
 //!   `a_cut_keeps_the_angle_of_a_held_t_whichever_way_its_stem_is_read`
 
-use cao_sketch::LaidFrom;
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::LaidFrom;
+use larissa_sketch::{
     AnnotationMetrics, Constraint, DimensionMode, DimensionPick, DimensionPicks, DimensionTarget,
     Sketch, Toward, WorkPlane, measure_pick,
 };
-use glam::DVec2;
 
 const SCALE: f64 = 1.0;
 
@@ -87,7 +87,7 @@ fn a_typed_angle_at_a_corner_still_turns_its_two_traits_to_it() {
 
 /// Two traits crossing in an X at (20, 20): one rising from the south-west, the
 /// other falling from the north-west.
-fn an_x() -> (Sketch, [cao_sketch::SegmentId; 2]) {
+fn an_x() -> (Sketch, [larissa_sketch::SegmentId; 2]) {
     let mut sketch = Sketch::new(WorkPlane::XY);
     let south_west = sketch.add_point(DVec2::new(10.0, 10.0));
     let north_east = sketch.add_point(DVec2::new(30.0, 30.0));
@@ -204,7 +204,7 @@ fn two_parallel_traits_are_still_refused() {
 /// Two traits crossing at (20, 20), each thirty degrees off the horizontal, so
 /// that the angle opening east and west is sixty degrees and the one opening
 /// north and south is a hundred and twenty.
-fn a_narrow_x() -> (Sketch, [cao_sketch::SegmentId; 2]) {
+fn a_narrow_x() -> (Sketch, [larissa_sketch::SegmentId; 2]) {
     let mut sketch = Sketch::new(WorkPlane::XY);
     let crossing = DVec2::new(20.0, 20.0);
     let up = DVec2::from_angle(30.0_f64.to_radians()) * 10.0;
@@ -328,7 +328,7 @@ fn dividing_at_the_crossing_keeps_the_angle_on_the_pieces_that_make_it() {
     let DimensionTarget::AngleBetween { first, second, .. } = kept else {
         unreachable!("filtered on that kind above");
     };
-    let reaches = |piece: cao_sketch::SegmentId, end| {
+    let reaches = |piece: larissa_sketch::SegmentId, end| {
         let drawn = sketch.segments()[piece.0];
         drawn.start == end || drawn.end == end
     };
@@ -349,7 +349,11 @@ fn dividing_at_the_crossing_keeps_the_angle_on_the_pieces_that_make_it() {
 ///
 /// These particular angles put that crossing a few parts in 10¹⁶ *before* the
 /// stem's foot rather than on it — one T in five does, over a sweep of them.
-fn a_leaning_t() -> (Sketch, [cao_sketch::SegmentId; 2], [cao_sketch::PointId; 2]) {
+fn a_leaning_t() -> (
+    Sketch,
+    [larissa_sketch::SegmentId; 2],
+    [larissa_sketch::PointId; 2],
+) {
     // Written as the sums they came out of a sweep as, not as their decimal
     // results: one bit of difference and the crossing lands on the foot.
     let k = 7.0;

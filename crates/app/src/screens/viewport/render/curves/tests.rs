@@ -9,8 +9,8 @@
 
 use cao_prefs::config::ViewportConfig;
 use cao_render::camera::OrbitCamera;
-use cao_sketch::{WorkPlane, steps_along, sweep_of};
 use glam::Vec3;
+use larissa_sketch::{WorkPlane, steps_along, sweep_of};
 
 use super::*;
 

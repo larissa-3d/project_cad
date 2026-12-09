@@ -3,7 +3,7 @@
 //! A value there to be typed over: the first thing anyone types is then a
 //! number being corrected rather than one guessed at.
 
-use cao_sketch::Element;
+use larissa_sketch::Element;
 
 use crate::screens::SketchContext;
 use crate::screens::sketch::Tool;

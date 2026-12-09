@@ -90,12 +90,12 @@
 
 use cao_part::history::{ChamferAsked, CutAsked, CutChange, Operation, PointRef};
 use cao_part::{History, PartDocument, PartState, compact};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     ArcDraft, Chamfer, Constraint, Corner, CornerCutId, CutCurve, CutSide, Element, LockedInput,
     PointId, Rule, RuleIntent, RulePick, SegmentId, Sketch, Support, WorkPlane,
     rectangle_dimensions, rule_intent, sweep_of,
 };
-use glam::DVec2;
 
 /// How near two places must stand to be the same place after a solve.
 const SAME: f64 = 1e-6;

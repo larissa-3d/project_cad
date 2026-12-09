@@ -2,11 +2,11 @@
 //! make.
 
 use cao_part::{Operation, PointRef};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     DimensionTarget, EllipseDraft, EllipseId, EllipseMode, LockedInput, ToolState, ellipse_aimed,
     ellipse_dimensions, ellipse_from, rise_of,
 };
-use glam::DVec2;
 
 use super::super::values::{lay_values, shape_scale};
 use super::{lean_on_an_arm, point_ref_at};

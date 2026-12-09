@@ -21,8 +21,8 @@ use cao_prefs::config::ViewportConfig;
 use cao_prefs::theme::Rgba;
 use cao_render::SceneFrame;
 use cao_render::camera::OrbitCamera;
-use cao_sketch::WorkPlane;
 use chrono::Utc;
+use larissa_sketch::WorkPlane;
 
 use super::*;
 use crate::lang::Catalogue;
@@ -280,7 +280,7 @@ fn turned_about_v(mode: ExtrusionMode) -> impl FnOnce(&mut ExtrusionState) {
         extrusion.arm(mode);
         extrusion.picks = vec![INSIDE];
         extrusion.shape = Shape::Revolution;
-        extrusion.axis = cao_part::RevolutionAxis::Sketch(cao_sketch::SketchAxis::V);
+        extrusion.axis = cao_part::RevolutionAxis::Sketch(larissa_sketch::SketchAxis::V);
         extrusion.angle_input = "360".to_string();
     }
 }

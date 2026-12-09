@@ -3,11 +3,11 @@
 //! standing where the corner was.
 
 use cao_prefs::theme::Theme;
-use cao_sketch::{
+use glam::{DVec2, DVec3};
+use larissa_sketch::{
     Chamfer, Constraint, CornerCutId, CutCurve, CutPoint, CutShape, CutSide, DrawnCut, PointId,
     PulledEnds, SegmentId, Selection, Sketch,
 };
-use glam::{DVec2, DVec3};
 
 use super::super::ViewportState;
 use super::curves::{push_arc_at, push_line};
@@ -210,7 +210,7 @@ impl CutCanvas<'_> {
                 let picked = context
                     .editor
                     .rule_picks()
-                    .contains(&cao_sketch::RulePick::CutPoint(drawn.id, at));
+                    .contains(&larissa_sketch::RulePick::CutPoint(drawn.id, at));
                 let lit =
                     hovered == Some((drawn.id, at)) || picked || self.lit.held.contains(&drawn.id);
                 let (color, width) = match lit {
@@ -315,7 +315,7 @@ fn label_place(cut: &DrawnCut, pixel: f64) -> DVec2 {
     let (middle, outwards) = match cut.curve {
         CutCurve::Arc(arc) => {
             let from = (arc.start - arc.centre).to_angle();
-            let half = cao_sketch::sweep_of(arc) / 2.0;
+            let half = larissa_sketch::sweep_of(arc) / 2.0;
             let middle =
                 arc.centre + DVec2::from_angle(from + half) * arc.centre.distance(arc.start);
             (middle, (middle - arc.centre).normalize_or_zero())

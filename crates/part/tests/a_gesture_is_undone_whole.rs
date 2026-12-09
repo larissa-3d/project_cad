@@ -13,8 +13,8 @@
 
 use cao_part::history::{Operation, PointRef};
 use cao_part::{History, PartDocument, PartState};
-use cao_sketch::{DimensionTarget, PointId, SegmentId, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{DimensionTarget, PointId, SegmentId, WorkPlane};
 
 const START: DVec2 = DVec2::ZERO;
 const END: DVec2 = DVec2::new(10.0, 5.0);

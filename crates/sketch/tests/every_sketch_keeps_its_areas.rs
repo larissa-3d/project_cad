@@ -160,7 +160,7 @@
 //! The campaign is run by hand:
 //!
 //! ```text
-//! CAO_FUZZ_SECONDS=300 cargo test --release -p cao_sketch \
+//! CAO_FUZZ_SECONDS=300 cargo test --release -p larissa_sketch \
 //!     --test every_sketch_keeps_its_areas -- --ignored --nocapture
 //! ```
 //!
@@ -726,7 +726,7 @@ fn the_generator_draws_with_every_gesture() {
 #[test]
 fn every_change_the_generator_draws_changes_a_drawing_now_and_then() {
     let mut changed: std::collections::BTreeSet<&str> = std::collections::BTreeSet::new();
-    let count = |sketch: &cao_sketch::Sketch| {
+    let count = |sketch: &larissa_sketch::Sketch| {
         (
             sketch.live_points().count(),
             sketch.live_segments().count(),
@@ -742,7 +742,7 @@ fn every_change_the_generator_draws_changes_a_drawing_now_and_then() {
         )
     };
     for seed in 0..3000 {
-        let mut sketch = cao_sketch::Sketch::new(cao_sketch::WorkPlane::XY);
+        let mut sketch = larissa_sketch::Sketch::new(larissa_sketch::WorkPlane::XY);
         for gesture in drawn(seed) {
             let before = count(&sketch);
             gesture.lay(&mut sketch);
@@ -1921,14 +1921,15 @@ fn pieces_an_all_constrained_drawing_makes_green_are_held_to_their_green() {
 
 /// How many symmetries a mirror laid that a sketch carries: of points, and of
 /// circles' sizes.
-fn symmetries_carried(sketch: &cao_sketch::Sketch) -> usize {
+fn symmetries_carried(sketch: &larissa_sketch::Sketch) -> usize {
     sketch
         .constraints()
         .iter()
         .filter(|rule| {
             matches!(
                 rule,
-                cao_sketch::Constraint::Symmetric(_) | cao_sketch::Constraint::SymmetricCircles(_)
+                larissa_sketch::Constraint::Symmetric(_)
+                    | larissa_sketch::Constraint::SymmetricCircles(_)
             )
         })
         .count()
@@ -1968,13 +1969,13 @@ fn a_mirror_s_symmetry_is_promised_and_held() {
 
 #[test]
 fn a_mirrored_pair_pulled_out_of_its_symmetry_is_read_off_by_as_far() {
-    let mut sketch = cao_sketch::Sketch::new(cao_sketch::WorkPlane::XY);
+    let mut sketch = larissa_sketch::Sketch::new(larissa_sketch::WorkPlane::XY);
     let point = sketch.add_point(at(2.0, 1.0));
     let twin = sketch.add_point(at(-3.0, 1.0));
     let mirrored = sketch.add_point(at(-2.0, 1.0));
-    let across_v = cao_sketch::ChosenAxis::Sketch(cao_sketch::SketchAxis::V);
+    let across_v = larissa_sketch::ChosenAxis::Sketch(larissa_sketch::SketchAxis::V);
     let pair = |twin| {
-        cao_sketch::Constraint::Symmetric(cao_sketch::Symmetry {
+        larissa_sketch::Constraint::Symmetric(larissa_sketch::Symmetry {
             point,
             twin,
             axis: across_v,
@@ -1991,7 +1992,7 @@ fn a_mirrored_pair_pulled_out_of_its_symmetry_is_read_off_by_as_far() {
 
     let circle = sketch.add_circle(point, 1.0);
     let twin_circle = sketch.add_circle(mirrored, 1.5);
-    let sizes = cao_sketch::Constraint::SymmetricCircles(cao_sketch::CircleSymmetry {
+    let sizes = larissa_sketch::Constraint::SymmetricCircles(larissa_sketch::CircleSymmetry {
         circle,
         twin: twin_circle,
         axis: across_v,
@@ -2351,7 +2352,7 @@ fn a_constrained_case() -> Vec<Gesture> {
             value: 0.1 + 0.2,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Perpendicular,
+            rule: larissa_sketch::Rule::Perpendicular,
             clicks: vec![[3.0, 1.0], [1.0, 2.5]],
         },
         Gesture::Drag {
@@ -2368,7 +2369,7 @@ fn dimensions_and_rules_print_as_the_rust_that_lays_them() {
         "&[
     Gesture::Chain { through: vec![[1.0, 1.0], [5.0, 1.0], [1.0, 4.0]], closed: true, construction: false },
     Gesture::Dimension { clicks: vec![[3.0, 1.0], [3.3, 1.6]], value: 0.30000000000000004 },
-    Gesture::Rule { rule: cao_sketch::Rule::Perpendicular, clicks: vec![[3.0, 1.0], [1.0, 2.5]] },
+    Gesture::Rule { rule: larissa_sketch::Rule::Perpendicular, clicks: vec![[3.0, 1.0], [1.0, 2.5]] },
     Gesture::Drag { from: [5.0, 1.0], to: [6.0, 1.0] },
 ]"
     );
@@ -2387,7 +2388,7 @@ fn the_printed_rust_lays_the_dimensions_and_rules_it_was_printed_from() {
             value: 0.30000000000000004,
         },
         Gesture::Rule {
-            rule: cao_sketch::Rule::Perpendicular,
+            rule: larissa_sketch::Rule::Perpendicular,
             clicks: vec![[3.0, 1.0], [1.0, 2.5]],
         },
         Gesture::Drag {
@@ -2469,8 +2470,8 @@ fn driven_and_ruled(gestures: &[Gesture]) -> bool {
         && sketch.constraints().iter().any(|constraint| {
             matches!(
                 constraint,
-                cao_sketch::Constraint::Perpendicular { .. }
-                    | cao_sketch::Constraint::Parallel { .. }
+                larissa_sketch::Constraint::Perpendicular { .. }
+                    | larissa_sketch::Constraint::Parallel { .. }
             )
         })
 }

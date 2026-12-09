@@ -68,7 +68,7 @@
 //!   refused while a length is typed on either axis, in
 //!   `an_impossible_rule_is_refused.rs`
 //! - The cases above hold in #501's campaign — no test: the campaign lives in
-//!   `cao_sketch`, and the drawing is held to its rules there, in
+//!   `larissa_sketch`, and the drawing is held to its rules there, in
 //!   `crates/sketch/tests/what_random_sketches_found.rs`
 //!
 //! Closes #1063.
@@ -86,11 +86,11 @@
 //!   `an_arc_of_ellipse_whose_axis_length_is_only_shown_goes_when_its_two_ends_are_made_one`
 
 use cao_part::{Operation, Outcome, PartDocument, PointRef};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     ArcId, CircleId, Constraint, DimensionTarget, Element, EllipseId, LaidFrom, PointId, Rule,
     RuleIntent, RulePick, SegmentId, Sketch, Support, WorkPlane, rule_intent,
 };
-use glam::DVec2;
 
 const CENTRE: DVec2 = DVec2::new(20.0, 0.0);
 

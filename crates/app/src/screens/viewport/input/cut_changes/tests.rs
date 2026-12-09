@@ -20,10 +20,10 @@
 
 use cao_part::history::{ChamferAsked, CutChange, PointRef};
 use cao_part::{Operation, PartDocument, Variables};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     Chamfer, Corner, CornerCutId, CutShape, CutSide, SegmentId, Selection, ToolState, WorkPlane,
 };
-use glam::DVec2;
 
 use super::*;
 use crate::lang::Catalogue;
@@ -59,7 +59,7 @@ fn holding(held: Vec<Selection>) -> SketchEditor {
     SketchEditor {
         phase: SketchPhase::Editing(0),
         tool: Tool::Select,
-        tool_state: ToolState::Select(Box::new(cao_sketch::SelectState {
+        tool_state: ToolState::Select(Box::new(larissa_sketch::SelectState {
             held,
             ..Default::default()
         })),
@@ -314,7 +314,7 @@ fn a_measure_taken_of_a_fillet_reads_its_radius() {
     let reading = crate::screens::viewport::render::what_is_measured(&context)
         .expect("the fillet is read")
         .reading;
-    let cao_sketch::Reading::Round { radius } = reading else {
+    let larissa_sketch::Reading::Round { radius } = reading else {
         panic!("a fillet reads as a radius: {reading:?}");
     };
     assert!((radius - 5.0).abs() < 1e-9, "{radius}");
@@ -389,7 +389,7 @@ fn a_chamfer_group_clicked_in_the_other_order_is_cut_again_rather_than_retyped()
     let mut editor = SketchEditor {
         phase: SketchPhase::Editing(0),
         tool: Tool::Chamfer,
-        chamfer_mode: cao_sketch::ChamferMode::Sided,
+        chamfer_mode: larissa_sketch::ChamferMode::Sided,
         tool_state: ToolState::Corner {
             taken: vec![Corner::Between(SegmentId(1).into(), SegmentId(0).into())],
             half: None,
@@ -546,7 +546,7 @@ fn a_d_rounded_at_an_end_a_trait_was_drawn_from() -> PartDocument {
             on: Vec::new(),
         });
     }
-    let (left, right) = (cao_sketch::PointId(1), cao_sketch::PointId(2));
+    let (left, right) = (larissa_sketch::PointId(1), larissa_sketch::PointId(2));
     document.apply(Operation::AddSegment {
         sketch: 0,
         start: PointRef::Existing(left),
@@ -675,7 +675,7 @@ fn the_swap_sides_panel_shows_only_while_a_sketch_chamfer_with_two_sides_is_held
     };
     let not_editing = SketchEditor {
         tool: Tool::Select,
-        tool_state: ToolState::Select(Box::new(cao_sketch::SelectState {
+        tool_state: ToolState::Select(Box::new(larissa_sketch::SelectState {
             held: vec![Selection::Cut(CornerCutId(0))],
             ..Default::default()
         })),

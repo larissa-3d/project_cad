@@ -22,8 +22,8 @@
 //!   `an_arc_swept_clockwise_hangs_on_the_three_points_already_under_it`
 
 use cao_part::{PartDocument, Variables};
-use cao_sketch::WorkPlane;
 use chrono::Utc;
+use larissa_sketch::WorkPlane;
 
 use super::super::following::follow_the_cursor;
 use super::*;
@@ -151,10 +151,10 @@ fn assert_runs(drawn: ArcDraft, from: DVec2, to: DVec2, sweep_degrees: f64) {
     assert!(
         drawn.start.distance(from) < 1e-6
             && drawn.end.distance(to) < 1e-6
-            && (cao_sketch::sweep_of(drawn).to_degrees() - sweep_degrees).abs() < 1e-6,
+            && (larissa_sketch::sweep_of(drawn).to_degrees() - sweep_degrees).abs() < 1e-6,
         "expected {sweep_degrees} degrees counter-clockwise from {from:?} to {to:?}, \
          got {} degrees from {:?} to {:?}",
-        cao_sketch::sweep_of(drawn).to_degrees(),
+        larissa_sketch::sweep_of(drawn).to_degrees(),
         drawn.start,
         drawn.end,
     );

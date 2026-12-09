@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use cao_sketch::DimensionTarget;
+use larissa_sketch::DimensionTarget;
 
 use crate::formula::Formula;
 use crate::state::PartState;

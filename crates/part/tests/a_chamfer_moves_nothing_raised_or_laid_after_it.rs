@@ -25,9 +25,9 @@
 
 use cao_part::history::{BlendShape, ExtrusionMode, FaceAnchor, Operation, PointRef};
 use cao_part::{PartDocument, PartState};
-use cao_sketch::WorkPlane;
 use cao_solid::{Body, Declined, EdgeName};
 use glam::{DVec2, DVec3};
+use larissa_sketch::WorkPlane;
 
 /// Every face here is a plane the exact kernel computes: what is left between
 /// it and the arithmetic is rounding.

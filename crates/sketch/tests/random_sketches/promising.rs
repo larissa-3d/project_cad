@@ -7,10 +7,10 @@
 //! places, never asked of the sketch that is being checked. A fixed element
 //! promises nothing: it gives way when nothing else can (`docs/sketch.md`).
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     ChosenAxis, CircleSymmetry, Constraint, DimensionTarget, PointId, Sketch, SketchAxis, Symmetry,
 };
-use glam::DVec2;
 
 use super::Gesture;
 use super::checking::Promised;
@@ -378,7 +378,7 @@ fn moved(before: &[DVec2], after: &[DVec2]) -> bool {
 /// The arm an angle is read on: the shorter of its traits, or an arc's
 /// radius. A turn of so many radians moves its end by that much times the arm.
 fn arm(sketch: &Sketch, target: DimensionTarget) -> Option<f64> {
-    let length = |side: cao_sketch::SegmentId| sketch.segment_length(side);
+    let length = |side: larissa_sketch::SegmentId| sketch.segment_length(side);
     match target {
         DimensionTarget::Angle { first, second, .. }
         | DimensionTarget::AngleBetween { first, second, .. } => {
@@ -423,12 +423,12 @@ fn reread(sketch: &Sketch, kept: &Kept) -> Option<Promise> {
     }
 }
 
-fn direction(sketch: &Sketch, side: cao_sketch::SegmentId) -> (DVec2, DVec2) {
+fn direction(sketch: &Sketch, side: larissa_sketch::SegmentId) -> (DVec2, DVec2) {
     let (from, to) = sketch.endpoints(side);
     (from, to - from)
 }
 
-fn off_the_line(sketch: &Sketch, side: cao_sketch::SegmentId, at: DVec2) -> f64 {
+fn off_the_line(sketch: &Sketch, side: larissa_sketch::SegmentId, at: DVec2) -> f64 {
     let (from, way) = direction(sketch, side);
     way.normalize_or_zero().perp_dot(at - from).abs()
 }

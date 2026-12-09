@@ -7,7 +7,7 @@
 //!   what is counted is what the part shows once opened, decided on the way —
 //!   `an_undone_extrusion_is_not_counted_among_what_a_part_holds`
 
-use cao_sketch::{DimensionTarget, SegmentId, WorkPlane};
+use larissa_sketch::{DimensionTarget, SegmentId, WorkPlane};
 use std::path::Path;
 
 use crate::adapters::InMemoryFiles;

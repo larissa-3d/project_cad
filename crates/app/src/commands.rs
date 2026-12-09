@@ -1,7 +1,7 @@
 use cao_part::PartDocument;
 use cao_part::history::BlendShape;
 use cao_prefs::Command;
-use cao_sketch::Rule;
+use larissa_sketch::Rule;
 
 use crate::screens::SketchContext;
 use crate::screens::blend::{BlendState, apply_blend};

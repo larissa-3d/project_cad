@@ -1,7 +1,7 @@
 //! The curves a part's sketches are drawn with — circles, arcs and ellipses —
 //! laid down again as the history replays them.
 
-use cao_sketch::{Constraint, LaidFrom, PointId, Sketch};
+use larissa_sketch::{Constraint, LaidFrom, PointId, Sketch};
 
 use crate::history::PointRef;
 use crate::outcome::Outcome;

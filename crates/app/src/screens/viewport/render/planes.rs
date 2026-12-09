@@ -2,7 +2,7 @@
 //! world origin, and the face of the part or the section's cut under the
 //! cursor.
 
-use cao_sketch::WorkPlane;
+use larissa_sketch::WorkPlane;
 
 use super::{tint, tint_at};
 use crate::screens::SketchContext;

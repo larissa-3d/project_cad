@@ -1,7 +1,7 @@
 //! A drawing played gesture by gesture, and held to every rule after each one.
 
-use cao_sketch::{CutSide, PointId, SegmentId, Sketch, WorkPlane};
 use glam::DVec2;
+use larissa_sketch::{CutSide, PointId, SegmentId, Sketch, WorkPlane};
 
 use super::Gesture;
 use super::areas::areas_of;
@@ -366,7 +366,7 @@ pub fn relaid(sketch: &Sketch, how: Relaying) -> Sketch {
         };
     }
     for (id, ellipse) in ordered(sketch.live_ellipses().collect(), reverse) {
-        let ends = |axis: cao_sketch::SegmentId| {
+        let ends = |axis: larissa_sketch::SegmentId| {
             let segment = sketch.segments()[axis.0];
             [segment.start, segment.end]
         };

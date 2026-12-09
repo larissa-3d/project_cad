@@ -85,10 +85,10 @@ mod driver;
 
 use cao_app::app::EDGE_REACH;
 use cao_part::history::{BlendShape, ExtrusionMode, Operation, PointRef};
-use cao_sketch::{Element, SegmentId, WorkPlane};
 use cao_solid::DrawnEdge;
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::{DVec2, DVec3};
+use larissa_sketch::{Element, SegmentId, WorkPlane};
 
 /// What the chamfer's panel and the fillet's name the value they ask for.
 const THE_CHAMFER_S_VALUE: &str = "Distance :";

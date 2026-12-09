@@ -22,9 +22,9 @@ mod driver;
 
 use cao_part::history::{ChamferAsked, PointRef};
 use cao_part::{Operation, PartDocument};
-use cao_sketch::{Chamfer, Corner, SegmentId, WorkPlane};
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::DVec2;
+use larissa_sketch::{Chamfer, Corner, SegmentId, WorkPlane};
 
 /// Halfway along the chamfer `a_plate_with_a_chamfer_of_two_sides` lays, from
 /// 20 along the plate's foot to 30 up its right side.

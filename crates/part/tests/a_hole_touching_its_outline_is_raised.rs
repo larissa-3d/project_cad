@@ -18,11 +18,11 @@ use std::f64::consts::PI;
 
 use cao_part::history::{ExtrusionMode, Operation, PointRef};
 use cao_part::{History, PartDocument, PartState};
-use cao_sketch::{
-    Area, CircleId, Constraint, LaidFrom, PointId, SegmentId, SketchAxis, Support, WorkPlane,
-};
 use cao_solid::Declined;
 use glam::DVec2;
+use larissa_sketch::{
+    Area, CircleId, Constraint, LaidFrom, PointId, SegmentId, SketchAxis, Support, WorkPlane,
+};
 
 fn clicked(history: &History, sketch: usize, places: &[DVec2]) -> Vec<Area> {
     PartState::rebuild(history).areas_at(sketch, places)

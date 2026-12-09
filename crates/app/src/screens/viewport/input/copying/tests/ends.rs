@@ -35,7 +35,7 @@
 //! - must not break: the rules and dimensions copied with the elements (#320
 //!   is not part of this) —
 //!   `each_copy_leaves_the_same_rules_and_dimensions_with_the_ends_held_as_without`;
-//!   that none is copied is held in `cao_sketch`'s `mirroring/tests.rs`,
+//!   that none is copied is held in `larissa_sketch`'s `mirroring/tests.rs`,
 //!   `the_copy_comes_out_bare_of_the_rules_the_original_carried`
 //! - must not break: the preview in the panel —
 //!   `the_preview_shows_the_same_copy_with_the_ends_held_as_without`, and
@@ -44,11 +44,11 @@
 
 use cao_part::{Operation, PointRef};
 use cao_prefs::Command;
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     ArcId, CircleId, Constraint, DimensionTarget, Element, EllipseId, PointId, SegmentId,
     Selection, Sketch,
 };
-use glam::DVec2;
 
 use super::super::{previewed, take_up};
 use super::bench::Bench;

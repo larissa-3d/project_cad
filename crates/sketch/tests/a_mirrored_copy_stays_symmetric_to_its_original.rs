@@ -76,12 +76,12 @@
 //!   `an_arc_mirrored_from_the_panel_comes_back_an_arc`, in
 //!   `crates/app/src/screens/viewport/input/copying/tests/panel.rs`
 
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     ChosenAxis, CircleId, CircleSymmetry, Constraint, CutPoint, CutShape, DimensionTarget,
     Duplicated, Element, LaidFrom, LengthOutcome, PointId, Repeats, SegmentId, Sketch, SketchAxis,
     Symmetry, WorkPlane,
 };
-use glam::DVec2;
 
 const AFTER_THE_SOLVER: f64 = 1e-6;
 

@@ -1,8 +1,8 @@
 use cao_part::history::{ExtrusionMode, PointRef, RevolutionAxis};
-use cao_sketch::{
+use glam::DVec2;
+use larissa_sketch::{
     Area, CircleId, CurveId, DimensionTarget, Element, PointId, SegmentId, SketchAxis, WorkPlane,
 };
-use glam::DVec2;
 
 use super::*;
 

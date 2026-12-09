@@ -4,8 +4,8 @@
 //! is the sketch's to say.
 
 use cao_prefs::theme::Theme;
-use cao_sketch::{ArcDraft, ArcId, CutSide, EllipseId, PointId, Stretches};
 use glam::DVec2;
+use larissa_sketch::{ArcDraft, ArcId, CutSide, EllipseId, PointId, Stretches};
 
 use super::super::curves::{places_of, push_arc_at, push_ellipse_at};
 use super::hidden::faint;

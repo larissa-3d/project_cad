@@ -1,6 +1,6 @@
 //! What a mirror holding its copy to the original asks for.
 
-use cao_sketch::{ChosenAxis, Element};
+use larissa_sketch::{ChosenAxis, Element};
 use serde::{Deserialize, Serialize};
 
 /// The elements to copy across an axis, the copy held symmetric to them and

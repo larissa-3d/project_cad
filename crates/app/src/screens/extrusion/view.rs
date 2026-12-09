@@ -7,7 +7,7 @@
 
 use cao_part::{ExtrusionMode, RevolutionAxis};
 use cao_prefs::Command;
-use cao_sketch::SketchAxis;
+use larissa_sketch::SketchAxis;
 
 use super::state::{Extent, ExtrusionState, Panel, Shape};
 use crate::lang::Catalogue;

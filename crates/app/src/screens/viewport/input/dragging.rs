@@ -3,8 +3,8 @@
 
 use cao_part::Operation;
 use cao_prefs::Modifier;
-use cao_sketch::{Grip, Pulled, Selection, Sketch, SnapSettings};
 use glam::DVec2;
+use larissa_sketch::{Grip, Pulled, Selection, Sketch, SnapSettings};
 
 use crate::screens::SketchContext;
 
@@ -64,7 +64,7 @@ pub(super) fn drag_point(
     if (still || response.drag_started())
         && let Some(state) = context.editor.select_state()
     {
-        *state = cao_sketch::SelectState {
+        *state = larissa_sketch::SelectState {
             held: std::mem::take(&mut state.held),
             ..Default::default()
         };

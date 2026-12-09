@@ -5,8 +5,8 @@
 //! arc and a broken line all come down to a run of them, and the dashes of
 //! construction geometry are cut along that run, a dash long on screen.
 
-use cao_sketch::{ArcDraft, EllipseDraft, Sketch, places_along};
 use glam::{DVec2, DVec3};
+use larissa_sketch::{ArcDraft, EllipseDraft, Sketch, places_along};
 
 use crate::screens::viewport::ViewScale;
 
