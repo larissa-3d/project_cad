@@ -17,9 +17,13 @@
 //!   and a part drawn in units other than millimetres comes back in its own —
 //!   `a_part_drawn_in_units_of_two_and_a_half_millimetres_reads_back_in_its_own_units`
 //! - A STEP of a box with a cylindrical hole from another CAD opens exactly —
+//!   an exact body of the box's volume less the hole's within the kernel's
+//!   tolerance, of seven faces, the hole's wall one face round its seam,
+//!   spanning the box, and bored through where the file bores it —
 //!   `a_box_with_a_hole_written_the_way_open_cascade_writes_it_reads_back_exact`;
-//!   the file is written by hand in the style of an OpenCascade/FreeCAD AP214
-//!   export, and did not come out of a real CAD program
+//!   the file, `tests/fixtures/a_box_with_a_hole_written_the_way_open_cascade_writes_it.step`,
+//!   is written by hand in the style of an OpenCascade/FreeCAD AP214 export,
+//!   and did not come out of a real CAD program
 //! - A STEP with a B-spline face is declined, and the message names the face —
 //!   the decline names the first such face the file lists, by its number in
 //!   the file, its name and its surface's keyword, rather than the surface's
@@ -29,7 +33,7 @@
 //! - An imported body cannot be edited and the interface says so — no test:
 //!   the kernel has no editing to refuse; the criterion is the interface's
 
-use std::f64::consts::TAU;
+use std::f64::consts::{PI, TAU};
 
 use glam::{DVec2, DVec3};
 use larissa_solid::brep::Scale;
@@ -429,5 +433,58 @@ fn a_face_on_a_b_spline_surface_is_declined_by_its_number_its_name_and_its_surfa
             keyword: "B_SPLINE_SURFACE_WITH_KNOTS".to_owned(),
         }),
         "the file is declined at its first face on a B-spline, 'Top', numbered #{top}"
+    );
+}
+
+/// A box of 52.4 by 31.7 by 12.3 mm bored through along Z by a hole of radius
+/// 4.35 about (17.9, 13.3), laid out the way OpenCascade's STEP processor —
+/// FreeCAD's exporter — lays one out: its header, the product the shape
+/// belongs to, its units as complex instances, its colour, every edge's curve
+/// a `SURFACE_CURVE` carrying its curves on both faces, and the hole's wall one
+/// cylindrical face whose loop runs round a circle, up the seam, round the
+/// other circle and back down the seam. Written by hand for this test, entity
+/// by entity; no real CAD program exported it.
+const BOX_WITH_A_HOLE_BY_OPEN_CASCADE: &str =
+    include_str!("fixtures/a_box_with_a_hole_written_the_way_open_cascade_writes_it.step");
+
+#[test]
+fn a_box_with_a_hole_written_the_way_open_cascade_writes_it_reads_back_exact() {
+    let (width, depth, height) = (52.4, 31.7, 12.3);
+    let (center, radius) = (DVec2::new(17.9, 13.3), 4.35);
+
+    let read = step::read(BOX_WITH_A_HOLE_BY_OPEN_CASCADE, 1.0)
+        .unwrap_or_else(|unread| panic!("the box OpenCascade wrote is not read: {unread:?}"));
+
+    assert!(read.is_exact(), "the box read is on the flats, not exact");
+    let section = width * depth - PI * radius * radius;
+    let volume = section * height;
+    let area = 2.0 * section + 2.0 * (width + depth) * height + TAU * radius * height;
+    let tolerance = Scale::HAIR * Scale::of(width).eps();
+    assert!(
+        (read.volume() - volume).abs() <= tolerance * area,
+        "the box read encloses {} mm³, the box less its hole {volume} mm³ — {} apart, {} allowed",
+        read.volume(),
+        (read.volume() - volume).abs(),
+        tolerance * area
+    );
+    assert_eq!(
+        faces(&read),
+        7,
+        "the box read answers to {} faces, not its six sides and the hole's wall",
+        faces(&read)
+    );
+    let (low, high) = read.bounds().expect("the box read holds matter");
+    assert!(
+        low.abs().max_element() <= tolerance
+            && (high - DVec3::new(width, depth, height))
+                .abs()
+                .max_element()
+                <= tolerance,
+        "the box read spans {low} to {high}, the file's from the origin to ({width}, {depth}, {height})"
+    );
+    let down_the_hole = read.ray_hit(center.extend(2.0 * height), DVec3::NEG_Z);
+    assert!(
+        down_the_hole.is_none(),
+        "a ray down the hole's axis meets the box read, at {down_the_hole:?}"
     );
 }

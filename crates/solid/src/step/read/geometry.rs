@@ -44,10 +44,13 @@ impl Exchange {
         }
     }
 
-    /// The curve, and whether its parameter grows the way the file's does.
+    /// The curve, and whether its parameter grows the way the file's does. A
+    /// curve on surfaces, a seam's among them, is the curve in space it
+    /// carries: the kernel reads its own curve on each surface.
     pub(super) fn curve(&self, number: usize) -> Result<(Curve, bool), Unread> {
         let curve = self.entity(number)?;
         match curve.keyword {
+            "SURFACE_CURVE" | "SEAM_CURVE" => self.curve(curve.reference(1)?),
             "LINE" => {
                 let origin = self.point(curve.reference(1)?)?;
                 let vector = self.expect(curve.reference(2)?, "VECTOR")?;
