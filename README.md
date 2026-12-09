@@ -42,24 +42,24 @@ road ahead.
 ## Running the application
 
 ```sh
-cargo run -p cao_app
+cargo run -p larissa_app
 ```
 
 ## The shape of the workspace
 
-- `crates/part` (`cao_part`) — the application layer: it orchestrates sketch,
+- `crates/part` (`larissa_part`) — the application layer: it orchestrates sketch,
   solid, history and persistence. It is not a domain; the two domains are
-  `cao_sketch` and `cao_solid`. With no UI dependency at all, so reusable as it
+  `larissa_sketch` and `larissa_solid`. With no UI dependency at all, so reusable as it
   is by a future web or tablet front-end.
-- `crates/prefs` (`cao_prefs`) — theme, shortcuts, toolbar, profiles, recent
+- `crates/prefs` (`larissa_prefs`) — theme, shortcuts, toolbar, profiles, recent
   files, with no geometry and no UI.
-- `crates/sketch` (`cao_sketch`) — the sketch model and the application of
+- `crates/sketch` (`larissa_sketch`) — the sketch model and the application of
   dimensions, with no rendering and no UI.
-- `crates/solid` (`cao_solid`) — volumes, extrusion and boolean operations,
+- `crates/solid` (`larissa_solid`) — volumes, extrusion and boolean operations,
   with no rendering and no UI.
-- `crates/render` (`cao_render`) — GPU rendering of the viewport (wgpu), with
+- `crates/render` (`larissa_render`) — GPU rendering of the viewport (wgpu), with
   no UI dependency either.
-- `crates/app` (`cao_app`) — the desktop interface (egui/eframe): start menu
+- `crates/app` (`larissa_app`) — the desktop interface (egui/eframe): start menu
   and viewport.
 
 ## A Windows executable
@@ -91,7 +91,7 @@ Produces a standalone `.exe` from macOS or Linux — see
 
 ```sh
 cargo test --workspace
-cargo run -p cao_render --example offscreen -- /tmp   # writes 3 PNGs to check
+cargo run -p larissa_render --example offscreen -- /tmp   # writes 3 PNGs to check
 ```
 
 `scripts/verify.sh` chains `cargo fmt --all --check` then `clippy -D warnings`;

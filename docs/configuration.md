@@ -4,7 +4,7 @@ See also: [navigation](navigation.md) · [viewport](viewport.md) ·
 [interface](interface.md) · [architecture](ARCHITECTURE.md)
 
 The aim of the project is that as much as possible be configurable rather than
-hard-coded. It all lives in `cao_prefs`, with no dependency on the interface,
+hard-coded. It all lives in `larissa_prefs`, with no dependency on the interface,
 and it is all serialisable: a setting that cannot be written to a file can
 neither be kept nor shared.
 
@@ -188,7 +188,7 @@ picture to put there.
 ## One single list of commands
 
 A button and a shortcut are two ways of asking the same thing, so there is only
-one list: `cao_prefs::Command`. Both paths end at the same function. Two
+one list: `larissa_prefs::Command`. Both paths end at the same function. Two
 separate paths would end up diverging, and a shortcut that does *almost* what
 its button does is worse than no shortcut.
 
@@ -202,7 +202,7 @@ in the palette of the toolbar and in the list of shortcuts.
 - The width of the cube borders that select an edge or a corner (22 %).
 - The logo is a text: there is no image file to load yet.
 - The colours of the interface itself (panels, buttons) are the redesign's
-  dark theme, fixed in `cao_app`'s `ui/theme`; only the viewport follows the
+  dark theme, fixed in `larissa_app`'s `ui/theme`; only the viewport follows the
   settings.
 - Mouse gestures go through presets (Fusion, SolidWorks, Blender) and are not
   set button by button.

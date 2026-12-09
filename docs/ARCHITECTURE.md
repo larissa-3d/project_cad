@@ -28,18 +28,18 @@ particular) turn out to be too constrained by this framework.
 The dependencies go one way only, and each crate is one context since #26 and
 #28 — [contexts.md](contexts.md) says why the lines fall where they do.
 
-- `cao_part`: the application layer. Depends on `cao_sketch` and `cao_solid`,
+- `larissa_part`: the application layer. Depends on `larissa_sketch` and `larissa_solid`,
   and orchestrates sketch, solid, history and persistence — it is not a domain;
   those two are. **No UI dependency at all**, so as to stay reusable as it is by
   any future front-end (desktop, web, tablet).
-- `cao_prefs`: theme, shortcuts, toolbar, profiles, recent files, and the
+- `larissa_prefs`: theme, shortcuts, toolbar, profiles, recent files, and the
   persistence of all of it. Knows neither the geometry nor the interface. See
   [configuration.md](configuration.md).
-- `cao_sketch`: the sketch model (work plane, points, traits, dimensions,
+- `larissa_sketch`: the sketch model (work plane, points, traits, dimensions,
   constraints, the solver) and the rules a gesture is judged against — hit
   test, magnetism, aiming, what a click means. No rendering, no interface. See
   [sketch.md](sketch.md).
-- `cao_solid`: the volumes — the extrusion of an area into a prism, boolean
+- `larissa_solid`: the volumes — the extrusion of an area into a prism, boolean
   operations (adding and taking away matter), behind one `Body`. Two kernels sit
   behind it: the exact kernel on planes, cylinders, elliptic walls, cones,
   spheres and tori, which computes a part wherever it can, turning a profile
@@ -47,14 +47,14 @@ The dependencies go one way only, and each crate is one context since #26 and
   mesh (the flats), which takes over from a revolution of an ellipse on. No
   rendering, no interface. See
   [extrusion.md](extrusion.md) and [exact-kernel.md](exact-kernel.md).
-- `cao_render`: GPU rendering of the viewport (`wgpu`), with no interface
+- `larissa_render`: GPU rendering of the viewport (`wgpu`), with no interface
   dependency. See [render.md](render.md).
-- `cao_app`: the desktop application shell (`eframe`). Holds the state of the
+- `larissa_app`: the desktop application shell (`eframe`). Holds the state of the
   application and the routing between screens and modes.
 
 As a mode's logic outgrows a single screen, it moves into its own crate —
-`cao_sketch` did, carrying out the drawing rules that used to sit in
-`cao_app`'s viewport — rather than piling up in `cao_app`, which must stay a
+`larissa_sketch` did, carrying out the drawing rules that used to sit in
+`larissa_app`'s viewport — rather than piling up in `larissa_app`, which must stay a
 thin shell: window, routing between modes, nothing more.
 
 Inside a crate, the role of a file is carried by its folder — `model/`,
@@ -92,7 +92,7 @@ added to an existing module.
   is written from
 - [interface.md](interface.md) — the toolbar and the panels
 - [viewport.md](viewport.md) — the two modes of the canvas, the grid, the cube
-- [render.md](render.md) — the `cao_render` crate, wgpu pipelines, thick lines
+- [render.md](render.md) — the `larissa_render` crate, wgpu pipelines, thick lines
 - [navigation.md](navigation.md) — mouse gestures, how the camera behaves
 - [configuration.md](configuration.md) — what can be set, and what cannot yet
 - [build.md](build.md) — building, the Windows executable

@@ -7,7 +7,8 @@ State: agreed, ready for the implementation plan
 
 > A record of a decision, kept as it was taken. File names, issue numbers and
 > the state of the code below are the reading of the date at the head of it, and
-> are not updated afterwards.
+> are not updated afterwards: the `cao_*` crates have been `larissa_*` since
+> #1147.
 
 ## 1. Why
 

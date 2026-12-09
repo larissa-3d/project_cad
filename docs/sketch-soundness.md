@@ -12,8 +12,8 @@ failed is worth more than a random one that passes. This adds the cases nobody
 listed.
 
 Everything lives in new files under `crates/sketch/tests/`, which reach
-`cao_sketch` and nothing else — no crate is added, and nothing is borrowed from
-`cao_solid`'s harness: the random numbers, the shrinking and the campaign are
+`larissa_sketch` and nothing else — no crate is added, and nothing is borrowed from
+`larissa_solid`'s harness: the random numbers, the shrinking and the campaign are
 written again in `random_sketches/`, after the same ideas.
 
 ## The rules
@@ -143,11 +143,11 @@ add them, below.
 
 A gesture acts on what lies **at a place** rather than on an index, the way a
 click does, and `random_sketches/laying.rs` lays it the way its tool does
-through `cao_part` and the application: a click landing on a point reuses it,
+through `larissa_part` and the application: a click landing on a point reuses it,
 one landing on a curve is held there, a rectangle's two other corners are
 always new points, a circle keeps the point its radius was given at, the
 ellipse tool by its ends draws only the half on the side of the rise. Nothing
-is solved afterwards. Undo lives in `cao_part`, out of reach here; #448's part
+is solved afterwards. Undo lives in `larissa_part`, out of reach here; #448's part
 campaign holds it.
 
 A drawing in general position does not break, so the generator leans towards
@@ -218,7 +218,7 @@ press on no point pulls the side or the curve under it — across, a side
 travels and a curve is drawn to another size; along, the shape turns.
 
 Each is written as **the clicks that reach it**, like every other gesture, and
-`random_sketches/holding.rs` lays it the way the application and `cao_part`
+`random_sketches/holding.rs` lays it the way the application and `larissa_part`
 do. The dimension tool reads its clicks as the smart dimension does — what is
 picked, refined by the next click, put down by the last — and the value typed
 into it is refused at nought or less but for an angle to an axis, kept as a
@@ -227,7 +227,7 @@ the solver cannot honour it. The constraint tool picks what the application
 picks and lays what `rule_intent` makes of it: a rule already carried is not
 laid again, two points brought together are joined. A unit of the drawing
 stands for a millimetre: the first value a part is given fixes its scale in
-`cao_part`, out of reach here.
+`larissa_part`, out of reach here.
 
 ## The promises
 
@@ -243,7 +243,7 @@ played by `random_sketches/promising.rs`.
 
 The half of *tells the truth* that holds a refusal cannot fail in a campaign
 on a value or a rule: one the drawing refuses is put back by construction, in
-`cao_part` as in `holding.rs`. Only a refused merge of two points can break
+`larissa_part` as in `holding.rs`. Only a refused merge of two points can break
 it there; the rest of that half is caught out on data broken by hand.
 
 A value and a rule are read again on the drawing as it stands after each
@@ -273,7 +273,7 @@ A campaign is not a unit test. It is ignored by the gate and run by hand,
 bounded by a deadline rather than a count:
 
 ```sh
-CAO_FUZZ_SECONDS=300 cargo test --release -p cao_sketch \
+CAO_FUZZ_SECONDS=300 cargo test --release -p larissa_sketch \
     --test every_sketch_keeps_its_areas -- --ignored --nocapture
 ```
 
@@ -286,7 +286,7 @@ worth it: the same minutes try several times more drawings.
 
 ```sh
 CAO_FUZZ_MODE=shares CAO_FUZZ_SHARES=30,50,20 CAO_FUZZ_SECONDS=300 \
-    cargo test --release -p cao_sketch \
+    cargo test --release -p larissa_sketch \
     --test every_sketch_keeps_its_areas -- --ignored --nocapture
 ```
 
