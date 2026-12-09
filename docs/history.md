@@ -130,9 +130,10 @@ A `.lpart` is a **zip archive**, and no longer a single JSON object:
 The extension is `.lpart` and the schema version starts at 1. A file under any
 other extension, or written by a later version than the one reading it, is
 refused by name; the files of the development phase, under another extension,
-are not read. From version 1 on, an older file is brought up to date by the
+are not read. From version 1 on, an older file is to be brought up to date by the
 chain of `larissa_migrate`, one step from n to n + 1; at version 1 the chain
-holds no step. `.lassem` is reserved for the assembly, which does not exist yet:
+holds no step, and `PartDocument::load` does not call it yet: the first change of
+the format after the V1 wires it in, with its first step. `.lassem` is reserved for the assembly, which does not exist yet:
 no code reads or writes it.
 
 Separating the files allows each part to evolve independently, and leaves room

@@ -25,6 +25,7 @@ pub enum MigrationError {
     NewerThanCurrent { version: u32, current: u32 },
     NoStepFrom { version: u32 },
     NoVersion,
+    StepReturnedNoObject { from: u32 },
 }
 
 /// The chain of the format as it stands.
@@ -51,9 +52,12 @@ impl<'a> Chain<'a> {
                 .iter()
                 .find(|step| step.from == version)
                 .ok_or(MigrationError::NoStepFrom { version })?;
-            version += 1;
             document = (step.apply)(document);
-            document["schema_version"] = Value::from(version);
+            let fields = document
+                .as_object_mut()
+                .ok_or(MigrationError::StepReturnedNoObject { from: version })?;
+            version += 1;
+            fields.insert("schema_version".to_owned(), Value::from(version));
         }
         Ok(document)
     }

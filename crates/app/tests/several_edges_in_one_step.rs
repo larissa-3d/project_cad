@@ -44,9 +44,10 @@
 //!   `crates/part/tests/several_edges_blended_in_one_step.rs` by
 //!   `a_corner_s_blend_set_to_nothing_leaves_a_sketch_laid_after_it_on_its_face`
 //!   and `a_corner_s_blend_declined_on_replay_leaves_a_sketch_laid_after_it_on_its_face`;
-//!   the numbers it takes, written into every part saved after it, were
-//!   frozen by a file written before version 1 of the format, which #1148 no
-//!   longer reads
+//!   the numbers it takes, written into every part saved after it, frozen in
+//!   `crates/part/tests/a_part_with_a_blend_of_several_edges_opens.rs`, on a
+//!   file of version 1 since #1148, by
+//!   `a_part_saved_with_a_blend_of_several_edges_opens_with_its_sketch_on_the_face_it_was_laid_on`
 //! - found on rendered frames, beyond the issue's eight: the history line of
 //!   a step of several edges reads how many it holds, « 4 arêtes arrondies »
 //!   or « 3 arêtes chanfreinées », then « · 2 mm » as today — no test: held

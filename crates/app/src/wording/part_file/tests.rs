@@ -1,4 +1,11 @@
 //! What app · wording/part_file.rs is held to.
+//!
+//! Closes #1148 — the whole transcription is in
+//! `crates/part/tests/a_part_is_saved_as_lpart.rs`; this is the sentence the
+//! interface says for a file refused by its extension.
+//! - found in review: a file refused for its extension is named by its path,
+//!   as every fate of the disk is —
+//!   `a_file_refused_for_its_extension_names_its_path`
 
 use std::collections::BTreeSet;
 
@@ -70,6 +77,19 @@ fn every_fate_the_disk_reports_names_the_path_and_reads_differently() {
         said.len(),
         3,
         "two fates of the disk read the same: {said:?}"
+    );
+}
+
+#[test]
+fn a_file_refused_for_its_extension_names_its_path() {
+    let said = say(
+        &Catalogue::french(),
+        &PartFileError::UnsupportedExtension("/parts/Support.zip".into()),
+    );
+
+    assert!(
+        said.contains("/parts/Support.zip"),
+        "the reader is not told which file was refused: {said}",
     );
 }
 

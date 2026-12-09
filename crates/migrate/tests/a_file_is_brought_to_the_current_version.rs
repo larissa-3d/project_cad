@@ -20,6 +20,10 @@
 //! - decided before the red step: a version no step leaves, a gap in the
 //!   chain, is refused with a named error, naming that version —
 //!   `a_version_no_step_leaves_is_refused_naming_it`
+//! - found in review: a step that hands back something other than a JSON
+//!   object, nothing or a number, is refused with a named error naming the
+//!   version it leaves, rather than panicking or becoming a bare version stamp —
+//!   `a_step_that_hands_back_no_object_is_refused_naming_the_version_it_leaves`
 //!
 //! The issue's « What must not break » — no interface crate, no I/O without a
 //! trait — is held by `crates/app/tests/architecture.rs`, which lists
@@ -124,4 +128,31 @@ fn a_version_no_step_leaves_is_refused_naming_it() {
     let migrated = Chain::new(4, &steps).migrate(written);
 
     assert_eq!(migrated, Err(MigrationError::NoStepFrom { version: 2 }));
+}
+
+fn nothing(_: Value) -> Value {
+    Value::Null
+}
+
+fn a_number(_: Value) -> Value {
+    json!(42)
+}
+
+#[test]
+fn a_step_that_hands_back_no_object_is_refused_naming_the_version_it_leaves() {
+    for (handed_back, apply) in [
+        ("nothing", nothing as fn(Value) -> Value),
+        ("a number", a_number),
+    ] {
+        let written = written_by_hand(r#"{ "schema_version": 1, "name": "Support" }"#);
+        let steps = [Step { from: 1, apply }];
+
+        let migrated = Chain::new(2, &steps).migrate(written);
+
+        assert_eq!(
+            migrated,
+            Err(MigrationError::StepReturnedNoObject { from: 1 }),
+            "a step handing back {handed_back}",
+        );
+    }
 }

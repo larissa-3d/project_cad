@@ -22,6 +22,20 @@
 //!   here reaches
 //! - `cargo test --workspace` is green — no test: it is the CI's run of the
 //!   whole workspace on the pushed branch, not an assertion
+//! - found in review: the guards that hold the format as written on disk,
+//!   whatever its version, are written again on files of version 1 — the face
+//!   numbers a blend of several edges writes, and a part written by the `zip`
+//!   crate still opening after a bump of it — no test: here; held in
+//!   `crates/part/tests/a_part_with_a_blend_of_several_edges_opens.rs` and
+//!   `crates/part/tests/a_part_saved_by_an_older_zip_opens.rs`, beside their
+//!   fixtures
+//! - found in review: a step of the chain that hands back no JSON object is
+//!   refused by name — no test: here; held in
+//!   `crates/migrate/tests/a_file_is_brought_to_the_current_version.rs`
+//! - found in review: the sentence for a file refused for its extension names
+//!   its path — no test: here; held in
+//!   `crates/app/src/wording/part_file/tests.rs`, where the interface's
+//!   sentences are read
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
