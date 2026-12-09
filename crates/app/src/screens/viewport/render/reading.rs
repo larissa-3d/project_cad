@@ -14,8 +14,8 @@
 //! not runs and keep `Sketch::place`'s own shape, which already solves the two
 //! awkward angles — traits lying apart, a trait against an axis.
 
-use cao_prefs::theme::{Rgba, Theme};
 use glam::DVec2;
+use larissa_prefs::theme::{Rgba, Theme};
 use larissa_sketch::{Measured, Reading, Sketch};
 
 mod cut;

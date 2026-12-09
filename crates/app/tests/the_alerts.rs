@@ -1101,7 +1101,7 @@ fn a_badge_and_an_alert_of_one_level_wear_the_same_colours() {
     for (test, settings, (warning, error)) in [
         (
             "a_badge_and_an_alert_wear_the_same_colours_by_default",
-            cao_prefs::Settings::default(),
+            larissa_prefs::Settings::default(),
             tokens_worn,
         ),
         (
@@ -1191,7 +1191,8 @@ fn the_alert_colours_are_set_and_reset_in_preferences_appearance() {
 
     let reset =
         serde_json::to_value(driver::saved_settings(test).theme).expect("a theme writes out");
-    let default = serde_json::to_value(cao_prefs::Theme::default()).expect("a theme writes out");
+    let default =
+        serde_json::to_value(larissa_prefs::Theme::default()).expect("a theme writes out");
     for level in ["warning", "error"] {
         if reset.get(level) != default.get(level) {
             wrong.push(format!(
@@ -1300,15 +1301,15 @@ fn worn_at_the_token_s_opacity(
 
 /// Default settings with the warning and the error chosen in these colours,
 /// written into the theme as a saved profile carries them.
-fn with_the_level_colours(warning: [u8; 3], error: [u8; 3]) -> cao_prefs::Settings {
+fn with_the_level_colours(warning: [u8; 3], error: [u8; 3]) -> larissa_prefs::Settings {
     let mut written =
-        serde_json::to_value(cao_prefs::Settings::default()).expect("settings write out");
+        serde_json::to_value(larissa_prefs::Settings::default()).expect("settings write out");
     let theme = written["theme"]
         .as_object_mut()
         .expect("the settings hold a theme");
     for (level, [r, g, b]) in [("warning", warning), ("error", error)] {
         let byte = |channel: u8| f32::from(channel) / 255.0;
-        let colour = cao_prefs::Rgba::opaque(byte(r), byte(g), byte(b));
+        let colour = larissa_prefs::Rgba::opaque(byte(r), byte(g), byte(b));
         theme.insert(
             level.to_owned(),
             serde_json::to_value(colour).expect("a colour writes out"),
@@ -1558,11 +1559,11 @@ const UNDER_WITHIN: f32 = 12.0;
 /// title bar counts « 2 alertes », the block's extrusion having lost its area
 /// and the sketch its face.
 fn a_part_with_two_alerts(test: &str) -> driver::App {
-    a_part_with_two_alerts_with(test, cao_prefs::Settings::default())
+    a_part_with_two_alerts_with(test, larissa_prefs::Settings::default())
 }
 
 /// `a_part_with_two_alerts`, in an application opened on these settings.
-fn a_part_with_two_alerts_with(test: &str, settings: cao_prefs::Settings) -> driver::App {
+fn a_part_with_two_alerts_with(test: &str, settings: larissa_prefs::Settings) -> driver::App {
     let mut app = driver::a_block_with(test, settings);
     lay_a_sketch_on_the_block_s_face(&mut app);
     empty_the_block_s_sketch(&mut app);

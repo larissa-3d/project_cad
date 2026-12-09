@@ -2,7 +2,7 @@
 //! with it: held by the selection, under the cursor, or already shown to the
 //! rule being laid down.
 
-use cao_prefs::theme::Theme;
+use larissa_prefs::theme::Theme;
 use larissa_sketch::{Element, PointId, RulePick, Selection, Sketch};
 
 use super::super::input::corners_taken;

@@ -37,7 +37,7 @@
 //!   they are `larissa_sketch`'s, beside the cut they read
 //! - the let-go key is one the view is not turned with — no test: it is
 //!   `the_key_that_pulls_a_point_off_is_not_one_the_view_is_turned_with`, in
-//!   `cao_prefs`, where the navigation presets are
+//!   `larissa_prefs`, where the navigation presets are
 
 use cao_part::{Operation, PartDocument, PointRef};
 use chrono::{DateTime, Utc};

@@ -25,8 +25,8 @@
 
 use cao_part::history::PointRef;
 use cao_part::{Operation, PartDocument};
-use cao_prefs::theme::{Background, Rgba, Theme};
 use glam::DVec2;
+use larissa_prefs::theme::{Background, Rgba, Theme};
 use larissa_sketch::{DimensionTarget, SegmentId, WorkPlane};
 
 use super::*;

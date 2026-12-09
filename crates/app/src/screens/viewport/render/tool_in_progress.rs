@@ -3,8 +3,8 @@
 //! drawn, the arc it turns at its start from the trait it is drawn on from —
 //! or from the horizontal — the angle that arc spans written beside it.
 
-use cao_prefs::theme::Theme;
 use glam::DVec2;
+use larissa_prefs::theme::Theme;
 use larissa_sketch::{Sketch, Snap, ToolState};
 
 use super::curves::{push_circle_at, push_curve};

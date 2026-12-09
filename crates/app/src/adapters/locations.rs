@@ -1,7 +1,7 @@
 use std::path::Path;
 
-use cao_prefs::Locations;
 use directories::{ProjectDirs, UserDirs};
+use larissa_prefs::Locations;
 
 /// Asks the platform, once, where it keeps things.
 ///

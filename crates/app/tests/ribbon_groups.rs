@@ -235,11 +235,11 @@
 mod driver;
 
 use cao_app::theme::tokens::{ACCENT_AMBER_BACKGROUND, BORDER_GROUP, BORDER_KEY, TEXT_QUIET};
-use cao_prefs::{Chord, Command, Edge, GroupSize, Item, Key, Settings};
 use egui::accesskit::{Role, Toggled};
 use egui::epaint::TextShape;
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::DVec3;
+use larissa_prefs::{Chord, Command, Edge, GroupSize, Item, Key, Settings};
 
 /// How far two things laid out by egui may be apart and still be aligned:
 /// frames and galleys are placed on rounded points.
@@ -1905,7 +1905,7 @@ fn resetting_the_toolbar_gives_the_profile_the_default_ribbon() {
 
     assert_eq!(
         driver::saved_settings(test).toolbar,
-        cao_prefs::ToolbarLayout::default(),
+        larissa_prefs::ToolbarLayout::default(),
         "the toolbar was reset, and the next start would read another one",
     );
     assert!(
@@ -2199,7 +2199,7 @@ fn f_still_reframes_and_enter_still_finishes_the_sketch() {
 fn every_command_of_the_default_tree_can_be_reached() {
     let mut app = driver::a_block("every_command_can_be_reached");
     driver::start_a_sketch(&mut app);
-    let tree = cao_prefs::ToolbarLayout::default();
+    let tree = larissa_prefs::ToolbarLayout::default();
 
     for tab in &tree.items {
         let Item::Group { name, items, .. } = tab else {

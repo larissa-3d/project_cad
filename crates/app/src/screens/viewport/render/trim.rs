@@ -6,7 +6,7 @@
 //! drawn over the drawing rather than in place of it. What is aimed at stays
 //! visible: hiding it already would take away the very thing being aimed at.
 
-use cao_prefs::theme::Theme;
+use larissa_prefs::theme::Theme;
 use larissa_sketch::{Going, Sketch, Stretch};
 
 use super::curves::{places_of, push_arc_at, push_circle_at, push_ellipse_at, push_line};

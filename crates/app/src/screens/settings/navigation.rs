@@ -1,5 +1,5 @@
-use cao_prefs::Profiles;
-use cao_prefs::config::{NavigationPreset, TrackpadGesture};
+use larissa_prefs::Profiles;
+use larissa_prefs::config::{NavigationPreset, TrackpadGesture};
 
 use crate::lang::Catalogue;
 use crate::ui::slider::slider;

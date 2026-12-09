@@ -1,7 +1,7 @@
 //! The values a shape is drawn to, shown beside the cursor and editable on the
 //! spot: a length and an angle for a line, the two sides of a rectangle.
 
-use cao_prefs::theme::Theme;
+use larissa_prefs::theme::Theme;
 use larissa_sketch::{ChamferMode, ToolState};
 
 use crate::screens::sketch::{LiveInput, Tool};

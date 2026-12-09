@@ -4,8 +4,8 @@
 //!
 //! The canvas itself is [`super`]; this is only what moves the eye.
 
-use cao_prefs::ViewportConfig;
-use cao_prefs::config::{Binding, TrackpadGesture};
+use larissa_prefs::ViewportConfig;
+use larissa_prefs::config::{Binding, TrackpadGesture};
 use larissa_render::cube;
 
 use super::{ViewportState, to_ndc};
@@ -138,11 +138,11 @@ pub(super) fn handle_navigation(
 
     over_cube
 }
-fn to_egui_button(button: cao_prefs::config::PointerButton) -> egui::PointerButton {
+fn to_egui_button(button: larissa_prefs::config::PointerButton) -> egui::PointerButton {
     match button {
-        cao_prefs::config::PointerButton::Primary => egui::PointerButton::Primary,
-        cao_prefs::config::PointerButton::Middle => egui::PointerButton::Middle,
-        cao_prefs::config::PointerButton::Secondary => egui::PointerButton::Secondary,
+        larissa_prefs::config::PointerButton::Primary => egui::PointerButton::Primary,
+        larissa_prefs::config::PointerButton::Middle => egui::PointerButton::Middle,
+        larissa_prefs::config::PointerButton::Secondary => egui::PointerButton::Secondary,
     }
 }
 fn rect_height_px(ui: &egui::Ui, rect: egui::Rect) -> f32 {

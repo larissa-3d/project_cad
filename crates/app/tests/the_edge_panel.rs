@@ -554,7 +554,7 @@ const NOT_YET_A_CHAMFER: &str =
 /// radius, raised 60 along X, its sketch then finished. Its two rims are
 /// circles, which a chamfer does not take until #700.
 fn a_disc(test: &str) -> driver::App {
-    let mut app = driver::open_held_with(test, cao_prefs::Settings::default());
+    let mut app = driver::open_held_with(test, larissa_prefs::Settings::default());
     driver::create_a_part(&mut app, "Disque");
     driver::start_a_sketch(&mut app);
     driver::click_exactly(&mut app, "Cercle (C)");
@@ -743,7 +743,7 @@ fn the_apply_chord_applies_the_chamfer_once_an_edge_is_chosen_in_the_edge_panel(
 fn the_apply_chord_still_applies_an_extrusion_while_its_panel_is_open() {
     let mut app = driver::open_held_with(
         "the_apply_chord_still_applies_an_extrusion",
-        cao_prefs::Settings::default(),
+        larissa_prefs::Settings::default(),
     );
     driver::create_a_part(&mut app, "Bloc");
     driver::start_a_sketch(&mut app);

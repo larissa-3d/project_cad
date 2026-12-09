@@ -99,7 +99,7 @@ fn where_the_card_saves(app: &driver::App) -> Option<String> {
 /// « ↺ », as a user who had made them by hand would. Says where the library
 /// is.
 fn folders_laid_by_hand(app: &mut driver::App, test: &str, folders: &[&str]) -> PathBuf {
-    let library = cao_prefs::default_projects_dir(&driver::locations_of(test));
+    let library = larissa_prefs::default_projects_dir(&driver::locations_of(test));
     for folder in folders {
         std::fs::create_dir_all(library.join(folder)).expect("the folder is made");
     }
@@ -115,7 +115,7 @@ const LAID_BY_HAND: &[u8] = b"PK, laid by hand";
 /// « ↺ », as a user who had put them there by hand would. Says where the
 /// library is.
 fn parts_laid_by_hand(app: &mut driver::App, test: &str, parts: &[&str]) -> PathBuf {
-    let library = cao_prefs::default_projects_dir(&driver::locations_of(test));
+    let library = larissa_prefs::default_projects_dir(&driver::locations_of(test));
     for part in parts {
         let path = library.join(part);
         std::fs::create_dir_all(path.parent().expect("a folder")).expect("the folder is made");
@@ -402,7 +402,7 @@ fn a_name_taken_only_in_another_folder_is_kept_as_typed() {
 fn the_assembly_segment_is_disabled_and_creates_nothing() {
     let test = "the_assembly_segment_is_disabled_and_creates_nothing";
     let mut app = driver::open(test);
-    let library = cao_prefs::default_projects_dir(&driver::locations_of(test));
+    let library = larissa_prefs::default_projects_dir(&driver::locations_of(test));
     driver::type_beside(&mut app, "Nom :", "Support");
     assert!(
         is_chosen(&the_type(&app, "Pièce")),
@@ -434,7 +434,7 @@ fn the_assembly_segment_is_disabled_and_creates_nothing() {
 fn choosing_lists_the_folders_inside_the_parts_folder_each_indented_by_its_depth() {
     let test = "choosing_lists_the_folders_inside_the_parts_folder";
     let mut app = driver::open(test);
-    let library = cao_prefs::default_projects_dir(&driver::locations_of(test));
+    let library = larissa_prefs::default_projects_dir(&driver::locations_of(test));
     let outside = library
         .parent()
         .expect("the parts folder has a parent")

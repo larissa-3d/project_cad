@@ -3,7 +3,7 @@
 //! of are pushed into the scene by [`crate::screens::annotations`]; only the
 //! text is here.
 
-use cao_prefs::theme::Theme;
+use larissa_prefs::theme::Theme;
 use larissa_sketch::{DimensionTarget, Going};
 
 use crate::screens::sketch::apply_dimension_value;

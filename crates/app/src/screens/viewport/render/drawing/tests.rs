@@ -174,10 +174,10 @@
 
 use cao_part::PartDocument;
 use cao_part::history::{Operation, PointRef};
-use cao_prefs::config::ViewportConfig;
-use cao_prefs::theme::Rgba;
 use chrono::Utc;
 use glam::Vec3;
+use larissa_prefs::config::ViewportConfig;
+use larissa_prefs::theme::Rgba;
 use larissa_render::camera::OrbitCamera;
 use larissa_sketch::{
     AxisToward, ChainAnchor, DimensionTarget, SegmentId, SketchAxis, Snap, Stretch, ToolState,
@@ -979,7 +979,7 @@ fn a_copy_s_preview_shows_with_the_pointer_off_the_drawing() {
         lang: &lang,
     };
     crate::commands::run(
-        cao_prefs::Command::ToolMirror,
+        larissa_prefs::Command::ToolMirror,
         &mut context,
         &mut crate::screens::ribbon::Ribbon::default(),
         &mut crate::screens::viewport::ViewportState::default(),

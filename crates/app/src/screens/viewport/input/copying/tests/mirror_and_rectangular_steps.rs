@@ -155,8 +155,8 @@
 use cao_part::history::MirrorAsked;
 use cao_part::history::RepeatsAsked;
 use cao_part::{Formula, Operation};
-use cao_prefs::Command;
 use glam::DVec2;
+use larissa_prefs::Command;
 use larissa_sketch::{ChosenAxis, SegmentId};
 
 use super::super::activate_in_the_panel;

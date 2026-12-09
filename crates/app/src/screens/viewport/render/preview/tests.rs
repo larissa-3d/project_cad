@@ -28,9 +28,9 @@
 //!   `what_the_preview_calls_read_only_is_what_the_click_records`
 
 use cao_part::{Operation, PartDocument, PointRef};
-use cao_prefs::config::ViewportConfig;
 use chrono::Utc;
 use glam::Vec3;
+use larissa_prefs::config::ViewportConfig;
 use larissa_render::camera::OrbitCamera;
 use larissa_sketch::{DimensionTarget, SegmentId, SketchAxis, ToolState, WorkPlane};
 

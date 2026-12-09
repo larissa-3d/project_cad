@@ -1,4 +1,4 @@
-use cao_prefs::{Background, Profiles, Rgba, Stop, Theme};
+use larissa_prefs::{Background, Profiles, Rgba, Stop, Theme};
 
 use crate::lang::Catalogue;
 use crate::screens::theme_colours::{self, painted};

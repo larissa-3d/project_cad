@@ -93,7 +93,7 @@ fn a_pan_started_on_a_side_moves_nothing() {
 
 #[test]
 fn a_circle_pulled_out_is_still_drawn_to_its_new_size() {
-    let mut settings = cao_prefs::Settings::default();
+    let mut settings = larissa_prefs::Settings::default();
     settings.viewport.grid_snap = false;
     let mut app = driver::open_held_with("a_circle_pulled_out", settings);
     driver::create_a_part(&mut app, "Rondelle");

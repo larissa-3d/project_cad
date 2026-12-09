@@ -238,8 +238,8 @@ fn the_same_number_written_from_a_variable_is_still_a_step() {
     assert_eq!(document.formula_of(0, side), Some("width - 20".to_string()));
 }
 
-fn dimensions_at_exact_angles() -> cao_prefs::SketchingConfig {
-    cao_prefs::SketchingConfig {
+fn dimensions_at_exact_angles() -> larissa_prefs::SketchingConfig {
+    larissa_prefs::SketchingConfig {
         exact_angles_lay_rules: false,
     }
 }

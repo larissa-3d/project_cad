@@ -3,9 +3,9 @@
 //!
 //! What it decides lives in [`super::state`].
 
-use cao_prefs::Command;
-use cao_prefs::config::LengthUnit;
 use glam::DVec3;
+use larissa_prefs::Command;
+use larissa_prefs::config::LengthUnit;
 use larissa_render::SceneFrame;
 
 use crate::screens::SketchContext;

@@ -1,7 +1,7 @@
 //! The grid and the drawing's own two axes, on the plane a sketch is open on.
 
-use cao_prefs::theme::Theme;
 use glam::Vec3;
+use larissa_prefs::theme::Theme;
 use larissa_render::{GridPlane, GridStyle, push_grid, push_plane_axes};
 use larissa_sketch::WorkPlane;
 

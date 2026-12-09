@@ -155,7 +155,7 @@ const ALLOWED_EDGES: [(&str, &[&str]); 6] = [
         "app",
         &[
             "cao_part",
-            "cao_prefs",
+            "larissa_prefs",
             "larissa_render",
             "larissa_sketch",
             "larissa_solid",
@@ -857,7 +857,7 @@ fn reaching_for_the_primitives_is_told_from_naming_them() {
     for naming in [
         "use crate::wording::dimension;",
         "use crate::lang::Catalogue;",
-        "use cao_prefs::{Command, CommandFamily};",
+        "use larissa_prefs::{Command, CommandFamily};",
         "use crate::layout::build_ui;",
     ] {
         assert!(

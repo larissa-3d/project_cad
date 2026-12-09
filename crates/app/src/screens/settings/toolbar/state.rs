@@ -1,9 +1,9 @@
 //! What the toolbar section knows between frames, and what each of its
 //! gestures does to the bar. The rules of the tree itself — where a node may
-//! go, which commands are outside — are `cao_prefs`'s; this decides what is
+//! go, which commands are outside — are `larissa_prefs`'s; this decides what is
 //! selected after a gesture and how the tree and the list read.
 
-use cao_prefs::{Command, GroupSize, Item, Landing, Path, Shortcuts, ToolbarLayout};
+use larissa_prefs::{Command, GroupSize, Item, Landing, Path, Shortcuts, ToolbarLayout};
 
 use crate::lang::Catalogue;
 use crate::wording;

@@ -63,9 +63,9 @@
 
 use cao_part::history::PointRef;
 use cao_part::{Operation, PartDocument};
-use cao_prefs::Modifier;
 use chrono::Utc;
 use glam::DVec2;
+use larissa_prefs::Modifier;
 use larissa_sketch::{
     ArcId, Constraint, Element, EllipseId, PointId, Sketch, ToolState, WorkPlane,
 };

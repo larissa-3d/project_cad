@@ -3,7 +3,7 @@
 
 use cao_part::history::{BlendShape, Operation};
 use cao_part::{Formula, Outcome, PartDocument, Reduced, Unusable, Variables, is_a_blend_size};
-use cao_prefs::Command;
+use larissa_prefs::Command;
 use larissa_solid::{Declined, EdgeName};
 
 /// What is wrong with a size typed in the edge panel.

@@ -13,7 +13,7 @@
 //!   that the part's surfaces are not exact —
 //!   `a_part_on_the_flats_is_told_no_step_is_written_because_it_is_not_exact`
 
-use cao_prefs::Command;
+use larissa_prefs::Command;
 
 use super::*;
 use crate::lang::Catalogue;

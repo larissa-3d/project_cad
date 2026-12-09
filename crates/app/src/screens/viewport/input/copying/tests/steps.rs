@@ -111,8 +111,8 @@
 //!   pattern laid counter-clockwise, by the comparison of the fourth bullet
 
 use cao_part::{Formula, Operation, Variables};
-use cao_prefs::Command;
 use glam::DVec2;
+use larissa_prefs::Command;
 use larissa_sketch::{Element, SegmentId};
 
 use super::super::{activate_in_the_panel, previewed};

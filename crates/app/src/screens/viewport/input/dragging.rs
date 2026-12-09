@@ -2,8 +2,8 @@
 //! or the annotation of a dimension.
 
 use cao_part::Operation;
-use cao_prefs::Modifier;
 use glam::DVec2;
+use larissa_prefs::Modifier;
 use larissa_sketch::{Grip, Pulled, Selection, Sketch, SnapSettings};
 
 use crate::screens::SketchContext;

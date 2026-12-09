@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
-use cao_prefs::{Locations, Profiles, RecentEntry, RecentList, StorageError};
 use chrono::{DateTime, Utc};
+use larissa_prefs::{Locations, Profiles, RecentEntry, RecentList, StorageError};
 
 use crate::adapters::files::DiskFiles;
 use crate::lang::Catalogue;
@@ -135,12 +135,12 @@ pub(crate) fn settle_projects_dir(
     at: &Locations,
     recents: &mut RecentList,
 ) -> Settled {
-    let projects = cao_prefs::default_projects_dir(at);
+    let projects = larissa_prefs::default_projects_dir(at);
     let unmoved = |projects| Settled {
         projects,
         recents_moved: false,
     };
-    let Some(earlier) = cao_prefs::earlier_projects_dir(at) else {
+    let Some(earlier) = larissa_prefs::earlier_projects_dir(at) else {
         return unmoved(projects);
     };
     if files.exists(&projects) || !files.exists(&earlier) {

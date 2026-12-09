@@ -5,7 +5,7 @@
 //! An integration test rather than a module inside `toolbar.rs`: that file is
 //! past the line budget, so the gate refuses it any growth at all.
 
-use cao_prefs::{Item, ToolbarLayout};
+use larissa_prefs::{Item, ToolbarLayout};
 
 fn keys_of(items: &[Item], out: &mut Vec<String>) {
     for item in items {

@@ -1,4 +1,4 @@
-use cao_prefs::{Command, Edge, GroupSize, Item};
+use larissa_prefs::{Command, Edge, GroupSize, Item};
 
 use crate::lang::Catalogue;
 use crate::wording::command;

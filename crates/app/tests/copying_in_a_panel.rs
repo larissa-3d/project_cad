@@ -45,9 +45,9 @@
 
 mod driver;
 
-use cao_prefs::Profiles;
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::DVec2;
+use larissa_prefs::Profiles;
 
 /// Wide enough for the ribbon's patterns to be on screen.
 const WIDE: egui::Vec2 = egui::vec2(1920.0, 800.0);
@@ -58,7 +58,7 @@ const WIDE: egui::Vec2 = egui::vec2(1920.0, 800.0);
 const ON_EMPTY_SPACE: DVec2 = DVec2::new(176.27, 68.61);
 
 /// A part with one trait drawn on its sketch, the sketch still open.
-fn a_trait_drawn(test: &str, settings: cao_prefs::Settings) -> driver::App {
+fn a_trait_drawn(test: &str, settings: larissa_prefs::Settings) -> driver::App {
     let mut app = driver::open_with(test, WIDE, settings);
     driver::create_a_part(&mut app, "Platine");
     driver::click(&mut app, "Nouvelle esquisse");
@@ -78,7 +78,10 @@ fn title_of_the_panel(app: &driver::App, tool: &str) -> egui::Rect {
 
 #[test]
 fn enter_with_the_panel_open_does_not_close_the_sketch() {
-    let mut app = a_trait_drawn("enter_with_the_panel_open", cao_prefs::Settings::default());
+    let mut app = a_trait_drawn(
+        "enter_with_the_panel_open",
+        larissa_prefs::Settings::default(),
+    );
     driver::click(&mut app, "Réseau circulaire");
     driver::click_at_sketch_point(&mut app, driver::ON_THE_SEGMENT);
     driver::press(&mut app, egui::Key::Enter);
@@ -98,7 +101,7 @@ fn enter_with_the_panel_open_does_not_close_the_sketch() {
 fn escape_hands_what_the_panel_held_to_the_selection_tool() {
     let mut app = a_trait_drawn(
         "escape_hands_what_the_panel_held",
-        cao_prefs::Settings::default(),
+        larissa_prefs::Settings::default(),
     );
     driver::click(&mut app, "Symétrie");
     driver::click_at_sketch_point(&mut app, driver::ON_THE_SEGMENT);
@@ -140,7 +143,7 @@ fn a_panel_is_open(app: &driver::App, tool: &str) -> bool {
 fn once_the_centre_is_clicked_what_is_typed_goes_to_the_number_of_copies() {
     let mut app = a_trait_drawn(
         "once_the_centre_is_clicked_what_is_typed",
-        cao_prefs::Settings::default(),
+        larissa_prefs::Settings::default(),
     );
     driver::click(&mut app, "Réseau circulaire");
     driver::click_at_sketch_point(&mut app, driver::ON_THE_SEGMENT);
@@ -170,7 +173,7 @@ fn once_the_centre_is_clicked_what_is_typed_goes_to_the_number_of_copies() {
 fn escape_on_a_step_of_the_circular_pattern_closes_its_panel_and_lays_nothing() {
     let mut app = a_trait_drawn(
         "escape_on_a_step_of_the_circular_pattern",
-        cao_prefs::Settings::default(),
+        larissa_prefs::Settings::default(),
     );
     driver::open_the_history(&mut app);
     let history = driver::steps(&app);
@@ -213,7 +216,7 @@ const NAMES_NOTHING: &str = "ne désigne ni un trait ni un axe";
 /// for its axis or its direction: every step filled, the panel waiting on its
 /// last.
 fn every_step_filled(test: &str, tool: &str, target: DVec2) -> (driver::App, Vec<String>) {
-    let mut app = a_trait_drawn(test, cao_prefs::Settings::default());
+    let mut app = a_trait_drawn(test, larissa_prefs::Settings::default());
     driver::open_the_history(&mut app);
     let history = driver::steps(&app);
     driver::click(&mut app, tool);
@@ -284,7 +287,7 @@ fn escape_on_a_step_of_the_rectangular_pattern_closes_its_panel_and_lays_nothing
 fn enter_in_a_field_of_another_panel_leaves_the_copy_panel_alone() {
     let mut app = a_trait_drawn(
         "enter_in_a_field_of_another_panel",
-        cao_prefs::Settings::default(),
+        larissa_prefs::Settings::default(),
     );
     driver::click_the_button(&mut app, "Variables");
     driver::click(&mut app, "Réseau circulaire");
@@ -307,7 +310,7 @@ fn enter_in_a_field_of_another_panel_leaves_the_copy_panel_alone() {
 fn a_broken_value_refuses_validate_and_nothing_else() {
     let mut app = a_trait_drawn(
         "a_broken_value_refuses_validate",
-        cao_prefs::Settings::default(),
+        larissa_prefs::Settings::default(),
     );
     driver::open_the_history(&mut app);
     let history = driver::steps(&app);
@@ -371,7 +374,7 @@ fn click_the_step(app: &mut driver::App, title: &str) {
 fn a_trait_clicked_into_the_panel_shows_as_its_own_chip_without_its_ends() {
     let mut app = a_trait_drawn(
         "a_trait_clicked_into_the_panel",
-        cao_prefs::Settings::default(),
+        larissa_prefs::Settings::default(),
     );
     driver::click(&mut app, "Symétrie");
 
@@ -393,7 +396,7 @@ fn a_trait_clicked_into_the_panel_shows_as_its_own_chip_without_its_ends() {
 fn a_letter_typed_in_a_field_of_the_panel_takes_no_tool() {
     let mut app = a_trait_drawn(
         "a_letter_typed_in_the_panel",
-        cao_prefs::Settings::default(),
+        larissa_prefs::Settings::default(),
     );
     driver::click(&mut app, "Réseau circulaire");
     driver::click_at_sketch_point(&mut app, driver::ON_THE_SEGMENT);
@@ -426,9 +429,9 @@ fn the_panel_opens_where_it_was_last_left_whichever_copy_tool_is_taken() {
     // Low enough to lie inside the drawing area whatever the chrome above it
     // takes: a panel left above it is brought back down into it.
     let left_at = egui::pos2(900.0, 450.0);
-    let settings = cao_prefs::Settings {
+    let settings = larissa_prefs::Settings {
         copy_panel_at: Some([left_at.x, left_at.y]),
-        ..cao_prefs::Settings::default()
+        ..larissa_prefs::Settings::default()
     };
     let mut app = a_trait_drawn("the_panel_opens_where_it_was_last_left", settings);
 
@@ -451,7 +454,7 @@ fn the_panel_opens_where_it_was_last_left_whichever_copy_tool_is_taken() {
 #[test]
 fn a_panel_let_go_somewhere_is_saved_there() {
     let test = "a_panel_let_go_somewhere_is_saved_there";
-    let mut app = a_trait_drawn(test, cao_prefs::Settings::default());
+    let mut app = a_trait_drawn(test, larissa_prefs::Settings::default());
     driver::click(&mut app, "Symétrie");
     let title = title_of_the_panel(&app, "Symétrie");
     let moved = egui::vec2(150.0, 80.0);
@@ -480,7 +483,7 @@ fn a_panel_let_go_somewhere_is_saved_there() {
 fn the_circular_pattern_s_panel_follows_its_title_and_reopens_where_it_was_let_go() {
     let mut app = a_trait_drawn(
         "the_circular_pattern_s_panel_follows_its_title",
-        cao_prefs::Settings::default(),
+        larissa_prefs::Settings::default(),
     );
     driver::click(&mut app, "Réseau circulaire");
     let title = title_of_the_panel(&app, "Réseau circulaire");
@@ -527,7 +530,7 @@ fn drag_the_mirror_s_panel(app: &mut driver::App) {
 #[test]
 fn finishing_the_sketch_keeps_the_place_the_panel_was_left_at() {
     let test = "finishing_the_sketch_keeps_the_place";
-    let mut app = a_trait_drawn(test, cao_prefs::Settings::default());
+    let mut app = a_trait_drawn(test, larissa_prefs::Settings::default());
     drag_the_mirror_s_panel(&mut app);
     let left_at = saved_place(test);
     assert!(
@@ -543,7 +546,7 @@ fn finishing_the_sketch_keeps_the_place_the_panel_was_left_at() {
 #[test]
 fn undoing_past_the_sketch_keeps_the_place_the_panel_was_left_at() {
     let test = "undoing_past_the_sketch_keeps_the_place";
-    let mut app = a_trait_drawn(test, cao_prefs::Settings::default());
+    let mut app = a_trait_drawn(test, larissa_prefs::Settings::default());
     drag_the_mirror_s_panel(&mut app);
     let left_at = saved_place(test);
     assert!(

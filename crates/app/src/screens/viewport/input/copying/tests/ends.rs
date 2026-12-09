@@ -43,8 +43,8 @@
 //!   `panel.rs`
 
 use cao_part::{Operation, PointRef};
-use cao_prefs::Command;
 use glam::DVec2;
+use larissa_prefs::Command;
 use larissa_sketch::{
     ArcId, CircleId, Constraint, DimensionTarget, Element, EllipseId, PointId, SegmentId,
     Selection, Sketch,

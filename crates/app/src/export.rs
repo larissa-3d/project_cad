@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use cao_part::{Files, PartDocument, PartFileError};
-use cao_prefs::Command;
+use larissa_prefs::Command;
 
 use crate::lang::Catalogue;
 use crate::screens::SketchContext;

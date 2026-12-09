@@ -743,7 +743,7 @@ fn the_swap_sides_panel_s_button_swaps_the_sides() {
     };
 
     crate::commands::run(
-        cao_prefs::Command::SwapChamferSides,
+        larissa_prefs::Command::SwapChamferSides,
         &mut context,
         &mut crate::screens::ribbon::Ribbon::default(),
         &mut crate::screens::viewport::ViewportState::default(),

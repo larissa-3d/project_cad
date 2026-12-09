@@ -45,13 +45,13 @@ fn distance() -> DimensionTarget {
 }
 
 fn millimetres() -> UnitDisplay {
-    UnitDisplay::Fixed(cao_prefs::config::LengthUnit::Millimeter)
+    UnitDisplay::Fixed(larissa_prefs::config::LengthUnit::Millimeter)
 }
 
 /// The figures a fresh installation shows: as many as a tenth of a micron
 /// needs at the size of what is read.
 fn figures() -> u32 {
-    cao_prefs::ViewportConfig::default().measure_figures
+    larissa_prefs::ViewportConfig::default().measure_figures
 }
 
 fn a_run(target: DimensionTarget, span: f64, offsets: DVec2) -> Said {
@@ -219,7 +219,7 @@ fn fewer_figures_shortens_every_number_a_measure_says() {
         )
     };
 
-    let Said::Triangle { span, across, .. } = read(cao_prefs::config::FEWEST_FIGURES) else {
+    let Said::Triangle { span, across, .. } = read(larissa_prefs::config::FEWEST_FIGURES) else {
         panic!("a straight run is shown as a triangle");
     };
 
@@ -231,7 +231,7 @@ fn fewer_figures_shortens_every_number_a_measure_says() {
     assert!(across.contains("1.41"), "and the reach with it: {across:?}");
     assert_ne!(
         read(figures()),
-        read(cao_prefs::config::FEWEST_FIGURES),
+        read(larissa_prefs::config::FEWEST_FIGURES),
         "the setting is the reader's, and has to actually move something",
     );
 }

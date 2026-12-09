@@ -560,7 +560,6 @@ version = "0.1.0"
 dependencies = [
  "cao_app",
  "cao_part",
- "cao_prefs",
  "chrono",
  "directories",
  "eframe",
@@ -569,6 +568,7 @@ dependencies = [
  "egui_extras",
  "egui_kittest",
  "glam",
+ "larissa_prefs",
  "larissa_render",
  "larissa_sketch",
  "larissa_solid",
@@ -592,16 +592,6 @@ dependencies = [
  "thiserror 1.0.69",
  "uuid",
  "zip",
-]
-
-[[package]]
-name = "cao_prefs"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "serde",
- "serde_json",
- "thiserror 1.0.69",
 ]
 
 [[package]]
@@ -1726,6 +1716,16 @@ dependencies = [
  "euclid",
  "polycool",
  "smallvec",
+]
+
+[[package]]
+name = "larissa_prefs"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "serde",
+ "serde_json",
+ "thiserror 1.0.69",
 ]
 
 [[package]]

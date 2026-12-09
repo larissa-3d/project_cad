@@ -122,11 +122,11 @@ use std::fs;
 use std::path::Path;
 
 use cao_app::theme::tokens;
-use cao_prefs::command::Command;
-use cao_prefs::shortcuts::{Chord, Key};
 use egui::accesskit::Role;
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::{DVec2, DVec3};
+use larissa_prefs::command::Command;
+use larissa_prefs::shortcuts::{Chord, Key};
 
 /// The far corner of a rectangle drawn from the origin on the plane YZ, a node
 /// of the grid; a point of its top side and of its right side, the middle of
@@ -612,7 +612,7 @@ fn a_click_on_the_pill_s_finish_button_places_no_point_with_the_line_tool_in_han
 
 #[test]
 fn a_drag_begun_in_the_view_carries_on_over_the_pill_and_lands_where_it_is_let_go() {
-    let mut settings = cao_prefs::Settings::default();
+    let mut settings = larissa_prefs::Settings::default();
     settings.viewport.grid_snap = false;
     let test = "a_drag_begun_in_the_view_carries_on_over_the_pill";
     let mut app = driver::open_held_with(test, settings);

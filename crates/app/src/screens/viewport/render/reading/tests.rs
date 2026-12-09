@@ -66,9 +66,9 @@
 use cao_part::Formula;
 use cao_part::PartDocument;
 use cao_part::history::{Operation, PointRef};
-use cao_prefs::config::ViewportConfig;
-use cao_prefs::theme::{Rgba, Theme};
 use chrono::Utc;
+use larissa_prefs::config::ViewportConfig;
+use larissa_prefs::theme::{Rgba, Theme};
 use larissa_render::OrbitCamera;
 use larissa_sketch::{
     Chamfer, Corner, CornerCutId, CutCurve, DimensionTarget, PointId, SegmentId, ToolState,
@@ -462,10 +462,11 @@ fn every_number_sits_on_a_pill_so_the_drawing_cannot_swallow_it() {
 #[test]
 fn a_measure_s_pill_wears_the_background_of_the_canvas_it_sits_on() {
     let mut state = ViewportState::default();
-    state.theme.background = cao_prefs::theme::Background::Solid(Rgba::opaque(0.30, 0.10, 0.20));
+    state.theme.background =
+        larissa_prefs::theme::Background::Solid(Rgba::opaque(0.30, 0.10, 0.20));
     state.theme.sketch_background =
-        cao_prefs::theme::Background::Solid(Rgba::opaque(0.10, 0.30, 0.20));
-    let held_back = |background: &cao_prefs::theme::Background| {
+        larissa_prefs::theme::Background::Solid(Rgba::opaque(0.10, 0.30, 0.20));
+    let held_back = |background: &larissa_prefs::theme::Background| {
         tint_to_color(background.sample(0.0).with_alpha(0.82))
     };
 

@@ -2,8 +2,8 @@
 //! the one under the cursor, the axis a revolution would turn around, and the
 //! amber arrow a drag pulls, its value beside it in a pill.
 
-use cao_prefs::theme::Theme;
 use glam::DVec2;
+use larissa_prefs::theme::Theme;
 use larissa_sketch::Sketch;
 
 use super::overlays::to_screen;

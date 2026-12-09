@@ -200,9 +200,9 @@
 mod driver;
 
 use cao_app::theme::tokens;
-use cao_prefs::config::ViewportCorner;
 use egui_kittest::kittest::{NodeT, Queryable};
 use glam::{DVec2, DVec3};
+use larissa_prefs::config::ViewportCorner;
 
 /// How much of the view a framed part covers at the least, across or up.
 const FILLS_THE_VIEW: f32 = 1.0 / 3.0;
@@ -925,7 +925,7 @@ fn the_bar_s_frame(app: &driver::App) -> egui::Rect {
 
 /// A part just made, the scale bar and the cube set to these corners.
 fn a_part_with(test: &str, scale_bar: ViewportCorner, cube: ViewportCorner) -> driver::App {
-    let mut settings = cao_prefs::Settings::default();
+    let mut settings = larissa_prefs::Settings::default();
     settings.viewport.ruler_corner = scale_bar;
     settings.viewport.cube_corner = cube;
     let mut app = driver::open_held_with(test, settings);
@@ -936,7 +936,7 @@ fn a_part_with(test: &str, scale_bar: ViewportCorner, cube: ViewportCorner) -> d
 /// How far the scale bar and the cube stand off the view's edges, as the
 /// settings have it.
 fn margin() -> f32 {
-    cao_prefs::ViewportConfig::default().cube_margin
+    larissa_prefs::ViewportConfig::default().cube_margin
 }
 
 /// Where a thing set to a right-hand corner ends, as it always has: the
@@ -1144,7 +1144,7 @@ fn assert_directly_under(cube: egui::Rect, button: egui::Rect, seen: &str) {
 /// A part just made, the cube set to this corner, size and margin, and the
 /// scale bar kept out of its corner.
 fn a_part_with_the_cube(test: &str, corner: ViewportCorner, size: f32, margin: f32) -> driver::App {
-    let mut settings = cao_prefs::Settings::default();
+    let mut settings = larissa_prefs::Settings::default();
     settings.viewport.cube_corner = corner;
     settings.viewport.cube_size = size;
     settings.viewport.cube_margin = margin;

@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use cao_prefs::Command;
+use larissa_prefs::Command;
 use larissa_solid::step::Unwritten;
 
 use crate::lang::Catalogue;

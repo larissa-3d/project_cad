@@ -72,7 +72,7 @@ fn a_length_typed_as_a_formula_is_what_its_dimension_keeps() {
 
 /// Two traits chained from (2, 3), the second clicked 2° off square to the
 /// first.
-fn nearly_square(sketching: cao_prefs::SketchingConfig) -> PartDocument {
+fn nearly_square(sketching: larissa_prefs::SketchingConfig) -> PartDocument {
     let mut document = PartDocument::new("part", Utc::now());
     document.apply(Operation::CreateSketch {
         plane: WorkPlane::XY,
@@ -102,7 +102,7 @@ fn nearly_square(sketching: cao_prefs::SketchingConfig) -> PartDocument {
 
 #[test]
 fn a_trait_drawn_nearly_square_to_the_one_before_carries_the_rule() {
-    let document = nearly_square(cao_prefs::SketchingConfig::default());
+    let document = nearly_square(larissa_prefs::SketchingConfig::default());
 
     let sketch = &document.sketches()[0];
     assert_eq!(
@@ -118,7 +118,7 @@ fn a_trait_drawn_nearly_square_to_the_one_before_carries_the_rule() {
 
 #[test]
 fn with_the_option_off_a_trait_drawn_nearly_square_gets_an_angle_of_ninety() {
-    let document = nearly_square(cao_prefs::SketchingConfig {
+    let document = nearly_square(larissa_prefs::SketchingConfig {
         exact_angles_lay_rules: false,
     });
 

@@ -7,8 +7,8 @@
 //! long once a curve was zoomed in on, a step being far longer on screen than
 //! a dash.
 
-use cao_prefs::config::ViewportConfig;
 use glam::Vec3;
+use larissa_prefs::config::ViewportConfig;
 use larissa_render::camera::OrbitCamera;
 use larissa_sketch::{WorkPlane, steps_along, sweep_of};
 

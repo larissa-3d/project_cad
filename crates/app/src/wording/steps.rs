@@ -1,7 +1,7 @@
 //! What the message pill says while a panel laid out in numbered steps waits
 //! on one of them: the tool, the step's number, and what it asks for.
 
-use cao_prefs::Command;
+use larissa_prefs::Command;
 
 use crate::lang::Catalogue;
 use crate::wording::command;

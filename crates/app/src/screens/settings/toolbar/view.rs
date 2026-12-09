@@ -1,5 +1,5 @@
-use cao_prefs::{Edge, Landing, Profiles, ToolbarLayout};
 use egui::{Align, Id, Layout, Rect, ScrollArea, Sense, Ui};
+use larissa_prefs::{Edge, Landing, Profiles, ToolbarLayout};
 
 use crate::lang::Catalogue;
 use crate::screens::ribbon::icons;

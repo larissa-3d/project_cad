@@ -169,7 +169,7 @@ fn a_separator_stands_between_the_variables_and_the_preferences() {
 
 #[test]
 fn with_the_logo_switched_off_the_tab_row_opens_on_the_tabs() {
-    let mut settings = cao_prefs::Settings::default();
+    let mut settings = larissa_prefs::Settings::default();
     settings.toolbar.show_logo = false;
     let mut app = driver::open_held_with(
         "with_the_logo_switched_off_the_tab_row_opens_on_the_tabs",
@@ -766,7 +766,7 @@ const AT_THE_BOTTOM: f32 = 40.0;
 
 /// The folder the driver's application keeps its parts in.
 fn the_folder(test: &str) -> std::path::PathBuf {
-    cao_prefs::locations::default_projects_dir(&driver::locations_of(test))
+    larissa_prefs::locations::default_projects_dir(&driver::locations_of(test))
 }
 
 /// The pointer left over a point of the world, as a hand resting there.

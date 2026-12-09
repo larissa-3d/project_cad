@@ -1,9 +1,9 @@
 //! What app · screens/viewport/render/ellipse.rs is held to.
 
 use cao_part::PartDocument;
-use cao_prefs::config::ViewportConfig;
 use chrono::Utc;
 use glam::Vec3;
+use larissa_prefs::config::ViewportConfig;
 use larissa_render::camera::OrbitCamera;
 use larissa_sketch::{LockedInput, ToolState, WorkPlane};
 

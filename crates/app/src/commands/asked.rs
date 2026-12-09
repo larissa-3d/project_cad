@@ -1,4 +1,4 @@
-use cao_prefs::Command;
+use larissa_prefs::Command;
 use larissa_render::MatterInFront;
 
 /// What the user asks for: a command, or a state of the matter in front

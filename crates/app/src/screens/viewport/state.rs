@@ -4,8 +4,8 @@
 //! Nothing here draws: the presenter answers what the view asks, and the
 //! drawing lives in [`super::view`].
 
-use cao_prefs::{Modifier, Shortcuts, ViewportConfig, config::ViewportCorner, theme::Theme};
 use glam::DVec3;
+use larissa_prefs::{Modifier, Shortcuts, ViewportConfig, config::ViewportCorner, theme::Theme};
 use larissa_render::camera::{CubeZone, view_angles_towards};
 use larissa_render::{OrbitCamera, ViewTransition, adaptive_step};
 use larissa_sketch::{SnapSettings, WorkPlane};

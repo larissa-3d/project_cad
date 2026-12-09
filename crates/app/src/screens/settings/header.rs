@@ -2,8 +2,8 @@
 //! on the left; on the right the profile in use, chosen from a list, what can
 //! be done with it, and the cross that closes them.
 
-use cao_prefs::{PROFILE_EXTENSION, Profiles};
 use egui::{Align, Layout};
+use larissa_prefs::{PROFILE_EXTENSION, Profiles};
 
 use crate::lang::Catalogue;
 use crate::ports::file_dialogs::FileDialogs;

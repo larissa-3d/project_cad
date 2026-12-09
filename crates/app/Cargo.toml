@@ -6,7 +6,7 @@ license.workspace = true
 
 [dependencies]
 cao_part = { path = "../part" }
-cao_prefs = { path = "../prefs" }
+larissa_prefs = { path = "../prefs" }
 larissa_render = { path = "../render" }
 larissa_sketch = { path = "../sketch" }
 larissa_solid = { path = "../solid" }
@@ -32,7 +32,7 @@ test-support = []
 [dev-dependencies]
 cao_app = { path = ".", features = ["test-support"] }
 cao_part = { path = "../part", features = ["test-support"] }
-cao_prefs = { path = "../prefs", features = ["test-support"] }
+larissa_prefs = { path = "../prefs", features = ["test-support"] }
 egui_kittest.workspace = true
 serde_json.workspace = true
 

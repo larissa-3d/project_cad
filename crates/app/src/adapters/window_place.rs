@@ -4,13 +4,13 @@
 //! What winit reports is in physical pixels, each value counted at the scale
 //! of the screen or the window it was read from. The desktop lays its screens
 //! out in its own units — points on macOS, pixels elsewhere — and that is what
-//! `cao_prefs` decides in, so every value is converted on the way in and set
+//! `larissa_prefs` decides in, so every value is converted on the way in and set
 //! back in those units on the way out.
 
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use cao_prefs::{
+use larissa_prefs::{
     FollowedWindow, Locations, Monitor, WindowPlace, WindowSeen, where_the_window_opens,
 };
 use winit::dpi::{LogicalPosition, LogicalSize, PhysicalPosition, PhysicalSize};

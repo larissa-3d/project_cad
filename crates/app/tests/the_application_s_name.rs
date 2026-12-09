@@ -194,7 +194,7 @@ fn the_recent_parts_under_cao_follow_it_into_larissa_3d() {
         let files = cao_app::adapters::files::DiskFiles;
         let opened_at: chrono::DateTime<chrono::Utc> =
             "2026-11-02T09:00:00Z".parse().expect("a date");
-        let mut recents = cao_prefs::RecentList::default();
+        let mut recents = larissa_prefs::RecentList::default();
         for (lies_at, name) in [
             (outside.clone(), "Platine"),
             (documents.join("CAO/Brides/Bride.caopart"), "Bride"),
@@ -222,12 +222,13 @@ fn the_recent_parts_under_cao_follow_it_into_larissa_3d() {
             driver::on_screen(&again),
         );
     }
-    let remembered: Vec<_> = cao_prefs::RecentList::load(&cao_app::adapters::files::DiskFiles, &at)
-        .expect("the recent parts are read back")
-        .entries()
-        .iter()
-        .map(|entry| (entry.name.clone(), entry.path.clone()))
-        .collect();
+    let remembered: Vec<_> =
+        larissa_prefs::RecentList::load(&cao_app::adapters::files::DiskFiles, &at)
+            .expect("the recent parts are read back")
+            .entries()
+            .iter()
+            .map(|entry| (entry.name.clone(), entry.path.clone()))
+            .collect();
     assert_eq!(
         remembered,
         [
@@ -277,7 +278,7 @@ fn a_rename_with_no_recent_part_under_cao_leaves_the_recent_list_as_it_was() {
         lay(&documents.join("CAO/Support.caopart"), b"PK support");
         let elsewhere = documents.join("Ailleurs/Platine.caopart");
         lay(&elsewhere, b"PK platine");
-        let mut list = cao_prefs::RecentList::default();
+        let mut list = larissa_prefs::RecentList::default();
         list.push(
             elsewhere,
             "Platine",
@@ -320,7 +321,7 @@ fn a_recent_list_the_system_refuses_to_write_at_the_rename_is_said() {
     let app = driver::open_over_documents(test, |documents| {
         let support = documents.join("CAO/Support.caopart");
         lay(&support, b"PK support");
-        let mut list = cao_prefs::RecentList::default();
+        let mut list = larissa_prefs::RecentList::default();
         list.push(
             support,
             "Support",

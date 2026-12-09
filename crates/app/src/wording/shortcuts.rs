@@ -1,4 +1,4 @@
-use cao_prefs::{Chord, Key, Modifier};
+use larissa_prefs::{Chord, Key, Modifier};
 
 use crate::lang::Catalogue;
 

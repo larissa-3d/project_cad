@@ -42,8 +42,8 @@
 //! `UnitDisplay::Auto` the bar is meant to read in the unit the scale bar
 //! shows, which is the caller's to pass.
 
-use cao_prefs::config::LengthUnit;
 use glam::{DVec2, DVec3};
+use larissa_prefs::config::LengthUnit;
 use larissa_render::MatterInFront;
 use larissa_sketch::{Aim, WorkPlane};
 

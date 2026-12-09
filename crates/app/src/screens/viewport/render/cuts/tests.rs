@@ -42,7 +42,7 @@ use super::*;
 use crate::lang::Catalogue;
 use crate::screens::extrusion::ExtrusionState;
 use crate::screens::sketch::{SketchEditor, SketchPhase, Tool};
-use cao_prefs::config::ViewportConfig;
+use larissa_prefs::config::ViewportConfig;
 use larissa_render::camera::OrbitCamera;
 
 /// A plate forty by twenty, its four corners rounded together by five.

@@ -24,7 +24,7 @@ mod driver;
 
 use std::process::Command;
 
-use cao_prefs::Settings;
+use larissa_prefs::Settings;
 
 const PLAY_THE_SECOND_RUN: &str = "CAO_DRIVER_PLAY_THE_SECOND_RUN";
 

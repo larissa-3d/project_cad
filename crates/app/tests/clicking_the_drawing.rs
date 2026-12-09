@@ -174,7 +174,7 @@ fn the_same_two_clicks_land_on_the_same_points_whatever_the_size_of_the_window()
 /// with the grid's pull switched off: what a click lays is then the point
 /// under the hand, not the nearest node of the grid.
 fn a_sketch_on_yz(test: &str, size: egui::Vec2) -> driver::App {
-    let mut settings = cao_prefs::Settings::default();
+    let mut settings = larissa_prefs::Settings::default();
     settings.viewport.grid_snap = false;
     let mut app = driver::open_with(test, size, settings);
     driver::create_a_part(&mut app, THE_PART);

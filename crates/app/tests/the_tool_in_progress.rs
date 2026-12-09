@@ -55,9 +55,9 @@ mod driver;
 
 use cao_part::history::PointRef;
 use cao_part::{Operation, PartDocument};
-use cao_prefs::{Rgba, Settings};
 use egui_kittest::kittest::Queryable;
 use glam::DVec2;
+use larissa_prefs::{Rgba, Settings};
 use larissa_sketch::{Corner, SegmentId, Snap, SnapSettings, WorkPlane};
 
 /// The tool's colour the tests' profile sets, as bytes.

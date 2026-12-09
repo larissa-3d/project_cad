@@ -142,9 +142,9 @@ mod driver;
 use std::path::{Path, PathBuf};
 
 use cao_app::adapters::files::DiskFiles;
-use cao_prefs::PROFILE_EXTENSION;
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::kittest::{NodeT, Queryable};
+use larissa_prefs::PROFILE_EXTENSION;
 
 /// The navigation's width, in points: R2 of `docs/redesign/preferences.md`.
 const NAVIGATION: f32 = 210.0;
@@ -338,7 +338,7 @@ fn the_header_reads_preferences_then_the_profile_list_the_four_actions_and_the_c
 #[test]
 fn the_profile_list_shows_the_active_profile_and_choosing_one_makes_it_active() {
     let test = "the_profile_list_shows_the_active_profile";
-    let mut app = preferences_with(test, &three_profiles(cao_prefs::DEFAULT_PROFILE));
+    let mut app = preferences_with(test, &three_profiles(larissa_prefs::DEFAULT_PROFILE));
     click_the_entry(&mut app, "Apparence");
 
     let shown = chosen_in_the_list(&app);
@@ -376,7 +376,7 @@ fn the_cross_closes_the_preferences() {
 
 #[test]
 fn delete_is_greyed_on_the_default_profile() {
-    for (active, greyed) in [(cao_prefs::DEFAULT_PROFILE, true), (WORKSHOP, false)] {
+    for (active, greyed) in [(larissa_prefs::DEFAULT_PROFILE, true), (WORKSHOP, false)] {
         let test = format!("delete_is_greyed_on_the_default_profile_with_{active}");
         let app = preferences_with(&test, &three_profiles(active));
 
@@ -406,7 +406,7 @@ fn delete_removes_the_active_profile_and_no_other() {
     let left = saved_names(test);
     assert_eq!(
         left,
-        [cao_prefs::DEFAULT_PROFILE, OFFICE],
+        [larissa_prefs::DEFAULT_PROFILE, OFFICE],
         "« Supprimer » pressed with « {WORKSHOP} » in use, the profiles left are {left:?}",
     );
 }
@@ -422,7 +422,7 @@ fn duplicate_with_no_name_typed_makes_a_copy_named_after_the_active_profile() {
     assert_eq!(
         names,
         [
-            cao_prefs::DEFAULT_PROFILE,
+            larissa_prefs::DEFAULT_PROFILE,
             WORKSHOP,
             OFFICE,
             "Atelier (copie)"
@@ -448,7 +448,7 @@ fn export_writes_the_active_profile_where_the_save_dialog_says() {
         "« Exporter… » pressed, the dialogs were asked {:?}",
         dialogs.asked(),
     );
-    let written = cao_prefs::Profile::import(&DiskFiles, &destination).map(|read| read.name);
+    let written = larissa_prefs::Profile::import(&DiskFiles, &destination).map(|read| read.name);
     assert_eq!(
         written.as_ref().ok().map(String::as_str),
         Some(WORKSHOP),
@@ -470,10 +470,10 @@ fn import_adds_the_profile_the_open_dialog_names() {
     let dialogs = driver::Dialogs::answering(None, Some(source.clone()));
     let mut app = driver::open_with_profiles_and_dialogs(
         test,
-        &three_profiles(cao_prefs::DEFAULT_PROFILE),
+        &three_profiles(larissa_prefs::DEFAULT_PROFILE),
         &dialogs,
     );
-    cao_prefs::Profile::new(SITE, cao_prefs::Settings::default())
+    larissa_prefs::Profile::new(SITE, larissa_prefs::Settings::default())
         .export(&DiskFiles, &source)
         .expect("a profile someone shared, to import");
     driver::click_exactly(&mut app, "⚙ Préférences");
@@ -489,7 +489,7 @@ fn import_adds_the_profile_the_open_dialog_names() {
     let names = saved_names(test);
     assert_eq!(
         names,
-        [cao_prefs::DEFAULT_PROFILE, WORKSHOP, OFFICE, SITE],
+        [larissa_prefs::DEFAULT_PROFILE, WORKSHOP, OFFICE, SITE],
         "« Importer… » answered with « {SITE} », the profiles are {names:?}",
     );
     let said = format!("Profil « {SITE} » importé.");
@@ -524,7 +524,8 @@ fn cancelling_either_dialog_changes_nothing_and_says_nothing() {
     let saved = driver::saved_profiles(test);
     let names = saved_names(test);
     assert!(
-        names == [cao_prefs::DEFAULT_PROFILE, WORKSHOP, OFFICE] && saved.active_name() == WORKSHOP,
+        names == [larissa_prefs::DEFAULT_PROFILE, WORKSHOP, OFFICE]
+            && saved.active_name() == WORKSHOP,
         "both dialogs cancelled, the profiles are {names:?}, « {} » in use",
         saved.active_name(),
     );
@@ -638,7 +639,7 @@ fn each_switch_writes_the_field_its_checkbox_wrote() {
 #[test]
 fn each_choice_writes_the_field_its_selectable_label_wrote() {
     let test = "each_choice_writes_the_field_its_selectable_label_wrote";
-    let mut app = preferences_with(test, &three_profiles(cao_prefs::DEFAULT_PROFILE));
+    let mut app = preferences_with(test, &three_profiles(larissa_prefs::DEFAULT_PROFILE));
     let mut before = driver::saved_settings(test);
     let mut wrong = Vec::new();
 
@@ -671,7 +672,7 @@ fn each_choice_writes_the_field_its_selectable_label_wrote() {
     for (name, key) in [
         (WORKSHOP, WORKSHOP),
         (OFFICE, OFFICE),
-        (DEFAULT, cao_prefs::DEFAULT_PROFILE),
+        (DEFAULT, larissa_prefs::DEFAULT_PROFILE),
     ] {
         click_the_control(&mut app, Role::Button, name, 0);
         let in_use = driver::saved_profiles(test).active_name().to_owned();
@@ -719,7 +720,7 @@ fn a_refused_import_says_so_in_view_above_a_long_page() {
     let names = saved_names(test);
     assert_eq!(
         names,
-        [cao_prefs::DEFAULT_PROFILE, WORKSHOP, OFFICE],
+        [larissa_prefs::DEFAULT_PROFILE, WORKSHOP, OFFICE],
         "a file that is no profile imported, the profiles are {names:?}",
     );
 }
@@ -737,7 +738,7 @@ fn the_header_s_duplicate_ignores_a_name_typed_on_the_profiles_page() {
     assert_eq!(
         names,
         [
-            cao_prefs::DEFAULT_PROFILE,
+            larissa_prefs::DEFAULT_PROFILE,
             WORKSHOP,
             OFFICE,
             "Atelier (copie)"
@@ -788,10 +789,10 @@ fn a_shortcut_s_button_records_the_next_key_and_a_second_click_lets_it_go() {
     );
     let saved = driver::saved_settings(test)
         .shortcuts
-        .chord_for(cao_prefs::Command::SelectAll);
+        .chord_for(larissa_prefs::Command::SelectAll);
     assert_eq!(
         saved,
-        Some(cao_prefs::Chord::new(cao_prefs::Key::Q)),
+        Some(larissa_prefs::Chord::new(larissa_prefs::Key::Q)),
         "Q recorded for « {SELECT_ALL} », the profile binds it to {saved:?}",
     );
 }
@@ -859,7 +860,7 @@ fn the_profiles_page_duplicates_under_the_typed_name_or_as_a_copy() {
     assert_eq!(
         names,
         [
-            cao_prefs::DEFAULT_PROFILE,
+            larissa_prefs::DEFAULT_PROFILE,
             WORKSHOP,
             OFFICE,
             "Atelier (copie)",
@@ -874,11 +875,15 @@ fn the_profiles_page_duplicates_under_the_typed_name_or_as_a_copy() {
 fn the_profiles_page_deletes_the_active_profile_but_never_the_default() {
     for (active, greyed, left) in [
         (
-            cao_prefs::DEFAULT_PROFILE,
+            larissa_prefs::DEFAULT_PROFILE,
             true,
-            &[cao_prefs::DEFAULT_PROFILE, WORKSHOP, OFFICE][..],
+            &[larissa_prefs::DEFAULT_PROFILE, WORKSHOP, OFFICE][..],
         ),
-        (WORKSHOP, false, &[cao_prefs::DEFAULT_PROFILE, OFFICE][..]),
+        (
+            WORKSHOP,
+            false,
+            &[larissa_prefs::DEFAULT_PROFILE, OFFICE][..],
+        ),
     ] {
         let test = format!("the_profiles_page_deletes_with_{active}");
         let mut app = preferences_with(&test, &three_profiles(active));
@@ -905,23 +910,23 @@ fn the_profiles_page_deletes_the_active_profile_but_never_the_default() {
 #[test]
 fn resetting_everything_touches_only_the_active_profile_and_says_so() {
     let test = "resetting_everything_touches_only_the_active_profile";
-    let mut set_apart = cao_prefs::Settings::default();
+    let mut set_apart = larissa_prefs::Settings::default();
     set_apart.viewport.grid_snap = !set_apart.viewport.grid_snap;
-    let mut profiles = cao_prefs::Profiles::default();
+    let mut profiles = larissa_prefs::Profiles::default();
     *profiles.active_mut() = set_apart.clone();
-    profiles.add(cao_prefs::Profile::new(WORKSHOP, set_apart.clone()));
+    profiles.add(larissa_prefs::Profile::new(WORKSHOP, set_apart.clone()));
     let mut app = preferences_with(test, &profiles);
 
     press(&mut app, "↺ Tout remettre par défaut");
 
     let mut saved = driver::saved_profiles(test);
     assert!(
-        saved.active_name() == WORKSHOP && *saved.active() == cao_prefs::Settings::default(),
+        saved.active_name() == WORKSHOP && *saved.active() == larissa_prefs::Settings::default(),
         "« Tout remettre par défaut » pressed with « {WORKSHOP} » in use, « {} » is in use \
          and does not hold the original values",
         saved.active_name(),
     );
-    saved.switch_to(cao_prefs::DEFAULT_PROFILE);
+    saved.switch_to(larissa_prefs::DEFAULT_PROFILE);
     assert!(
         *saved.active() == set_apart,
         "« Tout remettre par défaut » pressed with « {WORKSHOP} » in use, « {DEFAULT} » was \
@@ -944,7 +949,7 @@ fn the_profiles_page_exports_and_imports_through_a_typed_path() {
 
     press(&mut app, "Exporter");
 
-    let written = cao_prefs::Profile::import(&DiskFiles, &destination).map(|read| read.name);
+    let written = larissa_prefs::Profile::import(&DiskFiles, &destination).map(|read| read.name);
     assert_eq!(
         written.as_ref().ok().map(String::as_str),
         Some(WORKSHOP),
@@ -960,8 +965,8 @@ fn the_profiles_page_exports_and_imports_through_a_typed_path() {
 
     let test = "the_profiles_page_imports_through_a_typed_path";
     let source = shared_folder(test).join(format!("chantier.{PROFILE_EXTENSION}"));
-    let mut app = preferences_with(test, &three_profiles(cao_prefs::DEFAULT_PROFILE));
-    cao_prefs::Profile::new(SITE, cao_prefs::Settings::default())
+    let mut app = preferences_with(test, &three_profiles(larissa_prefs::DEFAULT_PROFILE));
+    larissa_prefs::Profile::new(SITE, larissa_prefs::Settings::default())
         .export(&DiskFiles, &source)
         .expect("a profile someone shared, to import");
     driver::type_into(&mut app, PATH_FIELD, &source.display().to_string());
@@ -971,7 +976,7 @@ fn the_profiles_page_exports_and_imports_through_a_typed_path() {
     let names = saved_names(test);
     assert_eq!(
         names,
-        [cao_prefs::DEFAULT_PROFILE, WORKSHOP, OFFICE, SITE],
+        [larissa_prefs::DEFAULT_PROFILE, WORKSHOP, OFFICE, SITE],
         "« Importer » given the path of « {SITE} », the profiles are {names:?}",
     );
     let said = format!("Profil « {SITE} » importé.");
@@ -1182,8 +1187,8 @@ struct Switch {
     page: &'static str,
     name: &'static str,
     field: &'static str,
-    reads: fn(&cao_prefs::Settings) -> bool,
-    takes: fn(&mut cao_prefs::Settings, &cao_prefs::Settings),
+    reads: fn(&larissa_prefs::Settings) -> bool,
+    takes: fn(&mut larissa_prefs::Settings, &larissa_prefs::Settings),
 }
 
 fn switches() -> [Switch; 5] {
@@ -1238,8 +1243,8 @@ struct Choice {
     page: &'static str,
     nth: usize,
     field: &'static str,
-    reads: fn(&cao_prefs::Settings) -> String,
-    takes: fn(&mut cao_prefs::Settings, &cao_prefs::Settings),
+    reads: fn(&larissa_prefs::Settings) -> String,
+    takes: fn(&mut larissa_prefs::Settings, &larissa_prefs::Settings),
     options: &'static [(&'static str, &'static str)],
 }
 
@@ -1357,11 +1362,11 @@ fn choices() -> [Choice; 9] {
     ]
 }
 
-fn kind_of(background: &cao_prefs::Background) -> &'static str {
+fn kind_of(background: &larissa_prefs::Background) -> &'static str {
     match background {
-        cao_prefs::Background::Solid(_) => "Solid",
-        cao_prefs::Background::Linear { .. } => "Linear",
-        cao_prefs::Background::Radial { .. } => "Radial",
+        larissa_prefs::Background::Solid(_) => "Solid",
+        larissa_prefs::Background::Linear { .. } => "Linear",
+        larissa_prefs::Background::Radial { .. } => "Radial",
     }
 }
 
@@ -1411,12 +1416,12 @@ const SITE: &str = "Chantier";
 const EDGE: f32 = 40.0;
 
 /// « Atelier » and « Bureau » beside « Par défaut », `active` in use.
-fn three_profiles(active: &str) -> cao_prefs::Profiles {
-    let mut profiles = cao_prefs::Profiles::default();
+fn three_profiles(active: &str) -> larissa_prefs::Profiles {
+    let mut profiles = larissa_prefs::Profiles::default();
     for name in [WORKSHOP, OFFICE] {
-        profiles.add(cao_prefs::Profile::new(
+        profiles.add(larissa_prefs::Profile::new(
             name,
-            cao_prefs::Settings::default(),
+            larissa_prefs::Settings::default(),
         ));
     }
     profiles.switch_to(active);
@@ -1424,7 +1429,7 @@ fn three_profiles(active: &str) -> cao_prefs::Profiles {
 }
 
 fn shown(profile: &str) -> &str {
-    if profile == cao_prefs::DEFAULT_PROFILE {
+    if profile == larissa_prefs::DEFAULT_PROFILE {
         DEFAULT
     } else {
         profile
@@ -1446,7 +1451,7 @@ fn the_preferences(test: &str) -> driver::App {
 }
 
 /// The same, with these profiles saved before the application opened.
-fn preferences_with(test: &str, profiles: &cao_prefs::Profiles) -> driver::App {
+fn preferences_with(test: &str, profiles: &larissa_prefs::Profiles) -> driver::App {
     let mut app = driver::open_with_profiles(test, profiles);
     driver::click_exactly(&mut app, "⚙ Préférences");
     app

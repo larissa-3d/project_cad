@@ -1,7 +1,7 @@
 //! What the drawing says the panel waits on: the tool, the number of its
 //! current step, and what that step asks for.
 
-use cao_prefs::Command;
+use larissa_prefs::Command;
 
 use crate::screens::SketchContext;
 use crate::screens::sketch::{CopySlot, CopyStep, Tool};

@@ -1,4 +1,4 @@
-use cao_prefs::Command;
+use larissa_prefs::Command;
 
 /// The commands whose shortcut was pressed this frame.
 ///
@@ -10,7 +10,7 @@ use cao_prefs::Command;
 /// that the key stays for whatever else wants it.
 pub fn shortcuts_pressed(
     ui: &egui::Ui,
-    settings: &cao_prefs::Settings,
+    settings: &larissa_prefs::Settings,
     left_alone: impl Fn(Command) -> bool,
 ) -> Vec<Command> {
     if ui.ctx().egui_wants_keyboard_input() {
@@ -49,7 +49,7 @@ fn consume_exactly(
     input.events.len() < before
 }
 
-fn modifiers(chord: cao_prefs::Chord) -> egui::Modifiers {
+fn modifiers(chord: larissa_prefs::Chord) -> egui::Modifiers {
     let mut modifiers = egui::Modifiers::NONE;
     if chord.command {
         modifiers = modifiers.plus(egui::Modifiers::COMMAND);
@@ -63,9 +63,9 @@ fn modifiers(chord: cao_prefs::Chord) -> egui::Modifiers {
     modifiers
 }
 
-fn to_egui_key(key: cao_prefs::Key) -> Option<egui::Key> {
-    use cao_prefs::Key as K;
+fn to_egui_key(key: larissa_prefs::Key) -> Option<egui::Key> {
     use egui::Key as E;
+    use larissa_prefs::Key as K;
     Some(match key {
         K::A => E::A,
         K::B => E::B,

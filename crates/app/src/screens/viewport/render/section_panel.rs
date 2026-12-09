@@ -2,7 +2,7 @@
 //! the message pill says while it is open — and, on the cutting plane, its
 //! square, its arrow and its handle.
 
-use cao_prefs::Command;
+use larissa_prefs::Command;
 use larissa_render::{push_plane_outline, push_plane_quad};
 
 use super::overlays::{tint_to_color, to_screen};

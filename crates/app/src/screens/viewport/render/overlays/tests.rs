@@ -112,8 +112,8 @@
 
 use cao_part::history::PointRef;
 use cao_part::{Operation, PartDocument};
-use cao_prefs::config::ViewportConfig;
 use glam::{DVec2, Vec3};
+use larissa_prefs::config::ViewportConfig;
 use larissa_render::CubeFace;
 use larissa_render::camera::OrbitCamera;
 use larissa_sketch::{SegmentId, SelectState, Stretch, ToolState, WorkPlane};

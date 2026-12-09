@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use cao_part::{Files, Glance, PartDocument, Picture, StepCounts};
-use cao_prefs::RecentEntry;
 use chrono::TimeZone;
+use larissa_prefs::RecentEntry;
 
 use crate::lang::Catalogue;
 use crate::screens::new_card::NewCard;

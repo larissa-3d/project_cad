@@ -5,8 +5,8 @@
 //! These paint straight into the frame rather than handing back vertices: they
 //! are the part of the viewport egui owns, not the part the GPU does.
 
-use cao_prefs::theme::{Rgba, Theme};
 use glam::{DVec2, DVec3};
+use larissa_prefs::theme::{Rgba, Theme};
 use larissa_render::camera::CubeZone;
 use larissa_render::cube;
 use larissa_sketch::{Constraint, Going, Selection};

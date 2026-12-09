@@ -123,7 +123,7 @@ pub struct SketchEditor {
     pub tool_state: ToolState,
     pub(crate) copy_panel: Option<CopyPanel>,
     /// Copied from the profile in use every frame, as the viewport's config is.
-    pub sketching: cao_prefs::SketchingConfig,
+    pub sketching: larissa_prefs::SketchingConfig,
     pub(crate) lit_twins: lit_twins::LitTwins,
 }
 

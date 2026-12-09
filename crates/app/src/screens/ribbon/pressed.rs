@@ -1,7 +1,7 @@
 //! Which command is the one in force — the tool in hand, the way it works,
 //! the toggle on — so that its button shows pressed.
 
-use cao_prefs::Command;
+use larissa_prefs::Command;
 use larissa_sketch::Rule;
 
 use super::state::Context;

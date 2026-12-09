@@ -15,8 +15,8 @@
 
 mod driver;
 
-use cao_prefs::{Edge, Settings};
 use egui_kittest::kittest::{NodeT, Queryable};
+use larissa_prefs::{Edge, Settings};
 
 fn toolbar_on(edge: Edge) -> Settings {
     let mut settings = Settings::default();

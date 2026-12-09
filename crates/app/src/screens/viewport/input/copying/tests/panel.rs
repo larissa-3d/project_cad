@@ -7,7 +7,7 @@
 //!   on rendered frames, which no assertion here reaches
 //! - it comes back where it was last left, one position shared by every tool
 //!   that uses it, kept across restarts — no test: here; held in
-//!   `crates/app/tests/copying_in_a_panel.rs` and in `cao_prefs`'s
+//!   `crates/app/tests/copying_in_a_panel.rs` and in `larissa_prefs`'s
 //!   `settings/tests.rs`, each under its own `Closes #321`
 //! - a position that no longer fits the view is brought back inside it — no
 //!   test: here; held in `ui/floating_panel/tests.rs`, under its own
@@ -105,8 +105,8 @@
 
 use cao_part::history::{MirrorAsked, RepeatsAsked};
 use cao_part::{Formula, Operation, PointRef};
-use cao_prefs::Command;
 use glam::DVec2;
+use larissa_prefs::Command;
 use larissa_sketch::{ArcId, ChosenAxis, Element, SegmentId, Selection, WorkPlane};
 
 use super::bench::Bench;

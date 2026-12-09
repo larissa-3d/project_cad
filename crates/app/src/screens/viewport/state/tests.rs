@@ -72,9 +72,9 @@
 //!   `the_cube_keeps_its_corner_size_and_margin_settings`
 
 use cao_part::{ExtrusionMode, Operation, PartDocument, PointRef, VolumeState};
-use cao_prefs::Command;
 use chrono::Utc;
 use glam::{DVec2, Vec3};
+use larissa_prefs::Command;
 
 use super::*;
 use crate::lang::Catalogue;

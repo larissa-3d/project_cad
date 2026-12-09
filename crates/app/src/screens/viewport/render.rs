@@ -4,8 +4,8 @@
 //!
 //! What a click decides lives in [`super::input`].
 
-use cao_prefs::theme::{Background, Theme};
 use glam::DVec2;
+use larissa_prefs::theme::{Background, Theme};
 use larissa_render::{
     AxisStyle, BackgroundShape, CubeFace, SceneFrame, ViewportRect, cube, push_axes, srgb,
 };
@@ -69,12 +69,12 @@ use crate::screens::SketchContext;
 use crate::ui::theme::tokens;
 
 /// A colour from the theme, turned into the space the shader blends in.
-fn tint(color: cao_prefs::theme::Rgba) -> [f32; 4] {
+fn tint(color: larissa_prefs::theme::Rgba) -> [f32; 4] {
     srgb(color.r, color.g, color.b, color.a)
 }
 
 /// The same, with the opacity replaced.
-fn tint_at(color: cao_prefs::theme::Rgba, alpha: f32) -> [f32; 4] {
+fn tint_at(color: larissa_prefs::theme::Rgba, alpha: f32) -> [f32; 4] {
     tint(color.with_alpha(alpha))
 }
 

@@ -1,4 +1,4 @@
-use cao_prefs::{Command, CommandFamily};
+use larissa_prefs::{Command, CommandFamily};
 
 use crate::lang::Catalogue;
 use crate::wording::dimension;

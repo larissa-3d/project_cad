@@ -427,23 +427,23 @@ const STL_LEVELS: [Command; 3] = [
     Command::ExportStlFine,
 ];
 
-fn reached(items: &[cao_prefs::Item]) -> Vec<Command> {
+fn reached(items: &[larissa_prefs::Item]) -> Vec<Command> {
     items
         .iter()
         .flat_map(|item| match item {
-            cao_prefs::Item::Command(command) => vec![*command],
-            cao_prefs::Item::Group { items, .. } => reached(items),
-            cao_prefs::Item::Separator => Vec::new(),
+            larissa_prefs::Item::Command(command) => vec![*command],
+            larissa_prefs::Item::Group { items, .. } => reached(items),
+            larissa_prefs::Item::Separator => Vec::new(),
         })
         .collect()
 }
 
-fn holds_the_levels_together(items: &[cao_prefs::Item]) -> bool {
+fn holds_the_levels_together(items: &[larissa_prefs::Item]) -> bool {
     items.iter().any(|item| match item {
-        cao_prefs::Item::Group { items, .. } => {
+        larissa_prefs::Item::Group { items, .. } => {
             STL_LEVELS
                 .iter()
-                .all(|level| items.contains(&cao_prefs::Item::Command(*level)))
+                .all(|level| items.contains(&larissa_prefs::Item::Command(*level)))
                 || holds_the_levels_together(items)
         }
         _ => false,
@@ -518,9 +518,9 @@ fn the_three_stl_levels_are_offered_only_while_the_part_holds_matter() {
     }
 }
 
-fn tab<'a>(items: &'a [cao_prefs::Item], name: &str) -> Option<&'a [cao_prefs::Item]> {
+fn tab<'a>(items: &'a [larissa_prefs::Item], name: &str) -> Option<&'a [larissa_prefs::Item]> {
     items.iter().find_map(|item| match item {
-        cao_prefs::Item::Group {
+        larissa_prefs::Item::Group {
             name: named, items, ..
         } if named == name => Some(items.as_slice()),
         _ => None,
@@ -605,7 +605,7 @@ fn the_step_export_sits_under_the_export_tab_and_nowhere_else() {
     let elsewhere = toolbar
         .items
         .iter()
-        .filter(|item| !matches!(item, cao_prefs::Item::Group { name, .. } if name == "export"))
+        .filter(|item| !matches!(item, larissa_prefs::Item::Group { name, .. } if name == "export"))
         .flat_map(|item| reached(std::slice::from_ref(item)))
         .filter(|command| *command == Command::ExportStep)
         .count();
@@ -807,7 +807,7 @@ fn a_group_without_the_normal_level_never_runs_it_whatever_it_is_called() {
 
 const WITHIN_A_GROUP: usize = 2;
 
-fn what_is_paired(items: &[cao_prefs::Item]) -> Vec<String> {
+fn what_is_paired(items: &[larissa_prefs::Item]) -> Vec<String> {
     runs(items, WITHIN_A_GROUP)
         .iter()
         .map(|run| match run {
@@ -817,10 +817,10 @@ fn what_is_paired(items: &[cao_prefs::Item]) -> Vec<String> {
         .collect()
 }
 
-fn a_menu_of_circles() -> cao_prefs::Item {
-    cao_prefs::Item::group(
+fn a_menu_of_circles() -> larissa_prefs::Item {
+    larissa_prefs::Item::group(
         "circles",
-        vec![cao_prefs::Item::Command(Command::CircleCenter)],
+        vec![larissa_prefs::Item::Command(Command::CircleCenter)],
     )
 }
 
@@ -828,7 +828,7 @@ fn a_menu_of_circles() -> cao_prefs::Item {
 fn a_command_followed_by_a_menu_is_one_split() {
     assert_eq!(
         what_is_paired(&[
-            cao_prefs::Item::Command(Command::ToolCircle),
+            larissa_prefs::Item::Command(Command::ToolCircle),
             a_menu_of_circles()
         ]),
         ["split circles after Some(ToolCircle)"],
@@ -839,7 +839,7 @@ fn a_command_followed_by_a_menu_is_one_split() {
 fn a_toggle_followed_by_a_menu_is_not_one_split() {
     assert_eq!(
         what_is_paired(&[
-            cao_prefs::Item::Command(Command::ToggleConstruction),
+            larissa_prefs::Item::Command(Command::ToggleConstruction),
             a_menu_of_circles(),
         ]),
         ["plain", "split circles after None"],
@@ -859,7 +859,7 @@ fn a_command_at_the_end_of_a_run_stands_alone() {
     assert_eq!(
         what_is_paired(&[
             a_menu_of_circles(),
-            cao_prefs::Item::Command(Command::ToolCircle),
+            larissa_prefs::Item::Command(Command::ToolCircle),
         ]),
         ["split circles after None", "plain"],
     );

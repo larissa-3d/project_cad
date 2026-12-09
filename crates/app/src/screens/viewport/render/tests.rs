@@ -384,9 +384,9 @@
 //!   `the_side_a_section_draws_see_through_is_cut_by_a_face_on_sketch_only_while_its_matter_in_front_is_hidden`
 
 use cao_part::{ExtrusionMode, Operation, PartDocument, PointRef, VolumeState};
-use cao_prefs::config::ViewportConfig;
 use chrono::Utc;
 use glam::{DVec2, DVec3, DVec4, Vec3};
+use larissa_prefs::config::ViewportConfig;
 use larissa_render::camera::{OrbitCamera, ViewTransition};
 use larissa_render::{CubeFace, CubeZone, MatterInFront};
 use larissa_sketch::{Element, WorkPlane};
@@ -501,17 +501,18 @@ fn a_frame_carries_the_orientation_cube_wherever_the_view_is() {
 
 /// Two backgrounds no default wears, so that a frame painted with either can
 /// only have taken it from the theme it was handed.
-fn a_theme_with_two_backgrounds() -> cao_prefs::Theme {
-    cao_prefs::Theme {
-        background: cao_prefs::theme::Background::Solid(FREE_VIEW_BACKGROUND),
-        sketch_background: cao_prefs::theme::Background::Solid(SKETCH_BACKGROUND),
-        ..cao_prefs::Theme::default()
+fn a_theme_with_two_backgrounds() -> larissa_prefs::Theme {
+    larissa_prefs::Theme {
+        background: larissa_prefs::theme::Background::Solid(FREE_VIEW_BACKGROUND),
+        sketch_background: larissa_prefs::theme::Background::Solid(SKETCH_BACKGROUND),
+        ..larissa_prefs::Theme::default()
     }
 }
 
-const FREE_VIEW_BACKGROUND: cao_prefs::theme::Rgba =
-    cao_prefs::theme::Rgba::opaque(0.30, 0.10, 0.20);
-const SKETCH_BACKGROUND: cao_prefs::theme::Rgba = cao_prefs::theme::Rgba::opaque(0.10, 0.30, 0.20);
+const FREE_VIEW_BACKGROUND: larissa_prefs::theme::Rgba =
+    larissa_prefs::theme::Rgba::opaque(0.30, 0.10, 0.20);
+const SKETCH_BACKGROUND: larissa_prefs::theme::Rgba =
+    larissa_prefs::theme::Rgba::opaque(0.10, 0.30, 0.20);
 
 fn background_colours(frame: &SceneFrame) -> Vec<[f32; 4]> {
     frame

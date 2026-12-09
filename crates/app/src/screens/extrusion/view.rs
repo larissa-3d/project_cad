@@ -6,7 +6,7 @@
 //! pill.
 
 use cao_part::{ExtrusionMode, RevolutionAxis};
-use cao_prefs::Command;
+use larissa_prefs::Command;
 use larissa_sketch::SketchAxis;
 
 use super::state::{Extent, ExtrusionState, Panel, Shape};

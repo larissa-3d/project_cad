@@ -1,4 +1,4 @@
-use cao_prefs::config::to_places;
+use larissa_prefs::config::to_places;
 use larissa_sketch::{DimensionTarget, SketchAxis};
 
 use crate::lang::Catalogue;

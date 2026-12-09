@@ -1,7 +1,7 @@
 //! How a group of the tree is cut into what the bar draws: plain buttons, and
 //! split buttons that pair a command with the menu of its variants.
 
-use cao_prefs::{Command, GroupSize, Item};
+use larissa_prefs::{Command, GroupSize, Item};
 
 use super::takes_a_menu;
 

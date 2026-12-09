@@ -2,7 +2,7 @@
 //! top left as the step panels stand, while a chamfer of the sketch whose two
 //! sides can trade places is held.
 
-use cao_prefs::Command;
+use larissa_prefs::Command;
 
 use super::step_panel::foot;
 use crate::screens::SketchContext;

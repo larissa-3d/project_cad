@@ -86,7 +86,7 @@
 //!   `the_keeper_is_handed_the_last_least_height_asked_not_the_tallest` in
 //!   `adapters/window_place`, and writing down the last one handed,
 //!   `the_last_least_height_asked_while_the_application_ran_is_written_with_the_place`
-//!   in `cao_prefs`
+//!   in `larissa_prefs`
 //!
 //! Closes #1011.
 //! - At a given width, the minimum height the window asks for is the same on
@@ -984,8 +984,8 @@ fn the_minimum_and_the_view_s_top(app: &driver::App) -> (f32, f32) {
 /// The default toolbar with its « Esquisse » group moved after « Extrusion »,
 /// as the settings' « Descendre » does: the part opens on « Extrusion », whose
 /// ribbon is the shorter, and the sketch's is not drawn until asked for.
-fn the_sketch_group_moved_second() -> cao_prefs::Settings {
-    let mut settings = cao_prefs::Settings::default();
+fn the_sketch_group_moved_second() -> larissa_prefs::Settings {
+    let mut settings = larissa_prefs::Settings::default();
     settings.toolbar.items.swap(0, 1);
     settings
 }
@@ -1209,9 +1209,9 @@ fn at_another_width_the_minimum_asked_is_that_width_s_tallest_tab_s_on_every_tab
 
 /// The default toolbar floating, its « Extrusion » first, as
 /// `the_sketch_group_moved_second` lays it.
-fn the_ribbon_floating() -> cao_prefs::Settings {
+fn the_ribbon_floating() -> larissa_prefs::Settings {
     let mut settings = the_sketch_group_moved_second();
-    settings.toolbar.edge = cao_prefs::Edge::Floating;
+    settings.toolbar.edge = larissa_prefs::Edge::Floating;
     settings
 }
 

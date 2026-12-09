@@ -1,8 +1,8 @@
 //! What app · screens/viewport/input/copying/preview.rs is held to.
 
 use cao_part::Operation;
-use cao_prefs::Command;
 use glam::DVec2;
+use larissa_prefs::Command;
 
 use super::super::tests::bench::Bench;
 use crate::screens::sketch::CopySlot;

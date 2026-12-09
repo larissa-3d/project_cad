@@ -382,7 +382,8 @@ fn a_recent_part_that_does_not_open_still_says_what_it_holds() {
             opened_at,
         }],
     );
-    let laid = cao_prefs::default_projects_dir(&driver::locations_of(test)).join("Support.caopart");
+    let laid =
+        larissa_prefs::default_projects_dir(&driver::locations_of(test)).join("Support.caopart");
     assert!(
         PartDocument::load(&DiskFiles, &laid).is_err(),
         "the part laid down is one the application refuses to open: a line reading what it \
@@ -432,7 +433,7 @@ fn a_recent_part_moved_or_deleted_outside_the_app_still_shows_and_says_its_file_
     };
     let mut app =
         driver::open_remembering_parts(test, vec![remembered("Équerre"), remembered("Support")]);
-    let library = cao_prefs::default_projects_dir(&driver::locations_of(test));
+    let library = larissa_prefs::default_projects_dir(&driver::locations_of(test));
     let (deleted, moved) = (
         library.join("Équerre.caopart"),
         library.join("Support.caopart"),
@@ -544,7 +545,8 @@ fn a_recent_part_reads_its_name_what_it_holds_when_it_was_opened_and_a_chevron()
             opened_at,
         }],
     );
-    let laid = cao_prefs::default_projects_dir(&driver::locations_of(test)).join("Support.caopart");
+    let laid =
+        larissa_prefs::default_projects_dir(&driver::locations_of(test)).join("Support.caopart");
     assert_eq!(
         PartDocument::step_counts_in(&DiskFiles, &laid),
         Some(StepCounts {
@@ -606,7 +608,8 @@ fn a_recent_part_shows_the_picture_it_was_put_away_with() {
             },
         ],
     );
-    let laid = cao_prefs::default_projects_dir(&driver::locations_of(test)).join("Support.caopart");
+    let laid =
+        larissa_prefs::default_projects_dir(&driver::locations_of(test)).join("Support.caopart");
     assert_eq!(
         PartDocument::picture_in(&DiskFiles, &laid),
         Some(a_drawn_picture()),

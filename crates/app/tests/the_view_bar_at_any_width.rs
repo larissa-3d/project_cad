@@ -348,10 +348,10 @@ fn at_the_default_window_the_bar_reads_every_name_key_and_the_coordinates() {
          followed by something other than « Matière devant »",
     );
 
-    let mut settings = cao_prefs::Settings::default();
+    let mut settings = larissa_prefs::Settings::default();
     settings.shortcuts.bind(
-        cao_prefs::Command::SectionView,
-        cao_prefs::Chord::new(cao_prefs::Key::V),
+        larissa_prefs::Command::SectionView,
+        larissa_prefs::Chord::new(larissa_prefs::Key::V),
     );
     let mut app = driver::open_with(
         "at_the_default_window_a_bound_key_is_written",

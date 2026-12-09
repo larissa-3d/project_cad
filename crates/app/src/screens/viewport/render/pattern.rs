@@ -5,8 +5,8 @@
 //! it. The copies, dashed, and what is copied, lit, are drawn with the rest of
 //! the drawing, in `drawing` and `emphasis`.
 
-use cao_prefs::theme::Theme;
 use glam::DVec2;
+use larissa_prefs::theme::Theme;
 use larissa_sketch::{Element, Sketch};
 
 use super::curves::{push_circle_at, push_line};

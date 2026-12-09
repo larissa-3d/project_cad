@@ -56,8 +56,8 @@ fn pull_without_letting_go(app: &mut driver::App, from: egui::Pos2, to: egui::Po
 
 /// A grid whose every node pulls from across the whole canvas: wherever the
 /// hand is, the magnets are somewhere else, and by many pixels.
-fn a_grid_that_pulls_from_everywhere() -> cao_prefs::Settings {
-    let mut settings = cao_prefs::Settings::default();
+fn a_grid_that_pulls_from_everywhere() -> larissa_prefs::Settings {
+    let mut settings = larissa_prefs::Settings::default();
     settings.viewport.grid_snap = true;
     settings.viewport.grid_snap_divisions = 1;
     settings.viewport.grid_snap_pixels = 10_000.0;

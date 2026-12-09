@@ -19,7 +19,7 @@
 use std::path::{Path, PathBuf};
 
 use cao_part::{Entry, FileError, Files, Folders, InMemoryFiles};
-use cao_prefs::{Locations, RecentList};
+use larissa_prefs::{Locations, RecentList};
 
 use super::{Settled, settle_projects_dir};
 

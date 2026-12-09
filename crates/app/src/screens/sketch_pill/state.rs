@@ -1,5 +1,5 @@
 use cao_part::PartDocument;
-use cao_prefs::{Chord, Command, Key};
+use larissa_prefs::{Chord, Command, Key};
 use larissa_sketch::{PlaneKind, Sketch};
 
 use crate::lang::Catalogue;

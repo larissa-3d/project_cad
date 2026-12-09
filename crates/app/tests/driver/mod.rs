@@ -11,11 +11,11 @@
 use std::path::PathBuf;
 
 use cao_app::app::CaoApp;
-use cao_prefs::Locations;
 use egui::accesskit::Action;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable, by};
 use glam::{DVec2, DVec3};
+use larissa_prefs::Locations;
 
 /// The window most tests open on. A size, not a point: `egui` hands a window
 /// its size as a vector.
@@ -135,12 +135,12 @@ pub fn hold_the_canvas(app: &mut App) {
 /// The application on the default window, its drawing held at the scale the
 /// fixtures were tuned at: see `hold_the_canvas`.
 pub fn open(test: &str) -> App {
-    open_held_with(test, cao_prefs::Settings::default())
+    open_held_with(test, larissa_prefs::Settings::default())
 }
 
 /// The same, with these settings already saved, as a user who had set them
 /// before would open it.
-pub fn open_held_with(test: &str, settings: cao_prefs::Settings) -> App {
+pub fn open_held_with(test: &str, settings: larissa_prefs::Settings) -> App {
     let mut app = opened(test, SCREEN, settings);
     app.ctx
         .data_mut(|data| data.insert_temp(held_canvas(), HeldCanvas));
@@ -153,11 +153,11 @@ pub fn open_held_with(test: &str, settings: cao_prefs::Settings) -> App {
 /// it — wide enough, say, for the whole ribbon of the sketch to fit, patterns
 /// included.
 pub fn open_on(test: &str, size: egui::Vec2) -> App {
-    open_with(test, size, cao_prefs::Settings::default())
+    open_with(test, size, larissa_prefs::Settings::default())
 }
 
 /// The same, with these settings already saved.
-pub fn open_with(test: &str, size: egui::Vec2, settings: cao_prefs::Settings) -> App {
+pub fn open_with(test: &str, size: egui::Vec2, settings: larissa_prefs::Settings) -> App {
     opened(test, size, settings)
 }
 
@@ -166,13 +166,13 @@ pub fn open_with(test: &str, size: egui::Vec2, settings: cao_prefs::Settings) ->
 /// there would open it. The place is written compact and followed by blank
 /// lines, as the application never lays it out, so that one written back over
 /// it shows even when it holds the same values.
-pub fn open_on_remembering(test: &str, size: egui::Vec2, place: cao_prefs::WindowPlace) -> App {
-    let at = laid_out(test, cao_prefs::Settings::default());
+pub fn open_on_remembering(test: &str, size: egui::Vec2, place: larissa_prefs::WindowPlace) -> App {
+    let at = laid_out(test, larissa_prefs::Settings::default());
     let mut seeded = serde_json::to_vec(&place).expect("a window place is plain values");
     seeded.extend_from_slice(b"\n\n");
     std::fs::write(window_place_file(test), seeded).expect("the window's place is written");
     assert_eq!(
-        cao_prefs::WindowPlace::load(&cao_app::adapters::files::DiskFiles, &at),
+        larissa_prefs::WindowPlace::load(&cao_app::adapters::files::DiskFiles, &at),
         Some(place),
         "the place laid down for the test is one the application would read back",
     );
@@ -199,9 +199,9 @@ pub fn open_remembering_parts(test: &str, parts: Vec<RecentPart>) -> App {
 /// The same, on a window of this size.
 pub fn open_on_remembering_parts(test: &str, size: egui::Vec2, parts: Vec<RecentPart>) -> App {
     let files = cao_app::adapters::files::DiskFiles;
-    let at = laid_out(test, cao_prefs::Settings::default());
-    let library = cao_prefs::default_projects_dir(&at);
-    let mut recents = cao_prefs::RecentList::default();
+    let at = laid_out(test, larissa_prefs::Settings::default());
+    let library = larissa_prefs::default_projects_dir(&at);
+    let mut recents = larissa_prefs::RecentList::default();
     for recent in parts.iter().rev() {
         let path = library.join(&recent.lies_at);
         std::fs::create_dir_all(path.parent().expect("a folder holds the part"))
@@ -225,7 +225,7 @@ pub fn open_on_remembering_parts(test: &str, size: egui::Vec2, parts: Vec<Recent
 /// The application on the default window, its documents folder laid out by
 /// `lay` before it opens, as a user who had put things there would find it.
 pub fn open_over_documents(test: &str, lay: impl FnOnce(&std::path::Path)) -> App {
-    let at = laid_out(test, cao_prefs::Settings::default());
+    let at = laid_out(test, larissa_prefs::Settings::default());
     lay(at
         .documents
         .as_deref()
@@ -253,14 +253,14 @@ pub fn window_place_file(test: &str) -> PathBuf {
     locations_of(test).config.join("window.json")
 }
 
-fn opened(test: &str, size: egui::Vec2, settings: cao_prefs::Settings) -> App {
+fn opened(test: &str, size: egui::Vec2, settings: larissa_prefs::Settings) -> App {
     let at = laid_out(test, settings);
     launched(at, size)
 }
 
 /// The application on the default window, on its home screen, these profiles
 /// already saved, as a user who had made them would open it.
-pub fn open_with_profiles(test: &str, profiles: &cao_prefs::Profiles) -> App {
+pub fn open_with_profiles(test: &str, profiles: &larissa_prefs::Profiles) -> App {
     launched(laid_out_with(test, profiles), SCREEN)
 }
 
@@ -269,7 +269,7 @@ pub fn open_with_profiles(test: &str, profiles: &cao_prefs::Profiles) -> App {
 /// written by another version would hold.
 pub fn open_with_an_unknown_profile_in_use(
     test: &str,
-    profiles: &cao_prefs::Profiles,
+    profiles: &larissa_prefs::Profiles,
     active: &str,
 ) -> App {
     let at = laid_out_with(test, profiles);
@@ -288,7 +288,7 @@ pub fn open_with_an_unknown_profile_in_use(
 /// The same, the platform's file dialogs played by `dialogs`.
 pub fn open_with_profiles_and_dialogs(
     test: &str,
-    profiles: &cao_prefs::Profiles,
+    profiles: &larissa_prefs::Profiles,
     dialogs: &Dialogs,
 ) -> App {
     launched_with(laid_out_with(test, profiles), SCREEN, Some(dialogs.clone()))
@@ -350,20 +350,20 @@ impl cao_app::ports::file_dialogs::FileDialogs for Dialogs {
 
 /// The profiles the application opened for `test` has written down, as the
 /// next start would read them.
-pub fn saved_profiles(test: &str) -> cao_prefs::Profiles {
-    cao_prefs::Profiles::load(&cao_app::adapters::files::DiskFiles, &locations_of(test))
+pub fn saved_profiles(test: &str) -> larissa_prefs::Profiles {
+    larissa_prefs::Profiles::load(&cao_app::adapters::files::DiskFiles, &locations_of(test))
 }
 
 /// A fresh place for `test` to keep what it writes, these settings already
 /// saved in it.
-fn laid_out(test: &str, settings: cao_prefs::Settings) -> Locations {
-    let mut profiles = cao_prefs::Profiles::default();
+fn laid_out(test: &str, settings: larissa_prefs::Settings) -> Locations {
+    let mut profiles = larissa_prefs::Profiles::default();
     *profiles.active_mut() = settings;
     laid_out_with(test, &profiles)
 }
 
 /// The same, with these profiles saved rather than the default one alone.
-fn laid_out_with(test: &str, profiles: &cao_prefs::Profiles) -> Locations {
+fn laid_out_with(test: &str, profiles: &larissa_prefs::Profiles) -> Locations {
     static OLD_RUNS_SWEPT: std::sync::Once = std::sync::Once::new();
     OLD_RUNS_SWEPT.call_once(sweep_runs_older_than_a_day);
     let root = root_of(test);
@@ -494,8 +494,8 @@ fn sweep_runs_older_than_a_day() {
 
 /// The settings the application opened for `test` has written down, as the
 /// next start would read them.
-pub fn saved_settings(test: &str) -> cao_prefs::Settings {
-    cao_prefs::Profiles::load(&cao_app::adapters::files::DiskFiles, &locations_of(test))
+pub fn saved_settings(test: &str) -> larissa_prefs::Settings {
+    larissa_prefs::Profiles::load(&cao_app::adapters::files::DiskFiles, &locations_of(test))
         .active()
         .clone()
 }
@@ -1335,9 +1335,9 @@ pub fn step_back(app: &mut App, over: egui::Pos2) {
 
 /// The settings of someone who has put the four commands #732 took off the
 /// default ribbon back on it, at the end of its first tab.
-pub fn the_moved_commands_put_back() -> cao_prefs::Settings {
-    use cao_prefs::{Command, Item};
-    let mut settings = cao_prefs::Settings::default();
+pub fn the_moved_commands_put_back() -> larissa_prefs::Settings {
+    use larissa_prefs::{Command, Item};
+    let mut settings = larissa_prefs::Settings::default();
     if let Some(Item::Group { items, .. }) = settings.toolbar.items.first_mut() {
         items.extend(
             [
@@ -1522,9 +1522,10 @@ pub fn steps(app: &App) -> Vec<String> {
 }
 
 /// Where the application opened for `test` keeps the part of that name: the
-/// folder it makes new parts in, `cao_prefs::locations::default_projects_dir`.
+/// folder it makes new parts in, `larissa_prefs::locations::default_projects_dir`.
 pub fn the_part_s_file(test: &str, named: &str) -> PathBuf {
-    cao_prefs::locations::default_projects_dir(&locations_of(test)).join(format!("{named}.caopart"))
+    larissa_prefs::locations::default_projects_dir(&locations_of(test))
+        .join(format!("{named}.caopart"))
 }
 
 /// The part of that name as the application puts it away, read back from its
@@ -1548,11 +1549,11 @@ pub const ON_THE_CUT: DVec3 = DVec3::new(5.0, 46.2, -2.47);
 /// A part named « Bloc », a block raised 10 mm off a rectangle drawn on the
 /// plane YZ, its sketch then finished.
 pub fn a_block(test: &str) -> App {
-    a_block_with(test, cao_prefs::Settings::default())
+    a_block_with(test, larissa_prefs::Settings::default())
 }
 
 /// `a_block`, in an application opened on these settings.
-pub fn a_block_with(test: &str, settings: cao_prefs::Settings) -> App {
+pub fn a_block_with(test: &str, settings: larissa_prefs::Settings) -> App {
     let mut app = open_held_with(test, settings);
     create_a_part(&mut app, "Bloc");
     start_a_sketch(&mut app);

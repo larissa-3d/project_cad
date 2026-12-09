@@ -1,6 +1,6 @@
 use cao_part::PartDocument;
 use cao_part::history::BlendShape;
-use cao_prefs::Command;
+use larissa_prefs::Command;
 use larissa_sketch::Rule;
 
 use crate::screens::SketchContext;

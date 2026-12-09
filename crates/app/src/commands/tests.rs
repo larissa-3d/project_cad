@@ -65,9 +65,9 @@
 //!   `compacting_the_history_puts_every_volume_back_to_opaque`
 
 use cao_part::{ExtrusionMode, Operation, PartDocument, PointRef, VolumeState};
-use cao_prefs::Command;
 use chrono::Utc;
 use glam::DVec2;
+use larissa_prefs::Command;
 use larissa_render::MatterInFront;
 use larissa_sketch::{DimensionTarget, Element, SegmentId, WorkPlane};
 

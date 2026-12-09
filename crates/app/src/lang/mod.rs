@@ -10,9 +10,9 @@ use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::path::Path;
 
-use cao_prefs::Files;
 use chrono::format::{Item, StrftimeItems};
 use chrono::{DateTime, FixedOffset, TimeZone, Utc};
+use larissa_prefs::Files;
 
 /// The French entries, built into the binary rather than read from disk: it is
 /// the fallback every other language leans on, so it has to exist before

@@ -432,8 +432,8 @@ fn a_plain_angle_typed_is_the_number_the_drawing_opens() {
     );
 }
 
-fn dimensions_at_exact_angles() -> cao_prefs::SketchingConfig {
-    cao_prefs::SketchingConfig {
+fn dimensions_at_exact_angles() -> larissa_prefs::SketchingConfig {
+    larissa_prefs::SketchingConfig {
         exact_angles_lay_rules: false,
     }
 }

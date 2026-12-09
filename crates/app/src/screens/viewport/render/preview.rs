@@ -2,8 +2,8 @@
 //! is about to add, the marks its ends would snap to, the right angle it would
 //! square up against, and the annotation the dimension tool is offering.
 
-use cao_prefs::theme::Theme;
 use glam::DVec2;
+use larissa_prefs::theme::Theme;
 use larissa_sketch::{ChainAnchor, DimensionTarget, Sketch, Snap};
 
 use super::curves::{push_circle_at, push_line};

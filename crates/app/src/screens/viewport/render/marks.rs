@@ -2,8 +2,8 @@
 //! angle. Each is kept a constant size on screen, so it stays readable and
 //! clickable at any zoom.
 
-use cao_prefs::theme::Theme;
 use glam::DVec2;
+use larissa_prefs::theme::Theme;
 use larissa_sketch::{Element, PointId, Selection, Sketch};
 
 use super::drawing::{shown_position, sketch_colors};

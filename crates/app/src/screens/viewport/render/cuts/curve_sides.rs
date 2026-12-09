@@ -3,8 +3,8 @@
 //! corner — lit with the cut while it is, as a trait side is drawn. What shows
 //! is the sketch's to say.
 
-use cao_prefs::theme::Theme;
 use glam::DVec2;
+use larissa_prefs::theme::Theme;
 use larissa_sketch::{ArcDraft, ArcId, CutSide, EllipseId, PointId, Stretches};
 
 use super::super::curves::{places_of, push_arc_at, push_ellipse_at};
