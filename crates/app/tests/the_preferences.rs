@@ -49,7 +49,7 @@
 //! - A switch (C7) joins `ui/`: 30 × 18 px, round knob of 12 px,
 //!   `background.active_neutral` when off, amber with a `text.on_accent` knob
 //!   when on. It takes plain values and hands back what the user did, and
-//!   knows no `cao_*` crate — no test: in this file; `ui` is private to
+//!   knows no `larissa_*` crate — no test: in this file; `ui` is private to
 //!   `larissa_app`, so the switch is held beside it, by
 //!   `a_switch_stands_30_by_18_with_a_round_knob_of_12` and the three after it
 //!   in `crates/app/src/ui/switch/tests.rs`, under its own block

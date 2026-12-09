@@ -33,7 +33,7 @@
       "Bash(cargo build:*)",
       "Bash(cargo fmt:*)",
       "Bash(cargo tree:*)",
-      "Bash(cargo run -p cao_app:*)",
+      "Bash(cargo run -p larissa_app:*)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
       "Bash(git log:*)",

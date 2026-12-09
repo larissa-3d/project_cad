@@ -79,7 +79,7 @@ with an edit inside shows a rewrite.
 whether it needed to. `pub(crate)` first.
 
 **Wording does not travel down.** Extracting a rule from `viewport.rs` into
-`cao_sketch` must leave its French labels behind, in `cao_app`. The layer below
+`larissa_sketch` must leave its French labels behind, in `larissa_app`. The layer below
 returns a named case; the interface says it. The architecture test refuses the
 alternative.
 
@@ -105,7 +105,7 @@ usually the interesting part: a decision taken mid-draw, from a value only the
 frame had. Pass it in as an argument rather than following it back into the view.
 
 **Lifting a widget into `ui/`.** The primitive takes plain values and hands back
-what the user did — no `cao_*` import survives the move. The first caller to
+what the user did — no `larissa_*` import survives the move. The first caller to
 migrate defines the signature; the second one is what tells you whether it was
 the right one. Do not lift a widget that has only ever had one caller.
 
@@ -114,7 +114,7 @@ Both lower a ratchet, and the commit message should say which.
 ## The ratchets
 
 `crates/app/tests/architecture.rs` holds four: files still reaching for the disk
-or the clock, lines of user-facing wording still below `cao_app`, files past the
+or the clock, lines of user-facing wording still below `larissa_app`, files past the
 400-line budget, and widgets a screen still dresses by hand.
 
 **A figure only ever goes down.** Lowering one is the visible result of a

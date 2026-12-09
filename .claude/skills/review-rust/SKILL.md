@@ -52,8 +52,8 @@ graph, of the folder rules, of a line budget or of a name fails on its own.
 
 What the test cannot see:
 
-- [ ] Did a geometry rule end up in `crates/app/` rather than in `cao_sketch` or
-      `cao_solid`? The test checks dependencies, not where a rule lives.
+- [ ] Did a geometry rule end up in `crates/app/` rather than in `larissa_sketch` or
+      `larissa_solid`? The test checks dependencies, not where a rule lives.
 - [ ] Is a new mode a variant of `Screen` with its own `screens/<mode>/` folder,
       or a branch grafted somewhere else?
 - [ ] Is a new file in the folder its role calls for, or in whichever one was
@@ -76,10 +76,10 @@ What the test cannot see:
       the commit message.
 - [ ] **Never a comment on a test.** The test name is the sentence.
 - [ ] Code, test names, documentation, branch names and commit messages in
-      **English**. Text the user reads in **French**, and only in `cao_app`.
-- [ ] No new French wording below `cao_app` — the layer underneath returns a
+      **English**. Text the user reads in **French**, and only in `larissa_app`.
+- [ ] No new French wording below `larissa_app` — the layer underneath returns a
       named case.
-- [ ] `cao_part` imports no interface crate.
+- [ ] `larissa_part` imports no interface crate.
 - [ ] Files and folders in **snake_case**, and none of them named `utils`,
       `helpers`, `common`, `misc`, `shared`, `manager` or `handler`. A name that
       says nothing is where responsibilities come to hide.

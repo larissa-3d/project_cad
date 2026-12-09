@@ -52,10 +52,10 @@
 //!
 //! Closes #499.
 //! - no signature in `larissa_part` or `larissa_app` names `Mesh` or `Polygon` —
-//!   `the_insides_of_the_matter_stay_in_cao_solid`, which reads their sources
+//!   `the_insides_of_the_matter_stay_in_larissa_solid`, which reads their sources
 //!   and their tests alike
 //! - a rule refuses them outside `larissa_solid` —
-//!   `the_insides_of_the_matter_stay_in_cao_solid`, and what counts as naming
+//!   `the_insides_of_the_matter_stay_in_larissa_solid`, and what counts as naming
 //!   one — `naming_the_insides_of_the_matter_is_told_from_mentioning_them`
 //! - the tests' copies of a `volume` helper go through `Body` — no test: a copy
 //!   that did not would have to name `Mesh`, which the rule above refuses, and
@@ -142,7 +142,7 @@ const PLACES_ALLOWED_TO_HAVE_NO_NET: [&str; 20] = [
 ];
 
 /// The graph as it is, not a list of permissions. The test compares this with
-/// the `cao_*` dependencies every manifest actually declares, so an edge named
+/// the `larissa_*` dependencies every manifest actually declares, so an edge named
 /// here that no `Cargo.toml` carries fails just as surely as one nobody allowed.
 /// An entry is added in the same commit as the dependency it describes.
 const ALLOWED_EDGES: [(&str, &[&str]); 6] = [
@@ -316,7 +316,7 @@ fn a_crate_only_reaches_for_the_crates_the_graph_allows() {
         let edges: BTreeSet<&str> = declared
             .iter()
             .map(String::as_str)
-            .filter(|name| name.starts_with("cao_"))
+            .filter(|name| name.starts_with("larissa_"))
             .collect();
         let expected: BTreeSet<&str> = allowed.iter().copied().collect();
 
@@ -446,7 +446,7 @@ fn only_the_named_files_reach_for_the_disk_the_clock_or_the_environment() {
 }
 
 #[test]
-fn the_insides_of_the_matter_stay_in_cao_solid() {
+fn the_insides_of_the_matter_stay_in_larissa_solid() {
     let naming: BTreeSet<String> = CRATE_DIRECTORIES
         .iter()
         .filter(|name| **name != "solid")
@@ -801,7 +801,7 @@ fn a_primitive_knows_the_interface_and_nothing_else() {
 
         for line in imports(&source) {
             assert!(
-                !line.contains("cao_"),
+                !line.contains("larissa_"),
                 "{path} imports a workspace crate: {line}. \
                  A primitive takes plain values and hands back what the user did. \
                  Knowing the part is the screen's job.",

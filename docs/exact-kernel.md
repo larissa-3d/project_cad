@@ -3433,7 +3433,7 @@ It is public inside `larissa_solid` so that the crate's own tests can reach it,
 and refused above: `the_exact_kernel_stays_behind_the_body`, in
 `crates/app/tests/architecture.rs`, fails on any production file of
 `larissa_part` or `larissa_app` that names `larissa_solid::brep`, and
-`the_insides_of_the_matter_stay_in_cao_solid` on any of their tests. What the
+`the_insides_of_the_matter_stay_in_larissa_solid` on any of their tests. What the
 rest of the workspace computes with is `Body` (`body.rs`, `body/exact.rs`,
 `body/drawn.rs`), which holds the exact body or the flats and decides alone
 which one an operation goes to: the flats only for a profile handed without
