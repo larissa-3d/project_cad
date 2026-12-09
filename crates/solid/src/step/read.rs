@@ -109,6 +109,13 @@ impl Entity<'_> {
         }
     }
 
+    fn text(&self, rank: usize) -> Result<&str, Unread> {
+        match self.value(rank)? {
+            Value::Text(text) => Ok(text),
+            _ => Err(self.malformed()),
+        }
+    }
+
     fn number(&self, rank: usize) -> Result<f64, Unread> {
         match self.value(rank)? {
             Value::Number(number) => Ok(*number),

@@ -6,12 +6,13 @@ use std::collections::BTreeMap;
 use crate::step::Unread;
 
 /// A value of a record as far as the reader reads it, an enumeration as it is
-/// written between its dots: a string, a typed value, and a value left unset
-/// or derived are passed over as `Other`.
+/// written between its dots: a typed value, and a value left unset or
+/// derived, are passed over as `Other`.
 #[derive(Debug)]
 pub enum Value {
     Reference(usize),
     Number(f64),
+    Text(String),
     Enumeration(String),
     List(Vec<Value>),
     Other,
@@ -179,7 +180,7 @@ impl Cursor {
                 self.take('#')?;
                 Some(Value::Reference(self.number()?))
             }
-            '\'' => self.text().map(|()| Value::Other),
+            '\'' => self.text().map(Value::Text),
             '.' => {
                 self.take('.')?;
                 let name = self.keyword()?;
@@ -205,16 +206,20 @@ impl Cursor {
         }
     }
 
-    /// Past a string, each doubled quote in it one of its characters.
-    fn text(&mut self) -> Option<()> {
+    /// A string, each doubled quote in it read as one.
+    fn text(&mut self) -> Option<String> {
         self.take('\'')?;
+        let mut text = String::new();
         loop {
+            let char = *self.chars.get(self.at)?;
             self.at += 1;
-            match (self.chars.get(self.at - 1)?, self.chars.get(self.at)) {
-                ('\'', Some('\'')) => self.at += 1,
-                ('\'', _) => return Some(()),
-                _ => {}
+            if char == '\'' {
+                if self.chars.get(self.at) != Some(&'\'') {
+                    return Some(text);
+                }
+                self.at += 1;
             }
+            text.push(char);
         }
     }
 }

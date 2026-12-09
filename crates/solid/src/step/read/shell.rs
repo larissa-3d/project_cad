@@ -45,10 +45,21 @@ struct Walk<'a> {
 impl Walk<'_> {
     /// The face, its matter behind the normal the file gives it — its
     /// surface's, or the opposite where its sense says so — and each of its
-    /// loops read the way its bound says it runs.
+    /// loops read the way its bound says it runs. A face on a surface of a
+    /// kind the reader does not take is named by its number and its name.
     fn face(&mut self, number: usize) -> Result<(), Unread> {
         let face = self.exchange.expect(number, "ADVANCED_FACE")?;
-        let (surface, agrees) = self.exchange.surface(face.reference(2)?)?;
+        let on = face.reference(2)?;
+        let (surface, agrees) = match self.exchange.surface(on) {
+            Err(Unread::Unheld { entity, keyword }) if entity == on => {
+                return Err(Unread::UnheldSurface {
+                    face: number,
+                    name: face.text(0)?.to_owned(),
+                    keyword,
+                });
+            }
+            read => read?,
+        };
         let mut loops = Vec::new();
         for bound in face.references(1)? {
             let bound = self.exchange.entity(bound)?;

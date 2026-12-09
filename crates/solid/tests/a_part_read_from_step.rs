@@ -21,9 +21,11 @@
 //!   the file is written by hand in the style of an OpenCascade/FreeCAD AP214
 //!   export, and did not come out of a real CAD program
 //! - A STEP with a B-spline face is declined, and the message names the face —
-//!   the decline carries the face's number in the file, its name and its
-//!   surface's type —
-//!   `a_face_on_a_b_spline_surface_is_declined_by_its_number_its_name_and_its_surface`
+//!   the decline names the first such face the file lists, by its number in
+//!   the file, its name and its surface's keyword, rather than the surface's
+//!   own number —
+//!   `a_face_on_a_b_spline_surface_is_declined_by_its_number_its_name_and_its_surface`;
+//!   the message is the interface's
 //! - An imported body cannot be edited and the interface says so — no test:
 //!   the kernel has no editing to refuse; the criterion is the interface's
 
@@ -207,4 +209,225 @@ fn a_chamfered_shaft_larissa_wrote_reads_back_exact_with_its_volume_and_its_face
 #[test]
 fn a_part_drawn_in_units_of_two_and_a_half_millimetres_reads_back_in_its_own_units() {
     reads_back_as_written(&bored_cylinder(), 2.5);
+}
+
+/// A STEP file written by hand, entity by entity, each numbered in the order
+/// it is added, its lengths in millimetres.
+#[derive(Default)]
+struct Draft {
+    lines: Vec<String>,
+}
+
+impl Draft {
+    fn add(&mut self, entity: String) -> usize {
+        self.lines.push(entity);
+        self.lines.len()
+    }
+
+    fn point(&mut self, at: DVec3) -> usize {
+        self.add(format!(
+            "CARTESIAN_POINT('',({:?},{:?},{:?}))",
+            at.x, at.y, at.z
+        ))
+    }
+
+    fn direction(&mut self, along: DVec3) -> usize {
+        self.add(format!(
+            "DIRECTION('',({:?},{:?},{:?}))",
+            along.x, along.y, along.z
+        ))
+    }
+
+    fn plane(&mut self, origin: DVec3, normal: DVec3, x: DVec3) -> usize {
+        let (origin, normal, x) = (
+            self.point(origin),
+            self.direction(normal),
+            self.direction(x),
+        );
+        let placement = self.add(format!("AXIS2_PLACEMENT_3D('',#{origin},#{normal},#{x})"));
+        self.add(format!("PLANE('',#{placement})"))
+    }
+
+    /// A biquadratic patch over the rectangle from `low` to `high`, level with
+    /// them along its rim and its middle raised by `rise` along Z: a surface
+    /// no plane, cylinder, cone, sphere or torus holds.
+    fn bulge(&mut self, low: DVec3, high: DVec3, rise: f64) -> usize {
+        let mut rows = Vec::new();
+        for i in 0..3 {
+            let mut row = Vec::new();
+            for j in 0..3 {
+                let across = DVec3::new(f64::from(i) / 2.0, f64::from(j) / 2.0, 0.0);
+                let lift = if i == 1 && j == 1 { rise } else { 0.0 };
+                row.push(format!(
+                    "#{}",
+                    self.point(low + (high - low) * across + DVec3::Z * lift)
+                ));
+            }
+            rows.push(format!("({})", row.join(",")));
+        }
+        self.add(format!(
+            "B_SPLINE_SURFACE_WITH_KNOTS('',2,2,({}),.UNSPECIFIED.,.F.,.F.,.F.,(3,3),(3,3),\
+             (0.,1.),(0.,1.),.UNSPECIFIED.)",
+            rows.join(",")
+        ))
+    }
+
+    fn vertex(&mut self, at: DVec3) -> (usize, DVec3) {
+        let point = self.point(at);
+        (self.add(format!("VERTEX_POINT('',#{point})")), at)
+    }
+
+    fn line(&mut self, (start, from): (usize, DVec3), (end, to): (usize, DVec3)) -> usize {
+        let origin = self.point(from);
+        let along = self.direction((to - from).normalize());
+        let vector = self.add(format!("VECTOR('',#{along},{:?})", (to - from).length()));
+        let line = self.add(format!("LINE('',#{origin},#{vector})"));
+        self.add(format!("EDGE_CURVE('',#{start},#{end},#{line},.T.)"))
+    }
+
+    /// A face named `name`, bounded by one loop of edges each run along its
+    /// curve or against it.
+    fn face(
+        &mut self,
+        name: &str,
+        surface: usize,
+        same_sense: bool,
+        lap: &[(usize, bool)],
+    ) -> usize {
+        let mut oriented = Vec::new();
+        for &(edge, along) in lap {
+            let used = self.add(format!("ORIENTED_EDGE('',*,*,#{edge},{})", flag(along)));
+            oriented.push(format!("#{used}"));
+        }
+        let edges = self.add(format!("EDGE_LOOP('',({}))", oriented.join(",")));
+        let bound = self.add(format!("FACE_OUTER_BOUND('',#{edges},.T.)"));
+        self.add(format!(
+            "ADVANCED_FACE('{name}',(#{bound}),#{surface},{})",
+            flag(same_sense)
+        ))
+    }
+
+    fn file(mut self, faces: &[usize]) -> String {
+        let length = self.add("(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.))".into());
+        let angle = self.add("(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.))".into());
+        let solid_angle =
+            self.add("(NAMED_UNIT(*)SI_UNIT($,.STERADIAN.)SOLID_ANGLE_UNIT())".into());
+        let uncertainty = self.add(format!(
+            "UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-07),#{length},\
+             'distance_accuracy_value','')"
+        ));
+        let context = self.add(format!(
+            "(GEOMETRIC_REPRESENTATION_CONTEXT(3)GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#{uncertainty}))\
+             GLOBAL_UNIT_ASSIGNED_CONTEXT((#{length},#{angle},#{solid_angle}))\
+             REPRESENTATION_CONTEXT('',''))"
+        ));
+        let faces: Vec<String> = faces.iter().map(|face| format!("#{face}")).collect();
+        let shell = self.add(format!("CLOSED_SHELL('',({}))", faces.join(",")));
+        let solid = self.add(format!("MANIFOLD_SOLID_BREP('',#{shell})"));
+        self.add(format!(
+            "ADVANCED_BREP_SHAPE_REPRESENTATION('',(#{solid}),#{context})"
+        ));
+        let data: String = self
+            .lines
+            .iter()
+            .enumerate()
+            .map(|(index, line)| format!("#{}={line};\n", index + 1))
+            .collect();
+        format!(
+            "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('a hand-written solid'),'2;1');\n\
+             FILE_NAME('bulging.step','2026-12-09T00:00:00',(''),(''),'','','');\n\
+             FILE_SCHEMA(('AUTOMOTIVE_DESIGN {{ 1 0 10303 214 1 1 1 1 }}'));\nENDSEC;\nDATA;\n\
+             {data}ENDSEC;\nEND-ISO-10303-21;\n"
+        )
+    }
+}
+
+fn flag(value: bool) -> &'static str {
+    if value { ".T." } else { ".F." }
+}
+
+/// The box from the origin to (30, 20, 10), its top and its bottom each
+/// bulging out on a B-spline surface, every face named. The shell lists
+/// 'Front', 'Top', 'Right', 'Back', 'Bottom' and 'Left' in that order, each
+/// face numbered after the one before it; the bottom's surface is numbered
+/// before the top's. Handed back with the number of the face 'Top'.
+fn box_bulging_on_two_b_spline_faces() -> (String, usize) {
+    let mut draft = Draft::default();
+    let (low, high) = (DVec3::ZERO, DVec3::new(30.0, 20.0, 10.0));
+    let belly = draft.bulge(low, DVec3::new(30.0, 20.0, 0.0), -5.0);
+    let dome = draft.bulge(DVec3::new(0.0, 0.0, 10.0), high, 5.0);
+    let front = draft.plane(low, DVec3::NEG_Y, DVec3::X);
+    let right = draft.plane(high, DVec3::X, DVec3::Y);
+    let back = draft.plane(high, DVec3::Y, DVec3::NEG_X);
+    let left = draft.plane(low, DVec3::NEG_X, DVec3::NEG_Y);
+
+    let a = draft.vertex(DVec3::new(0.0, 0.0, 0.0));
+    let b = draft.vertex(DVec3::new(30.0, 0.0, 0.0));
+    let c = draft.vertex(DVec3::new(30.0, 20.0, 0.0));
+    let d = draft.vertex(DVec3::new(0.0, 20.0, 0.0));
+    let e = draft.vertex(DVec3::new(0.0, 0.0, 10.0));
+    let f = draft.vertex(DVec3::new(30.0, 0.0, 10.0));
+    let g = draft.vertex(DVec3::new(30.0, 20.0, 10.0));
+    let h = draft.vertex(DVec3::new(0.0, 20.0, 10.0));
+    let [ab, bc, cd, da] = [(a, b), (b, c), (c, d), (d, a)].map(|(s, t)| draft.line(s, t));
+    let [ef, fg, gh, he] = [(e, f), (f, g), (g, h), (h, e)].map(|(s, t)| draft.line(s, t));
+    let [ae, bf, cg, dh] = [(a, e), (b, f), (c, g), (d, h)].map(|(s, t)| draft.line(s, t));
+
+    let faces = [
+        draft.face(
+            "Front",
+            front,
+            true,
+            &[(ab, true), (bf, true), (ef, false), (ae, false)],
+        ),
+        draft.face(
+            "Top",
+            dome,
+            true,
+            &[(ef, true), (fg, true), (gh, true), (he, true)],
+        ),
+        draft.face(
+            "Right",
+            right,
+            true,
+            &[(bc, true), (cg, true), (fg, false), (bf, false)],
+        ),
+        draft.face(
+            "Back",
+            back,
+            true,
+            &[(cd, true), (dh, true), (gh, false), (cg, false)],
+        ),
+        draft.face(
+            "Bottom",
+            belly,
+            false,
+            &[(da, false), (cd, false), (bc, false), (ab, false)],
+        ),
+        draft.face(
+            "Left",
+            left,
+            true,
+            &[(da, true), (ae, true), (he, false), (dh, false)],
+        ),
+    ];
+    let top = faces[1];
+    (draft.file(&faces), top)
+}
+
+#[test]
+fn a_face_on_a_b_spline_surface_is_declined_by_its_number_its_name_and_its_surface() {
+    let (text, top) = box_bulging_on_two_b_spline_faces();
+
+    let declined = step::read(&text, 1.0).err();
+
+    assert_eq!(
+        declined,
+        Some(step::Unread::UnheldSurface {
+            face: top,
+            name: "Top".to_owned(),
+            keyword: "B_SPLINE_SURFACE_WITH_KNOTS".to_owned(),
+        }),
+        "the file is declined at its first face on a B-spline, 'Top', numbered #{top}"
+    );
 }

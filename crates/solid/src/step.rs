@@ -40,14 +40,27 @@ pub fn of(body: &Body, millimetres_per_unit: f64) -> Result<String, Unwritten> {
 
 /// Why a file is not read: it is not the clear text of an exchange file, or
 /// an instance in it does not hold what its keyword takes, by the instance
-/// when one is to blame; it holds no manifold solid; an instance the solid
-/// is made of is of a kind the reader does not take where it stands, by its
-/// number and its keyword; or the kernel builds no body of what it holds.
+/// when one is to blame; it holds no manifold solid; a face of the solid
+/// stands on a surface of a kind the reader does not take — the first the
+/// shell lists, by its number, its name and its surface's keyword; another
+/// instance the solid is made of is of a kind the reader does not take where
+/// it stands, by its number and its keyword; or the kernel builds no body of
+/// what it holds.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Unread {
-    Malformed { entity: Option<usize> },
+    Malformed {
+        entity: Option<usize>,
+    },
     NoSolid,
-    Unheld { entity: usize, keyword: String },
+    UnheldSurface {
+        face: usize,
+        name: String,
+        keyword: String,
+    },
+    Unheld {
+        entity: usize,
+        keyword: String,
+    },
     Declined(Declined),
 }
 
