@@ -169,9 +169,9 @@
 //!
 //! Closes #579.
 //! - No code path builds a body on the flats. The architecture test refuses
-//!   `Mesh` and the BSP coming back — no test: not answered yet; the test
-//!   that refuses them lands with their removal, in `larissa_app`'s
-//!   `tests/architecture.rs`
+//!   `Mesh` and the BSP coming back — no test: in this file; held in
+//!   `larissa_app`'s `tests/architecture.rs` by
+//!   `the_flats_are_gone_and_no_crate_builds_a_body_on_them`
 //! - A part whose cache was computed on the flats is refused, with the step
 //!   named. A part computed exactly opens and replays the same, face numbers
 //!   included — no test: in this file; answered beside the cache, in

@@ -12,11 +12,10 @@ use std::sync::OnceLock;
 use glam::DVec3;
 use serde::{Deserialize, Serialize};
 
+use super::FacePlane;
 use super::caught::{caught, quietly};
 use super::drawn::Drawn;
-use super::{FaceHit, FacePlane};
 use crate::brep::{self, Declined, EdgeName, FaceId, Lost, Surface, Unstable, VertexName};
-use crate::mesh::Mesh;
 use crate::profile::{Contour, Frame};
 use crate::turning::{Straight, Turn};
 
@@ -137,8 +136,7 @@ impl Exact {
     /// whole, where nothing was combined, carries no earlier step's note —
     /// and the result drawn: a body the kernel cannot draw, or a face of
     /// which it cannot cut into triangles, is declined, rather than shown
-    /// with a hole where its matter is and handed on with that hole to the
-    /// flats.
+    /// with a hole where its matter is and handed on with that hole.
     fn combined(
         &self,
         other: &Exact,
@@ -242,7 +240,7 @@ impl Exact {
     /// The exact volume, or the volume the body is drawn with should
     /// reading it stop on a bug.
     pub fn volume(&self) -> f64 {
-        quietly(|| self.brep.volume()).unwrap_or_else(|| self.flats().volume())
+        quietly(|| self.brep.volume()).unwrap_or_else(|| self.drawn().volume())
     }
 
     pub fn bounds(&self) -> Option<(DVec3, DVec3)> {
@@ -301,18 +299,6 @@ impl Exact {
     pub fn triangles_within(&self, tolerance: f64) -> Option<Vec<[DVec3; 3]>> {
         let cut = quietly(|| self.brep.triangles_by_face(tolerance))?;
         (cut.uncut.is_empty() && !cut.capped).then_some(cut.triangles)
-    }
-
-    pub fn ray_hit(&self, origin: DVec3, direction: DVec3) -> Option<FaceHit> {
-        quietly(|| self.drawn().ray_hit(&self.brep, origin, direction)).flatten()
-    }
-
-    pub fn triangles_of(&self, face: usize) -> impl Iterator<Item = [DVec3; 3]> + '_ {
-        self.drawn().of_face(&self.brep, face)
-    }
-
-    pub fn flats(&self) -> Mesh {
-        self.drawn().flats(&self.brep)
     }
 
     /// The body a step laid in several cuts, its faces parted as one cut

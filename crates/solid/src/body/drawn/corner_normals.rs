@@ -8,7 +8,7 @@ use std::sync::{Arc, OnceLock};
 
 use glam::DVec3;
 
-use crate::body::{Body, Matter};
+use crate::body::Body;
 use crate::brep::Scale;
 
 type Lit = ([DVec3; 3], [DVec3; 3]);
@@ -31,25 +31,11 @@ impl Body {
     /// The triangles the body is drawn with, each beside the way the body
     /// faces at each of its corners. A flat face faces one way at all of them.
     pub fn triangles_with_normals(&self) -> Vec<([DVec3; 3], [DVec3; 3])> {
-        let lit = match &self.matter {
-            Matter::Exact(exact) => {
-                let drawn = exact.drawn();
-                drawn.normals.0.get_or_init(|| {
-                    let faces = drawn.faces.iter().map(|face| face.0 as usize);
-                    smoothed(drawn.triangles.iter().copied().zip(faces).collect())
-                })
-            }
-            Matter::Flats(flats) => flats.normals.0.get_or_init(|| {
-                smoothed(
-                    flats
-                        .mesh
-                        .polygons
-                        .iter()
-                        .flat_map(|piece| piece.triangles().map(|triangle| (triangle, piece.face)))
-                        .collect(),
-                )
-            }),
-        };
+        let drawn = self.drawing();
+        let lit = drawn.normals.0.get_or_init(|| {
+            let faces = drawn.faces.iter().map(|face| face.0 as usize);
+            smoothed(drawn.triangles.iter().copied().zip(faces).collect())
+        });
         lit.clone()
     }
 }

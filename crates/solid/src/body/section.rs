@@ -1,42 +1,53 @@
 //! What is left of a body on one side of a plane: an exact body cut by the
-//! exact kernel and closed by a true face on the plane, flats clipped.
+//! exact kernel and closed by a true face on the plane, or, where the kernel
+//! declines the cut, the triangles it is drawn with clipped there.
 
 use glam::{DVec2, DVec3};
 
-use super::drawn::DRAWN;
+use super::drawn::{DRAWN, Drawn};
 use super::exact::Exact;
 use super::{Body, Matter};
-use crate::boolean::ON_PLANE;
 use crate::brep::Scale;
 use crate::profile::{Contour, Frame};
+
+/// The triangles an exact body is drawn with, clipped behind a plane the
+/// kernel declined to cut it along: open where the plane went through, each
+/// piece on the face of `whole` it was cut from, which says what that face
+/// is and where the steps' numbers end.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct Clipped {
+    pub(super) whole: Exact,
+    pub(super) drawn: Drawn,
+}
 
 impl Body {
     /// What is left of the body behind a plane, `normal · p ≤ offset`, a face
     /// lying on the plane with it: a way of looking inside rather than of
-    /// taking matter away. An exact body is closed by a face on the plane;
-    /// flats, and an exact body whose cut the kernel declines, whose own drawn
-    /// triangles are clipped, are left open where the plane went through.
+    /// taking matter away. An exact body is closed by a face on the plane.
+    /// Where the kernel declines the cut, and for a drawing clipped already,
+    /// the triangles the body is drawn with are clipped, left open where the
+    /// plane went through: a drawing, and no solid.
     pub fn behind(&self, normal: DVec3, offset: f64) -> Body {
-        match &self.matter {
-            Matter::Exact(exact) => exact.behind(normal, offset).map_or_else(
-                || {
-                    let clipped = exact.drawn().behind(exact.brep(), normal, offset);
-                    Body::of_flats(clipped, self.faces_end())
-                },
-                Body::of_exact,
-            ),
-            Matter::Flats(flats) => Body::of_flats(flats.mesh.behind(normal, offset), flats.next),
+        let drawn = match &self.matter {
+            Matter::Exact(exact) => match exact.behind(normal, offset) {
+                Some(cut) => return Body::of_exact(cut),
+                None => exact.drawn(),
+            },
+            Matter::Clipped(clipped) => &clipped.drawn,
+        };
+        Body {
+            matter: Matter::Clipped(Box::new(Clipped {
+                whole: self.whole().clone(),
+                drawn: drawn.behind(normal, offset),
+            })),
         }
     }
 
     /// What stands strictly in front of a plane, closed as [`Body::behind`]
-    /// closes it. An exact body is cut a drawing tolerance off the plane, so
-    /// that none of it lies on a sketch drawn there.
+    /// closes it, cut a drawing tolerance off the plane, so that none of it
+    /// lies on a sketch drawn there.
     pub fn in_front(&self, normal: DVec3, offset: f64) -> Body {
-        match &self.matter {
-            Matter::Exact(exact) => self.behind(-normal, -offset - DRAWN * exact.reach()),
-            Matter::Flats(flats) => Body::of_flats(flats.mesh.parted(normal, offset).1, flats.next),
-        }
+        self.behind(-normal, -offset - DRAWN * self.whole().reach())
     }
 
     /// The body parted by a plane: what [`Body::behind`] leaves, and what
@@ -48,14 +59,9 @@ impl Body {
     /// How far in front of the plane `normal · p = offset`, `normal` of unit
     /// length, a place of the body still lies on it, and so goes behind it
     /// with [`Body::behind`]: the kernel's one tolerance, a share of how far
-    /// the body reaches; for flats, no more than their clip grants every
-    /// corner on that plane, whose largest coordinate is at least
-    /// `|offset| / √3`.
-    pub fn on_a_plane(&self, offset: f64) -> f64 {
-        match &self.matter {
-            Matter::Exact(exact) => Scale::of(exact.reach()).eps(),
-            Matter::Flats(_) => ON_PLANE * (offset.abs() / 3f64.sqrt()).max(1.0),
-        }
+    /// the body reaches, wherever the plane stands.
+    pub fn on_a_plane(&self, _offset: f64) -> f64 {
+        Scale::of(self.whole().reach()).eps()
     }
 }
 

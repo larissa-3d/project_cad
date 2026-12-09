@@ -5,35 +5,32 @@ mod drawn_edges;
 
 pub use drawn_edges::DrawnEdge;
 
-use super::{Body, Matter};
+use super::Body;
 use crate::brep::{EdgeName, Lost, VertexName};
 
 impl Body {
-    /// The name of every edge, ascending; none on flats, which name their
-    /// faces alone.
+    /// The name of every edge, ascending; none on a drawing clipped behind a
+    /// plane, which names its faces alone.
     pub fn edge_names(&self) -> Vec<EdgeName> {
-        match &self.matter {
-            Matter::Exact(exact) => ascending(exact.edge_names()),
-            Matter::Flats(_) => Vec::new(),
-        }
+        self.exact()
+            .map(|exact| ascending(exact.edge_names()))
+            .unwrap_or_default()
     }
 
-    /// The name of every vertex, ascending; none on flats.
+    /// The name of every vertex, ascending; none on a drawing clipped behind
+    /// a plane.
     pub fn vertex_names(&self) -> Vec<VertexName> {
-        match &self.matter {
-            Matter::Exact(exact) => ascending(exact.vertex_names()),
-            Matter::Flats(_) => Vec::new(),
-        }
+        self.exact()
+            .map(|exact| ascending(exact.vertex_names()))
+            .unwrap_or_default()
     }
 
     /// What became of the edge a name was given to: nothing when the body
-    /// still finds it, by its faces and its ends. On flats, which name no
-    /// edge, every name is gone.
+    /// still finds it, by its faces and its ends. On a drawing clipped behind
+    /// a plane, which names no edge, every name is gone.
     pub fn lost(&self, name: &EdgeName) -> Option<Lost> {
-        match &self.matter {
-            Matter::Exact(exact) => exact.lost(name),
-            Matter::Flats(_) => Some(Lost::Gone),
-        }
+        self.exact()
+            .map_or(Some(Lost::Gone), |exact| exact.lost(name))
     }
 }
 
