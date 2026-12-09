@@ -693,6 +693,6 @@ Elsewhere the repository is tested, and each test lives in the file it covers.
 ```sh
 scripts/verify.sh            # fmt --check, clippy -D warnings — what a push runs
 cargo test --workspace       # the whole suite, minutes — what the CI runs
-cargo test -p larissa_sketch     # one crate alone, while iterating
-cargo run -p larissa_app         # launch the application
+cargo test -p larissa_sketch # one crate alone, while iterating
+cargo run -p larissa_app     # launch the application
 ```

@@ -77,6 +77,14 @@
 //!   counts as writing one out, `Color32::TRANSPARENT` and a comment left
 //!   aside — `writing_a_colour_out_is_told_from_naming_one`
 //!
+//! Closes #1147.
+//! - No crate, manifest, document or test names `cao_*` — no test: it is a
+//!   rename, and what a test can reach of it is the next bullet; the quoted
+//!   history of the old names, the wgpu labels and the temporary-folder
+//!   prefixes are not crates and stay, which a grep cannot tell apart
+//! - `cargo test --workspace` is green and the architecture test lists the new
+//!   names — `a_crate_only_reaches_for_the_crates_the_graph_allows`
+//!
 //! The rules themselves live in `.claude/skills/architecture-rust`. Prose holds
 //! until someone moves something; this is the part that keeps holding after.
 //!

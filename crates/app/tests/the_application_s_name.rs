@@ -57,9 +57,9 @@
 //! - `Cargo.toml`'s `repository` names `larissa-3d` — no test: a field of the
 //!   manifest that nothing in the workspace reads
 //! - `cargo test --workspace` is green — no test: it is the CI's own job
-//! - not renamed: the `cao_*` crates, the `.caopart` extension and the
-//!   `dev.cao.cao` settings folder — no test: they stay as they are, and
-//!   renaming the last would lose every user's settings
+//! - not renamed: the `.caopart` extension and the `dev.cao.cao` settings
+//!   folder — no test: they stay as they are, and renaming the last would
+//!   lose every user's settings; the crates followed in #1147
 
 mod driver;
 
