@@ -24,6 +24,13 @@
 //!   the file, `tests/fixtures/a_box_with_a_hole_written_the_way_open_cascade_writes_it.step`,
 //!   is written by hand in the style of an OpenCascade/FreeCAD AP214 export,
 //!   and did not come out of a real CAD program
+//! - from the issue's "What it does", the file's units are read: the same box
+//!   written in inches, OpenCascade's conversion-based unit, or in metres,
+//!   reads at its true size rather than as millimetres —
+//!   `a_box_with_a_hole_written_in_inches_or_in_metres_reads_at_its_true_size`;
+//!   and a length unit the reader cannot make sense of is declined by its
+//!   number, never taken for millimetres —
+//!   `a_length_unit_the_reader_cannot_make_sense_of_is_declined_by_its_number`
 //! - A STEP with a B-spline face is declined, and the message names the face —
 //!   the decline names the first such face the file lists, by its number in
 //!   the file, its name and its surface's keyword, rather than the surface's
@@ -486,5 +493,82 @@ fn a_box_with_a_hole_written_the_way_open_cascade_writes_it_reads_back_exact() {
     assert!(
         down_the_hole.is_none(),
         "a ray down the hole's axis meets the box read, at {down_the_hole:?}"
+    );
+}
+
+/// The box of `BOX_WITH_A_HOLE_BY_OPEN_CASCADE`, written by the same hand in
+/// inches, through the conversion-based unit OpenCascade writes for them.
+const BOX_WITH_A_HOLE_IN_INCHES: &str = include_str!(
+    "fixtures/a_box_with_a_hole_written_the_way_open_cascade_writes_it_in_inches.step"
+);
+
+/// The box of `BOX_WITH_A_HOLE_BY_OPEN_CASCADE`, written by the same hand in
+/// metres.
+const BOX_WITH_A_HOLE_IN_METRES: &str = include_str!(
+    "fixtures/a_box_with_a_hole_written_the_way_open_cascade_writes_it_in_metres.step"
+);
+
+#[test]
+fn a_box_with_a_hole_written_in_inches_or_in_metres_reads_at_its_true_size() {
+    let in_millimetres = step::read(BOX_WITH_A_HOLE_BY_OPEN_CASCADE, 1.0)
+        .unwrap_or_else(|unread| panic!("the box in millimetres is not read: {unread:?}"));
+    let tolerance = kernel_tolerance(&in_millimetres);
+    let allowed = tolerance * area(&in_millimetres);
+    let (low, high) = in_millimetres.bounds().expect("the box holds matter");
+
+    for (unit, text) in [
+        ("inches", BOX_WITH_A_HOLE_IN_INCHES),
+        ("metres", BOX_WITH_A_HOLE_IN_METRES),
+    ] {
+        let read = step::read(text, 1.0)
+            .unwrap_or_else(|unread| panic!("the box in {unit} is not read: {unread:?}"));
+
+        assert!(
+            read.is_exact(),
+            "the box in {unit} is on the flats, not exact"
+        );
+        assert!(
+            (read.volume() - in_millimetres.volume()).abs() <= allowed,
+            "the box in {unit} encloses {} mm³, the box in millimetres {} mm³ — {allowed} allowed",
+            read.volume(),
+            in_millimetres.volume()
+        );
+        assert_eq!(
+            faces(&read),
+            faces(&in_millimetres),
+            "the box in {unit} answers to {} faces, the box in millimetres to {}",
+            faces(&read),
+            faces(&in_millimetres)
+        );
+        let (read_low, read_high) = read.bounds().expect("the box read holds matter");
+        assert!(
+            (read_low - low).abs().max_element() <= tolerance
+                && (read_high - high).abs().max_element() <= tolerance,
+            "the box in {unit} spans {read_low} to {read_high} mm, the box in millimetres \
+             {low} to {high}"
+        );
+    }
+}
+
+/// The box of `BOX_WITH_A_HOLE_BY_OPEN_CASCADE`, its numbers those of the file
+/// in millimetres, written by the same hand with a length unit of thousandths
+/// of a gram: a unit no length can be read in.
+const BOX_WITH_A_HOLE_IN_GRAMS: &str =
+    include_str!("fixtures/a_box_with_a_hole_written_the_way_open_cascade_writes_it_in_grams.step");
+
+#[test]
+fn a_length_unit_the_reader_cannot_make_sense_of_is_declined_by_its_number() {
+    let unit = "#431 = ( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.GRAM.) );";
+    assert!(
+        BOX_WITH_A_HOLE_IN_GRAMS.lines().any(|line| line == unit),
+        "the file's length unit is no longer {unit}"
+    );
+
+    let declined = step::read(BOX_WITH_A_HOLE_IN_GRAMS, 1.0).err();
+
+    assert_eq!(
+        declined,
+        Some(step::Unread::UnheldUnit { entity: 431 }),
+        "a box whose lengths are in grams is not declined by its unit, #431"
     );
 }

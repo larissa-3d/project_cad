@@ -44,7 +44,8 @@ pub fn of(body: &Body, millimetres_per_unit: f64) -> Result<String, Unwritten> {
 /// stands on a surface of a kind the reader does not take — the first the
 /// shell lists, by its number, its name and its surface's keyword; another
 /// instance the solid is made of is of a kind the reader does not take where
-/// it stands, by its number and its keyword; or the kernel builds no body of
+/// it stands, by its number and its keyword; its length unit is none the
+/// reader makes a length of, by its number; or the kernel builds no body of
 /// what it holds.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Unread {
@@ -60,6 +61,9 @@ pub enum Unread {
     Unheld {
         entity: usize,
         keyword: String,
+    },
+    UnheldUnit {
+        entity: usize,
     },
     Declined(Declined),
 }

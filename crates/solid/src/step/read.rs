@@ -1,10 +1,12 @@
 //! A file's text read back into the listing of the solid it holds: its
-//! instances parsed, then the solid walked from its shell down to its points,
-//! each surface and curve read onto the kernel's own.
+//! instances parsed, the unit its lengths are written in read, then the solid
+//! walked from its shell down to its points, each surface and curve read onto
+//! the kernel's own.
 
 mod geometry;
 mod shell;
 mod text;
+mod units;
 
 use std::collections::BTreeMap;
 
@@ -12,19 +14,26 @@ use super::Unread;
 use crate::brep::Listing;
 use text::{Record, Value};
 
-/// The listing of the file's first manifold solid, its lengths, read in
-/// millimetres, in units of `millimetres_per_unit`.
+/// The listing of the file's first manifold solid, its lengths, read in the
+/// unit its representation assigns, in units of `millimetres_per_unit`.
 pub fn listing(text: &str, millimetres_per_unit: f64) -> Result<Listing, Unread> {
-    let exchange = Exchange {
+    let mut exchange = Exchange {
         instances: text::instances(text)?,
+        millimetres_per_file_unit: 1.0,
         millimetres_per_unit,
     };
-    shell::listing(&exchange)
+    let solid = (exchange.first("MANIFOLD_SOLID_BREP"))
+        .ok_or(Unread::NoSolid)?
+        .number;
+    exchange.millimetres_per_file_unit = exchange.length_unit(solid)?;
+    shell::listing(&exchange, solid)
 }
 
-/// The instances of a file, and the unit its lengths are given back in.
+/// The instances of a file, the unit its lengths are written in, and the
+/// unit they are given back in.
 struct Exchange {
     instances: BTreeMap<usize, Vec<Record>>,
+    millimetres_per_file_unit: f64,
     millimetres_per_unit: f64,
 }
 
@@ -79,8 +88,20 @@ impl Exchange {
         }
     }
 
-    fn length(&self, millimetres: f64) -> f64 {
-        millimetres / self.millimetres_per_unit
+    /// The record of `keyword` in the instance numbered `number`, alone in
+    /// it or one of a complex instance's.
+    fn part(&self, number: usize, keyword: &str) -> Option<Entity<'_>> {
+        let records = self.instances.get(&number)?;
+        let record = records.iter().find(|record| record.keyword == keyword)?;
+        Some(Entity {
+            number,
+            keyword: &record.keyword,
+            values: &record.values,
+        })
+    }
+
+    fn length(&self, written: f64) -> f64 {
+        written * self.millimetres_per_file_unit / self.millimetres_per_unit
     }
 }
 

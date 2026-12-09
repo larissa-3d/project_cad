@@ -12,10 +12,8 @@ use super::Exchange;
 use crate::brep::{ListedEdge, ListedFace, Listing};
 use crate::step::Unread;
 
-pub(super) fn listing(exchange: &Exchange) -> Result<Listing, Unread> {
-    let solid = exchange
-        .first("MANIFOLD_SOLID_BREP")
-        .ok_or(Unread::NoSolid)?;
+pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<Listing, Unread> {
+    let solid = exchange.expect(solid, "MANIFOLD_SOLID_BREP")?;
     let shell = exchange.expect(solid.reference(1)?, "CLOSED_SHELL")?;
     let mut walk = Walk {
         exchange,

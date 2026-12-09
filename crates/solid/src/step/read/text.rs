@@ -5,9 +5,7 @@ use std::collections::BTreeMap;
 
 use crate::step::Unread;
 
-/// A value of a record as far as the reader reads it, an enumeration as it is
-/// written between its dots: a typed value, and a value left unset or
-/// derived, are passed over as `Other`.
+/// A value of a record, an enumeration as it is written, between its dots.
 #[derive(Debug)]
 pub enum Value {
     Reference(usize),
@@ -15,7 +13,9 @@ pub enum Value {
     Text(String),
     Enumeration(String),
     List(Vec<Value>),
-    Other,
+    Typed(String, Vec<Value>),
+    Unset,
+    Derived,
 }
 
 #[derive(Debug)]
@@ -187,10 +187,8 @@ impl Cursor {
                 self.take('.')?;
                 Some(Value::Enumeration(format!(".{name}.")))
             }
-            '$' | '*' => {
-                self.at += 1;
-                Some(Value::Other)
-            }
+            '$' => self.take('$').map(|()| Value::Unset),
+            '*' => self.take('*').map(|()| Value::Derived),
             '(' => self.values().map(Value::List),
             char if char.is_ascii_digit() || char == '-' || char == '+' => {
                 let text = self.while_in(|char| {
@@ -199,8 +197,8 @@ impl Cursor {
                 text.parse().ok().map(Value::Number)
             }
             char if char.is_ascii_alphabetic() => {
-                self.keyword()?;
-                self.values().map(|_| Value::Other)
+                let name = self.keyword()?;
+                Some(Value::Typed(name, self.values()?))
             }
             _ => None,
         }
