@@ -1,7 +1,9 @@
 //! #498's table: the sixteen cases of `docs/exact-kernel-journal.md`, eighteen
-//! rows with 11 and 12 in both their variants, computed by the flats written here and by the exact kernel of #498, each held to
-//! #448's rules and to the arithmetic, beside what OpenCascade answered when
-//! #447 measured it.
+//! rows with 11 and 12 in both their variants, computed by the exact kernel of
+//! #498, held to #448's rules and to the arithmetic, beside what OpenCascade
+//! answered when #447 measured it. The flats written here ran a column of
+//! their own until they went (#579); every row they kept but the hole bored
+//! flush but for a hair, which they broke.
 //!
 //! The maquette's branch ran a third column, truck behind `larissa_solid` (#449),
 //! which answered fourteen of the eighteen rows with nothing. truck did not come
@@ -28,8 +30,9 @@
 //! - the table is filled for every case, on the same axes as #449's: keeps
 //!   every rule, gives no answer, or breaks a rule; the volume against the
 //!   arithmetic; the time of a boolean — `a_bored_cylinder_on_two_kernels`,
-//!   whose arithmetic is held to what the flats enclose by
-//!   `the_arithmetic_of_every_case_is_what_the_flats_enclose_but_for_their_sagitta`
+//!   whose arithmetic was held to what the flats enclose until they went
+//!   (#579), and is held to the exact kernel's own volume since, by
+//!   `the_arithmetic_of_every_case_is_the_volume_the_exact_kernel_encloses`
 //! - a campaign of an hour has been run on it, and every distinct failure it
 //!   found is named, fixed or not — no test: a campaign is run by hand, by the
 //!   ignored campaign of `random_exact_solids.rs`, and what it finds is named
@@ -56,10 +59,7 @@ use std::time::Instant;
 use glam::{DVec2, DVec3};
 use larissa_solid::brep;
 use larissa_solid::profile::{Contour, Frame, Run};
-use larissa_solid::soundness::{
-    Flaw, Lines, Silence, Spans, Triangle, closed, enclosed, listed, uncrossed,
-};
-use larissa_solid::{Body, Loop};
+use larissa_solid::soundness::{Flaw, Silence, Triangle, closed, enclosed, listed, uncrossed};
 
 /// A solid a case is made of.
 #[derive(Clone, Copy)]
@@ -94,8 +94,7 @@ struct Case {
     name: &'static str,
     start: Solid,
     steps: Vec<(Mode, Solid)>,
-    /// The volume arithmetic promises, in closed form: the true circles, not
-    /// their flats.
+    /// The volume arithmetic promises, in closed form: the true circles.
     arithmetic: f64,
 }
 
@@ -346,48 +345,6 @@ enum Profile {
     Rectangle { low: DVec2, high: DVec2 },
 }
 
-const FLATS: usize = 48;
-
-fn raised_as_flats(solid: Solid) -> Body {
-    let (profile, frame, travel) = solid.profile();
-    let (outline, curves, triangles) = match profile {
-        Profile::Circle { center, radius } => {
-            let outline: Vec<DVec2> = (0..FLATS)
-                .map(|step| center + DVec2::from_angle(TAU * step as f64 / FLATS as f64) * radius)
-                .collect();
-            let triangles: Vec<[DVec2; 3]> = (0..FLATS)
-                .map(|index| [center, outline[index], outline[(index + 1) % FLATS]])
-                .collect();
-            (outline, vec![Some(0); FLATS], triangles)
-        }
-        Profile::Rectangle { low, high } => {
-            let outline = vec![
-                low,
-                DVec2::new(high.x, low.y),
-                high,
-                DVec2::new(low.x, high.y),
-            ];
-            let triangles = vec![
-                [outline[0], outline[1], outline[2]],
-                [outline[0], outline[2], outline[3]],
-            ];
-            (outline, vec![None; 4], triangles)
-        }
-    };
-    let profile = larissa_solid::profile::Profile {
-        exact: None,
-        sampled: Loop {
-            points: &outline,
-            curves: &curves,
-        },
-        sampled_holes: Vec::new(),
-        triangles: &triangles,
-    };
-    Body::default()
-        .tool_raised(&profile, frame, travel)
-        .expect("the flats never decline")
-}
-
 /// A whole circle as the exact kernel is handed one: a single run all the
 /// way round from one corner, as the campaign hands it.
 fn raised_exactly(solid: Solid) -> Result<brep::Body, brep::Declined> {
@@ -436,59 +393,6 @@ const MESHED: f64 = 1e-3;
 /// How far the exact kernel's own volume may land from the arithmetic, as a
 /// fraction of it: rounding, and nothing else.
 const EXACT: f64 = 1e-9;
-
-/// The flats, held line by line against their inputs: their result is made
-/// of their inputs' own facets.
-fn by_flats(case: &Case) -> Verdict {
-    let start = raised_as_flats(case.start);
-    let tools: Vec<(Mode, Body)> = case
-        .steps
-        .iter()
-        .map(|(mode, solid)| (*mode, raised_as_flats(*solid)))
-        .collect();
-    let started = Instant::now();
-    let result = catch_unwind(AssertUnwindSafe(|| {
-        tools
-            .iter()
-            .fold(start.clone(), |body, (mode, tool)| match mode {
-                Mode::Add => body.union(tool).expect("the flats never decline"),
-                Mode::Cut => body.difference(tool).expect("the flats never decline"),
-            })
-    }));
-    let seconds = started.elapsed().as_secs_f64();
-    let Ok(result) = result else {
-        return silent(Silence::Panicked(None), seconds);
-    };
-    let triangles = result.triangles();
-    let (low, high) = std::iter::once(&start)
-        .chain(tools.iter().map(|(_, tool)| tool))
-        .filter_map(Body::bounds)
-        .reduce(|(low, high), (other_low, other_high)| (low.min(other_low), high.max(other_high)))
-        .expect("solids with a box");
-    let lines = Lines::across(low - 1.0, high + 1.0, 48);
-    let promised = tools
-        .iter()
-        .fold(lines.inside(&start.triangles()), |before, (mode, tool)| {
-            let tool = lines.inside(&tool.triangles());
-            before
-                .iter()
-                .zip(&tool)
-                .map(|(before, tool)| match mode {
-                    Mode::Add => before.union(tool),
-                    Mode::Cut => before.without(tool),
-                })
-                .collect::<Vec<Spans>>()
-        });
-    Verdict {
-        rules: closed(&triangles)
-            .and_then(|()| uncrossed(&triangles))
-            .and_then(|()| lines.compare(&promised, &lines.inside(&triangles))),
-        volume: Some(enclosed(&triangles)),
-        exact: None,
-        triangles: triangles.len(),
-        seconds,
-    }
-}
 
 /// Whether triangles are closed, uncrossed, and enclose the arithmetic
 /// within `MESHED`.
@@ -590,25 +494,18 @@ fn row(kernel: &str, case: &Case, verdict: &Verdict) -> String {
     )
 }
 
-/// What each kernel answered on the day the table ran — kept every rule,
-/// gave no answer, or broke a rule — and what #447 quotes OpenCascade 7.8.1
-/// as answering. The exact kernel's column moves as it lands.
+/// What the exact kernel answered on the day the table ran — kept every
+/// rule, gave no answer, or broke a rule — and what #447 quotes OpenCascade
+/// 7.8.1 as answering. The exact kernel's column moves as it lands.
 struct Seen {
     case: &'static str,
-    flats: &'static str,
     exact: &'static str,
     opencascade: &'static str,
 }
 
-const fn seen(
-    case: &'static str,
-    flats: &'static str,
-    exact: &'static str,
-    opencascade: &'static str,
-) -> Seen {
+const fn seen(case: &'static str, exact: &'static str, opencascade: &'static str) -> Seen {
     Seen {
         case,
-        flats,
         exact,
         opencascade,
     }
@@ -620,101 +517,57 @@ const SUNK_AS_QUOTED: &str = "answers, exact volume: no row of its own";
 const NOT_MEASURED: &str = "not measured";
 
 const SEEN: [Seen; 18] = [
-    seen("a circle raised", "keeps", "keeps", EXACT_AS_QUOTED),
-    seen(
-        "a hole bored flush, off the axis",
-        "keeps",
-        "keeps",
-        EXACT_AS_QUOTED,
-    ),
+    seen("a circle raised", "keeps", EXACT_AS_QUOTED),
+    seen("a hole bored flush, off the axis", "keeps", EXACT_AS_QUOTED),
     seen(
         "a hole bored through, off the axis",
-        "keeps",
         "keeps",
         EXACT_AS_QUOTED,
     ),
     seen(
         "a hole bored flush, tangent to the wall",
         "keeps",
-        "keeps",
         TANGENT_AS_QUOTED,
     ),
     seen(
         "a hole bored through, tangent to the wall",
         "keeps",
-        "keeps",
         TANGENT_AS_QUOTED,
     ),
-    seen(
-        "a hole bored flush, on the axis",
-        "keeps",
-        "keeps",
-        EXACT_AS_QUOTED,
-    ),
+    seen("a hole bored flush, on the axis", "keeps", EXACT_AS_QUOTED),
     seen(
         "a hole bored through, on the axis",
-        "keeps",
         "keeps",
         EXACT_AS_QUOTED,
     ),
     seen(
         "a hole bored flush but for a hair",
-        "breaks",
         "keeps",
         EXACT_AS_QUOTED,
     ),
-    seen(
-        "a boss standing on the top",
-        "keeps",
-        "keeps",
-        EXACT_AS_QUOTED,
-    ),
-    seen("a boss sunk into the top", "keeps", "keeps", SUNK_AS_QUOTED),
+    seen("a boss standing on the top", "keeps", EXACT_AS_QUOTED),
+    seen("a boss sunk into the top", "keeps", SUNK_AS_QUOTED),
     seen(
         "a round boss overhanging the top's edge",
-        "keeps",
         "keeps",
         NOT_MEASURED,
     ),
     seen(
         "a block boss overhanging the top's edge",
         "keeps",
-        "keeps",
         NOT_MEASURED,
     ),
-    seen(
-        "two blocks sharing a wall, flush",
-        "keeps",
-        "keeps",
-        NOT_MEASURED,
-    ),
-    seen(
-        "two blocks sharing a wall, offset",
-        "keeps",
-        "keeps",
-        NOT_MEASURED,
-    ),
-    seen(
-        "a hole tangent to a side of a block",
-        "keeps",
-        "keeps",
-        NOT_MEASURED,
-    ),
+    seen("two blocks sharing a wall, flush", "keeps", NOT_MEASURED),
+    seen("two blocks sharing a wall, offset", "keeps", NOT_MEASURED),
+    seen("a hole tangent to a side of a block", "keeps", NOT_MEASURED),
     seen(
         "a cylinder resting against a flat face",
         "keeps",
-        "keeps",
         NOT_MEASURED,
     ),
-    seen(
-        "two holes whose circles touch",
-        "keeps",
-        "keeps",
-        NOT_MEASURED,
-    ),
+    seen("two holes whose circles touch", "keeps", NOT_MEASURED),
     seen(
         "a pocket flush with a side and the top",
-        "keeps",
         "keeps",
         NOT_MEASURED,
     ),
@@ -738,18 +591,15 @@ fn a_bored_cylinder_on_two_kernels() {
     assert_eq!(cases().len(), SEEN.len(), "a verdict seen for every row");
     for (case, expected) in cases().iter().zip(SEEN) {
         assert_eq!(case.name, expected.case);
-        for (kernel, verdict, expected) in [
-            ("flats", by_flats(case), expected.flats),
-            ("exact", by_exact(case), expected.exact),
-        ] {
-            println!("{}", row(kernel, case, &verdict));
-            if kind(&verdict) != expected {
-                differ.push(format!(
-                    "{kernel} on {}: {} where {expected} was seen",
-                    case.name,
-                    kind(&verdict)
-                ));
-            }
+        let verdict = by_exact(case);
+        println!("{}", row("exact", case, &verdict));
+        if kind(&verdict) != expected.exact {
+            differ.push(format!(
+                "exact on {}: {} where {} was seen",
+                case.name,
+                kind(&verdict),
+                expected.exact
+            ));
         }
         println!(
             "| {} | {} | OpenCascade 7.8.1, quoted from #447 | {} | — | — | {:.2} | — | {} |",
@@ -768,30 +618,17 @@ fn a_bored_cylinder_on_two_kernels() {
 }
 
 #[test]
-fn the_arithmetic_of_every_case_is_what_the_flats_enclose_but_for_their_sagitta() {
-    let flats_of_a_circle = FLATS as f64 / TAU * (TAU / FLATS as f64).sin();
+fn the_arithmetic_of_every_case_is_the_volume_the_exact_kernel_encloses() {
     for case in cases() {
-        let solids = std::iter::once(case.start).chain(case.steps.iter().map(|(_, solid)| *solid));
-        let round = solids
-            .clone()
-            .any(|solid| !matches!(solid, Solid::Block { .. }));
-        let enclosed = by_flats(&case).volume.expect("the flats answer every case");
-        let lost = 1.0 - enclosed / case.arithmetic;
-        if round {
-            assert!(
-                lost.abs() < 1.2 * (1.0 - flats_of_a_circle),
-                "{}: the flats enclose {enclosed}, the arithmetic says {}",
-                case.name,
-                case.arithmetic
-            );
-        } else {
-            assert!(
-                lost.abs() < 1e-12,
-                "{}: the flats enclose {enclosed}, the arithmetic says {}",
-                case.name,
-                case.arithmetic
-            );
-        }
+        let enclosed = by_exact(&case)
+            .exact
+            .unwrap_or_else(|| panic!("{}: the exact kernel answers every case", case.name));
+        assert!(
+            (enclosed - case.arithmetic).abs() <= EXACT * case.arithmetic,
+            "{}: the exact kernel encloses {enclosed}, the arithmetic says {}",
+            case.name,
+            case.arithmetic
+        );
     }
 }
 

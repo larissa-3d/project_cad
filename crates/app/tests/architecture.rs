@@ -62,10 +62,12 @@
 //!   what `Body::volume` comes to is held beside it in `larissa_solid`
 //! - every existing test passes with no assertion changed — no test: the gate
 //!   runs them all, and whether an assertion moved is read in the diff
-//! - the geometry cache reads what it wrote before — no test: the assertion is
-//!   `a_cache_written_before_the_body_opens_on_its_matter_and_is_written_back_unchanged`,
+//! - the geometry cache reads what it wrote before — no test: the assertion
+//!   was `a_cache_written_before_the_body_opens_on_its_matter_and_is_written_back_unchanged`,
 //!   in `crates/part/src/document/geometry_cache/tests.rs`, written before the
-//!   move and a bullet may only name a test of its own file
+//!   move and a bullet may only name a test of its own file; since #527 a
+//!   cache of that age is replayed rather than read, held there by
+//!   `a_cache_rebuilt_before_the_exact_kernel_replays_its_design`
 //!
 //! Closes #724.
 //! - colours written as literals elsewhere go through the theme: the amber of
@@ -84,6 +86,14 @@
 //!   prefixes are not crates and stay, which a grep cannot tell apart
 //! - `cargo test --workspace` is green and the architecture test lists the new
 //!   names — `a_crate_only_reaches_for_the_crates_the_graph_allows`
+//!
+//! Closes #579.
+//! - No code path builds a body on the flats. The architecture test refuses
+//!   `Mesh` and the BSP coming back — `the_flats_are_gone_and_no_crate_builds_a_body_on_them`,
+//!   which reads every crate, its tests and `larissa_solid` included, for the
+//!   words of `THE_FLATS` and for the modules of `MODULES_OF_THE_FLATS`; what
+//!   counts as naming one — `naming_the_flats_is_told_from_mentioning_them`,
+//!   and as declaring one — `declaring_a_module_of_the_flats_is_told_from_mentioning_one`
 //!
 //! The rules themselves live in `.claude/skills/architecture-rust`. Prose holds
 //! until someone moves something; this is the part that keeps holding after.
@@ -205,6 +215,57 @@ const FILES_ALLOWED_TO_REACH_OUTSIDE: [&str; 0] = [];
 /// are. `the_exact_kernel_stays_behind_the_body` holds the production code to
 /// it already; this holds the tests too (#526).
 const INSIDES_OF_THE_MATTER: [&str; 3] = ["Mesh", "Polygon", "brep"];
+
+/// What the flats were made of and what built a body on them, gone since
+/// #579: their pieces and the meshes of them, the matter they made, the ways
+/// a body went to them, and the two booleans of their BSP the body called.
+/// The exact kernel computes every part, and none of these comes back, in
+/// any crate, `larissa_solid` and every test included.
+///
+/// The BSP's own types are left out on purpose: `Plane`, `Node` and `Split`
+/// name half the workspace already, and `Tree` and `Half` are words a tree
+/// of features or a drawing may well want. Its module is refused instead,
+/// with the others, by [`MODULES_OF_THE_FLATS`].
+const THE_FLATS: [&str; 9] = [
+    "Mesh",
+    "Polygon",
+    "Flats",
+    "of_flats",
+    "raised_flats",
+    "as_flats",
+    "turned_flats",
+    "union_counted",
+    "difference_counted",
+];
+
+/// The files that name a word of [`THE_FLATS`] for something else, and the
+/// word: the exact kernel's tessellation refines a mesh of triangles of its
+/// own, private to it. An equality, so that an entry goes the day its file
+/// stops naming the word, and a file the flats come back in fails.
+const NAMED_LIKE_THE_FLATS: [(&str, &str); 2] = [
+    (
+        "crates/solid/src/brep/tessellation/outline/central/refinement.rs",
+        "Mesh",
+    ),
+    (
+        "crates/solid/src/brep/tessellation/outline/central/refinement/tests.rs",
+        "Mesh",
+    ),
+];
+
+/// The modules the flats were in `larissa_solid`, by the file that declared
+/// each: the meshes, the BSP, the sweeps and the clipping at the crate's
+/// root, and the body's matter on the flats. None is declared any more, and
+/// neither its file nor its folder of tests is there. `Loop` and
+/// `ray_triangle`, which the exact kernel and the tests still use, live in a
+/// module of another name.
+const MODULES_OF_THE_FLATS: [(&str, &str); 5] = [
+    ("crates/solid/src/lib.rs", "mesh"),
+    ("crates/solid/src/lib.rs", "boolean"),
+    ("crates/solid/src/lib.rs", "sweep"),
+    ("crates/solid/src/lib.rs", "clipping"),
+    ("crates/solid/src/body.rs", "flats"),
+];
 
 /// The files outside `larissa_solid` that still name one of
 /// [`INSIDES_OF_THE_MATTER`]. An equality, as [`FILES_ALLOWED_TO_REACH_OUTSIDE`]
@@ -527,6 +588,138 @@ fn naming_the_insides_of_the_matter_is_told_from_mentioning_them() {
             "{mentioned} names none of them and the rule took it for one",
         );
     }
+}
+
+#[test]
+fn the_flats_are_gone_and_no_crate_builds_a_body_on_them() {
+    let root = workspace_root();
+    let mut found: Vec<String> = Vec::new();
+    for directory in CRATE_DIRECTORIES {
+        for (path, source) in everything_written_in(directory) {
+            for name in THE_FLATS {
+                let something_else = NAMED_LIKE_THE_FLATS.contains(&(path.as_str(), name));
+                if names_in_code(&source, name) && !something_else {
+                    found.push(format!("{path} names {name}"));
+                }
+            }
+        }
+    }
+    for (declared_in, module) in MODULES_OF_THE_FLATS {
+        let source = fs::read_to_string(root.join(declared_in)).unwrap_or_default();
+        if declares_a_module(&source, module) {
+            found.push(format!("{declared_in} declares `mod {module}`"));
+        }
+        for place in where_a_module_lives(declared_in, module) {
+            if root.join(&place).exists() {
+                found.push(format!("{place} is still there"));
+            }
+        }
+    }
+
+    assert!(
+        found.is_empty(),
+        "the flats are gone (#579): the exact kernel computes every part, and nothing \
+         builds a body on flat pieces again, nor keeps the machinery to. Found:\n{}",
+        found.join("\n"),
+    );
+    let named_no_more: Vec<String> = NAMED_LIKE_THE_FLATS
+        .iter()
+        .filter(|(path, name)| {
+            !names_in_code(
+                &fs::read_to_string(root.join(path)).unwrap_or_default(),
+                name,
+            )
+        })
+        .map(|(path, name)| format!("{path} ({name})"))
+        .collect();
+    assert!(
+        named_no_more.is_empty(),
+        "{named_no_more:?} no longer name that word: drop them from NAMED_LIKE_THE_FLATS",
+    );
+}
+
+#[test]
+fn naming_the_flats_is_told_from_mentioning_them() {
+    for named in [
+        "use crate::mesh::{Mesh, Polygon};",
+        "    Flats(Flats),",
+        "            Matter::Flats(flats) => flats.mesh.volume(),",
+        "        Body::of_flats(mesh, next)",
+        "    fn raised_flats(mesh: Mesh) -> Body {",
+        "    fn as_flats(&self) -> Cow<'_, Mesh> {",
+        "        turned_flats(profile, frame, turn).map_or(0, |swept| swept.len())",
+        "            _ => Ok(self.on_a_tree(other, Pieces::union_counted)),",
+        "let joined = first.difference_counted(&second, floor, &mut next);",
+        "    polygons: faces.into_iter().filter_map(Polygon::new).collect(),",
+    ] {
+        assert!(
+            THE_FLATS.iter().any(|name| names_in_code(named, name)),
+            "{named} names the flats and the rule let it through",
+        );
+    }
+    for mentioned in [
+        "// the flats were a Mesh of Polygon pieces, until #579",
+        "/// `Body::of_flats` went with them.",
+        "let flats = two_flats_about(offsets, apart, latitude.to_radians());",
+        "fn are_two_turned_flats_apart(one: &Body, other: &Body) -> bool {",
+        "egui::Shape::Mesh(mesh) if mesh.texture_id == egui::TextureId::default() => {",
+        "fn quads(mesh: &egui::Mesh) -> Vec<&[egui::epaint::Vertex]> {",
+        "let polygons = corners.chunks(3).count();",
+        "polygon(&mut history, 0, &corners);",
+        "const NAMES: [&str; 2] = [\"Mesh\", \"Flats\"];",
+        "struct FlatsLike;",
+        "let union_count = pieces.len();",
+    ] {
+        assert!(
+            !THE_FLATS.iter().any(|name| names_in_code(mentioned, name)),
+            "{mentioned} names none of the flats and the rule took it for one",
+        );
+    }
+}
+
+#[test]
+fn declaring_a_module_of_the_flats_is_told_from_mentioning_one() {
+    for declared in [
+        "mod mesh;",
+        "pub(crate) mod boolean;",
+        "#[path = \"pieces.rs\"] mod flats;",
+        "pub mod sweep {",
+        "mod clipping; // the cut along a plane",
+    ] {
+        assert!(
+            MODULES_OF_THE_FLATS
+                .iter()
+                .any(|(_, module)| declares_a_module(declared, module)),
+            "{declared} declares a module of the flats and the rule let it through",
+        );
+    }
+    for mentioned in [
+        "// mod mesh; went with the flats",
+        "mod meshes;",
+        "use crate::sweep::Loop;",
+        "pub use sweep::Loop;",
+        "mod tessellation; // its own sweep",
+        "let mode = boolean;",
+        "/// The `mod sweep` of the tessellation is its own.",
+    ] {
+        assert!(
+            !MODULES_OF_THE_FLATS
+                .iter()
+                .any(|(_, module)| declares_a_module(mentioned, module)),
+            "{mentioned} declares no module of the flats and the rule took it for one",
+        );
+    }
+    assert_eq!(
+        where_a_module_lives("crates/solid/src/lib.rs", "sweep"),
+        ["crates/solid/src/sweep.rs", "crates/solid/src/sweep"],
+    );
+    assert_eq!(
+        where_a_module_lives("crates/solid/src/body.rs", "flats"),
+        [
+            "crates/solid/src/body/flats.rs",
+            "crates/solid/src/body/flats"
+        ],
+    );
 }
 
 #[test]
@@ -1322,6 +1515,30 @@ fn names_in_code(source: &str, name: &str) -> bool {
             !before.is_some_and(is_identifier) && !after.is_some_and(is_identifier) && !egui_s_own
         })
     })
+}
+
+/// Whether the code of a source declares the module `name`, with its body
+/// inline or in a file of its own, whatever its visibility.
+fn declares_a_module(source: &str, name: &str) -> bool {
+    source.lines().any(|line| {
+        let code = code_of(line);
+        let words: Vec<&str> = code
+            .split(|character: char| !(character.is_alphanumeric() || character == '_'))
+            .filter(|word| !word.is_empty())
+            .collect();
+        words.windows(2).any(|pair| pair == ["mod", name])
+    })
+}
+
+/// Where the module `name`, declared in `declared_in`, would live: its file,
+/// and the folder of its own modules and tests, beside the declaring file or
+/// under it.
+fn where_a_module_lives(declared_in: &str, name: &str) -> [String; 2] {
+    let folder = match declared_in.rsplit_once('/') {
+        Some((parent, "lib.rs" | "main.rs" | "mod.rs")) => parent.to_string(),
+        _ => declared_in.trim_end_matches(".rs").to_string(),
+    };
+    [format!("{folder}/{name}.rs"), format!("{folder}/{name}")]
 }
 
 /// Whether the production code of a source names `larissa_solid::brep`, alone, in

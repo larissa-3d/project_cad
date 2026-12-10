@@ -298,6 +298,17 @@ replaying the same design stops giving the same geometry — a fix in the solver
 in an extrusion, in a boolean. Without that, a part fixed by such a change would
 go on showing the shape it was cached with until somebody edited it.
 
+That is how the part is rid of the flats, the polygon kernel #579 removed: a
+cache stamped by a rebuild of their days, or holding matter no kernel of today
+reads, is dropped and the design replayed on the exact kernel, where a step it
+cannot compute is a broken step
+(`a_cache_stamped_by_the_flats_rebuild_is_replayed_though_written_as_today`,
+`a_cache_whose_matter_no_kernel_of_today_reads_is_replayed_on_the_exact_kernel`).
+No compatibility is kept with parts saved before the cache (decided
+2026-11-17), so nothing refuses a cache for having been the flats'. A clipped
+drawing of a body, which a section the kernel declines leaves, is not a solid
+and is not serialized.
+
 JSON rather than the `.bin` the layout first called for: what the cache saves is
 the rebuild, not the reading, and a binary codec would buy a couple of
 milliseconds on the reading and cost a dependency — the same argument as the

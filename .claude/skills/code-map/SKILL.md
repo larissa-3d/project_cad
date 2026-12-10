@@ -57,11 +57,10 @@ there. See the `architecture-rust` skill.
 | --- | --- | --- |
 | The matter as every crate above sees it, and the only thing that leaves `larissa_solid` | `solid/src/body.rs` | `Body`, `Body::tool_raised`, `tool_turned`, `union`, `difference`, `ray_hit`, `plane_of` |
 | The part's triangles beside the normal at each corner, averaged within a face, which is what the view lights them by | `solid/src/body/drawn/corner_normals.rs` | `Body::triangles_with_normals` |
-| What a body is made of inside the crate: the mesh, the faces, the ray cast | `solid/src/mesh.rs` | `Mesh`, `Polygon`, `ray_hit`, `bounds` |
-| Extruding an area into a prism on the flats | `solid/src/sweep.rs` | `prism(...)`, reached as `Body::tool_raised` |
-| Turning an area around an axis: read once for both kernels, then the exact kernel for straight runs, the flats otherwise | `solid/src/turning.rs`, `turning/straight.rs`, `brep/turned.rs`, `sweep.rs` | `Turn::lie`, `Straight::of`, `brep::Body::turned`, `revolution(...)`, all reached as `Body::tool_turned` |
-| Adding or taking away matter | `solid/src/boolean.rs` | `Mesh::union`, `Mesh::difference` (BSP tree) |
-| The exact kernel of #498, planes and cylinders, beside the flats and not yet behind `Body` | `solid/src/brep.rs` and `brep/`, `solid/src/profile.rs` | `brep::Body::raised`, `joined`, `cut_by`, `triangles`, `volume`, `listing`, `Declined` |
+| What is left of a body behind a plane: the exact kernel's cut, or a clipped drawing where it declines | `solid/src/body/section.rs` | `Body::behind`, `in_front`, `parted`, `Clipped` |
+| Turning an area around an axis: read once, then the exact kernel; the numbers its faces answer to, counted without a mesh | `solid/src/turning.rs`, `turning/straight.rs`, `brep/turned.rs`, `body/turned.rs` | `Turn::lie`, `Straight::of`, `brep::Body::turned`, `numbers_turned_whole`, all reached as `Body::tool_turned` |
+| Adding or taking away matter | `solid/src/body.rs`, `brep/combine.rs` | `Body::union`, `Body::difference`, `brep::Body::joined`, `cut_by` |
+| The exact kernel of #498, the only kernel behind `Body` | `solid/src/brep.rs` and `brep/`, `solid/src/profile.rs` | `brep::Body::raised`, `joined`, `cut_by`, `triangles`, `volume`, `listing`, `Declined` |
 
 ### History and persistence — `larissa_part`
 

@@ -1,5 +1,7 @@
 //! A surface with no hole in it, T-junctions and edges two solids share
-//! included, and the kernel's own solids held to it.
+//! included, and the exact kernel's own solids held to it: the flats' were
+//! until they went (#579), and the solids too large to build any other way
+//! are built by hand.
 //!
 //! Closes #448.
 //! - closed, every stretch of edge bordered by exactly two faces, T-junctions
@@ -19,10 +21,7 @@ use std::time::{Duration, Instant};
 use glam::{DVec2, DVec3};
 
 use super::*;
-use crate::mesh::Mesh;
-use crate::mesh::tests::{box_of, fan as fan_in_the_plane};
-use crate::soundness::tests::{cube, unit_cube};
-use crate::sweep::{Loop, prism, revolution};
+use crate::soundness::tests::{box_of, cube, prism_of, turned, turned_whole, unit_cube};
 
 /// A flat face cut into triangles by a fan from its first corner, as the
 /// kernel's own meshes are.
@@ -214,23 +213,6 @@ fn two_cubes_sharing_part_of_an_edge_are_closed() {
     assert_eq!(closed(&touching), Ok(()));
 }
 
-/// A profile in the plane of the drawing, turned about its vertical axis.
-fn turned(outline: &[DVec2], turn: f64) -> Mesh {
-    let triangles: Vec<[DVec2; 3]> = (1..outline.len() - 1)
-        .map(|index| [outline[0], outline[index], outline[index + 1]])
-        .collect();
-    revolution(
-        Loop::straight(outline),
-        &[],
-        &triangles,
-        |point| DVec3::new(point.x, point.y, 0.0),
-        DVec2::ZERO,
-        DVec2::Y,
-        turn,
-    )
-    .expect("a profile on one side of the axis")
-}
-
 fn rectangle(low: DVec2, high: DVec2) -> Vec<DVec2> {
     vec![
         low,
@@ -250,35 +232,42 @@ fn ring(centre: DVec2, radius: f64, points: usize) -> Vec<DVec2> {
 }
 
 #[test]
-fn two_boxes_added_across_each_other_by_the_kernel_are_closed() {
-    let joined =
-        box_of(10.0, 4.0, DVec3::ZERO).union(&box_of(10.0, 4.0, DVec3::new(5.0, 5.0, 2.0)));
+fn two_boxes_added_across_each_other_by_the_exact_kernel_are_closed() {
+    let joined = box_of(10.0, 4.0, DVec3::ZERO)
+        .union(&box_of(10.0, 4.0, DVec3::new(5.0, 5.0, 2.0)))
+        .expect("the exact kernel joins them");
     assert_eq!(closed(&joined.triangles()), Ok(()));
 }
 
 #[test]
-fn a_pocket_cut_by_the_kernel_is_closed() {
+fn a_pocket_cut_by_the_exact_kernel_is_closed() {
     let block = box_of(10.0, 10.0, DVec3::ZERO);
-    let pocket = block.difference(&box_of(4.0, 4.0, DVec3::new(3.0, 3.0, 6.0)));
+    let pocket = block
+        .difference(&box_of(4.0, 4.0, DVec3::new(3.0, 3.0, 6.0)))
+        .expect("the exact kernel cuts it");
     assert_eq!(closed(&pocket.triangles()), Ok(()));
 }
 
 #[test]
-fn two_pockets_cut_by_the_kernel_on_faces_that_land_on_each_other_are_closed() {
+fn two_pockets_cut_by_the_exact_kernel_on_faces_that_land_on_each_other_are_closed() {
     let block = box_of(20.0, 10.0, DVec3::ZERO);
-    let once = block.difference(&box_of(4.0, 10.0, DVec3::new(2.0, 2.0, 0.0)));
-    let twice = once.difference(&box_of(8.0, 10.0, DVec3::new(0.0, 8.0, 0.0)));
+    let once = block
+        .difference(&box_of(4.0, 10.0, DVec3::new(2.0, 2.0, 0.0)))
+        .expect("the exact kernel cuts it");
+    let twice = once
+        .difference(&box_of(8.0, 10.0, DVec3::new(0.0, 8.0, 0.0)))
+        .expect("the exact kernel cuts it again");
     assert_eq!(closed(&twice.triangles()), Ok(()));
 }
 
 #[test]
-fn a_ring_turned_right_round_by_the_kernel_is_closed() {
+fn a_ring_turned_right_round_by_the_exact_kernel_is_closed() {
     let ring = turned(&rectangle(DVec2::new(3.0, 0.0), DVec2::new(5.0, 2.0)), TAU);
     assert_eq!(closed(&ring.triangles()), Ok(()));
 }
 
 #[test]
-fn a_quarter_turn_capped_at_both_ends_by_the_kernel_is_closed() {
+fn a_quarter_turn_capped_at_both_ends_by_the_exact_kernel_is_closed() {
     let quarter = turned(
         &rectangle(DVec2::new(3.0, 0.0), DVec2::new(5.0, 2.0)),
         FRAC_PI_2,
@@ -287,21 +276,23 @@ fn a_quarter_turn_capped_at_both_ends_by_the_kernel_is_closed() {
 }
 
 #[test]
-fn a_cylinder_turned_about_its_own_side_by_the_kernel_is_closed() {
+fn a_cylinder_turned_about_its_own_side_by_the_exact_kernel_is_closed() {
     let cylinder = turned(&rectangle(DVec2::ZERO, DVec2::new(3.0, 2.0)), TAU);
     assert_eq!(closed(&cylinder.triangles()), Ok(()));
 }
 
 #[test]
-fn a_ring_cut_into_by_the_kernel_is_closed() {
+fn a_ring_cut_into_by_the_exact_kernel_is_closed() {
     let ring = turned(&rectangle(DVec2::new(3.0, 0.0), DVec2::new(9.0, 6.0)), TAU);
-    let cut = ring.difference(&box_of(3.0, 30.0, DVec3::new(4.0, 1.0, -15.0)));
+    let cut = ring
+        .difference(&box_of(3.0, 30.0, DVec3::new(4.0, 1.0, -15.0)))
+        .expect("the exact kernel cuts the ring");
     assert_eq!(closed(&cut.triangles()), Ok(()));
 }
 
 #[test]
 fn a_finely_turned_torus_is_judged_in_well_under_a_second() {
-    let torus = turned(&ring(DVec2::new(6.0, 0.0), 2.0, 320), TAU).triangles();
+    let torus = turned_whole(&ring(DVec2::new(6.0, 0.0), 2.0, 320), 64);
     assert!(torus.len() >= 40_000, "{}", torus.len());
 
     let started = Instant::now();
@@ -315,7 +306,7 @@ fn a_finely_turned_torus_is_judged_in_well_under_a_second() {
 
 #[test]
 fn a_torus_with_a_small_cube_far_off_is_judged_in_well_under_a_second() {
-    let mut soup = turned(&ring(DVec2::new(6.0, 0.0), 2.0, 320), TAU).triangles();
+    let mut soup = turned_whole(&ring(DVec2::new(6.0, 0.0), 2.0, 320), 64);
     soup.extend(cube(DVec3::splat(1e5), DVec3::splat(1e5 + 1.0)));
 
     let started = Instant::now();
@@ -330,14 +321,7 @@ fn a_torus_with_a_small_cube_far_off_is_judged_in_well_under_a_second() {
 #[test]
 fn a_prism_on_a_polygon_of_twenty_thousand_sides_is_judged_ahead_of_a_quadratic_pass() {
     let outline = ring(DVec2::ZERO, 10.0, 20_000);
-    let solid = prism(
-        Loop::straight(&outline),
-        &[],
-        &fan_in_the_plane(&outline),
-        |point| DVec3::new(point.x, point.y, 0.0),
-        DVec3::Z * 20.0,
-    )
-    .triangles();
+    let solid = prism_of(&outline, |point| point.extend(0.0), DVec3::Z * 20.0);
     assert!(solid.len() > 79_000, "{}", solid.len());
 
     let started = Instant::now();

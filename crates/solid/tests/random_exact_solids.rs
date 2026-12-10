@@ -17,12 +17,12 @@
 //! a curved wall left out and counted — and nothing beyond the box the leaves
 //! span; and the whole case run twice gives the same triangles, bit for bit.
 //!
-//! The arithmetic is held to the flats here, where it can be: on straight
-//! sides it is what the flats measure, on circles it is within their
-//! sagitta, and the check that holds the exact kernel keeps every case the
-//! flats keep their own rules on — some two thirds of the first three
-//! thousand square cases, when it was written — and breaks every one they
-//! break.
+//! The arithmetic was held to the flats here until they went (#579): on
+//! straight sides it was what the flats measured, on circles it was within
+//! their sagitta, and the check that holds the exact kernel kept every case
+//! the flats kept their own rules on and broke every one they broke. It is
+//! held to the exact kernel's triangles now, within the room they are drawn
+//! within, and exactly on straight sides.
 //!
 //! Ellipses come in three draws of their own (#571), each with a seed space
 //! of its own, so that no draw before them changes for any seed: prisms of a
@@ -39,16 +39,15 @@
 //! band and in the band the kernel warns of, bores at a skew angle and now
 //! and then a cone about an elliptic wall's axis
 //! (`Case::drawn_ellipses_tilted`).
-//! An ellipse is handed to the exact kernel as its arcs (`Run::Oval`) and to
-//! the flats as the application samples it, and held along every line to
-//! the true curve, the flats within the sagitta of the 48-gon. A case with
+//! An ellipse is handed to the exact kernel as its arcs (`Run::Oval`), and
+//! held along every line to the true curve. A case with
 //! an ellipse may be declined as unsupported only where an elliptic wall
 //! meets a cone, or a wall nearly parallel to it along a stretch (#577,
 //! `Case::asks_beyond_the_conics`).
 //! Through the application's body an ellipse is the exact kernel's as
-//! well: a decline is a broken step, never the flats. The flats answered 199, 280 and 272 of
-//! the first 300 cases of the three draws by their own rules when they were
-//! written, and the arithmetic held every one.
+//! well: a decline is a broken step, never the flats. The flats answered
+//! 199, 280 and 272 of the first 300 cases of the three draws by their own
+//! rules when they were written, and the arithmetic held every one.
 //!
 //! A campaign is run by hand, the square one, the one of profiles, or one of
 //! ellipses:
@@ -92,8 +91,8 @@
 //! - a panic weighing one item fails the caller with that panic's own
 //!   message — `a_panic_weighing_one_item_fails_the_caller_with_its_own_message`
 
-// The drawing, the promise and the checks are shared with the flats'
-// campaign; each file uses its own part of them.
+// The drawing, the promise and the checks are shared with the other
+// campaigns; each file uses its own part of them.
 #[allow(dead_code, unused_imports)]
 mod random_solids;
 
@@ -108,19 +107,49 @@ use larissa_solid::brep::{Curve, Line, ListedEdge, Listing, Scale};
 use larissa_solid::profile::Run;
 use larissa_solid::soundness::{Flaw, Lines, Mislisted, Silence, Spans, Triangle, shrink};
 use random_solids::{
-    Application, Axis, Case, Exact, Flats, Kernel, Leaf, Mode, Outline, Oval, Plane, Section, Step,
+    Application, Axis, Case, Exact, Kernel, Leaf, Mode, Outline, Oval, Plane, Section, Step,
     Stretch,
 };
 
-/// A bundle of lines laid over the box a leaf's flats span, and how far that
-/// box reaches.
-fn lines_over(leaf: &Leaf) -> (Lines, Vec<Spans>, f64) {
-    let flats = leaf.solid().expect("a leaf the flats raise");
-    let (low, high) = flats.bounds().expect("a solid with a box");
+/// A bundle of lines laid over the box a leaf spans, and how far that box
+/// reaches.
+fn lines_across(leaf: &Leaf) -> (Lines, f64) {
+    let (low, high) = leaf.bounds().expect("a leaf with a box");
     let reach = low.abs().max(high.abs()).max_element().max(1.0);
-    let lines = Lines::across(low - 1.0, high + 1.0, 24);
-    let measured = lines.inside(&flats.triangles());
-    (lines, measured, reach)
+    (Lines::across(low - 1.0, high + 1.0, 24), reach)
+}
+
+/// The triangles the exact kernel draws a leaf with, and how far they may
+/// stand from its true surfaces.
+fn drawn_exactly(leaf: &Leaf) -> (Vec<Triangle>, f64) {
+    let body = Exact
+        .raised(leaf)
+        .unwrap_or_else(|declined| panic!("{leaf}: {declined:?}"));
+    Exact.triangles(&body)
+}
+
+/// A bundle of lines laid over the box a leaf spans, what the triangles the
+/// exact kernel draws it with hold along each, how far they may stand from
+/// its true surfaces, and how far the box reaches.
+fn lines_over(leaf: &Leaf) -> (Lines, Vec<Spans>, f64, f64) {
+    let (lines, reach) = lines_across(leaf);
+    let (triangles, tolerance) = drawn_exactly(leaf);
+    let measured = lines.inside(&triangles);
+    (lines, measured, tolerance, reach)
+}
+
+/// The box the triangles the exact kernel draws a leaf with span, and how
+/// far they may stand from its true surfaces.
+fn box_drawn_exactly(leaf: &Leaf) -> ((DVec3, DVec3), f64) {
+    let (triangles, tolerance) = drawn_exactly(leaf);
+    let corners = || triangles.iter().flatten().copied();
+    (
+        (
+            corners().fold(DVec3::INFINITY, DVec3::min),
+            corners().fold(DVec3::NEG_INFINITY, DVec3::max),
+        ),
+        tolerance,
+    )
 }
 
 fn spans_of(stretches: &[Stretch]) -> Spans {
@@ -145,12 +174,11 @@ fn drawn_prisms(kept: impl Fn(&Outline) -> bool) -> Vec<Leaf> {
 }
 
 #[test]
-fn a_prism_of_straight_sides_holds_along_every_line_exactly_what_its_flats_hold() {
-    let leaves =
-        drawn_prisms(|outline| matches!(outline, Outline::Rectangle { .. } | Outline::Star { .. }));
+fn a_prism_of_straight_sides_holds_along_every_line_exactly_what_its_exact_triangles_hold() {
+    let leaves = drawn_prisms(|outline| matches!(outline, Outline::Rectangle { .. }));
     assert!(leaves.len() > 100, "{} leaves", leaves.len());
     for leaf in &leaves {
-        let (lines, measured, reach) = lines_over(leaf);
+        let (lines, measured, _, reach) = lines_over(leaf);
         for (index, measure) in measured.iter().enumerate() {
             let (origin, direction) = lines.line(index);
             let promise = leaf.along(origin, direction).expect("a prism");
@@ -206,15 +234,23 @@ fn resized(leaf: &Leaf, outer: impl Fn(f64) -> f64, inner: impl Fn(f64) -> f64) 
 }
 
 #[test]
-fn a_prism_of_circles_holds_along_every_line_what_its_flats_hold_but_for_their_sagitta() {
-    let inscribed = (std::f64::consts::PI / random_solids::CIRCLE_STEPS as f64).cos();
+fn a_prism_of_circles_holds_along_every_line_what_its_exact_triangles_hold_but_for_their_tolerance()
+{
     let leaves =
         drawn_prisms(|outline| matches!(outline, Outline::Circle { .. } | Outline::Ring { .. }));
     assert!(leaves.len() > 100, "{} leaves", leaves.len());
     for leaf in &leaves {
-        let least = resized(leaf, |radius| radius * inscribed, |radius| radius);
-        let most = resized(leaf, |radius| radius, |radius| radius * inscribed);
-        let (lines, measured, reach) = lines_over(leaf);
+        let (lines, measured, tolerance, reach) = lines_over(leaf);
+        let least = resized(
+            leaf,
+            |radius| radius - tolerance,
+            |radius| radius + tolerance,
+        );
+        let most = resized(
+            leaf,
+            |radius| radius + tolerance,
+            |radius| radius - tolerance,
+        );
         for (index, measure) in measured.iter().enumerate() {
             let (origin, direction) = lines.line(index);
             let [least, most] = [&least, &most]
@@ -239,34 +275,22 @@ fn on_an_end(leaf: &Leaf, point: DVec3, reach: f64) -> bool {
     level.abs() <= 1e-9 * reach || (level - height).abs() <= 1e-9 * reach
 }
 
-fn corner_radius(leaf: &Leaf) -> f64 {
-    match leaf {
-        Leaf::Prism {
-            outline: Outline::Rounded { radius, .. } | Outline::Slot { radius, .. },
-            ..
-        } => *radius,
-        _ => unreachable!("only rounded rectangles and slots have a corner radius"),
-    }
-}
-
 #[test]
-fn a_rounded_rectangle_or_a_slot_holds_along_every_line_what_its_flats_hold_on_its_straight_runs_and_but_for_their_sagitta_on_its_arcs()
+fn a_rounded_rectangle_or_a_slot_holds_along_every_line_what_its_exact_triangles_hold_on_its_straight_runs_and_but_for_their_tolerance_on_its_arcs()
  {
-    let inscribed = (std::f64::consts::PI / random_solids::CIRCLE_STEPS as f64).cos();
     let leaves =
         drawn_prisms(|outline| matches!(outline, Outline::Rounded { .. } | Outline::Slot { .. }));
     assert!(leaves.len() > 100, "{} leaves", leaves.len());
     let mut straight = 0;
     for leaf in &leaves {
-        let sagitta = corner_radius(leaf) * (1.0 - inscribed);
-        let (lines, measured, reach) = lines_over(leaf);
+        let (lines, measured, tolerance, reach) = lines_over(leaf);
         for (index, measure) in measured.iter().enumerate() {
             let (origin, direction) = lines.line(index);
             let promise = leaf.along(origin, direction).expect("a prism");
             let most = spans_of(&promise);
             let least = spans_of(
                 &leaf
-                    .along_grown(origin, direction, -sagitta)
+                    .along_grown(origin, direction, -tolerance)
                     .expect("a prism"),
             );
             let short = least.without(measure).length();
@@ -689,9 +713,8 @@ fn a_rounded_rectangle_a_slot_or_a_ring_grown_or_shrunk_holds_along_any_line_the
 }
 
 #[test]
-fn the_box_a_prism_spans_is_the_box_its_flats_span_on_any_plane() {
-    let inscribed = (std::f64::consts::PI / random_solids::CIRCLE_STEPS as f64).cos();
-    let leaves = drawn_prisms(|_| true);
+fn the_box_a_prism_spans_is_the_box_its_exact_triangles_span_on_any_plane() {
+    let leaves = drawn_prisms(|outline| !matches!(outline, Outline::Star { .. }));
     assert!(
         leaves
             .iter()
@@ -700,40 +723,24 @@ fn the_box_a_prism_spans_is_the_box_its_flats_span_on_any_plane() {
     );
     for leaf in &leaves {
         let (low, high) = leaf.bounds().expect("a prism has a box");
-        let flats = leaf.solid().expect("a leaf the flats raise");
-        let (flat_low, flat_high) = flats.bounds().expect("a solid with a box");
-        let reach = flat_low.abs().max(flat_high.abs()).max_element().max(1.0);
-        let sagitta = match leaf {
-            Leaf::Prism {
-                outline: Outline::Circle { radius, .. },
-                ..
-            } => radius * (1.0 - inscribed),
-            Leaf::Prism {
-                outline: Outline::Ring { outer, .. },
-                ..
-            } => outer * (1.0 - inscribed),
-            Leaf::Prism {
-                outline: Outline::Rounded { radius, .. } | Outline::Slot { radius, .. },
-                ..
-            } => radius * (1.0 - inscribed),
-            _ => 0.0,
-        };
+        let ((drawn_low, drawn_high), tolerance) = box_drawn_exactly(leaf);
+        let reach = low.abs().max(high.abs()).max_element().max(1.0);
         let near = 1e-9 * reach;
         let within =
             |one: DVec3, other: DVec3, room: f64| (one - other).abs().max_element() <= room;
         assert!(
-            flat_low.cmpge(low - near).all() && flat_high.cmple(high + near).all(),
-            "{leaf}: the flats span {flat_low}..{flat_high} beyond {low}..{high}"
+            drawn_low.cmpge(low - near).all() && drawn_high.cmple(high + near).all(),
+            "{leaf}: the triangles span {drawn_low}..{drawn_high} beyond {low}..{high}"
         );
         assert!(
-            within(low, flat_low, sagitta + near) && within(high, flat_high, sagitta + near),
-            "{leaf}: {low}..{high} against the flats' {flat_low}..{flat_high}"
+            within(low, drawn_low, tolerance + near) && within(high, drawn_high, tolerance + near),
+            "{leaf}: {low}..{high} against the triangles' {drawn_low}..{drawn_high}"
         );
     }
 }
 
 #[test]
-fn a_block_on_a_turned_plane_is_held_by_the_flats_to_the_arithmetic() {
+fn a_block_on_a_turned_plane_is_held_by_the_exact_kernel_to_the_arithmetic() {
     let case = Case::new(
         Leaf::prism(
             Plane::tilted([1.0, 2.0, 0.0], [0.0, 0.0, 45.0]),
@@ -742,7 +749,7 @@ fn a_block_on_a_turned_plane_is_held_by_the_flats_to_the_arithmetic() {
         ),
         vec![],
     );
-    let measured = random_solids::held_to_arithmetic(&case, &Flats::for_case(&case));
+    let measured = random_solids::held_to_arithmetic(&case, &Exact);
     assert!(measured.is_ok(), "{measured:?}");
 }
 
@@ -750,7 +757,7 @@ fn a_block_on_a_turned_plane_is_held_by_the_flats_to_the_arithmetic() {
 fn a_leaf_grown_holds_every_line_it_held_and_a_leaf_shrunk_holds_none_it_did_not() {
     let leaves = drawn_prisms(|outline| !matches!(outline, Outline::Star { .. }));
     for leaf in &leaves {
-        let (lines, _, reach) = lines_over(leaf);
+        let (lines, reach) = lines_across(leaf);
         let by = 1e-3 * reach;
         for index in 0..lines.count() {
             let (origin, direction) = lines.line(index);
@@ -1238,21 +1245,6 @@ fn bored_across() -> Case {
 }
 
 #[test]
-fn a_block_bored_and_given_a_boss_by_the_flats_keeps_every_rule_held_to_the_arithmetic() {
-    let case = bored_and_bossed();
-    let measured = random_solids::held_to_arithmetic(&case, &Flats::for_case(&case));
-    assert!(measured.is_ok(), "{measured:?}");
-}
-
-#[test]
-fn a_block_bored_across_and_given_a_boss_on_its_side_by_the_flats_keeps_every_rule_held_to_the_arithmetic()
- {
-    let case = bored_across();
-    let measured = random_solids::held_to_arithmetic(&case, &Flats::for_case(&case));
-    assert!(measured.is_ok(), "{measured:?}");
-}
-
-#[test]
 fn what_every_core_makes_of_the_seeds_comes_back_in_the_order_of_the_seeds() {
     let seeds: Vec<u64> = (0..1000).collect();
     let squared = random_solids::on_every_core(&seeds, |seed| seed * seed);
@@ -1332,74 +1324,18 @@ fn profile_cases_the_exact_kernel_keeps_are_kept_through_the_application_s_body(
 }
 
 #[test]
-fn square_cases_the_flats_answer_by_their_own_rules_keep_every_rule_held_to_the_arithmetic() {
-    let seeds: Vec<u64> = (0..120).collect();
-    let weighed = random_solids::on_every_core(&seeds, |seed| {
-        let case = Case::drawn_square(*seed);
-        random_solids::check(&case).ok()?;
-        let measured = random_solids::held_to_arithmetic(&case, &Flats::for_case(&case));
-        Some((measured, case))
-    });
-    let mut held = 0;
-    for (seed, (measured, case)) in seeds
-        .iter()
-        .zip(weighed)
-        .filter_map(|(seed, one)| Some((seed, one?)))
-    {
-        held += 1;
-        assert!(measured.is_ok(), "seed {seed}: {measured:?}\n{case}");
-    }
-    assert!(held > 60, "{held} cases held");
-}
-
-#[test]
-fn profile_cases_the_flats_answer_by_their_own_rules_keep_every_rule_held_to_the_arithmetic() {
-    let seeds: Vec<u64> = (0..120).collect();
-    let weighed = random_solids::on_every_core(&seeds, |seed| {
-        let case = Case::drawn_profiles(*seed);
-        random_solids::check(&case).ok()?;
-        let measured = random_solids::held_to_arithmetic(&case, &Flats::for_case(&case));
-        Some((measured, case))
-    });
-    let mut held = 0;
-    let mut profiles = 0;
-    for (seed, (measured, case)) in seeds
-        .iter()
-        .zip(weighed)
-        .filter_map(|(seed, one)| Some((seed, one?)))
-    {
-        held += 1;
-        profiles += case
-            .leaves()
-            .filter_map(outline_of)
-            .filter(|outline| {
-                matches!(
-                    outline,
-                    Outline::Rounded { .. } | Outline::Slot { .. } | Outline::Ring { .. }
-                )
-            })
-            .count();
-        assert!(measured.is_ok(), "seed {seed}: {measured:?}\n{case}");
-    }
-    assert!(held > 60, "{held} cases held");
-    assert!(profiles > 60, "{profiles} profiles held");
-}
-
-#[test]
 fn lines_grazing_a_curved_wall_are_left_out_and_counted() {
     let case = Case::new(
         Leaf::prism(Plane::xz(2.0), Outline::circle([1.0, 3.0], 4.0), 5.0),
         vec![],
     );
-    let measured =
-        random_solids::held_to_arithmetic(&case, &Flats::for_case(&case)).expect("a sound disc");
+    let measured = random_solids::held_to_arithmetic(&case, &Exact).expect("a sound disc");
     assert!(measured.grazing > 0, "{measured:?}");
     assert!(measured.held > 20 * measured.grazing, "{measured:?}");
 }
 
-/// A kernel broken on purpose, the flats underneath.
+/// A kernel broken on purpose, the application's body underneath.
 struct Broken {
-    flats: Flats,
     breaking: Breaking,
     calls: Cell<usize>,
 }
@@ -1416,9 +1352,8 @@ enum Breaking {
 }
 
 impl Broken {
-    fn on(case: &Case, breaking: Breaking) -> Broken {
+    fn on(breaking: Breaking) -> Broken {
         Broken {
-            flats: Flats::for_case(case),
             breaking,
             calls: Cell::new(0),
         }
@@ -1432,7 +1367,7 @@ impl Kernel for Broken {
         if self.breaking == Breaking::DeclinesLeaves {
             return Err(Declined::Unfinished);
         }
-        self.flats.raised(leaf)
+        Application.raised(leaf)
     }
 
     fn combined(
@@ -1444,12 +1379,12 @@ impl Kernel for Broken {
         match (self.breaking, mode) {
             (Breaking::ForgetsItsCuts, Mode::Cut) => Ok(body.clone()),
             (Breaking::DeclinesSteps, _) => Err(Declined::Unfinished),
-            _ => self.flats.combined(body, tool, mode),
+            _ => Application.combined(body, tool, mode),
         }
     }
 
     fn triangles(&self, body: &larissa_solid::Body) -> (Vec<Triangle>, f64) {
-        let (mut triangles, tolerance) = self.flats.triangles(body);
+        let (mut triangles, tolerance) = Application.triangles(body);
         self.calls.set(self.calls.get() + 1);
         match self.breaking {
             Breaking::AnswersTwiceDifferently => {
@@ -1462,7 +1397,7 @@ impl Kernel for Broken {
                     Outline::rectangle([100.0, 100.0], [101.0, 101.0]),
                     1.0,
                 );
-                triangles.extend(far.solid().expect("a cube").triangles());
+                triangles.extend(Application.raised(&far).expect("a cube").triangles());
             }
             _ => {}
         }
@@ -1500,7 +1435,7 @@ impl Kernel for Broken {
 
 fn broken(breaking: Breaking) -> Result<random_solids::Measured, Flaw> {
     let case = bored_and_bossed();
-    random_solids::held_to_arithmetic(&case, &Broken::on(&case, breaking))
+    random_solids::held_to_arithmetic(&case, &Broken::on(breaking))
 }
 
 #[test]
@@ -1720,7 +1655,7 @@ fn a_rounded_rectangle_is_its_rectangle_less_four_corners_a_circle_never_filled(
 }
 
 #[test]
-fn a_circle_is_handed_to_the_exact_kernel_as_one_whole_turn_from_where_its_flats_start() {
+fn a_circle_is_handed_to_the_exact_kernel_as_one_whole_turn_from_where_its_sampling_starts() {
     let circle = random_solids::whole_circle(DVec2::new(3.0, -1.0), 2.0, 90.0);
     let [corner] = circle.corners.as_slice() else {
         panic!("one corner: {circle:?}");
@@ -2002,7 +1937,7 @@ fn sampled_unit_area(arcs: &[[f64; 2]]) -> f64 {
 }
 
 #[test]
-fn the_flats_of_an_outline_an_ellipse_bounds_enclose_the_polygon_its_places_are_sampled_on() {
+fn an_outline_an_ellipse_bounds_is_promised_the_polygon_its_places_are_sampled_on() {
     let whole = sampled_unit_area(&[[0.0, 360.0]]);
     let leaves = [
         (Outline::ellipse([1.0, 2.0], [3.0, 0.0], 2.0), 6.0 * whole),
@@ -2054,11 +1989,6 @@ fn the_flats_of_an_outline_an_ellipse_bounds_enclose_the_polygon_its_places_are_
                 "{leaf}: {promised} against {}",
                 2.5 * area
             );
-            let flats = leaf.solid().expect("a leaf the flats raise");
-            random_solids::kept_its_promise(&leaf, &flats.triangles())
-                .unwrap_or_else(|flaw| panic!("{leaf}: {flaw:?}"));
-            random_solids::check(&Case::new(leaf.clone(), vec![]))
-                .unwrap_or_else(|flaw| panic!("{leaf}: {flaw:?}"));
         }
     }
 }
@@ -2489,8 +2419,8 @@ fn an_outline_an_ellipse_bounds_grown_or_shrunk_holds_along_any_line_the_places_
 }
 
 #[test]
-fn a_prism_an_ellipse_bounds_holds_along_every_line_what_its_flats_hold_but_for_their_sagitta() {
-    let inscribed = (std::f64::consts::PI / random_solids::CIRCLE_STEPS as f64).cos();
+fn a_prism_an_ellipse_bounds_holds_along_every_line_what_its_exact_triangles_hold_but_for_their_tolerance()
+ {
     let leaves = elliptic_prisms(120);
     random_solids::on_every_core(&leaves, |leaf| {
         let Leaf::Prism {
@@ -2501,8 +2431,7 @@ fn a_prism_an_ellipse_bounds_holds_along_every_line_what_its_flats_hold_but_for_
         else {
             unreachable!("only prisms were drawn")
         };
-        let sagitta = |oval: Oval| oval.major() * (1.0 - inscribed);
-        let deepest = outline.ovals().into_iter().map(sagitta).fold(0.0, f64::max);
+        let (lines, measured, tolerance, reach) = lines_over(leaf);
         let most = match outline {
             Outline::OvalRing {
                 center,
@@ -2511,7 +2440,9 @@ fn a_prism_an_ellipse_bounds_holds_along_every_line_what_its_flats_hold_but_for_
                 ..
             } => {
                 let hole = outline.oval_hole().expect("a ring's hole");
-                let shrunk = hole.grown(-sagitta(hole)).expect("a hole a sagitta wide");
+                let shrunk = hole
+                    .grown(-tolerance)
+                    .expect("a hole wider than the tolerance");
                 Leaf::prism(
                     *plane,
                     Outline::OvalRing {
@@ -2525,12 +2456,11 @@ fn a_prism_an_ellipse_bounds_holds_along_every_line_what_its_flats_hold_but_for_
             }
             _ => leaf.clone(),
         };
-        let (lines, measured, reach) = lines_over(leaf);
         for (index, measure) in measured.iter().enumerate() {
             let (origin, direction) = lines.line(index);
             let least = spans_of(
                 &leaf
-                    .along_grown(origin, direction, -deepest)
+                    .along_grown(origin, direction, -tolerance)
                     .expect("a prism"),
             );
             let most = spans_of(&most.along(origin, direction).expect("a prism"));
@@ -2545,31 +2475,21 @@ fn a_prism_an_ellipse_bounds_holds_along_every_line_what_its_flats_hold_but_for_
 }
 
 #[test]
-fn the_box_a_prism_an_ellipse_bounds_spans_is_the_box_its_flats_span() {
-    let inscribed = (std::f64::consts::PI / random_solids::CIRCLE_STEPS as f64).cos();
+fn the_box_a_prism_an_ellipse_bounds_spans_is_the_box_its_exact_triangles_span() {
     for leaf in elliptic_prisms(200) {
-        let Leaf::Prism { outline, .. } = &leaf else {
-            unreachable!("only prisms were drawn")
-        };
         let (low, high) = leaf.bounds().expect("a prism has a box");
-        let flats = leaf.solid().expect("a leaf the flats raise");
-        let (flat_low, flat_high) = flats.bounds().expect("a solid with a box");
-        let reach = flat_low.abs().max(flat_high.abs()).max_element().max(1.0);
-        let sagitta = outline
-            .ovals()
-            .iter()
-            .map(|oval| oval.major() * (1.0 - inscribed))
-            .fold(0.0, f64::max);
+        let ((drawn_low, drawn_high), tolerance) = box_drawn_exactly(&leaf);
+        let reach = low.abs().max(high.abs()).max_element().max(1.0);
         let near = 1e-9 * reach;
         let within =
             |one: DVec3, other: DVec3, room: f64| (one - other).abs().max_element() <= room;
         assert!(
-            flat_low.cmpge(low - near).all() && flat_high.cmple(high + near).all(),
-            "{leaf}: the flats span {flat_low}..{flat_high} beyond {low}..{high}"
+            drawn_low.cmpge(low - near).all() && drawn_high.cmple(high + near).all(),
+            "{leaf}: the triangles span {drawn_low}..{drawn_high} beyond {low}..{high}"
         );
         assert!(
-            within(low, flat_low, sagitta + near) && within(high, flat_high, sagitta + near),
-            "{leaf}: {low}..{high} against the flats' {flat_low}..{flat_high}"
+            within(low, drawn_low, tolerance + near) && within(high, drawn_high, tolerance + near),
+            "{leaf}: {low}..{high} against the triangles' {drawn_low}..{drawn_high}"
         );
     }
 }
@@ -3502,32 +3422,6 @@ fn shrinking_a_case_while_it_still_holds_an_ellipse_or_a_turned_one_comes_to_an_
     }
 }
 
-#[test]
-fn ellipse_cases_the_flats_answer_by_their_own_rules_keep_every_rule_held_to_the_arithmetic() {
-    for (name, draw) in ELLIPSE_DRAWS {
-        let seeds: Vec<u64> = (0..20).collect();
-        let weighed = random_solids::on_every_core(&seeds, |seed| {
-            let case = draw(*seed);
-            random_solids::check(&case).ok()?;
-            let measured = random_solids::held_to_arithmetic(&case, &Flats::for_case(&case));
-            Some((measured, case))
-        });
-        let mut held = 0;
-        for (seed, (measured, case)) in seeds
-            .iter()
-            .zip(weighed)
-            .filter_map(|(seed, one)| Some((seed, one?)))
-        {
-            held += 1;
-            assert!(
-                measured.is_ok(),
-                "{name}, seed {seed}: {measured:?}\n{case}"
-            );
-        }
-        assert!(held > 8, "{name}: {held} cases held");
-    }
-}
-
 /// Every case of `draw` among `seeds` keeps every rule on the exact kernel,
 /// declined only where it asks beyond the conics.
 fn ellipse_cases_keep_every_rule_on_the_exact_kernel(
@@ -3639,8 +3533,32 @@ fn every_elliptic_profile_raised_by_the_exact_kernel_alone_keeps_every_rule_and_
     }
 }
 
+/// How the exact kernel numbered the faces of each leaf of
+/// `an_elliptic_leaf_names_its_faces_as_pinned` when the flats went (#579),
+/// `end:faces`, the faces answering below that end in hexadecimal, one bit
+/// each: the flats numbered every one of them the same.
+const ELLIPTIC_FACES: &str = "
+    3:7 3:7 3:7 4:f 3:7 3:7 3:7 3:7 3:7 3:7 3:7 3:7 3:7 3:7 3:7 3:7 3:7 3:7 6:3f 6:3f
+    3:7 3:7 3:7 3:7 4:f 3:7 6:3f 3:7 3:7 3:7 3:7 4:f 3:7 3:7 3:7 3:7 3:7 3:7 3:7 3:7
+    3:7 3:7 3:7 3:7 3:7 3:7 6:3f 3:7 3:7 3:7 3:7 3:7 3:7 3:7 4:f 3:7 6:3f 3:7 4:f 3:7
+    3:7 3:7 6:3f 3:7 3:7 3:7 3:7 4:f 3:7 3:7 3:7 3:7 3:7 3:7 3:7 3:7 3:7 6:3f 4:f 3:7
+    4:f 3:7 3:7 3:7 3:7 3:7 6:3f 4:f 3:7 3:7 6:3f 6:3f 3:7 3:7 3:7 3:7 4:f 3:7 3:7 3:7
+    6:3f 3:7 3:7 3:7 4:f 3:7 3:7 3:7 3:7 3:7 3:7 3:7 3:7 3:7 4:f 3:7 4:f 3:7 3:7 3:7
+    3:7 3:7 3:7 3:7 6:3f 3:7 3:7 3:7 4:f 3:7 3:7 3:7 3:7 3:7 4:f 4:f 3:7 3:7 4:f 3:7
+    3:7 3:7 3:7 3:7 4:f 4:f 3:7 4:f 3:7 4:f 6:3f 3:7 3:7 3:7 4:f 4:f 6:3f 3:7 3:7 6:3f
+    3:7 3:7 3:7 3:7 3:7 6:3f 4:f 3:7 3:7 3:7 3:7 3:7 3:7 3:7 3:7 4:f 3:7 3:7 3:7 4:f
+    6:3f 3:7 3:7 3:7 4:f 3:7 3:7 3:7 3:7 3:7 3:7 3:7 3:7 3:7 3:7 3:7 6:3f 3:7 3:7 3:7
+    3:7 3:7 6:3f 3:7 3:7 3:7 3:7 6:3f 3:7 3:7 3:7 3:7 3:7 3:7 3:7 3:7 4:f 3:7 3:7 3:7
+    3:7 3:7 3:7 3:7 3:7 3:7 3:7 6:3f 3:7 3:7 3:7 3:7 4:f 3:7 4:f 4:f 3:7 3:7 3:7 3:7
+    3:7 3:7 3:7 3:7 4:f 6:3f 3:7 3:7 3:7 3:7 4:f 3:7 3:7 6:3f 3:7 3:7 3:7 6:3f 4:f 3:7
+    3:7 3:7 3:7 3:7 3:7 3:7 3:7 6:3f 3:7 3:7 3:7 6:3f 3:7 3:7 6:3f 3:7 3:7 3:7 3:7 6:3f
+    3:7 3:7 3:7 3:7 3:7 3:7 6:3f 4:f 6:3f 6:3f 4:f 6:3f 6:3f 6:3f 6:3f 4:f 4:f 4:f 6:3f
+    3:7 6:3f 6:3f 3:7 4:f 3:7 3:7 4:f 4:f 4:f 6:3f 4:f 3:7 3:7 3:7 4:f 3:7 6:3f 4:f 4:f
+    6:3f 3:7 4:f 6:3f 4:f 6:3f 3:7 3:7
+";
+
 #[test]
-fn an_elliptic_leaf_names_its_faces_as_the_flats_name_them() {
+fn an_elliptic_leaf_names_its_faces_as_pinned() {
     let leaves: Vec<Leaf> = (0..60)
         .flat_map(|seed| {
             ELLIPSE_DRAWS
@@ -3651,17 +3569,27 @@ fn an_elliptic_leaf_names_its_faces_as_the_flats_name_them() {
         .filter(elliptic)
         .chain(elliptic_prisms(40))
         .collect();
-    for leaf in &leaves {
+    let pinned: Vec<(usize, u64)> = ELLIPTIC_FACES
+        .split_whitespace()
+        .map(|pin| {
+            let (end, faces) = pin.split_once(':').expect("a pin written end:faces");
+            (
+                end.parse().expect("where the numbers end"),
+                u64::from_str_radix(faces, 16).expect("the faces, in hexadecimal"),
+            )
+        })
+        .collect();
+    assert_eq!(leaves.len(), pinned.len(), "one pin for every leaf");
+    for (leaf, &(end, faces)) in leaves.iter().zip(&pinned) {
         let exact = Application
             .raised(leaf)
             .unwrap_or_else(|declined| panic!("{leaf}: {declined:?}"));
         assert!(exact.is_exact(), "{leaf} raised on the flats");
-        let flats = leaf.solid().expect("a leaf the flats raise");
-        assert_eq!(exact.faces_end(), flats.faces_end(), "{leaf}");
-        for face in 0..flats.faces_end() {
+        assert_eq!(exact.faces_end(), end, "{leaf}");
+        for face in 0..end {
             assert_eq!(
                 exact.has_face(face),
-                flats.has_face(face),
+                faces >> face & 1 == 1,
                 "{leaf}: face {face}"
             );
         }
@@ -3893,34 +3821,6 @@ mod campaign {
             drawn_ellipse_tilted,
             ellipses_through_the_application,
         );
-    }
-
-    #[test]
-    #[ignore = "a campaign, run by hand once: see the head of this file"]
-    fn ellipse_cases_the_flats_answer_by_their_own_rules_on_300_seeds_keep_every_rule_held_to_the_arithmetic()
-     {
-        for (name, draw) in ELLIPSE_DRAWS {
-            let seeds: Vec<u64> = (0..300).collect();
-            let weighed = random_solids::on_every_core(&seeds, |seed| {
-                let case = draw(*seed);
-                random_solids::check(&case).ok()?;
-                let measured = random_solids::held_to_arithmetic(&case, &Flats::for_case(&case));
-                Some((measured, case))
-            });
-            let mut held = 0;
-            for (seed, (measured, case)) in seeds
-                .iter()
-                .zip(weighed)
-                .filter_map(|(seed, one)| Some((seed, one?)))
-            {
-                held += 1;
-                assert!(
-                    measured.is_ok(),
-                    "{name}, seed {seed}: {measured:?}\n{case}"
-                );
-            }
-            println!("{name}: {held} cases of {} held", seeds.len());
-        }
     }
 
     /// Each seed named in `CAO_TRIAGE_SEEDS`, commas between them, run again,

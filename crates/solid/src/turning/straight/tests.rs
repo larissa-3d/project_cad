@@ -6,9 +6,8 @@ use std::f64::consts::{FRAC_PI_2, PI, TAU};
 use glam::{DVec2, DVec3};
 
 use super::*;
-use crate::mesh::tests::fan;
+use crate::Loop;
 use crate::profile::{Profile, Run};
-use crate::sweep::{self, Loop};
 use crate::turning::{Axis, is_whole};
 
 mod bends;
@@ -25,13 +24,13 @@ const V: Axis = Axis {
 };
 
 fn turn_of(contours: &[&Contour], resolution: f64) -> Turn {
-    let points: Vec<DVec2> = contours
-        .iter()
-        .flat_map(|contour| contour.corners.iter().copied())
-        .collect();
+    let (outline, holes) = contours.split_first().expect("an outline");
     let area = Profile {
-        exact: None,
-        sampled: Loop::straight(&points),
+        exact: Some((
+            (*outline).clone(),
+            holes.iter().map(|&hole| hole.clone()).collect(),
+        )),
+        sampled: Loop::straight(&[]),
         sampled_holes: Vec::new(),
         triangles: &[],
     };
@@ -240,7 +239,7 @@ fn a_hole_under_a_chamfer(off: f64) -> Option<Straight> {
 }
 
 #[test]
-fn a_corner_within_the_tolerance_of_a_slanted_run_leaves_the_profile_to_the_flats() {
+fn a_corner_within_the_tolerance_of_a_slanted_run_leaves_the_profile_unlaid() {
     assert_eq!(a_hole_under_a_chamfer(0.5 * RESOLUTION), None);
     assert_eq!(a_hole_under_a_chamfer(0.0), None, "a contact drawn");
     let kept = a_hole_under_a_chamfer(3.0 * RESOLUTION).expect("a wall past the tolerance");
@@ -397,7 +396,7 @@ fn a_shoulder_a_little_past_the_tolerance_at_the_end_of_a_chamfer_is_kept() {
 }
 
 #[test]
-fn a_profile_pinched_at_a_corner_on_its_axis_goes_to_the_flats() {
+fn a_profile_pinched_at_a_corner_on_its_axis_is_left_unlaid() {
     let diamond = |off: f64| polygon(&[[off, 5.0], [5.0, 0.0], [10.0, 5.0], [5.0, 10.0]]);
     assert_eq!(laid(&diamond(0.0), &[], RESOLUTION), None);
     assert_eq!(laid(&diamond(0.003), &[], RESOLUTION), None, "laid on it");
@@ -623,9 +622,8 @@ fn the_tolerance_is_never_finer_than_twenty_of_the_kernel_s() {
     );
 }
 
-/// The numbers the profile names turned by `angle`, laid straight, and the
-/// count of the flats' revolution of it.
-fn counted(outline: &[DVec2], holes: &[Vec<DVec2>], angle: f64) -> (u32, usize) {
+/// The numbers the profile names turned by `angle`, laid straight.
+fn counted(outline: &[DVec2], holes: &[Vec<DVec2>], angle: f64) -> u32 {
     let exact_holes: Vec<Contour> = holes
         .iter()
         .map(|hole| Contour::straight(hole.clone()))
@@ -638,33 +636,28 @@ fn counted(outline: &[DVec2], holes: &[Vec<DVec2>], angle: f64) -> (u32, usize) 
     };
     let straight = Straight::of(&contours[0], &exact_holes, FLAT, &turn, 0.0)
         .expect("a profile of straight runs");
-    let hole_loops: Vec<Loop<'_>> = holes.iter().map(|hole| Loop::straight(hole)).collect();
-    let flats = sweep::revolution(
-        Loop::straight(outline),
-        &hole_loops,
-        &fan(outline),
-        |point| FLAT.at(point),
-        V.origin,
-        V.direction,
-        angle,
-    )
-    .expect("a profile on one side of its axis");
-    (straight.numbers(is_whole(angle)), flats.faces_end())
+    straight.numbers(is_whole(angle))
 }
 
 fn points(corners: &[[f64; 2]]) -> Vec<DVec2> {
     corners.iter().map(|&[x, y]| DVec2::new(x, y)).collect()
 }
 
+/// The numbers below, here and after, are those the flats counted on the
+/// same turns, pinned when they went (#579): a drawing laid on a face keeps
+/// it.
 #[test]
-fn a_full_turn_ending_on_its_axis_counts_its_numbers_as_the_flats_do() {
+fn a_full_turn_ending_on_its_axis_counts_its_numbers_as_the_flats_did() {
     let on_the_axis = points(&[[0.0, 0.0], [5.0, 0.0], [5.0, 2.0], [0.0, 2.0]]);
-    assert_eq!(counted(&on_the_axis, &[], TAU), (3, 3));
-    assert_eq!(counted(&on_the_axis, &[], FRAC_PI_2), (6, 6));
+    assert_eq!(counted(&on_the_axis, &[], TAU), 3);
+    assert_eq!(counted(&on_the_axis, &[], FRAC_PI_2), 6);
 }
 
+/// A whole turn counts up to its last run off the axis, which depends on
+/// the corner the outline is walked from; a partial one counts every run and
+/// its two ends.
 #[test]
-fn the_count_of_a_turned_profile_is_the_flats_faces_end() {
+fn the_count_of_a_turned_profile_is_the_one_the_flats_counted() {
     let on_the_axis = points(&[[0.0, 0.0], [5.0, 0.0], [5.0, 2.0], [0.0, 2.0]]);
     let off_the_axis = points(&[[1.0, 0.0], [5.0, 0.0], [5.0, 2.0], [1.0, 2.0]]);
     let shaft = points(&[
@@ -692,21 +685,24 @@ fn the_count_of_a_turned_profile_is_the_flats_faces_end() {
         corners.rotate_left(from);
         corners
     };
+    let outlines: [(&Vec<DVec2>, &[u32], u32); 7] = [
+        (&on_the_axis, &[3, 4, 4, 4], 6),
+        (&off_the_axis, &[4, 4, 4, 4], 6),
+        (&shaft, &[5, 6, 6, 6, 6, 6], 8),
+        (&chamfered, &[5, 5, 5, 5, 5], 7),
+        (&point, &[2, 3, 3], 5),
+        (&shaft_ending_in_a_point, &[3, 4, 4, 4], 6),
+        (&countersink, &[4, 5, 5, 5, 5], 7),
+    ];
     for angle in [TAU, -TAU, FRAC_PI_2, -3.0 * FRAC_PI_2, PI] {
-        for outline in [
-            &on_the_axis,
-            &off_the_axis,
-            &shaft,
-            &chamfered,
-            &point,
-            &shaft_ending_in_a_point,
-            &countersink,
-        ] {
-            for from in 0..outline.len() {
+        for (outline, whole, partial) in outlines {
+            assert_eq!(whole.len(), outline.len(), "a count from every corner");
+            for (from, &whole) in whole.iter().enumerate() {
+                let named = if is_whole(angle) { whole } else { partial };
                 let outline = walked(outline, from);
-                let (numbers, faces_end) = counted(&outline, &[], angle);
                 assert_eq!(
-                    numbers as usize, faces_end,
+                    counted(&outline, &[], angle),
+                    named,
                     "{outline:?} turned {angle} rad"
                 );
             }
@@ -714,9 +710,10 @@ fn the_count_of_a_turned_profile_is_the_flats_faces_end() {
         for outline in [&on_the_axis, &off_the_axis, &trapezoid] {
             for from in 0..hole.len() {
                 let holes = [walked(&hole, from)];
-                let (numbers, faces_end) = counted(outline, &holes, angle);
+                let named = if is_whole(angle) { 8 } else { 10 };
                 assert_eq!(
-                    numbers as usize, faces_end,
+                    counted(outline, &holes, angle),
+                    named,
                     "{outline:?} holed by {holes:?} turned {angle} rad",
                 );
             }
@@ -725,9 +722,9 @@ fn the_count_of_a_turned_profile_is_the_flats_faces_end() {
 }
 
 #[test]
-fn a_point_turned_whole_counts_its_numbers_as_the_flats_do() {
+fn a_point_turned_whole_counts_its_numbers_as_the_flats_did() {
     let point = points(&[[0.0, 0.0], [5.0, 0.0], [0.0, 10.0]]);
-    assert_eq!(counted(&point, &[], TAU), (2, 2));
+    assert_eq!(counted(&point, &[], TAU), 2);
     let axis_leg_first = points(&[[0.0, 10.0], [0.0, 0.0], [5.0, 0.0]]);
-    assert_eq!(counted(&axis_leg_first, &[], TAU), (3, 3));
+    assert_eq!(counted(&axis_leg_first, &[], TAU), 3);
 }

@@ -1,5 +1,7 @@
 //! What counts as a face passing through another or lying on it, what is only
-//! two faces meeting, and the kernel's own solids held to it.
+//! two faces meeting, and the exact kernel's own solids held to it: the
+//! flats' were until they went (#579), and the solids too large to build any
+//! other way are built by hand.
 //!
 //! Closes #448.
 //! - no face crosses another, caught out by a solid broken on purpose —
@@ -35,10 +37,11 @@ use std::time::{Duration, Instant};
 use glam::{DVec2, DVec3};
 
 use super::*;
-use crate::mesh::Mesh;
-use crate::mesh::tests::{self as kernel, box_of};
-use crate::soundness::tests::{cube, unit_cube};
-use crate::sweep::{Loop, prism, revolution};
+use crate::Body;
+use crate::profile::Frame;
+use crate::soundness::tests::{
+    Combined, box_of, cube, prism_of, raised, turned, turned_whole, unit_cube,
+};
 
 fn at(x: f64, y: f64, z: f64) -> DVec3 {
     DVec3::new(x, y, z)
@@ -424,8 +427,8 @@ fn the_union_and_the_intersection_of_two_boxes_laid_together_cross() {
         box_of(4.0, 4.0, at(2.0, 1.0, 1.5)),
     );
     let both = soup(&[
-        one.union(&other).triangles(),
-        one.difference(&one.difference(&other)).triangles(),
+        one.plus(&other).triangles(),
+        one.less(&one.less(&other)).triangles(),
     ]);
     assert!(matches!(uncrossed(&both), Err(Flaw::Crossing { .. })));
 }
@@ -436,26 +439,25 @@ fn what_each_of_two_boxes_keeps_outside_the_other_laid_together_is_uncrossed() {
         box_of(4.0, 4.0, DVec3::ZERO),
         box_of(4.0, 4.0, at(2.0, 1.0, 1.5)),
     );
-    let both = soup(&[
-        one.difference(&other).triangles(),
-        other.difference(&one).triangles(),
-    ]);
+    let both = soup(&[one.less(&other).triangles(), other.less(&one).triangles()]);
     assert_eq!(uncrossed(&both), Ok(()));
 }
 
 /// A round bar of `sides` flat walls, standing square on `from` and pushed as
-/// far as `push`.
-fn bar(sides: usize, radius: f64, from: DVec3, push: DVec3) -> Mesh {
+/// far as `push` by the exact kernel.
+fn bar(sides: usize, radius: f64, from: DVec3, push: DVec3) -> Body {
     let outline: Vec<DVec2> = (0..sides)
         .map(|index| DVec2::from_angle(TAU * index as f64 / sides as f64) * radius)
         .collect();
     let across = push.any_orthonormal_vector();
     let up = push.normalize().cross(across);
-    prism(
-        Loop::straight(&outline),
-        &[],
-        &kernel::fan(&outline),
-        |point| from + across * point.x + up * point.y,
+    raised(
+        &outline,
+        Frame {
+            origin: from,
+            u: across,
+            v: up,
+        },
         push,
     )
 }
@@ -465,8 +467,8 @@ fn two_round_bars_crossing_each_less_the_other_laid_together_are_uncrossed() {
     let upright = bar(48, 2.0, DVec3::ZERO, DVec3::Z * 4.0);
     let lying = bar(48, 1.0, at(-5.0, 0.0, 2.0), DVec3::X * 10.0);
     let both = soup(&[
-        upright.difference(&lying).triangles(),
-        lying.difference(&upright).triangles(),
+        upright.less(&lying).triangles(),
+        lying.less(&upright).triangles(),
     ]);
     assert_eq!(uncrossed(&both), Ok(()));
 }
@@ -476,39 +478,39 @@ fn the_union_and_the_intersection_of_two_round_bars_laid_together_cross() {
     let upright = bar(48, 2.0, DVec3::ZERO, DVec3::Z * 4.0);
     let lying = bar(48, 1.0, at(-5.0, 0.0, 2.0), DVec3::X * 10.0);
     let both = soup(&[
-        upright.union(&lying).triangles(),
-        upright.difference(&upright.difference(&lying)).triangles(),
+        upright.plus(&lying).triangles(),
+        upright.less(&upright.less(&lying)).triangles(),
     ]);
     assert!(matches!(uncrossed(&both), Err(Flaw::Crossing { .. })));
 }
 
 #[test]
 fn the_union_of_two_overlapping_boxes_is_uncrossed() {
-    let joined = box_of(10.0, 4.0, DVec3::ZERO).union(&box_of(10.0, 4.0, at(5.0, 5.0, 2.0)));
+    let joined = box_of(10.0, 4.0, DVec3::ZERO).plus(&box_of(10.0, 4.0, at(5.0, 5.0, 2.0)));
     assert_eq!(uncrossed(&joined.triangles()), Ok(()));
 }
 
 #[test]
 fn two_boxes_of_one_height_joined_with_their_tops_in_one_plane_are_uncrossed() {
-    let joined = box_of(10.0, 4.0, DVec3::ZERO).union(&box_of(10.0, 4.0, at(5.0, 5.0, 0.0)));
+    let joined = box_of(10.0, 4.0, DVec3::ZERO).plus(&box_of(10.0, 4.0, at(5.0, 5.0, 0.0)));
     assert_eq!(uncrossed(&joined.triangles()), Ok(()));
 }
 
 #[test]
 fn two_boxes_joined_face_to_face_are_uncrossed() {
-    let stacked = box_of(10.0, 4.0, DVec3::ZERO).union(&box_of(4.0, 4.0, at(3.0, 3.0, 4.0)));
+    let stacked = box_of(10.0, 4.0, DVec3::ZERO).plus(&box_of(4.0, 4.0, at(3.0, 3.0, 4.0)));
     assert_eq!(uncrossed(&stacked.triangles()), Ok(()));
 }
 
 #[test]
 fn a_box_with_a_pocket_cut_in_its_top_is_uncrossed() {
-    let pocketed = box_of(10.0, 4.0, DVec3::ZERO).difference(&box_of(4.0, 2.0, at(3.0, 3.0, 3.0)));
+    let pocketed = box_of(10.0, 4.0, DVec3::ZERO).less(&box_of(4.0, 2.0, at(3.0, 3.0, 3.0)));
     assert_eq!(uncrossed(&pocketed.triangles()), Ok(()));
 }
 
 #[test]
 fn a_box_with_a_hole_right_through_it_is_uncrossed() {
-    let holed = box_of(10.0, 4.0, DVec3::ZERO).difference(&box_of(4.0, 6.0, at(3.0, 3.0, -1.0)));
+    let holed = box_of(10.0, 4.0, DVec3::ZERO).less(&box_of(4.0, 6.0, at(3.0, 3.0, -1.0)));
     assert_eq!(uncrossed(&holed.triangles()), Ok(()));
 }
 
@@ -516,8 +518,8 @@ fn a_box_with_a_hole_right_through_it_is_uncrossed() {
 fn boxes_far_from_the_origin_joined_and_cut_are_uncrossed() {
     let far = at(250.0, -120.0, 40.0);
     let solid = box_of(10.0, 4.0, far)
-        .union(&box_of(10.0, 4.0, far + at(5.0, 5.0, 2.0)))
-        .difference(&box_of(3.0, 10.0, far + at(4.0, 4.0, -1.0)));
+        .plus(&box_of(10.0, 4.0, far + at(5.0, 5.0, 2.0)))
+        .less(&box_of(3.0, 10.0, far + at(4.0, 4.0, -1.0)));
     assert_eq!(uncrossed(&solid.triangles()), Ok(()));
 }
 
@@ -525,7 +527,7 @@ fn boxes_far_from_the_origin_joined_and_cut_are_uncrossed() {
 fn a_row_of_boxes_joined_one_after_another_is_uncrossed() {
     let row = (1..12).fold(box_of(4.0, 4.0, DVec3::ZERO), |row, step| {
         let step = step as f64;
-        row.union(&box_of(
+        row.plus(&box_of(
             4.0,
             4.0 + step / 2.0,
             at(step * 3.0, step % 3.0, 0.0),
@@ -534,25 +536,20 @@ fn a_row_of_boxes_joined_one_after_another_is_uncrossed() {
     assert_eq!(uncrossed(&row.triangles()), Ok(()));
 }
 
-/// A ring swept from a many-sided polygon standing beside the axis: every
-/// wall a triangle leaning on its neighbours at a slight angle.
-fn ring(sides: usize, turn: f64) -> Mesh {
-    let outline: Vec<DVec2> = (0..sides)
+/// A many-sided polygon standing beside the axis.
+fn ring_section(sides: usize) -> Vec<DVec2> {
+    (0..sides)
         .map(|index| {
             let angle = std::f64::consts::TAU * index as f64 / sides as f64;
             DVec2::new(4.0, 0.0) + DVec2::from_angle(angle)
         })
-        .collect();
-    revolution(
-        Loop::straight(&outline),
-        &[],
-        &kernel::fan(&outline),
-        |point| DVec3::new(point.x, point.y, 0.0),
-        DVec2::ZERO,
-        DVec2::Y,
-        turn,
-    )
-    .expect("a profile beside the axis")
+        .collect()
+}
+
+/// A ring the exact kernel turns from a many-sided polygon standing beside
+/// the axis: a cone or a cylinder to every side.
+fn ring(sides: usize, turn: f64) -> Body {
+    turned(&ring_section(sides), turn)
 }
 
 #[test]
@@ -563,7 +560,7 @@ fn a_ring_swept_a_quarter_turn_is_uncrossed() {
 
 #[test]
 fn a_ring_cut_by_a_box_is_uncrossed() {
-    let cut = ring(12, std::f64::consts::TAU).difference(&box_of(4.0, 4.0, at(2.0, -2.0, -2.0)));
+    let cut = ring(12, std::f64::consts::TAU).less(&box_of(4.0, 4.0, at(2.0, -2.0, -2.0)));
     assert_eq!(uncrossed(&cut.triangles()), Ok(()));
 }
 
@@ -575,23 +572,14 @@ fn a_sphere_with_a_box_cut_out_of_it_is_uncrossed() {
             DVec2::from_angle(angle) * 3.0
         })
         .collect();
-    let sphere = revolution(
-        Loop::straight(&half_disc),
-        &[],
-        &kernel::fan(&half_disc),
-        |point| DVec3::new(point.x, point.y, 0.0),
-        DVec2::ZERO,
-        DVec2::Y,
-        std::f64::consts::TAU,
-    )
-    .expect("a half disc beside the axis");
-    let cut = sphere.difference(&box_of(4.0, 4.0, at(0.5, 0.5, 0.5)));
+    let sphere = turned(&half_disc, std::f64::consts::TAU);
+    let cut = sphere.less(&box_of(4.0, 4.0, at(0.5, 0.5, 0.5)));
     assert_eq!(uncrossed(&cut.triangles()), Ok(()));
 }
 
 #[test]
 fn a_ring_of_twenty_thousand_triangles_is_judged_in_well_under_a_second() {
-    let triangles = ring(160, std::f64::consts::TAU).triangles();
+    let triangles = turned_whole(&ring_section(160), 64);
     assert!(triangles.len() > 20_000, "{}", triangles.len());
 
     let started = Instant::now();
@@ -609,14 +597,7 @@ fn prism_on(sides: usize, radius: f64, push: DVec3) -> Vec<Triangle> {
     let outline: Vec<DVec2> = (0..sides)
         .map(|index| DVec2::from_angle(TAU * index as f64 / sides as f64) * radius)
         .collect();
-    prism(
-        Loop::straight(&outline),
-        &[],
-        &kernel::fan(&outline),
-        |point| DVec3::new(point.x, point.y, 0.0),
-        push,
-    )
-    .triangles()
+    prism_of(&outline, |point| point.extend(0.0), push)
 }
 
 #[test]
@@ -655,14 +636,11 @@ fn long_bar(sides: usize, from: DVec3, way: DVec3) -> Vec<Triangle> {
         .collect();
     let across = way.normalize().any_orthonormal_vector();
     let up = way.normalize().cross(across);
-    prism(
-        Loop::straight(&outline),
-        &[],
-        &kernel::fan(&outline),
+    prism_of(
+        &outline,
         |point| from + across * point.x + up * point.y,
         way,
     )
-    .triangles()
 }
 
 /// The wall of [`long_bar`] alone, two triangles a side, each as long as the
@@ -765,7 +743,7 @@ fn the_faces_weighed_against_each_other_are_those_a_sweep_one_by_one_weighs_in_i
     let surfaces = [
         unit_cube_with_a_cut_top(),
         ring(12, TAU)
-            .difference(&box_of(4.0, 4.0, at(2.0, -2.0, -2.0)))
+            .less(&box_of(4.0, 4.0, at(2.0, -2.0, -2.0)))
             .triangles(),
         prism_on(300, 10.0, DVec3::Z * 5.0),
         prism_on(300, 1.0, DVec3::splat(100.0)),

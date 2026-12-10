@@ -17,8 +17,8 @@ pub struct DrawnEdge {
 }
 
 impl Body {
-    /// Every edge the body names, once each; none on flats, which name none,
-    /// nor where sampling the edges stops on a bug.
+    /// Every edge the body names, once each; none on a drawing clipped behind
+    /// a plane, which names none, nor where sampling the edges stops on a bug.
     pub fn drawn_edges(&self) -> Vec<DrawnEdge> {
         let Matter::Exact(exact) = &self.matter else {
             return Vec::new();

@@ -151,7 +151,7 @@ fn grown_by_a_step_on(
     (cuts, values): (&[Cut], &[f64]),
     what: &str,
 ) -> Vec<String> {
-    let before = part.on_a_plane(0.0);
+    let before = part.on_a_plane();
     let own = Scale::of(reach).eps();
     assert_eq!(
         before, own,
@@ -199,7 +199,7 @@ fn grown_by_a_step_on(
                     "{what}: the body holds {is}, where arithmetic promised {promised}"
                 );
             }
-            let after = body.on_a_plane(0.0);
+            let after = body.on_a_plane();
             if after != before {
                 grown.push(format!(
                     "{what}: the body decides at a tolerance of {after}, a share of a reach of \

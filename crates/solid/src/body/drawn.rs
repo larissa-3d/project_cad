@@ -1,6 +1,6 @@
 //! The triangles an exact body is drawn with, each knowing the face it was cut
-//! from: what the view draws, lights and picks in, and what the body becomes
-//! when it has to be joined to flats.
+//! from: what the view draws, lights and picks in, and what is left of the
+//! body behind a plane where the kernel declines to cut it there.
 
 pub(super) mod corner_normals;
 
@@ -8,7 +8,6 @@ use glam::DVec3;
 
 use super::FaceHit;
 use crate::brep::{self, FaceId, Scale};
-use crate::mesh::{Mesh, ray_triangle};
 use corner_normals::CornerNormals;
 
 /// How far the triangles may stand from the exact surfaces, as a share of the
@@ -41,7 +40,7 @@ fn reach(body: &brep::Body) -> f64 {
     })
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub(super) struct Drawn {
     pub triangles: Vec<[DVec3; 3]>,
     faces: Vec<FaceId>,
@@ -98,29 +97,47 @@ impl Drawn {
             .map(|(triangle, _)| *triangle)
     }
 
-    /// The triangles as flat pieces, each on the first number of its face.
-    pub fn flats(&self, body: &brep::Body) -> Mesh {
-        Mesh::of_triangles(self.numbered(body))
-    }
-
-    /// The triangles clipped to `normal · p ≤ offset` as flat pieces, each on
-    /// the first number of its face, left open where the plane went through.
-    pub fn behind(&self, body: &brep::Body, normal: DVec3, offset: f64) -> Mesh {
-        Mesh::of_triangles(self.numbered(body).flat_map(|(triangle, face)| {
-            clipped(triangle, normal, offset)
-                .into_iter()
-                .map(move |piece| (piece, face))
-        }))
-    }
-
-    fn numbered<'a>(
-        &'a self,
-        body: &'a brep::Body,
-    ) -> impl Iterator<Item = ([DVec3; 3], usize)> + 'a {
-        self.triangles
+    /// The triangles clipped to `normal · p ≤ offset`, each piece on the face
+    /// it was cut from, left open where the plane went through.
+    pub fn behind(&self, normal: DVec3, offset: f64) -> Drawn {
+        let (triangles, faces) = self
+            .triangles
             .iter()
             .zip(&self.faces)
-            .filter_map(|(triangle, id)| Some((*triangle, *body.numbers(*id).first()? as usize)))
+            .flat_map(|(triangle, id)| {
+                clipped(*triangle, normal, offset)
+                    .into_iter()
+                    .map(move |piece| (piece, *id))
+            })
+            .unzip();
+        Drawn {
+            triangles,
+            faces,
+            whole: false,
+            normals: CornerNormals::default(),
+        }
+    }
+
+    /// The volume the triangles enclose, from the signed volumes of the
+    /// tetrahedra they make with the origin.
+    pub fn volume(&self) -> f64 {
+        self.triangles
+            .iter()
+            .map(|[a, b, c]| a.dot(b.cross(*c)) / 6.0)
+            .sum()
+    }
+
+    /// The lowest and the highest corner of the box the triangles fit in.
+    pub fn bounds(&self) -> Option<(DVec3, DVec3)> {
+        let first = self.triangles.first()?[0];
+        Some(
+            self.triangles
+                .iter()
+                .flatten()
+                .fold((first, first), |(low, high), corner| {
+                    (low.min(*corner), high.max(*corner))
+                }),
+        )
     }
 }
 
@@ -141,4 +158,34 @@ fn clipped(corners: [DVec3; 3], normal: DVec3, offset: f64) -> Vec<[DVec3; 3]> {
     (1..kept.len().saturating_sub(1))
         .map(|index| [kept[0], kept[index], kept[index + 1]])
         .collect()
+}
+
+/// Where a ray crosses a triangle, as a distance along the ray.
+///
+/// Möller–Trumbore: it solves for the barycentric coordinates directly, so the
+/// test that the crossing lies inside the triangle falls out of the same
+/// arithmetic instead of needing a second step.
+fn ray_triangle(origin: DVec3, direction: DVec3, [a, b, c]: [DVec3; 3]) -> Option<f64> {
+    let (edge_1, edge_2) = (b - a, c - a);
+    let across = direction.cross(edge_2);
+    let determinant = edge_1.dot(across);
+    if determinant.abs() < 1e-9 {
+        return None;
+    }
+
+    let inverse = 1.0 / determinant;
+    let to_corner = origin - a;
+    let u = to_corner.dot(across) * inverse;
+    if !(-1e-5..=1.0 + 1e-5).contains(&u) {
+        return None;
+    }
+
+    let along = to_corner.cross(edge_1);
+    let v = direction.dot(along) * inverse;
+    if v < -1e-5 || u + v > 1.0 + 1e-5 {
+        return None;
+    }
+
+    let distance = edge_2.dot(along) * inverse;
+    (distance > 1e-5).then_some(distance)
 }

@@ -63,8 +63,10 @@
 //!   radii 10 and 10 − 10⁻⁶, and every fit stood within 10⁻⁸ mm of both walls
 //!   against a tolerance of 6·10⁻⁷ mm; at 10⁻⁸ mm the kernel takes the walls
 //!   for tangent and the curve needs few pieces
-//! - a part on the flats is refused — `a_body_on_the_flats_is_not_written`;
-//!   the message saying why is `larissa_app`'s, held in `wording/export/tests.rs`
+//! - a part on the flats is refused — the flats are gone (#579), and what is
+//!   refused so since is a drawing clipped behind a plane the kernel declines
+//!   to cut a part along, which is made of facets and of no exact surface —
+//!   `a_drawing_clipped_behind_a_plane_is_not_written`
 //! - with the step named — no test: since #632 no step sends a body to the
 //!   flats, only a cache older than `REBUILT_BY = 17` held one, and it is
 //!   rebuilt on opening; nothing records which step it was, so there is no
@@ -442,32 +444,6 @@ fn drilled_within(gap: f64) -> Body {
         .expect("the exact kernel drills it")
 }
 
-/// A disc of radius 20 drawn as 32 flat sides, raised 10 by the flats: the
-/// drawing handed no runs.
-fn flats_disc() -> Body {
-    let corners: &'static [DVec2] = Box::leak(
-        (0..32)
-            .map(|index| DVec2::from_angle(index as f64 * TAU / 32.0) * 20.0)
-            .collect::<Vec<_>>()
-            .into_boxed_slice(),
-    );
-    let triangles: &'static [[DVec2; 3]] = Box::leak(
-        (1..corners.len() - 1)
-            .map(|index| [corners[0], corners[index], corners[index + 1]])
-            .collect::<Vec<_>>()
-            .into_boxed_slice(),
-    );
-    let profile = Profile {
-        exact: None,
-        sampled: Loop::straight(corners),
-        sampled_holes: Vec::new(),
-        triangles,
-    };
-    Body::default()
-        .tool_raised(&profile, GROUND, DVec3::Z * 10.0)
-        .expect("the flats never decline")
-}
-
 /// The kernel's widest tolerance at the body's reach, in millimetres: what
 /// the kernel lets a surface move by, and so what a file of it may declare.
 fn kernel_tolerance(body: &Body, millimetres_per_unit: f64) -> f64 {
@@ -783,12 +759,30 @@ fn a_spindle_is_written_as_the_outer_part_of_a_degenerate_torus() {
     );
 }
 
+/// A ring of radius 2 about a circle of radius 6, turned whole about Y,
+/// which the kernel declines to cut along a plane at a slant to its axis:
+/// behind that plane it is a drawing, its triangles clipped there.
 #[test]
-fn a_body_on_the_flats_is_not_written() {
-    let flats = flats_disc();
-    assert!(!flats.is_exact(), "the disc is on the flats");
+fn a_drawing_clipped_behind_a_plane_is_not_written() {
+    let center = DVec2::new(6.0, 0.0);
+    let sampled = (0..32)
+        .map(|step| center + DVec2::from_angle(TAU * f64::from(step) / 32.0) * 2.0)
+        .collect();
+    let ring = turned(
+        vec![center + DVec2::X * 2.0],
+        vec![Run::Round { center, turn: TAU }],
+        sampled,
+    );
+    assert!(step::of(&ring, 1.0).is_ok(), "the whole ring is written");
 
-    assert_eq!(step::of(&flats, 1.0), Err(step::Faceted));
+    let clipped = ring.behind(DVec3::new(1.0, 1.0, 0.0).normalize(), 1.0);
+    assert!(
+        !clipped.is_exact(),
+        "the kernel declines the ring's section at a slant, which #805's third slice is to \
+         build: this test wants another cut the day it does"
+    );
+
+    assert_eq!(step::of(&clipped, 1.0), Err(step::Faceted));
 }
 
 #[test]

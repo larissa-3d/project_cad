@@ -8,11 +8,11 @@ use std::f64::consts::TAU;
 
 use glam::{DVec2, DVec3};
 
+use crate::Loop;
 use crate::body::exact::Exact;
 use crate::body::{Body, Matter};
 use crate::brep::{EdgeName, Lost};
 use crate::profile::{Contour, Frame, Profile, Run};
-use crate::sweep::Loop;
 
 const GROUND: Frame = Frame {
     origin: DVec3::ZERO,
@@ -62,10 +62,11 @@ fn top_front(body: &Body) -> EdgeName {
 }
 
 fn exact(body: &Body) -> &Exact {
-    match &body.matter {
-        Matter::Exact(exact) => exact,
-        Matter::Flats(_) => panic!("the exact kernel computed the body"),
-    }
+    #[allow(irrefutable_let_patterns)]
+    let Matter::Exact(exact) = &body.matter else {
+        panic!("the exact kernel computed the body")
+    };
+    exact
 }
 
 /// Whether some faces answer to `number`, each to it alone, and curved: every

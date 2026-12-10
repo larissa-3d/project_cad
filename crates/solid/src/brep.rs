@@ -1,7 +1,7 @@
 //! The exact kernel of #498: a boundary representation exact on planes and
 //! cylinders, behind the vocabulary `larissa_solid` speaks — raise a profile,
-//! join, cut, and hand back the triangles to draw. Behind [`crate::Body`],
-//! beside the flats: nothing above `larissa_solid` reaches it (#526).
+//! join, cut, and hand back the triangles to draw. Behind [`crate::Body`]:
+//! nothing above `larissa_solid` reaches it (#526).
 //! The design is `docs/exact-kernel.md`.
 
 mod assembly;
@@ -81,7 +81,9 @@ pub enum Declined {
     /// (#697) on an edge that is not straight between two flat faces meeting
     /// outwards, that runs on tangentially into the next edge of a face, or
     /// whose cut, carried along the edge's line, would take matter beyond the
-    /// edge.
+    /// edge. Or, said by [`crate::Body`] and never by the kernel itself, one
+    /// of two bodies joined or cut is a drawing clipped behind a plane, which
+    /// is no solid.
     Unsupported,
     /// Two curves touch more closely than their curvatures can order.
     Tie,

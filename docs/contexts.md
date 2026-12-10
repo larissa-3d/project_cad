@@ -30,10 +30,9 @@ is the one that carries a part, not an exclusive one.
   no GPU. Rich, precise language of its own.
 - **`larissa_solid` — the matter.** Prisms, revolutions, union and difference,
   computed by the exact kernel on planes, cylinders, elliptic walls, cones,
-  spheres and tori (`brep`), or by the flats — polygons and a BSP tree — from
-  the first ellipse on.
+  spheres and tori (`brep`), the only kernel since #579.
   Also pure mathematics, and it knows nothing of `larissa_sketch`. What leaves it
-  is a `Body`: the brep, the mesh and its polygons stay inside, which is what
+  is a `Body`: the brep and its drawing stay inside, which is what
   let #526 put the exact kernel behind it without the rest of the workspace
   noticing (#499).
 - **`larissa_render` — the picture.** Camera, orientation cube, vertex buffers,

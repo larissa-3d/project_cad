@@ -20,6 +20,7 @@ use super::kept_sections::KeptSections;
 use super::navigation::Drag;
 use super::reading::Reading;
 use super::section::Section;
+use super::swings::Swings;
 use super::{matter::Sections, visibility::Visibility};
 use blinking::Blinking;
 
@@ -80,6 +81,7 @@ pub struct ViewportState {
     pub(crate) kept_sections: KeptSections,
     pub(super) visibility: Visibility,
     pub(super) reading: Reading,
+    pub(super) swings: Swings,
     blinking: Option<Blinking>,
     /// The edge of the part the hand is on, while the edge panel is open.
     pub edge_under_the_hand: Option<EdgeName>,
@@ -113,6 +115,7 @@ impl Default for ViewportState {
             kept_sections: KeptSections::default(),
             visibility: Visibility::default(),
             reading: Reading::default(),
+            swings: Swings::default(),
             blinking: None,
             edge_under_the_hand: None,
             edges_chosen: Vec::new(),

@@ -15,9 +15,11 @@ use crate::screens::viewport::{
 use crate::wording;
 
 mod asked;
+mod clamping;
 mod compaction;
 mod framing;
 pub(crate) use asked::Asked;
+pub(crate) use clamping::clamp_editor_to_document;
 pub(crate) use compaction::compact_history;
 pub(crate) use framing::sketch_framing;
 
@@ -74,6 +76,7 @@ pub(crate) fn run(
             extrusion.close();
             blend.close();
             editor.start_choosing_plane(lang);
+            viewport.keep_the_view_before_a_sketch();
             false
         }
         // Finishing a drawing is where an extrusion naturally begins, so the
@@ -116,6 +119,7 @@ pub(crate) fn run(
             };
             if changed {
                 clamp_editor_to_document(editor, doc);
+                viewport.history_moved(doc, command, editor.active_sketch());
             }
             extrusion.history_moved();
             blend.history_moved();
@@ -379,20 +383,6 @@ pub(crate) fn run(
             false
         }
         Command::ToggleToolbarDocked => false,
-    }
-}
-
-/// After the history moves, the sketch being edited may no longer exist. The
-/// editor has to let go of it rather than point at nothing.
-pub(crate) fn clamp_editor_to_document(editor: &mut SketchEditor, doc: &PartDocument) {
-    editor.reset_pending();
-
-    let Some(index) = editor.active_sketch() else {
-        return;
-    };
-    match doc.sketches().get(index) {
-        Some(sketch) => editor.plane = Some(sketch.plane),
-        None => editor.close(),
     }
 }
 

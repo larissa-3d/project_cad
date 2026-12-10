@@ -96,25 +96,17 @@ It is the same principle as for the points of a trait
 The part is **one single volume**, not a pile of pieces: a pocket dug in a
 block must really be a hole in that block.
 
-A part is computed by the **exact kernel** wherever it can be: a profile of
+A part is computed by the **exact kernel**: a profile of
 straight runs and arcs, holes included, is raised on its true planes and
 cylinders, then joined or cut exactly. A circle raised is a cylinder, not
 forty-eight flats inscribed in it, and its volume is the arithmetic's. How it
 decides, and what it cannot do yet, is [exact-kernel.md](exact-kernel.md).
 
-From the first area bounded by an **ellipse**, the part is computed by **the
-flats** instead, and stays so: the exact kernel has no surface an ellipse
-turns into. A **revolution** of straight runs or of arcs is the exact
-kernel's, an arc turning into a sphere or a torus since #576. Undoing that
-step gives the part back to the exact kernel.
-
-The flats go through a **binary space partition** (BSP): each volume becomes a
-tree of planes taken from its own faces, and the faces of the other volume are
-pushed into it. Each comes back labelled inside or outside, and cut in two
-where the plane crosses it. Union and difference are then a matter of keeping
-the right halves and turning a volume inside out. This method works on any
-shape, convex or not — a pocket in a block is precisely the case that breaks
-the simpler methods.
+Every part is computed by the exact kernel: an area bounded by an **ellipse**
+is raised on its elliptic wall since #571, and a **revolution** of straight
+runs or of arcs turns into cones, spheres and tori, an arc since #576. There
+is no other kernel to take a part over; the polygon one the flats were, a mesh
+and a binary space partition, was removed by #579.
 
 ### A step the exact kernel declines
 
@@ -126,7 +118,7 @@ then
 declines rather than hand back a solid it cannot vouch for, and the step is
 **broken**: the part stands as it was before it, the notice says the kernel
 cannot build that operation yet, and the part tree marks the step. There is
-no silent fall back to the flats, which would hide exactly what the kernel
+no silent fall back to another kernel, which would hide exactly what the kernel
 still cannot do. Faces that stand at a slant without touching are not a
 decline: a hole bored square into one side of a hexagonal prism is cut.
 
@@ -184,29 +176,14 @@ following a face that may no longer exist.
 
 ## Why the application used to close
 
-A case met in use: a cylinder of revolution, then a pocket dug into it from its
-own face — the application closed all at once, with no message, and not always.
-
-The cause was in the partition of space. It sorts the faces by the plane they
-lie on, and the first plane comes from a face taken at random: that face is on
-that plane by definition. Except that in `f32` — what the core used at the
-time — thirty units from the origin, the dot product already carries a few
-millionths of error, more than the tolerance in use. A triangle therefore came
-back **on both sides of its own plane**, was cut in two, and each half started
-again: an endless cutting, which filled the stack and stopped the program.
-
-Three things changed:
-
-- the tolerance is **relative** to the distance to the origin, and no longer
-  fixed;
-- the face that gave the plane is set aside instead of being sorted, which
-  guarantees that at each round there are strictly fewer faces left to place;
-- the walk of the tree no longer goes through the call stack at all — the nodes
-  live in an array and name each other by position. A part made of hundreds of
-  facets gives a tree in a chain, and a recursive descent into it ends up
-  overflowing even with no error of computation.
-
-The exact case, with its real measurements, is a test.
+History, from the polygon kernel the flats were, which #579 removed. A case met
+in use: a cylinder of revolution, then a pocket dug into it from its own face —
+the application closed all at once, with no message, and not always. The cause
+was a binary space partition that sorted faces by the plane they lie on, and in
+`f32` a triangle could come back on both sides of its own plane, be cut in two
+and start again without end. The exact kernel has no partition of space, and
+its tolerance is one share of how far the body reaches
+([exact-kernel.md](exact-kernel.md)).
 
 ## What is still missing
 
@@ -217,9 +194,3 @@ The exact case, with its real measurements, is a test.
   stays on the plane where it was made.
 - An extrusion cannot be edited afterwards: one has to go back in the history
   and do it again.
-- The mesh is not exported (no STL/STEP).
-- On the flats, two exactly coplanar faces can still leave shards of surface.
-  Moving the core to `f64` brought the coplanarity tolerance from a millionth
-  to a billionth, so there are a thousand times fewer, but the case is not
-  handled for itself. The exact kernel decides coplanar faces once and does
-  not leave them.
