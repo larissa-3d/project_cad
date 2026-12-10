@@ -3208,7 +3208,7 @@ fn seed_4176492_a_bore_a_hair_from_two_touches_square_to_each_other() {
 /// levels: the wall is not there, the hole opens onto the outline as a
 /// notch, and the exact kernel turns it.
 #[test]
-fn seed_533400107_a_wall_a_hair_thin_turned_part_way_on_the_flats() {
+fn seed_533400107_a_wall_a_hair_thin_turned_part_way() {
     random_solids::holds_through_the_application(&Case::new(
         Leaf::turned(
             Plane::xy(1.0),
@@ -3440,7 +3440,7 @@ fn seed_533603007_a_sliver_turned_about_the_axis_of_a_cylinder() {
 /// quarter: the flats lost the strip a hair thin at their ends. Laid, the
 /// hole is a notch in the outline, turned by the exact kernel.
 #[test]
-fn seed_533617180_a_wall_a_hair_thin_on_the_axis_turned_a_quarter_on_the_flats() {
+fn seed_533617180_a_wall_a_hair_thin_on_the_axis_turned_a_quarter() {
     random_solids::holds_through_the_application(&Case::new(
         Leaf::turned(
             Plane::xy(0.0),
@@ -3456,7 +3456,7 @@ fn seed_533617180_a_wall_a_hair_thin_on_the_axis_turned_a_quarter_on_the_flats()
 /// quarter: the flats refused the strip from both ends as a sliver. Laid,
 /// the hole is a notch, turned by the exact kernel.
 #[test]
-fn seed_533612358_a_wall_a_hair_thin_below_the_axis_turned_a_quarter_on_the_flats() {
+fn seed_533612358_a_wall_a_hair_thin_below_the_axis_turned_a_quarter() {
     random_solids::holds_through_the_application(&Case::new(
         Leaf::turned(
             Plane::xy(2.0),
@@ -3474,8 +3474,7 @@ fn seed_533612358_a_wall_a_hair_thin_below_the_axis_turned_a_quarter_on_the_flat
 /// at its ends. Laid, that side's hole is a notch, turned by the exact
 /// kernel.
 #[test]
-fn seed_533622662_a_wall_a_hair_thin_below_an_axis_the_band_crosses_turned_a_quarter_on_the_flats()
-{
+fn seed_533622662_a_wall_a_hair_thin_below_an_axis_the_band_crosses_turned_a_quarter() {
     random_solids::holds_through_the_application(&Case::new(
         Leaf::turned(
             Plane::xy(2.0),
@@ -3493,7 +3492,7 @@ fn seed_533622662_a_wall_a_hair_thin_below_an_axis_the_band_crosses_turned_a_qua
 /// sides were joined. Laid, the hole is a notch, turned by the exact
 /// kernel.
 #[test]
-fn seed_533653685_a_wall_a_hair_thin_across_the_axis_turned_a_quarter_on_the_flats() {
+fn seed_533653685_a_wall_a_hair_thin_across_the_axis_turned_a_quarter() {
     random_solids::holds_through_the_application(&Case::new(
         Leaf::turned(
             Plane::xy(3.0),
@@ -3509,7 +3508,7 @@ fn seed_533653685_a_wall_a_hair_thin_across_the_axis_turned_a_quarter_on_the_fla
 /// of a degree short of whole: the flats laid ends and lost the strip a
 /// hair thin there. Laid, the hole is a notch, turned by the exact kernel.
 #[test]
-fn seed_533669075_a_wall_a_hair_thin_turned_a_tenth_of_a_degree_short_of_whole_on_the_flats() {
+fn seed_533669075_a_wall_a_hair_thin_turned_a_tenth_of_a_degree_short_of_whole() {
     random_solids::holds_through_the_application(&Case::new(
         Leaf::turned(
             Plane::xy(6.0),
@@ -3529,7 +3528,7 @@ fn seed_533669075_a_wall_a_hair_thin_turned_a_tenth_of_a_degree_short_of_whole_o
 /// the wall is not there, the hole opens onto the outline as a notch, and
 /// both sides are turned and joined exactly.
 #[test]
-fn seed_533626745_a_wall_a_hair_thin_across_the_axis_turned_whole_joined_on_the_flats() {
+fn seed_533626745_a_wall_a_hair_thin_across_the_axis_turned_whole_joined() {
     random_solids::holds_through_the_application(&Case::new(
         Leaf::turned(
             Plane::xy(8.0),
@@ -3546,7 +3545,7 @@ fn seed_533626745_a_wall_a_hair_thin_across_the_axis_turned_whole_joined_on_the_
 /// then cut by a block: the flats' cut left the wall a hair thin open.
 /// Laid, the hole is a notch, and turn and cut are exact.
 #[test]
-fn seed_533638603_a_wall_a_hair_thin_turned_whole_then_cut_by_a_block_on_the_flats() {
+fn seed_533638603_a_wall_a_hair_thin_turned_whole_then_cut_by_a_block() {
     random_solids::holds_through_the_application(&Case::new(
         Leaf::turned(
             Plane::xy(8.0),
@@ -3566,7 +3565,7 @@ fn seed_533638603_a_wall_a_hair_thin_turned_whole_then_cut_by_a_block_on_the_fla
 /// then cut by a post: the flats' cut left it open. Laid, the hole is a
 /// notch, and turn and cut are exact.
 #[test]
-fn seed_533654767_a_wall_a_hair_thin_turned_whole_then_cut_by_a_post_on_the_flats() {
+fn seed_533654767_a_wall_a_hair_thin_turned_whole_then_cut_by_a_post() {
     random_solids::holds_through_the_application(&Case::new(
         Leaf::turned(
             Plane::xy(2.0),
@@ -3586,7 +3585,7 @@ fn seed_533654767_a_wall_a_hair_thin_turned_whole_then_cut_by_a_post_on_the_flat
 /// then cut by a block: the flats' cut left it open. Laid, the hole is a
 /// notch, and turn and cut are exact.
 #[test]
-fn seed_533698627_a_wall_a_hair_thin_below_the_axis_turned_whole_then_cut_on_the_flats() {
+fn seed_533698627_a_wall_a_hair_thin_below_the_axis_turned_whole_then_cut() {
     random_solids::holds_through_the_application(&Case::new(
         Leaf::turned(
             Plane::xy(2.0),
@@ -4062,7 +4061,7 @@ fn seed_5361101048_a_cone_a_hair_long() {
 /// 5361100533's fin, 2e-7 thick, through the application's body: the exact
 /// kernel turns the cone, where the flats left it open along its rim.
 #[test]
-fn seed_5361217405_a_disc_a_hair_thick_on_the_narrow_end_of_a_cone_turned_on_the_flats() {
+fn seed_5361217405_a_disc_a_hair_thick_on_the_narrow_end_of_a_cone_turned() {
     random_solids::holds_through_the_application(&Case::new(
         Leaf::turned(
             Plane::xy(4.0),

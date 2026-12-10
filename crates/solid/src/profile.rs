@@ -1,22 +1,50 @@
 //! A profile as the drawing hands it to a kernel: closed loops of straight runs
 //! and arcs, and the frame they stand in. The exact kernel (`brep`, #498)
-//! raises one; the flats raise the steps the drawing sampled it into.
+//! raises one; the steps the drawing sampled it into are what a turn is read
+//! on, and what the numbers of its faces are counted by.
 
 use glam::{DVec2, DVec3};
 
-use crate::sweep::Loop;
-
 /// An area of a drawing, handed both ways: as its runs, for the exact kernel,
-/// and as the steps and triangles it was sampled into, for the flats. Which
-/// one raises it is the body's business ([`crate::Body::tool_raised`]).
+/// and as the steps and triangles it was sampled into, which a turn is read
+/// on ([`crate::turning`]) and counts its faces by.
 #[derive(Clone, Debug)]
 pub struct Profile<'a> {
     /// The outline and the holes as runs, or `None` when the drawing hands
-    /// none: the area is then raised by the flats.
+    /// none: the kernel then declines the area.
     pub exact: Option<(Contour, Vec<Contour>)>,
     pub sampled: Loop<'a>,
     pub sampled_holes: Vec<Loop<'a>>,
     pub triangles: &'a [[DVec2; 3]],
+}
+
+/// One closed loop a profile was sampled into, and which of its segments came
+/// from the same curve.
+///
+/// Segment `index` runs from `points[index]` to the point after it, and
+/// `curves[index]` names the curve it was sampled from — `None` for a trait
+/// drawn straight. Without it, the wall turned from a circle would be counted
+/// as as many faces as the circle was sampled into.
+#[derive(Clone, Copy, Debug)]
+pub struct Loop<'a> {
+    pub points: &'a [DVec2],
+    pub curves: &'a [Option<usize>],
+}
+
+impl<'a> Loop<'a> {
+    /// A loop with no curve in it: every segment is a trait drawn straight.
+    pub fn straight(points: &'a [DVec2]) -> Self {
+        Self {
+            points,
+            curves: &[],
+        }
+    }
+
+    /// The curve a segment was sampled from. A loop given fewer marks than it
+    /// has segments reads as drawn straight rather than refusing to count.
+    pub(crate) fn curve(&self, index: usize) -> Option<usize> {
+        self.curves.get(index).copied().flatten()
+    }
 }
 
 /// How a stretch of a profile runs to the next corner.

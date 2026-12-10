@@ -265,69 +265,6 @@ impl Leaf {
         height.abs() > NEAR * reach
     }
 
-    /// The solid the kernel raises for this leaf, or `None` when the leaf is
-    /// no solid at all or the kernel declined to raise one.
-    pub fn solid(&self) -> Option<Body> {
-        if !self.is_solid() {
-            return None;
-        }
-        match self {
-            Leaf::Prism {
-                plane,
-                outline,
-                height,
-            } => {
-                let area = area_of(outline);
-                let holes: Vec<Loop<'_>> = area
-                    .holes
-                    .iter()
-                    .map(|(points, curves)| Loop { points, curves })
-                    .collect();
-                let (origin, u, v) = plane.frame();
-                let profile = Profile {
-                    exact: None,
-                    sampled: Loop {
-                        points: &area.outline,
-                        curves: &area.outline_curves,
-                    },
-                    sampled_holes: holes,
-                    triangles: &area.triangles,
-                };
-                Body::default()
-                    .tool_raised(&profile, Frame { origin, u, v }, plane.normal() * *height)
-                    .ok()
-            }
-            Leaf::Revolution {
-                plane,
-                low,
-                high,
-                degrees,
-            } => {
-                let area = area_of(&Outline::Rectangle {
-                    low: *low,
-                    high: *high,
-                });
-                let profile = Profile {
-                    exact: None,
-                    sampled: Loop::straight(&area.outline),
-                    sampled_holes: Vec::new(),
-                    triangles: &area.triangles,
-                };
-                let axis = turning::Axis {
-                    origin: DVec2::ZERO,
-                    direction: DVec2::Y,
-                };
-                let turn = Turn::of(axis, degrees.to_radians(), 0.0, &profile);
-                let (origin, u, v) = plane.frame();
-                Body::default()
-                    .tool_turned(&profile, Frame { origin, u, v }, &turn)
-                    .ok()
-                    .filter(|body| !body.is_empty())
-            }
-            Leaf::Turned { .. } => self.as_turned()?.tool(false).ok(),
-        }
-    }
-
     /// The volume the operation promised for this leaf, from arithmetic alone,
     /// and how far below it the kernel may land because it lays flats where
     /// the surface curves.
@@ -467,11 +404,12 @@ impl Drawn {
         (self.exact.clone(), self.exact_holes.clone())
     }
 
-    /// The side as the application hands an area over: both ways, or, when
-    /// not `exact`, sampled alone, which keeps it on the flats.
-    pub fn profile(&self, exact: bool) -> Profile<'_> {
+    /// The side as the application hands an area over: as its runs, and as
+    /// the points it was sampled into, which a whole turn still counts its
+    /// faces by.
+    pub fn profile(&self) -> Profile<'_> {
         Profile {
-            exact: exact.then(|| self.contours()),
+            exact: Some(self.contours()),
             sampled: Loop {
                 points: &self.outline,
                 curves: &self.curves,
@@ -662,7 +600,7 @@ impl Turned {
             self.axis.line(),
             self.degrees.to_radians(),
             resolution,
-            &whole.profile(true),
+            &whole.profile(),
         )
     }
 
@@ -683,13 +621,13 @@ impl Turned {
         })
     }
 
-    /// The leaf turned through the application's body, each side apart and
-    /// the two joined: by the exact kernel, or by the flats when not `exact`.
-    pub fn tool(&self, exact: bool) -> Result<Body, Declined> {
+    /// The leaf turned through the application's body by the exact kernel,
+    /// each side apart and the two joined.
+    pub fn tool(&self) -> Result<Body, Declined> {
         let (frame, turn) = (self.frame(), self.turn(0.0));
         self.drawn()
             .iter()
-            .map(|side| Body::default().tool_turned(&side.profile(exact), frame, &turn))
+            .map(|side| Body::default().tool_turned(&side.profile(), frame, &turn))
             .try_fold(None, |joined: Option<Body>, side| {
                 let side = side?;
                 Ok(Some(match joined {

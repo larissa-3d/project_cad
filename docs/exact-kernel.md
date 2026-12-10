@@ -1,7 +1,7 @@
 # An exact kernel on planes and cylinders: the design #498 builds
 
 #498's maquette, put behind `Body` by #526: it computes the part the
-application shows wherever it can, and nothing above `larissa_solid` may name it.
+application shows, and nothing above `larissa_solid` may name it.
 Four designs were written
 independently on day 1 and judged against the sixteen cases, the harness and
 the product; this is what was kept from them. [`exact-kernel-journal.md`](exact-kernel-journal.md)
@@ -13,9 +13,12 @@ Kept current, so that whoever takes the next step knows where to start.
 
 It can:
 
-- **compute the part.** `Body` holds an exact body or the flats, and the
-  application reaches only the first since #632: what the exact kernel cannot
-  make is a broken step, never the flats. A profile of
+- **compute the part.** `Body` holds the exact kernel's solid, the only
+  kernel since #579 removed the flats: what the exact kernel cannot make is a
+  broken step with its reason, never another kernel's answer. Behind a plane
+  it declines to cut along, a body is kept as `Matter::Clipped`, the triangles
+  of the solid clipped there: a drawing to look inside, which no step takes
+  and no file holds (`body/section.rs`). A profile of
   straight runs, arcs and ellipses, holes included, is raised square to its
   plane, then joined or cut, by the exact kernel; the arcs reach it as arcs,
   centre and turn, and an ellipse, whole or in arcs, as its centre, its
@@ -78,7 +81,7 @@ It can:
   plane holding its axis along its meridians. The section [The conic a plane
   cuts a wall along](#the-conic-a-plane-cuts-a-wall-along) says how a conic
   is held.
-- **number its faces as the flats do**, so a drawing laid on a face keeps it
+- **number its faces as the flats did**, so a drawing laid on a face keeps it
   when a size changes: 0 for the floor of a raise, 1 for its top, one per run
   for the walls — two runs on one line, or two arcs of one circle, make one
   wall answering to both; a straight run whose two ends are one corner,
@@ -139,7 +142,7 @@ It can:
   names its edges by its root, so an edge a cut parts along with its face is
   all its pieces, between the same two sides. The exact body keeps the
   number each piece replaced and works the names out once, as it is made,
-  by the edge's and the vertex's rank; the flats name none. A root is
+  by the edge's and the vertex's rank. A root is
   followed only while the number it replaced is smaller, as every one the
   kernel writes is, so roots edited by hand into a cycle cannot hang a part.
 
@@ -220,8 +223,8 @@ It can:
   slanted top edge of a trapezoid. Two edges a join bridged into one, which
   both names find, are cut whole: one edge on screen, one chamfer (case 2
   of #683, Tom, 2026-11-05). Declined, never cut wrong: an edge its name no
-  longer finds is `Declined::Lost`, gone or split, as `Body::lost` says,
-  and on flats every name is gone. `Declined::Unsupported` is an edge that
+  longer finds is `Declined::Lost`, gone or split, as `Body::lost` says.
+  `Declined::Unsupported` is an edge that
   is not straight between two flat faces, one running on
   tangentially into the next edge of either face's loop — a tangent chain,
   such as a rounded rectangle's straight side, read within a sine of a
@@ -562,7 +565,7 @@ It can:
   groove drawn square to its sketch, about an axis leaning between some
   3e-6° and 1.5e-5°; #633 laid it at every other lean, and #636 left that
   window, which no lean a hand draws reaches). Until #632 the
-  flats turned these, and every step after them was the flats' boolean,
+  flats, removed since by #579, turned these, and every step after them was the flats' boolean,
   which took minutes past a few steps on the window's thread (5577103202:
   two minutes for the fifth step, twenty-two for the sixth). Refused at once,
   the step says what the exact kernel still lacks.
@@ -2056,16 +2059,14 @@ walls, rather than raised in slabs and joined or swept through the raise's
 code: one surface per piece of the profile, one circle per corner.
 
 - **The reading** is decided once, before either kernel, in `turning.rs`:
-  whether a turn is whole (within a thousandth of a radian, the flats' own
-  rule), which side of its axis the area lies on, and how close to the axis
+  whether a turn is whole (within a thousandth of a radian), which side of its axis the area lies on, and how close to the axis
   counts as on it — a thousandth of the area's furthest point from the axis,
-  on either side, the band the flats always used (#487, #488). An area
+  on either side, the band of #487 and #488. An area
   across its axis is cut along it before the body is asked, and each side
   turned apart. `Straight` is the profile laid against its axis, its corners
   read `(h, r)`, along the axis and away from it: every run within the
   tolerance of parallel or square to it laid so, exactly, and every other
-  slanted as drawn, joining no level; one that cannot be laid so goes to the
-  flats. Levels closer than the tolerance are one across the whole profile,
+  slanted as drawn, joining no level; one that cannot be laid so is declined. Levels closer than the tolerance are one across the whole profile,
   its holes' included, and laying holds to that: a wall or a gap between two
   of them is not there. A slant's two corners stand on the levels the runs
   beside them give them, so a chamfer's ends are, to the bit, the radius of
@@ -2101,7 +2102,7 @@ code: one surface per piece of the profile, one circle per corner.
   a disc a hair thick turned about its edge — is nothing, and turns into an
   empty body counted past its numbers; a hole laid so is not there. A fin
   a hair thick at a cone's end is not there, and a hole a hair under a rim
-  past a chamfer opens onto it. The flats, handed such a wall, kept it a
+  past a chamfer opens onto it. The flats, removed by #579, handed such a wall, kept it a
   hair thick, and their boolean left it open (533626745, 5361217405,
   5365201759). A slant shares no level with the corners beside it, so a
   corner within the tolerance of a slant it does not end, read one
@@ -2116,8 +2117,8 @@ code: one surface per piece of the profile, one circle per corner.
   corner on a level of its own a run past the tolerance from a slant's end
   is no contact (5361126605).
 - **The placement** (`brep/turned.rs`). A corner `(h, r)` turned by `φ` is
-  `O + A h + r (R cos φ + S sin φ)`, `S = A × R`: the turn the flats make
-  with `DQuat::from_axis_angle`. A turn backwards is the turn forwards about
+  `O + A h + r (R cos φ + S sin φ)`, `S = A × R`: the turn `DQuat::from_axis_angle`
+  makes. A turn backwards is the turn forwards about
   the axis turned round, its corners read along it the other way, so the
   sketch's plane is always the end the turn opens on. A turn within
   `Scale::HAIR` tolerances of a quarter, a half or three quarters of a turn,
@@ -2165,23 +2166,25 @@ code: one surface per piece of the profile, one circle per corner.
   stand on each other, or with a corner on the axis between two pieces that
   both leave it (`Declined::Profile`), which the reading declines before
   the kernel sees it.
-- **The numbers** are the flats': run `k`, the outline's first and then each
-  hole's, names the face it turns into, a cone, a sphere or a torus
-  included — one arc is one face; a run on the axis,
+- **The numbers** are the ones the flats gave, kept so that a part saved
+  before the exact kernel turned keeps the numbers of its faces: run `k`, the
+  outline's first and then each hole's, names the face it turns into, a cone,
+  a sphere or a torus included — one arc is one face; a run on the axis,
   or one laid to no length, names none; a partial turn's opening end is
-  `runs` and its closing end `runs + 1`. The count a turn moves the part's counter by copies the
-  flats' `faces_end`, quirk included: a whole turn counts up to its last run
-  whose flats were thick enough to keep, read on the profile as drawn
-  (`body/turned.rs`, `numbers_turned_whole`), so the steps after a shaft
-  drawn the usual way, its last side on the axis, keep the numbers a part
-  saved before turns were exact gave them — and so do the steps after a
-  shaft whose side was drawn within the band, laid on the axis since but
-  counted then. `Straight::numbers` counts the profile as laid, for the
-  pieces of an area across its axis, which `main` never turned. A face a
-  wall a hair thin left in pieces is told apart by the first boolean, as a
-  cut's pieces are: the second piece answers to a number of the pieces',
-  and the steps after it number their faces from the count the flats gave
-  the profile with its wall.
+  `runs` and its closing end `runs + 1`. The count a turn moves the part's
+  counter by is the flats' `faces_end`, quirk included, counted since #579
+  without a mesh and with the same numbers: a whole turn counts up to its last
+  run whose sweep, in steps of a sixty-fourth of a turn, holds a piece thick
+  enough to keep, read on the profile as drawn (`body/turned.rs`,
+  `numbers_turned_whole`, `swept`), so the steps after a shaft drawn the usual
+  way, its last side on the axis, keep the numbers a part saved before turns
+  were exact gave them — and so do the steps after a shaft whose side was drawn
+  within the band, laid on the axis since but counted then.
+  `Straight::numbers` counts the profile as laid, for the pieces of an area
+  across its axis, which `main` never turned. A face a wall a hair thin left
+  in pieces is told apart by the first boolean, as a cut's pieces are: the
+  second piece answers to a number of the pieces', and the steps after it
+  number their faces from the count the flats gave the profile with its wall.
 
 ## The boolean
 
@@ -3260,8 +3263,6 @@ its error bound allows it, the exact sum of every rounding otherwise
 stays in `f64`, and a sign asked twice is answered the same twice.
 
 Each sign decision the exact kernel takes on points is one of three kinds.
-The flats' own (`sweep.rs`, `mesh.rs`) are left as they are: the
-application has not reached them since #632, and #579 removes them.
 
 - **Exact**: the sign of a polynomial in the numbers the kernel holds, with
   nothing but arithmetic deciding near nought. Asked of `orientation.rs` —
@@ -3390,8 +3391,8 @@ read within a sine of half `RELATIVE` across the box by `relation.rs` and
 ## How it is held
 
 The harness's line rule compares a result's triangles with its inputs'. That
-works for the flats, whose result is made of its inputs' own facets, and not
-for a kernel that facets each body afresh: a line grazing a wall sees two
+works for a kernel whose result is made of its inputs' own facets, as the
+flats' was, and not for the exact kernel, which facets each body afresh: a line grazing a wall sees two
 different chords.
 
 - **The table**, per case: the rules on the triangles (closed, uncrossed,
@@ -3426,7 +3427,7 @@ different chords.
 
 ## Where it lives
 
-`crates/solid/src/brep.rs` and `brep/`, beside the flats. The profile
+`crates/solid/src/brep.rs` and `brep/`. The profile
 vocabulary it reads — `Contour`, `Run`, `Frame` — is `profile.rs`.
 
 It is public inside `larissa_solid` so that the crate's own tests can reach it,
@@ -3435,14 +3436,14 @@ and refused above: `the_exact_kernel_stays_behind_the_body`, in
 `larissa_part` or `larissa_app` that names `larissa_solid::brep`, and
 `the_insides_of_the_matter_stay_in_larissa_solid` on any of their tests. What the
 rest of the workspace computes with is `Body` (`body.rs`, `body/exact.rs`,
-`body/drawn.rs`), which holds the exact body or the flats and decides alone
-which one an operation goes to: the flats only for a profile handed without
-its runs, as the harness hands one, and the view behind a sketch plane.
+`body/drawn.rs`, `body/section.rs`), which holds the exact body or, behind a
+plane the kernel declines to cut along, a clipped drawing of it, and declines
+an operation asked of the drawing.
 
 The tests that hold it:
 
 - `crates/solid/tests/a_bored_cylinder_on_two_kernels.rs`, the table: the
-  flats and the exact kernel on #498's cases, OpenCascade quoted from #447;
+  exact kernel on #498's cases, OpenCascade quoted from #447;
 - `the_exact_kernel_joins_and_cuts.rs`, the same cases counted by hand, and
   the cuts along a conic of #552 held to their arithmetic: a hole square to
   a slanted face out through the floor, a shaft cut at a slant, a point cut

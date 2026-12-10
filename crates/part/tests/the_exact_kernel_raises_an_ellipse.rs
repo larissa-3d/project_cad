@@ -22,8 +22,8 @@
 //!   an ellipse beyond a trait, parted at the end of its axis),
 //!   `an_ellipse_trimmed_between_two_traits_is_raised_exactly` (two pieces a
 //!   cut left of one ellipse, in one outline); every elliptic
-//!   leaf of the harness's draws is held to the flats' numbers in `larissa_solid`
-//!   by `an_elliptic_leaf_names_its_faces_as_the_flats_name_them`
+//!   leaf of the harness's draws is held to the numbers the flats gave, pinned
+//!   since #579, in `larissa_solid` by `an_elliptic_leaf_names_its_faces_as_pinned`
 //! - a block's side crossing or touching an elliptic wall, and round and
 //!   elliptic walls parallel to it, crossing at up to four rulings or touching
 //!   along one, are built exactly and hold their volume —

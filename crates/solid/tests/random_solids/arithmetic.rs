@@ -2,11 +2,11 @@
 //! promised along the harness's lines, rather than to its inputs' own
 //! triangles.
 //!
-//! The flats' check compares a result's triangles with its inputs': that
-//! holds a kernel whose result is made of its inputs' own facets. A kernel
-//! that lays every body's curves afresh meets a line grazing a wall on two
-//! different chords, before and after. So the promise is worked out from the
-//! leaves — `Leaf::along` — and combined step by step as the flats' is, and
+//! The flats' check, gone with the flats (#579), compared a result's
+//! triangles with its inputs': that holds a kernel whose result is made of
+//! its inputs' own facets. A kernel that lays every body's curves afresh
+//! meets a line grazing a wall on two different chords, before and after. So the promise is worked out from the
+//! leaves — `Leaf::along` — and combined step by step as the flats' was, and
 //! the triangles are given along every line the room their tolerance takes
 //! there.
 //!
@@ -29,7 +29,7 @@ use larissa_solid::soundness::{
 
 use super::{Case, Crossing, Kernel, Leaf, Mode, Outline, within_reach};
 
-/// How many lines of measure cross a case each way, as in the flats' check.
+/// How many lines of measure crossed a case each way in the flats' check.
 const LINES: usize = 48;
 
 /// Under this cosine, a line crossing a curved wall is left out and counted,
@@ -38,7 +38,7 @@ const LINES: usize = 48;
 const GRAZING: f64 = 0.05;
 
 /// How far the exact body may stand from the promise along a line, as a
-/// fraction of the reach: what the flats are held to along their own lines,
+/// fraction of the reach: what the flats were held to along their own lines,
 /// a thousand times the kernel's tolerance.
 const EXACTLY: f64 = 1e-6;
 
@@ -291,7 +291,7 @@ impl Held<'_> {
 
     /// Whether the exact body holds along every line what was promised there,
     /// before any triangle is laid: the kernel's own answer, held as tightly
-    /// as the flats are, where it can tell and no line grazes a curved wall.
+    /// as the flats were, where it can tell and no line grazes a curved wall.
     fn exactly<K: Kernel>(&self, kernel: &K, body: &K::Body) -> Result<(), Flaw> {
         let (low, high) = self.region;
         let room = EXACTLY * low.abs().max(high.abs()).max_element().max(1.0);

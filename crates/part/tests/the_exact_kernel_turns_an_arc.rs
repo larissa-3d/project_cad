@@ -41,8 +41,8 @@
 //!   already on the flats, whole and part way; against the numbers that gave
 //!   on `main` since #632, which leaves no step a way to the flats); every
 //!   rounded leaf of the
-//!   harness's draw is held to the flats' numbers in `larissa_solid` by
-//!   `a_rounded_leaf_names_its_faces_as_the_flats_name_them`
+//!   harness's draw is held to the numbers the flats gave, pinned since
+//!   #579, in `larissa_solid` by `a_rounded_leaf_names_its_faces_as_pinned`
 //! - #448's harness draws arcs turned, before the kernel code: whole and part
 //!   way, alone and against coaxial and other walls, weighted towards hairs
 //!   and tangencies — no test: held in `larissa_solid` by

@@ -1,20 +1,13 @@
 //! How a profile is read for a turn: whole or not, on which side of its axis,
-//! and how close to the axis counts as on it, as the flats have it (#533).
+//! and how close to the axis counts as on it, as the flats had it (#533).
 
 use std::f64::consts::{FRAC_PI_2, TAU};
 
-use glam::{DVec2, DVec3};
+use glam::DVec2;
 
 use super::*;
-use crate::mesh::tests::fan;
-use crate::profile::{Contour, Frame};
-use crate::sweep::{self, Loop};
-
-const FLAT: Frame = Frame {
-    origin: DVec3::ZERO,
-    u: DVec3::X,
-    v: DVec3::Y,
-};
+use crate::Loop;
+use crate::profile::Contour;
 
 const V: Axis = Axis {
     origin: DVec2::ZERO,
@@ -25,13 +18,17 @@ fn corners(low: DVec2, high: DVec2) -> Vec<DVec2> {
     Contour::rectangle(low, high).corners
 }
 
-fn sampled(points: &[DVec2]) -> Profile<'_> {
-    Profile {
-        exact: None,
-        sampled: Loop::straight(points),
-        sampled_holes: Vec::new(),
-        triangles: &[],
+fn drawn(points: &[DVec2]) -> Profile<'static> {
+    drawn_only_exactly(Contour::straight(points.to_vec()))
+}
+
+/// An area drawn with a hole, as runs alone.
+fn holed(outline: &[DVec2], hole: &[DVec2]) -> Profile<'static> {
+    let mut area = drawn(outline);
+    if let Some((_, holes)) = area.exact.as_mut() {
+        holes.push(Contour::straight(hole.to_vec()));
     }
+    area
 }
 
 fn drawn_only_exactly(outline: Contour) -> Profile<'static> {
@@ -43,27 +40,13 @@ fn drawn_only_exactly(outline: Contour) -> Profile<'static> {
     }
 }
 
-fn flats_faces_end(points: &[DVec2], angle: f64) -> usize {
-    sweep::revolution(
-        Loop::straight(points),
-        &[],
-        &fan(points),
-        |point| FLAT.at(point),
-        V.origin,
-        V.direction,
-        angle,
-    )
-    .expect("a profile on one side of its axis")
-    .faces_end()
-}
-
 fn lie(points: &[DVec2], angle: f64) -> Lie {
-    let area = sampled(points);
+    let area = drawn(points);
     Turn::of(V, angle, 0.0, &area).lie(&area)
 }
 
 #[test]
-fn a_turn_within_a_thousandth_of_a_radian_of_a_whole_turn_is_whole_as_the_flats_have_it() {
+fn a_turn_within_a_thousandth_of_a_radian_of_a_whole_turn_is_whole_as_the_flats_had_it() {
     let ring = corners(DVec2::new(3.0, 0.0), DVec2::new(5.0, 2.0));
     for (angle, whole) in [
         (TAU, true),
@@ -76,21 +59,15 @@ fn a_turn_within_a_thousandth_of_a_radian_of_a_whole_turn_is_whole_as_the_flats_
         (FRAC_PI_2, false),
     ] {
         assert_eq!(is_whole(angle), whole, "a turn of {angle} rad");
-        let area = sampled(&ring);
+        let area = drawn(&ring);
         assert_eq!(Turn::of(V, angle, 0.0, &area).is_whole(), whole);
-        let ends = if whole { 0 } else { 2 };
-        assert_eq!(
-            flats_faces_end(&ring, angle),
-            ring.len() + ends,
-            "the flats turn {angle} rad with {ends} ends",
-        );
     }
 }
 
 #[test]
 fn the_band_is_a_thousandth_of_the_area_s_furthest_point_from_its_axis() {
     let ring = corners(DVec2::new(1.0, 0.0), DVec2::new(5.0, 2.0));
-    let turn = Turn::of(V, TAU, 2e-5, &sampled(&ring));
+    let turn = Turn::of(V, TAU, 2e-5, &drawn(&ring));
     assert_eq!(turn.on_the_axis, ON_THE_AXIS * 5.0);
     assert_eq!(turn.resolution, 2e-5);
     assert_eq!((turn.axis, turn.angle), (V, TAU));
@@ -107,7 +84,7 @@ fn the_band_is_a_thousandth_of_the_area_s_furthest_point_from_its_axis() {
     assert_eq!(
         turn.on_the_axis,
         ON_THE_AXIS * 8.0,
-        "read off the exact corners when nothing was sampled",
+        "read off the exact corners",
     );
 }
 
@@ -135,9 +112,8 @@ fn an_area_on_one_side_of_its_axis_lies_on_that_side() {
 fn an_area_a_hair_across_its_axis_lies_on_its_own_side() {
     let hair = corners(DVec2::new(-1e-5, 0.0), DVec2::new(5.0, 2.0));
     assert_eq!(lie(&hair, TAU), Lie::Side(-1.0));
-    let mut holed = sampled(&hair);
     let hole = corners(DVec2::new(4.0, 1.0), DVec2::new(4.5, 1.5));
-    holed.sampled_holes.push(Loop::straight(&hole));
+    let holed = holed(&hair, &hole);
     assert_eq!(Turn::of(V, TAU, 0.0, &holed).lie(&holed), Lie::Side(-1.0));
 }
 
@@ -149,8 +125,7 @@ fn an_area_truly_across_its_axis_lies_across() {
     );
     let outline = corners(DVec2::new(1.0, 0.0), DVec2::new(5.0, 2.0));
     let hole = corners(DVec2::new(-2.0, 0.5), DVec2::new(-1.0, 1.5));
-    let mut holed = sampled(&outline);
-    holed.sampled_holes.push(Loop::straight(&hole));
+    let holed = holed(&outline, &hole);
     assert_eq!(
         Turn::of(V, TAU, 0.0, &holed).lie(&holed),
         Lie::Across,
@@ -173,7 +148,7 @@ fn a_turn_shorter_than_a_ten_thousandth_of_a_radian_makes_nothing() {
         origin: DVec2::ZERO,
         direction: DVec2::ZERO,
     };
-    let area = sampled(&ring);
+    let area = drawn(&ring);
     assert_eq!(
         Turn::of(pointless, TAU, 0.0, &area).lie(&area),
         Lie::Nothing
@@ -199,8 +174,11 @@ fn laid(corners: &[DVec2], last_off_the_axis: Option<u32>) -> Straight {
     }
 }
 
+/// A whole turn counts up to its last run off the axis, a partial one every
+/// run and its two ends: the numbers the flats gave the same turns, pinned
+/// when they went (#579).
 #[test]
-fn a_straight_profile_counts_the_numbers_the_flats_turn_it_into() {
+fn a_straight_profile_counts_the_numbers_its_turn_names() {
     let axis_last = [
         DVec2::new(0.0, 0.0),
         DVec2::new(5.0, 0.0),
@@ -209,15 +187,20 @@ fn a_straight_profile_counts_the_numbers_the_flats_turn_it_into() {
     ];
     let axis_first = [axis_last[3], axis_last[0], axis_last[1], axis_last[2]];
     let off = corners(DVec2::new(1.0, 0.0), DVec2::new(5.0, 2.0));
-    for (points, straight) in [
-        (&axis_last[..], laid(&axis_last, Some(2))),
-        (&axis_first[..], laid(&axis_first, Some(3))),
-        (&off[..], laid(&off, Some(3))),
+    for (points, straight, [whole, partial]) in [
+        (&axis_last[..], laid(&axis_last, Some(2)), [3, 6]),
+        (&axis_first[..], laid(&axis_first, Some(3)), [4, 6]),
+        (&off[..], laid(&off, Some(3)), [4, 6]),
     ] {
-        for angle in [TAU, -TAU, FRAC_PI_2, -3.0 * FRAC_PI_2] {
+        for (angle, named) in [
+            (TAU, whole),
+            (-TAU, whole),
+            (FRAC_PI_2, partial),
+            (-3.0 * FRAC_PI_2, partial),
+        ] {
             assert_eq!(
-                straight.numbers(is_whole(angle)) as usize,
-                flats_faces_end(points, angle),
+                straight.numbers(is_whole(angle)),
+                named,
                 "{points:?} turned {angle} rad",
             );
         }
@@ -227,7 +210,7 @@ fn a_straight_profile_counts_the_numbers_the_flats_turn_it_into() {
 #[test]
 fn a_point_within_the_band_is_laid_on_the_axis_and_one_beyond_it_is_left_where_it_is() {
     let ring = corners(DVec2::new(1.0, 0.0), DVec2::new(5.0, 2.0));
-    let turn = Turn::of(V, TAU, 0.0, &sampled(&ring));
+    let turn = Turn::of(V, TAU, 0.0, &drawn(&ring));
     assert_eq!(turn.on_axis(DVec2::new(-4e-3, 7.0)), DVec2::new(0.0, 7.0));
     assert_eq!(turn.on_axis(DVec2::new(4e-3, -2.0)), DVec2::new(0.0, -2.0));
     assert_eq!(turn.on_axis(DVec2::new(6e-3, 7.0)), DVec2::new(6e-3, 7.0));

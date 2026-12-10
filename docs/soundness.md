@@ -7,7 +7,7 @@ written down is what **every** result must satisfy, whatever it is — and a
 generator of random solids that throws cases at the kernel until one of them
 breaks a rule. That is #448.
 
-The scenario tests in `crates/solid/src/boolean/tests.rs` and
+The scenario tests in `crates/solid/tests/the_exact_kernel_joins_and_cuts.rs` and
 `crates/part/tests/extruding.rs` stay: a named case that once failed is worth
 more than a random one that passes. This adds the cases nobody listed.
 
@@ -39,9 +39,9 @@ two solids touch along an edge and nothing more, which is a legitimate result.
 
 **The volume is promised two ways.** A solid raised on its own is held against
 arithmetic: a prism against its area times its height, exactly — the kernel
-was handed the flats a circle was sampled into, and those are what it promised
+is handed the polygon a circle was sampled into, and that is what it promised
 to raise; a revolution against Pappus, less at most a fifth of a percent for
-the flats laid round the curve. A boolean is held against **the same lines of
+the triangles laid round the curve. A boolean is held against **the same lines of
 measure**: a bundle of parallel lines is laid across the case, and along every
 one of them the length inside the result must equal the length inside the
 operation applied to its inputs — union or difference of stretches of a line,
@@ -52,7 +52,7 @@ disagree most along. The lines only cover the box the inputs span, so matter a
 result leaves outside that box breaks the rule on its own.
 
 **A tolerance on a coordinate is relative** to how far the solid reaches, for
-the reason `boolean.rs` gives: the noise of a coordinate grows with its size.
+the reason `brep/scale.rs` gives: the noise of a coordinate grows with its size.
 The few read along a curve's own parameter are plain fractions of its run
 instead.
 
@@ -62,7 +62,7 @@ Two generators, one per level:
 
 - **Solids** — `crates/solid/tests/random_solids/`: a first solid and up to
   five steps that add to it or cut into it. Prisms of rectangles, circles
-  sampled into 48 flats as the application samples them, star-shaped outlines
+  sampled into 48 segments as the application samples them, star-shaped outlines
   and rings; revolutions of a rectangle, on the axis, off it, and a hair either
   side of it; on the three planes of the origin or on a tilted one.
 - **Parts** — `crates/part/tests/an_undo_gives_back_the_part.rs`: drawings on

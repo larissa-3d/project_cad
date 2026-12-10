@@ -1,3 +1,24 @@
+//! Closes #579.
+//! - a part whose cache was computed on the flats is refused, with the step
+//!   named; a part computed exactly opens and replays the same, face numbers
+//!   included — reworded: Tom decided on 2026-11-17 that no compatibility is
+//!   kept with parts saved before the geometry cache, which are replayed on
+//!   the exact kernel, a step it declines a broken step; and since #632 no
+//!   cache at today's `REBUILT_BY` can say the flats computed it, so the
+//!   refusal is not built and an older cache is replayed the same way. A
+//!   cache stamped by a rebuild of the flats' days is replayed though
+//!   written as today —
+//!   `a_cache_stamped_by_the_flats_rebuild_is_replayed_though_written_as_today`,
+//!   `a_cache_written_while_the_flats_still_turned_is_replayed`; one whose
+//!   matter no kernel of today reads, which is what a body on the flats
+//!   becomes once they are gone, does not parse and is replayed on the exact
+//!   kernel —
+//!   `a_cache_whose_matter_no_kernel_of_today_reads_is_replayed_on_the_exact_kernel`;
+//!   a part computed exactly opens on its cache as the replay leaves it, its
+//!   faces and the steps that made them included —
+//!   `an_exact_body_comes_back_from_the_cache_as_the_replay_leaves_it`,
+//!   `a_part_opened_on_its_cache_still_knows_the_faces_each_step_made`
+
 use std::collections::BTreeSet;
 use std::io::{Cursor, Read, Write};
 use std::path::Path;
@@ -288,6 +309,57 @@ fn a_cache_stamped_by_the_flats_rebuild_is_replayed_though_written_as_today() {
     assert!(
         !reopened.is_declined(3),
         "the design is replayed rather than the cache read",
+    );
+}
+
+/// A cache at today's stamp, of today's design, whose matter is written as
+/// no kernel of today writes it, as a body on the flats is once they are
+/// gone (#579): it does not parse, and the design is replayed on the exact
+/// kernel rather than the part refused.
+#[test]
+fn a_cache_whose_matter_no_kernel_of_today_reads_is_replayed_on_the_exact_kernel() {
+    let files = InMemoryFiles::default();
+    let path = Path::new("/parts/piece.lpart");
+    put_away(&files, path);
+    let design = design_of(&files, path);
+    let mut marked = a_part_with_matter().state;
+    marked
+        .declined
+        .insert(3, larissa_solid::Declined::Unsupported);
+    let today = encoded(&marked, &borrowed(&design)).expect("a cache");
+    replacing(&files, path, GEOMETRY_ENTRY, Some(&today));
+    assert!(
+        PartDocument::load(&files, path)
+            .expect("reads")
+            .is_declined(3),
+        "the cache as written today is read, which alone knows the mark",
+    );
+    let mut foreign: serde_json::Value = serde_json::from_slice(&today).expect("a cache is JSON");
+    let matter = &mut foreign["state"]["body"]["matter"];
+    assert!(
+        matter.get("Exact").is_some(),
+        "today's matter is the exact kernel's: {matter}"
+    );
+    *matter = serde_json::json!({ "Polygons": { "next": 6 } });
+    let foreign = serde_json::to_vec(&foreign).expect("a cache is JSON");
+    replacing(&files, path, GEOMETRY_ENTRY, Some(&foreign));
+
+    let reopened = PartDocument::load(&files, path).expect("the part opens");
+
+    assert!(
+        !reopened.is_declined(3),
+        "the design is replayed rather than the cache read",
+    );
+    assert!(reopened.body().is_exact(), "on the exact kernel");
+    assert_eq!(
+        reopened.faces_made_by(3),
+        a_part_with_matter().faces_made_by(3),
+        "the block's faces numbered as a replay numbers them",
+    );
+    assert!(
+        (reopened.body().volume() - 10.0 * 20.0 * 4.0).abs() < 1e-9 * 800.0,
+        "the block, {}",
+        reopened.body().volume(),
     );
 }
 

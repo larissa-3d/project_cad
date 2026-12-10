@@ -616,7 +616,7 @@
 //!
 //! Closes #1023.
 //! - On the plate 40 long of #908's fixtures, a chamfer and a fillet at the
-//!   foot of the wall leave `on_a_plane(0.0)` equal to the part's, to the
+//!   foot of the wall leave `on_a_plane()` equal to the part's, to the
 //!   bit: with flat ends —
 //!   `a_chamfer_and_a_fillet_at_the_foot_of_a_wall_with_flat_ends_on_the_plate_forty_long_leave_the_part_s_tolerance_as_it_was`;
 //!   running into an upright or a leaning pillar —
@@ -3029,7 +3029,7 @@ fn a_chamfer_at_the_foot_of_a_rib_cut_from_a_ball_whose_trim_starts_on_the_ball_
         let chamfer = one_flat_face_more(&part, body, &what);
         numbered_after_the_steps_last(&part, body, chamfer, &what);
         flush_on_the_ball(body, (side, chamfer), value, height, &what);
-        let (before, after) = (part.on_a_plane(0.0), body.on_a_plane(0.0));
+        let (before, after) = (part.on_a_plane(), body.on_a_plane());
         assert_eq!(
             after, before,
             "{what}: the part decides at a tolerance of {after}, where before the step it decided \
@@ -3366,7 +3366,7 @@ fn a_chamfer_trimmed_flush_on_a_sphere_ten_times_the_part_s_size_leaves_the_part
         drawn_within(&part, DOME_AREA),
         before_the_step,
     );
-    let before = part.on_a_plane(0.0);
+    let before = part.on_a_plane();
     let own = Scale::of(reach_of(&part)).eps();
     assert_eq!(
         before, own,
@@ -3406,7 +3406,7 @@ fn a_chamfer_trimmed_flush_on_a_sphere_ten_times_the_part_s_size_leaves_the_part
             off_the_dome(corner)
         );
     }
-    let after = body.on_a_plane(0.0);
+    let after = body.on_a_plane();
     assert_eq!(
         after,
         before,
@@ -3427,7 +3427,7 @@ fn a_chamfer_trimmed_flush_on_a_sphere_ten_times_the_part_s_size_leaves_the_part
 /// to the bit.
 fn a_fill_on_the_dome_rib_leaves_the_part_s_tolerance_as_it_was(value: f64, covered: &[usize]) {
     let part = rib_ending_on_a_dome();
-    let before = part.on_a_plane(0.0);
+    let before = part.on_a_plane();
     let own = Scale::of(reach_of(&part)).eps();
     assert_eq!(
         before, own,
@@ -3468,7 +3468,7 @@ fn a_fill_on_the_dome_rib_leaves_the_part_s_tolerance_as_it_was(value: f64, cove
             !body.edge_names().iter().any(|name| name.between == itself),
             "{what}: the sphere is one face, with no edge between it and itself"
         );
-        let after = body.on_a_plane(0.0);
+        let after = body.on_a_plane();
         assert_eq!(
             after,
             before,
@@ -8199,7 +8199,7 @@ fn a_chamfer_and_a_fillet_at_the_foot_of_a_wall_running_into_a_boss_whose_bore_b
 /// tool of the step reaching further than the part would coarsen what every
 /// later step decides and draws (#915).
 fn leaves_the_part_s_tolerance(part: &Body, body: &Body, what: &str) {
-    let (before, after) = (part.on_a_plane(0.0), body.on_a_plane(0.0));
+    let (before, after) = (part.on_a_plane(), body.on_a_plane());
     assert_eq!(
         after, before,
         "{what}: the body decides at a tolerance of {after}, where before the step the part \
@@ -8391,7 +8391,7 @@ fn grown_by_a_fill_at_the_foot_of_the_wall(
     filled: impl Fn(Fill, f64) -> (f64, f64),
     what: &str,
 ) -> Vec<String> {
-    let before = part.on_a_plane(0.0);
+    let before = part.on_a_plane();
     let own = Scale::of(reach_of(part)).eps();
     assert_eq!(
         before, own,
@@ -8427,7 +8427,7 @@ fn grown_by_a_fill_at_the_foot_of_the_wall(
                 Fill::Fillet => one_round_more(part, &body, &what),
             };
             numbered_after_the_steps_last(part, &body, made, &what);
-            let after = body.on_a_plane(0.0);
+            let after = body.on_a_plane();
             if after != before {
                 grown.push(format!(
                     "{what}: the body decides at a tolerance of {after}, a share of a reach of \

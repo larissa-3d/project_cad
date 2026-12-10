@@ -134,7 +134,7 @@ generator hammers a configuration and checks it never falls apart.
 | --- | --- | --- |
 | Pure geometry (`plane`, `construct`, `regions`) | colocated | none |
 | Solver, constraints | colocated + properties | none |
-| Mesh, booleans | colocated | none |
+| The exact kernel, booleans | colocated, and `crates/solid/tests/` | none |
 | `PartState::apply`, history | colocated | none |
 | Persistence (`document`, `settings`, `recents`) | colocated | writes to disk — see below |
 | Camera, cube, rendering geometry | colocated | pure arithmetic, no GPU |

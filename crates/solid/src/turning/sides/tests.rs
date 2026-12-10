@@ -5,8 +5,8 @@ use std::f64::consts::{FRAC_PI_2, PI, TAU};
 use glam::DVec2;
 
 use super::super::{Axis, ON_THE_AXIS, Turn};
+use crate::Loop;
 use crate::profile::{Contour, Profile};
-use crate::sweep::Loop;
 
 const V: Axis = Axis {
     origin: DVec2::ZERO,

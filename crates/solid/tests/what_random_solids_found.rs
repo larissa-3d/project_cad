@@ -21,7 +21,8 @@
 //!   tests beside the part campaign keep their cases
 
 // The drawing and the shrinking are the campaign's; this file only builds
-// cases and holds them.
+// cases and holds them, through the application's body since the flats they
+// were found on went (#579).
 #[allow(dead_code, unused_imports)]
 mod random_solids;
 
@@ -31,7 +32,7 @@ use random_solids::{Case, Leaf, Outline, Plane, Step};
 /// blind to the sign of the turn; they face the way the area travels now.
 #[test]
 fn a_quarter_turn_backwards_keeps_every_rule() {
-    random_solids::holds(&Case::new(
+    random_solids::holds_through_the_application(&Case::new(
         Leaf::revolution(Plane::xy(0.0), [1.0, 0.0], [2.0, 1.0], -45.0),
         vec![],
     ));
@@ -39,7 +40,7 @@ fn a_quarter_turn_backwards_keeps_every_rule() {
 
 #[test]
 fn a_profile_a_hair_across_its_axis_keeps_every_rule() {
-    random_solids::holds(&Case::new(
+    random_solids::holds_through_the_application(&Case::new(
         Leaf::revolution(Plane::xy(0.0), [-0.0001, 0.0], [1.0, 1.0], 360.0),
         vec![],
     ));
@@ -47,7 +48,7 @@ fn a_profile_a_hair_across_its_axis_keeps_every_rule() {
 
 #[test]
 fn a_turn_a_hair_off_its_axis_keeps_every_rule() {
-    random_solids::holds(&Case::new(
+    random_solids::holds_through_the_application(&Case::new(
         Leaf::revolution(Plane::xy(0.0), [1e-6, 0.0], [1.0, 1.0], 360.0),
         vec![],
     ));
@@ -56,7 +57,7 @@ fn a_turn_a_hair_off_its_axis_keeps_every_rule() {
 #[test]
 #[ignore = "#489"]
 fn a_cut_that_misses_the_block_leaves_it_closed() {
-    random_solids::holds(&Case::new(
+    random_solids::holds_through_the_application(&Case::new(
         Leaf::prism(
             Plane::xy(0.0),
             Outline::rectangle([0.0, 0.0], [1.0, 1.0]),
@@ -73,7 +74,7 @@ fn a_cut_that_misses_the_block_leaves_it_closed() {
 #[test]
 #[ignore = "#489"]
 fn a_boss_flush_with_a_side_leaves_the_block_closed() {
-    random_solids::holds(&Case::new(
+    random_solids::holds_through_the_application(&Case::new(
         Leaf::prism(
             Plane::xy(0.0),
             Outline::rectangle([0.0, 0.0], [10.0, 10.0]),
@@ -90,7 +91,7 @@ fn a_boss_flush_with_a_side_leaves_the_block_closed() {
 #[test]
 #[ignore = "#490"]
 fn a_floor_raised_a_billionth_leaves_the_block_closed() {
-    random_solids::holds(&Case::new(
+    random_solids::holds_through_the_application(&Case::new(
         Leaf::prism(
             Plane::xy(0.0),
             Outline::rectangle([0.0, 0.0], [2.0, 2.0]),

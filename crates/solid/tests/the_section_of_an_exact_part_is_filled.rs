@@ -27,7 +27,16 @@
 //!   which holds what is drawn: the body's own triangles, those behind the
 //!   plane kept whole and those across it cut at it. Clipping the flats the
 //!   same triangles make draws the same picture, so whether the flats were
-//!   gone through is not something it can tell
+//!   gone through is not something it can tell. Since the flats went (#579)
+//!   that drawing is a body of its own, which answers for each face it still
+//!   shows as the part does —
+//!   `a_section_the_kernel_declines_answers_for_each_face_it_still_shows_as_the_part_does`,
+//!   `a_ray_into_a_section_the_kernel_declines_names_the_part_s_face_or_nothing_where_the_clip_took_it`;
+//!   which no operation takes — `a_section_the_kernel_declines_is_taken_by_no_operation`;
+//!   which a second plane clips again —
+//!   `a_section_the_kernel_declines_clipped_again_is_clipped_behind_both_planes`;
+//!   and whose matter and box are its triangles' —
+//!   `a_section_the_kernel_declines_encloses_and_spans_what_its_triangles_do`
 //! - the matter in front of the plane is still hidden while a sketch is
 //!   edited — no test: in this file; it is `larissa_app`'s, held by
 //!   `the_matter_between_the_eye_and_the_sketch_plane_is_not_drawn` in
@@ -37,8 +46,9 @@
 //!   this file; `behind` and `parted` borrow the body and hand back another,
 //!   and leaving the view is `larissa_app`'s, held by
 //!   `closing_the_sketch_puts_the_whole_body_back` in the same matter tests
-//! - must not break: a part still on the flats is clipped as today —
-//!   `a_part_on_the_flats_is_clipped_as_before`
+//! - must not break: a part still on the flats is clipped as today — no
+//!   test: the flats are gone (#579), and no part is on them any more;
+//!   `a_part_on_the_flats_is_clipped_as_before` went with them
 //! - from What it does: the cut is computed once each time the plane changes,
 //!   never every frame — no test: in this file; it is the view's, in
 //!   `larissa_app`, held by `the_section_is_cut_once_while_the_plane_stays_put`,
@@ -59,7 +69,7 @@ use larissa_solid::brep::Scale;
 use larissa_solid::profile::{Contour, Frame, Profile, Run};
 use larissa_solid::soundness::{closed, uncrossed};
 use larissa_solid::turning::{Axis, Turn};
-use larissa_solid::{Body, Loop};
+use larissa_solid::{Body, Declined, Loop};
 
 const GROUND: Frame = Frame {
     origin: DVec3::ZERO,
@@ -631,48 +641,243 @@ fn a_section_the_kernel_declines_is_clipped_from_the_drawn_triangles() {
     let part = ring();
     let normal = DVec3::new(1.0, 1.0, 0.0).normalize();
     assert!(
-        part.is_exact() && !part.behind(normal, 1.0).is_exact(),
-        "the ring is exact, and the kernel declines its section at a slant, which #805's third \
-         slice is to build"
+        part.is_exact(),
+        "the ring is exact; the kernel declines its section at a slant, which #805's third slice \
+         is to build"
     );
 
     is_its_drawing_clipped(&part, normal, 1.0);
 }
 
-/// A disc of radius 20 drawn as 32 flat sides, raised 10 by the flats: the
-/// drawing handed no runs.
-fn flats_disc() -> Body {
-    let corners: &'static [DVec2] = Box::leak(
-        (0..32)
-            .map(|index| DVec2::from_angle(index as f64 * TAU / 32.0) * 20.0)
-            .collect::<Vec<_>>()
-            .into_boxed_slice(),
-    );
-    let triangles: &'static [[DVec2; 3]] = Box::leak(
-        (1..corners.len() - 1)
-            .map(|index| [corners[0], corners[index], corners[index + 1]])
-            .collect::<Vec<_>>()
-            .into_boxed_slice(),
-    );
-    let profile = Profile {
-        exact: None,
-        sampled: Loop::straight(corners),
-        sampled_holes: Vec::new(),
-        triangles,
-    };
-    Body::default()
-        .tool_raised(&profile, GROUND, DVec3::Z * 10.0)
-        .expect("the flats never decline")
+/// The slanted plane of `a_section_the_kernel_declines_is_clipped_from_the_drawn_triangles`:
+/// `x + y ≤ √2` behind it.
+fn the_slant() -> (DVec3, f64) {
+    (DVec3::new(1.0, 1.0, 0.0).normalize(), 1.0)
 }
 
+/// A brick 4 long, 2 wide and 2 high, its lowest corner at `low`, raised by
+/// the exact kernel: its floor numbered first, then its top, then its sides.
+fn brick(low: DVec3) -> Body {
+    Body::default()
+        .tool_raised(
+            &exact(Contour::rectangle(
+                low.truncate(),
+                low.truncate() + DVec2::new(4.0, 2.0),
+            )),
+            Frame {
+                origin: DVec3::Z * low.z,
+                ..GROUND
+            },
+            DVec3::Z * 2.0,
+        )
+        .expect("the exact kernel raises a brick")
+}
+
+/// The ring the kernel declines to cut at the slant, a brick wholly behind
+/// the slanted plane and one wholly in front of it, both standing clear of
+/// the ring; and the numbers the ring's faces, the brick behind's and the
+/// brick in front's took.
+fn a_ring_between_two_bricks() -> (Body, [std::ops::Range<usize>; 3]) {
+    let ring = ring();
+    let behind = ring
+        .union(&brick(DVec3::new(-14.0, -3.0, -1.0)))
+        .expect("the brick behind stands clear of the ring");
+    let part = behind
+        .union(&brick(DVec3::new(10.0, 1.0, -1.0)))
+        .expect("the brick in front stands clear of both");
+    let numbers = [
+        0..ring.faces_end(),
+        ring.faces_end()..behind.faces_end(),
+        behind.faces_end()..part.faces_end(),
+    ];
+    (part, numbers)
+}
+
+/// The ring and the two bricks behind the slant, which the kernel declines
+/// to cut: a drawing clipped there, and not a solid.
+fn clipped_at_the_slant() -> (Body, Body, [std::ops::Range<usize>; 3]) {
+    let (part, numbers) = a_ring_between_two_bricks();
+    let (normal, offset) = the_slant();
+    let clipped = part.behind(normal, offset);
+    assert!(
+        part.is_exact() && !clipped.is_exact(),
+        "the kernel declines the ring's section at the slant, which #805's third slice is to \
+         build: this fixture wants another cut the day it does"
+    );
+    (part, clipped, numbers)
+}
+
+/// A face the clipped drawing still shows answers as the whole part's does:
+/// whether it is there, whether it is flat, and the plane it offers a
+/// sketch, whose corners a sketch laid on it takes its origin from, as on
+/// the part replayed. A face the clip took entirely is not there, and
+/// offers nothing. The numbers stay the part's, and no face of a drawing
+/// was parted from another.
 #[test]
-fn a_part_on_the_flats_is_clipped_as_before() {
-    let part = flats_disc();
-    assert!(!part.is_exact());
+fn a_section_the_kernel_declines_answers_for_each_face_it_still_shows_as_the_part_does() {
+    let (part, clipped, [torus, behind, in_front]) = clipped_at_the_slant();
+    assert_eq!(clipped.faces_end(), part.faces_end());
+    assert_eq!(behind.len(), 6, "a brick has six faces");
+    assert_eq!(in_front.len(), 6, "a brick has six faces");
 
-    is_its_drawing_clipped(&part, DVec3::new(1.0, 0.0, 0.5).normalize(), 3.0);
+    for face in 0..part.faces_end() {
+        let shown = part.has_face(face) && !in_front.contains(&face);
+        assert_eq!(clipped.has_face(face), shown, "face {face}");
+        assert_eq!(
+            clipped.is_flat(face),
+            shown && part.is_flat(face),
+            "face {face}"
+        );
+        assert_eq!(
+            clipped.plane_of(face),
+            if shown { part.plane_of(face) } else { None },
+            "face {face}"
+        );
+        assert_eq!(clipped.parted_from(face), None, "face {face}");
+    }
+    assert!(clipped.pieces().is_empty());
+    for face in behind {
+        let plane = clipped
+            .plane_of(face)
+            .expect("a face of the brick behind is flat");
+        assert!(
+            clipped.is_flat(face) && plane.corners.len() >= 4,
+            "face {face}: {plane:?}"
+        );
+    }
+    let ring = torus
+        .clone()
+        .find(|&face| part.has_face(face))
+        .expect("the ring has a face");
+    assert!(
+        clipped.has_face(ring) && !clipped.is_flat(ring) && clipped.plane_of(ring).is_none(),
+        "the ring's face, partly behind the slant, is shown and curved",
+    );
+    for face in in_front {
+        assert!(
+            part.is_flat(face) && !clipped.is_flat(face),
+            "face {face} of the brick in front is gone with it",
+        );
+    }
+}
 
-    assert!(!part.behind(DVec3::X, 3.0).is_exact());
+/// A ray names the face the whole part has where it lands on the drawing,
+/// at the same distance; where the clip took the matter away, it lands on
+/// nothing.
+#[test]
+fn a_ray_into_a_section_the_kernel_declines_names_the_part_s_face_or_nothing_where_the_clip_took_it()
+ {
+    let (part, clipped, [torus, behind, in_front]) = clipped_at_the_slant();
+    for (origin, among) in [
+        (DVec3::new(-12.0, -2.0, 10.0), behind),
+        (DVec3::new(-6.0, 0.0, 20.0), torus),
+    ] {
+        let whole = part
+            .ray_hit(origin, DVec3::NEG_Z)
+            .expect("the ray meets the part");
+        let drawn = clipped
+            .ray_hit(origin, DVec3::NEG_Z)
+            .expect("the ray meets what is left behind the slant");
+        assert!(among.contains(&drawn.face), "{drawn:?}");
+        assert_eq!(drawn.face, whole.face, "from {origin}");
+        assert!(
+            (drawn.distance - whole.distance).abs() <= 1e-9 * whole.distance,
+            "from {origin}: {} against {}",
+            drawn.distance,
+            whole.distance
+        );
+    }
+    let over_the_brick_in_front = DVec3::new(12.0, 2.0, 10.0);
+    let hit = part
+        .ray_hit(over_the_brick_in_front, DVec3::NEG_Z)
+        .expect("the ray meets the brick in front");
+    assert!(in_front.contains(&hit.face), "{hit:?}");
+    assert_eq!(clipped.ray_hit(over_the_brick_in_front, DVec3::NEG_Z), None);
+}
+
+/// A drawing is no solid: no step joins it to a body or cuts it, nor a body
+/// by it, and the kernel says why.
+#[test]
+fn a_section_the_kernel_declines_is_taken_by_no_operation() {
+    let (part, clipped, _) = clipped_at_the_slant();
+    let tool = brick(DVec3::new(-6.0, 3.0, -1.0));
+    for (what, answer) in [
+        ("joined to a brick", clipped.union(&tool)),
+        ("a brick joined to it", tool.union(&clipped)),
+        ("cut by a brick", clipped.difference(&tool)),
+        ("a brick cut by it", tool.difference(&clipped)),
+        ("joined to the part", part.union(&clipped)),
+    ] {
+        assert_eq!(answer, Err(Declined::Unsupported), "{what}");
+    }
+}
+
+/// Clipped again behind another plane, the drawing is clipped as the part's
+/// own drawing is: nothing in front of either plane, and still open.
+#[test]
+fn a_section_the_kernel_declines_clipped_again_is_clipped_behind_both_planes() {
+    let (_, clipped, [_, behind, _]) = clipped_at_the_slant();
+    is_its_drawing_clipped(&clipped, DVec3::Z, 0.0);
+
+    let twice = clipped.behind(DVec3::Z, 0.0);
+    let (normal, offset) = the_slant();
+    let room = tolerance(&clipped);
+    assert!(!twice.is_exact() && !twice.triangles().is_empty());
+    assert!(
+        twice
+            .triangles()
+            .iter()
+            .flatten()
+            .all(|point| point.z <= room && point.dot(normal) - offset <= room),
+        "something drawn stands in front of one of the planes",
+    );
+    let (floor, top) = (behind.start, behind.start + 1);
+    assert!(
+        twice.has_face(floor) && clipped.has_face(top) && !twice.has_face(top),
+        "the brick behind keeps its floor, under the second plane, and loses its top",
+    );
+}
+
+/// The matter a drawing encloses is what its triangles sweep from the
+/// origin, and its box the one its triangles span: the brick behind the
+/// slant, clipped once more clear of the ring, is drawn whole, and encloses
+/// its own 16 and spans its own box.
+#[test]
+fn a_section_the_kernel_declines_encloses_and_spans_what_its_triangles_do() {
+    let (_, clipped, _) = clipped_at_the_slant();
+    let triangles = clipped.triangles();
+    let swept: f64 = triangles
+        .iter()
+        .map(|[a, b, c]| a.dot(b.cross(*c)) / 6.0)
+        .sum();
+    assert!(
+        (clipped.volume() - swept).abs() <= 1e-9 * swept.abs(),
+        "{} against {swept}",
+        clipped.volume()
+    );
+    let corners = || triangles.iter().flatten().copied();
+    assert_eq!(
+        clipped.bounds(),
+        Some((
+            corners().fold(DVec3::INFINITY, DVec3::min),
+            corners().fold(DVec3::NEG_INFINITY, DVec3::max),
+        )),
+    );
+
+    let brick_alone = clipped.behind(DVec3::X, -9.0);
+    assert!(!brick_alone.is_exact());
+    assert_eq!(closed(&brick_alone.triangles()), Ok(()), "the brick, whole");
+    assert!(
+        (brick_alone.volume() - 16.0).abs() <= 1e-9 * 16.0,
+        "the brick behind encloses {}",
+        brick_alone.volume()
+    );
+    let (low, high) = brick_alone.bounds().expect("the brick is drawn");
+    assert!(
+        low.distance(DVec3::new(-14.0, -3.0, -1.0)) <= 1e-9
+            && high.distance(DVec3::new(-10.0, -1.0, 1.0)) <= 1e-9,
+        "the brick spans {low}..{high}",
+    );
 }
 
 #[test]
