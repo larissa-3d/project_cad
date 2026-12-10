@@ -18,9 +18,19 @@ impl FileDialogs for NativeFileDialogs {
             .map(|path| with_extension_among(path, &[extension]))
     }
 
-    fn open_from(&self, extension: &str) -> Option<PathBuf> {
+    fn open_from(&self, extensions: &[&str]) -> Option<PathBuf> {
         rfd::FileDialog::new()
-            .add_filter(extension, &[extension])
+            .add_filter(extensions.join(", "), &extensions_offered(extensions))
             .pick_file()
     }
+}
+
+/// The extensions a dialog filters on, each in lower and upper case: the
+/// portal of a Linux desktop matches them as written, and would hide a
+/// `BRACKET.STEP` behind a filter on `step`.
+pub fn extensions_offered(extensions: &[&str]) -> Vec<String> {
+    extensions
+        .iter()
+        .flat_map(|extension| [extension.to_lowercase(), extension.to_uppercase()])
+        .collect()
 }

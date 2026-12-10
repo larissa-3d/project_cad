@@ -1,4 +1,5 @@
 use larissa_part::{FileError, PartFileError};
+use larissa_solid::step::Unread;
 
 use crate::lang::Catalogue;
 use crate::wording::file;
@@ -35,6 +36,59 @@ pub fn say(lang: &Catalogue, error: &PartFileError) -> String {
             "part_file.name_taken",
             &[("name", &larissa_part::library::name_of(path))],
         ),
+        PartFileError::Unread(unread) => step(lang, unread),
+    }
+}
+
+/// What a STEP file the reader declines is told by: the entity it stopped at,
+/// written `#n` as the file numbers it.
+fn step(lang: &Catalogue, unread: &Unread) -> String {
+    let number = |entity: &usize| format!("#{entity}");
+    match unread {
+        Unread::Malformed {
+            entity: Some(entity),
+        } => lang.t_with(
+            "part_file.step_malformed_at",
+            &[("entity", &number(entity))],
+        ),
+        Unread::Malformed { entity: None } => lang.t("part_file.step_malformed"),
+        Unread::NoSolid => lang.t("part_file.step_no_solid"),
+        Unread::SeveralSolids { count } => lang.t_with(
+            "part_file.step_several_solids",
+            &[("count", &count.to_string())],
+        ),
+        Unread::UnheldSurface {
+            face,
+            name,
+            keyword,
+        } if name.is_empty() => lang.t_with(
+            "part_file.step_unheld_surface",
+            &[("face", &number(face)), ("keyword", keyword)],
+        ),
+        Unread::UnheldSurface {
+            face,
+            name,
+            keyword,
+        } => lang.t_with(
+            "part_file.step_unheld_surface_named",
+            &[
+                ("face", &number(face)),
+                ("name", name),
+                ("keyword", keyword),
+            ],
+        ),
+        Unread::Unheld { entity, keyword } => lang.t_with(
+            "part_file.step_unheld",
+            &[("entity", &number(entity)), ("keyword", keyword)],
+        ),
+        Unread::UnheldUnit { entity } => {
+            lang.t_with("part_file.step_unheld_unit", &[("entity", &number(entity))])
+        }
+        Unread::EdgeOffItsFaces { edge } => lang.t_with(
+            "part_file.step_edge_off_its_faces",
+            &[("edge", &number(edge))],
+        ),
+        Unread::Declined(_) => lang.t("part_file.step_declined"),
     }
 }
 

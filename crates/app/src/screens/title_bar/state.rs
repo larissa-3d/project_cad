@@ -20,6 +20,9 @@ pub struct TitleBar<'a> {
     pub name: &'a str,
     pub path: &'a Path,
     pub view: String,
+    /// What stands on the bar for as long as the part is a body read from
+    /// another program's file.
+    pub notice: Option<String>,
     pub said: Option<Said<'a>>,
     pub alerts: Vec<Alert>,
     /// How many alerts there are, while there is one.
@@ -168,6 +171,9 @@ impl<'a> TitleBar<'a> {
             name: document.name(),
             path,
             view: standing_on(lang, standing),
+            notice: document
+                .is_reference()
+                .then(|| reference_notice(path, lang)),
             said: error
                 .map(Said::Error)
                 .or(editor.message.as_deref().map(Said::Message)),
@@ -205,6 +211,15 @@ fn blends_not_built<'a>(
             sentence: alerts::blend_not_built(lang, *shape, reason, edges.len()),
         })
     })
+}
+
+/// That the part is a reference, named by the file it was read from.
+fn reference_notice(path: &Path, lang: &Catalogue) -> String {
+    let file = path.file_name().map_or_else(
+        || path.display().to_string(),
+        |name| name.to_string_lossy().into_owned(),
+    );
+    lang.t_with("app.reference_notice", &[("file", &file)])
 }
 
 fn counted(alerts: &[Alert], lang: &Catalogue) -> Option<AlertsButton> {

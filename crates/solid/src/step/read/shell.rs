@@ -1,0 +1,205 @@
+//! A manifold solid's closed shell walked down to its points: each face on
+//! its surface, bounded by loops of oriented edges — or held at a pole by a
+//! loop of one vertex — each edge along its curve between two vertices, or,
+//! from a vertex back to itself, the whole of a closed one, listed the way
+//! the kernel lists a body. The edges are read once every face is: a conic
+//! is the kernel's own cut of the two surfaces it runs between.
+
+use std::cmp::Ordering;
+use std::collections::BTreeMap;
+
+use glam::DVec3;
+
+use super::Exchange;
+use super::geometry::Bounding;
+use crate::brep::{ListedEdge, ListedFace, Listing, Scale, Surface};
+use crate::step::Unread;
+
+/// A face's loops, each use of an edge by the edge's number in the file and
+/// whether it runs the file's edge's way.
+type Bounds = Vec<Vec<(usize, bool)>>;
+
+pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<Listing, Unread> {
+    let solid = exchange.expect(solid, "MANIFOLD_SOLID_BREP")?;
+    let shell = exchange.expect(solid.reference(1)?, "CLOSED_SHELL")?;
+    let mut walk = Walk {
+        exchange,
+        vertices: BTreeMap::new(),
+        listing: Listing {
+            faces: Vec::new(),
+            edges: Vec::new(),
+            vertices: Vec::new(),
+        },
+    };
+    let mut bounds = Vec::new();
+    for face in shell.references(1)? {
+        bounds.push(walk.face(face)?);
+    }
+    let mut sides: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    for (face, loops) in bounds.iter().enumerate() {
+        for &(edge, _) in loops.iter().flatten() {
+            sides.entry(edge).or_default().push(face);
+        }
+    }
+    let ends = (sides.keys())
+        .map(|&edge| walk.ends(edge))
+        .collect::<Result<Vec<_>, _>>()?;
+    let reach = (walk.listing.vertices.iter())
+        .map(|point| point.abs().max_element())
+        .fold(0.0, f64::max);
+    let mut ranks = BTreeMap::new();
+    for ((&edge, faces), ends) in sides.iter().zip(ends) {
+        let on: Vec<Surface> = (faces.iter())
+            .map(|&face| walk.listing.faces[face].surface)
+            .collect();
+        ranks.insert(edge, walk.edge(ends, &on, Scale::of(reach))?);
+    }
+    for (face, loops) in walk.listing.faces.iter_mut().zip(bounds) {
+        face.loops = (loops.into_iter())
+            .map(|lap| {
+                (lap.into_iter())
+                    .map(|(edge, way)| {
+                        let (rank, along) = ranks[&edge];
+                        (rank, way == along)
+                    })
+                    .collect()
+            })
+            .collect();
+    }
+    Ok(walk.listing)
+}
+
+/// The listing as far as it is read, and the rank each vertex met so far
+/// took in it, by its number in the file.
+struct Walk<'a> {
+    exchange: &'a Exchange,
+    vertices: BTreeMap<usize, usize>,
+    listing: Listing,
+}
+
+/// An edge's two vertices, its rank and its point each, its curve and its
+/// sense, as the file gives them.
+struct Ends {
+    edge: usize,
+    start: (usize, DVec3),
+    end: (usize, DVec3),
+    whole: bool,
+    curve: usize,
+    same_sense: bool,
+}
+
+impl Walk<'_> {
+    /// The face listed, its matter behind the normal the file gives it — its
+    /// surface's, or the opposite where its sense says so — and its loops,
+    /// each read the way its bound says it runs, handed back to be listed
+    /// once their edges are. A face on a surface of a kind the reader does
+    /// not take is named by its number and its name.
+    fn face(&mut self, number: usize) -> Result<Bounds, Unread> {
+        let face = self.exchange.expect(number, "ADVANCED_FACE")?;
+        let on = face.reference(2)?;
+        let (surface, agrees) = match self.exchange.surface(on) {
+            Err(Unread::Unheld { entity, keyword }) if entity == on => {
+                return Err(Unread::UnheldSurface {
+                    face: number,
+                    name: face.text(0)?.to_owned(),
+                    keyword,
+                });
+            }
+            read => read?,
+        };
+        let (mut loops, mut poles) = (Vec::new(), Vec::new());
+        for bound in face.references(1)? {
+            let bound = self.exchange.entity(bound)?;
+            if !matches!(bound.keyword, "FACE_BOUND" | "FACE_OUTER_BOUND") {
+                return Err(bound.unheld());
+            }
+            let lap = self.exchange.entity(bound.reference(1)?)?;
+            match lap.keyword {
+                "EDGE_LOOP" => {
+                    let mut uses = Vec::new();
+                    for used in lap.references(1)? {
+                        let used = self.exchange.expect(used, "ORIENTED_EDGE")?;
+                        uses.push((used.reference(3)?, used.flag(4)?));
+                    }
+                    if !bound.flag(2)? {
+                        uses = (uses.into_iter().rev())
+                            .map(|(edge, way)| (edge, !way))
+                            .collect();
+                    }
+                    loops.push(uses);
+                }
+                "VERTEX_LOOP" => poles.push(self.vertex(lap.reference(1)?)?.0),
+                _ => return Err(lap.unheld()),
+            }
+        }
+        self.listing.faces.push(ListedFace {
+            surface,
+            outward: face.flag(3)? == agrees,
+            loops: Vec::new(),
+            poles,
+        });
+        Ok(loops)
+    }
+
+    fn ends(&mut self, number: usize) -> Result<Ends, Unread> {
+        let edge = self.exchange.expect(number, "EDGE_CURVE")?;
+        let (start, end) = (edge.reference(1)?, edge.reference(2)?);
+        Ok(Ends {
+            edge: number,
+            start: self.vertex(start)?,
+            end: self.vertex(end)?,
+            whole: start == end,
+            curve: edge.reference(3)?,
+            same_sense: edge.flag(4)?,
+        })
+    }
+
+    /// The edge listed between the surfaces it runs `on`, its rank, and
+    /// whether the kernel's edge runs from the file's start to its end: up
+    /// its curve's parameter, which runs the file's way or the other.
+    fn edge(&mut self, ends: Ends, on: &[Surface], scale: Scale) -> Result<(usize, bool), Unread> {
+        let bounding = Bounding {
+            on,
+            through: [ends.start.1, ends.end.1],
+            same_sense: ends.same_sense,
+            scale,
+            edge: ends.edge,
+        };
+        let (curve, agrees) = self.exchange.curve(ends.curve, &bounding)?;
+        let along = ends.same_sense == agrees;
+        let (first, last) = if along {
+            (ends.start, ends.end)
+        } else {
+            (ends.end, ends.start)
+        };
+        let (from, to) = (curve.parameter(first.1), curve.parameter(last.1));
+        let to = match curve.period() {
+            Some(period) if ends.whole => from + period,
+            Some(period) if to <= from => to + period,
+            _ => to,
+        };
+        if to.partial_cmp(&from) != Some(Ordering::Greater) {
+            return Err(Unread::Malformed {
+                entity: Some(ends.edge),
+            });
+        }
+        self.listing.edges.push(ListedEdge {
+            curve,
+            from,
+            to,
+            ends: (!ends.whole).then_some([first.0, last.0]),
+            sides: Vec::new(),
+        });
+        Ok((self.listing.edges.len() - 1, along))
+    }
+
+    fn vertex(&mut self, number: usize) -> Result<(usize, DVec3), Unread> {
+        let vertex = self.exchange.expect(number, "VERTEX_POINT")?;
+        let point = self.exchange.point(vertex.reference(1)?)?;
+        let rank = *self.vertices.entry(number).or_insert_with(|| {
+            self.listing.vertices.push(point);
+            self.listing.vertices.len() - 1
+        });
+        Ok((rank, point))
+    }
+}

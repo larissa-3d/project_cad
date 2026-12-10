@@ -23,4 +23,6 @@ pub enum PartFileError {
     BlankName,
     #[error("{0} is already taken")]
     NameTaken(std::path::PathBuf),
+    #[error("the STEP file is not read as a solid: {0:?}")]
+    Unread(larissa_solid::step::Unread),
 }

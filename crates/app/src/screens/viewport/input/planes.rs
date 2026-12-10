@@ -28,6 +28,9 @@ pub(super) fn choose_a_plane(
     origin: DVec3,
     direction: DVec3,
 ) -> bool {
+    if context.document.is_reference() {
+        return false;
+    }
     let (hovered, drawn) = plane_under(state, context, origin, direction);
     context.editor.hovered_plane = hovered;
     context.editor.hovered_face_drawn = drawn;

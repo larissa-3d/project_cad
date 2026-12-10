@@ -1,14 +1,17 @@
 //! A body as the clear text of an ISO 10303-21 file under AP214, the exchange
 //! other CAD programs read: one manifold solid, each face on its exact
-//! surface and each edge on its exact curve, in millimetres.
+//! surface and each edge on its exact curve, in millimetres — and such a file
+//! read back into a body, exactly or not at all.
 
 mod geometry;
 mod instances;
 mod product;
+mod read;
 mod shell;
 
 use crate::Body;
-use crate::brep::Scale;
+use crate::body::caught::quietly;
+use crate::brep::{Declined, Scale};
 use instances::Instances;
 
 /// Why a body is not written: it is a drawing clipped behind a plane, made
@@ -35,4 +38,52 @@ pub fn of(body: &Body, millimetres_per_unit: f64) -> Result<String, Unwritten> {
     ));
     product::shaped_by(&mut instances, representation);
     Ok(instances.file())
+}
+
+/// Why a file is not read: it is not the clear text of an exchange file, or
+/// an instance in it does not hold what its keyword takes, by the instance
+/// when one is to blame; it holds no manifold solid, or several, by how many;
+/// a face of the solid stands on a surface of a kind the reader does not
+/// take — the first the shell lists, by its number, its name and its
+/// surface's keyword; another instance the solid is made of is of a kind the
+/// reader does not take where it stands, by its number and its keyword; its
+/// length unit, or the plane angle unit a cone of it is written in, is none
+/// the reader makes sense of, by its number; an edge it reads as the curve
+/// two surfaces meet along stands off them further than the file's
+/// uncertainty allows, by the edge's number; or the kernel builds no body of
+/// what it holds.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Unread {
+    Malformed {
+        entity: Option<usize>,
+    },
+    NoSolid,
+    SeveralSolids {
+        count: usize,
+    },
+    UnheldSurface {
+        face: usize,
+        name: String,
+        keyword: String,
+    },
+    Unheld {
+        entity: usize,
+        keyword: String,
+    },
+    UnheldUnit {
+        entity: usize,
+    },
+    EdgeOffItsFaces {
+        edge: usize,
+    },
+    Declined(Declined),
+}
+
+/// The file's first manifold solid as an exact body, its lengths read in
+/// millimetres and given back in units of `millimetres_per_unit`, each face
+/// answering to its rank in the file's closed shell.
+pub fn read(text: &str, millimetres_per_unit: f64) -> Result<Body, Unread> {
+    let listing = quietly(|| read::listing(text, millimetres_per_unit))
+        .unwrap_or(Err(Unread::Declined(Declined::Panicked)))?;
+    Body::listed(&listing).map_err(Unread::Declined)
 }

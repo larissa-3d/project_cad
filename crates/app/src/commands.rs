@@ -6,7 +6,7 @@ use larissa_sketch::Rule;
 use crate::screens::SketchContext;
 use crate::screens::blend::{BlendState, apply_blend};
 use crate::screens::extrusion::apply_extrusion_with;
-use crate::screens::ribbon::Ribbon;
+use crate::screens::ribbon::{Ribbon, changes_the_part};
 use crate::screens::sketch::SketchEditor;
 use crate::screens::viewport::{
     ViewportState, corner_picks_with, swap_held_chamfer, switch_held_cuts, take_everything,
@@ -15,9 +15,11 @@ use crate::screens::viewport::{
 use crate::wording;
 
 mod asked;
+mod clamping;
 mod compaction;
 mod framing;
 pub(crate) use asked::Asked;
+pub(crate) use clamping::clamp_editor_to_document;
 pub(crate) use compaction::compact_history;
 pub(crate) use framing::sketch_framing;
 
@@ -58,6 +60,9 @@ pub(crate) fn run(
             return false;
         }
     };
+    if doc.is_reference() && changes_the_part(command) {
+        return false;
+    }
     match command {
         // The shell keeps these: they reach the window or the disk, which
         // the part's state has no business holding.
@@ -378,20 +383,6 @@ pub(crate) fn run(
             false
         }
         Command::ToggleToolbarDocked => false,
-    }
-}
-
-/// After the history moves, the sketch being edited may no longer exist. The
-/// editor has to let go of it rather than point at nothing.
-pub(crate) fn clamp_editor_to_document(editor: &mut SketchEditor, doc: &PartDocument) {
-    editor.reset_pending();
-
-    let Some(index) = editor.active_sketch() else {
-        return;
-    };
-    match doc.sketches().get(index) {
-        Some(sketch) => editor.plane = Some(sketch.plane),
-        None => editor.close(),
     }
 }
 

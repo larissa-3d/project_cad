@@ -1,23 +1,19 @@
 use std::path::PathBuf;
 
-use larissa_part::PartDocument;
 use larissa_prefs::{Command, Locations};
 use larissa_render::SceneRenderer;
 
 use crate::adapters::window_place::WindowKeeper;
 use crate::remembered::Remembered;
 use crate::screens::explorer::Explorer;
-use crate::screens::viewport::ViewportState;
-use crate::screens::{
-    self, OpenPart, Screen, extrusion::ExtrusionState, ribbon::Ribbon, sketch::SketchEditor,
-    start_menu::StartMenuAction,
-};
+use crate::screens::{self, OpenPart, Screen, start_menu::StartMenuAction};
 use crate::shortcuts::shortcuts_pressed;
-use crate::{MSAA_SAMPLES, adapters::files::DiskFiles, autosave::Autosave, wording};
+use crate::{MSAA_SAMPLES, adapters::files::DiskFiles, wording};
 use crate::{commands, export};
 mod library_column;
 mod native_options;
 pub mod on_screen;
+mod opening;
 mod put_away;
 mod settings_window;
 
@@ -37,7 +33,8 @@ pub struct CaoApp {
     /// What takes a part's picture. Nothing when the platform gave no GPU.
     painter: Option<crate::picture::Painter>,
     window: WindowKeeper,
-    /// The platform's file dialogs, through which a profile is shared.
+    /// The platform's file dialogs, through which a profile is shared and a
+    /// STEP file imported.
     file_dialogs: Box<dyn crate::ports::file_dialogs::FileDialogs>,
 }
 
@@ -100,49 +97,6 @@ impl CaoApp {
         }
     }
 
-    fn create_new_part(&mut self, name: String, folder: PathBuf) {
-        if self.remembered.projects_dir().is_none() {
-            self.error = Some(wording::storage::nowhere_to_keep_settings(
-                self.remembered.lang(),
-            ));
-            return;
-        }
-        match PartDocument::create_in(&DiskFiles, &folder, name, chrono::Utc::now()) {
-            Ok((doc, path)) => {
-                self.explorer.went_stale();
-                self.open_document(doc, path)
-            }
-            Err(err) => self.error = Some(wording::part_file::say(self.remembered.lang(), &err)),
-        }
-    }
-
-    fn open_part(&mut self, path: PathBuf) {
-        match PartDocument::load(&DiskFiles, &path) {
-            Ok(doc) => self.open_document(doc, path),
-            Err(err) => self.error = Some(wording::part_file::say(self.remembered.lang(), &err)),
-        }
-    }
-
-    fn open_document(&mut self, doc: PartDocument, path: PathBuf) {
-        let failure = self
-            .remembered
-            .remember_part(&path, doc.name(), chrono::Utc::now());
-        let lang = self.remembered.lang();
-        self.error = failure.as_ref().map(|err| wording::storage::say(lang, err));
-        self.screen = Screen::PartOpened(Box::new(OpenPart {
-            doc,
-            path,
-            autosave: Autosave::default(),
-            viewport: ViewportState::default(),
-            editor: SketchEditor::default(),
-            extrusion: ExtrusionState::default(),
-            blend: Default::default(),
-            ribbon: Ribbon::new(),
-            variables: screens::variables::VariablesPanel::default(),
-            title_bar: Default::default(),
-        }));
-    }
-
     fn show_start_menu(&mut self, ui: &mut egui::Ui) {
         // Always here: choosing a part is the whole of what this screen is for.
         if self.show_the_library(ui) {
@@ -166,6 +120,7 @@ impl CaoApp {
         match action {
             StartMenuAction::CreateNew { name, folder } => self.create_new_part(name, folder),
             StartMenuAction::Open(path) => self.open_part(path),
+            StartMenuAction::ImportStep => self.import_step(),
             StartMenuAction::None => {}
         }
     }

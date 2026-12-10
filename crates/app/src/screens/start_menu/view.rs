@@ -9,6 +9,8 @@ use crate::ui::icon;
 use crate::ui::line_button::line_button;
 use crate::ui::logo::screen_title;
 use crate::ui::quiet_note::quiet_note;
+use crate::ui::secondary_button::secondary_button;
+use crate::ui::theme::tokens::SPACING_M;
 use crate::ui::thumbnail::framed_thumbnail;
 
 /// How wide and how high a recent part's picture is drawn left of its name.
@@ -64,7 +66,8 @@ fn held(ui: &mut egui::Ui, block: &str, add: impl FnOnce(&mut egui::Ui)) {
     ui.scope_builder(egui::UiBuilder::new().id(id), add);
 }
 
-/// The « Nouveau » card, setting `action` once it hands over a part to make.
+/// The « Nouveau » card and the import under it, setting `action` once one
+/// hands over a part to make or a file to import.
 fn new_part(
     ui: &mut egui::Ui,
     menu: &mut StartMenu,
@@ -75,6 +78,10 @@ fn new_part(
     held(ui, "new_part", |ui| {
         if let Some((name, folder)) = new_card::show(ui, menu.card_mut(), explorer, lang) {
             *action = StartMenuAction::CreateNew { name, folder };
+        }
+        ui.add_space(SPACING_M);
+        if secondary_button(ui, true, &lang.t("start_menu.import_step")).clicked() {
+            *action = StartMenuAction::ImportStep;
         }
     });
 }

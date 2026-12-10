@@ -1,0 +1,288 @@
+//! A STEP file broken in a way that would send the reader round a loop or
+//! ask it for more knots than a machine holds, declined as malformed — never
+//! a stack overflow or an abort that takes the application down with it.
+//!
+//! In a file of its own: a reader that follows a loop overflows its stack,
+//! and that takes the whole test binary down with it, not the one test.
+//!
+//! Closes #1185 — the whole transcription is in
+//! `crates/solid/tests/a_part_read_from_step.rs`; these are the bullets the
+//! review added on files no exporter means to write.
+//! - found in review: a surface curve naming itself, or two naming each
+//!   other, is declined as malformed rather than followed round until the
+//!   stack overflows — `a_surface_curve_naming_itself_is_declined_as_malformed`,
+//!   `two_surface_curves_naming_each_other_are_declined_as_malformed`
+//! - found in review: a B-spline written with a multiplicity or a degree no
+//!   file could mean is declined as malformed rather than aborting —
+//!   `a_b_spline_of_an_absurd_multiplicity_or_degree_is_declined_as_malformed`
+//! - found by the mutants campaign: a B-spline whose multiplicities, each
+//!   one allowed, add up to one knot short of its points and its order is
+//!   declined as malformed — every knot counted, not only the lists' lengths
+//!   matched — `a_b_spline_whose_knots_fall_one_short_of_its_points_is_declined_as_malformed`
+//! - found by the second mutants campaign: lists nested as deep as the
+//!   reader's bound read, one level deeper is declined as malformed, and lists
+//!   side by side, however many, never count as depth —
+//!   `lists_nested_to_the_bound_read_one_deeper_are_declined_and_side_by_side_never_count_as_depth`
+//! - found in review: whatever the kernel would panic on while building a
+//!   file's body is caught and declined, as the booleans are — no test: no
+//!   file found reaches a panic of the kernel honestly; the reader is wrapped
+//!   in the kernel's `caught` on the strength of the booleans' own net
+
+use std::f64::consts::TAU;
+
+use glam::{DVec2, DVec3};
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::step::{self, Unread};
+use larissa_solid::{Body, Loop};
+
+/// The box with a hole another CAD program writes, as
+/// `a_part_read_from_step.rs` reads it: every edge's curve a `SURFACE_CURVE`,
+/// the hole's seam a `SEAM_CURVE`.
+const BOX_WITH_A_HOLE_BY_OPEN_CASCADE: &str =
+    include_str!("fixtures/a_box_with_a_hole_written_the_way_open_cascade_writes_it.step");
+
+/// The number of the instance a line of a file opens on, written `#n=` or,
+/// as OpenCascade writes it, `#n = `.
+fn instance_of(line: &str) -> usize {
+    let (number, _) = line.split_once('=').expect("an instance line");
+    number
+        .trim()
+        .trim_start_matches('#')
+        .parse()
+        .expect("an instance number")
+}
+
+/// The line of the box's file holding the first instance of `keyword`.
+fn first(lines: &[String], keyword: &str) -> usize {
+    (lines.iter())
+        .position(|line| line.contains(&format!("= {keyword}('',#")))
+        .unwrap_or_else(|| panic!("the box's file holds no {keyword}"))
+}
+
+/// The line, the curve it carries rewritten to `#curve`.
+fn carrying(line: &str, curve: usize) -> String {
+    let (head, rest) = line.split_once("('',#").expect("a curve carried");
+    let (_, tail) = rest.split_once(',').expect("then its curves on the faces");
+    format!("{head}('',#{curve},{tail}")
+}
+
+#[test]
+fn a_surface_curve_naming_itself_is_declined_as_malformed() {
+    let mut lines: Vec<String> = BOX_WITH_A_HOLE_BY_OPEN_CASCADE
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    let at = first(&lines, "SURFACE_CURVE");
+    lines[at] = carrying(&lines[at], instance_of(&lines[at]));
+
+    let read = step::read(&lines.join("\n"), 1.0);
+
+    assert!(
+        matches!(read, Err(Unread::Malformed { .. })),
+        "a surface curve carrying itself is not declined as malformed: {:?}",
+        read.err()
+    );
+}
+
+#[test]
+fn two_surface_curves_naming_each_other_are_declined_as_malformed() {
+    let mut lines: Vec<String> = BOX_WITH_A_HOLE_BY_OPEN_CASCADE
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    let (one, other) = (first(&lines, "SURFACE_CURVE"), first(&lines, "SEAM_CURVE"));
+    let (one_number, other_number) = (instance_of(&lines[one]), instance_of(&lines[other]));
+    lines[one] = carrying(&lines[one], other_number);
+    lines[other] = carrying(&lines[other], one_number);
+
+    let read = step::read(&lines.join("\n"), 1.0);
+
+    assert!(
+        matches!(read, Err(Unread::Malformed { .. })),
+        "two surface curves carrying each other are not declined as malformed: {:?}",
+        read.err()
+    );
+}
+
+const GROUND: Frame = Frame {
+    origin: DVec3::ZERO,
+    u: DVec3::X,
+    v: DVec3::Y,
+};
+
+fn raised(outline: Contour, frame: Frame, height: f64) -> Body {
+    let profile = Profile {
+        exact: Some((outline, Vec::new())),
+        sampled: Loop::straight(&[]),
+        sampled_holes: Vec::new(),
+        triangles: &[],
+    };
+    Body::default()
+        .tool_raised(&profile, frame, frame.normal() * height)
+        .expect("the exact kernel raises it")
+}
+
+fn disc(center: DVec2, radius: f64) -> Contour {
+    Contour {
+        corners: vec![center + DVec2::X * radius],
+        runs: vec![Run::Round { center, turn: TAU }],
+    }
+}
+
+/// The file Larissa writes for a shaft of radius 10 drilled through from
+/// the side by a hole of radius 4: its walls meet along B-splines.
+fn the_drilled_shaft_s_step() -> String {
+    let side = Frame {
+        origin: DVec3::new(-15.0, 0.0, 0.0),
+        u: DVec3::Y,
+        v: DVec3::Z,
+    };
+    let shaft = Body::default()
+        .union(&raised(disc(DVec2::ZERO, 10.0), GROUND, 30.0))
+        .expect("the part takes the shaft")
+        .difference(&raised(disc(DVec2::new(0.0, 15.0), 4.0), side, 30.0))
+        .expect("the exact kernel drills it");
+    step::of(&shaft, 1.0).expect("the drilled shaft is written")
+}
+
+/// `text`, its first B-spline curve's line handed to `rewrite`.
+fn with_its_first_spline(text: &str, rewrite: impl Fn(&str) -> String) -> String {
+    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
+    let at = (lines.iter())
+        .position(|line| line.contains("=B_SPLINE_CURVE_WITH_KNOTS("))
+        .expect("the drilled shaft's file holds a B-spline");
+    let rewritten = rewrite(&lines[at]);
+    assert_ne!(rewritten, lines[at], "the B-spline is not rewritten");
+    lines[at] = rewritten;
+    lines.join("\n") + "\n"
+}
+
+/// A B-spline's line, the second of its multiplicities written `absurd`.
+fn second_multiplicity(line: &str, absurd: &str) -> String {
+    let lists_end = line
+        .rfind("),(")
+        .expect("its multiplicities, then its knots");
+    let opened = line[..lists_end]
+        .rfind('(')
+        .expect("its multiplicities open")
+        + 1;
+    let mut multiplicities: Vec<&str> = line[opened..lists_end].split(',').collect();
+    multiplicities[1] = absurd;
+    format!(
+        "{}{}{}",
+        &line[..opened],
+        multiplicities.join(","),
+        &line[lists_end..]
+    )
+}
+
+#[test]
+fn a_b_spline_of_an_absurd_multiplicity_or_degree_is_declined_as_malformed() {
+    let text = the_drilled_shaft_s_step();
+    let beyond_any_count = "18446744073709551616";
+    let written = [
+        (
+            "a multiplicity of 2⁶⁴",
+            with_its_first_spline(&text, |line| second_multiplicity(line, beyond_any_count)),
+        ),
+        (
+            "a degree of 2⁶⁴",
+            with_its_first_spline(&text, |line| {
+                line.replacen("('',3,", &format!("('',{beyond_any_count},"), 1)
+            }),
+        ),
+    ];
+
+    for (absurd, text) in written {
+        let read = step::read(&text, 1.0);
+
+        assert!(
+            matches!(read, Err(Unread::Malformed { .. })),
+            "a B-spline of {absurd} is not declined as malformed: {:?}",
+            read.err()
+        );
+    }
+}
+
+/// A B-spline's line, its last multiplicity written `fewer`.
+fn last_multiplicity(line: &str, fewer: &str) -> String {
+    let lists_end = line
+        .rfind("),(")
+        .expect("its multiplicities, then its knots");
+    let last = line[..lists_end]
+        .rfind(',')
+        .expect("more than one multiplicity")
+        + 1;
+    format!("{}{fewer}{}", &line[..last], &line[lists_end..])
+}
+
+#[test]
+fn a_b_spline_whose_knots_fall_one_short_of_its_points_is_declined_as_malformed() {
+    let text = the_drilled_shaft_s_step();
+    let spline = (text.lines())
+        .find(|line| line.contains("=B_SPLINE_CURVE_WITH_KNOTS("))
+        .map(instance_of)
+        .expect("the drilled shaft's file holds a B-spline");
+    let short = with_its_first_spline(&text, |line| {
+        assert!(
+            line[..line.rfind("),(").expect("its lists")].ends_with(",4"),
+            "the B-spline does not end on a knot of multiplicity four: {line}"
+        );
+        last_multiplicity(line, "3")
+    });
+
+    let read = step::read(&short, 1.0);
+
+    assert!(
+        matches!(read, Err(Unread::Malformed { entity: Some(entity) }) if entity == spline),
+        "a B-spline one knot short is not declined as malformed at #{spline}: {:?}",
+        read.err()
+    );
+}
+
+/// The OpenCascade box, `instance` added at the end of its data.
+fn the_box_holding(instance: &str) -> String {
+    let last = BOX_WITH_A_HOLE_BY_OPEN_CASCADE
+        .rfind("ENDSEC;")
+        .expect("the data section closes");
+    format!(
+        "{}{instance}\n{}",
+        &BOX_WITH_A_HOLE_BY_OPEN_CASCADE[..last],
+        &BOX_WITH_A_HOLE_BY_OPEN_CASCADE[last..]
+    )
+}
+
+/// An instance of no kind the reader takes, its record's values nested
+/// `depth` lists deep, the record's own list the first.
+fn nested(depth: usize) -> String {
+    format!(
+        "#5000 = NESTED({}{});",
+        "(".repeat(depth - 1),
+        ")".repeat(depth - 1)
+    )
+}
+
+#[test]
+fn lists_nested_to_the_bound_read_one_deeper_are_declined_and_side_by_side_never_count_as_depth() {
+    let side_by_side = format!("#5001 = SIDE_BY_SIDE({});", vec!["()"; 200].join(","));
+
+    let to_the_bound = step::read(&the_box_holding(&nested(64)), 1.0);
+    let one_deeper = step::read(&the_box_holding(&nested(65)), 1.0);
+    let many_lists = step::read(&the_box_holding(&side_by_side), 1.0);
+
+    assert!(
+        to_the_bound.is_ok(),
+        "a record nested sixty-four lists deep is not read: {:?}",
+        to_the_bound.err()
+    );
+    assert_eq!(
+        one_deeper.err(),
+        Some(Unread::Malformed { entity: None }),
+        "a record nested sixty-five lists deep is not declined as malformed"
+    );
+    assert!(
+        many_lists.is_ok(),
+        "a record of two hundred lists side by side is not read: {:?}",
+        many_lists.err()
+    );
+}
