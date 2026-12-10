@@ -79,6 +79,9 @@ pub(super) fn choose_a_plane(
         .ray_intersection(origin, direction)
         .map(|local| plane.to_world(local))
         .unwrap_or(plane.origin);
+    if matches!(choice, PlaneChoice::Face { .. }) {
+        state.keep_the_swing(context.document, plane, center, DEFAULT_SKETCH_RADIUS);
+    }
     state.look_at_plane(plane, center, DEFAULT_SKETCH_RADIUS);
     state.section = None;
     true
