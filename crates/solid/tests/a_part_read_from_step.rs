@@ -106,7 +106,10 @@
 //!   `a_flag_written_as_neither_true_nor_false_is_declined_as_malformed`
 //! - found by the mutants campaign: a cone written with a semi-angle past a
 //!   right angle is declined as malformed —
-//!   `a_cone_written_with_a_semi_angle_past_a_right_angle_is_declined_as_malformed`
+//!   `a_cone_written_with_a_semi_angle_past_a_right_angle_is_declined_as_malformed`;
+//!   so is one of a semi-angle of nought or of exactly a right angle, the
+//!   bounds of the semi-angle being open —
+//!   `a_cone_written_with_a_semi_angle_of_nought_or_of_exactly_a_right_angle_is_declined_as_malformed`
 //! - found by the mutants campaign: in a file declaring no uncertainty, an
 //!   edge's allowance falls back on the kernel's own tolerance, and a conic
 //!   end a millimetre off is still declined —
@@ -1539,8 +1542,9 @@ fn a_flag_written_as_neither_true_nor_false_is_declined_as_malformed() {
     );
 }
 
-#[test]
-fn a_cone_written_with_a_semi_angle_past_a_right_angle_is_declined_as_malformed() {
+/// The countersunk box in radians, its cone's semi-angle written `angle`;
+/// handed back with the cone's number.
+fn the_countersink_of_a_semi_angle_of(angle: &str) -> (String, usize) {
     let mut lines: Vec<String> = BOX_WITH_A_COUNTERSUNK_HOLE_IN_RADIANS
         .lines()
         .map(str::to_owned)
@@ -1552,15 +1556,44 @@ fn a_cone_written_with_a_semi_angle_past_a_right_angle_is_declined_as_malformed(
     let (head, _) = lines[at]
         .rsplit_once(',')
         .expect("its semi-angle comes last");
-    lines[at] = format!("{head},2.);");
+    lines[at] = format!("{head},{angle});");
+    (lines.join("\n") + "\n", cone)
+}
 
-    let declined = step::read(&(lines.join("\n") + "\n"), 1.0).err();
+#[test]
+fn a_cone_written_with_a_semi_angle_past_a_right_angle_is_declined_as_malformed() {
+    let (text, cone) = the_countersink_of_a_semi_angle_of("2.");
+
+    let declined = step::read(&text, 1.0).err();
 
     assert_eq!(
         declined,
         Some(step::Unread::Malformed { entity: Some(cone) }),
         "a cone of a semi-angle of two radians is not declined as malformed"
     );
+}
+
+#[test]
+fn a_cone_written_with_a_semi_angle_of_nought_or_of_exactly_a_right_angle_is_declined_as_malformed()
+{
+    let right_angle = real(FRAC_PI_2);
+    assert_eq!(
+        right_angle.parse::<f64>().ok(),
+        Some(FRAC_PI_2),
+        "the right angle is not written as the very number it is read back as"
+    );
+
+    for angle in ["0.", right_angle.as_str()] {
+        let (text, cone) = the_countersink_of_a_semi_angle_of(angle);
+
+        let declined = step::read(&text, 1.0).err();
+
+        assert_eq!(
+            declined,
+            Some(step::Unread::Malformed { entity: Some(cone) }),
+            "a cone of a semi-angle of {angle} radians is not declined as malformed"
+        );
+    }
 }
 
 #[test]
