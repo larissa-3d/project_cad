@@ -80,7 +80,7 @@ pub(super) fn choose_a_plane(
         .map(|local| plane.to_world(local))
         .unwrap_or(plane.origin);
     if matches!(choice, PlaneChoice::Face { .. }) {
-        state.keep_the_view_to_come_back_to(context.document);
+        state.keep_the_swing(context.document, plane, center, DEFAULT_SKETCH_RADIUS);
     }
     state.look_at_plane(plane, center, DEFAULT_SKETCH_RADIUS);
     state.section = None;

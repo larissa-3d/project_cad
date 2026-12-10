@@ -29,9 +29,11 @@
 
 use std::path::Path;
 
-use glam::{DVec3, Vec3};
+use glam::{DVec3, Vec2, Vec3};
+use larissa_part::{Operation, PartDocument, PointRef};
 use larissa_prefs::Command;
 use larissa_render::OrbitCamera;
+use larissa_render::camera::view_angles_towards;
 use larissa_sketch::PlaneKind;
 
 use super::{a_part_holding_a_block, choose_a_plane};
@@ -42,8 +44,7 @@ use crate::screens::extrusion::ExtrusionState;
 use crate::screens::ribbon::Ribbon;
 use crate::screens::sketch::SketchEditor;
 use crate::screens::title_bar::TitleBar;
-use crate::screens::viewport::{ViewMode, ViewportState};
-use larissa_part::PartDocument;
+use crate::screens::viewport::{DEFAULT_SKETCH_RADIUS, ViewMode, ViewportState};
 
 /// How close two directions of the eye are taken to be the same one: the dot
 /// product of the two, in `f32`, short of one by no more than this.
@@ -54,8 +55,20 @@ const SAME_DIRECTION: f32 = 1e-6;
 /// few hundred units of the origin.
 const SAME_PLACE: f32 = 1e-3;
 
+/// How far apart two planes the view lies on may be and still be one: the
+/// plane of a face is read off the part's own corners, which lie on round
+/// values.
+const SAME_PLANE: f64 = 1e-9;
+
 /// Straight down onto the middle of the block's top, from well above it.
 const ONTO_THE_TOP: (DVec3, DVec3) = (DVec3::new(5.0, 5.0, 50.0), DVec3::NEG_Z);
+
+/// Where that ray meets the top, which a fresh sketch is framed around.
+const THE_MIDDLE_OF_THE_TOP: Vec3 = Vec3::new(5.0, 5.0, 4.0);
+
+/// What the breadcrumb reads while the view lies on a face of the part, the
+/// sketch on it closed.
+const ON_A_FACE: &str = "Face de la pièce";
 
 /// The part's screen as the shell holds it from one frame to the next, with
 /// no window: the part, the sketch being edited, the extrusion panel, the view.
@@ -174,9 +187,46 @@ fn differences(seen: &OrbitCamera, wanted: &OrbitCamera) -> Vec<String> {
     found
 }
 
-/// The block seen turned away, « Nouvelle esquisse » asked and its top
-/// clicked: a sketch started on a face, the camera swung onto its plane.
-fn a_sketch_started_on_the_top(screen: &mut OnTheScreen) {
+/// Whether two views lie the same way: both free, or both on one plane.
+fn same_mode(seen: ViewMode, wanted: ViewMode) -> bool {
+    match (seen, wanted) {
+        (ViewMode::Free, ViewMode::Free) => true,
+        (ViewMode::Plane(seen), ViewMode::Plane(wanted)) => {
+            seen.origin.distance(wanted.origin) < SAME_PLANE
+                && seen.u.distance(wanted.u) < SAME_PLANE
+                && seen.v.distance(wanted.v) < SAME_PLANE
+        }
+        _ => false,
+    }
+}
+
+/// How what `screen` shows differs from `camera`, a view lying as `mode`, and
+/// a breadcrumb reading `breadcrumb`, one sentence each, nothing when it is
+/// that view.
+fn seen_otherwise(
+    screen: &OnTheScreen,
+    (camera, mode, breadcrumb): (&OrbitCamera, ViewMode, &str),
+) -> Vec<String> {
+    let mut found = differences(&screen.state.camera, camera);
+    if !same_mode(screen.state.mode(), mode) {
+        found.push(format!(
+            "the view lies in {:?}, not in {mode:?}",
+            screen.state.mode(),
+        ));
+    }
+    let read = screen.breadcrumb();
+    if read != breadcrumb {
+        found.push(format!(
+            "the breadcrumb reads « {read} », not « {breadcrumb} »"
+        ));
+    }
+    found
+}
+
+/// « Nouvelle esquisse » asked and the block's top clicked: a sketch started
+/// on a face, the camera swung onto its plane. Hands back that camera and that
+/// view, once the turn has landed.
+fn a_sketch_started_on_the_top(screen: &mut OnTheScreen) -> (OrbitCamera, ViewMode) {
     let before = screen.state.camera;
     screen.asks(Command::NewSketch);
     assert!(
@@ -195,6 +245,7 @@ fn a_sketch_started_on_the_top(screen: &mut OnTheScreen) {
         !differences(&screen.state.camera, &before).is_empty(),
         "the fixture wants the camera on the block's top to differ from the one turned away",
     );
+    (screen.state.camera, screen.state.mode())
 }
 
 #[test]
@@ -220,7 +271,7 @@ fn undoing_a_sketch_started_on_a_face_gives_back_the_camera_and_the_breadcrumb_o
         ));
     }
     let breadcrumb = screen.breadcrumb();
-    if breadcrumb == "Face de la pièce" || breadcrumb != breadcrumb_before {
+    if breadcrumb == ON_A_FACE || breadcrumb != breadcrumb_before {
         wrong.push(format!(
             "the breadcrumb reads « {breadcrumb} », where it read « {breadcrumb_before} »",
         ));
@@ -231,4 +282,150 @@ fn undoing_a_sketch_started_on_a_face_gives_back_the_camera_and_the_breadcrumb_o
          was before « Nouvelle esquisse »:\n{}",
         wrong.join("\n"),
     );
+}
+
+#[test]
+fn redoing_a_sketch_started_on_a_face_brings_back_its_plane_camera_and_breadcrumb() {
+    let mut screen = the_block_seen_turned_away();
+    let before = (
+        screen.state.camera,
+        screen.state.mode(),
+        screen.breadcrumb(),
+    );
+    let (plane_camera, on_the_top) = a_sketch_started_on_the_top(&mut screen);
+
+    for round in ["first", "second"] {
+        screen.asks(Command::Undo);
+        assert_eq!(
+            screen.document.sketches().len(),
+            1,
+            "undone a {round} time, the sketch started on the block's top is still there",
+        );
+        let wrong = seen_otherwise(&screen, (&before.0, before.1, &before.2));
+        assert!(
+            wrong.is_empty(),
+            "undone a {round} time, the sketch started on the block's top leaves the part \
+             seen otherwise than before « Nouvelle esquisse »:\n{}",
+            wrong.join("\n"),
+        );
+
+        screen.asks(Command::Redo);
+        assert_eq!(
+            screen.document.sketches().len(),
+            2,
+            "redone a {round} time, the sketch started on the block's top is not back",
+        );
+        let wrong = seen_otherwise(&screen, (&plane_camera, on_the_top, ON_A_FACE));
+        assert!(
+            wrong.is_empty(),
+            "redone a {round} time, the sketch started on the block's top does not bring back \
+             the view its click swung onto:\n{}",
+            wrong.join("\n"),
+        );
+    }
+}
+
+#[test]
+fn a_sketch_started_on_a_face_still_takes_the_camera_to_its_plane() {
+    let mut screen = the_block_seen_turned_away();
+
+    screen.asks(Command::NewSketch);
+    let started = screen.clicks(ONTO_THE_TOP);
+
+    assert!(started, "a click on the block's top starts no sketch");
+    assert_eq!(
+        screen.editor.active_sketch(),
+        Some(1),
+        "the click on the block's top opens no new sketch",
+    );
+    let ViewMode::Plane(plane) = screen.state.mode() else {
+        panic!(
+            "a sketch started on the block's top leaves the view in {:?}, on no plane",
+            screen.state.mode(),
+        );
+    };
+    assert!(
+        plane.normal().z > 1.0 - SAME_PLANE && (plane.origin.z - 4.0).abs() < SAME_PLANE,
+        "the view lies on {plane:?}, not on the block's top, facing up at a height of 4",
+    );
+    let mut square_onto_the_top = OrbitCamera::default();
+    let (yaw, pitch) = view_angles_towards(Vec3::Z);
+    square_onto_the_top.set_view_angles(yaw, pitch);
+    square_onto_the_top.focus_on(THE_MIDDLE_OF_THE_TOP, DEFAULT_SKETCH_RADIUS as f32, 1.0);
+    let off = differences(&screen.state.camera, &square_onto_the_top);
+    assert!(
+        off.is_empty(),
+        "a sketch started on the block's top does not take the camera square onto it, \
+         framing a fresh sketch around the click:\n{}",
+        off.join("\n"),
+    );
+}
+
+/// Where `a_square_raised_from_a_sketch_on_the_top` leaves the part: the block
+/// 10 by 10 by 4, and a square 4 by 4 on its top raised 10.
+const THE_BLOCK_S_VOLUME: f64 = 400.0;
+const WITH_THE_SQUARE_RAISED: f64 = 560.0;
+
+/// How far from what it should be the part's volume may come: every corner
+/// lies on round values.
+const SAME_VOLUME: f64 = 1e-6;
+
+/// A sketch started on the block's top, a square from (2, 2) to (6, 6) drawn
+/// on it, the sketch finished and the square raised by the extrusion panel's
+/// own 10, through the commands the ribbon runs: the camera left where the
+/// extrusion turned it.
+fn a_square_raised_from_a_sketch_on_the_top() -> OnTheScreen {
+    let mut screen = the_block_seen_turned_away();
+    a_sketch_started_on_the_top(&mut screen);
+    let plane = screen.document.sketches()[1].plane;
+    let on_the_top = |x, y| plane.to_local(DVec3::new(x, y, 4.0));
+    screen.document.apply(Operation::AddRectangle {
+        sketch: 1,
+        corner: PointRef::New(on_the_top(2.0, 2.0)),
+        opposite: PointRef::New(on_the_top(6.0, 6.0)),
+        construction: false,
+    });
+    screen.asks(Command::FinishSketch);
+    screen.asks(Command::ExtrusionAdd);
+    screen.extrusion.picks = vec![on_the_top(4.0, 4.0)];
+    screen.asks(Command::ExtrusionApply);
+    let volume = screen.document.body().volume();
+    assert!(
+        (volume - WITH_THE_SQUARE_RAISED).abs() < SAME_VOLUME,
+        "the fixture wants the square raised 10 on the block, and the part holds {volume}",
+    );
+    screen
+}
+
+#[test]
+fn undoing_an_extrusion_leaves_the_camera_where_it_was_turned() {
+    let mut screen = a_square_raised_from_a_sketch_on_the_top();
+    screen.state.orbit(Vec2::new(150.0, -60.0), 0.01);
+    screen.state.camera.set_target(Vec3::new(-3.0, 8.0, 1.0));
+    screen.state.camera.zoom_by_factor(1.7);
+    let turned = (
+        screen.state.camera,
+        screen.state.mode(),
+        screen.breadcrumb(),
+    );
+
+    for (command, volume) in [
+        (Command::Undo, THE_BLOCK_S_VOLUME),
+        (Command::Redo, WITH_THE_SQUARE_RAISED),
+    ] {
+        screen.asks(command);
+
+        let held = screen.document.body().volume();
+        assert!(
+            (held - volume).abs() < SAME_VOLUME,
+            "the fixture wants {command:?} to move the square's extrusion, and the part holds \
+             {held}",
+        );
+        let wrong = seen_otherwise(&screen, (&turned.0, turned.1, &turned.2));
+        assert!(
+            wrong.is_empty(),
+            "{command:?} of the extrusion moves the view the camera was turned to:\n{}",
+            wrong.join("\n"),
+        );
+    }
 }

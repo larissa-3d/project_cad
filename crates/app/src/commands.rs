@@ -109,7 +109,7 @@ pub(crate) fn run(
             let changed = if command == Command::Undo {
                 viewport.undo(doc)
             } else {
-                doc.redo()
+                viewport.redo(doc)
             };
             if changed {
                 clamp_editor_to_document(editor, doc);
