@@ -71,6 +71,7 @@ pub(crate) fn run(
             extrusion.close();
             blend.close();
             editor.start_choosing_plane(lang);
+            viewport.keep_the_view_before_a_sketch();
             false
         }
         // Finishing a drawing is where an extrusion naturally begins, so the
@@ -107,12 +108,13 @@ pub(crate) fn run(
         }
         Command::Undo | Command::Redo => {
             let changed = if command == Command::Undo {
-                viewport.undo(doc)
+                doc.undo()
             } else {
-                viewport.redo(doc)
+                doc.redo()
             };
             if changed {
                 clamp_editor_to_document(editor, doc);
+                viewport.history_moved(doc, command, editor.active_sketch());
             }
             extrusion.history_moved();
             blend.history_moved();

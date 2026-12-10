@@ -16,6 +16,18 @@
 //!   plane — `a_sketch_started_on_a_face_still_takes_the_camera_to_its_plane`
 //! - must not break: the undo of any other step leaves the camera as it is
 //!   today — `undoing_an_extrusion_leaves_the_camera_where_it_was_turned`
+//! - found in review: with another sketch opened from the Part tree since,
+//!   undoing the sketch started on a face, then redoing it, leaves the view on
+//!   the sketch being edited —
+//!   `with_another_sketch_open_undoing_and_redoing_the_face_sketch_leave_the_view_on_it`
+//! - found in review: the view is kept by the operation that started the
+//!   sketch, not by its place in the list — a sketch on a plane of the origin
+//!   laid where an undone one on a face stood leaves the camera alone when it
+//!   is undone in turn —
+//!   `undoing_a_sketch_on_an_origin_plane_laid_where_an_undone_face_sketch_stood_leaves_the_camera`
+//! - decided by Tom: the view given back is the one the part had at the press
+//!   of `Nouvelle esquisse`, not the one it was turned to before the click —
+//!   `the_view_given_back_is_the_one_at_the_press_of_new_sketch_not_at_the_click`
 //!
 //! Cmd+Z is run as the command it asks for, `Command::Undo`, through
 //! `commands::run` as the shell runs it. The click on the face goes through
@@ -33,7 +45,7 @@ use glam::{DVec3, Vec2, Vec3};
 use larissa_part::{Operation, PartDocument, PointRef};
 use larissa_prefs::Command;
 use larissa_render::OrbitCamera;
-use larissa_render::camera::view_angles_towards;
+use larissa_render::camera::{CubeFace, CubeZone, view_angles_towards};
 use larissa_sketch::PlaneKind;
 
 use super::{a_part_holding_a_block, choose_a_plane};
@@ -41,6 +53,7 @@ use crate::lang::Catalogue;
 use crate::screens::SketchContext;
 use crate::screens::blend::BlendState;
 use crate::screens::extrusion::ExtrusionState;
+use crate::screens::part_tree::TreeAction;
 use crate::screens::ribbon::Ribbon;
 use crate::screens::sketch::SketchEditor;
 use crate::screens::title_bar::TitleBar;
@@ -114,6 +127,21 @@ impl OnTheScreen {
         let started = choose_a_plane(&mut self.state, &mut context, true, origin, direction);
         self.land();
         started
+    }
+
+    /// A sketch opened from the Part tree, as a double-click on its row asks,
+    /// the view's turn then let land.
+    fn opens_from_the_tree(&mut self, sketch: usize) {
+        crate::panels::carry_out(
+            TreeAction::EditSketch(sketch),
+            &mut self.document,
+            &mut self.editor,
+            &mut self.extrusion,
+            &mut BlendState::default(),
+            &mut self.state,
+            &mut Ribbon::default(),
+        );
+        self.land();
     }
 
     fn land(&mut self) {
@@ -428,4 +456,135 @@ fn undoing_an_extrusion_leaves_the_camera_where_it_was_turned() {
             wrong.join("\n"),
         );
     }
+}
+
+#[test]
+fn with_another_sketch_open_undoing_and_redoing_the_face_sketch_leave_the_view_on_it() {
+    let mut screen = the_block_seen_turned_away();
+    a_sketch_started_on_the_top(&mut screen);
+    screen.opens_from_the_tree(0);
+    assert_eq!(
+        screen.editor.active_sketch(),
+        Some(0),
+        "the fixture wants the block's own sketch opened from the tree",
+    );
+    let editing = (
+        screen.state.camera,
+        screen.state.mode(),
+        screen.breadcrumb(),
+    );
+
+    for (command, sketches) in [(Command::Undo, 1), (Command::Redo, 2)] {
+        screen.asks(command);
+
+        assert_eq!(
+            screen.document.sketches().len(),
+            sketches,
+            "the fixture wants {command:?} to move the sketch started on the block's top",
+        );
+        assert_eq!(
+            screen.editor.active_sketch(),
+            Some(0),
+            "the fixture wants the block's own sketch still open after {command:?}",
+        );
+        let wrong = seen_otherwise(&screen, (&editing.0, editing.1, &editing.2));
+        assert!(
+            wrong.is_empty(),
+            "with the block's own sketch open, {command:?} of the sketch started on its top \
+             moves the view off the sketch being edited:\n{}",
+            wrong.join("\n"),
+        );
+    }
+}
+
+/// Straight down onto XY beside the block, inside the patch of plane drawn
+/// from the view turned away.
+const BESIDE_THE_BLOCK: (DVec3, DVec3) = (DVec3::new(-10.0, -10.0, 50.0), DVec3::NEG_Z);
+
+#[test]
+fn undoing_a_sketch_on_an_origin_plane_laid_where_an_undone_face_sketch_stood_leaves_the_camera() {
+    let mut screen = the_block_seen_turned_away();
+    a_sketch_started_on_the_top(&mut screen);
+    screen.asks(Command::Undo);
+    let where_it_stood = screen.document.history.applied();
+
+    screen.asks(Command::NewSketch);
+    assert!(
+        screen.clicks(BESIDE_THE_BLOCK),
+        "a click on XY beside the block starts no sketch",
+    );
+    assert!(
+        matches!(
+            screen.state.mode(),
+            ViewMode::Plane(plane) if plane.kind() == PlaneKind::OriginXY
+        ),
+        "the fixture wants the view laid on XY, and it stands in {:?}",
+        screen.state.mode(),
+    );
+    assert_eq!(
+        screen.document.history.operations().len(),
+        where_it_stood + 1,
+        "the fixture wants the sketch on XY to take the place of the one undone on the top",
+    );
+    let on_xy = (screen.state.camera, screen.state.mode());
+
+    screen.asks(Command::Undo);
+
+    assert_eq!(
+        screen.document.sketches().len(),
+        1,
+        "the undo left the sketch started on XY",
+    );
+    let wrong = seen_otherwise(&screen, (&on_xy.0, on_xy.1, "Plan XY"));
+    assert!(
+        wrong.is_empty(),
+        "undoing the sketch started on XY, where one started on the block's top was undone \
+         before, moves the view off XY:\n{}",
+        wrong.join("\n"),
+    );
+}
+
+#[test]
+fn the_view_given_back_is_the_one_at_the_press_of_new_sketch_not_at_the_click() {
+    let mut screen = the_block_seen_turned_away();
+    let pressed = (
+        screen.state.camera,
+        screen.state.mode(),
+        screen.breadcrumb(),
+    );
+
+    screen.asks(Command::NewSketch);
+    screen.state.snap_to_zone(CubeZone::Face(CubeFace::PlusZ));
+    screen.state.camera.zoom_by_factor(1.5);
+    screen.land();
+    assert!(
+        matches!(screen.state.mode(), ViewMode::Plane(_))
+            && !differences(&screen.state.camera, &pressed.0).is_empty(),
+        "the fixture wants the view turned, between the press and the click, onto the cube's \
+         top, and it stands in {:?}",
+        screen.state.mode(),
+    );
+    assert!(
+        screen.clicks(ONTO_THE_TOP),
+        "a click on the block's top starts no sketch",
+    );
+    let swung = (screen.state.camera, screen.state.mode());
+
+    screen.asks(Command::Undo);
+    let wrong = seen_otherwise(&screen, (&pressed.0, pressed.1, &pressed.2));
+    assert!(
+        wrong.is_empty(),
+        "undone, the sketch started on the block's top gives back another view than the one \
+         « Nouvelle esquisse » was pressed in:\n{}",
+        wrong.join("\n"),
+    );
+
+    screen.asks(Command::Redo);
+    let wrong = seen_otherwise(&screen, (&swung.0, swung.1, ON_A_FACE));
+    assert!(
+        wrong.is_empty(),
+        "redone, the sketch started on the block's top does not bring back the view its \
+         click swung onto:\n{}",
+        wrong.join("\n"),
+    );
 }

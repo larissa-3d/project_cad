@@ -1,14 +1,15 @@
 //! The swing of the view a sketch started on a face made, kept by the
 //! operation that started that sketch: taking the sketch back turns the view
-//! back to the one it left, bringing it back swings the view onto its plane
-//! again, and taking back or bringing back any other step leaves the camera
-//! alone.
+//! back to the one a sketch was asked from, bringing it back swings the view
+//! onto its plane again, and taking back or bringing back any other step, or
+//! any step while a sketch stays open, leaves the camera alone.
 
 use std::collections::HashMap;
 
 use glam::DVec3;
 use larissa_part::PartDocument;
 use larissa_part::history::History;
+use larissa_prefs::Command;
 use larissa_render::{OrbitCamera, ViewTransition};
 use larissa_sketch::WorkPlane;
 
@@ -18,14 +19,25 @@ use super::state::{ViewMode, ViewportState};
 /// that started it. A number is never handed out twice, so one kept for a step
 /// dropped since names no other.
 #[derive(Default)]
-pub(super) struct Swings(HashMap<u32, Swing>);
+pub(super) struct Swings {
+    kept: HashMap<u32, Swing>,
+    /// The view at the last press of `Command::NewSketch`. Every choice of a
+    /// plane starts at that press, so the one a click finds is its own.
+    asked_from: Option<View>,
+}
 
-/// The view as it stood — the camera, and whether it lay on a plane — and
-/// the plane it swung square onto, framing `radius` around `center`.
+/// A view as it stood: the camera, and whether it lay on a plane.
 #[derive(Clone, Copy)]
-struct Swing {
+struct View {
     camera: OrbitCamera,
     mode: ViewMode,
+}
+
+/// The view a sketch was asked from, and the plane it swung square onto,
+/// framing `radius` around `center`.
+#[derive(Clone, Copy)]
+struct Swing {
+    from: View,
     onto: (WorkPlane, DVec3, f64),
 }
 
@@ -33,14 +45,21 @@ impl Swings {
     /// The swing kept for the operation at that place in the part's list.
     fn at(&self, history: &History, position: usize) -> Option<Swing> {
         let number = history.number_at(position)?;
-        self.0.get(&number).copied()
+        self.kept.get(&number).copied()
     }
 }
 
 impl ViewportState {
-    /// Keeps the view as it stands, and the plane it is about to look square
-    /// onto, for the operation just recorded on the part: what its undo turns
-    /// back to, and what its redo swings onto again.
+    /// Keeps the view as it stands, for the sketch the plane chosen next
+    /// starts, as `Command::NewSketch` is pressed.
+    pub(crate) fn keep_the_view_before_a_sketch(&mut self) {
+        self.swings.asked_from = Some(self.view());
+    }
+
+    /// Keeps, for the operation just recorded on the part, the view the
+    /// sketch was asked from — the one standing now when none was kept — and
+    /// the plane it is about to look square onto: what its undo turns back
+    /// to, and what its redo swings onto again.
     pub(super) fn keep_the_swing(
         &mut self,
         document: &PartDocument,
@@ -48,6 +67,7 @@ impl ViewportState {
         center: DVec3,
         radius: f64,
     ) {
+        let from = self.swings.asked_from.take().unwrap_or(self.view());
         let history = &document.history;
         let Some(number) = history
             .applied()
@@ -57,53 +77,58 @@ impl ViewportState {
             return;
         };
         let swing = Swing {
-            camera: self.camera,
-            mode: self.mode,
+            from,
             onto: (plane, center, radius),
         };
-        self.swings.0.insert(number, swing);
+        self.swings.kept.insert(number, swing);
     }
 
-    /// Takes the part's last step back. When that step started a sketch on a
-    /// face, the view turns back to the one the sketch swung away from; after
-    /// any other, it stays where it is. Says whether the part changed.
-    pub(crate) fn undo(&mut self, document: &mut PartDocument) -> bool {
-        if !document.undo() {
-            return false;
+    /// Follows the part once `moved`, an undo or a redo, has moved it and the
+    /// editor has caught up, `open` being the sketch it still edits. With
+    /// none open, the undo of a sketch started on a face turns the view back
+    /// to the one the sketch was asked from, and its redo swings the view
+    /// onto its plane again, the sketch left closed. Any other step, or any
+    /// step while a sketch is open, leaves the view where it is.
+    pub(crate) fn history_moved(
+        &mut self,
+        document: &PartDocument,
+        moved: Command,
+        open: Option<usize>,
+    ) {
+        if open.is_some() {
+            return;
         }
         let history = &document.history;
-        if let Some(swing) = self.swings.at(history, history.applied()) {
-            self.turn_back_to(swing);
+        match moved {
+            Command::Undo => {
+                if let Some(swing) = self.swings.at(history, history.applied()) {
+                    self.turn_back_to(swing.from);
+                }
+            }
+            Command::Redo => {
+                let brought_back = history.applied().checked_sub(1);
+                if let Some(Swing {
+                    onto: (plane, center, radius),
+                    ..
+                }) = brought_back.and_then(|last| self.swings.at(history, last))
+                {
+                    self.look_at_plane(plane, center, radius);
+                }
+            }
+            _ => {}
         }
-        true
     }
 
-    /// Brings the part's next step back. When that step started a sketch on a
-    /// face, the view swings onto its plane again, as the click did, the
-    /// sketch left closed; after any other, it stays where it is. Says whether
-    /// the part changed.
-    pub(crate) fn redo(&mut self, document: &mut PartDocument) -> bool {
-        if !document.redo() {
-            return false;
+    fn view(&self) -> View {
+        View {
+            camera: self.camera,
+            mode: self.mode,
         }
-        let history = &document.history;
-        let swing = history
-            .applied()
-            .checked_sub(1)
-            .and_then(|last| self.swings.at(history, last));
-        if let Some(Swing {
-            onto: (plane, center, radius),
-            ..
-        }) = swing
-        {
-            self.look_at_plane(plane, center, radius);
-        }
-        true
     }
 
     /// Stands the camera where it stood and turns it to the angles it had,
     /// as a turn rather than a jump.
-    fn turn_back_to(&mut self, Swing { camera, mode, .. }: Swing) {
+    fn turn_back_to(&mut self, View { camera, mode }: View) {
         let (yaw, pitch) = (self.camera.yaw(), self.camera.pitch());
         self.camera = camera;
         self.camera.set_view_angles(yaw, pitch);
