@@ -142,6 +142,8 @@ use larissa_part::{PartDocument, VolumeState};
 use larissa_render::{MatterInFront, OrbitCamera};
 use larissa_solid::profile::{Contour, Run};
 
+mod undoing;
+
 /// Which way is up on screen once the view has swung onto a face — the same
 /// answer `once_facing` gives, without a viewport to ask.
 fn facing(normal: DVec3) -> DVec3 {

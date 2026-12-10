@@ -107,7 +107,7 @@ pub(crate) fn run(
         }
         Command::Undo | Command::Redo => {
             let changed = if command == Command::Undo {
-                doc.undo()
+                viewport.undo(doc)
             } else {
                 doc.redo()
             };
