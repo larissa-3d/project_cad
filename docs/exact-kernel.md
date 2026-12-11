@@ -579,7 +579,10 @@ Left, in the order #497 set:
   wall or a round of another axis, a sphere against a cone or a round of
   another axis off its centre, either against an elliptic wall: declined as unsupported
   where the faces may cross — a sphere and a cylinder of another axis meet
-  along the loops its rulings pierce it in, and are built (#805);
+  along the loops its rulings pierce it in, and are built (#805), and so
+  are a ring and a cylinder whose axis runs square to the ring's and right
+  through its tube, and a ring and a plane through its centre leaning past
+  the planes that cut it along two circles (#624);
 - a few pairs of walls at any angle that the kernel still declines (see
   "Two walls at any angle"): two walls nearly parallel, a cone whose
   rulings run along the other wall's axis, a hole in the flank of a
@@ -1034,12 +1037,38 @@ The decisions, in the order taken, once per operation:
    or of a figure of eight, unsupported. On
    the sphere the curve is seen in its `(θ, φ)`, its angle about the axis
    unwrapped once along each loop (`meet/seen/ball.rs`), and a loop that
-   passes too near a pole to be read so is declined. A plane at a slant to
-   a torus or off its axis, a wall or a round of another axis against a
-   torus, a cone or a round of another axis off a sphere's centre against
-   it, and an elliptic wall are unsupported, and decline unless `clear` stands the two
-   faces apart; none of them asks for a conic, so `at_a_slant` answers
-   false.
+   passes too near a pole to be read so is declined. A cylinder whose axis
+   runs square to a ring's and that passes right through its tube (#624)
+   meets it along two loops, read along the cylinder's rulings
+   (`meet/tube.rs`): each ruling keeps one height over the ring's middle
+   plane and one distance from its axis, and meets the outer wall where
+   `h = e ± √((ρ − δ)(ρ + δ))`; read only where every ruling stays within
+   the tube's height, meets the outer wall twice and passes the inner one
+   by, each by more than `EPS`. On the ring a loop is seen in its
+   `(θ, φ)`, the chart's cut moved off every angle along the meridian a
+   loop spans (`combine/seamed.rs`), a face bounded by such loops alone
+   holding the whole cut where each is a hole, and drawn swept and refined
+   on the ring's own chart (`tessellation/outline/tunnelled.rs`). A plane
+   through a ring's centre whose normal leans from its axis by `β`, past
+   the planes that cut it along two circles, `sin β > r / R`, cuts it along
+   two ovals (#624), read along the ring's meridian (`meet/spiric.rs`):
+   `cos(θ − θ_w) = (g − r cos β sin φ) / (sin β (R + r cos φ))`, a ratio
+   within `(−1, 1)` all round, each oval `θ = θ_w ∓ acos` winding once
+   round the tube; read only where the plane holds the centre and the two
+   ovals stand apart, each by more than `EPS`. The parameter is the angle
+   along the meridian from the bottom of the chart's window, so a whole
+   oval runs it from its bottom to its top, as a whole meridian does: the
+   overlay reads it so (`selection/parted.rs`), the floors close the band
+   between two such ovals along the cut (`domain/floor/round/ring.rs`),
+   the flux reads its 1-form in the ring's own window (`volume/round.rs`),
+   and the band is drawn swept and refined on the ring's chart, closed
+   along the cut on lattice points. A loop no wall's grid marks is sampled
+   halfway round as well as at its start. Any other plane at a slant to a
+   torus or off its axis, any other wall or a round of another axis
+   against a torus, a cone or a round of another axis off a sphere's
+   centre against it, and an elliptic wall are unsupported, and decline
+   unless `clear` stands the two faces apart; none of them asks for a
+   conic, so `at_a_slant` answers false.
    A plane at a slant to a wall (#552) — neither square to a cylinder's
    axis nor along it, neither square to a cone's axis nor holding it — is
    decided by `relation/sliced.rs` alone, once the rows above have passed

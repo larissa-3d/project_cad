@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use super::conic::Conic;
 use super::surface::{
-    Cone, Cylinder, EllipticCylinder, Sphere, Surface, canonical_direction, reference,
+    Cone, Cylinder, EllipticCylinder, Plane, Sphere, Surface, Torus, canonical_direction, reference,
 };
 
 /// The line through `origin`, its point nearest the world's origin, along
@@ -43,13 +43,17 @@ pub struct Meet {
 /// A wall the curve two walls meet along runs round: a cylinder, an
 /// elliptic wall, or a cone, whose rulings the curve is read along (#577);
 /// or, second to a cylinder of another axis, the sphere its rulings pierce
-/// (#805), which `of` never gives for a sphere.
+/// (#805) or the ring torus whose tube they pass right through (#624); or,
+/// first to such a ring, the plane at a slant through its centre that cuts
+/// its tube along two ovals (#624). `of` never gives a round nor a plane.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Wall {
     Cylinder(Cylinder),
     Elliptic(EllipticCylinder),
     Cone(Cone),
     Sphere(Sphere),
+    Torus(Torus),
+    Plane(Plane),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -139,6 +143,8 @@ impl Wall {
             Wall::Elliptic(wall) => Surface::Elliptic(*wall),
             Wall::Cone(cone) => Surface::Cone(*cone),
             Wall::Sphere(sphere) => Surface::Sphere(*sphere),
+            Wall::Torus(torus) => Surface::Torus(*torus),
+            Wall::Plane(plane) => Surface::Plane(*plane),
         }
     }
 
@@ -148,6 +154,8 @@ impl Wall {
             Wall::Elliptic(wall) => wall.origin,
             Wall::Cone(cone) => cone.origin,
             Wall::Sphere(sphere) => sphere.origin,
+            Wall::Torus(torus) => torus.origin,
+            Wall::Plane(plane) => plane.origin,
         }
     }
 
@@ -157,6 +165,8 @@ impl Wall {
             Wall::Elliptic(wall) => wall.axis,
             Wall::Cone(cone) => cone.axis,
             Wall::Sphere(sphere) => sphere.axis,
+            Wall::Torus(torus) => torus.axis,
+            Wall::Plane(plane) => plane.normal,
         }
     }
 }

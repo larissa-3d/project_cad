@@ -57,7 +57,10 @@ pub(super) fn cut(seam: f64, right: f64, left: f64) -> Vec<Trace> {
 /// on the cut, at a rim the cut lies along, does not. Each stretch runs from
 /// where the face starts along the cut to where it stops, the angle about
 /// the axis growing. None where the crossings do not start and stop the
-/// face in turn, and no stretch where no loop crosses the cut.
+/// face in turn, and no stretch where no loop crosses the cut. An oval a
+/// plane cuts a ring along at a slant (#624), traced from the window's
+/// bottom to its top, crosses the cut once, where it starts, as a whole
+/// meridian does; a loop a cylinder bores the tube along crosses nothing.
 fn wraps(loops: &[Vec<Trace>], seam: f64, flipped: bool) -> Option<Vec<Vec<Trace>>> {
     let top = seam + PI;
     let mut crossings: Vec<(f64, bool)> = loops
@@ -74,6 +77,15 @@ fn wraps(loops: &[Vec<Trace>], seam: f64, flipped: bool) -> Option<Vec<Vec<Trace
                 Some(std::iter::repeat_n(
                     (from.x.rem_euclid(TAU), starts),
                     times as usize,
+                ))
+            }
+            Trace::Graph { .. } => {
+                let (from, to) = (trace.start(), trace.end());
+                let whole = (to.y - from.y).abs() >= TAU - WHOLE;
+                let starts = (to.y < from.y) != flipped;
+                Some(std::iter::repeat_n(
+                    (from.x.rem_euclid(TAU), starts),
+                    usize::from(whole),
                 ))
             }
             _ => None,
@@ -107,7 +119,10 @@ fn wraps(loops: &[Vec<Trace>], seam: f64, flipped: bool) -> Option<Vec<Vec<Trace
 /// where it runs the angle about the axis up, below on a `flipped` face,
 /// whose loops run the other way round — and above a rim it touches along
 /// there, which runs both ways. A whole ring with holes cut in its tube, and
-/// a band the cut runs through (#623).
+/// a band the cut runs through (#623). Bounded by the loops a cylinder bores
+/// the tube along (#624) alone, it holds the cut where every loop is a hole,
+/// running clockwise in the chart — the other way round on a `flipped` face
+/// — so that the face lies outside it.
 fn holds_the_cut(loops: &[Vec<Trace>], flipped: bool) -> bool {
     let latitudes: Vec<(f64, bool)> = loops
         .iter()
@@ -119,6 +134,10 @@ fn holds_the_cut(loops: &[Vec<Trace>], flipped: bool) -> bool {
             _ => None,
         })
         .collect();
+    let tunnelled = |trace: &Trace| matches!(trace, Trace::Graph { .. });
+    if !loops.is_empty() && loops.iter().flatten().all(tunnelled) {
+        return loops.iter().all(|lap| (swept(lap) < 0.0) != flipped);
+    }
     let highest = latitudes
         .iter()
         .map(|(phi, _)| *phi)
@@ -127,6 +146,21 @@ fn holds_the_cut(loops: &[Vec<Trace>], flipped: bool) -> bool {
         .iter()
         .any(|&(phi, up)| phi == highest && up != flipped)
 }
+
+/// Twice the area a loop sweeps in the chart, positive where it runs
+/// anticlockwise, read off [`PLACES`] places along each of its traces.
+fn swept(lap: &[Trace]) -> f64 {
+    let places: Vec<DVec2> = lap
+        .iter()
+        .flat_map(|trace| (0..PLACES).map(|place| trace.at(place as f64 / PLACES as f64)[0]))
+        .collect();
+    (0..places.len())
+        .map(|at| places[at].perp_dot(places[(at + 1) % places.len()]))
+        .sum()
+}
+
+/// Places along each trace a loop's area is read at.
+const PLACES: usize = 32;
 
 /// How far short of a whole turn along the meridian a trace may fall and
 /// still be a whole circle, read at the scale of the angle's rounding.

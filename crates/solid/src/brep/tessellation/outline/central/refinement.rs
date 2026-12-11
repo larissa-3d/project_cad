@@ -37,12 +37,19 @@ use glam::{DVec2, DVec3};
 use super::Chart;
 use crate::brep::surface::Sphere;
 use crate::orientation::turn;
+pub(in crate::brep::tessellation::outline) use measured::Measured;
 
 /// A chart of a sphere: the sphere's radius, and the point of the sphere a
 /// point of the chart stands for, from the centre.
 pub(in crate::brep::tessellation::outline) trait Lifted {
     fn radius(&self) -> f64;
     fn lift(&self, at: DVec2) -> DVec3;
+
+    /// How a chart of another surface reads its triangles (#624); none on a
+    /// sphere's, read exactly from its centre.
+    fn measured(&self) -> Option<&dyn Measured> {
+        None
+    }
 }
 
 impl Lifted for Chart {
@@ -69,7 +76,7 @@ impl Lifted for Sphere {
 /// lengths from one of its corners, the point across a side must stand for
 /// the side to be cut the other way: far over rounding, so that two cuts a
 /// hair from a tie do not take each other back.
-const TIE: f64 = 1e-9;
+pub(in crate::brep::tessellation::outline) const TIE: f64 = 1e-9;
 
 /// How many points a piece of sphere may be refined into, for each area of
 /// its radius by the tolerance: far over the fifth of a point even triangles
@@ -149,6 +156,10 @@ impl<C: Lifted> Mesh<'_, C> {
         let on_the_boundary = (0..3)
             .map(|side| [corners[side], corners[(side + 1) % 3]])
             .filter(|&side| self.bounds.contains(&sorted(side)));
+        if let Some(measured) = self.chart.measured() {
+            let bounded: Vec<[usize; 2]> = on_the_boundary.collect();
+            return measured.sags(corners, &bounded, (&self.points, &self.places), tolerance);
+        }
         if on_the_boundary.clone().next().is_none() && self.inward(corners) {
             return true;
         }
@@ -206,9 +217,12 @@ impl<C: Lifted> Mesh<'_, C> {
         let area: f64 = self
             .triangles
             .iter()
-            .map(|corners| {
-                let [a, b, c] = corners.map(|id| self.places[id]);
-                (b - a).cross(c - a).length() / 2.0
+            .map(|&corners| match self.chart.measured() {
+                Some(measured) => measured.area(corners, &self.points),
+                None => {
+                    let [a, b, c] = corners.map(|id| self.places[id]);
+                    (b - a).cross(c - a).length() / 2.0
+                }
             })
             .sum();
         let room = (BUDGET * area / (self.chart.radius() * tolerance)).ceil();
@@ -306,6 +320,9 @@ impl<C: Lifted> Mesh<'_, C> {
     /// Whether `point` stands beyond the plane of the triangle on `corners`,
     /// away from the centre: within its circle on the sphere.
     fn beyond(&self, corners: [usize; 3], point: usize) -> bool {
+        if let Some(measured) = self.chart.measured() {
+            return measured.beyond(corners, point, &self.points);
+        }
         let [a, b, x, y] = [corners[0], corners[1], corners[2], point].map(|id| self.places[id]);
         let (along, across, to) = (b - a, x - a, y - a);
         along.cross(across).dot(to) > TIE * along.length() * across.length() * to.length()
@@ -372,5 +389,6 @@ fn third(corners: [usize; 3], [one, other]: [usize; 2]) -> usize {
         .unwrap_or(corners[0])
 }
 
+mod measured;
 #[cfg(test)]
 mod tests;

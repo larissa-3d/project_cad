@@ -8,8 +8,8 @@ use std::f64::consts::{PI, TAU};
 use glam::DVec3;
 
 use super::pair::{Configuration, Pair};
-use super::ruled;
 pub(super) use super::ruled::ruled_nodes;
+use super::{ruled, spiric, tube};
 use crate::brep::curve::{Meet, Wall};
 use crate::brep::scale::Scale;
 use crate::brep::surface::{Cylinder, EllipticCylinder};
@@ -58,6 +58,15 @@ impl Meeting {
             Ordering::Less | Ordering::Equal => (*one, *other),
             Ordering::Greater => (*other, *one),
         };
+        match (first, second) {
+            (Wall::Cylinder(cylinder), Wall::Torus(torus)) => {
+                return closed_form(tube::through(&cylinder, &torus, eps), first, second);
+            }
+            (Wall::Plane(plane), Wall::Torus(torus)) => {
+                return closed_form(spiric::sectioned(&plane, &torus, eps), first, second);
+            }
+            _ => {}
+        }
         let second = snapped(&first, &second, eps);
         let pair = Pair::of(&first, &second);
         let configuration = pair.configuration();
@@ -113,10 +122,12 @@ pub(in crate::brep) fn moved_instead(
     other: &Wall,
     scale: Scale,
 ) -> Option<(usize, Wall)> {
-    if [one, other]
-        .iter()
-        .any(|wall| matches!(wall, Wall::Cone(_) | Wall::Sphere(_)))
-    {
+    if [one, other].iter().any(|wall| {
+        matches!(
+            wall,
+            Wall::Cone(_) | Wall::Sphere(_) | Wall::Torus(_) | Wall::Plane(_)
+        )
+    }) {
         return None;
     }
     let (first, second, rank) = match ordered(one, other) {
@@ -141,7 +152,7 @@ pub(in crate::brep) fn moved_instead(
                     widened(&moved, pair.axes[1], kept)
                 })
             }
-            Wall::Cone(_) | Wall::Sphere(_) => *first,
+            Wall::Cone(_) | Wall::Sphere(_) | Wall::Torus(_) | Wall::Plane(_) => *first,
         },
     ))
 }
@@ -169,6 +180,30 @@ fn coned(one: &Wall, other: &Wall, eps: f64) -> Option<Meeting> {
         nodes: Vec::new(),
         contact: None,
     }))
+}
+
+/// The meeting of a ring torus and a cylinder through its tube or a plane
+/// at a slant through its centre, read in closed form (`reading.rs`) where
+/// `read`: two loops, the first the lower side of the cylinder's `e` or of
+/// the plane's lean. Apart, with no component, where no reading takes the
+/// pair.
+fn closed_form(read: bool, first: Wall, second: Wall) -> Meeting {
+    Meeting {
+        configuration: if read {
+            Configuration::TwoLoops
+        } else {
+            Configuration::Apart
+        },
+        components: (0..if read { 2 } else { 0 })
+            .map(|component| Meet {
+                first,
+                second,
+                component,
+            })
+            .collect(),
+        nodes: Vec::new(),
+        contact: None,
+    }
 }
 
 /// Where the curve of a pair crosses itself, each node with the parameter
@@ -206,6 +241,9 @@ pub(super) fn nodes(pair: &Pair) -> Vec<Node> {
 /// of a touch is one exactly: the ends of the span meet for a contact,
 /// both roots vanish together at a node.
 fn snapped(first: &Wall, second: &Wall, eps: f64) -> Wall {
+    if let Wall::Torus(_) = second {
+        return *second;
+    }
     let pair = Pair::of(first, second);
     match (touch(&pair, eps), second) {
         (Some((offset, radius)), Wall::Cylinder(cylinder)) => Wall::Cylinder(Cylinder::about(
@@ -221,7 +259,9 @@ fn snapped(first: &Wall, second: &Wall, eps: f64) -> Wall {
                 widened(&moved, pair.axes[1], half)
             })
         }
-        (None, _) | (_, Wall::Cone(_) | Wall::Sphere(_)) => *second,
+        (None, _) | (_, Wall::Cone(_) | Wall::Sphere(_) | Wall::Torus(_) | Wall::Plane(_)) => {
+            *second
+        }
     }
 }
 
@@ -267,13 +307,15 @@ fn widened(oval: &EllipticCylinder, along: DVec3, half: f64) -> EllipticCylinder
 }
 
 /// Which of two walls goes first: two cylinders as they always have; a
-/// sphere second; with an elliptic wall among them, the larger by its radius
+/// sphere or a torus second, a plane first; with an elliptic wall among them, the larger by its radius
 /// or major half-axis, then by where it stands and which way it runs.
 fn ordered(one: &Wall, other: &Wall) -> Ordering {
     match (one, other) {
         (Wall::Cylinder(one), Wall::Cylinder(other)) => goes_first(one, other),
-        (_, Wall::Sphere(_)) => Ordering::Less,
-        (Wall::Sphere(_), _) => Ordering::Greater,
+        (_, Wall::Sphere(_) | Wall::Torus(_)) => Ordering::Less,
+        (Wall::Sphere(_) | Wall::Torus(_), _) => Ordering::Greater,
+        (Wall::Plane(_), _) => Ordering::Less,
+        (_, Wall::Plane(_)) => Ordering::Greater,
         _ => size(other)
             .total_cmp(&size(one))
             .then_with(|| lexicographic(one.origin(), other.origin()))
@@ -287,6 +329,8 @@ fn size(wall: &Wall) -> f64 {
         Wall::Elliptic(oval) => oval.major,
         Wall::Cone(cone) => cone.foot.y.abs(),
         Wall::Sphere(sphere) => sphere.radius,
+        Wall::Torus(torus) => torus.radius,
+        Wall::Plane(_) => 0.0,
     }
 }
 

@@ -13,12 +13,16 @@
 //! the foot of its centre (#805), a circle of another axis than the
 //! sphere's, or touches it at that foot alone within the tolerance (#939),
 //! and a cylinder whose axis does not hold its centre pierces it along one
-//! or two loops (#805, `meet/pierced.rs`). Anything else — such a plane
-//! against a torus, a cone or a round of another axis off a sphere's
-//! centre, a cylinder of another axis against a torus, an elliptic wall —
-//! is unsupported, which declines a boolean unless the two faces stand
-//! clear of each other; none of it is a conic's, so `at_a_slant` answers
-//! false and `clear` may pass the faces by.
+//! or two loops (#805, `meet/pierced.rs`). A cylinder whose axis runs square
+//! to a ring's and right through its tube, and a plane through its centre
+//! leaning further than the planes that cut it along two circles, meet it
+//! along two loops (#624, `meet/reading.rs`). Anything else — any other plane
+//! against a torus, a cone or a round of another axis off a sphere's centre,
+//! any other cylinder of another axis against a torus, an elliptic wall — is
+//! unsupported, which
+//! declines a boolean unless the two faces stand clear of each other; none
+//! of it is a conic's, so `at_a_slant` answers false and `clear` may pass
+//! the faces by.
 //!
 //! How far a coaxial surface stands from touching a round, or from passing
 //! through a rim on it, is `gap.rs`'s.
@@ -99,7 +103,7 @@ fn goes_first(one: &Surface, other: &Surface) -> bool {
 /// round's frame; a sphere read about the axis of a surface of revolution
 /// holding its centre, or the round against a sphere whose centre its axis
 /// holds read about that axis (#956); any other plane, or a cylinder of
-/// another axis, against a sphere.
+/// another axis, against a sphere; a cylinder through a ring's tube (#624).
 fn against(
     surface: &Surface,
     (frame, center, radius): (Frame, DVec2, f64),
@@ -132,6 +136,9 @@ fn against(
             )
         }
         (Surface::Sphere(sphere), Surface::Cylinder(cylinder)) => pierced(sphere, cylinder, scale),
+        (Surface::Torus(torus), Surface::Cylinder(cylinder)) => {
+            read_through(torus, Wall::Cylinder(*cylinder), scale)
+        }
         _ => Relation::Unsupported,
     }
 }
@@ -234,8 +241,8 @@ fn read_about(
 
 /// Square to the axis, the circles at the plane's height, from the formula a
 /// cylinder of the axis reads it with; holding it, the meridian circles it
-/// cuts; any other plane, the section of a sphere (#805) — a torus's at a
-/// slant or off its axis is a quartic, unsupported.
+/// cuts; any other plane, the section of a sphere (#805), or of a ring the
+/// two ovals a plane through its centre cuts it along (#624).
 fn with_plane(
     surface: &Surface,
     (frame, center, radius): (&Frame, DVec2, f64),
@@ -252,11 +259,10 @@ fn with_plane(
     }
     match surface {
         Surface::Sphere(sphere) => section(sphere, plane, scale),
-        Surface::Torus(_)
-        | Surface::Plane(_)
-        | Surface::Cylinder(_)
-        | Surface::Cone(_)
-        | Surface::Elliptic(_) => Relation::Unsupported,
+        Surface::Torus(torus) => read_through(torus, Wall::Plane(*plane), scale),
+        Surface::Plane(_) | Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_) => {
+            Relation::Unsupported
+        }
     }
 }
 
@@ -312,6 +318,24 @@ fn pierced(sphere: &Sphere, cylinder: &Cylinder, scale: Scale) -> Relation {
         Configuration::OneLoop | Configuration::TwoLoops => Relation::Meet(meeting),
         Configuration::Apart
         | Configuration::Contact
+        | Configuration::FigureOfEight
+        | Configuration::TwoEllipses => Relation::Unsupported,
+    }
+}
+
+/// A cylinder of another axis than the axis of `torus`, or a plane at a
+/// slant to it, `wall`: the two loops it meets the tube along where
+/// `meet/reading.rs` reads the pair — a cylinder square to the axis right
+/// through the tube, a plane through the centre past the planes that cut it
+/// along two circles; unsupported anywhere else, a pass within the
+/// tolerance of a touch among it.
+fn read_through(torus: &Torus, wall: Wall, scale: Scale) -> Relation {
+    let meeting = Meeting::of(&wall, &Wall::Torus(*torus), scale);
+    match meeting.configuration {
+        Configuration::TwoLoops => Relation::Meet(meeting),
+        Configuration::Apart
+        | Configuration::Contact
+        | Configuration::OneLoop
         | Configuration::FigureOfEight
         | Configuration::TwoEllipses => Relation::Unsupported,
     }
