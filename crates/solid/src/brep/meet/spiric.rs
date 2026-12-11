@@ -83,6 +83,26 @@ impl Spiric {
             + self.torus.radius
     }
 
+    /// The parameters in `[0, 2π)` where the oval runs most steeply about
+    /// the axis: where the ratio its angle is the arc cosine of stands
+    /// furthest from nought, `g sin φ − cos β (R cos φ + r) = 0`. Near the
+    /// planes that cut the ring along two circles the ratio comes near one
+    /// there, and the angle swings by most of a quarter turn within a sliver
+    /// of the meridian.
+    pub fn steep(&self) -> Vec<f64> {
+        let (big, r) = (self.torus.center.y, self.torus.radius);
+        let [cos, _] = self.lean;
+        let (along, across) = (self.gap, -big * cos);
+        let reach = along.hypot(across);
+        let swing = (r * cos / reach).clamp(-1.0, 1.0).acos();
+        let middle = along.atan2(across);
+        [middle - swing, middle + swing]
+            .map(|phi| (phi - self.bottom()).rem_euclid(TAU))
+            .into_iter()
+            .filter(|t| *t < TAU)
+            .collect()
+    }
+
     /// The bottom of the torus's chart window, where the parameter starts.
     fn bottom(&self) -> f64 {
         self.torus.seam - PI

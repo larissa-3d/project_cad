@@ -38,6 +38,13 @@ impl Meet {
             _ => None,
         }
     }
+
+    /// The parameters within a period where the component runs most steeply
+    /// as `reading.rs` reads it; none for any other pair.
+    pub(in crate::brep) fn steep(&self) -> Vec<f64> {
+        self.reading()
+            .map_or_else(Vec::new, |reading| reading.steep())
+    }
 }
 
 impl Reading {
@@ -64,6 +71,15 @@ impl Reading {
             (Reading::Tube(tube), false) => tube.seen_on_the_torus(t),
             (Reading::Spiric(spiric), true) => spiric.seen_on_the_plane(t),
             (Reading::Spiric(spiric), false) => spiric.seen_on_the_torus(t),
+        }
+    }
+
+    /// The parameters within a period where the component runs most steeply,
+    /// which the flux along it is cut at: none but on a plane's oval.
+    pub fn steep(&self) -> Vec<f64> {
+        match self {
+            Reading::Tube(_) => Vec::new(),
+            Reading::Spiric(spiric) => spiric.steep(),
         }
     }
 

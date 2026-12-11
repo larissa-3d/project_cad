@@ -1,19 +1,18 @@
-//! A face of a ring torus bounded by the loops a cylinder bores its tube
-//! along (#624) alone: a whole ring with holes in its tube, which the strips
-//! cannot cut, the loops running along no line of the chart.
+//! A face of a ring torus bounded by the loops a cylinder bores its tube along
+//! (#624) alone: a whole ring with holes in its tube, which the strips cannot
+//! cut, the loops running along no line of the chart.
 //!
-//! It is laid out in the torus's own `(θ, φ)`: the whole window of the
-//! chart, opened at an angle of the grid no hole comes within a step of and
-//! walled there on lattice points of its rows, closed along the cut on
-//! lattice points of its angles — the two walls, a turn apart, and the
-//! window's top and bottom standing for the same points — and each hole's
-//! samples where they are read. Then it is swept and refined as the central
-//! chart is ([`super::central::refinement`]), each point added lifted onto
-//! the torus from `(θ, φ)`, a triangle read against the torus by how far the
-//! middles of its sides and its own middle stand from it — once its sides
-//! reach no further on the chart than the tube's radius — and a side cut
-//! the other way where the point
-//! across it stands within the circle of the triangle on the chart, its
+//! It is laid out in the torus's own `(θ, φ)`: the whole window of the chart,
+//! opened at an angle of the grid no hole comes within a step of and walled
+//! there on lattice points of its rows, closed along the cut on lattice points
+//! of its angles — the two walls, a turn apart, and the window's top and bottom
+//! standing for the same points — and each hole's samples where they are read.
+//! Then it is swept and refined as the central chart is
+//! ([`super::central::refinement`]), each point added lifted onto the torus
+//! from `(θ, φ)`, a triangle read against the torus by how far the middles of
+//! its sides and its own middle stand from it — once its sides reach no further
+//! on the chart than the tube's radius — and a side cut the other way where the
+//! point across it stands within the circle of the triangle on the chart, its
 //! lengths read about the turn and along the meridian as the torus has them
 //! along the middle of its tube.
 
@@ -23,7 +22,7 @@ use glam::{DVec2, DVec3};
 
 use super::super::sampling::{Rounded, Samples, rows};
 use super::super::sweep;
-use super::central::refinement::{Lifted, Measured, TIE, refined};
+use super::central::refinement::{Lifted, Measured, TIE, refined, sorted};
 use super::cylinder::CLEAR;
 use super::strips::Lattice;
 use super::{Outline, laps};
@@ -264,9 +263,11 @@ impl Lifted for Torus {
 }
 
 impl Measured for Torus {
-    /// Reaching further on the chart than the tube's radius along any side,
-    /// the angle about the axis read at the crest: a triangle of the sweep
-    /// across the window, whose corners may stand for one point. Facing
+    /// Reaching further on the chart than the tube's radius along any side
+    /// inside the face, the angle about the axis read at the crest: a
+    /// triangle of the sweep across the window, whose corners may stand for
+    /// one point; a side on the boundary, which no cut parts, is the
+    /// sampling's. Facing
     /// against the torus's normal where its middle on the chart is lifted
     /// to, by more than a [`TIE`]. Or standing further from the torus, at
     /// its middle or at the middle of a side, than `tolerance` and than the
@@ -280,10 +281,11 @@ impl Measured for Torus {
     ) -> bool {
         let scale = DVec2::new(self.center.y + self.radius, self.radius);
         let sides = [0, 1, 2].map(|side| sorted([corners[side], corners[(side + 1) % 3]]));
-        if sides
-            .iter()
-            .any(|[one, other]| ((points[*one] - points[*other]) * scale).length() > self.radius)
-        {
+        let far = |[one, other]: &[usize; 2]| {
+            ((points[*one] - points[*other]) * scale).length() > self.radius
+                && !bounded.iter().any(|side| sorted(*side) == [*one, *other])
+        };
+        if sides.iter().any(far) {
             return true;
         }
         let [a, b, c] = corners.map(|id| places[id]);
@@ -332,10 +334,4 @@ impl Measured for Torus {
         let [a, b, c] = corners.map(|id| points[id]);
         (b - a).perp_dot(c - a).abs() / 2.0 * (self.center.y + self.radius) * self.radius
     }
-}
-
-/// The two ends of a side, the lower first, so that it reads the same
-/// whichever way it is asked.
-fn sorted([one, other]: [usize; 2]) -> [usize; 2] {
-    [one.min(other), one.max(other)]
 }

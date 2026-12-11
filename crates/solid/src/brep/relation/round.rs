@@ -1,27 +1,26 @@
-//! How a sphere or a torus meets another surface (#576). A surface of its
-//! axis — a plane square to it, a cylinder, a cone, a sphere or a torus
-//! about it — is decided as its meridian circle against a line or a circle
-//! of the meridian half-plane (`revolved/arc.rs`), read in the round's own
-//! frame, or in the first of two rounds' by an order read off their bits; a
-//! plane holding its axis as the meridian circles it cuts, with the poles
-//! they cross at. A sphere is round about every line through its centre: a
-//! cylinder, a cone or a round whose axis holds the centre meets it as it
-//! meets the sphere read about that axis (#956), along circles of it, so that
-//! two spheres of one centre and radius are one surface whatever axes they
-//! were turned about; unsupported where such a circle comes within the
-//! drawing's reach of a pole of the sphere's own chart (#962). Any other plane cuts a sphere along the circle about
-//! the foot of its centre (#805), a circle of another axis than the
-//! sphere's, or touches it at that foot alone within the tolerance (#939),
-//! and a cylinder whose axis does not hold its centre pierces it along one
-//! or two loops (#805, `meet/pierced.rs`). A cylinder whose axis runs square
-//! to a ring's and right through its tube, and a plane through its centre
-//! leaning further than the planes that cut it along two circles, meet it
-//! along two loops (#624, `meet/reading.rs`). Anything else — any other plane
-//! against a torus, a cone or a round of another axis off a sphere's centre,
-//! any other cylinder of another axis against a torus, an elliptic wall — is
-//! unsupported, which
-//! declines a boolean unless the two faces stand clear of each other; none
-//! of it is a conic's, so `at_a_slant` answers false and `clear` may pass
+//! How a sphere or a torus meets another surface (#576). A surface of its axis
+//! — a plane square to it, a cylinder, a cone, a sphere or a torus about it —
+//! is decided as its meridian circle against a line or a circle of the meridian
+//! half-plane (`revolved/arc.rs`), read in the round's own frame, or in the
+//! first of two rounds' by an order read off their bits; a plane holding its
+//! axis as the meridian circles it cuts, with the poles they cross at. A sphere
+//! is round about every line through its centre: a cylinder, a cone or a round
+//! whose axis holds the centre meets it as it meets the sphere read about that
+//! axis (#956), along circles of it, so that two spheres of one centre and
+//! radius are one surface whatever axes they were turned about; unsupported
+//! where such a circle comes within the drawing's reach of a pole of the
+//! sphere's own chart (#962). Any other plane cuts a sphere along the circle
+//! about the foot of its centre (#805), a circle of another axis than the
+//! sphere's, or touches it at that foot alone within the tolerance (#939), and
+//! a cylinder whose axis does not hold its centre pierces it along one or two
+//! loops (#805, `meet/pierced.rs`). A cylinder whose axis runs square to a
+//! ring's and right through its tube, and a plane through its centre leaning
+//! further than the planes that cut it along two circles, meet it along two
+//! loops (#624, `meet/reading.rs`). Anything else — any other plane against a
+//! torus, a cone or a round of another axis off a sphere's centre, any other
+//! cylinder of another axis against a torus, an elliptic wall — is unsupported,
+//! which declines a boolean unless the two faces stand clear of each other;
+//! none of it is a conic's, so `at_a_slant` answers false and `clear` may pass
 //! the faces by.
 //!
 //! How far a coaxial surface stands from touching a round, or from passing

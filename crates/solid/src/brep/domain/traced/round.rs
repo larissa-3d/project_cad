@@ -194,6 +194,8 @@ pub(super) fn tunnelled(
     to: f64,
     eps: f64,
 ) -> Result<Trace, Declined> {
+    // Exact on purpose: the oval's torus is the surface's own copied at the
+    // relation, and a whole edge runs from 0 to the period, both bit for bit.
     let charted = match (meet.first, meet.second) {
         (Wall::Plane(_), Wall::Torus(own)) => own.seam == torus.seam && (to - from).abs() == TAU,
         _ => true,

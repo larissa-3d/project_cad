@@ -579,10 +579,12 @@ Left, in the order #497 set:
   wall or a round of another axis, a sphere against a cone or a round of
   another axis off its centre, either against an elliptic wall: declined as unsupported
   where the faces may cross — a sphere and a cylinder of another axis meet
-  along the loops its rulings pierce it in, and are built (#805), and so
-  are a ring and a cylinder whose axis runs square to the ring's and right
-  through its tube, and a ring and a plane through its centre leaning past
-  the planes that cut it along two circles (#624);
+  along the loops its rulings pierce it in, and are built (#805); a ring
+  and a cylinder whose axis runs square to the ring's and right through its
+  tube, and a ring and a plane through its centre leaning past the planes
+  that cut it along two circles, meet along two loops (#624), built where
+  every face on the ring is one the drawing lays (see below) and declined
+  `Undrawn` otherwise;
 - a few pairs of walls at any angle that the kernel still declines (see
   "Two walls at any angle"): two walls nearly parallel, a cone whose
   rulings run along the other wall's axis, a hole in the flank of a
@@ -1062,9 +1064,25 @@ The decisions, in the order taken, once per operation:
    between two such ovals along the cut (`domain/floor/round/ring.rs`),
    the flux reads its 1-form in the ring's own window (`volume/round.rs`),
    and the band is drawn swept and refined on the ring's chart, closed
-   along the cut on lattice points. A loop no wall's grid marks is sampled
-   halfway round as well as at its start. Any other plane at a slant to a
-   torus or off its axis, any other wall or a round of another axis
+   along the cut on lattice points, and closed along the cut the other way
+   round on a flipped face, as the face's own loops run — a block under the
+   plane less the ring was closed anticlockwise and held one whole ring
+   more than the arithmetic. The flux along an oval is cut where it runs
+   most steeply, `g sin φ = cos β (R cos φ + r)`: a hair past the two
+   circles' planes it swings about the axis within a sliver of the
+   meridian, and leaning 17.47° the ring less the block was two hundredths
+   off half the ring over panels cut at multiples of π alone. A loop no
+   wall's grid marks is sampled halfway round as well as at its start.
+   Built, the volume and the drawing checked on a ring of 5 and 1.5: the
+   ring less or joined to a cylinder bored through its tube; the ring less
+   a block under a slant plane through its centre, leaning anywhere from
+   17.47° to 80°; at 30°, the ring joined to such a block, the block less
+   the ring, and a part reaching 40 out beside the ring less the block.
+   Declined `Undrawn`, a face on the ring none of the drawing's layouts
+   takes: the cylinder less the ring, which keeps two discs of the ring
+   inside the cylinder, and the bored ring less the block, whose band holds
+   the bore's two holes besides the two ovals. Any other plane at a slant
+   to a torus or off its axis, any other wall or a round of another axis
    against a torus, a cone or a round of another axis off a sphere's
    centre against it, and an elliptic wall are unsupported, and decline
    unless `clear` stands the two faces apart; none of them asks for a

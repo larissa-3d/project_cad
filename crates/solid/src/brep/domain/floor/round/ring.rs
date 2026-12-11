@@ -14,16 +14,27 @@ use crate::brep::trace::Trace;
 /// each stretch of the cut its meridians cross it at ([`wraps`]), or the
 /// whole cut for a face crossed by none that holds it ([`holds_the_cut`]).
 /// Nothing on a sphere, whose chart has no cut, nor where the meridians
-/// crossing the cut do not start and stop the face in turn.
+/// crossing the cut do not start and stop the face in turn. Each lap keeps
+/// the face on its left seen from outside the matter, as the face's own
+/// loops do: run the other way round on a `flipped` face, whose matter lies
+/// on the side its surface's normal points to, as a whole ring's flux is
+/// turned there — run anticlockwise, the band a block under a slant plane
+/// keeps of a ring it is cut by was closed one whole ring's flux off.
 pub(super) fn closing(loops: &[Vec<Trace>], seam: Option<f64>, flipped: bool) -> Vec<Vec<Trace>> {
     let Some(seam) = seam else {
         return Vec::new();
     };
-    match wraps(loops, seam, flipped) {
+    let laps = match wraps(loops, seam, flipped) {
         Some(laps) if !laps.is_empty() => laps,
         Some(_) if holds_the_cut(loops, flipped) => vec![cut(seam, TAU, 0.0)],
         Some(_) | None => Vec::new(),
+    };
+    if !flipped {
+        return laps;
     }
+    laps.into_iter()
+        .map(|lap| lap.iter().rev().map(Trace::reversed).collect())
+        .collect()
 }
 
 /// The lap of the chart's two cuts that closes a face of a ring between the

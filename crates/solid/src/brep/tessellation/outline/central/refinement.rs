@@ -39,8 +39,10 @@ use crate::brep::surface::Sphere;
 use crate::orientation::turn;
 pub(in crate::brep::tessellation::outline) use measured::Measured;
 
-/// A chart of a sphere: the sphere's radius, and the point of the sphere a
-/// point of the chart stands for, from the centre.
+/// A chart of a round surface: its radius, which the budget is read at, and
+/// the point of the surface a point of the chart stands for — on a sphere's,
+/// from the centre, where its triangles are read exactly; on a torus's, as it
+/// stands, read by its own [`Measured`].
 pub(in crate::brep::tessellation::outline) trait Lifted {
     fn radius(&self) -> f64;
     fn lift(&self, at: DVec2) -> DVec3;
@@ -377,7 +379,9 @@ fn sides([a, b, c]: [usize; 3]) -> [[usize; 2]; 3] {
     [[a, b], [b, c], [c, a]]
 }
 
-fn sorted([one, other]: [usize; 2]) -> [usize; 2] {
+/// The two ends of a side, the lower first, so that it reads the same
+/// whichever way it is asked.
+pub(in crate::brep::tessellation::outline) fn sorted([one, other]: [usize; 2]) -> [usize; 2] {
     [one.min(other), one.max(other)]
 }
 
