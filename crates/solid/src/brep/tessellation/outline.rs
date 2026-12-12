@@ -11,6 +11,7 @@ mod pierced;
 mod round;
 mod strips;
 mod touched;
+mod tunnelled;
 
 use std::collections::BTreeMap;
 
@@ -48,7 +49,9 @@ impl Outline {
     /// knife edge ([`knife::within_the_walls`]); or, with a circle of
     /// another axis, as [`charted`] lays it, and
     /// failing those as [`pierced`] does; one the chart lays out is cut there
-    /// or not at all. None when the face can be neither laid out nor cut.
+    /// or not at all. A face of a ring its chart cannot lay out is laid out
+    /// as [`tunnelled`] lays a ring with holes in its tube. None when the
+    /// face can be neither laid out nor cut.
     pub(super) fn cut_of(
         body: &Body,
         samples: &mut Samples,
@@ -60,8 +63,14 @@ impl Outline {
             return Some((outline, cut));
         }
         let face = body.face(id);
-        let Surface::Sphere(sphere) = body.surface(face.surface) else {
-            return None;
+        let sphere = match body.surface(face.surface) {
+            Surface::Sphere(sphere) => sphere,
+            Surface::Torus(torus) => {
+                return Outline::tunnelled(body, samples, id, torus, tolerance);
+            }
+            Surface::Plane(_) | Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_) => {
+                return None;
+            }
         };
         let from = samples.count();
         Outline::central(sphere, samples, &laps(body, samples, id)?, tolerance)

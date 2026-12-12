@@ -8,8 +8,8 @@ use super::super::{Relation, relation};
 use super::cone::line_and_cone;
 use super::cut::Cut;
 use super::elliptic::line_and_elliptic;
-use super::round::line_and_sphere;
-use super::{Solved, Touches, line_and_cylinder};
+use super::round::{line_and_sphere, line_and_torus};
+use super::{Solved, Touches, line_and_cylinder, line_and_plane};
 use crate::brep::curve::{Curve, Line, Meet, Wall};
 use crate::brep::scale::Scale;
 use crate::brep::surface::Surface;
@@ -39,7 +39,10 @@ pub(super) fn through_lines(
         })?;
     let cut = match (surface, &own) {
         (Surface::Plane(plane), Wall::Cylinder(cylinder)) => Some(Cut { cylinder, plane }),
-        (Surface::Plane(_), Wall::Elliptic(_) | Wall::Cone(_) | Wall::Sphere(_))
+        (
+            Surface::Plane(_),
+            Wall::Elliptic(_) | Wall::Cone(_) | Wall::Sphere(_) | Wall::Torus(_) | Wall::Plane(_),
+        )
         | (
             Surface::Cylinder(_)
             | Surface::Cone(_)
@@ -58,6 +61,8 @@ pub(super) fn through_lines(
             Wall::Elliptic(other) => line_and_elliptic(&line, &other, scale, touching),
             Wall::Cone(other) => line_and_cone(&line, &other, scale, touching),
             Wall::Sphere(other) => line_and_sphere(&line, &other, scale, touching),
+            Wall::Torus(other) => line_and_torus(&line, &other, scale, touching),
+            Wall::Plane(other) => line_and_plane(&line, &other, scale),
         };
         let Solved::At(crossed) = crossed else {
             continue;
@@ -91,5 +96,7 @@ fn relation_with(own: &Wall, surface: &Surface, scale: Scale) -> Relation {
         }
         (Wall::Cone(own), _) => relation(&Surface::Cone(*own), surface, scale),
         (Wall::Sphere(own), _) => relation(&Surface::Sphere(*own), surface, scale),
+        (Wall::Torus(own), _) => relation(&Surface::Torus(*own), surface, scale),
+        (Wall::Plane(own), _) => relation(&Surface::Plane(*own), surface, scale),
     }
 }

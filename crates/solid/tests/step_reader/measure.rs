@@ -10,17 +10,20 @@
 //! integral gives the flux out of the face either way. `H` is periodic in
 //! every `u` that turns, so `du` is all that needs unwrapping. The base sits
 //! where the surface folds — a cone's apex, a sphere's pole inside the face —
-//! so `H` vanishes there; a torus's base is a circle of `v` no loop crosses.
-//! The same integral of `|S_u × S_v|` is the face's area, and its sign is how
-//! a base is told right from wrong: the region it describes must have the
-//! face's own sense.
+//! so `H` vanishes there. A torus's base is a circle of `v`, across which `H`
+//! jumps by the integral round the whole circle: the stretches of that circle
+//! within the face add it back — between the points where the loops cross
+//! it, or all of it or none where no loop does, a tunnelled ring holding it
+//! and a band beside it not. The same integral of `|S_u × S_v|` is the face's
+//! area, and its sign is how a base is told right from wrong: the region it
+//! describes must have the face's own sense.
 
 use std::collections::BTreeMap;
 use std::f64::consts::{PI, TAU};
 
 use glam::DVec3;
 
-use super::geometry::Surface;
+use super::geometry::{Curve, Surface};
 use super::{Bound, Edge, Face};
 
 const GAUSS: [(f64, f64); 8] = [
@@ -34,10 +37,12 @@ const GAUSS: [(f64, f64); 8] = [
     (0.960_289_856_497_536_3, 0.101_228_536_290_376_3),
 ];
 
-/// Where `H` starts, and for a torus the circle of `v` the parameter is cut at.
+/// Where `H` starts, and for a torus the circle of `v` the parameter is cut
+/// at, and whether the face holds that circle where no loop crosses it.
 struct Base {
     v0: f64,
     cut: Option<f64>,
+    within: bool,
 }
 
 /// The volume the faces enclose and their area.
@@ -68,7 +73,11 @@ pub fn enclosed(faces: &[Face], edges: &BTreeMap<usize, Edge>) -> Result<(f64, f
 }
 
 fn bases(face: &Face, edges: &BTreeMap<usize, Edge>) -> Vec<Base> {
-    let at = |v0| Base { v0, cut: None };
+    let at = |v0| Base {
+        v0,
+        cut: None,
+        within: false,
+    };
     match &face.surface {
         Surface::Cone { radius, angle, .. } => vec![at(-radius / angle.tan())],
         Surface::Sphere { .. } | Surface::Torus { outer: Some(_), .. } => {
@@ -90,14 +99,22 @@ fn bases(face: &Face, edges: &BTreeMap<usize, Edge>) -> Vec<Base> {
                 return vec![Base {
                     v0: -PI,
                     cut: Some(-PI),
+                    within: false,
                 }];
             }
-            gaps.retain(|(gap, _)| *gap > 1e-3);
             gaps.sort_by(|one, other| other.0.total_cmp(&one.0));
+            let widest = gaps[0];
+            gaps.retain(|(gap, _)| *gap > 1e-3);
+            if gaps.is_empty() {
+                gaps.push(widest);
+            }
             gaps.into_iter()
-                .map(|(_, cut)| Base {
-                    v0: cut,
-                    cut: Some(cut),
+                .flat_map(|(_, cut)| {
+                    [false, true].map(|within| Base {
+                        v0: cut,
+                        cut: Some(cut),
+                        within,
+                    })
                 })
                 .collect()
         }
@@ -196,6 +213,7 @@ fn integrate(
         }
         return (flux, area);
     }
+    let mut crossings = Vec::new();
     for bound in &face.bounds {
         let Bound::Edges(uses) = bound else {
             continue;
@@ -212,7 +230,19 @@ fn integrate(
             })
             .collect();
         for (edge, from, to) in &runs {
-            for pair in edge.curve.pieces(*from, *to).windows(2) {
+            let mut pieces = edge.curve.pieces(*from, *to);
+            if let Some(cut) = base.cut {
+                for (t, u, rising) in crossings_of(surface, &edge.curve, &pieces, cut) {
+                    crossings.push((u, rising == (sense < 0.0)));
+                    pieces.push(t);
+                }
+                pieces.sort_by(f64::total_cmp);
+                pieces.dedup();
+                if to < from {
+                    pieces.reverse();
+                }
+            }
+            for pair in pieces.windows(2) {
                 let half = (pair[1] - pair[0]) / 2.0;
                 let middle = (pair[0] + pair[1]) / 2.0;
                 let nudge = 1e-2 * half.abs();
@@ -256,5 +286,78 @@ fn integrate(
             }
         }
     }
+    if let Some(cut) = base.cut {
+        let Some(stretches) = within(&mut crossings, base.within) else {
+            return (f64::NAN, f64::NAN);
+        };
+        for (start, end) in stretches {
+            let pieces = ((end - start) / (TAU / 16.0)).ceil().max(1.0);
+            let half = (end - start) / pieces / 2.0;
+            for piece in 0..pieces as usize {
+                let middle = start + half * (2 * piece + 1) as f64;
+                for (node, weight) in GAUSS {
+                    add(middle + half * node, cut + TAU, -sense * weight * half);
+                }
+            }
+        }
+    }
     (flux, area)
+}
+
+/// Where a run of `curve` over `pieces` crosses the circle `v = cut` of a
+/// torus: the parameter there, `u` there, and whether `v` rises through it
+/// the way the run goes.
+fn crossings_of(
+    surface: &Surface,
+    curve: &Curve,
+    pieces: &[f64],
+    cut: f64,
+) -> Vec<(f64, f64, bool)> {
+    let off = |t: f64| (surface.parameters(curve.point(t)).1 - cut + PI).rem_euclid(TAU) - PI;
+    let mut found = Vec::new();
+    for pair in pieces.windows(2) {
+        for step in 0..32 {
+            let mut low = pair[0] + (pair[1] - pair[0]) * step as f64 / 32.0;
+            let mut high = pair[0] + (pair[1] - pair[0]) * (step + 1) as f64 / 32.0;
+            let (before, after) = (off(low), off(high));
+            if (before < 0.0) == (after < 0.0) || (after - before).abs() > PI {
+                continue;
+            }
+            for _ in 0..64 {
+                let middle = (low + high) / 2.0;
+                if (off(middle) < 0.0) == (before < 0.0) {
+                    low = middle;
+                } else {
+                    high = middle;
+                }
+            }
+            let t = (low + high) / 2.0;
+            found.push((t, surface.parameters(curve.point(t)).0, after > before));
+        }
+    }
+    found
+}
+
+/// The stretches of `u` along the cut circle the face holds, from the
+/// crossings of its loops, each `(u, entering)` as `u` grows; all of the
+/// circle or none where no loop crosses it, as `whole` says. Nothing where
+/// the crossings do not alternate.
+fn within(crossings: &mut [(f64, bool)], whole: bool) -> Option<Vec<(f64, f64)>> {
+    if crossings.is_empty() {
+        return Some(if whole { vec![(-PI, PI)] } else { Vec::new() });
+    }
+    if crossings.len() % 2 == 1 {
+        return None;
+    }
+    crossings.sort_by(|one, other| one.0.total_cmp(&other.0));
+    let first = crossings.iter().position(|(_, entering)| *entering)?;
+    let count = crossings.len();
+    (0..count)
+        .step_by(2)
+        .map(|index| {
+            let (start, entering) = crossings[(first + index) % count];
+            let (end, leaving) = crossings[(first + index + 1) % count];
+            (entering && !leaving).then_some((start, if end < start { end + TAU } else { end }))
+        })
+        .collect()
 }

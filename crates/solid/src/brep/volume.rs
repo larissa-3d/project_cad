@@ -173,16 +173,28 @@ fn along(curve: &Curve, from: f64, to: f64, surface: &Surface, anchor: f64) -> f
 /// of its parameter, much narrower than any equal panel. Its stretch is cut
 /// at those places, and each piece in panels halving towards both of its
 /// ends, down to far below any waist the kernel keeps apart from a touch.
+/// An oval a plane cuts a ring along (#624) is cut too where it runs most
+/// steeply: leaning a hair past the planes that cut the ring along two
+/// circles, it swings about the axis within a sliver of its parameter, and
+/// a ring cut so was two hundredths off half its volume.
 fn panels(curve: &Curve, from: f64, to: f64) -> Vec<[f64; 2]> {
     const EQUAL: usize = 64;
-    let Curve::Meet(_) = curve else {
+    let Curve::Meet(meet) = curve else {
         let width = (to - from) / EQUAL as f64;
         return (0..EQUAL)
             .map(|panel| [panel, panel + 1].map(|end| from + width * end as f64))
             .collect();
     };
     let (low, high) = (from.min(to), from.max(to));
-    halved(from, to, every(PI, 0.0, low, high))
+    let mut inner = every(PI, 0.0, low, high);
+    inner.extend(
+        meet.steep()
+            .into_iter()
+            .flat_map(|t| every(TAU, t, low, high)),
+    );
+    inner.sort_by(f64::total_cmp);
+    inner.dedup();
+    halved(from, to, inner)
 }
 
 /// The panels a stretch of `curve` on `surface` is integrated over: on a

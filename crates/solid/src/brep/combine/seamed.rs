@@ -12,14 +12,17 @@
 //! is moved into a band the boolean keeps no face of — one the other
 //! operand's matter covers, for a join or for the body a tool is cut from,
 //! and one it leaves bare for the tool itself ([`seamed`]). And the cut is
-//! never left on a rim or through a vertex ([`reseamed`]).
+//! never left on a rim, through a vertex or across a loop a cylinder bores
+//! the tube along ([`reseamed`]), and each such loop is read in the chart
+//! its torus is cut at; an oval a plane cuts the tube along at a slant is
+//! read from the cut it was found at, which a moved cut declines.
 
 use std::f64::consts::{PI, TAU};
 
 use glam::DVec2;
 
 use super::{Arena, Operands, Operation};
-use crate::brep::curve::{Circle, Curve};
+use crate::brep::curve::{Circle, Curve, Wall};
 use crate::brep::scale::Scale;
 use crate::brep::surface::{Surface, Torus};
 use crate::brep::topology::{Edge, EdgeId, SurfaceId};
@@ -89,7 +92,9 @@ pub(super) fn seamed(arena: &mut Arena, operands: &Operands, operation: Operatio
 /// is joined back across it as the selection reads it. The antipodes keep
 /// the seam, the window's middle, off them too: a whole ring's face is
 /// sampled there, and on the crest a slab rests on it would be read inside
-/// the slab.
+/// the slab. A loop a cylinder bores the tube along (#624) keeps the cut off
+/// every angle it spans, read at even places along it: a hole across the
+/// cut would be read half at the window's top and half at its bottom.
 pub(super) fn reseamed(arena: &mut Arena, operands: &Operands) {
     let eps = operands.eps();
     for rank in 0..arena.body.surfaces.len() {
@@ -100,8 +105,10 @@ pub(super) fn reseamed(arena: &mut Arena, operands: &Operands) {
             continue;
         }
         let surface = SurfaceId(rank as u32);
+        let loops = loops(arena, surface, &torus, eps);
         let mut angles: Vec<f64> = rims(arena, surface, &torus, eps)
             .into_iter()
+            .chain(loops.iter().flatten().copied())
             .chain(
                 arena
                     .body
@@ -115,7 +122,12 @@ pub(super) fn reseamed(arena: &mut Arena, operands: &Operands) {
         let room = Scale::HAIR * eps / torus.radius;
         let cut = torus.seam + PI;
         let on_the_cut = |angle: &f64| ((angle - cut + PI).rem_euclid(TAU) - PI).abs() <= room;
-        if !angles.iter().any(on_the_cut) {
+        let across = |span: &Vec<f64>| {
+            let low = span.iter().copied().fold(f64::INFINITY, f64::min) - room;
+            let high = span.iter().copied().fold(f64::NEG_INFINITY, f64::max) + room;
+            low + (cut - low).rem_euclid(TAU) <= high
+        };
+        if !angles.iter().any(on_the_cut) && !loops.iter().any(across) {
             continue;
         }
         let antipodes: Vec<f64> = angles
@@ -135,6 +147,66 @@ pub(super) fn reseamed(arena: &mut Arena, operands: &Operands) {
             arena.body.surfaces[rank] = cut_at(torus, middle);
         }
     }
+    for curve in &mut arena.body.curves {
+        let Curve::Meet(meet) = curve else {
+            continue;
+        };
+        let (Wall::Cylinder(_), Wall::Torus(ring)) = (meet.first, meet.second) else {
+            continue;
+        };
+        let cut = arena
+            .body
+            .surfaces
+            .iter()
+            .find_map(|surface| match surface {
+                Surface::Torus(torus) if meet.own(&Wall::Torus(*torus), eps) == Some(false) => {
+                    Some(torus.seam)
+                }
+                _ => None,
+            });
+        if let Some(seam) = cut {
+            meet.second = Wall::Torus(Torus { seam, ..ring });
+        }
+    }
+}
+
+/// Places along each loop a cylinder bores a torus's tube along that the
+/// angle along the meridian is read at.
+const PLACES: usize = 64;
+
+/// The angles along the meridian of the loops lying on `surface`, `torus`,
+/// that a cylinder bores its tube along, each at [`PLACES`] even places
+/// along the loop, each angle within half a turn of the one before; none of
+/// a loop winding round the tube, which crosses the cut wherever it is, a
+/// plane's oval at a slant.
+fn loops(arena: &Arena, surface: SurfaceId, torus: &Torus, eps: f64) -> Vec<Vec<f64>> {
+    arena
+        .supports
+        .iter()
+        .enumerate()
+        .filter(|(_, on)| on.binary_search(&surface).is_ok())
+        .filter_map(|(edge, _)| {
+            let edge = arena.body.edge(EdgeId(edge as u32));
+            let Curve::Meet(meet) = arena.body.curve(edge.curve) else {
+                return None;
+            };
+            if meet.own(&Wall::Torus(*torus), eps) != Some(false) {
+                return None;
+            }
+            let mut angles: Vec<f64> = Vec::with_capacity(PLACES + 1);
+            for place in 0..=PLACES {
+                let t = edge.from + (edge.to - edge.from) * place as f64 / PLACES as f64;
+                let raw = torus.parameters(meet.point(t)).y;
+                angles.push(match angles.last() {
+                    Some(last) => raw + TAU * ((last - raw) / TAU).round(),
+                    None => raw,
+                });
+            }
+            let low = angles.iter().copied().fold(f64::INFINITY, f64::min);
+            let high = angles.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+            (high - low < PI).then_some(angles)
+        })
+        .collect()
 }
 
 /// The angles along the meridian, in `(−π, π]`, of the latitude circles the

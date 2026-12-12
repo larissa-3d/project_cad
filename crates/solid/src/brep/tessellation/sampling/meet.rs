@@ -54,20 +54,20 @@ enum Reason {
 
 /// The points of an edge along a meet between its ends, in the way the edge
 /// runs: none for a component the pair does not have. A whole loop's points
-/// start at its start and do not come back to it. Each wall's grid is cut
-/// into `steps` steps a turn — a cone's its own grid's, which the faces on
-/// it are laid out by. `rays` are the angles the sections of its first wall
-/// and of its second take besides their grid; a place on the grid or on a
-/// ray is kept only where `clear` says so — and not on the ray through an
-/// end where the angle runs one way from that end, which crosses it at the
-/// end alone: such a place is the end read with rounding (354000000005870).
-/// Nor at a turn whose ray stands within a hair of the ray through an end,
-/// no turn between them: the angle runs one way from that end but for a
-/// hair, and a triangle on the turn would lie on a face the end lies on
-/// (354000000000132). An edge standing within the kernel's tolerance of the
-/// chord between its ends — a meet run along a line two walls touch along —
-/// is a line to the kernel, sampled at its ends alone as a line is
-/// (354000000008476).
+/// start at its start and do not come back to it, and halfway round where no
+/// wall's grid marks it, a plane's oval on a ring (#624). Each wall's grid is
+/// cut into `steps` steps a turn — a cone's its own grid's, which the faces on
+/// it are laid out by. `rays` are the angles the sections of its first wall and
+/// of its second take besides their grid; a place on the grid or on a ray is
+/// kept only where `clear` says so — and not on the ray through an end where
+/// the angle runs one way from that end, which crosses it at the end alone:
+/// such a place is the end read with rounding (354000000005870). Nor at a turn
+/// whose ray stands within a hair of the ray through an end, no turn between
+/// them: the angle runs one way from that end but for a hair, and a triangle on
+/// the turn would lie on a face the end lies on (354000000000132). An edge
+/// standing within the kernel's tolerance of the chord between its ends — a
+/// meet run along a line two walls touch along — is a line to the kernel,
+/// sampled at its ends alone as a line is (354000000008476).
 fn on_meet_by(
     meet: &Meet,
     edge: &Edge,
@@ -133,6 +133,9 @@ fn on_meet_by(
             let places = places.flat_map(|t| within(t, low, high));
             marks.extend(places.filter(|t| !by_an_end(*t)).map(|t| (t, Reason::Ray)));
         }
+    }
+    if whole && marks.len() == 2 {
+        marks.push((low + period / 2.0, Reason::Turn));
     }
     marks.sort_by(|one, other| one.0.total_cmp(&other.0).then(one.1.cmp(&other.1)));
 
@@ -263,13 +266,13 @@ fn alone(
                 .collect()
         }
         Wall::Cone(cone) => grid(&cone).map_or_else(Vec::new, |grid| grid.vertex_angles().to_vec()),
-        Wall::Sphere(_) => Vec::new(),
+        Wall::Sphere(_) | Wall::Torus(_) | Wall::Plane(_) => Vec::new(),
     });
     let planes = carried.map(|wall| match wall {
         Wall::Cylinder(cylinder) => {
             touching_planes(body, cylinder.origin, cylinder.axis, cylinder.radius)
         }
-        Wall::Elliptic(_) | Wall::Cone(_) | Wall::Sphere(_) => Vec::new(),
+        _ => Vec::new(),
     });
     let grazed = grazing_ends(
         body,
@@ -290,7 +293,7 @@ fn alone(
                                 on_a_plane(plane, cylinder.origin, cylinder.axis, point, eps)
                             })
                     }
-                    Wall::Elliptic(_) | Wall::Cone(_) | Wall::Sphere(_) => true,
+                    _ => true,
                 })
     };
     on_meet_by(
@@ -320,28 +323,30 @@ fn on_ray(wall: &Wall, angle: f64, end: DVec3, eps: f64) -> bool {
             let own = oval.parameters(end);
             [oval.point(DVec2::new(angle, own.y)), oval.point(own)]
         }
-        Wall::Cone(_) | Wall::Sphere(_) => return false,
+        Wall::Cone(_) | Wall::Sphere(_) | Wall::Torus(_) | Wall::Plane(_) => return false,
     };
     at.distance(there) <= eps
 }
 
-/// The angle round `wall` of the ray through `point`: none on a cone or a
-/// sphere.
+/// The angle round `wall` of the ray through `point`: none on a cone, a
+/// sphere or a torus.
 fn angle(wall: &Wall, point: DVec3) -> Option<f64> {
     match wall {
         Wall::Cylinder(cylinder) => Some(cylinder.parameters(point).x),
         Wall::Elliptic(oval) => Some(oval.parameters(point).x),
-        Wall::Cone(_) | Wall::Sphere(_) => None,
+        Wall::Cone(_) | Wall::Sphere(_) | Wall::Torus(_) | Wall::Plane(_) => None,
     }
 }
 
-/// What a wall is divided as: a cylinder or a sphere its radius, an
-/// elliptic wall the circle of its major half-axis, a cone the widest the
-/// curve reaches on it.
+/// What a wall is divided as: a cylinder or a sphere its radius, a torus
+/// its tube's, a plane as the torus it cuts, an elliptic wall the circle of
+/// its major half-axis, a cone the widest the curve reaches on it.
 pub(super) fn size(wall: &Wall, meet: &Meet) -> f64 {
     match wall {
         Wall::Cylinder(cylinder) => cylinder.radius,
         Wall::Sphere(sphere) => sphere.radius,
+        Wall::Torus(torus) => torus.radius,
+        Wall::Plane(_) => size(&meet.second, meet),
         Wall::Elliptic(oval) => oval.major,
         Wall::Cone(cone) => (0..64)
             .map(|step| cone.off_axis(meet.point(TAU * step as f64 / 64.0)))
@@ -369,7 +374,7 @@ fn grazing_ends<'a>(
             let shortest = match wall {
                 Wall::Cylinder(cylinder) => cylinder.radius,
                 Wall::Elliptic(oval) => oval.minor,
-                Wall::Cone(_) | Wall::Sphere(_) => size,
+                Wall::Cone(_) | Wall::Sphere(_) | Wall::Torus(_) | Wall::Plane(_) => size,
             };
             TAU * shortest / steps as f64
         })

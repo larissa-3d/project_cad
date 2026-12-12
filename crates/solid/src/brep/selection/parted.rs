@@ -43,9 +43,10 @@ pub(super) fn held_poles(operands: &Operands, surface: SurfaceId) -> Vec<DVec3> 
 ///
 /// A ring torus has no pole, and its chart is a window one turn wide along
 /// the meridian, cut at the antipode of its seam: the window's bottom and
-/// top are its floors (#576). A whole meridian circle is read from the one
-/// to the other, ending on each at a tip of its own, as an arc at a pole
-/// does, and the floors join the tips and close the window, so that a whole
+/// top are its floors (#576). A whole meridian circle, or a whole oval a
+/// plane cuts it along at a slant (#624), is read from the one to the
+/// other, ending on each at a tip of its own, as an arc at a pole does,
+/// and the floors join the tips and close the window, so that a whole
 /// ring is one region and a ring turned part of the way the strip between
 /// its two meridians, each a loop of its own once the floors are left out,
 /// as any whole curve with no vertex is. A meridian arc running past the
@@ -140,22 +141,23 @@ pub(super) fn parted(
                 Some(ranks)
             }
             None => match (&cut[..], trace) {
-                ([bottom, top], Trace::Segment { from, to })
-                    if from.x == to.x && (to.y - from.y).abs() > PI =>
-                {
+                ([bottom, top], _) if floor_to_floor(&trace) => {
+                    let (from, to) = (trace.start(), trace.end());
                     let up = to.y > from.y;
                     let [low, high] = [*bottom, *top].map(|floor| DVec2::new(from.x, floor));
-                    trace = if up {
-                        Trace::Segment {
-                            from: low,
-                            to: high,
-                        }
-                    } else {
-                        Trace::Segment {
-                            from: high,
-                            to: low,
-                        }
-                    };
+                    if let Trace::Segment { .. } = trace {
+                        trace = if up {
+                            Trace::Segment {
+                                from: low,
+                                to: high,
+                            }
+                        } else {
+                            Trace::Segment {
+                                from: high,
+                                to: low,
+                            }
+                        };
+                    }
                     let mut ranks = [0; 2];
                     for (rank, (line, at)) in ranks.iter_mut().zip([(0, low), (1, high)]) {
                         let slot = on_the_cut
@@ -262,6 +264,20 @@ pub(super) fn parted(
         region.cycles = cycles;
     }
     Ok((edges, overlay))
+}
+
+/// Whether a whole curve with no vertex runs a ring's chart from one floor
+/// to the other: a whole meridian circle, along its angle, or an oval a
+/// plane cuts the ring along at a slant (#624), from the window's bottom to
+/// its top, its tips on the two floors at the angle it starts at.
+fn floor_to_floor(trace: &Trace) -> bool {
+    let (from, to) = (trace.start(), trace.end());
+    let along = match trace {
+        Trace::Segment { .. } => from.x == to.x,
+        Trace::Graph { .. } => true,
+        Trace::Round { .. } | Trace::Conic { .. } | Trace::Tilted { .. } => false,
+    };
+    along && (to.y - from.y).abs() > PI
 }
 
 /// Whether an edge of a sphere or a torus is a rim along which a surface it

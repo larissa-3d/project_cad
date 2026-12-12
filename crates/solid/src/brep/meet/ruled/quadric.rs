@@ -20,8 +20,8 @@ pub(in crate::brep::meet) struct Quadric {
 }
 
 impl Quadric {
-    /// The wall as a quadric; none for a sphere, which is no quadric of two
-    /// halves about an axis.
+    /// The wall as a quadric; none for a sphere or a torus, neither a
+    /// quadric of two halves about an axis.
     pub fn of(wall: &Wall) -> Option<Quadric> {
         Some(match wall {
             Wall::Cylinder(cylinder) => Quadric {
@@ -37,7 +37,7 @@ impl Quadric {
                 cone: None,
             },
             Wall::Cone(cone) => Quadric::of_cone(cone),
-            Wall::Sphere(_) => return None,
+            Wall::Sphere(_) | Wall::Torus(_) | Wall::Plane(_) => return None,
         })
     }
 
