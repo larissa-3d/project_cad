@@ -21,6 +21,16 @@
 //! has none: its reach is read off the points of its surface that go
 //! furthest along the direction too, where they stand inside the face, and
 //! how far it stands from a line off the whole surface (#576).
+//!
+//! A pair may also be let through where its faces touch rather than stand
+//! clear (#700): a band of a torus, bounded by circles about its axis, and a
+//! plane along that axis or a cylinder of a parallel one, the band within
+//! the cylinder about its axis that the other stands outside of. Its
+//! farthest circle may reach the other at one point, which that circle's
+//! crossings find, and no further: past it by more than the crossings read
+//! as a touch, the circle crosses the other at two points the tolerance
+//! tells apart, and the band crosses it along a curve the kernel does not
+//! build ([`touching`]).
 
 mod hollow;
 mod round;

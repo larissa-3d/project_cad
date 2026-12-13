@@ -1,16 +1,20 @@
 //! A band of a torus that only touches a plane along its axis or a cylinder
 //! of a parallel axis, read by [`touching`] (#700): let through where the
 //! band is bounded by circles about the axis alone, its farthest circle
-//! reaches the other surface's cylinder about that axis within the room and
-//! no further, and its bulge stands clear of it; kept declined for any other
-//! surface, a slant, a band bounded by anything else, a band bulging past the
-//! touch, and a surface standing further in than the room.
+//! reaches the other surface's cylinder about that axis and no further than
+//! the rounding its two crossings read as one point, `ε²/2ρ`, and its bulge
+//! stands clear of it by more than the room the boolean gives; kept declined
+//! for any other surface, a slant, a band bounded by anything else, a band
+//! bulging past the touch, and a surface the farthest circle stands past by
+//! more than that rounding — a tolerance, a few, or the 5e-7 the room this
+//! file first took let through.
 
 use std::f64::consts::FRAC_PI_2;
 
 use glam::{DVec2, DVec3};
 
 use super::{plate, rod};
+use crate::brep::combine::clear::CLEAR;
 use crate::brep::combine::clear::round::touching;
 use crate::brep::surface::{Surface, Torus};
 use crate::brep::topology::{Body, FaceId};
@@ -18,9 +22,21 @@ use crate::brep::turned::tests::round::{ball, bent, ring};
 use crate::brep::turned::tests::{about_y, ground};
 use crate::profile::{Contour, Frame};
 
-/// The room [`touching`] is given: a few tolerances, as the boolean gives
-/// it, far above the rounding of anything measured here.
-const ROOM: f64 = 1e-6;
+/// The room [`touching`] is given, as the boolean gives it: [`CLEAR`] times
+/// the tolerance `body` is read at, the other operand reaching no further.
+/// What the band's bulge must stand clear by.
+fn room(body: &Body) -> f64 {
+    CLEAR * body.scale().eps()
+}
+
+/// How far the band's farthest circle, of [`FARTHEST`], may stand past the
+/// other surface and its two crossings stand within the tolerance `body` is
+/// read at of each other: `ε²/2ρ`, the crossings' own reading of a touch, far
+/// under the rounding of anything measured here.
+fn as_one_point(body: &Body) -> f64 {
+    let eps = body.scale().eps();
+    eps * eps / (2.0 * FARTHEST)
+}
 
 /// The radius of the farthest circle of the fillet's band, from its axis.
 const FARTHEST: f64 = 4.0;
@@ -117,7 +133,7 @@ fn cylinder_beside(round: &Torus, apart: f64, tilt: f64) -> Surface {
 /// Whether the band of `body` only touches `other`.
 fn touches(body: &Body, other: &Surface) -> bool {
     let (band, round) = the_band(body);
-    touching(&round, (body, band), other, ROOM)
+    touching(&round, (body, band), other, room(body))
 }
 
 #[test]
@@ -134,14 +150,18 @@ fn the_fillet_s_band_is_a_torus_about_y_reaching_4_from_its_axis_at_its_top_circ
 }
 
 #[test]
-fn a_fillet_s_band_touching_a_plane_along_its_axis_at_its_farthest_circle_is_let_through() {
+fn a_fillet_s_band_whose_farthest_circle_touches_a_plane_along_its_axis_within_rounding_or_stands_short_of_it_is_let_through()
+ {
     let body = fillet_band(360.0);
     let round = torus(&the_band(&body).1);
 
     for (apart, what) in [
         (FARTHEST, "at its farthest circle"),
-        (FARTHEST - 0.5 * ROOM, "half the room in"),
-        (FARTHEST + 0.5 * ROOM, "half the room out"),
+        (
+            FARTHEST - 0.5 * as_one_point(&body),
+            "half what the crossings read as one point in",
+        ),
+        (FARTHEST + 0.5 * room(&body), "half the room out"),
         (FARTHEST + 1e-3, "a thousandth out, clear of it"),
     ] {
         assert!(
@@ -152,14 +172,19 @@ fn a_fillet_s_band_touching_a_plane_along_its_axis_at_its_farthest_circle_is_let
 }
 
 #[test]
-fn a_fillet_s_band_touching_a_cylinder_of_a_parallel_axis_at_its_farthest_circle_is_let_through() {
+fn a_fillet_s_band_whose_farthest_circle_touches_a_cylinder_of_a_parallel_axis_within_rounding_or_stands_short_of_it_is_let_through()
+ {
     let body = fillet_band(360.0);
     let round = torus(&the_band(&body).1);
     let touch = FARTHEST + BESIDE;
 
     for (apart, what) in [
         (touch, "at its farthest circle"),
-        (touch - 0.5 * ROOM, "half the room in"),
+        (
+            touch - 0.5 * as_one_point(&body),
+            "half what the crossings read as one point in",
+        ),
+        (touch + 0.5 * room(&body), "half the room out"),
         (touch + 1e-3, "a thousandth out, clear of it"),
     ] {
         assert!(
@@ -170,28 +195,35 @@ fn a_fillet_s_band_touching_a_cylinder_of_a_parallel_axis_at_its_farthest_circle
 }
 
 #[test]
-fn a_plane_along_the_axis_or_a_parallel_cylinder_standing_further_in_than_the_room_is_kept_declined()
+fn a_plane_along_the_axis_or_a_parallel_cylinder_the_band_s_farthest_circle_stands_past_by_more_than_rounding_is_kept_declined()
  {
     let body = fillet_band(360.0);
     let round = torus(&the_band(&body).1);
+    let eps = body.scale().eps();
+    let within = [
+        (FARTHEST * 1e-9, "a billionth of its radius in"),
+        (2.0 * eps, "twice the tolerance in"),
+        (1e-7, "a ten-millionth in"),
+        (5e-7, "half the room this file first took in"),
+        (1e-3, "a thousandth in"),
+    ];
 
-    for (apart, what) in [
-        (FARTHEST - 2.0 * ROOM, "twice the room in"),
-        (FARTHEST - 1e-3, "a thousandth in"),
-        (3.5, "through the band"),
-        (0.0, "through the axis"),
-    ] {
+    for (apart, what) in within
+        .iter()
+        .map(|&(past, what)| (FARTHEST - past, what))
+        .chain([(3.5, "through the band"), (0.0, "through the axis")])
+    {
         assert!(
             !touches(&body, &plane_beside(&round, apart, 0.0)),
             "the plane along the axis {apart} from it, {what}, is let through"
         );
     }
     let touch = FARTHEST + BESIDE;
-    for (apart, what) in [
-        (touch - 2.0 * ROOM, "twice the room in"),
-        (touch - 1e-3, "a thousandth in"),
-        (6.5, "through the band"),
-    ] {
+    for (apart, what) in within
+        .iter()
+        .map(|&(past, what)| (touch - past, what))
+        .chain([(6.5, "through the band")])
+    {
         assert!(
             !touches(&body, &cylinder_beside(&round, apart, 0.0)),
             "the cylinder of 3 whose axis stands {apart} from the band's, {what}, is let through"
@@ -269,11 +301,12 @@ fn a_band_bulging_out_between_its_circles_toward_a_plane_or_a_cylinder_is_kept_d
  {
     let body = bulging_band();
     let round = torus(&the_band(&body).1);
+    let room = room(&body);
 
     for (apart, let_through, what) in [
-        (CREST + 2.0 * ROOM, true, "twice the room past its crest"),
-        (CREST + 0.5 * ROOM, false, "half the room past its crest"),
-        (CREST - 0.5 * ROOM, false, "half the room inside its crest"),
+        (CREST + 2.0 * room, true, "twice the room past its crest"),
+        (CREST + 0.5 * room, false, "half the room past its crest"),
+        (CREST - 0.5 * room, false, "half the room inside its crest"),
         (CREST - 1e-3, false, "a thousandth inside its crest"),
         (FARTHEST, false, "at its circles, through its bulge"),
     ] {
@@ -334,7 +367,7 @@ fn a_band_bounded_by_meridians_or_by_the_curve_a_slanted_plane_cuts_it_along_is_
         let round = *cut.surface(cut.face(band).surface);
         for other in &others {
             assert!(
-                !touching(&round, (&cut, band), other, ROOM),
+                !touching(&round, (&cut, band), other, room(&cut)),
                 "a piece of the band bounded by the curve a slanted plane cuts it along is let \
                  through against {other:?}"
             );

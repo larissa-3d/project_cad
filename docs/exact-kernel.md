@@ -563,10 +563,16 @@ It can:
   meets a plane along its axis or a cylinder of a parallel axis along a
   curve it builds none of, and such a pair is let through where the round's
   band, bounded by circles about its axis, stands within the cylinder about
-  that axis the other surface stands outside of, its farthest circle within
-  the tolerance of it and its bulge that way clear
+  that axis the other surface stands outside of, its bulge that way clear,
+  and its farthest circle short of the other or past it by no more than
+  `ε²/2ρ`, so that the two points it would cross the other at stand within
+  the tolerance of each other — the crossings' own reading of a touch
   (`brep/combine/clear/round.rs`, `touching`): the two meet only where that
-  circle touches the other, which its crossings find. An arc of a circle, a circle among other edges of the list,
+  circle touches the other, which its crossings find. A circle past it by
+  any more, even within the tolerance, crosses it at two points the
+  tolerance tells apart, the band crossing it between them along a curve
+  the kernel does not build, and the boolean laid the operands side by side
+  as two shells cutting into each other; such a pair stays declined. An arc of a circle, a circle among other edges of the list,
   and a circle between any other two faces are declined `Unsupported`, and so
   is a face bounded by a curve other than a line or a circle, whose nearest
   no closed form says.
