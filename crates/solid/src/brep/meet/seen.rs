@@ -35,9 +35,12 @@ enum Around {
 
 impl Meet {
     /// The point at `t` in the parameters `(θ, h)` of the first cylinder or of
-    /// the second, or `(θ, φ)` of a sphere second, with its first and second
-    /// derivatives with respect to `t`.
+    /// the second, `(θ, φ)` of a sphere or a torus second, or a plane's own
+    /// first, with its first and second derivatives with respect to `t`.
     pub fn seen_on(&self, on_first: bool, t: f64) -> [DVec2; 3] {
+        if let Some(reading) = self.reading() {
+            return reading.seen_on(on_first, t);
+        }
         if let Some(read) = self.ruled() {
             return self
                 .lap(&read)
@@ -55,7 +58,7 @@ impl Meet {
                     let (y, [x, _]) = pair.roots(signs, t);
                     [0, 1, 2].map(|order| DVec2::new(x[order], y[order]))
                 }
-                Wall::Sphere(_) => return [DVec2::NAN; 3],
+                Wall::Sphere(_) | Wall::Torus(_) | Wall::Plane(_) => return [DVec2::NAN; 3],
             };
             let around = around_first(&pair, signs[0], t);
             let [angle, turn, sway] = angles(across, around, self.start(&pair, true));
@@ -77,6 +80,7 @@ impl Meet {
                     [0, 1, 2].map(|order| DVec2::new(y[order], z[order]))
                 }
                 Wall::Sphere(ball) => return self.seen_on_the_ball(&pair, &ball, t),
+                Wall::Torus(_) | Wall::Plane(_) => return [DVec2::NAN; 3],
             };
             let around = around_second(&pair, signs[1], t);
             let [angle, turn, sway] = angles(across, around, self.start(&pair, false));
@@ -104,12 +108,13 @@ impl Meet {
     ) -> [DVec2; 3] {
         let [own, own_speed, own_bend] = self.seen_on(on_first, t);
         let ruled = self.ruled();
-        let [point, speed, bend] = match &ruled {
-            Some(read) => match self.lap(read) {
+        let [point, speed, bend] = match (&ruled, self.reading()) {
+            (_, Some(reading)) => reading.local(t),
+            (Some(read), None) => match self.lap(read) {
                 Some(lap) => read.world(lap, t),
                 None => return [DVec2::NAN; 3],
             },
-            None => {
+            (None, None) => {
                 let pair = self.pair();
                 let [point, speed, bend] = pair.local(pair.signs(self.component), t);
                 let [speed, bend] = [speed, bend].map(|local| pair.direction(local));
@@ -141,8 +146,12 @@ impl Meet {
     /// tells which arcs pass. A height within rounding of an end of the span is
     /// that end, so where the component turns back at that angle it is found
     /// once rather than as two roots a square root of the rounding apart.
-    /// Nothing on a sphere, whose grid no curve of it is sampled on.
+    /// Nothing on a sphere or a torus, whose grid no curve of it is sampled
+    /// on; a curve read along one wall's own parameter as `reading.rs` says.
     pub fn at_angle(&self, on_first: bool, theta: f64) -> Vec<f64> {
+        if let Some(reading) = self.reading() {
+            return reading.at_angle(on_first, theta);
+        }
         if let Some(read) = self.ruled() {
             return self
                 .lap(&read)
@@ -215,9 +224,13 @@ impl Meet {
     /// its span where that cylinder's own root does not vanish, since the
     /// point stands still on that cylinder's circle there. Along an arc the
     /// height across both axes is monotone and the root keeps its sign, so
-    /// the angle is monotone too. Nothing on a sphere, laid out where the
-    /// curve's samples are read.
+    /// the angle is monotone too. Nothing on a sphere or a torus, laid out
+    /// where the curve's samples are read, nor for a curve read along one
+    /// wall's own parameter (`reading.rs`).
     pub fn turns(&self, on_first: bool) -> Vec<f64> {
+        if self.reading().is_some() {
+            return Vec::new();
+        }
         if let Some(read) = self.ruled() {
             return self
                 .lap(&read)
@@ -286,7 +299,7 @@ impl Meet {
             Wall::Cone(cone) => pair.axes[rank]
                 .dot(cone.v)
                 .atan2(pair.axes[rank].dot(cone.u)),
-            Wall::Sphere(_) => f64::NAN,
+            Wall::Sphere(_) | Wall::Torus(_) | Wall::Plane(_) => f64::NAN,
         }
     }
 }

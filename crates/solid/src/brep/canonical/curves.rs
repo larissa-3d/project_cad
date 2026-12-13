@@ -266,7 +266,9 @@ fn meet_distance(meet: &Meet, point: DVec3) -> f64 {
 
 /// Two walls of a meet one within `eps`: cylinders as `alike` reads them,
 /// elliptic walls as `EllipticCylinder::within` does, spheres by their
-/// centres and radii and the axes their charts turn about (#805).
+/// centres and radii and the axes their charts turn about (#805), tori by
+/// their axes, the centres of their meridian circles and their radii, and
+/// planes by their normals and where they stand (#624).
 fn walls_alike(one: &Wall, other: &Wall, scale: Scale, eps: f64) -> bool {
     match (one, other) {
         (Wall::Cylinder(one), Wall::Cylinder(other)) => alike(one, other, scale, eps),
@@ -279,10 +281,51 @@ fn walls_alike(one: &Wall, other: &Wall, scale: Scale, eps: f64) -> bool {
                 && one.middle().distance(other.middle()) <= eps
                 && (one.radius - other.radius).abs() <= eps
         }
-        (Wall::Cylinder(_), Wall::Elliptic(_) | Wall::Cone(_) | Wall::Sphere(_))
-        | (Wall::Elliptic(_), Wall::Cylinder(_) | Wall::Cone(_) | Wall::Sphere(_))
-        | (Wall::Cone(_), Wall::Cylinder(_) | Wall::Elliptic(_) | Wall::Sphere(_))
-        | (Wall::Sphere(_), Wall::Cylinder(_) | Wall::Elliptic(_) | Wall::Cone(_)) => false,
+        (Wall::Torus(one), Wall::Torus(other)) => {
+            parallel(one.axis, other.axis, scale)
+                && one.origin.distance(other.origin) <= eps
+                && (one.center - other.center).length() <= eps
+                && (one.radius - other.radius).abs() <= eps
+        }
+        (Wall::Plane(one), Wall::Plane(other)) => {
+            parallel(one.normal, other.normal, scale) && one.distance(other.origin).abs() <= eps
+        }
+        (
+            Wall::Cylinder(_),
+            Wall::Elliptic(_) | Wall::Cone(_) | Wall::Sphere(_) | Wall::Torus(_) | Wall::Plane(_),
+        )
+        | (
+            Wall::Elliptic(_),
+            Wall::Cylinder(_) | Wall::Cone(_) | Wall::Sphere(_) | Wall::Torus(_) | Wall::Plane(_),
+        )
+        | (
+            Wall::Cone(_),
+            Wall::Cylinder(_)
+            | Wall::Elliptic(_)
+            | Wall::Sphere(_)
+            | Wall::Torus(_)
+            | Wall::Plane(_),
+        )
+        | (
+            Wall::Sphere(_),
+            Wall::Cylinder(_) | Wall::Elliptic(_) | Wall::Cone(_) | Wall::Torus(_) | Wall::Plane(_),
+        )
+        | (
+            Wall::Torus(_),
+            Wall::Cylinder(_)
+            | Wall::Elliptic(_)
+            | Wall::Cone(_)
+            | Wall::Sphere(_)
+            | Wall::Plane(_),
+        )
+        | (
+            Wall::Plane(_),
+            Wall::Cylinder(_)
+            | Wall::Elliptic(_)
+            | Wall::Cone(_)
+            | Wall::Sphere(_)
+            | Wall::Torus(_),
+        ) => false,
     }
 }
 

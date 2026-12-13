@@ -65,9 +65,8 @@ pub(in crate::brep) fn traced(
             round::traced(surface, circle, from, to, eps)
         }
         (Surface::Sphere(sphere), Curve::Meet(meet)) => round::pierced(meet, sphere, from, to, eps),
-        (Surface::Sphere(_) | Surface::Torus(_), Curve::Line(_) | Curve::Meet(_)) => {
-            Err(Declined::Unsupported)
-        }
+        (Surface::Torus(torus), Curve::Meet(meet)) => round::tunnelled(meet, torus, from, to, eps),
+        (Surface::Sphere(_) | Surface::Torus(_), Curve::Line(_)) => Err(Declined::Unsupported),
         (Surface::Plane(plane), Curve::Line(line)) => Ok(Trace::Segment {
             from: plane.parameters(line.point(from)),
             to: plane.parameters(line.point(to)),
@@ -173,7 +172,10 @@ pub(in crate::brep) fn traced(
         (Surface::Cylinder(cylinder), Curve::Meet(meet))
             if parallel(cylinder.axis, meet.first.axis())
                 || parallel(cylinder.axis, meet.second.axis())
-                    && !matches!(meet.second, Wall::Sphere(_)) =>
+                    && !matches!(
+                        meet.second,
+                        Wall::Sphere(_) | Wall::Torus(_) | Wall::Plane(_)
+                    ) =>
         {
             let on_first = parallel(cylinder.axis, meet.first.axis());
             let (own, other) = if on_first {
@@ -255,6 +257,17 @@ pub(in crate::brep) fn traced(
                 to,
             })
         }
+        (Surface::Plane(plane), Curve::Meet(meet))
+            if meet.own(&Wall::Plane(*plane), eps) == Some(true) =>
+        {
+            Ok(Trace::Graph {
+                meet: *meet,
+                on_first: true,
+                beside: None,
+                from,
+                to,
+            })
+        }
         (Surface::Plane(plane), Curve::Meet(meet)) => {
             let Some(round) = square::round(meet, plane) else {
                 return Err(Declined::Unsupported);
@@ -268,7 +281,7 @@ pub(in crate::brep) fn traced(
                                 Wall::Cylinder(cylinder) => Some(Round::Cylinder(cylinder)),
                                 Wall::Elliptic(oval) => Some(Round::Elliptic(oval)),
                                 Wall::Cone(cone) => Some(Round::Cone(cone)),
-                                Wall::Sphere(_) => None,
+                                Wall::Sphere(_) | Wall::Torus(_) | Wall::Plane(_) => None,
                             })
                             .find(|wall| *wall != round)?;
                         beside(curve, (plane, &other), surface, [from, to], eps)

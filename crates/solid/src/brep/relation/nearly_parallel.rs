@@ -85,6 +85,8 @@ pub(in crate::brep) fn too_near_to_build(
         Wall::Elliptic(oval) => oval.support(way),
         Wall::Cone(_) => 0.0,
         Wall::Sphere(sphere) => sphere.radius,
+        Wall::Torus(torus) => torus.radius,
+        Wall::Plane(_) => 0.0,
     };
     let between = second.origin() - first.origin();
     let rate = along / along.dot(axis) - axis;
@@ -200,6 +202,8 @@ pub(in crate::brep) fn grazed(
         Wall::Elliptic(oval) => oval.major,
         Wall::Cone(cone) => cone.off_axis(point),
         Wall::Sphere(sphere) => sphere.radius,
+        Wall::Torus(torus) => torus.radius,
+        Wall::Plane(_) => 0.0,
     };
     nearest_approaches(&cone, &wall)
         .into_iter()
@@ -246,6 +250,8 @@ fn closer_than_a_sag(
                     Wall::Elliptic(oval) => oval.major,
                     Wall::Cone(cone) => cone.radius_at(along_the_ruling(cone, height)).max(0.0),
                     Wall::Sphere(sphere) => sphere.radius,
+                    Wall::Torus(torus) => torus.radius,
+                    Wall::Plane(_) => 0.0,
                 };
                 let steps = divisions_in(size(from).max(size(to)), tolerance, scale.reach());
                 (0..HEIGHTS).any(|rank| {
@@ -259,7 +265,7 @@ fn closer_than_a_sag(
                             Wall::Cone(cone) => {
                                 cone.point(DVec2::new(angle, along_the_ruling(cone, height)))
                             }
-                            Wall::Sphere(_) => return true,
+                            Wall::Sphere(_) | Wall::Torus(_) | Wall::Plane(_) => return true,
                         };
                         gap(other, point) <= sag
                     };
@@ -293,6 +299,8 @@ fn gap(wall: &Wall, point: DVec3) -> f64 {
         Wall::Cylinder(cylinder) => cylinder.distance(point).abs(),
         Wall::Cone(cone) => cone.distance(point).abs(),
         Wall::Sphere(sphere) => sphere.distance(point).abs(),
+        Wall::Torus(torus) => torus.distance(point).abs(),
+        Wall::Plane(plane) => plane.distance(point).abs(),
         Wall::Elliptic(oval) => {
             let from = point - oval.origin;
             let [x, y] = [from.dot(oval.u), from.dot(oval.v)];

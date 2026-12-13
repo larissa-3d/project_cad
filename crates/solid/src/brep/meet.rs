@@ -40,15 +40,22 @@
 //!
 //! A cylinder and a sphere whose centre its axis does not hold (#805) are a
 //! pair too, the sphere's root vanishing at the low end alone (`pierced.rs`).
+//! A cylinder through a ring's tube, its axis square to the ring's, is read
+//! along its own rulings instead, and a plane at a slant through a ring's
+//! centre along the ring's meridian (#624, `reading.rs`).
 
+mod alike;
+mod kept;
 mod meeting;
 mod pair;
 mod pierced;
+mod reading;
 mod ruled;
 mod section;
 mod seen;
+mod spiric;
+mod tube;
 
-use std::cell::RefCell;
 use std::f64::consts::{PI, TAU};
 use std::rc::Rc;
 
@@ -56,6 +63,8 @@ use glam::DVec3;
 
 use super::curve::{Meet, Wall};
 use super::scale::Scale;
+use kept::ruled;
+pub(in crate::brep) use kept::{nearest_approaches, steady};
 pub use meeting::{Meeting, Node};
 pub(super) use meeting::{goes_first, moved, moved_instead};
 pub use pair::Configuration;
@@ -65,72 +74,6 @@ use ruled::{Lap, Ruled};
 /// Newton doubles the digits at each step: from the height's guess, a few
 /// are enough, and the count is fixed so the same point gives the same bits.
 const NEWTON_STEPS: usize = 8;
-
-/// How many pairs of a cone and a wall the reading of their curve, or the
-/// want of one, is kept for: finding where `D` vanishes costs hundreds of
-/// evaluations, and each point asked of the curve would pay it again. The
-/// pair last asked comes first, so a run of points along one curve finds it
-/// at once; a cone a body bores in more places than this is read again.
-const KEPT: usize = 256;
-
-/// A pair of a cone and a wall, and its reading or the want of one.
-type Kept = (Wall, Wall, Option<Rc<Ruled>>);
-
-thread_local! {
-    static READ: RefCell<Vec<Kept>> = const { RefCell::new(Vec::new()) };
-}
-
-/// The curve a cone meets another wall along, read once per pair; none
-/// where it is not read along the cone's rulings, kept too, or against a
-/// sphere, which no reading of rulings takes.
-fn ruled(cone: &Wall, other: &Wall) -> Option<Rc<Ruled>> {
-    let (Wall::Cone(own), Wall::Cylinder(_) | Wall::Elliptic(_) | Wall::Cone(_)) = (cone, other)
-    else {
-        return None;
-    };
-    READ.with(|read| {
-        let mut read = read.borrow_mut();
-        if let Some(rank) = read
-            .iter()
-            .position(|(one, two, _)| one == cone && two == other)
-        {
-            read[..=rank].rotate_right(1);
-            return read[0].2.clone();
-        }
-        let ruled = Ruled::of(own, other).map(Rc::new);
-        read.truncate(KEPT - 1);
-        read.insert(0, (*cone, *other, ruled.clone()));
-        ruled
-    })
-}
-
-/// Whether a cone's rulings meet `other` in a true quadratic all round, or,
-/// `other` a cone, the other's rulings meet the first so: the pairs
-/// `ruled.rs` reads.
-pub(super) fn steady(cone: &super::surface::Cone, other: &Wall) -> bool {
-    ruled(&Wall::Cone(*cone), other).is_some()
-        || matches!(other, Wall::Cone(_) if ruled(other, &Wall::Cone(*cone)).is_some())
-}
-
-/// Where the rulings of a cone come nearest `other` — at each angle where
-/// `D` turns, the double root, kept on the cone's own nappe — read along the
-/// cone's rulings or, `other` a cone, along its own: where two walls that
-/// do not quite meet come closest, or barely cross. Each point comes with
-/// the wall it lies on, the cone whose rulings it was read along.
-pub(in crate::brep) fn nearest_approaches(
-    cone: &super::surface::Cone,
-    other: &Wall,
-) -> Vec<(DVec3, Wall)> {
-    let mut readings = vec![(Wall::Cone(*cone), ruled(&Wall::Cone(*cone), other))];
-    if let Wall::Cone(_) = other {
-        readings.push((*other, ruled(other, &Wall::Cone(*cone))));
-    }
-    readings
-        .into_iter()
-        .filter_map(|(on, read)| Some((on, read?)))
-        .flat_map(|(on, read)| read.nearest().into_iter().map(move |point| (point, on)))
-        .collect()
-}
 
 impl Meet {
     /// The curve read along a cone's rulings, its lap for this component
@@ -186,6 +129,9 @@ impl Meet {
     }
 
     pub fn point(&self, t: f64) -> DVec3 {
+        if let Some(reading) = self.reading() {
+            return reading.local(t)[0];
+        }
         if let Some(read) = self.ruled() {
             return self.lap(&read).map_or(DVec3::NAN, |lap| read.point(lap, t));
         }
@@ -194,6 +140,9 @@ impl Meet {
     }
 
     pub fn derivative(&self, t: f64) -> DVec3 {
+        if let Some(reading) = self.reading() {
+            return reading.local(t)[1];
+        }
         if let Some(read) = self.ruled() {
             return self
                 .lap(&read)
@@ -208,6 +157,9 @@ impl Meet {
     /// the nearest kept: near an end of the span the height says little, and
     /// near a node two branches pass the same height.
     pub fn parameter(&self, point: DVec3) -> f64 {
+        if let Some(reading) = self.reading() {
+            return reading.parameter(point);
+        }
         if let Some(read) = self.ruled() {
             return self
                 .lap(&read)
@@ -252,6 +204,9 @@ impl Meet {
     /// curve standing within `eps` of `point`, in order: a vertex there cuts
     /// the curve at each. Nothing where no node stands.
     pub fn passes(&self, point: DVec3, eps: f64) -> Vec<f64> {
+        if self.reading().is_some() {
+            return Vec::new();
+        }
         if let Some(read) = self.ruled() {
             return meeting::ruled_nodes(&read)
                 .into_iter()
@@ -270,42 +225,12 @@ impl Meet {
             .collect()
     }
 
-    /// Whether `wall` is one of the two the curve runs round, within `eps`:
-    /// the first, or the second. None for any other, a wall parallel to one
-    /// of them a hair off it among them.
-    pub(in crate::brep) fn own(&self, wall: &Wall, eps: f64) -> Option<bool> {
-        let alike = |own: &Wall| match (own, wall) {
-            (Wall::Cylinder(own), Wall::Cylinder(cylinder)) => {
-                let from = own.origin - cylinder.origin;
-                own.axis.cross(cylinder.axis).length() <= Scale::RELATIVE
-                    && (from - cylinder.axis * from.dot(cylinder.axis)).length() <= eps
-                    && (own.radius - cylinder.radius).abs() <= eps
-            }
-            (Wall::Elliptic(own), Wall::Elliptic(oval)) => {
-                own.axis.cross(oval.axis).length() <= Scale::RELATIVE && own.within(oval, eps)
-            }
-            (Wall::Cone(own), Wall::Cone(cone)) => own.within(cone, eps),
-            (Wall::Sphere(own), Wall::Sphere(ball)) => {
-                own.middle().distance(ball.middle()) <= eps
-                    && (own.radius - ball.radius).abs() <= eps
-            }
-            (Wall::Cylinder(_), Wall::Elliptic(_) | Wall::Cone(_) | Wall::Sphere(_))
-            | (Wall::Elliptic(_), Wall::Cylinder(_) | Wall::Cone(_) | Wall::Sphere(_))
-            | (Wall::Cone(_), Wall::Cylinder(_) | Wall::Elliptic(_) | Wall::Sphere(_))
-            | (Wall::Sphere(_), Wall::Cylinder(_) | Wall::Elliptic(_) | Wall::Cone(_)) => false,
-        };
-        if alike(&self.first) {
-            Some(true)
-        } else if alike(&self.second) {
-            Some(false)
-        } else {
-            None
-        }
-    }
-
     /// How far `t` runs round the component, or nothing when the pair has no
     /// such component.
     pub fn period(&self) -> Option<f64> {
+        if self.reading().is_some() {
+            return Some(TAU);
+        }
         if let Some(read) = self.ruled() {
             return self.lap(&read).map(|_| TAU);
         }
@@ -319,6 +244,9 @@ impl Meet {
     /// `(z − e)² = b² − (y − d)²`, whichever its sign — on an elliptic wall
     /// scaled by `α` about the middles `κy` of the chords over that height.
     pub(in crate::brep) fn bounds(&self, from: f64, to: f64) -> [DVec3; 2] {
+        if let Some(reading) = self.reading() {
+            return reading.bounds(from, to);
+        }
         if let Some(read) = self.ruled() {
             return self
                 .lap(&read)

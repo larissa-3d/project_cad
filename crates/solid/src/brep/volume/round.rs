@@ -75,8 +75,9 @@ impl Body {
     }
 }
 
-/// The meridian circle a face's flux is read about, and the frame it turns
-/// in.
+/// The meridian circle a face's flux is read about, the frame it turns in,
+/// and a torus's own, whose window along the meridian the 1-form is read
+/// in, as the floors closing a face along its cut are (#624).
 pub(super) struct Meridian {
     origin: DVec3,
     axis: DVec3,
@@ -84,6 +85,7 @@ pub(super) struct Meridian {
     v: DVec3,
     center: DVec2,
     radius: f64,
+    window: Option<Torus>,
 }
 
 impl Meridian {
@@ -105,6 +107,7 @@ impl Meridian {
             v: sphere.v,
             center: DVec2::new(sphere.center, 0.0),
             radius: sphere.radius,
+            window: None,
         }
     }
 
@@ -116,6 +119,7 @@ impl Meridian {
             v: torus.v,
             center: torus.center,
             radius: torus.radius,
+            window: Some(*torus),
         }
     }
 
@@ -163,8 +167,8 @@ impl Meridian {
     }
 
     /// The flux a curve passing through `point` at `speed` adds per unit of
-    /// its parameter, from the same 1-form: nought on the axis, where the
-    /// angle about it turns no area.
+    /// its parameter, from the same 1-form, along the meridian in a torus's
+    /// window: nought on the axis, where the angle about it turns no area.
     pub(super) fn density(&self, anchor: f64, point: DVec3, speed: DVec3) -> f64 {
         let from = point - self.origin;
         let height = from.dot(self.axis);
@@ -176,6 +180,7 @@ impl Meridian {
         let outward = radial / rho;
         let turning = speed.dot(self.axis.cross(outward)) / rho;
         let phi = (height - self.center.x).atan2(rho - self.center.y);
+        let phi = self.window.map_or(phi, |torus| torus.windowed(phi));
         let along = self.origin.dot(outward);
         let (p, q) = (self.p(phi) - self.p(anchor), self.q(phi) - self.q(anchor));
         -(p + along * q) * turning

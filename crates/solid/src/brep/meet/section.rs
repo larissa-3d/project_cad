@@ -43,11 +43,16 @@ impl Section {
 /// A wall read across the pair, its coordinate across the chords along
 /// `across` and the height along `along`: its half-width along the height,
 /// how its section is read, and its size — a radius, or a major half-axis.
+/// A torus or a plane, which no pair reads (`tube.rs`, `spiric.rs`), is not
+/// a number wide, so that every point asked of such a pair is not a number
+/// either.
 pub(super) fn read(wall: &Wall, across: DVec3, along: DVec3) -> (f64, Section, f64) {
     match wall {
         Wall::Cylinder(cylinder) => (cylinder.radius, Section::Round, cylinder.radius),
         Wall::Cone(cone) => (cone.foot.y.abs(), Section::Round, cone.foot.y.abs()),
         Wall::Sphere(sphere) => (sphere.radius, Section::Ball, sphere.radius),
+        Wall::Torus(torus) => (f64::NAN, Section::Ball, torus.radius),
+        Wall::Plane(_) => (f64::NAN, Section::Ball, 0.0),
         Wall::Elliptic(oval) => {
             let (half, section) = sheared(oval, across, along);
             (half, section, oval.major)

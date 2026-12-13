@@ -6,7 +6,11 @@
 //! circle turns, a whole circle a whole turn; any other circle a sphere
 //! carries through neither pole as itself, read in the sphere's `(θ, φ)`
 //! (#805, `surface/sphere/seen.rs`). The curve a cylinder meets a sphere
-//! along is read there too (#805, `meet/seen/ball.rs`).
+//! along is read there too (#805, `meet/seen/ball.rs`), and the curve a
+//! cylinder meets a torus along through its tube in the torus's own (#624,
+//! `meet/tube.rs`).
+
+use std::f64::consts::TAU;
 
 use glam::{DVec2, DVec3};
 
@@ -166,6 +170,37 @@ pub(super) fn pierced(
     eps: f64,
 ) -> Result<Trace, Declined> {
     if meet.own(&Wall::Sphere(*sphere), eps) != Some(false) || !meet.charted_on_the_ball() {
+        return Err(Declined::Unsupported);
+    }
+    Ok(Trace::Graph {
+        meet: *meet,
+        on_first: false,
+        beside: None,
+        from,
+        to,
+    })
+}
+
+/// The stretch of `meet`, the curve a cylinder meets `torus` along through
+/// its tube or a plane cuts it along at a slant, from `from` to `to`, seen
+/// in the torus's `(θ, φ)`: declined where the curve does not run on this
+/// torus, or, cut by a plane, is read from another cut of its chart than
+/// the torus's, its parameter running from the bottom of that window, or is
+/// a stretch short of a whole oval, which no floor of the chart closes.
+pub(super) fn tunnelled(
+    meet: &Meet,
+    torus: &Torus,
+    from: f64,
+    to: f64,
+    eps: f64,
+) -> Result<Trace, Declined> {
+    // Exact on purpose: the oval's torus is the surface's own copied at the
+    // relation, and a whole edge runs from 0 to the period, both bit for bit.
+    let charted = match (meet.first, meet.second) {
+        (Wall::Plane(_), Wall::Torus(own)) => own.seam == torus.seam && (to - from).abs() == TAU,
+        _ => true,
+    };
+    if meet.own(&Wall::Torus(*torus), eps) != Some(false) || !charted {
         return Err(Declined::Unsupported);
     }
     Ok(Trace::Graph {
