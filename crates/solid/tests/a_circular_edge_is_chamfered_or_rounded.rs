@@ -114,7 +114,27 @@
 //!   widest tolerance, holding what the arithmetic leaves at the value taken
 //!   — `a_chamfer_or_a_fillet_on_the_rim_of_a_bore_a_hair_from_or_touching_the_block_s_side_is_declined_or_holds_what_the_arithmetic_leaves`.
 //!   The rule the boolean lets such a touch through by is held on both its
-//!   sides in `src/brep/combine/clear/tests/touching.rs`
+//!   sides in `src/brep/combine/clear/tests/touching.rs`. Found by mutation
+//!   testing: the room is read off each feature the face holds at the point
+//!   of that feature nearest the rim, and down a cone to where it ends. In a
+//!   top 30 by 30 bored with a hole of 3 at its middle, a neighbour of 3
+//!   standing 1 away toward y, asked 5, and the round end of a slot facing
+//!   the rim 1 away, asked 1.5, give the gap —
+//!   `a_chamfer_or_a_fillet_on_the_rim_of_a_bore_whose_neighbour_1_away_stands_toward_y_takes_the_gap_and_reports_both_values`
+//!   and
+//!   `a_chamfer_or_a_fillet_on_the_rim_of_a_bore_whose_top_holds_a_slot_whose_round_end_faces_it_1_away_takes_the_gap_and_reports_both_values`;
+//!   a half-round pocket whose round turns away, its whole circle 2.49 from
+//!   the rim but its corners 3.71, and a pocket whose side's line passes 1
+//!   from the rim but whose nearest corner stands 4.21 off, give the value
+//!   asked between, 2.8 and 2 —
+//!   `a_chamfer_or_a_fillet_on_the_rim_of_a_bore_beside_a_half_round_pocket_whose_round_turns_away_from_it_takes_the_value_asked_whole`
+//!   and
+//!   `a_chamfer_or_a_fillet_on_the_rim_of_a_bore_beside_a_pocket_whose_side_runs_on_toward_the_rim_takes_the_value_asked_whole`;
+//!   and a cone gives its slant: 2 of the countersink's 2√2 down to its bore,
+//!   2.5 of a conical pit's 3√2 down to its point —
+//!   `a_chamfer_or_a_fillet_of_2_on_the_rim_of_a_countersink_whose_cone_gives_2_8_takes_2_whole`
+//!   and
+//!   `a_chamfer_or_a_fillet_on_the_rim_of_a_conical_pit_takes_the_value_asked_whole_short_of_its_point`
 //! - The step replays by name. A part whose history chamfers or rounds a
 //!   circular edge reopens, replays and gives the same body; the existing
 //!   decline pins
@@ -153,6 +173,10 @@
 //!   — and two circles named together in one step, the top and the bottom
 //!   rims of 1's bore —
 //!   `a_chamfer_or_a_fillet_on_the_two_rims_of_a_bore_named_together_in_one_step_is_declined_as_unsupported`.
+//!   Found by mutation testing, a blend whose cone or round would cut into
+//!   a feature neither of its edge's faces holds, a tunnel 0.2 wide running
+//!   under the top 3.1 from the bore's axis —
+//!   `a_chamfer_or_a_fillet_on_the_rim_of_a_bore_whose_cut_would_bite_into_a_tunnel_under_the_top_beside_it_is_declined_as_unsupported`.
 //!   Each chamfered and rounded, each `Unsupported`
 
 mod step_reader;
@@ -304,13 +328,34 @@ fn bossed_at(centre: DVec2, height: f64) -> Body {
 /// a radius of 5 in it, turned whole from the section between the axis and
 /// the line ρ = z − 5, from 7 to 11 high.
 fn countersunk() -> Body {
-    let part = bored(RADIUS);
-    let section = [
-        DVec2::new(0.0, 7.0),
-        DVec2::new(2.0, 7.0),
-        DVec2::new(6.0, 11.0),
-        DVec2::new(0.0, 11.0),
-    ];
+    cut_turned(
+        &bored(RADIUS),
+        [
+            DVec2::new(0.0, 7.0),
+            DVec2::new(2.0, 7.0),
+            DVec2::new(6.0, 11.0),
+            DVec2::new(0.0, 11.0),
+        ],
+    )
+}
+
+/// The block with a conical pit at its middle: a cone of 90° from a radius
+/// of 3 in the top down to its point on the axis 3 under it, turned whole
+/// from the section between the axis and the line ρ = z − 7.
+fn pitted() -> Body {
+    cut_turned(
+        &block(),
+        [
+            DVec2::new(0.0, 7.0),
+            DVec2::new(4.0, 11.0),
+            DVec2::new(0.0, 11.0),
+        ],
+    )
+}
+
+/// `part` less the section `(ρ, z)` turned whole about the vertical through
+/// [`MIDDLE`].
+fn cut_turned<const CORNERS: usize>(part: &Body, section: [DVec2; CORNERS]) -> Body {
     let profile = Profile {
         exact: Some((Contour::straight(section.to_vec()), Vec::new())),
         sampled: Loop::straight(Box::leak(Box::new(section))),
@@ -326,10 +371,10 @@ fn countersunk() -> Body {
         origin: DVec2::ZERO,
         direction: DVec2::Y,
     };
-    let sink = part
+    let turned = part
         .tool_turned(&profile, frame, &Turn::of(along_v, TAU, 0.0, &profile))
-        .expect("the countersink turns");
-    part.difference(&sink).expect("the countersink is cut")
+        .expect("the section turns");
+    part.difference(&turned).expect("the turned section is cut")
 }
 
 /// A ball of `radius` about `centre`, turned whole about the vertical through
@@ -1317,6 +1362,187 @@ fn a_chamfer_or_a_fillet_on_the_rim_of_a_bore_a_hair_from_or_touching_the_block_
     assert!(wrong.is_empty(), "a wrong body:\n  {}", wrong.join("\n  "));
 }
 
+/// The block 30 by 30 and 10 high a bore of [`RADIUS`] goes through at its
+/// middle, with room about the bore for the features beside it below.
+const WIDE: [f64; 3] = [30.0, 30.0, 10.0];
+
+/// Where the bore goes through [`WIDE`]: its middle.
+const WIDE_MIDDLE: DVec2 = DVec2::new(15.0, 15.0);
+
+/// The block [`WIDE`] bored at its middle, and the rim of that bore.
+fn wide_bored() -> (Body, Edge) {
+    (
+        bored_at(&block_of(WIDE), WIDE_MIDDLE, RADIUS, WIDE[2]),
+        Edge {
+            axis: WIDE_MIDDLE,
+            ..the_bore_s_rim()
+        },
+    )
+}
+
+/// `part` with a pocket of `outline` sunk 2 into its top, 10 high.
+fn pocketed(part: &Body, outline: Contour) -> Body {
+    part.difference(&tool(part, outline, WIDE[2] - 2.0, 3.0))
+        .expect("the pocket is cut")
+}
+
+/// The matter of [`WIDE`] less its bore of [`RADIUS`], and the area of that
+/// bore's wall.
+fn wide_bored_block() -> (f64, f64) {
+    let [length, breadth, height] = WIDE;
+    (
+        length * breadth * height - PI * RADIUS * RADIUS * height,
+        2.0 * PI * RADIUS * height,
+    )
+}
+
+#[test]
+fn a_chamfer_or_a_fillet_on_the_rim_of_a_bore_whose_neighbour_1_away_stands_toward_y_takes_the_gap_and_reports_both_values()
+ {
+    let (part, edge) = wide_bored();
+    let neighbour = WIDE_MIDDLE + DVec2::Y * (2.0 * RADIUS + GAP);
+    let part = bored_at(&part, neighbour, RADIUS, WIDE[2]);
+    let (whole, curved) = wide_bored_block();
+
+    reduced_to_what_fits(
+        &part,
+        &edge,
+        (5.0, GAP),
+        (whole - PI * RADIUS * RADIUS * WIDE[2], 2.0 * curved, false),
+        "the rim of a bore of 3 whose neighbour of 3 stands 1 away toward y, asked 5",
+    );
+}
+
+#[test]
+fn a_chamfer_or_a_fillet_on_the_rim_of_a_bore_whose_top_holds_a_slot_whose_round_end_faces_it_1_away_takes_the_gap_and_reports_both_values()
+ {
+    let (part, edge) = wide_bored();
+    let (near, far) = (
+        WIDE_MIDDLE + DVec2::X * (RADIUS + GAP + 1.0),
+        WIDE_MIDDLE + DVec2::X * (RADIUS + GAP + 6.0),
+    );
+    let part = pocketed(
+        &part,
+        Contour {
+            corners: vec![
+                near - DVec2::Y,
+                far - DVec2::Y,
+                far + DVec2::Y,
+                near + DVec2::Y,
+            ],
+            runs: vec![
+                Run::Straight,
+                Run::Round {
+                    center: far,
+                    turn: PI,
+                },
+                Run::Straight,
+                Run::Round {
+                    center: near,
+                    turn: PI,
+                },
+            ],
+        },
+    );
+    let (whole, curved) = wide_bored_block();
+
+    reduced_to_what_fits(
+        &part,
+        &edge,
+        (1.5, GAP),
+        (
+            whole - (5.0 * 2.0 + PI) * 2.0,
+            curved + 2.0 * PI * 2.0,
+            false,
+        ),
+        "the rim of a bore of 3 whose top holds a slot 2 wide and 2 deep, its round end 1 away, \
+         asked 1.5",
+    );
+}
+
+#[test]
+fn a_chamfer_or_a_fillet_on_the_rim_of_a_bore_beside_a_half_round_pocket_whose_round_turns_away_from_it_takes_the_value_asked_whole()
+ {
+    let (part, edge) = wide_bored();
+    let centre = WIDE_MIDDLE + DVec2::splat(6.0);
+    let part = pocketed(
+        &part,
+        Contour {
+            corners: vec![centre + DVec2::Y * 3.0, centre - DVec2::Y * 3.0],
+            runs: vec![
+                Run::Straight,
+                Run::Round {
+                    center: centre,
+                    turn: PI,
+                },
+            ],
+        },
+    );
+    let (whole, curved) = wide_bored_block();
+
+    reduced_to_what_fits(
+        &part,
+        &edge,
+        (2.8, 2.8),
+        (whole - 4.5 * PI * 2.0, curved + PI * 3.0 * 2.0, false),
+        "the rim of a bore of 3 beside a half disc of 3 sunk 2, its flat 6 across and its round \
+         turned away, its whole circle 2.49 off and its corners 3.71, asked 2.8",
+    );
+}
+
+#[test]
+fn a_chamfer_or_a_fillet_on_the_rim_of_a_bore_beside_a_pocket_whose_side_runs_on_toward_the_rim_takes_the_value_asked_whole()
+ {
+    let (part, edge) = wide_bored();
+    let corner = WIDE_MIDDLE + DVec2::new(RADIUS + GAP, 6.0);
+    let part = pocketed(
+        &part,
+        Contour::rectangle(corner, corner + DVec2::splat(3.0)),
+    );
+    let (whole, curved) = wide_bored_block();
+
+    reduced_to_what_fits(
+        &part,
+        &edge,
+        (2.0, 2.0),
+        (whole - 3.0 * 3.0 * 2.0, curved, false),
+        "the rim of a bore of 3 beside a pocket whose side's line passes 1 from it, its nearest \
+         corner 4.21 off, asked 2",
+    );
+}
+
+#[test]
+fn a_chamfer_or_a_fillet_of_2_on_the_rim_of_a_countersink_whose_cone_gives_2_8_takes_2_whole() {
+    reduced_to_what_fits(
+        &countersunk(),
+        &the_countersink_s_rim(),
+        (2.0, 2.0),
+        (bored_block() - COUNTERSINK, countersunk_curved(), false),
+        "the rim of a countersink whose cone runs 2√2 down to the bore, asked 2",
+    );
+}
+
+#[test]
+fn a_chamfer_or_a_fillet_on_the_rim_of_a_conical_pit_takes_the_value_asked_whole_short_of_its_point()
+ {
+    let edge = Edge {
+        corner: DVec2::new(RADIUS, BLOCK[2]),
+        ..the_countersink_s_rim()
+    };
+
+    reduced_to_what_fits(
+        &pitted(),
+        &edge,
+        (2.5, 2.5),
+        (
+            BLOCK.iter().product::<f64>() - PI * RADIUS * RADIUS * RADIUS / 3.0,
+            PI * RADIUS * RADIUS * SQRT_2,
+            false,
+        ),
+        "the rim of a conical pit of 3 whose cone runs 3√2 down to its point, asked 2.5",
+    );
+}
+
 /// Holds that a chamfer and a fillet on `edge` of `part` are both declined
 /// `Unsupported`, never a body.
 fn declined_both_ways(part: &Body, edge: &EdgeName, what: &str) {
@@ -1488,6 +1714,35 @@ fn a_chamfer_or_a_fillet_on_the_two_rims_of_a_bore_named_together_in_one_step_is
         assert!(
             matches!(laid, Err(Declined::Unsupported)),
             "{blend:?} on the top and the bottom rims of a bore named together: {}",
+            match laid {
+                Ok((body, ..)) => format!("built, holding {}", body.volume()),
+                Err(declined) => format!("declined {declined:?}"),
+            }
+        );
+    }
+}
+
+#[test]
+fn a_chamfer_or_a_fillet_on_the_rim_of_a_bore_whose_cut_would_bite_into_a_tunnel_under_the_top_beside_it_is_declined_as_unsupported()
+ {
+    let part = bored(RADIUS);
+    let part = part
+        .difference(&tool(
+            &part,
+            Contour::rectangle(DVec2::new(-1.0, 13.1), DVec2::new(21.0, 13.3)),
+            9.47,
+            0.36,
+        ))
+        .expect("the tunnel is cut");
+    let rim = the_circle(&part, MIDDLE.extend(BLOCK[2]), RADIUS);
+
+    for blend in [Blend::Chamfer, Blend::Fillet] {
+        let laid = blend.on(&part, &rim, SIZE);
+
+        assert!(
+            matches!(laid, Err(Declined::Unsupported)),
+            "{blend:?} of 0.8 on the rim of a bore of 3 whose cone or round would cut into a \
+             tunnel 0.2 wide running 3.1 from its axis, from 0.17 to 0.53 under the top: {}",
             match laid {
                 Ok((body, ..)) => format!("built, holding {}", body.volume()),
                 Err(declined) => format!("declined {declined:?}"),

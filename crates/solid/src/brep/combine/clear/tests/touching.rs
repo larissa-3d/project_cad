@@ -21,6 +21,7 @@ use crate::brep::topology::{Body, FaceId};
 use crate::brep::turned::tests::round::{ball, bent, ring};
 use crate::brep::turned::tests::{about_y, ground};
 use crate::profile::{Contour, Frame};
+use crate::turning::Straight;
 
 /// The room [`touching`] is given, as the boolean gives it: [`CLEAR`] times
 /// the tolerance `body` is read at, the other operand reaching no further.
@@ -53,12 +54,38 @@ const BESIDE: f64 = 3.0;
 /// and the top back to the corner. Its band reaches 4 from the axis at its
 /// top circle, and never further.
 fn fillet_band(degrees: f64) -> Body {
-    let section = bent(&[&[
+    Body::turned(&fillet_section(), ground(), &about_y(degrees))
+        .expect("the fillet's section turns")
+}
+
+/// The section of [`fillet_band`].
+fn fillet_section() -> Straight {
+    bent(&[&[
         ([10.0, 3.0], None),
         ([9.0, 3.0], Some(([9.0, 4.0], FRAC_PI_2))),
         ([10.0, 4.0], None),
+    ]])
+}
+
+/// [`fillet_band`] turned whole about the line along Y through `origin`.
+fn fillet_band_about(origin: DVec3) -> Body {
+    let frame = Frame { origin, ..ground() };
+    Body::turned(&fillet_section(), frame, &about_y(360.0)).expect("the fillet's section turns")
+}
+
+/// A washer about Y, 10 thick, from its hole of 3 out to 1000, the rim of
+/// its hole 10 along Y rounded 1: [`fillet_band`]'s band on a body whose
+/// reach makes its tolerance a millionth, so that `ε²/2ρ` stands well above
+/// the rounding of a place 4 from the axis.
+fn wide_washer() -> Body {
+    let section = bent(&[&[
+        ([0.0, 3.0], None),
+        ([0.0, 1000.0], None),
+        ([10.0, 1000.0], None),
+        ([10.0, 4.0], Some(([9.0, 4.0], -FRAC_PI_2))),
+        ([9.0, 3.0], None),
     ]]);
-    Body::turned(&section, ground(), &about_y(degrees)).expect("the fillet's section turns")
+    Body::turned(&section, ground(), &about_y(360.0)).expect("the washer turns")
 }
 
 /// The outer half of the tube of 1 about `(10, 4)`, from `(9, 4)` over its
@@ -372,5 +399,65 @@ fn a_band_bounded_by_meridians_or_by_the_curve_a_slanted_plane_cuts_it_along_is_
                  through against {other:?}"
             );
         }
+    }
+}
+
+#[test]
+fn a_band_about_an_axis_away_from_the_world_s_origin_is_read_against_a_plane_or_a_parallel_cylinder_from_its_own_axis()
+ {
+    let body = fillet_band_about(DVec3::new(30.0, 0.0, 20.0));
+    let round = torus(&the_band(&body).1);
+    assert!(
+        round.origin.length() > 30.0,
+        "the fixture's torus stands about an axis away from the world's origin: {round:?}"
+    );
+
+    for (past, let_through, what) in [
+        (0.0, true, "touching it"),
+        (-1e-3, true, "a thousandth short of it"),
+        (1e-3, false, "a thousandth past it"),
+        (0.5, false, "through the band"),
+    ] {
+        assert_eq!(
+            touches(&body, &plane_beside(&round, FARTHEST - past, 0.0)),
+            let_through,
+            "the plane along the axis, the farthest circle {what}"
+        );
+        assert_eq!(
+            touches(
+                &body,
+                &cylinder_beside(&round, FARTHEST + BESIDE - past, 0.0)
+            ),
+            let_through,
+            "the cylinder of 3 of a parallel axis, the farthest circle {what}"
+        );
+    }
+}
+
+#[test]
+fn on_a_body_read_at_a_millionth_a_band_s_farthest_circle_past_a_plane_or_a_parallel_cylinder_by_a_fifth_more_than_eps_squared_over_2_rho_is_kept_declined()
+ {
+    let body = wide_washer();
+    let round = torus(&the_band(&body).1);
+    let eps = body.scale().eps();
+    assert!(
+        eps >= 1e-7,
+        "the washer is read at {eps}, too fine for ε²/2ρ to stand above the rounding at 4"
+    );
+    let past = eps * eps / (2.0 * FARTHEST);
+
+    for (times, let_through) in [(0.5, true), (1.2, false), (3.0, false)] {
+        let by = times * past;
+        assert_eq!(
+            touches(&body, &plane_beside(&round, FARTHEST - by, 0.0)),
+            let_through,
+            "the plane along the axis, the farthest circle {by:e} past it, {times} times ε²/2ρ"
+        );
+        assert_eq!(
+            touches(&body, &cylinder_beside(&round, FARTHEST + BESIDE - by, 0.0)),
+            let_through,
+            "the cylinder of 3 of a parallel axis, the farthest circle {by:e} past it, {times} \
+             times ε²/2ρ"
+        );
     }
 }
