@@ -104,7 +104,17 @@
 //!   in the top touching the feature at one point. Two bores of 3 in 1's
 //!   block whose rims stand 1 apart, a bore and a boss of 3 whose rim and
 //!   foot stand 1 from the block's side, each asked 5; neither the wall, 10
-//!   or the boss's 5, nor the top's other sides give less
+//!   or the boss's 5, nor the top's other sides give less. The same touch from
+//!   a boss beside the boss, whose matter stands inside the cylinder the fill
+//!   touches rather than outside it —
+//!   `a_chamfer_or_a_fillet_at_the_foot_of_one_of_two_bosses_1_apart_asked_more_than_the_top_between_them_gives_takes_the_gap_and_reports_both_values`.
+//!   And a neighbour within the kernel's tolerance, a bore whose rim stands
+//!   1e-7 from the block's side or touches it, asked 5: never a wrong body —
+//!   declined, or built exact taking no more than that gap and the kernel's
+//!   widest tolerance, holding what the arithmetic leaves at the value taken
+//!   — `a_chamfer_or_a_fillet_on_the_rim_of_a_bore_a_hair_from_or_touching_the_block_s_side_is_declined_or_holds_what_the_arithmetic_leaves`.
+//!   The rule the boolean lets such a touch through by is held on both its
+//!   sides in `src/brep/combine/clear/tests/touching.rs`
 //! - The step replays by name. A part whose history chamfers or rounds a
 //!   circular edge reopens, replays and gives the same body; the existing
 //!   decline pins
@@ -1186,6 +1196,125 @@ fn a_chamfer_or_a_fillet_at_the_foot_of_a_boss_1_from_the_block_s_side_asked_mor
         "the foot of a boss of 3 whose foot stands 1 from the block's side, asked 5, the top \
          giving 1, the boss's wall 5",
     );
+}
+
+#[test]
+fn a_chamfer_or_a_fillet_at_the_foot_of_one_of_two_bosses_1_apart_asked_more_than_the_top_between_them_gives_takes_the_gap_and_reports_both_values()
+ {
+    let height = 5.0;
+    let apart = 2.0 * RADIUS + GAP;
+    let (first, second) = (
+        MIDDLE - DVec2::X * apart / 2.0,
+        MIDDLE + DVec2::X * apart / 2.0,
+    );
+    let part = [first, second].iter().fold(block(), |part, &centre| {
+        let boss = tool(&part, circle(centre, RADIUS), BLOCK[2], height);
+        part.union(&boss).expect("the boss is joined")
+    });
+    let edge = Edge {
+        axis: first,
+        ..the_boss_s_foot()
+    };
+
+    reduced_to_what_fits(
+        &part,
+        &edge,
+        (5.0, GAP),
+        (
+            BLOCK.iter().product::<f64>() + 2.0 * PI * RADIUS * RADIUS * height,
+            2.0 * 2.0 * PI * RADIUS * height,
+            true,
+        ),
+        "the foot of one of two bosses of 3 whose feet stand 1 apart, asked 5, the top between \
+         them giving 1, the boss's wall 5",
+    );
+}
+
+/// Holds that `laid`, a blend asked 5 on a rim whose face gives only `gap`
+/// before another feature, is declined, or is built exact, took no more than
+/// `gap` and the kernel's widest tolerance at the part's reach, and holds
+/// `whole` less what that blend's section at the value taken sweeps — never
+/// a wrong body.
+fn declined_or_of_the_arithmetic(
+    laid: Result<(Body, f64, f64), Declined>,
+    (blend, edge): (Blend, &Edge),
+    (whole, gap): (f64, f64),
+    what: &str,
+) -> Option<String> {
+    let (body, asked, taken) = laid.ok()?;
+    let widest = Scale::HAIR * Scale::of(BLOCK[0]).eps();
+    if taken > gap + widest {
+        return Some(format!(
+            "{what}: built, taking {taken} of the {asked} asked, more than the {gap} the top \
+             gives, holding {}",
+            body.volume()
+        ));
+    }
+    let (laid, error) = swept(&blend.section(edge.corner, edge.first, edge.second, taken));
+    let promised = whole - laid;
+    let off = (body.volume() - promised).abs();
+    (!body.is_exact() || off > EXACT * promised + error).then(|| {
+        format!(
+            "{what}: built, exact {}, taking {taken}, holding {}, where the arithmetic leaves \
+             {promised}",
+            body.is_exact(),
+            body.volume()
+        )
+    })
+}
+
+#[test]
+fn a_chamfer_or_a_fillet_on_the_rim_of_a_bore_a_hair_from_or_touching_the_block_s_side_is_declined_or_holds_what_the_arithmetic_leaves()
+ {
+    let height = BLOCK[2];
+    let whole = BLOCK.iter().product::<f64>() - PI * RADIUS * RADIUS * height;
+    let mut wrong = Vec::new();
+    for (gap, what) in [
+        (1e-7, "a bore whose rim stands 1e-7 from the block's side"),
+        (0.0, "a bore whose rim touches the block's side"),
+    ] {
+        let centre = DVec2::new(RADIUS + gap, MIDDLE.y);
+        let block = block();
+        let bored = block.difference(&tool(&block, circle(centre, RADIUS), -1.0, height + 2.0));
+        let part = match bored {
+            Err(_) => continue,
+            Ok(part) => part,
+        };
+        if !part.is_exact() || (part.volume() - whole).abs() > EXACT * whole {
+            wrong.push(format!(
+                "{what}: the bore leaves {}, where the arithmetic leaves {whole}",
+                part.volume()
+            ));
+            continue;
+        }
+        let edge = Edge {
+            axis: centre,
+            ..the_bore_s_rim()
+        };
+        let rim = part
+            .drawn_edges()
+            .into_iter()
+            .find(|drawn| {
+                drawn.points.iter().all(|point| {
+                    (point.z - height).abs() < PLACE
+                        && (point.truncate().distance(centre) - RADIUS).abs() < PLACE
+                })
+            })
+            .map(|drawn| drawn.name);
+        let Some(rim) = rim else {
+            continue;
+        };
+        for blend in [Blend::Chamfer, Blend::Fillet] {
+            wrong.extend(declined_or_of_the_arithmetic(
+                blend.on(&part, &rim, 5.0),
+                (blend, &edge),
+                (whole, gap),
+                &format!("{blend:?} asked 5 on the rim of {what}"),
+            ));
+        }
+    }
+
+    assert!(wrong.is_empty(), "a wrong body:\n  {}", wrong.join("\n  "));
 }
 
 /// Holds that a chamfer and a fillet on `edge` of `part` are both declined
