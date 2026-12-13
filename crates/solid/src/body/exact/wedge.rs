@@ -1,10 +1,12 @@
 //! What a chamfer (#696) and a fillet (#697) share: the straight edge between
 //! two flat faces they take off where the faces meet outwards and fill in
 //! where they meet inwards (#778), read off the body with how far each face
-//! runs from it, the cut or the join of a prism raised along it, and the
-//! check that it left the one face the step names.
+//! runs from it, the cut or the join of a prism raised along it — or turned
+//! about the axis of a circular edge (#700) — and the check that it left the
+//! one face the step names.
 
 mod chain;
+mod circular;
 mod closing;
 mod corners;
 mod end;
@@ -179,7 +181,9 @@ impl Exact {
     /// [`Exact::cut_along`] reads it, a face of an overlap no edge covered, and
     /// a corner gone round its odd edge as [`Exact::round_the_odd`] declines
     /// it, are declined `Unsupported`; a prism the tool cannot raise, as the
-    /// tool says.
+    /// tool says. A whole circle named alone, between a plane and a cylinder
+    /// or a cone about its axis, is cut off or filled in by the tool's
+    /// section turned about that axis, as [`Exact::turned_off`] lays it.
     pub(super) fn cut_off(
         &self,
         names: &[EdgeName],
@@ -202,6 +206,10 @@ impl Exact {
                 tool: &tool,
                 meeting,
             };
+            if let Some(circular) = self.circular(names)? {
+                let (laid, taken) = self.turned_off(&circular, asked, &kind)?;
+                return Ok((laid.parted_as_one(self), taken, Vec::new()));
+            }
             let step = self.step(names, &kind)?;
             let taken = step.bound(&self.brep, asked, &kind);
             let odd = odd::corners(&self.brep, &step)?;

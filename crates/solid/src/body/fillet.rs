@@ -1,6 +1,8 @@
 //! A fillet (#697): one straight edge of a body rounded off by a cylinder of
 //! a radius tangent to the edge's two faces — or filled in by one, where they
-//! meet inwards (#778) — or several edges in one step, at one radius (#698).
+//! meet inwards (#778) — or several edges in one step, at one radius (#698);
+//! or one circular edge between a plane and a cylinder or a cone about its
+//! axis, by a torus (#700).
 
 use std::slice;
 

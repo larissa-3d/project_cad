@@ -37,8 +37,9 @@
 //!   `a_value_the_faces_cannot_give_reads_both_values_on_its_history_line`,
 //!   the value alone by the test before it
 //! - A decline of the kernel at « Appliquer » records nothing: the panel stays
-//!   open and shows the reason in French — on the rim of a disc, which the
-//!   step does not handle until #700: no line added, the part as it was, the
+//!   open and shows the reason in French — on the elliptic rim of an oval,
+//!   which the step does not handle, a disc's round rim building since #700:
+//!   no line added, the part as it was, the
 //!   panel open and saying why, until another edge is chosen or the panel
 //!   closed —
 //!   `a_chamfer_the_kernel_declines_records_nothing_and_its_panel_says_why_until_another_edge_or_cancel`
@@ -550,20 +551,24 @@ fn a_value_the_faces_cannot_give_reads_both_values_on_its_history_line() {
 const NOT_YET_A_CHAMFER: &str =
     "Ce chanfrein n'est pas encore possible sur cette arête : la pièce reste comme elle était.";
 
-/// A part named « Disque »: a circle drawn on the plane YZ, 40 across its
-/// radius, raised 60 along X, its sketch then finished. Its two rims are
-/// circles, which a chamfer does not take until #700.
-fn a_disc(test: &str) -> driver::App {
+/// A part named « Ovale »: an ellipse drawn on the plane YZ, reaching 40
+/// along its first axis and 25 along its second, raised 60 along X, its
+/// sketch then finished. Its two rims are ellipses, which a chamfer does not
+/// take — a circle's does, since #700.
+fn an_oval(test: &str) -> driver::App {
     let mut app = driver::open_held_with(test, larissa_prefs::Settings::default());
-    driver::create_a_part(&mut app, "Disque");
+    driver::create_a_part(&mut app, "Ovale");
     driver::start_a_sketch(&mut app);
-    driver::click_exactly(&mut app, "Cercle (C)");
+    driver::click_exactly(&mut app, "Ellipse");
     driver::click_at_sketch_point(&mut app, driver::ON_THE_BLOCK);
     driver::click_at_sketch_point(&mut app, driver::ON_THE_BLOCK + DVec2::new(40.0, 0.0));
+    let across = driver::ON_THE_BLOCK + DVec2::new(0.0, 25.0);
+    driver::hover_at_sketch_point(&mut app, across);
+    driver::click_at_sketch_point(&mut app, across);
     driver::click_exactly(&mut app, "Extrusion");
     driver::click_the_button(&mut app, "1");
     driver::click(&mut app, "Ajout de matière");
-    driver::click_at_sketch_point(&mut app, driver::ON_THE_BLOCK);
+    driver::click_at_sketch_point(&mut app, driver::ON_THE_BLOCK + DVec2::new(10.0, 8.0));
     driver::type_the_depth(&mut app, "60");
     driver::click_the_button(&mut app, "Appliquer ↵");
     driver::press(&mut app, egui::Key::Escape);
@@ -571,7 +576,7 @@ fn a_disc(test: &str) -> driver::App {
     driver::click_the_button(&mut app, "Esquisse");
     assert!(
         !driver::a_sketch_is_open(&app),
-        "the sketch the disc was raised from is still being edited, showing {:?}",
+        "the sketch the oval was raised from is still being edited, showing {:?}",
         driver::on_screen(&app),
     );
     app
@@ -602,11 +607,11 @@ fn the_middle_on_screen(app: &driver::App, edge: &DrawnEdge) -> egui::Pos2 {
 fn a_chamfer_the_kernel_declines_records_nothing_and_its_panel_says_why_until_another_edge_or_cancel()
  {
     let test = "a_declined_chamfer_says_why";
-    let mut app = a_disc(test);
-    let disc = the_part(test, "Disque");
-    let volume = disc.body().volume();
-    let mut rims = disc.body().drawn_edges();
-    assert_eq!(rims.len(), 2, "a disc has two rims: {rims:?}");
+    let mut app = an_oval(test);
+    let oval = the_part(test, "Ovale");
+    let volume = oval.body().volume();
+    let mut rims = oval.body().drawn_edges();
+    assert_eq!(rims.len(), 2, "an oval has two rims: {rims:?}");
     rims.sort_by(|a, b| a.points[0].x.total_cmp(&b.points[0].x));
     let [far, near] = [&rims[0], &rims[1]];
     let on_the_near_rim = furthest_on_screen_from(&app, near, the_middle_on_screen(&app, far));
@@ -646,10 +651,10 @@ fn a_chamfer_the_kernel_declines_records_nothing_and_its_panel_says_why_until_an
         before,
         "a line was added for nothing done"
     );
-    let after = the_part(test, "Disque").body().volume();
+    let after = the_part(test, "Ovale").body().volume();
     assert!(
         (after - volume).abs() <= 1e-9 * volume,
-        "the disc holds {after}, where it held {volume}",
+        "the oval holds {after}, where it held {volume}",
     );
 
     driver::click_at_world_point(&mut app, on_the_far_rim);
@@ -1078,9 +1083,9 @@ fn the_panel_s_button(app: &driver::App, label: &str) -> egui::Rect {
 #[test]
 fn a_decline_said_in_the_panel_moves_neither_of_its_buttons() {
     let test = "a_decline_moves_neither_button";
-    let mut app = a_disc(test);
-    let disc = the_part(test, "Disque");
-    let mut rims = disc.body().drawn_edges();
+    let mut app = an_oval(test);
+    let oval = the_part(test, "Ovale");
+    let mut rims = oval.body().drawn_edges();
     rims.sort_by(|a, b| a.points[0].x.total_cmp(&b.points[0].x));
     let [far, near] = [&rims[0], &rims[1]];
     let on_the_near_rim = furthest_on_screen_from(&app, near, the_middle_on_screen(&app, far));

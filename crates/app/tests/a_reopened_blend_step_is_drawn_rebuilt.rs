@@ -338,28 +338,36 @@ fn rectangle(part: &mut larissa_part::PartDocument, sketch: usize, corner: DVec2
     });
 }
 
-/// The centre of the disc of `a_block_chamfered_beside_a_disc`, its radius
-/// and its height.
-const THE_DISC: (DVec2, f64, f64) = (DVec2::new(45.0, 5.0), 5.0, 10.0);
+/// The centre of the oval of `a_block_chamfered_beside_an_oval`, how far it
+/// reaches along X and along Y, and its height.
+const THE_OVAL: (DVec2, f64, f64, f64) = (DVec2::new(45.0, 5.0), 5.0, 3.0, 10.0);
 
-/// A block 30 by 10 by 20 raised from XY, a disc of `THE_DISC` raised beside
+/// A block 30 by 10 by 20 raised from XY, an oval of `THE_OVAL` raised beside
 /// it from the same sketch, then the edge at the top of the block's front
-/// chamfered 2: a chamfer the kernel declines to move onto the disc's rim.
-fn a_block_chamfered_beside_a_disc() -> larissa_part::PartDocument {
+/// chamfered 2: a chamfer the kernel declines to move onto the oval's
+/// elliptic rim.
+fn a_block_chamfered_beside_an_oval() -> larissa_part::PartDocument {
     let mut part =
         larissa_part::PartDocument::new("Bloc", "2026-11-17T09:00:00Z".parse().expect("a date"));
-    let (centre, radius, height) = THE_DISC;
+    let (centre, along, across, height) = THE_OVAL;
     part.apply(Operation::CreateSketch {
         plane: WorkPlane::XY,
         on: None,
     });
     rectangle(&mut part, 0, DVec2::ZERO, DVec2::new(30.0, 10.0));
-    part.apply(Operation::AddCircle {
+    part.apply(Operation::AddEllipse {
         sketch: 0,
         center: PointRef::New(centre),
-        radius,
-        rim: Vec::new(),
+        first: [
+            PointRef::New(centre - DVec2::X * along),
+            PointRef::New(centre + DVec2::X * along),
+        ],
+        second: [
+            PointRef::New(centre - DVec2::Y * across),
+            PointRef::New(centre + DVec2::Y * across),
+        ],
         construction: false,
+        drawn: None,
     });
     for (inside, distance) in [(DVec2::new(15.0, 5.0), 20.0), (centre, height)] {
         part.apply(Operation::Extrude {
@@ -394,17 +402,17 @@ fn open_in_the_app(app: &mut driver::App, test: &str, part: &larissa_part::PartD
     driver::hold_the_canvas(app);
 }
 
-/// Of the disc's top rim, the point standing furthest on screen from the
+/// Of the oval's top rim, the point standing furthest on screen from the
 /// middle of its foot: on the far side of its top, in sight from above.
-fn on_the_disc_s_top_rim(app: &driver::App) -> DVec3 {
-    let (centre, radius, height) = THE_DISC;
+fn on_the_oval_s_top_rim(app: &driver::App) -> DVec3 {
+    let (centre, along, across, height) = THE_OVAL;
     let foot = driver::world_point_on_screen(app, centre.extend(0.0));
     (0..64)
         .map(|step| {
             let angle = std::f64::consts::TAU * f64::from(step) / 64.0;
             DVec3::new(
-                centre.x + radius * angle.cos(),
-                centre.y + radius * angle.sin(),
+                centre.x + along * angle.cos(),
+                centre.y + across * angle.sin(),
                 height,
             )
         })
@@ -446,7 +454,7 @@ fn a_choice_the_kernel_declines_says_why_as_it_is_made_draws_the_part_before_the
     let test = "a_choice_the_kernel_declines_while_reopened";
     let mut app = driver::a_block(test);
     driver::the_part_put_away(&mut app, test, "Bloc");
-    open_in_the_app(&mut app, test, &a_block_chamfered_beside_a_disc());
+    open_in_the_app(&mut app, test, &a_block_chamfered_beside_an_oval());
     let chamfered = read_just_inside_the_front_top_edge(&mut app);
     assert!(
         !on_the_block_s_top(&chamfered),
@@ -465,7 +473,7 @@ fn a_choice_the_kernel_declines_says_why_as_it_is_made_draws_the_part_before_the
         driver::on_screen(&app),
     );
 
-    let rim = on_the_disc_s_top_rim(&app);
+    let rim = on_the_oval_s_top_rim(&app);
     driver::click_at_world_point(&mut app, rim);
 
     let mut wrong = Vec::new();
@@ -487,7 +495,7 @@ fn a_choice_the_kernel_declines_says_why_as_it_is_made_draws_the_part_before_the
 
     assert!(
         wrong.is_empty(),
-        "the chamfer of the block's top front, reopened and moved to the rim of a disc the \
+        "the chamfer of the block's top front, reopened and moved to the rim of an oval the \
          kernel declines:\n  {}\n showing {:?}",
         wrong.join("\n  "),
         driver::on_screen(&app),
@@ -954,7 +962,7 @@ fn a_size_read_again_after_a_detour_through_one_that_does_not_read_gives_back_wh
         );
         let mut app = driver::a_block(&test);
         driver::the_part_put_away(&mut app, &test, "Bloc");
-        open_in_the_app(&mut app, &test, &a_block_chamfered_beside_a_disc());
+        open_in_the_app(&mut app, &test, &a_block_chamfered_beside_an_oval());
         driver::open_the_history(&mut app);
         let line = driver::steps(&app)
             .into_iter()
@@ -962,11 +970,11 @@ fn a_size_read_again_after_a_detour_through_one_that_does_not_read_gives_back_wh
             .unwrap_or_else(|| panic!("no line of the chamfer: {:?}", driver::steps(&app)));
         driver::right_click(&mut app, &line);
         driver::click_the_button(&mut app, "Modifier le chanfrein");
-        let rim = on_the_disc_s_top_rim(&app);
+        let rim = on_the_oval_s_top_rim(&app);
         driver::click_at_world_point(&mut app, rim);
         assert!(
             driver::reads(&app, NOT_YET_A_CHAMFER) && !driver::is_enabled(&app, "Appliquer"),
-            "the fixture's chamfer moved to the disc's rim is declined, showing {:?}",
+            "the fixture's chamfer moved to the oval's rim is declined, showing {:?}",
             driver::on_screen(&app),
         );
         type_with_a_detour(&mut app, "Distance :", "2", detour);
@@ -979,7 +987,7 @@ fn a_size_read_again_after_a_detour_through_one_that_does_not_read_gives_back_wh
         }
         if !wrong.is_empty() {
             failures.push(format!(
-                "the chamfer moved to the disc's rim, declined, {said}, then 2 again: {}",
+                "the chamfer moved to the oval's rim, declined, {said}, then 2 again: {}",
                 wrong.join("; ")
             ));
         }

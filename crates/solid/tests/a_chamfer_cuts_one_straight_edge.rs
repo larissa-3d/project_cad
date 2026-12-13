@@ -44,6 +44,15 @@
 //!   the #682 tests of `edges_and_vertices_keep_their_names.rs`
 //! - The exact STEP export of a chamfered block writes the new face —
 //!   `a_chamfered_block_written_to_step_writes_its_new_face`
+//!
+//! Closes #700 — the whole transcription is in
+//! `a_circular_edge_is_chamfered_or_rounded.rs`; this is the kernel's half of
+//! the decline pins of its sixth criterion.
+//! - The existing decline pin
+//!   `a_chamfer_on_the_round_rim_of_a_disc_is_declined_as_unsupported` is
+//!   rewritten on an edge that is still declined, since a disc's rim now
+//!   builds — on the elliptic rim of an oval 10 by 6 raised 5, by
+//!   `a_chamfer_on_the_elliptic_rim_of_an_oval_disc_is_declined_as_unsupported`
 
 mod step_reader;
 
@@ -979,12 +988,14 @@ fn a_chamfered_block_written_to_step_writes_its_new_face() {
 }
 
 #[test]
-fn a_chamfer_on_the_round_rim_of_a_disc_is_declined_as_unsupported() {
+fn a_chamfer_on_the_elliptic_rim_of_an_oval_disc_is_declined_as_unsupported() {
     let disc = raised(
         Contour {
             corners: vec![DVec2::new(10.0, 0.0)],
-            runs: vec![Run::Round {
+            runs: vec![Run::Oval {
                 center: DVec2::ZERO,
+                first: DVec2::new(10.0, 0.0),
+                second: 6.0,
                 turn: TAU,
             }],
         },

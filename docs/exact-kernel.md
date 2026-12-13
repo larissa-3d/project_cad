@@ -537,6 +537,26 @@ It can:
   bottom corners — and a thinner one leaves a face of it standing, which the
   check declines. Each patch is numbered after the edges' faces, as #699's
   are.
+- **chamfer and fillet a circular edge** (#700, `body/exact/wedge/circular.rs`):
+  a whole circle named alone between a plane and a cylinder or a cone about
+  its axis — a bore's rim, a shaft's top, a boss's foot. The edge is read as
+  the wedge its section through the axis is where it starts, as a straight
+  edge's is read, its reach the nearer its two faces run from it all round
+  the circle — to where a line of a face's boundary comes nearest the axis,
+  or to the axis itself. The tool's section is the straight edge's, drawn by
+  the same `Wedge::prism` or `Wedge::rounded`, but turned whole about the
+  axis rather than raised along the edge, so a chamfer lays a cone and a
+  fillet a torus, numbered where the steps' numbers ended, cut from the body
+  or, where the faces meet inwards, joined to it, and checked as a straight
+  edge's cut is. A section reaching past the axis — a shaft's top chamfered
+  to its centre, the top taken whole — is cut back to the axis first, so the
+  cone ends on a point there. A fill's face squared off a wall taken whole
+  lies on the face beyond — the top of a boss whose wall the fill takes —
+  and answers to that face's number alone, as a straight fill's does
+  (`Exact::merged_at`). An arc of a circle, a circle among other edges of the list,
+  and a circle between any other two faces are declined `Unsupported`, and so
+  is a face bounded by a curve other than a line or a circle, whose nearest
+  no closed form says.
 - **decline**, with a reason (`Declined`), and never hand back a solid it could
   not verify. A declined step is a broken step: the part stands as before it,
   the screen says so and the tree marks it, and the step still moves the face

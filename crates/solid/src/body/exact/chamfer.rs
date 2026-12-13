@@ -119,8 +119,12 @@ impl Exact {
     /// Flats that would meet only on a curved edge are not measured,
     /// and declined where they meet.
     /// A distance shorter than the kernel can set a cut back from an edge is
-    /// declined first; `Lost`, an edge its name no longer finds. Unsupported: a
-    /// list of no edge, an edge that is not straight between two flat faces,
+    /// declined first; `Lost`, an edge its name no longer finds. A whole
+    /// circle named alone, between a plane and a cylinder or a cone about its
+    /// axis — a bore's rim, a shaft's top, a boss's foot — is cut off, or
+    /// filled in, by a cone, as [`Exact::turned_off`] lays it (#700).
+    /// Unsupported: a list of no edge, an edge that is not straight between
+    /// two flat faces nor such a circle,
     /// one running on tangentially into the next edge of a face, one edge named
     /// twice, two edges meeting at any other corner where an edge meets inwards
     /// — a cut and a fill —, four or more meeting at a corner, every edge

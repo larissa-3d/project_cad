@@ -394,7 +394,8 @@ fn apply_on_the_four_top_edges_lays_one_step_and_the_body_the_kernel_gives_for_a
 
 /// A part named « Disque »: a circle drawn on the plane YZ, 40 across its
 /// radius, raised 60 along X, its sketch then finished. Its two rims are
-/// circles, which a chamfer does not take until #700.
+/// circles, which a chamfer takes one at a time since #700 and declines
+/// named together.
 fn a_disc(test: &str) -> driver::App {
     let mut app = driver::open_held_with(test, larissa_prefs::Settings::default());
     driver::create_a_part(&mut app, "Disque");

@@ -1,7 +1,8 @@
 //! A chamfer (#696): one straight edge of a body cut off by a flat face, set
 //! back by a distance along each of the edge's two faces — or filled in by
 //! one, where they meet inwards (#778) — or several edges in one step, at one
-//! distance (#698).
+//! distance (#698); or one circular edge between a plane and a cylinder or a
+//! cone about its axis, by a cone (#700).
 
 use std::slice;
 
