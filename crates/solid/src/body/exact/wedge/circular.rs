@@ -6,6 +6,7 @@
 //! is raised over, turned whole about the axis instead: a cone for a
 //! chamfer, a torus for a fillet.
 
+use std::collections::BTreeSet;
 use std::f64::consts::TAU;
 
 use glam::{DVec2, DVec3};
@@ -55,8 +56,9 @@ impl Exact {
     /// [`Exact::merged_at`] reads them: the wall squared off a face taken
     /// whole lies on the face beyond it, the top of a boss whose wall the
     /// fill takes whole. Declined `Unsupported` where the section cannot be
-    /// turned, or the cut left anything else than that one face, as
-    /// [`Exact::cut_along`] reads it.
+    /// turned, the cut left anything else than that one face, as
+    /// [`Exact::laid_alone`] reads it, or a corner of it stands off the edge's
+    /// two faces, as [`Exact::cornered_on`] reads it.
     pub(super) fn turned_off(
         &self,
         circular: &Circular,
@@ -91,11 +93,31 @@ impl Exact {
         } else {
             self.cut_in_a_step(tool)
         }?;
-        if laid.cut_along(&[wedge], self, 1, &[], &[], &[]) {
+        let consumable: BTreeSet<u32> = wedge.numbers.iter().flatten().copied().collect();
+        if laid.laid_alone(self, 1, &consumable) && laid.cornered_on(self, wedge.faces) {
             Ok((laid, taken))
         } else {
             Err(Declined::Unsupported)
         }
+    }
+
+    /// Whether every corner of the face the step laid on `before` lies on
+    /// the surface of one of the edge's two faces there, `faces` — the plane
+    /// or the wall its blend leaves along a circle — within the tolerance:
+    /// read on the true surfaces, where [`Exact::off_its_sides`] would read a
+    /// circular edge's wall as its tangent plane at one point. Such a corner
+    /// stands where a circle of the blend touches another face, a bore beside
+    /// it or the block's side; one anywhere else is a face cutting into it.
+    fn cornered_on(&self, before: &Exact, faces: [FaceId; 2]) -> bool {
+        let eps = self.brep.scale().eps();
+        let surfaces = faces.map(|face| before.brep.surface(before.brep.face(face).surface));
+        (self.named(before.next as usize))
+            .flat_map(|face| self.brep.face(face).loops.iter().flatten())
+            .flat_map(|coedge| self.brep.edge(coedge.edge).ends.into_iter().flatten())
+            .all(|corner| {
+                let at = self.brep.vertex(corner).point;
+                (surfaces.iter()).any(|surface| surface.distance(at).abs() <= eps)
+            })
     }
 }
 

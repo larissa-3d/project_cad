@@ -63,6 +63,40 @@ pub(super) fn clear(operands: &Operands, [one, other]: [SurfaceId; 2]) -> bool {
         })
 }
 
+/// Whether the pair is a torus and a plane or a cylinder that every face of
+/// either operand on the torus, its box meeting a face of the other on the
+/// other surface, only touches, as [`round::touching`] reads it: a pair the
+/// kernel builds no curve for, met at points the crossings of that face's
+/// circles find (#700).
+pub(super) fn touching(operands: &Operands, pair: [SurfaceId; 2]) -> bool {
+    let list = &operands.surfaces.list;
+    let room = CLEAR * operands.eps();
+    let Some([round, other]) = [pair, [pair[1], pair[0]]]
+        .into_iter()
+        .find(|[round, _]| matches!(list[round.0 as usize], Surface::Torus(_)))
+    else {
+        return false;
+    };
+    (0..2).all(|operand| {
+        operands.lying[operand][round.0 as usize]
+            .iter()
+            .all(|&face| {
+                let met = operands.lying[1 - operand][other.0 as usize]
+                    .iter()
+                    .any(|&against| match operand {
+                        0 => operands.near(face, against),
+                        _ => operands.near(against, face),
+                    });
+                !met || round::touching(
+                    &list[round.0 as usize],
+                    (operands.bodies[operand], face),
+                    &list[other.0 as usize],
+                    room,
+                )
+            })
+    })
+}
+
 /// Whether two faces stand more than `room` apart along a direction their
 /// surfaces offer — a plane's normal, a cylinder's axis, the direction square
 /// to both, the directions square to a wall's axis and to a straight edge of

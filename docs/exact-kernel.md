@@ -548,12 +548,25 @@ It can:
   axis rather than raised along the edge, so a chamfer lays a cone and a
   fillet a torus, numbered where the steps' numbers ended, cut from the body
   or, where the faces meet inwards, joined to it, and checked as a straight
-  edge's cut is. A section reaching past the axis — a shaft's top chamfered
+  edge's cut is — but for its corners, read on the true surfaces of the
+  edge's two faces rather than on their planes at one point
+  (`Exact::cornered_on`). A section reaching past the axis — a shaft's top chamfered
   to its centre, the top taken whole — is cut back to the axis first, so the
   cone ends on a point there. A fill's face squared off a wall taken whole
   lies on the face beyond — the top of a boss whose wall the fill takes —
   and answers to that face's number alone, as a straight fill's does
-  (`Exact::merged_at`). An arc of a circle, a circle among other edges of the list,
+  (`Exact::merged_at`). Where the room a face gives is set by another
+  feature on it — a second bore, the block's side, the outline of the face
+  a boss stands on — the value taken is the gap, and the blend's circle in
+  that face touches the feature at one point. A chamfer's cone meets the
+  feature's plane or wall along a conic the kernel builds; a fillet's torus
+  meets a plane along its axis or a cylinder of a parallel axis along a
+  curve it builds none of, and such a pair is let through where the round's
+  band, bounded by circles about its axis, stands within the cylinder about
+  that axis the other surface stands outside of, its farthest circle within
+  the tolerance of it and its bulge that way clear
+  (`brep/combine/clear/round.rs`, `touching`): the two meet only where that
+  circle touches the other, which its crossings find. An arc of a circle, a circle among other edges of the list,
   and a circle between any other two faces are declined `Unsupported`, and so
   is a face bounded by a curve other than a line or a circle, whose nearest
   no closed form says.

@@ -91,7 +91,20 @@
 //!   top. The boss's foot, radius 3 and 2 high on 1's block, asked 5: the
 //!   boss's wall gives 2, so 2 is taken, the fill running up to the boss's
 //!   top. Each sound as 1 reads it, its volume by 3's quadrature, chamfer and
-//!   fillet alike
+//!   fillet alike. Found in review: the room a face leaves may be set by
+//!   another feature on it rather than by its own outline —
+//!   `a_chamfer_or_a_fillet_on_the_rim_of_one_of_two_bores_1_apart_asked_more_than_the_top_between_them_gives_takes_the_gap_and_reports_both_values`,
+//!   `a_chamfer_or_a_fillet_on_the_rim_of_a_bore_1_from_the_block_s_side_asked_more_than_the_top_gives_takes_the_gap_and_reports_both_values`
+//!   and
+//!   `a_chamfer_or_a_fillet_at_the_foot_of_a_boss_1_from_the_block_s_side_asked_more_than_the_top_gives_takes_the_gap_and_reports_both_values`.
+//!   Read as a straight edge reads a hole bored behind it (#696's
+//!   `a_chamfer_asked_more_than_the_top_gives_up_to_a_round_hole_takes_as_much_on_either_side_of_the_part`,
+//!   and a fillet there, which takes the same): the value taken is the gap
+//!   the top leaves between the rim and that feature, 1, the blend's circle
+//!   in the top touching the feature at one point. Two bores of 3 in 1's
+//!   block whose rims stand 1 apart, a bore and a boss of 3 whose rim and
+//!   foot stand 1 from the block's side, each asked 5; neither the wall, 10
+//!   or the boss's 5, nor the top's other sides give less
 //! - The step replays by name. A part whose history chamfers or rounds a
 //!   circular edge reopens, replays and gives the same body; the existing
 //!   decline pins
@@ -124,6 +137,12 @@
 //!   a ring, a plane against a torus — pinned declined as the kernel declines
 //!   them today —
 //!   `a_chamfer_or_a_fillet_on_the_rim_of_a_dome_or_on_a_circle_a_plane_cuts_from_a_ring_is_declined_as_unsupported`.
+//!   Found in review, two more the step does not build: an arc short of a
+//!   whole circle, the round top edge of a D —
+//!   `a_chamfer_or_a_fillet_on_the_round_top_edge_of_a_d_an_arc_short_of_a_whole_circle_is_declined_as_unsupported`
+//!   — and two circles named together in one step, the top and the bottom
+//!   rims of 1's bore —
+//!   `a_chamfer_or_a_fillet_on_the_two_rims_of_a_bore_named_together_in_one_step_is_declined_as_unsupported`.
 //!   Each chamfered and rounded, each `Unsupported`
 
 mod step_reader;
@@ -234,7 +253,13 @@ fn block() -> Body {
 /// `part` bored through at [`MIDDLE`] by a round hole of `radius`, the tool
 /// standing 1 past its floor and past `height`.
 fn bored_through(part: &Body, radius: f64, height: f64) -> Body {
-    let bore = tool(part, circle(MIDDLE, radius), -1.0, height + 2.0);
+    bored_at(part, MIDDLE, radius, height)
+}
+
+/// `part` bored through at `centre` by a round hole of `radius`, the tool
+/// standing 1 past its floor and past `height`.
+fn bored_at(part: &Body, centre: DVec2, radius: f64, height: f64) -> Body {
+    let bore = tool(part, circle(centre, radius), -1.0, height + 2.0);
     part.difference(&bore).expect("the bore is cut")
 }
 
@@ -253,8 +278,14 @@ fn shaft(height: f64) -> Body {
 /// The block with a boss of [`RADIUS`] about its middle, raised `height` from
 /// its top.
 fn bossed(height: f64) -> Body {
+    bossed_at(MIDDLE, height)
+}
+
+/// The block with a boss of [`RADIUS`] about `centre`, raised `height` from
+/// its top.
+fn bossed_at(centre: DVec2, height: f64) -> Body {
     let block = block();
-    let boss = tool(&block, circle(MIDDLE, RADIUS), BLOCK[2], height);
+    let boss = tool(&block, circle(centre, RADIUS), BLOCK[2], height);
     block.union(&boss).expect("the boss is joined")
 }
 
@@ -448,12 +479,23 @@ impl Blend {
     /// The edge `edge` of `part` chamfered or rounded at `value`: the body,
     /// the value asked and the value taken.
     fn on(self, part: &Body, edge: &EdgeName, value: f64) -> Result<(Body, f64, f64), Declined> {
+        self.on_all(part, std::slice::from_ref(edge), value)
+    }
+
+    /// The edges `edges` of `part` chamfered or rounded at `value` in one
+    /// step: the body, the value asked and the value taken.
+    fn on_all(
+        self,
+        part: &Body,
+        edges: &[EdgeName],
+        value: f64,
+    ) -> Result<(Body, f64, f64), Declined> {
         match self {
             Blend::Chamfer => part
-                .chamfer(edge, value)
+                .chamfer_edges(edges, value)
                 .map(|laid| (laid.body, laid.asked, laid.taken)),
             Blend::Fillet => part
-                .fillet(edge, value)
+                .fillet_edges(edges, value)
                 .map(|laid| (laid.body, laid.asked, laid.taken)),
         }
     }
@@ -661,10 +703,11 @@ fn has_circle(solid: &step_reader::Solid, centre: DVec3, radius: f64, what: &str
     );
 }
 
-/// A circular edge about the vertical through [`MIDDLE`], as its section
-/// reads it: the corner where it stands, `(ρ, z)`, and the ways its two faces
-/// run from it.
+/// A circular edge about the vertical through `axis`, as its section reads
+/// it: the corner where it stands, `(ρ, z)`, and the ways its two faces run
+/// from it.
 struct Edge {
+    axis: DVec2,
     corner: DVec2,
     first: DVec2,
     second: DVec2,
@@ -683,7 +726,7 @@ fn laid_whole(
     surface: &str,
     what: &str,
 ) {
-    let name = the_circle(part, MIDDLE.extend(edge.corner.y), edge.corner.x);
+    let name = the_circle(part, edge.axis.extend(edge.corner.y), edge.corner.x);
 
     let (body, asked, taken) = blend
         .on(part, &name, SIZE)
@@ -709,7 +752,7 @@ fn laid_whole(
     ] {
         has_circle(
             &solid,
-            MIDDLE.extend(end.y),
+            edge.axis.extend(end.y),
             end.x,
             &format!("{what}: where it leaves {face} face"),
         );
@@ -720,6 +763,7 @@ fn laid_whole(
 /// out from it, the bore's wall down.
 fn the_bore_s_rim() -> Edge {
     Edge {
+        axis: MIDDLE,
         corner: DVec2::new(RADIUS, BLOCK[2]),
         first: DVec2::X,
         second: -DVec2::Y,
@@ -730,6 +774,7 @@ fn the_bore_s_rim() -> Edge {
 /// from it to the axis, the wall down.
 fn the_shaft_s_top(height: f64) -> Edge {
     Edge {
+        axis: MIDDLE,
         corner: DVec2::new(RADIUS, height),
         first: -DVec2::X,
         second: -DVec2::Y,
@@ -740,6 +785,7 @@ fn the_shaft_s_top(height: f64) -> Edge {
 /// it, the boss's wall up.
 fn the_boss_s_foot() -> Edge {
     Edge {
+        axis: MIDDLE,
         corner: DVec2::new(RADIUS, BLOCK[2]),
         first: DVec2::X,
         second: DVec2::Y,
@@ -750,6 +796,7 @@ fn the_boss_s_foot() -> Edge {
 /// runs out from it, the cone down and in at 45°.
 fn the_countersink_s_rim() -> Edge {
     Edge {
+        axis: MIDDLE,
         corner: DVec2::new(5.0, BLOCK[2]),
         first: DVec2::X,
         second: DVec2::new(-1.0, -1.0).normalize(),
@@ -966,7 +1013,7 @@ fn reduced_to_what_fits(
     (whole, curved, inwards): (f64, f64, bool),
     what: &str,
 ) {
-    let name = the_circle(part, MIDDLE.extend(edge.corner.y), edge.corner.x);
+    let name = the_circle(part, edge.axis.extend(edge.corner.y), edge.corner.x);
 
     let laid = [Blend::Chamfer, Blend::Fillet].map(|blend| (blend, blend.on(part, &name, asked)));
 
@@ -1052,6 +1099,92 @@ fn a_chamfer_or_a_fillet_at_the_foot_of_a_boss_asked_more_than_its_faces_give_ta
             true,
         ),
         "the foot of a boss of 3, 2 high, asked 5, the boss's wall giving 2 and the top 7",
+    );
+}
+
+/// The gap the top leaves between a rim and the feature beside it, in the
+/// pins below: a millimetre.
+const GAP: f64 = 1.0;
+
+#[test]
+fn a_chamfer_or_a_fillet_on_the_rim_of_one_of_two_bores_1_apart_asked_more_than_the_top_between_them_gives_takes_the_gap_and_reports_both_values()
+ {
+    let apart = 2.0 * RADIUS + GAP;
+    let (first, second) = (
+        MIDDLE - DVec2::X * apart / 2.0,
+        MIDDLE + DVec2::X * apart / 2.0,
+    );
+    let height = BLOCK[2];
+    let part = bored_at(
+        &bored_at(&block(), first, RADIUS, height),
+        second,
+        RADIUS,
+        height,
+    );
+    let edge = Edge {
+        axis: first,
+        ..the_bore_s_rim()
+    };
+
+    reduced_to_what_fits(
+        &part,
+        &edge,
+        (5.0, GAP),
+        (
+            BLOCK.iter().product::<f64>() - 2.0 * PI * RADIUS * RADIUS * height,
+            2.0 * 2.0 * PI * RADIUS * height,
+            false,
+        ),
+        "the rim of one of two bores of 3 whose rims stand 1 apart, asked 5, the top between \
+         them giving 1, the wall 10",
+    );
+}
+
+#[test]
+fn a_chamfer_or_a_fillet_on_the_rim_of_a_bore_1_from_the_block_s_side_asked_more_than_the_top_gives_takes_the_gap_and_reports_both_values()
+ {
+    let centre = DVec2::new(RADIUS + GAP, MIDDLE.y);
+    let height = BLOCK[2];
+    let part = bored_at(&block(), centre, RADIUS, height);
+    let edge = Edge {
+        axis: centre,
+        ..the_bore_s_rim()
+    };
+
+    reduced_to_what_fits(
+        &part,
+        &edge,
+        (5.0, GAP),
+        (
+            BLOCK.iter().product::<f64>() - PI * RADIUS * RADIUS * height,
+            2.0 * PI * RADIUS * height,
+            false,
+        ),
+        "the rim of a bore of 3 whose rim stands 1 from the block's side, asked 5, the top \
+         giving 1, the wall 10",
+    );
+}
+
+#[test]
+fn a_chamfer_or_a_fillet_at_the_foot_of_a_boss_1_from_the_block_s_side_asked_more_than_the_top_gives_takes_the_gap_and_reports_both_values()
+ {
+    let (centre, height) = (DVec2::new(RADIUS + GAP, MIDDLE.y), 5.0);
+    let edge = Edge {
+        axis: centre,
+        ..the_boss_s_foot()
+    };
+
+    reduced_to_what_fits(
+        &bossed_at(centre, height),
+        &edge,
+        (5.0, GAP),
+        (
+            BLOCK.iter().product::<f64>() + PI * RADIUS * RADIUS * height,
+            2.0 * PI * RADIUS * height,
+            true,
+        ),
+        "the foot of a boss of 3 whose foot stands 1 from the block's side, asked 5, the top \
+         giving 1, the boss's wall 5",
     );
 }
 
@@ -1181,5 +1314,55 @@ fn a_chamfer_or_a_fillet_on_the_rim_of_a_dome_or_on_a_circle_a_plane_cuts_from_a
         ),
     ] {
         declined_both_ways(part, &rim, what);
+    }
+}
+
+#[test]
+fn a_chamfer_or_a_fillet_on_the_round_top_edge_of_a_d_an_arc_short_of_a_whole_circle_is_declined_as_unsupported()
+ {
+    let part = Body::default();
+    let d = part
+        .union(&tool(
+            &part,
+            Contour {
+                corners: vec![MIDDLE - DVec2::X * 5.0, MIDDLE + DVec2::X * 5.0],
+                runs: vec![
+                    Run::Straight,
+                    Run::Round {
+                        center: MIDDLE,
+                        turn: PI,
+                    },
+                ],
+            },
+            0.0,
+            4.0,
+        ))
+        .expect("the D is built");
+    let arc = edge_between(&d, TOP, 3);
+
+    declined_both_ways(
+        &d,
+        &arc,
+        "the round top edge of a D, half a circle between its top and its round wall",
+    );
+}
+
+#[test]
+fn a_chamfer_or_a_fillet_on_the_two_rims_of_a_bore_named_together_in_one_step_is_declined_as_unsupported()
+ {
+    let part = bored(RADIUS);
+    let rims = [BLOCK[2], 0.0].map(|level| the_circle(&part, MIDDLE.extend(level), RADIUS));
+
+    for blend in [Blend::Chamfer, Blend::Fillet] {
+        let laid = blend.on_all(&part, &rims, 0.5);
+
+        assert!(
+            matches!(laid, Err(Declined::Unsupported)),
+            "{blend:?} on the top and the bottom rims of a bore named together: {}",
+            match laid {
+                Ok((body, ..)) => format!("built, holding {}", body.volume()),
+                Err(declined) => format!("declined {declined:?}"),
+            }
+        );
     }
 }

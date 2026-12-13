@@ -21,9 +21,10 @@ pub struct Chamfered {
 impl Body {
     /// The edge a name finds cut off, or filled in where its faces meet
     /// inwards, set back by `distance` along each of its two faces, or by the
-    /// most they give: at most one of them taken whole. The flat face it lays
-    /// is numbered where the steps' numbers ended. A drawing clipped behind a
-    /// plane names no edge: every name is gone, as [`Body::lost`] says.
+    /// most they give: at most one of them taken whole. The face it lays —
+    /// flat on a straight edge, a cone on a circular one (#700) — is numbered
+    /// where the steps' numbers ended. A drawing clipped behind a plane names
+    /// no edge: every name is gone, as [`Body::lost`] says.
     pub fn chamfer(&self, edge: &EdgeName, distance: f64) -> Result<Chamfered, Declined> {
         self.chamfer_edges(slice::from_ref(edge), distance)
     }

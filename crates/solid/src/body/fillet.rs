@@ -19,11 +19,12 @@ pub struct Filleted {
 }
 
 impl Body {
-    /// The edge a name finds rounded off by a cylinder of `radius` tangent to
-    /// its two faces, or of the largest radius they give — filled in by it
-    /// where they meet inwards. The round it lays is numbered where the steps'
-    /// numbers ended. A drawing clipped behind a plane names no edge: every
-    /// name is gone, as [`Body::lost`] says.
+    /// The edge a name finds rounded off by a round of `radius` tangent to its
+    /// two faces — a cylinder on a straight edge, a torus on a circular one
+    /// (#700) — or of the largest radius they give, filled in by it where they
+    /// meet inwards. The round it lays is numbered where the steps' numbers
+    /// ended. A drawing clipped behind a plane names no edge: every name is
+    /// gone, as [`Body::lost`] says.
     pub fn fillet(&self, edge: &EdgeName, radius: f64) -> Result<Filleted, Declined> {
         self.fillet_edges(slice::from_ref(edge), radius)
     }

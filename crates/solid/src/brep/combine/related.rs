@@ -5,7 +5,9 @@
 //! A pair whose curve the kernel does not build, or two walls within the
 //! tolerance of each other along a stretch where their faces may meet
 //! (#577), declines the operation unless its faces stand clear of each
-//! other; a plane at a slant to a wall whose faces stand clear is passed by
+//! other, or, a band of a torus against a plane or a cylinder along its
+//! axis, only touch where a circle of the band meets the other (#700); a
+//! plane at a slant to a wall whose faces stand clear is passed by
 //! first, whatever its pair makes, so that the conic it cuts is registered
 //! only where two faces may meet along it.
 //!
@@ -18,7 +20,7 @@ use std::collections::BTreeSet;
 
 use glam::DVec3;
 
-use super::clear::clear;
+use super::clear::{clear, touching};
 use super::operands::Operands;
 use crate::brep::Declined;
 use crate::brep::canonical::Registry;
@@ -64,7 +66,8 @@ pub(super) fn related(
                 || matches!(found, Relation::Meet(_) | Relation::Apart)
                     && grazing(operands, pair, &within);
             if found == Relation::Unsupported || too_near {
-                if clear(operands, pair) {
+                let touches = found == Relation::Unsupported && touching(operands, pair);
+                if touches || clear(operands, pair) {
                     continue;
                 }
                 return Err(Declined::Unsupported);

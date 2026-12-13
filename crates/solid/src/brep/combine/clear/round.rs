@@ -5,12 +5,16 @@
 //! direction off its edges and off where it bulges ([`Body::bulges`]). A
 //! face stands apart from a round's as from a cone's: beyond a plane
 //! touching the round, or, a ring, inside the hollow its tube leaves about
-//! the axis.
+//! the axis. A band of a ring only touches a plane along its axis, or a
+//! cylinder of a parallel axis, where it stands within the cylinder about
+//! its axis that the other surface stands outside of (#700).
 
 use glam::DVec3;
 
 use super::hollow::corners;
 use super::{farthest, from_the_axis, reach};
+use crate::brep::curve::Curve;
+use crate::brep::scale::Scale;
 use crate::brep::surface::Surface;
 use crate::brep::topology::{Body, FaceId};
 
@@ -72,4 +76,53 @@ pub(super) fn in_the_hollow(round: &Surface, face: (&Body, FaceId), room: f64) -
     let inner = torus.center.y.abs() - torus.radius;
     inner > 0.0
         && farthest(face, torus.origin, torus.axis).is_some_and(|reached| reached + room < inner)
+}
+
+/// Whether a face on a torus stands within the cylinder about the torus's
+/// axis that `other` — a plane along that axis, or a cylinder of an axis
+/// parallel to it — stands outside of, so that the two meet at most where
+/// the face reaches that cylinder: a band bounded by circles about the axis
+/// alone, as a blend's round turned whole is (#700), its farthest circle
+/// within `room` of that cylinder, and its bulge toward `other`, where it
+/// holds one, clear of it. A circle about the axis touches such a surface at
+/// one point at most, which its crossings find: a fillet's round in a top
+/// whose set-back touches a bore beside it, or the block's side.
+pub(super) fn touching(
+    round: &Surface,
+    (body, face): (&Body, FaceId),
+    other: &Surface,
+    room: f64,
+) -> bool {
+    let Surface::Torus(torus) = round else {
+        return false;
+    };
+    let (origin, axis) = (torus.origin, torus.axis);
+    let (outside, toward) = match other {
+        Surface::Plane(plane) if plane.normal.dot(axis).abs() <= Scale::RELATIVE => {
+            let off = plane.distance(origin);
+            (off.abs(), -plane.normal * off.signum())
+        }
+        Surface::Cylinder(cylinder) if cylinder.axis.cross(axis).length() <= Scale::RELATIVE => {
+            let apart = cylinder.origin - origin;
+            let apart = apart - axis * axis.dot(apart);
+            (apart.length() - cylinder.radius, apart.normalize_or_zero())
+        }
+        _ => return false,
+    };
+    let mut reached: f64 = 0.0;
+    for coedge in body.face(face).loops.iter().flatten() {
+        let Curve::Circle(circle) = body.curve(body.edge(coedge.edge).curve) else {
+            return false;
+        };
+        let about = from_the_axis(circle.center, origin, axis) <= room
+            && circle.axis.cross(axis).length() <= Scale::RELATIVE;
+        if !about {
+            return false;
+        }
+        reached = reached.max(circle.radius);
+    }
+    let bulged = (body.bulges(face, toward).into_iter())
+        .map(|at| from_the_axis(at, origin, axis))
+        .fold(0.0, f64::max);
+    toward != DVec3::ZERO && reached <= outside + room && bulged + room < outside
 }

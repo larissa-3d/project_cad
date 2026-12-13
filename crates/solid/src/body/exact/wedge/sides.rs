@@ -17,7 +17,9 @@ impl Exact {
     /// of the faces of `wedges`, on no edge one of them crosses at a convex
     /// corner, as its `crossed` holds them, at no corner of a face numbered
     /// in `mitred`, and on the plane of none of `open`: none, where the face
-    /// keeps to its sides.
+    /// keeps to its sides. Each wedge's faces are read as the planes through
+    /// its `point` its `outward` faces square to — a straight edge's alone; a
+    /// circular edge's corners are read by [`Exact::cornered_on`].
     pub(super) fn off_its_sides(
         &self,
         made: u32,
