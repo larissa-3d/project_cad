@@ -25,6 +25,8 @@ impl CaoApp {
         // name and the cross stands in for egui's bar.
         egui::Window::new(lang.t("app.about_window"))
             .title_bar(false)
+            .pivot(egui::Align2::CENTER_CENTER)
+            .default_pos(ui.ctx().content_rect().center())
             .resizable(false)
             .default_width(WIDTH)
             .show(ui.ctx(), |ui| {
