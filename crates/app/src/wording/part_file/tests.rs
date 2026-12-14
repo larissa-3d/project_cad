@@ -21,11 +21,21 @@
 //!   user through the same arm, and each is told apart from the others,
 //!   naming what the reader stopped at —
 //!   `every_other_way_a_step_file_is_declined_is_told_apart_naming_what_it_stops_at`
+//!
+//! Closes #1186 — the whole transcription is in
+//! `crates/solid/tests/a_part_read_from_stl.rs`; this is the sentence the
+//! interface says for an STL file the reader refuses.
+//! - A file with a corrupt header is refused with a named error — each of the
+//!   reader's cases is told in a sentence of its own, carrying the length,
+//!   the count, the line or the facet the reader names, and none is the
+//!   sentence of a part whose content could not be processed —
+//!   `every_way_an_stl_file_is_refused_is_told_apart_carrying_its_number`
 
 use std::collections::BTreeSet;
 
 use larissa_solid::Declined;
 use larissa_solid::step::Unread;
+use larissa_solid::stl;
 
 use super::*;
 
@@ -235,5 +245,54 @@ fn every_other_way_a_step_file_is_declined_is_told_apart_naming_what_it_stops_at
         said.len(),
         9,
         "two ways a STEP file is declined read the same: {said:?}"
+    );
+}
+
+fn refused(unread: stl::Unread) -> String {
+    say(&Catalogue::french(), &PartFileError::UnreadStl(unread))
+}
+
+#[test]
+fn every_way_an_stl_file_is_refused_is_told_apart_carrying_its_number() {
+    let lang = Catalogue::french();
+    let ways: [(stl::Unread, &[&str]); 5] = [
+        (stl::Unread::TooShort { length: 61 }, &["61"]),
+        (
+            stl::Unread::CountOffItsLength {
+                count: 12,
+                length: 664,
+            },
+            &["12", "664"],
+        ),
+        (stl::Unread::Unfinished, &[]),
+        (stl::Unread::UnreadLine { line: 27 }, &["27"]),
+        (stl::Unread::NotFinite { facet: 41 }, &["41"]),
+    ];
+
+    let mut said = BTreeSet::new();
+    for (unread, told) in ways {
+        let sentence = refused(unread);
+        assert_ne!(
+            sentence,
+            lang.t("part_file.json_unreadable"),
+            "{unread:?} is told as a part whose content could not be processed",
+        );
+        assert!(
+            !sentence.starts_with("part_file."),
+            "{unread:?} is told by a key the catalogue does not hold: {sentence}"
+        );
+        for each in told {
+            assert!(
+                sentence.contains(each),
+                "{unread:?} does not tell the reader {each}: {sentence}"
+            );
+        }
+        said.insert(sentence);
+    }
+
+    assert_eq!(
+        said.len(),
+        5,
+        "two ways an STL file is refused read the same: {said:?}"
     );
 }

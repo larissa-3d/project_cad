@@ -100,6 +100,16 @@
 //!   replays, says so of its edges, in the plural, where one holding a single
 //!   edge speaks of « son arête » —
 //!   `a_blend_of_several_edges_not_built_speaks_of_its_edges_in_the_plural`
+//!
+//! Closes #1186 — the whole transcription is in
+//! `crates/solid/tests/a_part_read_from_stl.rs`; this is the bullet the title
+//! bar's presenter holds.
+//! - An open mesh shows the alert — a part opened from an STL file whose mesh
+//!   has a hole lists one alert, a warning since the part opens all the same,
+//!   titled by the part and its open mesh, saying that its volume is not
+//!   reliable, and offering no « Modifier » on a body nothing modifies; the
+//!   part of a closed mesh lists none —
+//!   `an_open_mesh_is_one_warning_saying_its_volume_is_not_reliable_and_a_closed_one_none`
 
 use chrono::{DateTime, Utc};
 use glam::{DVec2, DVec3};
@@ -914,5 +924,91 @@ fn a_blend_of_several_edges_not_built_speaks_of_its_edges_in_the_plural() {
         said[0].contains("arêtes") && !of_one_edge.contains(&said[0]),
         "a chamfer of two edges not built speaks of one edge: « {} »",
         said[0],
+    );
+}
+
+/// The block `a_block` lays, written to STL at the normal level, its last
+/// facet taken out when `holed`, and opened from `/imports/bracket.stl` in
+/// millimetres.
+fn a_mesh_opened(holed: bool) -> PartDocument {
+    let block = a_part_of(&[a_block]);
+    let mut bytes =
+        larissa_solid::stl::of(block.body(), 0.02, 1.0).expect("the block is written to STL");
+    if holed {
+        let count = u32::from_le_bytes(bytes[80..84].try_into().expect("a count"));
+        bytes.truncate(bytes.len() - 50);
+        bytes[80..84].copy_from_slice(&(count - 1).to_le_bytes());
+    }
+    let files = larissa_part::InMemoryFiles::default();
+    let path = Path::new("/imports/bracket.stl");
+    larissa_part::Files::write(&files, path, &bytes).expect("the file is laid");
+    PartDocument::imported_stl(&files, path, 1.0, at("2026-01-02T10:00:00Z"))
+        .expect("the mesh opens")
+}
+
+/// Every alert the title bar of `document` lists, in its order.
+fn alerts_listed_on(document: &PartDocument) -> Vec<Alert> {
+    let editor = SketchEditor::default();
+    let viewport = ViewportState::default();
+    let lang = Catalogue::french();
+    let bar = TitleBar::of(
+        document,
+        Path::new("/imports/bracket.stl"),
+        &editor,
+        &viewport,
+        None,
+        &lang,
+    );
+    bar.alerts
+}
+
+#[test]
+fn an_open_mesh_is_one_warning_saying_its_volume_is_not_reliable_and_a_closed_one_none() {
+    let lang = Catalogue::french();
+
+    let of_a_closed_mesh = alerts_listed_on(&a_mesh_opened(false));
+    let of_an_open_mesh = alerts_listed_on(&a_mesh_opened(true));
+
+    assert_eq!(
+        of_a_closed_mesh,
+        Vec::<Alert>::new(),
+        "the part of a closed mesh is alerted"
+    );
+    assert_eq!(
+        of_an_open_mesh
+            .iter()
+            .map(|alert| alert.level)
+            .collect::<Vec<_>>(),
+        [Level::Warning],
+        "the part of a mesh with a hole does not list one warning: {of_an_open_mesh:?}",
+    );
+    for key in ["alerts.open_mesh", "alerts.open_mesh_volume_unreliable"] {
+        assert_ne!(lang.t(key), key, "the catalogue holds no « {key} »");
+    }
+    let alert = &of_an_open_mesh[0];
+    assert_eq!(
+        alert.title,
+        lang.t_with(
+            "alerts.title",
+            &[
+                ("element", "bracket"),
+                ("problem", &lang.t("alerts.open_mesh"))
+            ],
+        ),
+        "an open mesh's alert is not titled by the part and its open mesh",
+    );
+    assert_eq!(
+        alert.sentence,
+        lang.t("alerts.open_mesh_volume_unreliable"),
+        "an open mesh's alert does not say its volume is not reliable",
+    );
+    assert!(
+        alert.sentence.contains("volume"),
+        "an open mesh's alert says nothing of its volume: « {} »",
+        alert.sentence,
+    );
+    assert!(
+        !alert.offers(AlertButton::Modify),
+        "an open mesh's alert offers to modify a body nothing modifies",
     );
 }

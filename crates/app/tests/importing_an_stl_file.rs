@@ -16,12 +16,18 @@
 //!   `an_stl_file_imported_from_the_start_screen_opens_on_the_part_screen_as_a_reference_body`;
 //!   its box and its volume are the part document's and the kernel's, held
 //!   beside their tests
-//! - An open mesh shows the alert — no test: written next, the alert of an
-//!   open mesh at the title bar's presenter and once here, through the whole
-//!   application
-//! - A file with a corrupt header is refused with a named error — no test:
-//!   written next, the sentence for each of the reader's cases in
-//!   `crates/app/src/wording/part_file/tests.rs` and one refused file here
+//! - An open mesh shows the alert — the bracket's STL with a facet taken out
+//!   still opens, the title bar counting one alert whose list speaks of the
+//!   volume, where the whole bracket's counts none —
+//!   `an_open_mesh_imported_shows_one_alert_speaking_of_its_volume_and_a_closed_one_none`;
+//!   its level, its title and its sentence are the title bar's presenter's,
+//!   held in `crates/app/src/screens/title_bar/state/tests.rs`
+//! - A file with a corrupt header is refused with a named error — the
+//!   bracket's STL cut short leaves the start screen standing, the bar saying
+//!   the count its header declares and the length it has —
+//!   `an_stl_file_cut_short_is_refused_with_a_message_naming_its_count_and_its_length`;
+//!   the sentence for each of the reader's cases is held in
+//!   `crates/app/src/wording/part_file/tests.rs`
 //! - from the issue's "What it does", a `.stl` file is opened from the start
 //!   screen and the open dialog: the start screen's one import asks the
 //!   system's dialog for a `.stl` as well as a `.step` or a `.stp` —
@@ -256,5 +262,91 @@ fn a_part_imported_from_stl_is_never_written_nor_remembered_among_the_recent_par
     assert!(
         driver::among_the_recent_parts(&app, "bracket").is_none(),
         "the imported mesh is among the recent parts"
+    );
+}
+
+/// The bracket's STL file with its last facet taken out and its count told
+/// so: a mesh with a hole, every byte of it as a reader expects.
+fn the_bracket_s_stl_with_a_hole() -> Vec<u8> {
+    let mut bytes = the_bracket_s_stl();
+    let count = u32::from_le_bytes(bytes[80..84].try_into().expect("a count"));
+    bytes.truncate(bytes.len() - 50);
+    bytes[80..84].copy_from_slice(&(count - 1).to_le_bytes());
+    bytes
+}
+
+/// What the title bar's count of alerts reads, while it is drawn.
+fn the_count_of_alerts(app: &driver::App) -> Option<String> {
+    driver::on_screen(app)
+        .into_iter()
+        .find(|label| label.contains("alerte"))
+}
+
+#[test]
+fn an_open_mesh_imported_shows_one_alert_speaking_of_its_volume_and_a_closed_one_none() {
+    let test = "an_open_mesh_imported_shows_one_alert_speaking_of_its_volume";
+    let mut closed = ready_to_import(
+        &format!("{test}_closed"),
+        "bracket.stl",
+        &the_bracket_s_stl(),
+    );
+    let mut open = ready_to_import(test, "bracket.stl", &the_bracket_s_stl_with_a_hole());
+
+    driver::click(&mut closed, IMPORT);
+    driver::click(&mut open, IMPORT);
+
+    assert!(
+        a_part_is_open(&closed) && a_part_is_open(&open),
+        "the bracket's STL does not open whole or with a hole, the bars saying {:?} and {:?}",
+        driver::said(&closed),
+        driver::said(&open),
+    );
+    assert_eq!(
+        the_count_of_alerts(&closed),
+        None,
+        "the part of the whole bracket counts alerts"
+    );
+    assert_eq!(
+        the_count_of_alerts(&open).as_deref(),
+        Some("1 alerte"),
+        "the part of the bracket with a hole does not count one alert: {:?}",
+        driver::on_screen(&open),
+    );
+    let before = [driver::on_screen(&open), driver::said(&open)].concat();
+    driver::click_the_button(&mut open, "1 alerte");
+    let listed: Vec<String> = [driver::on_screen(&open), driver::said(&open)]
+        .concat()
+        .into_iter()
+        .filter(|text| !before.contains(text))
+        .collect();
+    assert!(
+        listed.iter().any(|text| text.contains("volume")),
+        "the list of the open mesh's alert says nothing of its volume: {listed:?}",
+    );
+}
+
+#[test]
+fn an_stl_file_cut_short_is_refused_with_a_message_naming_its_count_and_its_length() {
+    let test = "an_stl_file_cut_short_is_refused_with_a_message_naming_its_count";
+    let whole = the_bracket_s_stl();
+    let cut = &whole[..whole.len() - 20];
+    let count = (whole.len() - 84) / 50;
+    let mut app = ready_to_import(test, "bracket.stl", cut);
+
+    driver::click(&mut app, IMPORT);
+
+    assert!(!a_part_is_open(&app), "an STL file cut short opens");
+    assert!(
+        driver::says(&app, "Pièces récentes"),
+        "the start screen is left for an STL file that does not open"
+    );
+    let said = driver::said(&app);
+    assert!(
+        said.iter().any(|said| {
+            said.contains(&count.to_string()) && said.contains(&cut.len().to_string())
+        }),
+        "nothing on screen names the {count} triangles the header declares and the {} bytes \
+         the file has: {said:?}",
+        cut.len(),
     );
 }
