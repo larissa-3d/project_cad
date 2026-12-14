@@ -1,5 +1,5 @@
 //! How a part comes to be open: made, read from its own file, or imported
-//! from a STEP file another program wrote.
+//! from a STEP or an STL file another program wrote.
 
 use std::path::PathBuf;
 
@@ -15,8 +15,8 @@ use crate::screens::viewport::ViewportState;
 use crate::screens::{self, OpenPart, Screen};
 use crate::wording;
 
-/// What a STEP file is named with, whichever program wrote it.
-const STEP_EXTENSIONS: [&str; 2] = ["step", "stp"];
+/// What a STEP file is named with, whichever program wrote it, then an STL.
+const IMPORTED_EXTENSIONS: [&str; 3] = ["step", "stp", "stl"];
 
 impl CaoApp {
     pub(super) fn create_new_part(&mut self, name: String, folder: PathBuf) {
@@ -42,13 +42,23 @@ impl CaoApp {
         }
     }
 
-    /// The STEP file the system's dialog names, opened as a reference part.
-    /// Left out of the recent parts, which list what this application keeps.
-    pub(super) fn import_step(&mut self) {
-        let Some(path) = self.file_dialogs.open_from(&STEP_EXTENSIONS) else {
+    /// The STEP or STL file the system's dialog names, told apart by its
+    /// extension in either case, opened as a reference part. Left out of the
+    /// recent parts, which list what this application keeps.
+    pub(super) fn import(&mut self) {
+        let Some(path) = self.file_dialogs.open_from(&IMPORTED_EXTENSIONS) else {
             return;
         };
-        match PartDocument::imported(&DiskFiles, &path, chrono::Utc::now()) {
+        let now = chrono::Utc::now();
+        let is_stl = path
+            .extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("stl"));
+        let imported = if is_stl {
+            PartDocument::imported_stl(&DiskFiles, &path, 1.0, now)
+        } else {
+            PartDocument::imported(&DiskFiles, &path, now)
+        };
+        match imported {
             Ok(doc) => self.open_unremembered(doc, path),
             Err(err) => self.error = Some(wording::part_file::say(self.remembered.lang(), &err)),
         }

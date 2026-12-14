@@ -80,8 +80,8 @@ fn new_part(
             *action = StartMenuAction::CreateNew { name, folder };
         }
         ui.add_space(SPACING_M);
-        if secondary_button(ui, true, &lang.t("start_menu.import_step")).clicked() {
-            *action = StartMenuAction::ImportStep;
+        if secondary_button(ui, true, &lang.t("start_menu.import")).clicked() {
+            *action = StartMenuAction::Import;
         }
     });
 }

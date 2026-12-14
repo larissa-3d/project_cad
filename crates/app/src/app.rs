@@ -120,7 +120,7 @@ impl CaoApp {
         match action {
             StartMenuAction::CreateNew { name, folder } => self.create_new_part(name, folder),
             StartMenuAction::Open(path) => self.open_part(path),
-            StartMenuAction::ImportStep => self.import_step(),
+            StartMenuAction::Import => self.import(),
             StartMenuAction::None => {}
         }
     }
