@@ -25,4 +25,6 @@ pub enum PartFileError {
     NameTaken(std::path::PathBuf),
     #[error("the STEP file is not read as a solid: {0:?}")]
     Unread(larissa_solid::step::Unread),
+    #[error("the STL file is not read as a mesh: {0:?}")]
+    UnreadStl(larissa_solid::stl::Unread),
 }
