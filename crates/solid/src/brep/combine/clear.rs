@@ -21,6 +21,16 @@
 //! has none: its reach is read off the points of its surface that go
 //! furthest along the direction too, where they stand inside the face, and
 //! how far it stands from a line off the whole surface (#576).
+//!
+//! A pair may also be let through where its faces touch rather than stand
+//! clear (#700): a band of a torus, bounded by circles about its axis, and a
+//! plane along that axis or a cylinder of a parallel one, the band within
+//! the cylinder about its axis that the other stands outside of. Its
+//! farthest circle may reach the other at one point, which that circle's
+//! crossings find, and no further: past it by more than the crossings read
+//! as a touch, the circle crosses the other at two points the tolerance
+//! tells apart, and the band crosses it along a curve the kernel does not
+//! build ([`touching`]).
 
 mod hollow;
 mod round;
@@ -61,6 +71,40 @@ pub(super) fn clear(operands: &Operands, [one, other]: [SurfaceId; 2]) -> bool {
                 })
             })
         })
+}
+
+/// Whether the pair is a torus and a plane or a cylinder that every face of
+/// either operand on the torus, its box meeting a face of the other on the
+/// other surface, only touches, as [`round::touching`] reads it: a pair the
+/// kernel builds no curve for, met at points the crossings of that face's
+/// circles find (#700).
+pub(super) fn touching(operands: &Operands, pair: [SurfaceId; 2]) -> bool {
+    let list = &operands.surfaces.list;
+    let room = CLEAR * operands.eps();
+    let Some([round, other]) = [pair, [pair[1], pair[0]]]
+        .into_iter()
+        .find(|[round, _]| matches!(list[round.0 as usize], Surface::Torus(_)))
+    else {
+        return false;
+    };
+    (0..2).all(|operand| {
+        operands.lying[operand][round.0 as usize]
+            .iter()
+            .all(|&face| {
+                let met = operands.lying[1 - operand][other.0 as usize]
+                    .iter()
+                    .any(|&against| match operand {
+                        0 => operands.near(face, against),
+                        _ => operands.near(against, face),
+                    });
+                !met || round::touching(
+                    &list[round.0 as usize],
+                    (operands.bodies[operand], face),
+                    &list[other.0 as usize],
+                    room,
+                )
+            })
+    })
 }
 
 /// Whether two faces stand more than `room` apart along a direction their

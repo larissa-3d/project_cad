@@ -1,10 +1,12 @@
 //! What a chamfer (#696) and a fillet (#697) share: the straight edge between
 //! two flat faces they take off where the faces meet outwards and fill in
 //! where they meet inwards (#778), read off the body with how far each face
-//! runs from it, the cut or the join of a prism raised along it, and the
-//! check that it left the one face the step names.
+//! runs from it, the cut or the join of a prism raised along it — or turned
+//! about the axis of a circular edge (#700) — and the check that it left the
+//! one face the step names.
 
 mod chain;
+mod circular;
 mod closing;
 mod corners;
 mod end;
@@ -55,7 +57,13 @@ pub(super) use triangle::{cut_across, joined_across, polygon_across, tip};
 /// either running the way the other faces: a corner to fill in rather than
 /// cut off — and the edges its cut's face crosses at the convex corners it
 /// ends at, as [`corners::crossed`] reads them once a step has its list,
-/// none until then.
+/// none until then. A circular edge's (#700) is read at the one point of the
+/// circle where it starts, as [`circular`] reads it: `point`, `along`,
+/// `outward` and `into` hold there alone, `reach` is read round the circle,
+/// `dip` is nought and `crossed` empty. It goes to a kind's `most` and `tool`
+/// alone, which read the section at that point; nothing that reads `point`
+/// and `along` as a line, or `outward` as planes — a step, its corners, its
+/// set-backs, its pairs, [`Exact::off_its_sides`] — is ever handed one.
 pub(super) struct Wedge {
     pub point: DVec3,
     pub along: DVec3,
@@ -179,7 +187,9 @@ impl Exact {
     /// [`Exact::cut_along`] reads it, a face of an overlap no edge covered, and
     /// a corner gone round its odd edge as [`Exact::round_the_odd`] declines
     /// it, are declined `Unsupported`; a prism the tool cannot raise, as the
-    /// tool says.
+    /// tool says. A whole circle named alone, between a plane and a cylinder
+    /// or a cone about its axis, is cut off or filled in by the tool's
+    /// section turned about that axis, as [`Exact::turned_off`] lays it.
     pub(super) fn cut_off(
         &self,
         names: &[EdgeName],
@@ -202,6 +212,10 @@ impl Exact {
                 tool: &tool,
                 meeting,
             };
+            if let Some(circular) = self.circular(names)? {
+                let (laid, taken) = self.turned_off(&circular, asked, &kind)?;
+                return Ok((laid.parted_as_one(self), taken, Vec::new()));
+            }
             let step = self.step(names, &kind)?;
             let taken = step.bound(&self.brep, asked, &kind);
             let odd = odd::corners(&self.brep, &step)?;
@@ -299,22 +313,26 @@ impl Exact {
         open: &[Stop],
         taken: &[u32],
     ) -> bool {
-        let made = before.next;
-        let numbers = |body: &brep::Body, face: FaceId| body.numbers(face).to_vec();
-        let stray = self
-            .brep
-            .face_ids()
-            .flat_map(|face| numbers(&self.brep, face))
-            .any(|number| number >= made + laid && number < OVERLAPS);
-        let parted = self
-            .roots
-            .values()
-            .any(|replaced| (made..PIECES).contains(replaced));
-        let on_a_side = (self.off_its_sides(made, wedges, mitred, open)).is_empty();
+        let on_a_side = (self.off_its_sides(before.next, wedges, mitred, open)).is_empty();
         let consumable: BTreeSet<u32> = (wedges.iter())
             .flat_map(|wedge| wedge.numbers.iter().flatten().copied())
             .chain(taken.iter().copied())
             .collect();
+        on_a_side && self.laid_alone(before, laid, &consumable)
+    }
+
+    /// Whether the step laid its face alone, as [`Exact::cut_along`] reads it
+    /// but for where its corners stand: some face numbered where the steps'
+    /// numbers of `before` ended, none past the `laid` numbers from there but
+    /// an overlap's, no piece parted from one of them, and every face
+    /// `before` held still there but those `consumable` numbers answer to.
+    fn laid_alone(&self, before: &Exact, laid: u32, consumable: &BTreeSet<u32>) -> bool {
+        let made = before.next;
+        let numbers = |body: &brep::Body, face: FaceId| body.numbers(face).to_vec();
+        let stray = (self.brep.face_ids())
+            .flat_map(|face| numbers(&self.brep, face))
+            .any(|number| number >= made + laid && number < OVERLAPS);
+        let parted = (self.roots.values()).any(|replaced| (made..PIECES).contains(replaced));
         let may_be_consumed =
             |number: &u32| lineage(&before.roots, *number).any(|up| consumable.contains(&up));
         let kept = before
@@ -323,7 +341,7 @@ impl Exact {
             .flat_map(|face| numbers(&before.brep, face))
             .filter(|number| !may_be_consumed(number) && !(OVERLAPS..PIECES).contains(number))
             .all(|number| self.has_face(number as usize));
-        !stray && !parted && self.has_face(made as usize) && on_a_side && kept
+        !stray && !parted && self.has_face(made as usize) && kept
     }
 }
 

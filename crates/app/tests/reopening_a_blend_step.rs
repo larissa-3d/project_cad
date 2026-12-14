@@ -606,30 +606,37 @@ fn open_in_the_app(app: &mut driver::App, test: &str, part: &larissa_part::PartD
     );
 }
 
-/// The centre of the disc of `a_block_chamfered_beside_a_disc`, its radius
-/// and its height.
-const THE_DISC: (DVec2, f64, f64) = (DVec2::new(45.0, 5.0), 5.0, 10.0);
+/// The centre of the oval of `a_block_chamfered_beside_an_oval`, how far it
+/// reaches along X and along Y, and its height.
+const THE_OVAL: (DVec2, f64, f64, f64) = (DVec2::new(45.0, 5.0), 5.0, 3.0, 10.0);
 
-/// A block 30 by 10 by 20 raised from XY, a disc of `THE_DISC` raised beside
+/// A block 30 by 10 by 20 raised from XY, an oval of `THE_OVAL` raised beside
 /// it from the same sketch, short enough a history for every line to stand on
 /// screen, then the edge at the top of the block's front chamfered 2: the part
 /// `changing_a_blend_step.rs` declines a change of, with one edge to its
-/// chamfer.
-fn a_block_chamfered_beside_a_disc() -> larissa_part::PartDocument {
+/// chamfer, the oval's elliptic rim being an edge the kernel declines.
+fn a_block_chamfered_beside_an_oval() -> larissa_part::PartDocument {
     let mut part =
         larissa_part::PartDocument::new("Bloc", "2026-11-17T09:00:00Z".parse().expect("a date"));
-    let (centre, radius, height) = THE_DISC;
+    let (centre, along, across, height) = THE_OVAL;
     part.apply(Operation::CreateSketch {
         plane: WorkPlane::XY,
         on: None,
     });
     rectangle(&mut part, 0, DVec2::ZERO, DVec2::new(30.0, 10.0));
-    part.apply(Operation::AddCircle {
+    part.apply(Operation::AddEllipse {
         sketch: 0,
         center: PointRef::New(centre),
-        radius,
-        rim: Vec::new(),
+        first: [
+            PointRef::New(centre - DVec2::X * along),
+            PointRef::New(centre + DVec2::X * along),
+        ],
+        second: [
+            PointRef::New(centre - DVec2::Y * across),
+            PointRef::New(centre + DVec2::Y * across),
+        ],
         construction: false,
+        drawn: None,
     });
     for (inside, distance) in [(DVec2::new(15.0, 5.0), 20.0), (centre, height)] {
         part.apply(Operation::Extrude {
@@ -651,16 +658,16 @@ fn a_block_chamfered_beside_a_disc() -> larissa_part::PartDocument {
     part
 }
 
-/// Of the disc's top rim, the point standing furthest on screen from the
+/// Of the oval's top rim, the point standing furthest on screen from the
 /// middle of its foot: on the far side of its top, in sight from above.
-fn on_the_disc_s_top_rim(app: &driver::App) -> DVec3 {
-    let (centre, radius, height) = THE_DISC;
+fn on_the_oval_s_top_rim(app: &driver::App) -> DVec3 {
+    let (centre, along, across, height) = THE_OVAL;
     let around = |z: f64| {
         (0..64).map(move |step| {
             let angle = std::f64::consts::TAU * f64::from(step) / 64.0;
             DVec3::new(
-                centre.x + radius * angle.cos(),
-                centre.y + radius * angle.sin(),
+                centre.x + along * angle.cos(),
+                centre.y + across * angle.sin(),
                 z,
             )
         })
@@ -683,7 +690,7 @@ fn a_reopened_step_whose_new_choice_the_kernel_declines_keeps_the_panel_open_wit
     let test = "a_reopened_step_the_kernel_declines";
     let mut app = driver::a_block(test);
     driver::the_part_put_away(&mut app, test, "Bloc");
-    open_in_the_app(&mut app, test, &a_block_chamfered_beside_a_disc());
+    open_in_the_app(&mut app, test, &a_block_chamfered_beside_an_oval());
     driver::open_the_history(&mut app);
     let line = driver::steps(&app)
         .into_iter()
@@ -699,19 +706,20 @@ fn a_reopened_step_whose_new_choice_the_kernel_declines_keeps_the_panel_open_wit
         driver::on_screen(&app),
     );
     driver::click_the_button(&mut app, CHAMFER.edit);
-    let rim = on_the_disc_s_top_rim(&app);
+    let rim = on_the_oval_s_top_rim(&app);
     driver::click_at_world_point(&mut app, rim);
-    let (centre, radius, height) = THE_DISC;
+    let (centre, along, across, height) = THE_OVAL;
     let on_the_rim = |chosen: &[Vec<DVec3>]| {
         chosen.len() == 1
             && chosen[0].iter().all(|point| {
+                let from = point.truncate() - centre;
                 (point.z - height).abs() < 1e-6
-                    && (point.truncate().distance(centre) - radius).abs() < 1e-6
+                    && ((from.x / along).powi(2) + (from.y / across).powi(2) - 1.0).abs() < 1e-6
             })
     };
     assert!(
         on_the_rim(&app.state().the_edges_chosen()),
-        "the fixture chooses the disc's top rim in place of the chamfer's edge, choosing {:?}",
+        "the fixture chooses the oval's top rim in place of the chamfer's edge, choosing {:?}",
         app.state().the_edges_chosen(),
     );
 
@@ -726,7 +734,7 @@ fn a_reopened_step_whose_new_choice_the_kernel_declines_keeps_the_panel_open_wit
     }
     if !on_the_rim(&app.state().the_edges_chosen()) {
         wrong.push(format!(
-            "{:?} are chosen, not the disc's top rim",
+            "{:?} are chosen, not the oval's top rim",
             app.state().the_edges_chosen(),
         ));
     }
@@ -744,7 +752,7 @@ fn a_reopened_step_whose_new_choice_the_kernel_declines_keeps_the_panel_open_wit
     }
     assert!(
         wrong.is_empty(),
-        "the chamfer of the block's top front, reopened and moved to the rim of a disc the \
+        "the chamfer of the block's top front, reopened and moved to the rim of an oval the \
          kernel declines:\n  {}\n showing {:?}",
         wrong.join("\n  "),
         driver::on_screen(&app),

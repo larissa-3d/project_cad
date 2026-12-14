@@ -1,7 +1,8 @@
 //! A chamfer (#696): one straight edge of a body cut off by a flat face, set
 //! back by a distance along each of the edge's two faces — or filled in by
 //! one, where they meet inwards (#778) — or several edges in one step, at one
-//! distance (#698).
+//! distance (#698); or one circular edge between a plane and a cylinder or a
+//! cone about its axis, by a cone (#700).
 
 use std::slice;
 
@@ -20,9 +21,10 @@ pub struct Chamfered {
 impl Body {
     /// The edge a name finds cut off, or filled in where its faces meet
     /// inwards, set back by `distance` along each of its two faces, or by the
-    /// most they give: at most one of them taken whole. The flat face it lays
-    /// is numbered where the steps' numbers ended. A drawing clipped behind a
-    /// plane names no edge: every name is gone, as [`Body::lost`] says.
+    /// most they give: at most one of them taken whole. The face it lays —
+    /// flat on a straight edge, a cone on a circular one (#700) — is numbered
+    /// where the steps' numbers ended. A drawing clipped behind a plane names
+    /// no edge: every name is gone, as [`Body::lost`] says.
     pub fn chamfer(&self, edge: &EdgeName, distance: f64) -> Result<Chamfered, Declined> {
         self.chamfer_edges(slice::from_ref(edge), distance)
     }

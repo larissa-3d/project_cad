@@ -1,6 +1,8 @@
 //! A fillet (#697): one straight edge of a body rounded off by a cylinder of
 //! a radius tangent to the edge's two faces — or filled in by one, where they
-//! meet inwards (#778) — or several edges in one step, at one radius (#698).
+//! meet inwards (#778) — or several edges in one step, at one radius (#698);
+//! or one circular edge between a plane and a cylinder or a cone about its
+//! axis, by a torus (#700).
 
 use std::slice;
 
@@ -17,11 +19,12 @@ pub struct Filleted {
 }
 
 impl Body {
-    /// The edge a name finds rounded off by a cylinder of `radius` tangent to
-    /// its two faces, or of the largest radius they give — filled in by it
-    /// where they meet inwards. The round it lays is numbered where the steps'
-    /// numbers ended. A drawing clipped behind a plane names no edge: every
-    /// name is gone, as [`Body::lost`] says.
+    /// The edge a name finds rounded off by a round of `radius` tangent to its
+    /// two faces — a cylinder on a straight edge, a torus on a circular one
+    /// (#700) — or of the largest radius they give, filled in by it where they
+    /// meet inwards. The round it lays is numbered where the steps' numbers
+    /// ended. A drawing clipped behind a plane names no edge: every name is
+    /// gone, as [`Body::lost`] says.
     pub fn fillet(&self, edge: &EdgeName, radius: f64) -> Result<Filleted, Declined> {
         self.fillet_edges(slice::from_ref(edge), radius)
     }

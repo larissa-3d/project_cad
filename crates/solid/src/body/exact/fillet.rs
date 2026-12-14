@@ -174,8 +174,12 @@ impl Exact {
     /// less than the kernel can set a cut back by — a larger radius stands
     /// further off, and on an edge bent nearly flat is what rounds it — and a
     /// round the kernel read onto those faces even so, or did not lay as one
-    /// face. `Lost`: an edge its name no longer finds. `Unsupported`: a list of
-    /// no edge, an edge that is not straight between two flat faces, one
+    /// face. `Lost`: an edge its name no longer finds. A whole circle named
+    /// alone, between a plane and a cylinder or a cone about its axis, is
+    /// rounded off, or filled in, by a torus, as [`Exact::turned_off`] lays
+    /// it (#700). `Unsupported`: a list of
+    /// no edge, an edge that is not straight between two flat faces nor such
+    /// a circle, one
     /// running on tangentially into the next edge of a face on the body as
     /// given, one edge named twice, two edges meeting at any other corner where
     /// an edge meets inwards, three or more meeting at a corner where another

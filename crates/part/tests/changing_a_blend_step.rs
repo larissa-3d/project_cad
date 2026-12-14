@@ -315,38 +315,45 @@ fn a_blend_step_changed_in_size_kind_or_edges_records_one_change_and_gives_the_b
     );
 }
 
-/// The block with a disc of radius 5 raised 10 beside it, centred on
-/// (45, 5): the four top edges of the block chamfered at `SIZE` as one step,
-/// then a boss raised beside both. The part, the number of the chamfer's
-/// operation, and the rim of the disc's top, named on the body before the
-/// chamfer.
-fn a_block_chamfered_beside_a_disc() -> (PartDocument, u32, EdgeName) {
+/// The block with an oval raised 10 beside it, centred on (45, 5), 5 across
+/// along X and 3 along Y: the four top edges of the block chamfered at
+/// `SIZE` as one step, then a boss raised beside both. The part, the number
+/// of the chamfer's operation, and the elliptic rim of the oval's top, which
+/// the kernel declines, named on the body before the chamfer.
+fn a_block_chamfered_beside_an_oval() -> (PartDocument, u32, EdgeName) {
     let mut part = a_block();
     part.apply(Operation::CreateSketch {
         plane: WorkPlane::XY,
         on: None,
     });
-    let disc = part.sketches().len() - 1;
-    part.apply(Operation::AddCircle {
-        sketch: disc,
+    let oval = part.sketches().len() - 1;
+    part.apply(Operation::AddEllipse {
+        sketch: oval,
         center: PointRef::New(DVec2::new(45.0, 5.0)),
-        radius: 5.0,
-        rim: Vec::new(),
+        first: [
+            PointRef::New(DVec2::new(40.0, 5.0)),
+            PointRef::New(DVec2::new(50.0, 5.0)),
+        ],
+        second: [
+            PointRef::New(DVec2::new(45.0, 2.0)),
+            PointRef::New(DVec2::new(45.0, 8.0)),
+        ],
         construction: false,
+        drawn: None,
     });
     part.apply(Operation::Extrude {
-        sketch: disc,
-        areas: part.areas_at(disc, &[DVec2::new(45.0, 5.0)]),
+        sketch: oval,
+        areas: part.areas_at(oval, &[DVec2::new(45.0, 5.0)]),
         distance: 10.0.into(),
         mode: ExtrusionMode::Add,
     });
-    let disc_top = face(part.body(), DVec3::Z, 10.0);
+    let oval_top = face(part.body(), DVec3::Z, 10.0);
     let rim = part
         .body()
         .edge_names()
         .into_iter()
-        .find(|name| name.between.contains(&vec![disc_top]))
-        .expect("the rim of the disc's top");
+        .find(|name| name.between.contains(&vec![oval_top]))
+        .expect("the rim of the oval's top");
     let mut on_the_rim = part.clone();
     assert!(
         matches!(
@@ -357,7 +364,7 @@ fn a_block_chamfered_beside_a_disc() -> (PartDocument, u32, EdgeName) {
             }),
             Some(Outcome::BlendDeclined(_))
         ),
-        "the fixture means a chamfer of the disc's rim, laid as a step, declined by the kernel",
+        "the fixture means a chamfer of the oval's rim, laid as a step, declined by the kernel",
     );
     let outcome = part.apply(Operation::Blend {
         edges: the_four_top_edges(part.body()),
@@ -393,7 +400,7 @@ fn a_block_chamfered_beside_a_disc() -> (PartDocument, u32, EdgeName) {
 
 #[test]
 fn a_change_of_blend_step_the_kernel_declines_records_nothing_and_says_why() {
-    let (mut part, chamfer, rim) = a_block_chamfered_beside_a_disc();
+    let (mut part, chamfer, rim) = a_block_chamfered_beside_an_oval();
     let held = part.history.clone();
     let as_laid = part.raised_as(chamfer).cloned();
     let before = part.body().clone();
@@ -439,7 +446,7 @@ fn a_change_of_blend_step_the_kernel_declines_records_nothing_and_says_why() {
 
     assert!(
         wrong.is_empty(),
-        "the chamfer of a block's top, changed to the rim of a disc beside it, which the kernel \
+        "the chamfer of a block's top, changed to the rim of an oval beside it, which the kernel \
          declines, was taken:\n  {}",
         wrong.join("\n  "),
     );
@@ -1206,9 +1213,9 @@ fn a_step_reopened_laid_alone_gives_what_apply_rebuilds() {
         a_blend(3, BlendShape::Fillet, SIZE),
     ));
 
-    let (part, chamfer, rim) = a_block_chamfered_beside_a_disc();
+    let (part, chamfer, rim) = a_block_chamfered_beside_an_oval();
     cases.push((
-        "a chamfer of the block's top moved to the rim of a disc beside it, declined",
+        "a chamfer of the block's top moved to the rim of an oval beside it, declined",
         part,
         chamfer,
         Operation::Blend {

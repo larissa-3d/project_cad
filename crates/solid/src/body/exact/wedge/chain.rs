@@ -1,6 +1,6 @@
 //! Whether a straight edge runs on tangentially into the next edge of one
 //! of its faces: a tangent chain, which a chamfer or a fillet of the edge
-//! alone does not take (#700), read on the body a step is given.
+//! alone does not take (#1204), read on the body a step is given.
 
 use glam::DVec3;
 

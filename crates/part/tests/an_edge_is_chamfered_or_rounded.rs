@@ -73,7 +73,8 @@
 //! - A decline of the kernel at « Appliquer » records nothing: the panel stays
 //!   open and shows the reason in French — the part's half, the history and
 //!   the body left as they were and the kernel's reason handed back with the
-//!   outcome, on a disc's rim, which the kernel declines until #700, by
+//!   outcome, on an oval's elliptic rim, which the kernel still declines
+//!   since a disc's round rim builds (#700), by
 //!   `a_chamfer_or_a_fillet_the_kernel_declines_records_nothing_and_says_why`;
 //!   an edge lost on a later replay stays a broken step, as above; the panel
 //!   left open and saying why, nothing added, held in
@@ -93,6 +94,25 @@
 //!   in `crates/part/tests/a_chamfer_moves_nothing_raised_or_laid_after_it.rs`
 //!   by `a_sketch_on_a_face_raised_after_a_chamfer_opens_on_that_face` and
 //!   `a_sketch_on_a_chamfer_s_own_face_stays_on_it_after_another_extrusion`
+//!
+//! Closes #700 — the whole transcription is in
+//! `crates/solid/tests/a_circular_edge_is_chamfered_or_rounded.rs`; this is
+//! the part's half of its sixth criterion.
+//! - The step replays by name. A part whose history chamfers or rounds a
+//!   circular edge reopens, replays and gives the same body —
+//!   `a_part_whose_history_chamfers_or_rounds_the_rim_of_a_bore_reopens_and_replays_to_the_same_body`.
+//!   Read as: a block 30 by 10 and 20 high bored through by a hole of 3, the
+//!   rim of the bore in its top chamfered, then rounded, 1, as one step;
+//!   saved and put away, each opened again with its history as written, the
+//!   step built and nothing reduced, the body exact, of the volume the step
+//!   left and the arithmetic gives, its edges named as the step left them and
+//!   standing where it did
+//! - the existing decline pin
+//!   `a_chamfer_or_a_fillet_the_kernel_declines_records_nothing_and_says_why`
+//!   is rewritten on an edge that is still declined, since a disc's rim now
+//!   builds — kept under its name, on the elliptic rim of an oval 5 by 3
+//!   raised 10, by
+//!   `a_chamfer_or_a_fillet_the_kernel_declines_records_nothing_and_says_why`
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -365,6 +385,137 @@ fn a_part_holding_a_chamfer_or_a_fillet_opens_again_as_it_was_saved_or_put_away(
     }
 }
 
+/// Where the bore of [`a_bored_block`] goes through, and its radius.
+const THE_BORE: (DVec2, f64) = (DVec2::new(15.0, 5.0), 3.0);
+
+/// The block 30 along X, 10 along Y and 20 high, bored through by the hole
+/// of [`THE_BORE`] drawn in one sketch with its outline: the area between
+/// the two raised.
+fn a_bored_block() -> PartDocument {
+    let (centre, radius) = THE_BORE;
+    let mut part = PartDocument::new("Bored", at_nine());
+    part.apply(Operation::CreateSketch {
+        plane: WorkPlane::XY,
+        on: None,
+    });
+    rectangle(&mut part, 0, DVec2::ZERO, DVec2::new(LENGTH, BREADTH));
+    part.apply(Operation::AddCircle {
+        sketch: 0,
+        center: PointRef::New(centre),
+        radius,
+        rim: Vec::new(),
+        construction: false,
+    });
+    let areas = part.areas_at(0, &[DVec2::new(2.0, BREADTH / 2.0)]);
+    part.apply(Operation::Extrude {
+        sketch: 0,
+        areas,
+        distance: HEIGHT.into(),
+        mode: ExtrusionMode::Add,
+    });
+    assert_near(
+        part.body().volume(),
+        BLOCK - PI * radius * radius * HEIGHT,
+        "the bored block before any edge",
+    );
+    part
+}
+
+/// The rim of the bore in the top of [`a_bored_block`]: the one edge drawn
+/// all along the bore's circle, at the top's height.
+fn the_bore_s_top_rim(body: &Body) -> EdgeName {
+    let (centre, radius) = THE_BORE;
+    let rims: Vec<EdgeName> = body
+        .drawn_edges()
+        .into_iter()
+        .filter(|edge| {
+            edge.points.iter().all(|point| {
+                (point.z - HEIGHT).abs() < EXACT
+                    && (point.truncate().distance(centre) - radius).abs() < EXACT
+            })
+        })
+        .map(|edge| edge.name)
+        .collect();
+    let [rim] = &rims[..] else {
+        panic!("one rim of the bore in the top, where {rims:?} are");
+    };
+    rim.clone()
+}
+
+/// What a chamfer or a fillet of `size` takes off the rim of a bore of
+/// `radius`: the triangle, or the square less the quarter disc, of `size`
+/// beside the rim, turned about the bore's axis — by Pappus, its area times
+/// the way its centroid goes round.
+fn taken_off_the_rim(shape: BlendShape, size: f64, radius: f64) -> f64 {
+    match shape {
+        BlendShape::Chamfer => PI * size * size * (radius + size / 3.0),
+        BlendShape::Fillet => {
+            2.0 * PI * size * size * (radius * (1.0 - PI / 4.0) + size * (5.0 / 6.0 - PI / 4.0))
+        }
+    }
+}
+
+#[test]
+fn a_part_whose_history_chamfers_or_rounds_the_rim_of_a_bore_reopens_and_replays_to_the_same_body()
+{
+    let size = 1.0;
+    let files = Memory::default();
+    for shape in [BlendShape::Chamfer, BlendShape::Fillet] {
+        let mut part = a_bored_block();
+        let rim = the_bore_s_top_rim(part.body());
+        let step = applied_on(&mut part, rim, shape, size);
+        let laid = part.body().clone();
+        let (_, radius) = THE_BORE;
+        assert_near(
+            laid.volume(),
+            BLOCK - PI * radius * radius * HEIGHT - taken_off_the_rim(shape, size, radius),
+            &format!("{shape:?} of {size} on the bore's rim"),
+        );
+        assert!(
+            part.reduced_at(step).is_none(),
+            "{shape:?}: {size} fits, nothing reduced, {:?}",
+            part.reduced_at(step),
+        );
+        let path = Path::new("/parts/Bored.lpart");
+
+        for how in ["saved", "put away"] {
+            let written = match how {
+                "saved" => part.save(&files, path, at_nine()),
+                _ => part.put_away(&files, path, at_nine()),
+            };
+            written.unwrap_or_else(|err| panic!("{shape:?} {how}: not written, {err:?}"));
+            let opened = PartDocument::load(&files, path)
+                .unwrap_or_else(|err| panic!("{shape:?} {how}: does not open, {err:?}"));
+            let what = format!("{shape:?} on the bore's rim, {how} and opened again");
+
+            assert_eq!(opened.history.steps(), part.history.steps(), "{what}");
+            assert_eq!(opened.declined_because(step), None, "{what}: built");
+            assert!(
+                opened.reduced_at(step).is_none(),
+                "{what}: nothing reduced, {:?}",
+                opened.reduced_at(step),
+            );
+            let body = opened.body();
+            assert!(body.is_exact(), "{what}: exact");
+            assert_near(body.volume(), laid.volume(), &what);
+            assert_eq!(
+                body.edge_names(),
+                laid.edge_names(),
+                "{what}: its edges named as the step left them"
+            );
+            let ((low, high), (laid_low, laid_high)) = (
+                body.bounds().expect("some matter"),
+                laid.bounds().expect("some matter"),
+            );
+            assert!(
+                low.abs_diff_eq(laid_low, EXACT) && high.abs_diff_eq(laid_high, EXACT),
+                "{what}: it stands from {low} to {high}, where the step left it from {laid_low} \
+                 to {laid_high}",
+            );
+        }
+    }
+}
+
 #[test]
 fn a_chamfer_or_a_fillet_is_replayed_on_the_block_its_height_variable_changes() {
     let asked = 15.0;
@@ -485,17 +636,24 @@ fn a_history_compacted_keeps_its_chamfer_or_fillet() {
 #[test]
 fn a_chamfer_or_a_fillet_the_kernel_declines_records_nothing_and_says_why() {
     for shape in [BlendShape::Chamfer, BlendShape::Fillet] {
-        let mut part = PartDocument::new("Disc", at_nine());
+        let mut part = PartDocument::new("Oval", at_nine());
         part.apply(Operation::CreateSketch {
             plane: WorkPlane::XY,
             on: None,
         });
-        part.apply(Operation::AddCircle {
+        part.apply(Operation::AddEllipse {
             sketch: 0,
             center: PointRef::New(DVec2::ZERO),
-            radius: 5.0,
-            rim: Vec::new(),
+            first: [
+                PointRef::New(DVec2::new(-5.0, 0.0)),
+                PointRef::New(DVec2::new(5.0, 0.0)),
+            ],
+            second: [
+                PointRef::New(DVec2::new(0.0, -3.0)),
+                PointRef::New(DVec2::new(0.0, 3.0)),
+            ],
             construction: false,
+            drawn: None,
         });
         let areas = part.areas_at(0, &[DVec2::ZERO]);
         part.apply(Operation::Extrude {
@@ -504,7 +662,7 @@ fn a_chamfer_or_a_fillet_the_kernel_declines_records_nothing_and_says_why() {
             distance: 10.0.into(),
             mode: ExtrusionMode::Add,
         });
-        let disc = PI * 25.0 * 10.0;
+        let oval = PI * 5.0 * 3.0 * 10.0;
         let top = face(part.body(), DVec3::Z, 10.0);
         let rim = part
             .body()
@@ -513,7 +671,7 @@ fn a_chamfer_or_a_fillet_the_kernel_declines_records_nothing_and_says_why() {
             .find(|name| name.between.contains(&vec![top]))
             .expect("the rim of the top");
         let before = part.history.clone();
-        let what = format!("{shape:?} on the rim of a disc");
+        let what = format!("{shape:?} on the elliptic rim of an oval");
 
         let outcome = part.apply(Operation::Blend {
             edges: vec![rim],
@@ -530,14 +688,14 @@ fn a_chamfer_or_a_fillet_the_kernel_declines_records_nothing_and_says_why() {
         assert!(part.body().is_exact(), "{what}: exact");
         assert_near(
             part.body().volume(),
-            disc,
-            &format!("{what}: the disc as it was"),
+            oval,
+            &format!("{what}: the oval as it was"),
         );
 
         part.undo();
         assert!(
             part.body().is_empty(),
-            "{what}: one undo takes the disc's extrusion back, there being no step after it",
+            "{what}: one undo takes the oval's extrusion back, there being no step after it",
         );
     }
 }
