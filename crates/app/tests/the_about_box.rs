@@ -50,6 +50,102 @@
 //! workflow sets `LARISSA_VERSION` at build time, which a test build never
 //! sees.
 
+mod driver;
+
+use egui::accesskit::Role;
+use egui_kittest::kittest::{NodeT, Queryable};
+
+/// What the entry reads, and what the window it opens is called: an icon may
+/// stand before it, as « ⚙ » stands before the preferences.
+const ABOUT: &str = "À propos";
+
+const THE_PREFERENCES: &str = "⚙ Préférences";
+
+/// The cross of a window, as the preferences name theirs.
+const CLOSE: &str = "Fermer";
+
+fn names(node: &egui_kittest::Node<'_>, role: Role, text: &str) -> bool {
+    let read = node.accesskit_node();
+    read.role() == role && read.label().is_some_and(|label| label.contains(text))
+}
+
+fn the_about_button<'a>(app: &'a driver::App) -> Option<egui_kittest::Node<'a>> {
+    app.query_all_by_role(Role::Button)
+        .find(|node| names(node, Role::Button, ABOUT))
+}
+
+fn the_about_box<'a>(app: &'a driver::App) -> Option<egui_kittest::Node<'a>> {
+    app.query_all_by_role(Role::Window)
+        .find(|node| names(node, Role::Window, ABOUT))
+}
+
+#[test]
+fn clicking_about_on_the_start_menu_opens_the_about_box_and_its_cross_closes_it() {
+    let mut app = driver::open_on("clicking_about_on_the_start_menu", driver::SCREEN);
+    let window = app.ctx.content_rect();
+    assert!(
+        the_about_box(&app).is_none(),
+        "the about box is open before anything was clicked: {:?}",
+        driver::on_screen(&app),
+    );
+
+    {
+        let button = the_about_button(&app).unwrap_or_else(|| {
+            panic!(
+                "no « {ABOUT} » button on the start menu, showing {:?}",
+                driver::on_screen(&app),
+            )
+        });
+        let preferences = app.get_by_label(THE_PREFERENCES).rect();
+        let at = button.rect();
+        assert!(
+            window.contains_rect(at),
+            "the start menu's « {ABOUT} » lies at {at:?}, off the {window:?} window",
+        );
+        assert!(
+            preferences.y_range().contains(at.center().y),
+            "the start menu's « {ABOUT} » at {at:?} does not stand beside its \
+             « {THE_PREFERENCES} » at {preferences:?}",
+        );
+        button.click();
+    }
+    app.run();
+    driver::hold_the_canvas(&mut app);
+
+    {
+        let about = the_about_box(&app).unwrap_or_else(|| {
+            panic!(
+                "a click on the start menu's « {ABOUT} » opened no window of that name, \
+                 showing {:?}",
+                driver::on_screen(&app),
+            )
+        });
+        let cross = about
+            .children_recursive()
+            .find(|node| names(node, Role::Button, CLOSE))
+            .unwrap_or_else(|| {
+                panic!(
+                    "the about box has no « {CLOSE} » cross, showing {:?}",
+                    driver::on_screen(&app),
+                )
+            });
+        let at = cross.rect();
+        assert!(
+            window.contains(at.center()),
+            "the about box's « {CLOSE} » lies at {at:?}, off the {window:?} window",
+        );
+        cross.click();
+    }
+    app.run();
+    driver::hold_the_canvas(&mut app);
+
+    assert!(
+        the_about_box(&app).is_none(),
+        "the about box's « {CLOSE} » left it open, showing {:?}",
+        driver::on_screen(&app),
+    );
+}
+
 #[test]
 fn the_version_shown_is_the_tag_s_without_its_v_or_else_the_package_s() {
     let package = "4.2.0";

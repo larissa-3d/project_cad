@@ -939,6 +939,8 @@
   "app.free_view": "Vue 3D libre",
   "app.settings": "⚙ Préférences",
   "app.settings_window": "Préférences",
+  "app.about": "À propos",
+  "app.about_window": "À propos",
   "app.alerts_one": "{count} alerte",
   "app.alerts_many": "{count} alertes",
   "app.reference_notice": "Corps de référence importé de {file} : il ne peut pas être modifié.",

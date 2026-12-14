@@ -27,6 +27,7 @@ pub struct CaoApp {
     screen: Screen,
     remembered: Remembered,
     settings_open: bool,
+    about_open: bool,
     settings_editor: crate::screens::settings::SettingsEditor,
     start_menu: crate::screens::start_menu::StartMenu,
     error: Option<String>,
@@ -78,6 +79,7 @@ impl CaoApp {
             screen: Screen::StartMenu,
             remembered,
             settings_open: false,
+            about_open: false,
             settings_editor: crate::screens::settings::SettingsEditor::default(),
             start_menu: Default::default(),
             error,
@@ -109,10 +111,16 @@ impl CaoApp {
             return;
         }
         let settings = self.remembered.lang().t("app.settings");
+        let about = self.remembered.lang().t("app.about");
         egui::Panel::bottom("start_menu_settings").show(ui, |ui| {
-            if ui.button(settings).clicked() {
-                self.settings_open = true;
-            }
+            ui.horizontal(|ui| {
+                if ui.button(settings).clicked() {
+                    self.settings_open = true;
+                }
+                if ui.button(about).clicked() {
+                    self.about_open = !self.about_open;
+                }
+            });
         });
         let action = screens::start_menu::show(
             ui,
@@ -346,6 +354,7 @@ impl eframe::App for CaoApp {
             self.show_part(ui);
         }
         self.show_settings(ui);
+        self.show_about(ui);
         self.ask_the_unit(ui);
         screens::viewport::repaint_if_the_atlas_grew(ui.ctx());
         // An error found at the end of a frame is drawn by the next one, which
