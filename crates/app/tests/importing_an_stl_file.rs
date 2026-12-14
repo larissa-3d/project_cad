@@ -40,12 +40,27 @@
 //!   `a_part_imported_from_stl_is_never_written_nor_remembered_among_the_recent_parts`;
 //!   what else a reference part refuses is held for every reference part in
 //!   `importing_a_step_file.rs`
+//! - from the issue's "What it does", units are asked once when opening, since
+//!   STL carries none, millimetres by default: the file chosen opens only once
+//!   the unit of its numbers is answered, « Millimètres » chosen first, and the
+//!   question is gone with the part open —
+//!   `an_stl_file_chosen_asks_once_in_which_unit_its_numbers_are_millimetres_chosen_first`;
+//!   each unit opens the bracket at its size in millimetres, the middle of its
+//!   height read off the section view 5 mm in millimetres, 50 in centimetres,
+//!   5000 in metres and 127 in inches —
+//!   `each_unit_chosen_opens_the_file_at_its_size_in_millimetres`; the
+//!   question answered « Annuler » opens nothing and leaves the start screen
+//!   saying what it said —
+//!   `cancelling_the_unit_question_opens_nothing_and_leaves_the_start_screen_as_it_was`;
+//!   a STEP file, which carries its unit, asks none —
+//!   `a_step_file_asks_no_unit`
 
 mod driver;
 
 use std::path::{Path, PathBuf};
 
-use egui_kittest::kittest::NodeT as _;
+use egui::accesskit::Toggled;
+use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use glam::{DVec2, DVec3};
 use larissa_part::PartDocument;
 use larissa_part::history::{ExtrusionMode, Operation, PointRef};
@@ -53,6 +68,19 @@ use larissa_sketch::WorkPlane;
 
 /// The start screen's one import, as the user reads it.
 const IMPORT: &str = "Importer un STEP ou un STL…";
+
+/// What the question asked of an STL file offers, as the user reads it, each
+/// unit with how many millimetres one of the file's numbers then stands for.
+const UNITS: [(&str, f64); 4] = [
+    ("Millimètres", 1.0),
+    ("Centimètres", 10.0),
+    ("Mètres", 1000.0),
+    ("Pouces", 25.4),
+];
+
+/// The question's answer that opens the file, and the one that opens nothing.
+const OPEN: &str = "Ouvrir";
+const CANCEL: &str = "Annuler";
 
 /// What the bar of a part imported from `bracket.stl` says for as long as it
 /// is open.
@@ -117,6 +145,40 @@ fn ready_to_import(test: &str, name: &str, bytes: &[u8]) -> driver::App {
     app
 }
 
+/// Whether the question of the file's unit stands on screen, every unit it
+/// offers there to be chosen.
+fn asks_the_unit(app: &driver::App) -> bool {
+    UNITS
+        .iter()
+        .all(|(unit, _)| app.query_all_by_label(unit).next().is_some())
+}
+
+/// Whether the choice reading exactly `label` stands chosen.
+fn chosen(app: &driver::App, label: &str) -> bool {
+    app.query_all_by_label(label)
+        .any(|node| node.accesskit_node().toggled() == Some(Toggled::True))
+}
+
+/// The start screen's import, the unit of an STL file answered with the one
+/// chosen first, millimetres, when it is asked: what a file is imported with
+/// by a test about something else.
+fn import_in_millimetres(app: &mut driver::App) {
+    driver::click(app, IMPORT);
+    if asks_the_unit(app) {
+        driver::click_exactly(app, OPEN);
+    }
+}
+
+/// The distance the section view's panel reads once « Plan XY » is chosen:
+/// the middle of the part's height, in millimetres.
+fn the_middle_of_its_height(app: &mut driver::App) -> f64 {
+    driver::click_in_the_bar(app, "Vue en coupe");
+    driver::click(app, "Plan XY");
+    let read = driver::field_beside(app, "Distance");
+    read.parse()
+        .unwrap_or_else(|_| panic!("the section panel reads its distance as « {read} »"))
+}
+
 fn a_part_is_open(app: &driver::App) -> bool {
     app.state().where_the_view_shows(DVec3::ZERO).is_some()
 }
@@ -177,7 +239,7 @@ fn an_stl_file_imported_from_the_start_screen_opens_on_the_part_screen_as_a_refe
     let test = "an_stl_file_imported_from_the_start_screen_opens_on_the_part_screen";
     let mut app = ready_to_import(test, "bracket.stl", &the_bracket_s_stl());
 
-    driver::click(&mut app, IMPORT);
+    import_in_millimetres(&mut app);
 
     assert!(
         a_part_is_open(&app),
@@ -205,7 +267,7 @@ fn an_stl_file_named_in_capitals_opens_all_the_same() {
     let test = "an_stl_file_named_in_capitals_opens_all_the_same";
     let mut app = ready_to_import(test, "BRACKET.STL", &the_bracket_s_stl());
 
-    driver::click(&mut app, IMPORT);
+    import_in_millimetres(&mut app);
 
     assert!(
         a_part_is_open(&app),
@@ -232,7 +294,7 @@ fn a_part_imported_from_stl_is_never_written_nor_remembered_among_the_recent_par
     let recents = at.config.join("recents.json");
     let laid = everything_under(&documents);
     let remembered = std::fs::read(&recents).ok();
-    driver::click(&mut app, IMPORT);
+    import_in_millimetres(&mut app);
     assert!(
         a_part_is_open(&app),
         "the bracket's STL file does not open, the bar saying {:?}",
@@ -292,8 +354,8 @@ fn an_open_mesh_imported_shows_one_alert_speaking_of_its_volume_and_a_closed_one
     );
     let mut open = ready_to_import(test, "bracket.stl", &the_bracket_s_stl_with_a_hole());
 
-    driver::click(&mut closed, IMPORT);
-    driver::click(&mut open, IMPORT);
+    import_in_millimetres(&mut closed);
+    import_in_millimetres(&mut open);
 
     assert!(
         a_part_is_open(&closed) && a_part_is_open(&open),
@@ -333,7 +395,7 @@ fn an_stl_file_cut_short_is_refused_with_a_message_naming_its_count_and_its_leng
     let count = (whole.len() - 84) / 50;
     let mut app = ready_to_import(test, "bracket.stl", cut);
 
-    driver::click(&mut app, IMPORT);
+    import_in_millimetres(&mut app);
 
     assert!(!a_part_is_open(&app), "an STL file cut short opens");
     assert!(
@@ -348,5 +410,130 @@ fn an_stl_file_cut_short_is_refused_with_a_message_naming_its_count_and_its_leng
         "nothing on screen names the {count} triangles the header declares and the {} bytes \
          the file has: {said:?}",
         cut.len(),
+    );
+}
+
+#[test]
+fn an_stl_file_chosen_asks_once_in_which_unit_its_numbers_are_millimetres_chosen_first() {
+    let test = "an_stl_file_chosen_asks_once_in_which_unit_its_numbers_are";
+    let mut app = ready_to_import(test, "bracket.stl", &the_bracket_s_stl());
+
+    driver::click(&mut app, IMPORT);
+
+    assert!(
+        asks_the_unit(&app),
+        "no question asks in which unit the file's numbers are, offering {:?}: {:?}",
+        UNITS.map(|(unit, _)| unit),
+        driver::on_screen(&app),
+    );
+    assert!(
+        !a_part_is_open(&app),
+        "the file opens before its unit is answered"
+    );
+    let first: Vec<&str> = UNITS
+        .iter()
+        .map(|(unit, _)| *unit)
+        .filter(|unit| chosen(&app, unit))
+        .collect();
+    assert_eq!(
+        first,
+        ["Millimètres"],
+        "the question does not stand on millimetres alone"
+    );
+    driver::click_exactly(&mut app, OPEN);
+    assert!(
+        a_part_is_open(&app),
+        "the file does not open once its unit is answered, the bar saying {:?}",
+        driver::said(&app)
+    );
+    assert!(
+        !asks_the_unit(&app),
+        "the question is still asked with the part open"
+    );
+    let middle = the_middle_of_its_height(&mut app);
+    assert!(
+        (middle - 5.0).abs() < 1e-9,
+        "the bracket 10 mm high opened in millimetres has its middle at {middle} mm"
+    );
+}
+
+#[test]
+fn each_unit_chosen_opens_the_file_at_its_size_in_millimetres() {
+    let mut wrong = Vec::new();
+    for (rank, (unit, millimetres)) in UNITS.into_iter().enumerate() {
+        let test = format!("each_unit_chosen_opens_the_file_at_its_size_{rank}");
+        let mut app = ready_to_import(&test, "bracket.stl", &the_bracket_s_stl());
+        driver::click(&mut app, IMPORT);
+        if !asks_the_unit(&app) {
+            wrong.push(format!("{unit}: no question asks the unit"));
+            continue;
+        }
+
+        driver::click_exactly(&mut app, unit);
+        driver::click_exactly(&mut app, OPEN);
+
+        if !a_part_is_open(&app) {
+            wrong.push(format!("{unit}: the file does not open"));
+            continue;
+        }
+        let middle = the_middle_of_its_height(&mut app);
+        let expected = 5.0 * millimetres;
+        if (middle - expected).abs() > 1e-9 * expected {
+            wrong.push(format!(
+                "{unit}: the middle of the bracket's height stands at {middle} mm, not {expected}"
+            ));
+        }
+    }
+
+    assert!(
+        wrong.is_empty(),
+        "a bracket of numbers 10 high is not opened at its size in each unit:\n  {}",
+        wrong.join("\n  ")
+    );
+}
+
+#[test]
+fn cancelling_the_unit_question_opens_nothing_and_leaves_the_start_screen_as_it_was() {
+    let test = "cancelling_the_unit_question_opens_nothing";
+    let mut app = ready_to_import(test, "bracket.stl", &the_bracket_s_stl());
+    let before = driver::said(&app);
+    driver::click(&mut app, IMPORT);
+    assert!(
+        asks_the_unit(&app),
+        "no question asks in which unit the file's numbers are: {:?}",
+        driver::on_screen(&app),
+    );
+
+    driver::click_exactly(&mut app, CANCEL);
+
+    assert!(
+        !a_part_is_open(&app),
+        "the file opens though the question was cancelled"
+    );
+    assert!(!asks_the_unit(&app), "the question stays once cancelled");
+    assert_eq!(
+        driver::said(&app),
+        before,
+        "a cancelled question leaves the start screen other than it was"
+    );
+}
+
+#[test]
+fn a_step_file_asks_no_unit() {
+    let test = "a_step_file_asks_no_unit";
+    let text =
+        larissa_solid::step::of(bracket().body(), 1.0).expect("the bracket is written to STEP");
+    let mut app = ready_to_import(test, "bracket.step", text.as_bytes());
+
+    driver::click(&mut app, IMPORT);
+
+    assert!(
+        !asks_the_unit(&app),
+        "a STEP file, which carries its unit, is asked one"
+    );
+    assert!(
+        a_part_is_open(&app),
+        "the bracket's STEP file does not open at once, the bar saying {:?}",
+        driver::said(&app)
     );
 }

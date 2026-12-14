@@ -3,9 +3,10 @@
 
 use std::path::PathBuf;
 
-use larissa_part::PartDocument;
+use larissa_part::{PartDocument, PartFileError};
 
 use super::CaoApp;
+use super::unit_question::UnitAsked;
 use crate::adapters::files::DiskFiles;
 use crate::autosave::Autosave;
 use crate::screens::extrusion::ExtrusionState;
@@ -43,21 +44,33 @@ impl CaoApp {
     }
 
     /// The STEP or STL file the system's dialog names, told apart by its
-    /// extension in either case, opened as a reference part. Left out of the
+    /// extension in either case, opened as a reference part: a STEP at once,
+    /// an STL once the unit of its numbers is answered. Left out of the
     /// recent parts, which list what this application keeps.
     pub(super) fn import(&mut self) {
         let Some(path) = self.file_dialogs.open_from(&IMPORTED_EXTENSIONS) else {
             return;
         };
-        let now = chrono::Utc::now();
         let is_stl = path
             .extension()
             .is_some_and(|extension| extension.eq_ignore_ascii_case("stl"));
-        let imported = if is_stl {
-            PartDocument::imported_stl(&DiskFiles, &path, 1.0, now)
-        } else {
-            PartDocument::imported(&DiskFiles, &path, now)
-        };
+        if is_stl {
+            self.unit_asked = Some(UnitAsked::of(path));
+            return;
+        }
+        let imported = PartDocument::imported(&DiskFiles, &path, chrono::Utc::now());
+        self.open_imported(imported, path);
+    }
+
+    /// The STL file at `path`, each of its numbers worth
+    /// `millimetres_per_unit` millimetres, opened as a reference part.
+    pub(super) fn import_stl(&mut self, path: PathBuf, millimetres_per_unit: f64) {
+        let now = chrono::Utc::now();
+        let imported = PartDocument::imported_stl(&DiskFiles, &path, millimetres_per_unit, now);
+        self.open_imported(imported, path);
+    }
+
+    fn open_imported(&mut self, imported: Result<PartDocument, PartFileError>, path: PathBuf) {
         match imported {
             Ok(doc) => self.open_unremembered(doc, path),
             Err(err) => self.error = Some(wording::part_file::say(self.remembered.lang(), &err)),

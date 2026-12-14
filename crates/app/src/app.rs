@@ -16,6 +16,7 @@ pub mod on_screen;
 mod opening;
 mod put_away;
 mod settings_window;
+mod unit_question;
 
 pub use crate::screens::viewport::EDGE_REACH;
 pub use native_options::native_options;
@@ -36,6 +37,8 @@ pub struct CaoApp {
     /// The platform's file dialogs, through which a profile is shared and a
     /// STEP file imported.
     file_dialogs: Box<dyn crate::ports::file_dialogs::FileDialogs>,
+    /// An STL file chosen to import, waiting for the unit of its numbers.
+    unit_asked: Option<unit_question::UnitAsked>,
 }
 
 impl CaoApp {
@@ -80,6 +83,7 @@ impl CaoApp {
             painter,
             window,
             file_dialogs: Box::new(crate::adapters::file_dialogs::NativeFileDialogs),
+            unit_asked: None,
         };
         if let Some(part) = opening {
             app.open_part(part);
@@ -340,6 +344,7 @@ impl eframe::App for CaoApp {
             self.show_part(ui);
         }
         self.show_settings(ui);
+        self.ask_the_unit(ui);
         screens::viewport::repaint_if_the_atlas_grew(ui.ctx());
         // An error found at the end of a frame is drawn by the next one, which
         // nothing else may be about to ask for.
