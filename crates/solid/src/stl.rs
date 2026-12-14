@@ -12,7 +12,7 @@ use crate::Body;
 pub struct Uncovered;
 
 /// The body's triangles standing within `gap` millimetres of its surfaces,
-/// written in millimetres.
+/// or a mesh's own whatever the gap, written in millimetres.
 pub fn of(body: &Body, gap: f64, millimetres_per_unit: f64) -> Result<Vec<u8>, Uncovered> {
     let triangles = body
         .triangles_within(gap / millimetres_per_unit)

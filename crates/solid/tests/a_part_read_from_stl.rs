@@ -32,6 +32,30 @@
 //! - from the issue's "What it does", a `.stl` file is binary or ASCII: the
 //!   same triangles written as clear text read as they do in binary —
 //!   `a_clear_text_stl_reads_as_the_same_triangles_as_its_binary_form`
+//! - found in review: clear text another program writes reads as its
+//!   triangles, rather than being refused by a count it never had — its name
+//!   written in Latin-1, the name line being skipped —
+//!   `a_clear_text_named_in_latin_1_reads_as_its_triangles`; its keywords in
+//!   capitals — `a_clear_text_written_in_capitals_reads_as_the_same_triangles`;
+//!   its lines ended the Windows way —
+//!   `a_clear_text_with_windows_line_ends_reads_as_the_same_triangles`
+//! - found in review: nothing after the first `endsolid` is dropped — a clear
+//!   text of two solids reads the facets of both, in order —
+//!   `a_clear_text_of_two_solids_reads_the_facets_of_both_in_order`; and words
+//!   after the last `endsolid` that open no solid are refused by their line
+//!   rather than read past —
+//!   `words_after_the_last_endsolid_that_open_no_solid_are_refused_by_their_line`
+//! - found in review: a mesh read from STL is written again as exactly its
+//!   triangles, whatever the level asked, where it was refused at every level —
+//!   `a_mesh_read_from_stl_is_written_again_as_exactly_its_triangles_whatever_the_gap`;
+//!   in millimetres, from the unit it was opened in —
+//!   `a_mesh_opened_in_units_of_two_and_a_half_millimetres_is_written_again_in_millimetres`
+//! - found by the criteria check, the issue's "sectioned": a mesh behind a
+//!   plane at mid-height ends at the plane and stays a mesh, and what stands in
+//!   front of it starts there —
+//!   `a_mesh_behind_a_plane_at_mid_height_ends_at_the_plane_and_stays_a_mesh`;
+//!   a plane that misses the mesh leaves it whole on one side and nothing on
+//!   the other — `a_plane_that_misses_a_mesh_leaves_it_whole_or_takes_it_all`
 
 use std::f64::consts::{PI, TAU};
 
@@ -332,5 +356,211 @@ fn a_clear_text_stl_reads_as_the_same_triangles_as_its_binary_form() {
         (clear_text.volume() - 1000.0).abs() < 1e-9,
         "the tetrahedron of legs 10, 20 and 30 encloses 1000, the clear text {}",
         clear_text.volume(),
+    );
+}
+
+/// The tetrahedron's triangles as the file holds them.
+fn tetrahedron() -> Vec<[DVec3; 3]> {
+    TETRAHEDRON
+        .iter()
+        .map(|corners| corners.map(|corner| Vec3::from_array(corner).as_dvec3()))
+        .collect()
+}
+
+/// The triangles `bytes` read as, in millimetres, or the case they are
+/// refused by.
+fn read_from(bytes: &[u8]) -> Result<Vec<[DVec3; 3]>, stl::Unread> {
+    stl::read(bytes, 1.0).map(|mesh| mesh.triangles())
+}
+
+/// The tetrahedron's clear text, its lines numbered from 1 in `from..=to`.
+fn lines_of_the_clear_text(from: usize, to: usize) -> String {
+    TETRAHEDRON_IN_CLEAR_TEXT
+        .lines()
+        .skip(from - 1)
+        .take(to + 1 - from)
+        .map(|line| format!("{line}\n"))
+        .collect()
+}
+
+#[test]
+fn a_clear_text_named_in_latin_1_reads_as_its_triangles() {
+    let mut bytes = b"solid Pi\xE8ce1\n".to_vec();
+    bytes.extend_from_slice(lines_of_the_clear_text(2, 29).as_bytes());
+    bytes.extend_from_slice(b"endsolid Pi\xE8ce1\n");
+
+    assert_eq!(
+        read_from(&bytes),
+        Ok(tetrahedron()),
+        "a clear text whose name is written in Latin-1 does not read as its triangles"
+    );
+}
+
+#[test]
+fn a_clear_text_written_in_capitals_reads_as_the_same_triangles() {
+    let in_capitals = TETRAHEDRON_IN_CLEAR_TEXT.to_uppercase();
+
+    assert_eq!(
+        read_from(in_capitals.as_bytes()),
+        Ok(tetrahedron()),
+        "SOLID, FACET NORMAL, OUTER LOOP, VERTEX, ENDLOOP, ENDFACET and ENDSOLID do not read \
+         as their lower-case words"
+    );
+}
+
+#[test]
+fn a_clear_text_with_windows_line_ends_reads_as_the_same_triangles() {
+    let with_windows_ends = TETRAHEDRON_IN_CLEAR_TEXT.replace('\n', "\r\n");
+
+    assert_eq!(
+        read_from(with_windows_ends.as_bytes()),
+        Ok(tetrahedron()),
+        "lines ended by a carriage return and a line feed do not read as the same triangles"
+    );
+}
+
+#[test]
+fn a_clear_text_of_two_solids_reads_the_facets_of_both_in_order() {
+    let two_solids = format!(
+        "solid first\n{}endsolid first\nsolid second\n{}endsolid second\n",
+        lines_of_the_clear_text(2, 15),
+        lines_of_the_clear_text(16, 29),
+    );
+
+    assert_eq!(
+        read_from(two_solids.as_bytes()),
+        Ok(tetrahedron()),
+        "two solids of two facets each do not read as the four facets in order"
+    );
+}
+
+#[test]
+fn words_after_the_last_endsolid_that_open_no_solid_are_refused_by_their_line() {
+    let trailed = format!("{TETRAHEDRON_IN_CLEAR_TEXT}\nwritten by hand\n");
+
+    assert_eq!(
+        read_from(trailed.as_bytes()),
+        Err(stl::Unread::UnreadLine { line: 32 }),
+        "words standing after the last endsolid, on line 32, are read past"
+    );
+}
+
+#[test]
+fn a_mesh_read_from_stl_is_written_again_as_exactly_its_triangles_whatever_the_gap() {
+    let mut wrong = Vec::new();
+    for (name, part) in [("block", block()), ("bored cylinder", bored_cylinder())] {
+        let file = stl::of(&part, 0.02, 1.0).expect("the part is written");
+        let mesh = stl::read(&file, 1.0).expect("the file is read");
+        for gap in [1e-6, 0.005, 0.02, 0.1, 10.0] {
+            match stl::of(&mesh, gap, 1.0) {
+                Ok(again) => {
+                    if read_from(&again) != Ok(mesh.triangles()) {
+                        wrong.push(format!(
+                            "the {name} written again at {gap} mm is other triangles"
+                        ));
+                    }
+                }
+                Err(_) => wrong.push(format!("the {name} is not written again at {gap} mm")),
+            }
+        }
+    }
+
+    assert!(
+        wrong.is_empty(),
+        "a mesh read from STL is not written again as its triangles:\n  {}",
+        wrong.join("\n  ")
+    );
+}
+
+#[test]
+fn a_mesh_opened_in_units_of_two_and_a_half_millimetres_is_written_again_in_millimetres() {
+    let file = stl::of(&bored_cylinder(), 0.02, 1.0).expect("the part is written");
+    let in_units = stl::read(&file, 2.5).expect("the file is read");
+
+    let again = stl::of(&in_units, 0.02, 2.5).expect("the mesh is written again");
+
+    assert_eq!(
+        read_from(&again),
+        read_from(&file),
+        "a mesh opened in units of 2.5 mm is not written again in the millimetres it was read in"
+    );
+}
+
+/// The area the triangles cover.
+fn area(triangles: &[[DVec3; 3]]) -> f64 {
+    triangles
+        .iter()
+        .map(|[a, b, c]| (*b - *a).cross(*c - *a).length() / 2.0)
+        .sum()
+}
+
+#[test]
+fn a_mesh_behind_a_plane_at_mid_height_ends_at_the_plane_and_stays_a_mesh() {
+    let mesh = stl::read(
+        &stl::of(&block(), 0.02, 1.0).expect("the block is written"),
+        1.0,
+    )
+    .expect("the file is read");
+
+    let behind = mesh.behind(DVec3::Z, 5.0);
+    let in_front = mesh.in_front(DVec3::Z, 5.0);
+
+    assert!(
+        !behind.is_exact() && !in_front.is_exact(),
+        "a mesh cut by a plane is turned into the exact kernel's faces"
+    );
+    let near = |one: DVec3, other: DVec3, by: f64| (one - other).abs().max_element() <= by;
+    let (low, high) = behind.bounds().expect("matter stands behind mid-height");
+    assert!(
+        near(low, DVec3::ZERO, 1e-12) && near(high, DVec3::new(30.0, 20.0, 5.0), 1e-12),
+        "the block behind z = 5 spans {low} to {high}"
+    );
+    let off_the_plane = 0.05;
+    let (low, high) = in_front
+        .bounds()
+        .expect("matter stands in front of mid-height");
+    assert!(
+        near(low, DVec3::new(0.0, 0.0, 5.0), off_the_plane)
+            && low.z >= 5.0
+            && near(high, DVec3::new(30.0, 20.0, 10.0), 1e-12),
+        "the block in front of z = 5 spans {low} to {high}"
+    );
+    let bottom_and_half_its_walls = 30.0 * 20.0 + 2.0 * (30.0 + 20.0) * 5.0;
+    assert!(
+        (area(&behind.triangles()) - bottom_and_half_its_walls).abs() <= 1e-9,
+        "the block behind z = 5 keeps {} of its surface, not its bottom and half its walls, {}",
+        area(&behind.triangles()),
+        bottom_and_half_its_walls,
+    );
+}
+
+#[test]
+fn a_plane_that_misses_a_mesh_leaves_it_whole_or_takes_it_all() {
+    let mesh = stl::read(
+        &stl::of(&block(), 0.02, 1.0).expect("the block is written"),
+        1.0,
+    )
+    .expect("the file is read");
+
+    let above = 20.0;
+    let below = -5.0;
+
+    assert_eq!(
+        mesh.behind(DVec3::Z, above).triangles(),
+        mesh.triangles(),
+        "the block behind a plane above it is not the whole block"
+    );
+    assert!(
+        mesh.behind(DVec3::Z, below).is_empty(),
+        "something of the block stands behind a plane below it"
+    );
+    assert_eq!(
+        mesh.in_front(DVec3::Z, below).triangles(),
+        mesh.triangles(),
+        "the block in front of a plane below it is not the whole block"
+    );
+    assert!(
+        mesh.in_front(DVec3::Z, above).is_empty(),
+        "something of the block stands in front of a plane above it"
     );
 }

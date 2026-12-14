@@ -23,6 +23,9 @@
 //!   `two_closed_meshes_touching_along_an_edge_are_closed`; and a mesh of no
 //!   triangle is closed, no edge of it lacking its partner and the nothing it
 //!   encloses being exact — `a_mesh_of_no_triangle_is_closed`
+//! - found in review: a place one facet writes `-0.000000e+00` and the next
+//!   `0.000000e+00` is one corner, and the mesh round it closed —
+//!   `a_corner_written_minus_zero_in_one_facet_and_zero_in_the_next_is_one_corner`
 
 use std::f64::consts::TAU;
 
@@ -236,4 +239,53 @@ fn a_mesh_of_no_triangle_is_closed() {
         "a file of no triangle reads as something"
     );
     assert!(nothing.is_closed());
+}
+
+/// A tetrahedron with its right angle at the origin and its legs 10, 20 and
+/// 30 long along the axes, its faces turned outwards, as clear text: the
+/// origin written `-0.000000e+00` on each axis in its first facet, as an
+/// exporter that rounds a hair under nothing writes it, and `0.000000e+00`
+/// in the others.
+const A_TETRAHEDRON_WRITTEN_WITH_MINUS_ZEROS: &str = "\
+solid signed zeros
+  facet normal 0.000000e+00 0.000000e+00 -1.000000e+00
+    outer loop
+      vertex -0.000000e+00 -0.000000e+00 -0.000000e+00
+      vertex 0.000000e+00 2.000000e+01 0.000000e+00
+      vertex 1.000000e+01 0.000000e+00 0.000000e+00
+    endloop
+  endfacet
+  facet normal 0.000000e+00 -1.000000e+00 0.000000e+00
+    outer loop
+      vertex 0.000000e+00 0.000000e+00 0.000000e+00
+      vertex 1.000000e+01 0.000000e+00 0.000000e+00
+      vertex 0.000000e+00 0.000000e+00 3.000000e+01
+    endloop
+  endfacet
+  facet normal -1.000000e+00 0.000000e+00 0.000000e+00
+    outer loop
+      vertex 0.000000e+00 0.000000e+00 0.000000e+00
+      vertex 0.000000e+00 0.000000e+00 3.000000e+01
+      vertex 0.000000e+00 2.000000e+01 0.000000e+00
+    endloop
+  endfacet
+  facet normal 8.571429e-01 4.285714e-01 2.857143e-01
+    outer loop
+      vertex 1.000000e+01 0.000000e+00 0.000000e+00
+      vertex 0.000000e+00 2.000000e+01 0.000000e+00
+      vertex 0.000000e+00 0.000000e+00 3.000000e+01
+    endloop
+  endfacet
+endsolid signed zeros
+";
+
+#[test]
+fn a_corner_written_minus_zero_in_one_facet_and_zero_in_the_next_is_one_corner() {
+    let mesh = stl::read(A_TETRAHEDRON_WRITTEN_WITH_MINUS_ZEROS.as_bytes(), 1.0)
+        .expect("the clear text is read");
+
+    assert!(
+        mesh.is_closed(),
+        "the origin written -0 in one facet and 0 in the next splits the tetrahedron open"
+    );
 }

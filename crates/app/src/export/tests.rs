@@ -22,6 +22,13 @@
 //! - a drawing in units other than millimetres is written in millimetres: the
 //!   part's own millimetres per unit is the one handed to the writer —
 //!   `a_step_export_of_a_part_drawn_at_a_scale_is_written_at_its_millimetres_per_unit`
+//!
+//! Closes #1186 — the whole transcription is in
+//! `crates/solid/tests/a_part_read_from_stl.rs`; this is a bullet the review
+//! found.
+//! - found in review: a mesh opened from an STL file is exported as its own
+//!   triangles, where the message said they did not cover the part at any
+//!   level — `an_opened_mesh_is_exported_as_its_own_triangles`
 
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
@@ -408,4 +415,37 @@ fn a_step_file_the_system_refuses_is_handed_back_as_an_error() {
         error.contains(&path.display().to_string()),
         "the error names the file refused: {error}"
     );
+}
+
+#[test]
+fn an_opened_mesh_is_exported_as_its_own_triangles() {
+    let files = InMemoryFiles::default();
+    let opened = PathBuf::from("/imports/platine.stl");
+    let file = larissa_solid::stl::of(a_block().body(), 0.02, 1.0).expect("a block is covered");
+    files.write(&opened, &file).expect("the file is laid");
+    let mut document =
+        PartDocument::imported_stl(&files, &opened, 1.0, Utc::now()).expect("the mesh opens");
+    let path = PathBuf::from("/exports/platine.stl");
+
+    let said = exported(&mut document, Command::ExportStlFine, &files, |_| {
+        Some(path.clone())
+    });
+
+    let written = files.read(&path).unwrap_or_else(|_| {
+        panic!(
+            "the opened mesh is not written, the status line saying {:?}",
+            said.message
+        )
+    });
+    let triangles = |bytes: &[u8]| {
+        larissa_solid::stl::read(bytes, 1.0)
+            .expect("the file is read")
+            .triangles()
+    };
+    assert_eq!(
+        triangles(&written),
+        triangles(&file),
+        "the opened mesh is written as other triangles than its own"
+    );
+    assert_eq!(said.error, None);
 }

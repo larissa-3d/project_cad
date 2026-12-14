@@ -161,10 +161,13 @@ impl Body {
 
     /// The triangles within `tolerance` of the true surfaces, or nothing when
     /// some face cannot be cut, or some round held, at it, or the body is a
-    /// drawing clipped behind a plane or a mesh, which have no true surfaces
-    /// of their own.
+    /// drawing clipped behind a plane, which has no true surfaces of its own.
+    /// A mesh's triangles are its surfaces, whatever the tolerance.
     pub(crate) fn triangles_within(&self, tolerance: f64) -> Option<Vec<[DVec3; 3]>> {
-        self.exact()?.triangles_within(tolerance)
+        match &self.matter {
+            Matter::Facets(facets) => Some(facets.triangles.clone()),
+            _ => self.exact()?.triangles_within(tolerance),
+        }
     }
 
     /// The face a ray meets first, if any. A mesh has no face to name.
