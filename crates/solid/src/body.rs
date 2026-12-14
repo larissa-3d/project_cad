@@ -143,6 +143,17 @@ impl Body {
         }
     }
 
+    /// Whether the body's surface leaves no hole: an exact solid's always, a
+    /// drawing clipped behind a plane's never, and a mesh's when every edge
+    /// of it is run by as many triangles one way as the other.
+    pub fn is_closed(&self) -> bool {
+        match &self.matter {
+            Matter::Exact(_) => true,
+            Matter::Clipped(_) => false,
+            Matter::Facets(facets) => facets.is_closed(),
+        }
+    }
+
     /// The triangles the body is drawn with.
     pub fn triangles(&self) -> Vec<[DVec3; 3]> {
         self.drawing().triangles.clone()

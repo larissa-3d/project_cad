@@ -14,10 +14,12 @@
 //!   than the level's gap where a round wall stands at its edge, and enclose
 //!   the part's volume within the gap times its area —
 //!   `a_part_written_to_stl_and_read_back_spans_its_box_and_encloses_its_volume_within_the_gap`
-//! - An open mesh shows the alert — no test: written after the first
-//!   criterion's; whether a mesh read is closed is the kernel's and will be
-//!   held here, the alert is `larissa_app`'s and will be transcribed beside its
-//!   test there
+//! - An open mesh shows the alert — no test: held in three files, each
+//!   carrying this bullet beside its tests: whether a mesh read is closed, the
+//!   kernel's half, in
+//!   `crates/solid/tests/an_open_mesh_is_told_from_a_closed_one.rs`; the part
+//!   document's in `crates/part/tests/an_stl_file_opens_as_a_reference_part.rs`;
+//!   the alert itself in `crates/app/tests/importing_an_stl_file.rs`
 //! - A file with a corrupt header is refused with a named error — no test:
 //!   held in `crates/solid/tests/a_corrupt_stl_file_is_refused_by_name.rs`,
 //!   which carries this bullet beside its tests, one named case for each way
