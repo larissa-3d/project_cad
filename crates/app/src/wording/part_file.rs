@@ -1,5 +1,6 @@
 use larissa_part::{FileError, PartFileError};
 use larissa_solid::step::Unread;
+use larissa_solid::stl;
 
 use crate::lang::Catalogue;
 use crate::wording::file;
@@ -37,6 +38,34 @@ pub fn say(lang: &Catalogue, error: &PartFileError) -> String {
             &[("name", &larissa_part::library::name_of(path))],
         ),
         PartFileError::Unread(unread) => step(lang, unread),
+        PartFileError::UnreadStl(unread) => stl(lang, *unread),
+    }
+}
+
+/// What an STL file the reader refuses is told by: the length, the count,
+/// the line or the facet it names. An empty file is said to be empty rather
+/// than to hold no byte.
+fn stl(lang: &Catalogue, unread: stl::Unread) -> String {
+    match unread {
+        stl::Unread::TooShort { length: 0 } => lang.t("part_file.stl_empty"),
+        stl::Unread::TooShort { length } => lang.t_with(
+            "part_file.stl_too_short",
+            &[("length", &length.to_string())],
+        ),
+        stl::Unread::CountOffItsLength { count, length } => lang.t_with(
+            "part_file.stl_count_off_its_length",
+            &[
+                ("count", &count.to_string()),
+                ("length", &length.to_string()),
+            ],
+        ),
+        stl::Unread::Unfinished => lang.t("part_file.stl_unfinished"),
+        stl::Unread::UnreadLine { line } => {
+            lang.t_with("part_file.stl_unread_line", &[("line", &line.to_string())])
+        }
+        stl::Unread::NotFinite { facet } => {
+            lang.t_with("part_file.stl_not_finite", &[("facet", &facet.to_string())])
+        }
     }
 }
 

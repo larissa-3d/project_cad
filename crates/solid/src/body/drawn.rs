@@ -1,8 +1,12 @@
 //! The triangles an exact body is drawn with, each knowing the face it was cut
 //! from: what the view draws, lights and picks in, and what is left of the
-//! body behind a plane where the kernel declines to cut it there.
+//! body behind a plane where the kernel declines to cut it there; or the
+//! triangles a mesh file holds, with no exact body behind them.
 
 pub(super) mod corner_normals;
+
+use std::cmp::Ordering;
+use std::collections::HashMap;
 
 use glam::DVec3;
 
@@ -56,6 +60,16 @@ impl Drawn {
             triangles: cut.triangles,
             faces: cut.faces,
             whole: cut.uncut.is_empty(),
+            normals: CornerNormals::default(),
+        }
+    }
+
+    /// Triangles with no exact body behind them, each a face of its own.
+    pub fn of_triangles(triangles: Vec<[DVec3; 3]>) -> Drawn {
+        Drawn {
+            faces: (0..triangles.len() as u32).map(FaceId).collect(),
+            triangles,
+            whole: false,
             normals: CornerNormals::default(),
         }
     }
@@ -116,6 +130,25 @@ impl Drawn {
             whole: false,
             normals: CornerNormals::default(),
         }
+    }
+
+    /// Whether every edge is run by as many triangles one way as the other,
+    /// the corners compared exactly.
+    pub fn is_closed(&self) -> bool {
+        let mut runs: HashMap<[[u64; 3]; 2], i64> = HashMap::new();
+        for triangle in &self.triangles {
+            // Adding zero turns -0 into 0, which a clear text file may write for the same place.
+            let corners = triangle.map(|corner| (corner + 0.0).to_array().map(f64::to_bits));
+            for side in 0..3 {
+                let (from, to) = (corners[side], corners[(side + 1) % 3]);
+                match from.cmp(&to) {
+                    Ordering::Less => *runs.entry([from, to]).or_default() += 1,
+                    Ordering::Greater => *runs.entry([to, from]).or_default() -= 1,
+                    Ordering::Equal => {}
+                }
+            }
+        }
+        runs.values().all(|&run| run == 0)
     }
 
     /// The volume the triangles enclose, from the signed volumes of the

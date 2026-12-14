@@ -8,7 +8,7 @@ use std::sync::{Arc, OnceLock};
 
 use glam::DVec3;
 
-use crate::body::Body;
+use crate::body::{Body, Matter};
 use crate::brep::Scale;
 
 type Lit = ([DVec3; 3], [DVec3; 3]);
@@ -29,15 +29,26 @@ impl PartialEq for CornerNormals {
 
 impl Body {
     /// The triangles the body is drawn with, each beside the way the body
-    /// faces at each of its corners. A flat face faces one way at all of them.
+    /// faces at each of its corners. A flat face faces one way at all of them,
+    /// and each facet of a mesh is a face of its own.
     pub fn triangles_with_normals(&self) -> Vec<([DVec3; 3], [DVec3; 3])> {
         let drawn = self.drawing();
         let lit = drawn.normals.0.get_or_init(|| {
+            if matches!(self.matter, Matter::Facets(_)) {
+                return flat(&drawn.triangles);
+            }
             let faces = drawn.faces.iter().map(|face| face.0 as usize);
             smoothed(drawn.triangles.iter().copied().zip(faces).collect())
         });
         lit.clone()
     }
+}
+
+fn flat(triangles: &[[DVec3; 3]]) -> Vec<Lit> {
+    triangles
+        .iter()
+        .map(|&[a, b, c]| ([a, b, c], [(b - a).cross(c - a).normalize_or_zero(); 3]))
+        .collect()
 }
 
 /// Corners of one face closer than the body's [`Scale::eps`] are one point:

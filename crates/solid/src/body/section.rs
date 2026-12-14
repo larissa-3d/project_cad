@@ -26,18 +26,24 @@ impl Body {
     /// taking matter away. An exact body is closed by a face on the plane.
     /// Where the kernel declines the cut, and for a drawing clipped already,
     /// the triangles the body is drawn with are clipped, left open where the
-    /// plane went through: a drawing, and no solid.
+    /// plane went through: a drawing, and no solid. A mesh is clipped the
+    /// same way, and stays a mesh.
     pub fn behind(&self, normal: DVec3, offset: f64) -> Body {
-        let drawn = match &self.matter {
+        let (whole, drawn) = match &self.matter {
             Matter::Exact(exact) => match exact.behind(normal, offset) {
                 Some(cut) => return Body::of_exact(cut),
-                None => exact.drawn(),
+                None => (&**exact, exact.drawn()),
             },
-            Matter::Clipped(clipped) => &clipped.drawn,
+            Matter::Clipped(clipped) => (&clipped.whole, &clipped.drawn),
+            Matter::Facets(facets) => {
+                return Body {
+                    matter: Matter::Facets(Box::new(facets.behind(normal, offset))),
+                };
+            }
         };
         Body {
             matter: Matter::Clipped(Box::new(Clipped {
-                whole: self.whole().clone(),
+                whole: whole.clone(),
                 drawn: drawn.behind(normal, offset),
             })),
         }
@@ -47,7 +53,7 @@ impl Body {
     /// closes it, cut a drawing tolerance off the plane, so that none of it
     /// lies on a sketch drawn there.
     pub fn in_front(&self, normal: DVec3, offset: f64) -> Body {
-        self.behind(-normal, -offset - DRAWN * self.whole().reach())
+        self.behind(-normal, -offset - DRAWN * self.reach())
     }
 
     /// The body parted by a plane: what [`Body::behind`] leaves, and what
@@ -60,7 +66,7 @@ impl Body {
     /// so goes behind it with [`Body::behind`]: the kernel's one tolerance, a
     /// share of how far the body reaches, wherever the plane stands.
     pub fn on_a_plane(&self) -> f64 {
-        Scale::of(self.whole().reach()).eps()
+        Scale::of(self.reach()).eps()
     }
 }
 

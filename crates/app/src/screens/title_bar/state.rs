@@ -78,9 +78,14 @@ impl Alert {
     }
 
     /// Whether that button answers to it: a chamfer or a fillet not built
-    /// has nothing to show, and is only reopened.
+    /// has nothing to show, and is only reopened; the body of a part read
+    /// from a mesh file is neither shown nor modified.
     pub fn offers(&self, button: AlertButton) -> bool {
-        button == AlertButton::Modify || !matches!(self.about, About::Blend { .. })
+        match self.about {
+            About::Body => false,
+            About::Blend { .. } => button == AlertButton::Modify,
+            _ => true,
+        }
     }
 
     /// What one of its buttons asks of the tree. « Modifier » reopens what
@@ -96,7 +101,7 @@ impl Alert {
             (AlertButton::Modify, About::Section(id)) => TreeAction::EditSection(id),
             (AlertButton::Modify, About::Volume { step }) => TreeAction::EditExtrusion(step),
             (AlertButton::Modify, About::Blend { step }) => TreeAction::EditBlend(step),
-            (AlertButton::Show, About::Blend { .. }) => TreeAction::None,
+            (AlertButton::Show, About::Blend { .. }) | (_, About::Body) => TreeAction::None,
         }
     }
 }
@@ -183,12 +188,30 @@ impl<'a> TitleBar<'a> {
     }
 }
 
-/// One alert for each element of the part wearing a badge in its tree, and
-/// one for each chamfer or fillet the part could not build.
+/// One alert for each element of the part wearing a badge in its tree, one
+/// for each chamfer or fillet the part could not build, and one for a part
+/// read from a mesh that is not closed.
 fn alerts_of(document: &PartDocument, lang: &Catalogue) -> Vec<Alert> {
     let tree = PartTree::of(document, lang);
     let flagged = tree.problems().map(|flagged| Alert::of(flagged, lang));
-    flagged.chain(blends_not_built(document, lang)).collect()
+    flagged
+        .chain(blends_not_built(document, lang))
+        .chain(open_mesh(document, lang))
+        .collect()
+}
+
+/// A warning, since the part opens all the same: the volume of a mesh with
+/// a hole in it is not to be trusted.
+fn open_mesh(document: &PartDocument, lang: &Catalogue) -> Option<Alert> {
+    (document.is_reference() && !document.body().is_closed()).then(|| {
+        let (title, sentence) = alerts::open_mesh(lang, document.name());
+        Alert {
+            about: About::Body,
+            level: Level::Warning,
+            title,
+            sentence,
+        }
+    })
 }
 
 fn blends_not_built<'a>(

@@ -32,6 +32,16 @@ pub fn why(lang: &Catalogue, problem: Problem, unstable: Option<&str>) -> String
     }
 }
 
+/// « bracket · maillage ouvert », and why that matters: the alert of a part
+/// read from a mesh that is not closed.
+pub fn open_mesh(lang: &Catalogue, part: &str) -> (String, String) {
+    let title = lang.t_with(
+        "alerts.title",
+        &[("element", part), ("problem", &lang.t("alerts.open_mesh"))],
+    );
+    (title, lang.t("alerts.open_mesh_volume_unreliable"))
+}
+
 /// Why a chamfer or a fillet laid before on `edges` edges is not built once
 /// the part replays: an edge gone, an edge it does not handle, or the
 /// computation failing.

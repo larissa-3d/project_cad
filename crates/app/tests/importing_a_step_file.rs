@@ -51,8 +51,9 @@ use larissa_part::PartDocument;
 use larissa_part::history::{ExtrusionMode, Operation, PointRef};
 use larissa_sketch::WorkPlane;
 
-/// The start screen's action, as the user reads it.
-const IMPORT: &str = "Importer un STEP…";
+/// The start screen's action, as the user reads it: one import for a STEP
+/// and an STL since #1186.
+const IMPORT: &str = "Importer un STEP ou un STL…";
 
 /// What the bar of a part imported from `bracket.step` says for as long as it
 /// is open.
@@ -221,13 +222,14 @@ fn the_import_asks_the_system_s_dialog_for_a_step_or_stp_file() {
 
     driver::click(&mut app, IMPORT);
 
-    assert_eq!(
-        dialogs.asked(),
-        [driver::Asked::Open(vec![
-            "step".to_owned(),
-            "stp".to_owned()
-        ])],
-        "the import does not ask the system's dialog for a .step or a .stp"
+    let asked = dialogs.asked();
+    assert!(
+        matches!(
+            asked.as_slice(),
+            [driver::Asked::Open(extensions)]
+                if ["step", "stp"].iter().all(|named| extensions.iter().any(|each| each == named))
+        ),
+        "the import does not ask the system's dialog for a .step or a .stp: {asked:?}"
     );
     assert!(!a_part_is_open(&app), "a cancelled import opens a part");
     assert_eq!(
