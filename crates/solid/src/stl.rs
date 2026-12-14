@@ -1,6 +1,9 @@
 //! A body as a binary STL, the file a slicer reads: an 80-byte header, the
 //! count of triangles, then each triangle's normal and three corners as
-//! little-endian `f32`, and two bytes of nothing.
+//! little-endian `f32`, and two bytes of nothing — and such a file, binary or
+//! clear text, read back into a mesh.
+
+mod read;
 
 use crate::Body;
 
@@ -27,4 +30,27 @@ pub fn of(body: &Body, gap: f64, millimetres_per_unit: f64) -> Result<Vec<u8>, U
         bytes.extend_from_slice(&[0, 0]);
     }
     Ok(bytes)
+}
+
+/// Why a file is not read: it is neither a binary STL as long as its count
+/// of triangles makes it, nor the clear text of one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unread {
+    Malformed,
+}
+
+/// The triangles the file holds, binary or clear text, as they stand and in
+/// their order, read in millimetres and given back in units of
+/// `millimetres_per_unit`: a mesh, never the exact kernel's faces. The
+/// normals the file writes are not read.
+pub fn read(bytes: &[u8], millimetres_per_unit: f64) -> Result<Body, Unread> {
+    let triangles = read::binary(bytes)
+        .or_else(|| read::clear_text(bytes))
+        .ok_or(Unread::Malformed)?;
+    Ok(Body::of_facets(
+        triangles
+            .into_iter()
+            .map(|triangle| triangle.map(|corner| corner / millimetres_per_unit))
+            .collect(),
+    ))
 }

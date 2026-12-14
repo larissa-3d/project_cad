@@ -12,7 +12,7 @@ mod turned;
 use glam::DVec3;
 use serde::{Deserialize, Serialize};
 
-use crate::brep::{self, Declined, Unstable};
+use crate::brep::{self, Declined, Scale, Unstable};
 use crate::profile::{Frame, Profile};
 use crate::turning::{Lie, Straight, Turn};
 use caught::quietly;
@@ -32,15 +32,19 @@ pub struct Body {
 }
 
 /// What the body is made of: the solid the exact kernel computed, which
-/// every step makes (#579); or, behind a plane the kernel declines to cut
-/// it along, the triangles that solid is drawn with clipped there, a
-/// drawing to look inside rather than a solid, which no step takes and no
-/// file holds. Each is boxed, being several times the size of a pointer.
+/// every step makes (#579); behind a plane the kernel declines to cut it
+/// along, the triangles that solid is drawn with clipped there, a drawing
+/// to look inside rather than a solid, which no step takes and no file
+/// holds; or the triangles a mesh file holds, as they stand, with no exact
+/// solid behind them, which no step takes either. Each is boxed, being
+/// several times the size of a pointer.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 enum Matter {
     Exact(Box<Exact>),
     #[serde(skip)]
     Clipped(Box<Clipped>),
+    #[serde(skip)]
+    Facets(Box<Drawn>),
 }
 
 impl Default for Body {
@@ -135,6 +139,7 @@ impl Body {
         match &self.matter {
             Matter::Exact(exact) => exact.is_empty(),
             Matter::Clipped(clipped) => clipped.drawn.triangles.is_empty(),
+            Matter::Facets(facets) => facets.triangles.is_empty(),
         }
     }
 
@@ -145,16 +150,17 @@ impl Body {
 
     /// The triangles within `tolerance` of the true surfaces, or nothing when
     /// some face cannot be cut, or some round held, at it, or the body is a
-    /// drawing clipped behind a plane, which has no true surfaces of its own.
+    /// drawing clipped behind a plane or a mesh, which have no true surfaces
+    /// of their own.
     pub(crate) fn triangles_within(&self, tolerance: f64) -> Option<Vec<[DVec3; 3]>> {
         self.exact()?.triangles_within(tolerance)
     }
 
-    /// The face a ray meets first, if any.
+    /// The face a ray meets first, if any. A mesh has no face to name.
     pub fn ray_hit(&self, origin: DVec3, direction: DVec3) -> Option<FaceHit> {
         quietly(|| {
             self.drawing()
-                .ray_hit(self.whole().brep(), origin, direction)
+                .ray_hit(self.whole()?.brep(), origin, direction)
         })
         .flatten()
     }
@@ -162,7 +168,7 @@ impl Body {
     /// Where the steps' numbers end: a face a step numbered from it on is one
     /// made since it was read.
     pub fn faces_end(&self) -> usize {
-        self.whole().faces_end()
+        self.whole().map_or(0, Exact::faces_end)
     }
 
     /// Moves the faces' count past the numbers a raise of `profile` would
@@ -217,6 +223,7 @@ impl Body {
         match &self.matter {
             Matter::Exact(exact) => exact.has_face(face),
             Matter::Clipped(_) => self.triangles_of(face).next().is_some(),
+            Matter::Facets(_) => false,
         }
     }
 
@@ -224,7 +231,11 @@ impl Body {
     /// under the cursor needs: at least one for every face the body holds, and
     /// none when it has no such face.
     pub fn triangles_of(&self, face: usize) -> Box<dyn Iterator<Item = [DVec3; 3]> + '_> {
-        Box::new(self.drawing().of_face(self.whole().brep(), face))
+        Box::new(
+            self.whole()
+                .into_iter()
+                .flat_map(move |whole| self.drawing().of_face(whole.brep(), face)),
+        )
     }
 
     /// Whether a face is flat, which is whether a drawing can be laid on it.
@@ -234,6 +245,7 @@ impl Body {
         match &self.matter {
             Matter::Exact(exact) => exact.is_flat(face),
             Matter::Clipped(clipped) => self.has_face(face) && clipped.whole.is_flat(face),
+            Matter::Facets(_) => false,
         }
     }
 
@@ -248,6 +260,7 @@ impl Body {
                 .has_face(face)
                 .then(|| clipped.whole.plane_of(face))
                 .flatten(),
+            Matter::Facets(_) => None,
         }
     }
 
@@ -255,16 +268,16 @@ impl Body {
     pub fn bounds(&self) -> Option<(DVec3, DVec3)> {
         match &self.matter {
             Matter::Exact(exact) => exact.bounds(),
-            Matter::Clipped(clipped) => clipped.drawn.bounds(),
+            Matter::Clipped(_) | Matter::Facets(_) => self.drawing().bounds(),
         }
     }
 
     /// The matter the body encloses; for a drawing clipped behind a plane,
-    /// which is open, what its triangles sweep from the origin.
+    /// which is open, or a mesh, what its triangles sweep from the origin.
     pub fn volume(&self) -> f64 {
         match &self.matter {
             Matter::Exact(exact) => exact.volume(),
-            Matter::Clipped(clipped) => clipped.drawn.volume(),
+            Matter::Clipped(_) | Matter::Facets(_) => self.drawing().volume(),
         }
     }
 
@@ -276,7 +289,7 @@ impl Body {
     /// its runs and the exact kernel can turn it.
     fn straight(&self, profile: &Profile, frame: Frame, turn: &Turn) -> Option<Straight> {
         let (outline, holes) = profile.exact.as_ref()?;
-        Straight::of(outline, holes, frame, turn, self.whole().reach())
+        Straight::of(outline, holes, frame, turn, self.reach())
     }
 
     fn of_exact(exact: Exact) -> Body {
@@ -285,37 +298,56 @@ impl Body {
         }
     }
 
-    /// The solid the exact kernel computed, unless the body is a drawing
-    /// clipped behind a plane.
-    fn exact(&self) -> Option<&Exact> {
-        match &self.matter {
-            Matter::Exact(exact) => Some(exact),
-            Matter::Clipped(_) => None,
+    /// The triangles a mesh file holds, as they stand and in their order.
+    pub(crate) fn of_facets(triangles: Vec<[DVec3; 3]>) -> Body {
+        Body {
+            matter: Matter::Facets(Box::new(Drawn::of_triangles(triangles))),
         }
     }
 
+    /// The solid the exact kernel computed, unless the body is a drawing
+    /// clipped behind a plane or a mesh.
+    fn exact(&self) -> Option<&Exact> {
+        match &self.matter {
+            Matter::Exact(exact) => Some(exact),
+            Matter::Clipped(_) | Matter::Facets(_) => None,
+        }
+    }
+
+    /// How far the body reaches from the origin, never less than one: a
+    /// mesh as far as its triangles do.
+    fn reach(&self) -> f64 {
+        if let Some(whole) = self.whole() {
+            return whole.reach();
+        }
+        let (low, high) = self.drawing().bounds().unwrap_or_default();
+        Scale::of(low.abs().max(high.abs()).max_element()).reach()
+    }
+
     /// The two bodies as solids, declined `Unsupported` when either is a
-    /// drawing clipped behind a plane, which no operation takes.
+    /// drawing clipped behind a plane or a mesh, which no operation takes.
     fn solids<'a>(&'a self, other: &'a Body) -> Result<(&'a Exact, &'a Exact), Declined> {
         self.exact().zip(other.exact()).ok_or(Declined::Unsupported)
     }
 
     /// The solid the exact kernel computed: the body's own, or the one a
     /// drawing clipped behind a plane was clipped from, which numbers its
-    /// faces.
-    fn whole(&self) -> &Exact {
+    /// faces; none behind a mesh.
+    fn whole(&self) -> Option<&Exact> {
         match &self.matter {
-            Matter::Exact(exact) => exact,
-            Matter::Clipped(clipped) => &clipped.whole,
+            Matter::Exact(exact) => Some(exact),
+            Matter::Clipped(clipped) => Some(&clipped.whole),
+            Matter::Facets(_) => None,
         }
     }
 
     /// The triangles the body is drawn with, each on a face of
-    /// [`Body::whole`].
+    /// [`Body::whole`], or a face of its own in a mesh.
     fn drawing(&self) -> &Drawn {
         match &self.matter {
             Matter::Exact(exact) => exact.drawn(),
             Matter::Clipped(clipped) => &clipped.drawn,
+            Matter::Facets(facets) => facets,
         }
     }
 }

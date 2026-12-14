@@ -14,8 +14,8 @@ use crate::body::caught::quietly;
 use crate::brep::{Declined, Scale};
 use instances::Instances;
 
-/// Why a body is not written: it is a drawing clipped behind a plane, made
-/// of facets rather than of exact surfaces, which no part ever is; or one of
+/// Why a body is not written: it is a drawing clipped behind a plane, or a
+/// mesh an STL file held, made of facets rather than of exact surfaces; or one of
 /// its curves no STEP entity holds would take a B-spline of more pieces than
 /// the cap to stand within the tolerance.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

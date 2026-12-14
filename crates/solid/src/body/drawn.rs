@@ -1,6 +1,7 @@
 //! The triangles an exact body is drawn with, each knowing the face it was cut
 //! from: what the view draws, lights and picks in, and what is left of the
-//! body behind a plane where the kernel declines to cut it there.
+//! body behind a plane where the kernel declines to cut it there; or the
+//! triangles a mesh file holds, with no exact body behind them.
 
 pub(super) mod corner_normals;
 
@@ -56,6 +57,16 @@ impl Drawn {
             triangles: cut.triangles,
             faces: cut.faces,
             whole: cut.uncut.is_empty(),
+            normals: CornerNormals::default(),
+        }
+    }
+
+    /// Triangles with no exact body behind them, each a face of its own.
+    pub fn of_triangles(triangles: Vec<[DVec3; 3]>) -> Drawn {
+        Drawn {
+            faces: (0..triangles.len() as u32).map(FaceId).collect(),
+            triangles,
+            whole: false,
             normals: CornerNormals::default(),
         }
     }
