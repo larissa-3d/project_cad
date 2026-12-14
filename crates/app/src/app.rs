@@ -10,6 +10,7 @@ use crate::screens::{self, OpenPart, Screen, start_menu::StartMenuAction};
 use crate::shortcuts::shortcuts_pressed;
 use crate::{MSAA_SAMPLES, adapters::files::DiskFiles, wording};
 use crate::{commands, export};
+mod about_window;
 mod library_column;
 mod native_options;
 pub mod on_screen;
@@ -19,6 +20,7 @@ mod settings_window;
 mod unit_question;
 
 pub use crate::screens::viewport::EDGE_REACH;
+pub use about_window::version_shown;
 pub use native_options::native_options;
 
 pub struct CaoApp {
