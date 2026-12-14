@@ -32,11 +32,19 @@ pub fn of(body: &Body, gap: f64, millimetres_per_unit: f64) -> Result<Vec<u8>, U
     Ok(bytes)
 }
 
-/// Why a file is not read: it is neither a binary STL as long as its count
-/// of triangles makes it, nor the clear text of one.
+/// Why a file is not read: neither binary, as long as its count of triangles
+/// makes it, nor clear text, it is shorter than a binary header, by its
+/// length, or else refused by the count its header declares and its length
+/// in bytes; a clear text ends before its `endsolid`, or holds a line that
+/// is not what an STL holds, by the line's number; or a corner of a facet is
+/// not a finite number, by the facet's. Both count from 1.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Unread {
-    Malformed,
+    TooShort { length: usize },
+    CountOffItsLength { count: u32, length: usize },
+    Unfinished,
+    UnreadLine { line: usize },
+    NotFinite { facet: usize },
 }
 
 /// The triangles the file holds, binary or clear text, as they stand and in
@@ -44,9 +52,7 @@ pub enum Unread {
 /// `millimetres_per_unit`: a mesh, never the exact kernel's faces. The
 /// normals the file writes are not read.
 pub fn read(bytes: &[u8], millimetres_per_unit: f64) -> Result<Body, Unread> {
-    let triangles = read::binary(bytes)
-        .or_else(|| read::clear_text(bytes))
-        .ok_or(Unread::Malformed)?;
+    let triangles = read::triangles(bytes)?;
     Ok(Body::of_facets(
         triangles
             .into_iter()

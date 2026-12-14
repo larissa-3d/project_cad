@@ -19,9 +19,9 @@
 //!   held here, the alert is `larissa_app`'s and will be transcribed beside its
 //!   test there
 //! - A file with a corrupt header is refused with a named error — no test:
-//!   written after the first criterion's, in
-//!   `crates/solid/tests/a_corrupt_stl_file_is_refused_by_name.rs`, which will
-//!   carry this bullet; the message the user reads is `larissa_app`'s
+//!   held in `crates/solid/tests/a_corrupt_stl_file_is_refused_by_name.rs`,
+//!   which carries this bullet beside its tests, one named case for each way
+//!   a file comes corrupt; the message the user reads is `larissa_app`'s
 //! - from the issue's "What it does", STL carries no unit and the one chosen
 //!   on opening is the one read in: a part drawn in units of 2.5 mm, written
 //!   in millimetres, reads back in its own units when opened in them, and 2.5

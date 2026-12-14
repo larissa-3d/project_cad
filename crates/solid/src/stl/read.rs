@@ -5,66 +5,119 @@
 
 use glam::{DVec3, Vec3};
 
-/// The triangles of a binary file, when its length is the one its count of
-/// triangles makes: a header may begin with `solid` as clear text does, and
-/// the length is what tells the two apart.
-pub(super) fn binary(bytes: &[u8]) -> Option<Vec<[DVec3; 3]>> {
-    let count = u32::from_le_bytes(bytes.get(80..84)?.try_into().ok()?);
-    let length = usize::try_from(count)
-        .ok()?
-        .checked_mul(50)?
-        .checked_add(84)?;
-    if length != bytes.len() {
-        return None;
+use super::Unread;
+
+/// The file read as binary when its length is the one its count of triangles
+/// makes, and as clear text otherwise when it is text beginning with
+/// `solid`: a binary header may begin with `solid` too, and the length is
+/// what tells the two apart.
+pub(super) fn triangles(bytes: &[u8]) -> Result<Vec<[DVec3; 3]>, Unread> {
+    let length = bytes.len();
+    let count = bytes
+        .get(80..84)
+        .and_then(|four| four.try_into().ok())
+        .map(u32::from_le_bytes);
+    if let Some(count) = count
+        && usize::try_from(count)
+            .ok()
+            .and_then(|count| count.checked_mul(50)?.checked_add(84))
+            == Some(length)
+    {
+        return binary(&bytes[84..]);
     }
-    let triangles = bytes[84..].as_chunks::<50>().0.iter().map(|facet| {
-        let number = |at: usize| {
-            f32::from_le_bytes([facet[at], facet[at + 1], facet[at + 2], facet[at + 3]])
-        };
-        let corner = |at: usize| Vec3::new(number(at), number(at + 4), number(at + 8)).as_dvec3();
-        [corner(12), corner(24), corner(36)]
-    });
-    Some(triangles.collect())
+    if let Ok(text) = std::str::from_utf8(bytes)
+        && text.trim_start().starts_with("solid")
+    {
+        return clear_text(text);
+    }
+    Err(count.map_or(Unread::TooShort { length }, |count| {
+        Unread::CountOffItsLength { count, length }
+    }))
 }
 
-pub(super) fn clear_text(bytes: &[u8]) -> Option<Vec<[DVec3; 3]>> {
-    let text = std::str::from_utf8(bytes).ok()?;
-    let (first, rest) = text.trim_start().split_once('\n')?;
-    if first.split_ascii_whitespace().next()? != "solid" {
-        return None;
-    }
-    let mut words = rest.split_ascii_whitespace();
+/// Each facet its normal, which is not read, its three corners and two bytes
+/// of nothing.
+fn binary(facets: &[u8]) -> Result<Vec<[DVec3; 3]>, Unread> {
+    facets
+        .as_chunks::<50>()
+        .0
+        .iter()
+        .zip(1..)
+        .map(|(facet, number)| {
+            let read = |at: usize| {
+                f32::from_le_bytes([facet[at], facet[at + 1], facet[at + 2], facet[at + 3]])
+            };
+            let corner = |at: usize| Vec3::new(read(at), read(at + 4), read(at + 8));
+            finite([corner(12), corner(24), corner(36)], number)
+        })
+        .collect()
+}
+
+fn clear_text(text: &str) -> Result<Vec<[DVec3; 3]>, Unread> {
+    let mut words = text.lines().zip(1..).flat_map(|(line, number)| {
+        line.split_ascii_whitespace()
+            .map(move |word| (number, word))
+    });
+    let named = past(&mut words, "solid")?;
+    let mut words = words.skip_while(|&(line, _)| line == named);
     let mut triangles = Vec::new();
     loop {
-        match words.next()? {
-            "endsolid" => return Some(triangles),
-            "facet" => triangles.push(facet(&mut words)?),
-            _ => return None,
+        match next(&mut words)? {
+            (_, "endsolid") => return Ok(triangles),
+            (_, "facet") => triangles.push(facet(&mut words, triangles.len() + 1)?),
+            (line, _) => return Err(Unread::UnreadLine { line }),
         }
     }
 }
 
 /// A facet past its `facet`: a normal, which is skipped, then a loop of
 /// three vertices.
-fn facet<'a>(words: &mut impl Iterator<Item = &'a str>) -> Option<[DVec3; 3]> {
-    past(words, &["normal"])?;
-    words.nth(2)?;
-    past(words, &["outer", "loop"])?;
+fn facet<'a>(
+    words: &mut impl Iterator<Item = (usize, &'a str)>,
+    number: usize,
+) -> Result<[DVec3; 3], Unread> {
+    past(words, "normal")?;
+    for _ in 0..3 {
+        next(words)?;
+    }
+    past(words, "outer")?;
+    past(words, "loop")?;
     let corners = [vertex(words)?, vertex(words)?, vertex(words)?];
-    past(words, &["endloop", "endfacet"])?;
-    Some(corners)
+    past(words, "endloop")?;
+    past(words, "endfacet")?;
+    finite(corners, number)
 }
 
-fn vertex<'a>(words: &mut impl Iterator<Item = &'a str>) -> Option<DVec3> {
-    past(words, &["vertex"])?;
-    let mut number = || words.next()?.parse::<f32>().ok();
-    Some(Vec3::new(number()?, number()?, number()?).as_dvec3())
+fn vertex<'a>(words: &mut impl Iterator<Item = (usize, &'a str)>) -> Result<Vec3, Unread> {
+    past(words, "vertex")?;
+    let mut read = || {
+        let (line, word) = next(words)?;
+        word.parse::<f32>().map_err(|_| Unread::UnreadLine { line })
+    };
+    Ok(Vec3::new(read()?, read()?, read()?))
 }
 
-/// Whether the next words are `keywords`, in order.
-fn past<'a>(words: &mut impl Iterator<Item = &'a str>, keywords: &[&str]) -> Option<()> {
-    keywords
-        .iter()
-        .all(|keyword| words.next() == Some(*keyword))
-        .then_some(())
+/// The line of the next word, which has to be `keyword`.
+fn past<'a>(
+    words: &mut impl Iterator<Item = (usize, &'a str)>,
+    keyword: &str,
+) -> Result<usize, Unread> {
+    match next(words)? {
+        (line, word) if word == keyword => Ok(line),
+        (line, _) => Err(Unread::UnreadLine { line }),
+    }
+}
+
+fn next<'a>(
+    words: &mut impl Iterator<Item = (usize, &'a str)>,
+) -> Result<(usize, &'a str), Unread> {
+    words.next().ok_or(Unread::Unfinished)
+}
+
+fn finite(corners: [Vec3; 3], facet: usize) -> Result<[DVec3; 3], Unread> {
+    if corners.iter().all(|corner| corner.is_finite()) {
+        Ok(corners.map(|corner| corner.as_dvec3()))
+    } else {
+        Err(Unread::NotFinite { facet })
+    }
 }
