@@ -67,6 +67,16 @@ const THE_RIBBON_S_PREFERENCES: &str = "Préférences";
 /// The cross of a window, as the preferences name theirs.
 const CLOSE: &str = "Fermer";
 
+const NAME: &str = "Larissa 3D";
+
+/// A crate the application is built on, named in the licences it ships.
+const A_DEPENDENCY: &str = "glam";
+
+/// The MIT licence's own words: what a licences text holds and a list of
+/// crate names does not. `rfd` and `trash` are under MIT alone, so the text
+/// is there whichever licence a dual-licensed crate is listed under.
+const WORDS_OF_A_LICENCE: &str = "Permission is hereby granted";
+
 fn names(node: &egui_kittest::Node<'_>, role: Role, text: &str) -> bool {
     let read = node.accesskit_node();
     read.role() == role && read.label().is_some_and(|label| label.contains(text))
@@ -80,6 +90,32 @@ fn the_about_button<'a>(app: &'a driver::App) -> Option<egui_kittest::Node<'a>> 
 fn the_about_box<'a>(app: &'a driver::App) -> Option<egui_kittest::Node<'a>> {
     app.query_all_by_role(Role::Window)
         .find(|node| names(node, Role::Window, ABOUT))
+}
+
+/// Every text the about box holds, as a name or as a value.
+fn texts_of_the_about_box(app: &driver::App) -> Vec<String> {
+    let about = the_about_box(app).unwrap_or_else(|| {
+        panic!(
+            "the about box is not open, showing {:?}",
+            driver::on_screen(app),
+        )
+    });
+    about
+        .children_recursive()
+        .flat_map(|node| {
+            let read = node.accesskit_node();
+            [read.label(), read.value()]
+        })
+        .flatten()
+        .collect()
+}
+
+/// The start of each text, a licences text running to thousands of lines.
+fn glimpse(texts: &[&String]) -> Vec<String> {
+    texts
+        .iter()
+        .map(|text| text.chars().take(60).collect())
+        .collect()
 }
 
 /// Clicks the « À propos » standing on the same row as `preferences`, inside
@@ -177,6 +213,37 @@ fn clicking_about_in_the_ribbon_of_the_part_screen_opens_the_about_box() {
         "the about box opened somewhere else than over the part: the ribbon is gone, \
          showing {:?}",
         driver::on_screen(&app),
+    );
+}
+
+#[test]
+fn the_about_box_shows_the_application_s_name_its_version_and_the_licences() {
+    let mut app = driver::open_on("the_about_box_shows_name_version_licences", driver::SCREEN);
+    click_about_beside(&mut app, THE_PREFERENCES, "the start menu");
+    let version =
+        larissa_app::app::version_shown(option_env!("LARISSA_VERSION"), env!("CARGO_PKG_VERSION"));
+
+    let texts = texts_of_the_about_box(&app);
+    let (licences, apart): (Vec<&String>, Vec<&String>) =
+        texts.iter().partition(|text| text.contains(A_DEPENDENCY));
+
+    assert!(
+        apart.iter().any(|text| text.contains(NAME)),
+        "the about box does not name the application « {NAME} » apart from its licences: {:?}",
+        glimpse(&apart),
+    );
+    assert!(
+        apart.iter().any(|text| text.contains(version)),
+        "the about box does not read the version {version} apart from its licences: {:?}",
+        glimpse(&apart),
+    );
+    assert!(
+        licences
+            .iter()
+            .any(|text| text.contains(WORDS_OF_A_LICENCE)),
+        "the about box holds no licences text naming « {A_DEPENDENCY} » in the same text as \
+         « {WORDS_OF_A_LICENCE} »; its texts begin {:?}",
+        glimpse(&texts.iter().collect::<Vec<_>>()),
     );
 }
 
