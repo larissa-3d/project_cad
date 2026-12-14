@@ -1,0 +1,102 @@
+name: Release
+
+# A tag v* builds the Windows and macOS applications and publishes them as a
+# GitHub Release. A push to any branch builds them the same way and keeps them
+# as artefacts of the run only, so the packaging is tried before the day it is
+# needed.
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # The about box shows the tag, its v dropped by the application; left empty
+  # on a branch, it shows the package's own version.
+  LARISSA_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+
+jobs:
+  windows:
+    name: Windows application
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # The scripts are read by bash, which a carriage return breaks.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo install cargo-about --version 0.9.3 --locked --features cli
+      - run: cargo about generate --locked --fail -c about.toml -m crates/app/Cargo.toml about.hbs -o crates/app/assets/third_party_licences.txt
+      - run: scripts/release-version.sh >> "$GITHUB_ENV"
+      - run: cargo build --release -p larissa_app --bin larissa-3d --target x86_64-pc-windows-msvc
+        env:
+          # The C runtime goes inside the executable: a clean Windows does not
+          # carry the Visual C++ one it would otherwise ask for.
+          RUSTFLAGS: -C target-feature=+crt-static
+      - run: scripts/package-windows.sh target/x86_64-pc-windows-msvc/release/larissa-3d.exe "dist/larissa-3d-$ARCHIVE_VERSION-windows-x86_64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: larissa-3d-windows-x86_64
+          path: dist/
+
+  macos:
+    name: macOS application
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo install cargo-about --version 0.9.3 --locked --features cli
+      - run: cargo about generate --locked --fail -c about.toml -m crates/app/Cargo.toml about.hbs -o crates/app/assets/third_party_licences.txt
+      - run: scripts/release-version.sh >> "$GITHUB_ENV"
+      - run: cargo build --release -p larissa_app --bin larissa-3d --target aarch64-apple-darwin --target x86_64-apple-darwin
+      - run: >-
+          scripts/package-macos.sh "$VERSION" "dist/larissa-3d-$ARCHIVE_VERSION-macos-universal.zip"
+          target/aarch64-apple-darwin/release/larissa-3d
+          target/x86_64-apple-darwin/release/larissa-3d
+      - uses: actions/upload-artifact@v4
+        with:
+          name: larissa-3d-macos-universal
+          path: dist/
+
+  checksums:
+    name: Checksums
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: larissa-3d-*
+          path: dist
+          merge-multiple: true
+      - run: cd dist && sha256sum -- *.zip | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: larissa-3d-checksums
+          path: dist/SHA256SUMS
+
+  release:
+    name: GitHub Release
+    if: github.ref_type == 'tag'
+    needs: checksums
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: larissa-3d-*
+          path: dist
+          merge-multiple: true
+      - run: |
+          prerelease=()
+          case "$GITHUB_REF_NAME" in *-*) prerelease=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes "${prerelease[@]}" dist/*
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
