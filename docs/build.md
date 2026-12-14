@@ -156,7 +156,12 @@ cargo about generate --locked --fail -c about.toml -m crates/app/Cargo.toml abou
 ```
 
 The release workflow runs that same command before it builds, so a release
-never ships a stale list. `--fail` stops on a licence nobody accepted: it goes
+never ships a stale list. On a branch it then holds the result against the
+committed file, and **the run fails when they differ**: every other build, a
+developer's included, embeds the committed one. The fix is the command above,
+and a commit of the file it writes. `about.toml` asks for no file from a
+crate's git host, so whether the command runs offline changes nothing in what
+it writes. `--fail` stops on a licence nobody accepted: it goes
 into `about.toml` once someone has read it, for the one crate that needs it
 where it can — as `epaint_default_fonts`, egui's own fonts, has `OFL-1.1` and
 `Ubuntu-font-1.0`. The two fonts in `crates/app/assets/fonts/` are files rather

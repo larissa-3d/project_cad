@@ -21,8 +21,10 @@ impl CaoApp {
         }
         let lang = self.remembered.lang();
         let version = version_shown(option_env!("LARISSA_VERSION"), env!("CARGO_PKG_VERSION"));
+        // The title names the window for whoever cannot see it; the row of the
+        // name and the cross stands in for egui's bar.
         egui::Window::new(lang.t("app.about_window"))
-            .collapsible(false)
+            .title_bar(false)
             .resizable(false)
             .default_width(WIDTH)
             .show(ui.ctx(), |ui| {

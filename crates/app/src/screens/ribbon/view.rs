@@ -227,7 +227,7 @@ impl Ribbon {
             if panel_button(ui, false, worn, lang.t("ribbon.settings")).clicked() {
                 asked.push(Command::OpenSettings);
             }
-            self.about_asked |= ui.button(lang.t("app.about")).clicked();
+            self.about_asked |= ui.selectable_label(false, lang.t("app.about")).clicked();
         };
 
         let mut row = |ui: &mut egui::Ui| {

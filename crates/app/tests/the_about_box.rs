@@ -37,10 +37,14 @@
 //! - decided with the human: on the start menu, an « À propos » button beside
 //!   « ⚙ Préférences » opens the about window, and its cross (or a second
 //!   click) closes it —
-//!   `clicking_about_on_the_start_menu_opens_the_about_box_and_its_cross_closes_it`
+//!   `clicking_about_on_the_start_menu_opens_the_about_box_and_its_cross_closes_it`,
+//!   `a_second_click_on_about_on_the_start_menu_closes_the_about_box`
 //! - decided with the human: the same entry stands in the ribbon's header on
 //!   the part screen —
-//!   `clicking_about_in_the_ribbon_of_the_part_screen_opens_the_about_box`
+//!   `clicking_about_in_the_ribbon_of_the_part_screen_opens_the_about_box`;
+//!   found in review, the ribbon's only opened: being the same entry, a second
+//!   click on it closes the box there too —
+//!   `a_second_click_on_about_in_the_ribbon_of_the_part_screen_closes_the_about_box`
 //! - decided with the human: the about window shows the application's name,
 //!   the version, and the third-party licences text —
 //!   `the_about_box_shows_the_application_s_name_its_version_and_the_licences`
@@ -149,6 +153,68 @@ fn click_about_beside(app: &mut driver::App, preferences: &str, on: &str) {
     }
     app.run();
     driver::hold_the_canvas(app);
+}
+
+/// Clicks « À propos » again with its box open, on the screen called `on`: the
+/// box is a window over the screen, and a click at the button's centre lands
+/// on the box if the box stands over it.
+fn click_about_again(app: &mut driver::App, on: &str) {
+    {
+        let about = the_about_box(app).unwrap_or_else(|| {
+            panic!(
+                "the first click on the « {ABOUT} » of {on} opened no about box, showing {:?}",
+                driver::on_screen(app),
+            )
+        });
+        let button = the_about_button(app).unwrap_or_else(|| {
+            panic!(
+                "with the about box open, no « {ABOUT} » button is left on {on}, showing {:?}",
+                driver::on_screen(app),
+            )
+        });
+        let (at, over) = (button.rect(), about.rect());
+        assert!(
+            !over.contains(at.center()),
+            "the about box at {over:?} stands over the « {ABOUT} » of {on} at {at:?}: \
+             a second click lands on the box, not on the button",
+        );
+        button.click();
+    }
+    app.run();
+    driver::hold_the_canvas(app);
+}
+
+#[test]
+fn a_second_click_on_about_on_the_start_menu_closes_the_about_box() {
+    let mut app = driver::open_on("a_second_click_on_about_on_the_start_menu", driver::SCREEN);
+    click_about_beside(&mut app, THE_PREFERENCES, "the start menu");
+
+    click_about_again(&mut app, "the start menu");
+
+    assert!(
+        the_about_box(&app).is_none(),
+        "a second click on the start menu's « {ABOUT} » left the about box open, showing {:?}",
+        driver::on_screen(&app),
+    );
+}
+
+#[test]
+fn a_second_click_on_about_in_the_ribbon_of_the_part_screen_closes_the_about_box() {
+    let mut app = driver::open_on("a_second_click_on_about_in_the_ribbon", driver::SCREEN);
+    driver::create_a_part(&mut app, "Platine");
+    click_about_beside(
+        &mut app,
+        THE_RIBBON_S_PREFERENCES,
+        "the part screen's ribbon",
+    );
+
+    click_about_again(&mut app, "the part screen's ribbon");
+
+    assert!(
+        the_about_box(&app).is_none(),
+        "a second click on the ribbon's « {ABOUT} » left the about box open, showing {:?}",
+        driver::on_screen(&app),
+    );
 }
 
 #[test]
