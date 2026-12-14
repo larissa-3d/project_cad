@@ -191,6 +191,7 @@ impl CaoApp {
         ribbon.section_on = viewport.section().is_some();
         ribbon.read_to_an_earlier_step = !viewport.is_read_whole();
         asked.extend(ribbon.show(ui, &settings, &mut drawn, lang));
+        self.about_open |= std::mem::take(&mut ribbon.about_asked);
         asked.extend(
             shortcuts_pressed(ui, &settings, |command| {
                 // Enter moves through the panel of a tool laying copies rather

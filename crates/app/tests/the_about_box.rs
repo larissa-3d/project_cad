@@ -61,6 +61,9 @@ const ABOUT: &str = "À propos";
 
 const THE_PREFERENCES: &str = "⚙ Préférences";
 
+/// The ribbon's own entry to the preferences, an icon before its name.
+const THE_RIBBON_S_PREFERENCES: &str = "Préférences";
+
 /// The cross of a window, as the preferences name theirs.
 const CLOSE: &str = "Fermer";
 
@@ -79,38 +82,45 @@ fn the_about_box<'a>(app: &'a driver::App) -> Option<egui_kittest::Node<'a>> {
         .find(|node| names(node, Role::Window, ABOUT))
 }
 
-#[test]
-fn clicking_about_on_the_start_menu_opens_the_about_box_and_its_cross_closes_it() {
-    let mut app = driver::open_on("clicking_about_on_the_start_menu", driver::SCREEN);
-    let window = app.ctx.content_rect();
+/// Clicks the « À propos » standing on the same row as `preferences`, inside
+/// the window, on the screen called `on` in what a failure says.
+fn click_about_beside(app: &mut driver::App, preferences: &str, on: &str) {
     assert!(
-        the_about_box(&app).is_none(),
-        "the about box is open before anything was clicked: {:?}",
-        driver::on_screen(&app),
+        the_about_box(app).is_none(),
+        "the about box is open on {on} before anything was clicked: {:?}",
+        driver::on_screen(app),
     );
-
     {
-        let button = the_about_button(&app).unwrap_or_else(|| {
+        let window = app.ctx.content_rect();
+        let button = the_about_button(app).unwrap_or_else(|| {
             panic!(
-                "no « {ABOUT} » button on the start menu, showing {:?}",
-                driver::on_screen(&app),
+                "no « {ABOUT} » button on {on}, showing {:?}",
+                driver::on_screen(app),
             )
         });
-        let preferences = app.get_by_label(THE_PREFERENCES).rect();
+        let beside = app.get_by_label(preferences).rect();
         let at = button.rect();
         assert!(
             window.contains_rect(at),
-            "the start menu's « {ABOUT} » lies at {at:?}, off the {window:?} window",
+            "the « {ABOUT} » of {on} lies at {at:?}, off the {window:?} window",
         );
         assert!(
-            preferences.y_range().contains(at.center().y),
-            "the start menu's « {ABOUT} » at {at:?} does not stand beside its \
-             « {THE_PREFERENCES} » at {preferences:?}",
+            beside.y_range().contains(at.center().y),
+            "the « {ABOUT} » of {on} at {at:?} does not stand beside its \
+             « {preferences} » at {beside:?}",
         );
         button.click();
     }
     app.run();
-    driver::hold_the_canvas(&mut app);
+    driver::hold_the_canvas(app);
+}
+
+#[test]
+fn clicking_about_on_the_start_menu_opens_the_about_box_and_its_cross_closes_it() {
+    let mut app = driver::open_on("clicking_about_on_the_start_menu", driver::SCREEN);
+    let window = app.ctx.content_rect();
+
+    click_about_beside(&mut app, THE_PREFERENCES, "the start menu");
 
     {
         let about = the_about_box(&app).unwrap_or_else(|| {
@@ -142,6 +152,30 @@ fn clicking_about_on_the_start_menu_opens_the_about_box_and_its_cross_closes_it(
     assert!(
         the_about_box(&app).is_none(),
         "the about box's « {CLOSE} » left it open, showing {:?}",
+        driver::on_screen(&app),
+    );
+}
+
+#[test]
+fn clicking_about_in_the_ribbon_of_the_part_screen_opens_the_about_box() {
+    let mut app = driver::open_on("clicking_about_in_the_ribbon", driver::SCREEN);
+    driver::create_a_part(&mut app, "Platine");
+
+    click_about_beside(
+        &mut app,
+        THE_RIBBON_S_PREFERENCES,
+        "the part screen's ribbon",
+    );
+
+    assert!(
+        the_about_box(&app).is_some(),
+        "a click on the ribbon's « {ABOUT} » opened no window of that name, showing {:?}",
+        driver::on_screen(&app),
+    );
+    assert!(
+        app.query_by_label(THE_RIBBON_S_PREFERENCES).is_some(),
+        "the about box opened somewhere else than over the part: the ribbon is gone, \
+         showing {:?}",
         driver::on_screen(&app),
     );
 }
