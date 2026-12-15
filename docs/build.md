@@ -176,6 +176,20 @@ newer `appimagetool` is changing the version and the hash there together.
 in amber on the application's background. The job turns it into a 512 px
 PNG with `rsvg-convert`, which more desktops read than an SVG.
 
+**Nobody here has a Linux machine, so the run starts the application itself.**
+The `linux-start` job takes the built files into bare `ubuntu:22.04` and
+`debian:12` containers, installs a virtual screen (Xvfb) and Mesa's software
+drivers, and runs both the binary of the tar.gz and the AppImage through
+`scripts/check-linux-start.sh`: on Vulkan (lavapipe) first, on OpenGL
+(llvmpipe) if that fails. It passes when the application is still running
+after a few seconds and printed no panic, and it leaves a screenshot of the
+screen as the artefact `linux-start-<distribution>`, to be looked at. That
+proves the files carry what they need and that a window opens on a
+distribution with nothing added but a screen and a driver. It does not prove
+a real desktop, a real GPU or a user's clicks. The release does not wait on
+it: a software driver's quirk never holds a release back, but the check shows
+red.
+
 ### Versions
 
 A version is three numbers, `MAJOR.MINOR.PATCH`, and its tag is `v` before
