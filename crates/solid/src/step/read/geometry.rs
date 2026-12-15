@@ -5,6 +5,7 @@
 
 use glam::{DVec2, DVec3};
 
+use super::fitted::Spline;
 use super::text::Value;
 use super::units::PLANE_ANGLE;
 use super::{Entity, Exchange};
@@ -99,15 +100,19 @@ impl Exchange {
     /// file's does. A curve on surfaces, a seam's among them, is the curve in
     /// space it carries: the kernel reads its own curve on each surface. One
     /// carrying another curve on surfaces is malformed, which is what keeps a
-    /// file naming them round in a loop from being followed for ever.
+    /// file naming them round in a loop from being followed for ever. A
+    /// rational B-spline is read as any B-spline is, its poles weighed.
     pub(super) fn curve(&self, number: usize, along: &Bounding) -> Result<(Curve, bool), Unread> {
+        if let Some(spline) = self.rational(number)? {
+            return self.fitted(&spline, along);
+        }
         let curve = self.entity(number)?;
         match curve.keyword {
             "SURFACE_CURVE" | "SEAM_CURVE" => {
                 let carried = curve.reference(1)?;
                 if matches!(
-                    self.entity(carried)?.keyword,
-                    "SURFACE_CURVE" | "SEAM_CURVE"
+                    self.entity(carried).map(|carried| carried.keyword),
+                    Ok("SURFACE_CURVE" | "SEAM_CURVE")
                 ) {
                     return Err(curve.malformed());
                 }
@@ -126,7 +131,7 @@ impl Exchange {
                 Ok((Curve::Circle(circle), circle.axis.dot(axis) > 0.0))
             }
             "ELLIPSE" | "HYPERBOLA" | "PARABOLA" => self.conic(&curve, along),
-            "B_SPLINE_CURVE_WITH_KNOTS" => self.fitted(&curve, along),
+            "B_SPLINE_CURVE_WITH_KNOTS" => self.fitted(&Spline::written(curve)?, along),
             _ => Err(curve.unheld()),
         }
     }

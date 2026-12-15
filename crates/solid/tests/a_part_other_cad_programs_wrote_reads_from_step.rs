@@ -18,6 +18,20 @@
 //! each; NIST removed which one. NIST states that they can be used without any
 //! restrictions, and asks to be credited for them, which this paragraph is.
 //!
+//! The two fixtures whose curves are rational B-splines,
+//! `tests/fixtures/a_box_with_a_hole_whose_rims_are_written_as_rational_b_splines.step`
+//! and
+//! `tests/fixtures/a_shaft_drilled_from_the_side_whose_meets_are_written_as_rational_b_splines.step`,
+//! are made by `tests/fixtures/write_the_rational_b_spline_fixtures.py` out of
+//! two fixtures beside them, each curve written as OpenCascade writes a
+//! rational one: a complex instance of its seven records in alphabetical
+//! order. The rims are the circle itself, of degree two in four quarter arcs,
+//! weighed 1 and √2/2 by turns. Each meet is FreeCAD's own B-spline run at
+//! another pace: its poles kept, its knots moved, and its poles weighed from
+//! about a sixth to ten. Read without their weights, the rims would stray a
+//! quarter of a millimetre off the circle and the meets five hundredths of a
+//! millimetre off the meet, far past what either file's uncertainty allows.
+//!
 //! Closes #1198.
 //! - A file using each form above, written the way OpenCascade writes it,
 //!   reads exactly — no test: it is answered form by form, in the seven
@@ -35,9 +49,16 @@
 //!   `a_box_with_a_hole_whose_rims_are_written_as_rational_b_splines_reads_exact`,
 //!   `a_shaft_drilled_from_the_side_whose_meets_are_written_as_rational_b_splines_reads_exact`
 //! - the second form, a B-spline edge between a face and itself, or shared
-//!   by more than two faces, the seam of a periodic face being one case —
-//!   `a_shaft_whose_seam_is_written_as_a_b_spline_reads_exact`,
-//!   `a_b_spline_edge_shared_by_more_than_two_faces_reads_exact`
+//!   by more than two faces, the seam of a periodic face being one case. As
+//!   the comment on the issue reads it: a periodic face's seam written as a
+//!   B-spline, an edge one face uses twice, reads —
+//!   `a_shaft_whose_seam_is_written_as_a_b_spline_reads_exact`; so does a
+//!   B-spline edge between two faces on one same surface, as where
+//!   OpenCascade splits a periodic face in halves —
+//!   `a_shaft_whose_wall_is_split_in_halves_along_b_spline_edges_reads_exact`;
+//!   and an edge used by more than two faces, which no manifold solid has,
+//!   is still declined by name —
+//!   `a_b_spline_edge_used_by_more_than_two_faces_is_declined_by_name`
 //! - the third form, `SURFACE_OF_REVOLUTION` of a line or a circle, which is
 //!   a cone, a cylinder, a sphere or a torus —
 //!   `a_turned_part_written_with_surfaces_of_revolution_reads_exact`; and
@@ -50,7 +71,14 @@
 //!   `a_box_with_a_hole_whose_faces_are_offsets_of_analytic_surfaces_reads_exact`
 //! - the fifth form, `BREP_WITH_VOIDS`, a solid with an inner shell, which
 //!   FreeCAD writes through OpenCascade as an `ORIENTED_CLOSED_SHELL` turned
-//!   inside out — `a_box_with_a_spherical_void_freecad_exported_opens_exact`
+//!   inside out: a ball's void, which has no edge —
+//!   `a_box_with_a_spherical_void_freecad_exported_opens_exact`; and a
+//!   cube's, whose loops turn inside out with its faces, the void standing
+//!   where the file puts it and facing into itself —
+//!   `a_box_with_a_cubic_void_freecad_exported_opens_exact`; while a void
+//!   written as a plain `CLOSED_SHELL`, where the standard asks for an
+//!   oriented one, is declined by that keyword —
+//!   `a_void_written_as_a_plain_closed_shell_is_declined_by_its_keyword`
 //! - the sixth form, ends laid back on their curve: a vertex shared by
 //!   several edges and standing within the file's declared uncertainty of a
 //!   conic is laid back onto it, rather than kept where the file put it —
@@ -85,7 +113,8 @@
 //!   `a_shaft_drilled_beside_its_axis_freecad_exported_opens_exact`,
 //!   `a_ball_drilled_beside_its_centre_freecad_exported_opens_exact`,
 //!   `a_plate_with_a_countersunk_hole_freecad_exported_opens_exact`,
-//!   `a_box_with_a_spherical_void_freecad_exported_opens_exact`.
+//!   `a_box_with_a_spherical_void_freecad_exported_opens_exact`,
+//!   `a_box_with_a_cubic_void_freecad_exported_opens_exact`.
 //!   A NIST part gives no volume, and spans the box its own vertices span
 //!   within the uncertainty the file declares —
 //!   `the_part_nist_published_as_ctc_03_opens_exact`; but every vertex of
@@ -109,6 +138,7 @@ use std::f64::consts::{FRAC_PI_2, PI, TAU};
 use glam::{DVec2, DVec3};
 use larissa_solid::brep::Scale;
 use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::step::Unread;
 use larissa_solid::turning::{Axis, Turn};
 use larissa_solid::{Body, Loop, step};
 
@@ -565,6 +595,101 @@ fn a_box_with_a_spherical_void_freecad_exported_opens_exact() {
             low: DVec3::ZERO,
             high: DVec3::splat(40.0),
         },
+    );
+}
+
+const BOX_WITH_A_CUBIC_VOID: &str =
+    include_str!("fixtures/a_box_with_a_cubic_void_exported_by_freecad.step");
+
+/// A cube of side 40, hollowed by a cube of side 10 from `(10, 12, 14)` to
+/// `(20, 22, 24)`, which FreeCAD writes as a `BREP_WITH_VOIDS`: the void's
+/// faces and their loops written as the small cube's own, and its
+/// `ORIENTED_CLOSED_SHELL` turning them all inside out. A ray from within the
+/// void meets its ceiling first, facing down into it.
+#[test]
+fn a_box_with_a_cubic_void_freecad_exported_opens_exact() {
+    let read = opens_exact(
+        BOX_WITH_A_CUBIC_VOID,
+        "the box with a cubic void FreeCAD exported",
+        Expected {
+            faces: 12,
+            volume: 40.0 * 40.0 * 40.0 - 10.0 * 10.0 * 10.0,
+            area: 6.0 * 40.0 * 40.0 + 6.0 * 10.0 * 10.0,
+            low: DVec3::ZERO,
+            high: DVec3::splat(40.0),
+        },
+    );
+
+    let hit = read
+        .ray_hit(DVec3::new(15.0, 17.0, 19.0), DVec3::Z)
+        .expect("a ray from within the void meets the box");
+    assert!(
+        (hit.distance - 5.0).abs() <= 1e-9 && hit.normal.dot(DVec3::NEG_Z) > 1.0 - 1e-9,
+        "a ray up from the void's middle meets a face {} away facing {}, not its ceiling 5 \
+         away facing down",
+        hit.distance,
+        hit.normal
+    );
+}
+
+/// The box with a cubic void, its `BREP_WITH_VOIDS` naming the void's
+/// `CLOSED_SHELL` itself rather than the `ORIENTED_CLOSED_SHELL` holding it.
+#[test]
+fn a_void_written_as_a_plain_closed_shell_is_declined_by_its_keyword() {
+    let (oriented, plain) = (
+        "#15 = BREP_WITH_VOIDS('',#16,(#165));",
+        "#166 = CLOSED_SHELL(",
+    );
+    assert!(
+        BOX_WITH_A_CUBIC_VOID.contains(oriented) && BOX_WITH_A_CUBIC_VOID.contains(plain),
+        "the box with a cubic void no longer names its void #165, held in #166"
+    );
+    let text = BOX_WITH_A_CUBIC_VOID.replace(oriented, "#15 = BREP_WITH_VOIDS('',#16,(#166));");
+
+    let unread = step::read(&text, 1.0).expect_err("a void of a plain closed shell is read");
+
+    assert!(
+        matches!(
+            &unread,
+            Unread::Unheld { entity: 166, keyword } if keyword == "CLOSED_SHELL"
+        ),
+        "a void of a plain closed shell is declined as {unread:?}, not as the closed shell #166"
+    );
+}
+
+/// The box with a hole of the rational fixtures: 52.4 by 31.7 by 12.3, bored
+/// through its height by a hole of radius 4.35 about `(17.9, 13.3)`.
+fn the_box_with_a_hole() -> Expected {
+    let (width, depth, height, radius) = (52.4, 31.7, 12.3, 4.35);
+    let section = width * depth - PI * radius * radius;
+    Expected {
+        faces: 7,
+        volume: section * height,
+        area: 2.0 * section + 2.0 * (width + depth) * height + TAU * radius * height,
+        low: DVec3::ZERO,
+        high: DVec3::new(width, depth, height),
+    }
+}
+
+#[test]
+fn a_box_with_a_hole_whose_rims_are_written_as_rational_b_splines_reads_exact() {
+    opens_exact(
+        include_str!(
+            "fixtures/a_box_with_a_hole_whose_rims_are_written_as_rational_b_splines.step"
+        ),
+        "the box with a hole whose rims are written as rational B-splines",
+        the_box_with_a_hole(),
+    );
+}
+
+#[test]
+fn a_shaft_drilled_from_the_side_whose_meets_are_written_as_rational_b_splines_reads_exact() {
+    opens_exact(
+        include_str!(
+            "fixtures/a_shaft_drilled_from_the_side_whose_meets_are_written_as_rational_b_splines.step"
+        ),
+        "the shaft drilled from the side whose meets are written as rational B-splines",
+        Expected::built(&drilled_shaft(0.0), 4),
     );
 }
 

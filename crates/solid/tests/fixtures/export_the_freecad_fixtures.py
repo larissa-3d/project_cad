@@ -118,6 +118,9 @@ parts["plate_with_a_countersunk_hole"] = plate.cut(countersink)
 parts["box_with_a_spherical_void"] = Part.makeBox(40, 40, 40).cut(
     Part.makeSphere(10, Vector(20, 20, 20))
 )
+parts["box_with_a_cubic_void"] = Part.makeBox(40, 40, 40).cut(
+    Part.makeBox(10, 10, 10, Vector(10, 12, 14))
+)
 
 doc = FreeCAD.newDocument("fixtures")
 facts = {"freecad": ".".join(FreeCAD.Version()[:3]), "parts": {}}
