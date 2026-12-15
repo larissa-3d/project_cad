@@ -1,0 +1,183 @@
+name: Release
+
+# A tag v* builds the Windows, macOS and Linux applications and publishes them
+# as a GitHub Release. A push to any branch builds them the same way and keeps them
+# as artefacts of the run only, so the packaging is tried before the day it is
+# needed.
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # The about box shows the tag, its v dropped by the application; left empty
+  # on a branch, it shows the package's own version.
+  LARISSA_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+
+jobs:
+  windows:
+    name: Windows application
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # The scripts are read by bash, which a carriage return breaks.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo install cargo-about --version 0.9.3 --locked --features cli
+      - run: cargo about generate --locked --fail -c about.toml -m crates/app/Cargo.toml about.hbs -o crates/app/assets/third_party_licences.txt
+      # Any other build embeds the committed list, so a branch whose list went stale fails here.
+      - if: github.ref_type == 'branch'
+        run: git diff --exit-code crates/app/assets/third_party_licences.txt
+      - run: scripts/release-version.sh >> "$GITHUB_ENV"
+      - run: cargo build --release -p larissa_app --bin larissa-3d --target x86_64-pc-windows-msvc
+        env:
+          # The C runtime goes inside the executable: a clean Windows does not
+          # carry the Visual C++ one it would otherwise ask for.
+          RUSTFLAGS: -C target-feature=+crt-static
+      - run: scripts/package-windows.sh target/x86_64-pc-windows-msvc/release/larissa-3d.exe "dist/larissa-3d-$ARCHIVE_VERSION-windows-x86_64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: larissa-3d-windows-x86_64
+          path: dist/
+
+  macos:
+    name: macOS application
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo install cargo-about --version 0.9.3 --locked --features cli
+      - run: cargo about generate --locked --fail -c about.toml -m crates/app/Cargo.toml about.hbs -o crates/app/assets/third_party_licences.txt
+      # Any other build embeds the committed list, so a branch whose list went stale fails here.
+      - if: github.ref_type == 'branch'
+        run: git diff --exit-code crates/app/assets/third_party_licences.txt
+      - run: scripts/release-version.sh >> "$GITHUB_ENV"
+      - run: cargo build --release -p larissa_app --bin larissa-3d --target aarch64-apple-darwin --target x86_64-apple-darwin
+      - run: >-
+          scripts/package-macos.sh "$VERSION" "dist/larissa-3d-$ARCHIVE_VERSION-macos-universal.zip"
+          target/aarch64-apple-darwin/release/larissa-3d
+          target/x86_64-apple-darwin/release/larissa-3d
+      - uses: actions/upload-artifact@v4
+        with:
+          name: larissa-3d-macos-universal
+          path: dist/
+
+  linux:
+    name: Linux application
+    # A binary asks for the glibc it was built against or a newer one: 22.04's
+    # 2.35 lets it start on Ubuntu 22.04, Debian 12 and the Fedora of the day.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/ci-deps-ubuntu.sh
+      - run: sudo apt-get install -y --no-install-recommends -o Acquire::Retries=5 librsvg2-bin
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo install cargo-about --version 0.9.3 --locked --features cli
+      - run: cargo about generate --locked --fail -c about.toml -m crates/app/Cargo.toml about.hbs -o crates/app/assets/third_party_licences.txt
+      # Any other build embeds the committed list, so a branch whose list went stale fails here.
+      - if: github.ref_type == 'branch'
+        run: git diff --exit-code crates/app/assets/third_party_licences.txt
+      - run: scripts/release-version.sh >> "$GITHUB_ENV"
+      - run: cargo build --release -p larissa_app --bin larissa-3d
+      - run: scripts/package-linux.sh "dist/larissa-3d-$ARCHIVE_VERSION-linux-x86_64" target/release/larissa-3d
+      - uses: actions/upload-artifact@v4
+        with:
+          name: larissa-3d-linux-x86_64
+          path: dist/
+
+  # The Linux files started on bare distributions, as no one here has a Linux
+  # machine to try them on. Nothing waits on it: a quirk of a software GPU must
+  # never hold a release back, but a red check says the application did not
+  # start.
+  linux-start:
+    name: Linux application starts on ${{ matrix.name }}
+    needs: linux
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: ubuntu:22.04
+            name: ubuntu-22.04
+          - image: debian:12
+            name: debian-12
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: larissa-3d-linux-x86_64
+          path: dist
+      - name: Install a virtual screen and the libraries a desktop would have
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            xvfb xauth imagemagick \
+            mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri libegl1 libegl-mesa0 \
+            libxkbcommon-x11-0 libx11-xcb1 libxcursor1 libxi6 libxrandr2
+      - name: Libraries the binary links against
+        run: |
+          tar -xzf dist/*.tar.gz -C dist
+          ldd dist/larissa-3d-*-linux-x86_64/larissa-3d
+      - name: The binary of the tar.gz starts
+        run: scripts/check-linux-start.sh shots/tar-gz dist/larissa-3d-*-linux-x86_64/larissa-3d
+      - name: The AppImage starts
+        if: ${{ !cancelled() }}
+        run: |
+          chmod +x dist/*.AppImage
+          scripts/check-linux-start.sh shots/appimage dist/*.AppImage --appimage-extract-and-run
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: linux-start-${{ matrix.name }}
+          path: shots/
+
+  checksums:
+    name: Checksums
+    needs: [windows, macos, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: larissa-3d-*
+          path: dist
+          merge-multiple: true
+      - run: cd dist && sha256sum -- *.zip *.tar.gz *.AppImage | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: larissa-3d-checksums
+          path: dist/SHA256SUMS
+
+  release:
+    name: GitHub Release
+    if: github.ref_type == 'tag'
+    needs: checksums
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: larissa-3d-*
+          path: dist
+          merge-multiple: true
+      - run: |
+          prerelease=()
+          case "$GITHUB_REF_NAME" in *-*) prerelease=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes "${prerelease[@]}" dist/*
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

@@ -55,6 +55,8 @@ pub struct Ribbon {
     /// How much shorter the bar stood this frame than on its tallest tab,
     /// along the top or the bottom; nothing elsewhere.
     pub short_of_the_tallest_tab: f32,
+    /// Whether the about box was asked for this frame, for the shell to take.
+    pub about_asked: bool,
 }
 
 impl Ribbon {
@@ -74,6 +76,7 @@ impl Ribbon {
             last_used: HashMap::new(),
             floating_width: 0.0,
             short_of_the_tallest_tab: 0.0,
+            about_asked: false,
         }
     }
 

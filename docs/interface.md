@@ -38,7 +38,8 @@ coupe », « Matière devant » and the cursor's coordinates; see
 
 The « Larissa 3D » logo heads the tab row on a fresh install; the toolbar
 section of the preferences switches it off. Right of the tabs stand the toggles
-of the « Pièce » and « Variables » panels, a separator, and « Préférences ».
+of the « Pièce » and « Variables » panels, a separator, « À propos », which
+opens and closes the about box, and « Préférences ».
 
 ## The toolbar goes where the user wants it
 

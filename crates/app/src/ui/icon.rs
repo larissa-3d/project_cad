@@ -80,6 +80,7 @@ macro_rules! embedded {
 }
 
 embedded! {
+    ABOUT = "about";
     APPEARANCE = "appearance";
     ARC_BY_CENTRE = "arc-by-centre";
     ARC_BY_ENDS = "arc-by-ends";
@@ -130,6 +131,7 @@ embedded! {
     HOME = "home";
     HOME_VIEW = "home-view";
     ITEM_SKETCH = "item-sketch";
+    LICENCES = "licences";
     LINE = "line";
     LINE_SYMMETRIC = "line-symmetric";
     MATTER_IN_FRONT_HIDDEN = "matter-in-front-hidden";

@@ -19,20 +19,20 @@ use crate::ui::segmented::{self, Segment, segmented};
 
 /// The navigation's width, its margins included: R2 of
 /// `docs/redesign/preferences.md`.
-const NAVIGATION_WIDTH: f32 = 210.0;
+pub(crate) const NAVIGATION_WIDTH: f32 = 210.0;
 
 /// What the navigation keeps clear around its entries, and how far apart they
 /// stand, as `docs/redesign/source/preferences.html` draws them.
-const NAVIGATION_MARGIN: Margin = Margin::symmetric(10, 14);
-const ENTRY_SPACING: f32 = 2.0;
+pub(crate) const NAVIGATION_MARGIN: Margin = Margin::symmetric(10, 14);
+pub(crate) const ENTRY_SPACING: f32 = 2.0;
 
 /// What a page keeps clear of its edges, as the same mockup draws it.
-const PAGE_MARGIN: Margin = Margin::symmetric(26, 22);
+pub(crate) const PAGE_MARGIN: Margin = Margin::symmetric(26, 22);
 
 /// How tall the header stands, and what it keeps clear at its two ends, as
 /// the same mockup draws it.
-const HEADER_HEIGHT: f32 = 52.0;
-const HEADER_MARGIN: Margin = Margin::symmetric(18, 0);
+pub(crate) const HEADER_HEIGHT: f32 = 52.0;
+pub(crate) const HEADER_MARGIN: Margin = Margin::symmetric(18, 0);
 
 /// What the line saying how an action went keeps clear around it, under the
 /// header: the header's ends, and a little room above and below.

@@ -7,8 +7,8 @@
 //!   fresh install, then the tabs « Esquisse », « Extrusion », « Export »,
 //!   then exactly two panel toggles « Pièce » and « Variables », a separator,
 //!   and « Préférences »; no « Historique » toggle, no « Fichiers » toggle on the part screen —
-//!   `a_fresh_install_reads_the_logo_the_three_tabs_then_part_variables_and_preferences`,
-//!   and the separator by
+//!   `a_fresh_install_reads_the_logo_the_three_tabs_then_part_variables_about_and_preferences`,
+//!   « À propos » standing before « Préférences » since #1188, and the separator by
 //!   `a_separator_stands_between_the_variables_and_the_preferences`
 //! - the existing Preferences switch for the logo stays —
 //!   `with_the_logo_switched_off_the_tab_row_opens_on_the_tabs`
@@ -129,7 +129,7 @@ use glam::{DVec2, DVec3};
 use larissa_app::theme::tokens;
 
 #[test]
-fn a_fresh_install_reads_the_logo_the_three_tabs_then_part_variables_and_preferences() {
+fn a_fresh_install_reads_the_logo_the_three_tabs_then_part_variables_about_and_preferences() {
     let app = a_part("a_fresh_install_reads_the_logo_the_three_tabs");
 
     assert_eq!(
@@ -141,6 +141,7 @@ fn a_fresh_install_reads_the_logo_the_three_tabs_then_part_variables_and_prefere
             "Export",
             "Pièce",
             "Variables",
+            "À propos",
             "Préférences",
         ],
         "the tab row of a fresh install reads otherwise than the redesign draws it",

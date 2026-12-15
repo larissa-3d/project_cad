@@ -373,6 +373,7 @@ What it does: [`render.md`](render.md), [`viewport.md`](viewport.md).
 | --- | --- | --- |
 | Application state, frame loop | `app/src/app.rs` | `CaoApp`, `impl eframe::App` |
 | The preferences, in a window over whatever is open | `app/src/app/settings_window.rs` | `CaoApp::show_settings` |
+| The about box, in a window over whatever is open: the name, the version the build was given and the third-party licences; « À propos » on the start menu and in the ribbon's header opens and closes it | `app/src/app/about_window.rs`, `app/src/app.rs`, `app/src/screens/ribbon/view.rs`, `app/assets/third_party_licences.txt` | `CaoApp::show_about`, `version_shown`, `Ribbon::about_asked`; `app/tests/the_about_box.rs` |
 | Routing between modes | `app/src/screens/mod.rs` | `enum Screen`, `struct OpenPart` |
 | Canvas: what it knows between frames, and who a gesture is for | `app/src/screens/viewport/state.rs` | `ViewportState`, `ViewMode`, `ViewScale`, `gesture_goes_to` |
 | « Recadrer » (F): in a sketch, square onto its plane around its drawing; anywhere else, the whole part framed from the angle it is seen at, or the view a new part opens with when there is no volume | `app/src/commands.rs`, `app/src/screens/viewport/state.rs` | `Command::Reframe`, `sketch_framing`; `look_at_plane`, `ViewportState::frame_the_part` |

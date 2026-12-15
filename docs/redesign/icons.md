@@ -188,6 +188,16 @@ One icon for each section of the preferences' navigation. They are drawn inline 
 | `shortcuts` | — | « Raccourcis » |
 | `toolbar` | — | « Barre d'outils » |
 
+## About
+
+The about box, laid out as the preferences are: its title and its first
+section wear the same icon. Drawn for #1188, with no designer's id.
+
+| Id | Designer's id | Name shown |
+| --- | --- | --- |
+| `about` | — | « À propos », « Application » |
+| `licences` | — | « Licences tierces » |
+
 ## Decided otherwise in #722
 
 - `item-area` is shown « Aire », not « Zone », and `constraints` names the menu « Contraintes » (inventory P3).

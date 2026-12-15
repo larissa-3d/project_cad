@@ -222,11 +222,12 @@ impl Ribbon {
         vertical: bool,
         lang: &Catalogue,
     ) -> f32 {
-        let preferences = |ui: &mut egui::Ui, asked: &mut Vec<Command>| {
+        let mut application = |ui: &mut egui::Ui, asked: &mut Vec<Command>| {
             let worn = icons::of(Command::OpenSettings);
             if panel_button(ui, false, worn, lang.t("ribbon.settings")).clicked() {
                 asked.push(Command::OpenSettings);
             }
+            self.about_asked |= ui.selectable_label(false, lang.t("app.about")).clicked();
         };
 
         let mut row = |ui: &mut egui::Ui| {
@@ -261,7 +262,7 @@ impl Ribbon {
                 let variables = lang.t("ribbon.variables");
                 panel_toggle(ui, &mut self.variables_open, icon::VARIABLES, variables);
                 ui.separator();
-                preferences(ui, asked);
+                application(ui, asked);
             });
             return 0.0;
         }
@@ -270,7 +271,7 @@ impl Ribbon {
             row(ui);
             let tabs = ui.min_rect().width() + ui.spacing().item_spacing.x;
             let toggles = ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                preferences(ui, asked);
+                application(ui, asked);
                 ui.separator();
                 let variables = lang.t("ribbon.variables");
                 panel_toggle(ui, &mut self.variables_open, icon::VARIABLES, variables);
