@@ -20,6 +20,13 @@ use crate::step::Unread;
 const LOOSENESS: f64 = 1e3;
 
 impl Exchange {
+    /// How far a point the file gives an edge may stand from where the edge
+    /// is: its uncertainty, loosened, or the kernel's own where it declares
+    /// none.
+    pub(super) fn allowance(&self, along: &Bounding) -> f64 {
+        LOOSENESS * (self.uncertainty()).unwrap_or(Scale::HAIR * along.scale.eps())
+    }
+
     /// The kernel's curve of the edge's two surfaces through `samples`,
     /// points of the file's curve in the order its parameter runs, and
     /// whether the kernel's parameter grows that way too. An edge whose ends
@@ -36,7 +43,7 @@ impl Exchange {
         let &[one, other] = along.on else {
             return Err(curve.unheld());
         };
-        let allowed = LOOSENESS * (self.uncertainty()).unwrap_or(Scale::HAIR * along.scale.eps());
+        let allowed = self.allowance(along);
         let points: Vec<DVec3> = along.through.iter().chain(samples).copied().collect();
         let off = |point: &DVec3| one.distance(*point).abs().max(other.distance(*point).abs());
         if (points.iter().map(off)).any(|gap| gap.is_nan() || gap > allowed) {

@@ -73,6 +73,7 @@ impl Exchange {
             }
             "SURFACE_OF_REVOLUTION" => self.revolved(&surface),
             "SURFACE_OF_LINEAR_EXTRUSION" => self.extruded(&surface),
+            "OFFSET_SURFACE" => self.offset(&surface),
             _ => Err(surface.unheld()),
         }
     }
@@ -112,6 +113,8 @@ impl Exchange {
                 Ok((Curve::Circle(circle), circle.axis.dot(axis) > 0.0))
             }
             "ELLIPSE" | "HYPERBOLA" | "PARABOLA" => self.conic(&curve, along),
+            "TRIMMED_CURVE" => self.trimmed(&curve, along),
+            "POLYLINE" => self.polyline(&curve),
             "B_SPLINE_CURVE_WITH_KNOTS" => self.fitted(&Spline::written(curve)?, along),
             _ => Err(curve.unheld()),
         }

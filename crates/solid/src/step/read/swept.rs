@@ -18,13 +18,15 @@ use super::{Entity, Exchange};
 use crate::brep::{Cone, Cylinder, EllipticCylinder, Plane, Scale, Sphere, Surface, Torus};
 use crate::step::Unread;
 
-/// A curve the reader sweeps: a line through a point along a direction of
-/// unit length, or a circle or an ellipse about its centre, in the plane
-/// square to `normal`, its first half-axis along `first`.
-enum Swept {
+/// A curve the reader places points on, to sweep it or to trim it: a line
+/// through a point along a direction of unit length, `step` along it for
+/// each unit of its parameter, or a circle or an ellipse about its centre, in
+/// the plane square to `normal`, its first half-axis along `first`.
+pub(super) enum Analytic {
     Line {
         point: DVec3,
         direction: DVec3,
+        step: f64,
     },
     Conic {
         center: DVec3,
@@ -35,13 +37,15 @@ enum Swept {
     },
 }
 
-impl Swept {
+impl Analytic {
     /// The point of the curve `at` along it, a length on a line and an angle
     /// on a conic, and the way the curve runs there.
-    fn at(&self, at: f64) -> (DVec3, DVec3) {
+    pub(super) fn at(&self, at: f64) -> (DVec3, DVec3) {
         match *self {
-            Swept::Line { point, direction } => (point + direction * at, direction),
-            Swept::Conic {
+            Analytic::Line {
+                point, direction, ..
+            } => (point + direction * at, direction),
+            Analytic::Conic {
                 center,
                 normal,
                 first,
@@ -60,8 +64,8 @@ impl Swept {
 
     fn reach(&self) -> f64 {
         match *self {
-            Swept::Line { point, .. } => point.abs().max_element(),
-            Swept::Conic { center, major, .. } => center.abs().max_element() + major,
+            Analytic::Line { point, .. } => point.abs().max_element(),
+            Analytic::Conic { center, major, .. } => center.abs().max_element() + major,
         }
     }
 }
@@ -81,7 +85,9 @@ impl Exchange {
         let eps = Scale::of(origin.abs().max_element().max(swept.reach())).eps();
         let off = |point: DVec3| (point - origin).reject_from_normalized(axis);
         let (turned, at) = match swept {
-            Swept::Line { point, direction } => {
+            Analytic::Line {
+                point, direction, ..
+            } => {
                 let across = direction.cross(axis);
                 let at = if off(point).length() > eps { 0.0 } else { 1.0 };
                 if across.length() <= Scale::RELATIVE {
@@ -106,7 +112,7 @@ impl Exchange {
                     (Surface::Cone(Cone::through(origin, axis, corners)), at)
                 }
             }
-            Swept::Conic {
+            Analytic::Conic {
                 center,
                 normal,
                 major,
@@ -132,7 +138,7 @@ impl Exchange {
                 };
                 (turned, at)
             }
-            Swept::Conic { .. } => return Err(surface.unheld()),
+            Analytic::Conic { .. } => return Err(surface.unheld()),
         };
         let (point, running) = swept.at(at);
         let normal = axis.cross(point - origin).cross(running);
@@ -149,14 +155,16 @@ impl Exchange {
         let vector = self.expect(surface.reference(2)?, "VECTOR")?;
         let along = self.direction(vector.reference(1)?)?;
         let raised = match swept {
-            Swept::Line { point, direction } => {
+            Analytic::Line {
+                point, direction, ..
+            } => {
                 let normal = direction.cross(along);
                 if normal.length() <= Scale::RELATIVE {
                     return Err(surface.unheld());
                 }
                 Surface::Plane(Plane::through(point, normal).0)
             }
-            Swept::Conic {
+            Analytic::Conic {
                 center,
                 normal,
                 first,
@@ -187,20 +195,26 @@ impl Exchange {
     }
 
     /// The curve a swept surface sweeps: a line, a circle or an ellipse. Any
-    /// other, a complex instance among them, is no curve the reader sweeps
-    /// into a surface the kernel holds.
-    fn swept(&self, surface: &Entity) -> Result<Swept, Unread> {
-        let curve = match self.entity(surface.reference(1)?) {
-            Err(Unread::Unheld { .. }) => return Err(surface.unheld()),
+    /// other is no curve the reader sweeps into a surface the kernel holds.
+    fn swept(&self, surface: &Entity) -> Result<Analytic, Unread> {
+        (self.analytic(surface.reference(1)?)?).ok_or_else(|| surface.unheld())
+    }
+
+    /// The line, the circle or the ellipse instance `number` is: none where
+    /// it is a curve of another kind, a complex one among them.
+    pub(super) fn analytic(&self, number: usize) -> Result<Option<Analytic>, Unread> {
+        let curve = match self.entity(number) {
+            Err(Unread::Unheld { .. }) => return Ok(None),
             read => read?,
         };
         match curve.keyword {
             "LINE" => {
                 let vector = self.expect(curve.reference(2)?, "VECTOR")?;
-                Ok(Swept::Line {
+                Ok(Some(Analytic::Line {
                     point: self.point(curve.reference(1)?)?,
                     direction: self.direction(vector.reference(1)?)?,
-                })
+                    step: self.length(vector.number(2)?),
+                }))
             }
             "CIRCLE" | "ELLIPSE" => {
                 let (center, normal, first) = self.axes(curve.reference(1)?)?;
@@ -209,15 +223,15 @@ impl Exchange {
                     "CIRCLE" => major,
                     _ => self.radius(&curve, 3)?,
                 };
-                Ok(Swept::Conic {
+                Ok(Some(Analytic::Conic {
                     center,
                     normal,
                     first,
                     major,
                     minor,
-                })
+                }))
             }
-            _ => Err(surface.unheld()),
+            _ => Ok(None),
         }
     }
 }

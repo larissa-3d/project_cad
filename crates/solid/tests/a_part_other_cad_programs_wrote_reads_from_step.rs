@@ -55,6 +55,23 @@
 //! where the two together turn the surface's normal over, the face's sense is
 //! turned over with it, so that every face faces where FreeCAD's did.
 //!
+//! The fixtures whose edges are trimmed curves and polylines, whose faces are
+//! offset surfaces, and those written again in inches,
+//! `tests/fixtures/a_box_with_a_hole_whose_edges_are_trimmed_curves_and_polylines.step`,
+//! `tests/fixtures/a_*_whose_faces_are_offsets_of_analytic_surfaces*.step`,
+//! `tests/fixtures/a_box_with_a_hole_whose_top_is_an_offset_of_a_b_spline_surface.step`
+//! and `tests/fixtures/a_box_with_a_hole_written_with_surfaces_of_linear_extrusion_in_inches.step`,
+//! are made by `tests/fixtures/write_the_trimmed_offset_and_inch_fixtures.py`
+//! out of FreeCAD's exports and the swept fixtures. Each straight edge of the
+//! box is in turn a trimmed line, trimmed by points, by parameters, by both,
+//! or against a line running the other way, or a polyline of its two ends;
+//! one rim of the hole is its circle trimmed from 0 to 2π, the other a circle
+//! turning the other way trimmed from 2π back to 0. Each plane is offset by 5
+//! or -5 from a parallel plane facing either way, the face turned over where
+//! the plane it comes from faces the other way; the box's hole is offset from
+//! a cylinder of radius 9 by -3, the dome's wall from one of radius 10 by 5,
+//! its half ball from a ball of radius 20 by -5.
+//!
 //! Closes #1198.
 //! - A file using each form above, written the way OpenCascade writes it,
 //!   reads exactly — no test: it is answered form by form, in the seven
@@ -96,11 +113,28 @@
 //!   `a_turned_part_written_with_surfaces_of_revolution_reads_exact`; and
 //!   `SURFACE_OF_LINEAR_EXTRUSION` of a line or a circle, which is a plane or
 //!   a cylinder —
-//!   `a_box_with_a_hole_written_with_surfaces_of_linear_extrusion_reads_exact`
+//!   `a_box_with_a_hole_written_with_surfaces_of_linear_extrusion_reads_exact`.
+//!   Found on the way: a circle raised at a slant sweeps an elliptic wall,
+//!   and reads as one —
+//!   `a_circle_raised_at_a_slant_reads_as_the_elliptic_wall_it_sweeps`; a
+//!   skew line turned about an axis sweeps a hyperboloid, and is declined by
+//!   its face and the keyword of its surface —
+//!   `a_skew_line_turned_about_an_axis_is_declined_by_name`; and the swept
+//!   curves' points and radii are read in the file's unit, the box written
+//!   in inches reading at its true size —
+//!   `a_box_with_a_hole_written_with_surfaces_of_linear_extrusion_in_inches_reads_at_its_true_size`
 //! - the fourth form, `TRIMMED_CURVE`, `POLYLINE` and `OFFSET_SURFACE` of an
-//!   analytic surface, where the result is analytic —
-//!   `a_box_with_a_hole_whose_edges_are_trimmed_curves_and_polylines_reads_exact`,
-//!   `a_box_with_a_hole_whose_faces_are_offsets_of_analytic_surfaces_reads_exact`
+//!   analytic surface, where the result is analytic: a trimmed line or circle,
+//!   whichever way it is trimmed and whichever way it runs against the curve
+//!   it trims, and a polyline of two points, as an edge —
+//!   `a_box_with_a_hole_whose_edges_are_trimmed_curves_and_polylines_reads_exact`;
+//!   a plane, a cylinder and a sphere offset into another of their kind, the
+//!   distance along the normal of the surface it is offset from and in the
+//!   file's unit —
+//!   `a_box_with_a_hole_whose_faces_are_offsets_of_analytic_surfaces_reads_exact`,
+//!   `a_turned_dome_whose_faces_are_offsets_of_analytic_surfaces_reads_exact`.
+//!   CTC-03, which NIST writes with trimmed curves, read before this form:
+//!   they draw a wireframe beside its solid, which the reader never walks
 //! - the fifth form, `BREP_WITH_VOIDS`, a solid with an inner shell, which
 //!   FreeCAD writes through OpenCascade as an `ORIENTED_CLOSED_SHELL` turned
 //!   inside out: a ball's void, which has no edge —
@@ -1181,5 +1215,209 @@ fn a_surface_of_revolution_of_a_b_spline_curve_is_declined_by_name() {
             keyword: "SURFACE_OF_REVOLUTION".to_owned(),
         }),
         "the shaft is not declined at its shoulder, #{face}, turned from a B-spline"
+    );
+}
+
+/// The numbers of the instances a line of a file names, in order, the
+/// instance's own first.
+fn instances_named(line: &str) -> Vec<usize> {
+    line.split('#')
+        .skip(1)
+        .filter_map(|after| {
+            let digits: String = after.chars().take_while(char::is_ascii_digit).collect();
+            digits.parse().ok()
+        })
+        .collect()
+}
+
+/// An ellipse of semi-axes 15 and 8 raised 10, as `a_part_read_from_step.rs`
+/// has Larissa write it: its wall a `SURFACE_OF_LINEAR_EXTRUSION` of the
+/// ellipse.
+fn elliptic_post() -> Body {
+    on_a_part(raised(
+        Contour {
+            corners: vec![DVec2::new(15.0, 0.0)],
+            runs: vec![Run::Oval {
+                center: DVec2::ZERO,
+                first: DVec2::new(15.0, 0.0),
+                second: 8.0,
+                turn: TAU,
+            }],
+        },
+        GROUND,
+        10.0,
+    ))
+}
+
+/// The elliptic post Larissa writes, the ellipse its wall raises along Z
+/// rewritten as a circle of radius 15 tilted about X until it stands over
+/// that ellipse: its plane leaning by the angle whose cosine is 8/15.
+#[test]
+fn a_circle_raised_at_a_slant_reads_as_the_elliptic_wall_it_sweeps() {
+    let post = elliptic_post();
+    let text = step::of(&post, 1.0).expect("the elliptic post is written");
+    let line_of = |number: usize| {
+        let opening = format!("#{number}=");
+        (text.lines())
+            .find(|line| line.starts_with(&opening))
+            .unwrap_or_else(|| panic!("the elliptic post's file holds no #{number}"))
+            .to_owned()
+    };
+    let wall = (text.lines())
+        .find(|line| line.contains("=SURFACE_OF_LINEAR_EXTRUSION("))
+        .expect("the elliptic post's wall is raised");
+    let ellipse = line_of(instances_named(wall)[1]);
+    assert!(
+        ellipse.contains("=ELLIPSE(") && ellipse.ends_with(",15.0,8.0);"),
+        "the elliptic post's wall raises no ellipse of 15 by 8: {ellipse}"
+    );
+    let placement = line_of(instances_named(&ellipse)[1]);
+    let axis = line_of(instances_named(&placement)[2]);
+    assert!(
+        axis.ends_with("=DIRECTION('',(0.0,0.0,1.0));"),
+        "the elliptic post's ellipse is not square to Z: {axis}"
+    );
+    let cosine = 8.0f64 / 15.0;
+    let sine = (1.0 - cosine * cosine).sqrt();
+    let tilted = format!(
+        "#{}=DIRECTION('',(0.0,{:?},{cosine:?}));",
+        instances_named(&axis)[0],
+        -sine
+    );
+    let circle = format!(
+        "#{}=CIRCLE('',#{},15.0);",
+        instances_named(&ellipse)[0],
+        instances_named(&ellipse)[1]
+    );
+    let text = text.replace(&axis, &tilted).replace(&ellipse, &circle);
+    let (low, high) = post.bounds().expect("the post holds matter");
+
+    opens_exact(
+        &text,
+        "the elliptic post whose wall raises a tilted circle",
+        Expected {
+            faces: 3,
+            volume: PI * 15.0 * 8.0 * 10.0,
+            area: area(&post),
+            low,
+            high,
+        },
+    );
+}
+
+/// The turned shaft with a rounded shoulder written with surfaces of
+/// revolution, the line its first wall `#54` turns, `#55`, leant across the
+/// axis without meeting it: what it sweeps is a hyperboloid, which no
+/// analytic kind of the kernel holds.
+#[test]
+fn a_skew_line_turned_about_an_axis_is_declined_by_name() {
+    let (wall, line, way) = (
+        "#54 = SURFACE_OF_REVOLUTION('',#55,#59);",
+        "#55 = LINE('',#56,#57);",
+        "#58 = DIRECTION('',(0.,0.,1.));",
+    );
+    assert!(
+        SHOULDER_OF_REVOLUTION.contains(wall)
+            && SHOULDER_OF_REVOLUTION.contains(line)
+            && SHOULDER_OF_REVOLUTION.contains("#57 = VECTOR('',#58,1.);")
+            && SHOULDER_OF_REVOLUTION.contains(way)
+            && SHOULDER_OF_REVOLUTION.contains("#34 = ADVANCED_FACE('',(#35),#54,.T.);"),
+        "the shoulder's first wall, #34, no longer turns the line #55 along #58"
+    );
+    let text = SHOULDER_OF_REVOLUTION.replace(way, "#58 = DIRECTION('',(0.,0.6,0.8));");
+
+    let unread = step::read(&text, 1.0).err();
+
+    assert_eq!(
+        unread,
+        Some(Unread::UnheldSurface {
+            face: 34,
+            name: String::new(),
+            keyword: "SURFACE_OF_REVOLUTION".to_owned(),
+        }),
+        "the shaft is not declined at its first wall, #34, turned from a skew line"
+    );
+}
+
+#[test]
+fn a_box_with_a_hole_written_with_surfaces_of_linear_extrusion_in_inches_reads_at_its_true_size() {
+    opens_exact(
+        include_str!(
+            "fixtures/a_box_with_a_hole_written_with_surfaces_of_linear_extrusion_in_inches.step"
+        ),
+        "the box with a hole written with surfaces of linear extrusion in inches",
+        the_block_bored_by_freecad(),
+    );
+}
+
+#[test]
+fn a_box_with_a_hole_whose_edges_are_trimmed_curves_and_polylines_reads_exact() {
+    opens_exact(
+        include_str!(
+            "fixtures/a_box_with_a_hole_whose_edges_are_trimmed_curves_and_polylines.step"
+        ),
+        "the box with a hole whose edges are trimmed curves and polylines",
+        the_block_bored_by_freecad(),
+    );
+}
+
+#[test]
+fn a_box_with_a_hole_whose_faces_are_offsets_of_analytic_surfaces_reads_exact() {
+    opens_exact(
+        include_str!(
+            "fixtures/a_box_with_a_hole_whose_faces_are_offsets_of_analytic_surfaces.step"
+        ),
+        "the box with a hole whose faces are offsets of analytic surfaces",
+        the_block_bored_by_freecad(),
+    );
+    opens_exact(
+        include_str!(
+            "fixtures/a_box_with_a_hole_whose_faces_are_offsets_of_analytic_surfaces_in_inches.step"
+        ),
+        "the box with a hole whose faces are offsets of analytic surfaces, in inches",
+        the_block_bored_by_freecad(),
+    );
+}
+
+#[test]
+fn a_turned_dome_whose_faces_are_offsets_of_analytic_surfaces_reads_exact() {
+    opens_exact(
+        include_str!("fixtures/a_turned_dome_whose_faces_are_offsets_of_analytic_surfaces.step"),
+        "the turned dome whose faces are offsets of analytic surfaces",
+        the_turned_dome(),
+    );
+}
+
+/// The box with a hole whose faces are offsets, its top offset from a
+/// B-spline surface bulging over it rather than from a plane: a surface no
+/// analytic kind holds, offset into another.
+#[test]
+fn an_offset_of_a_b_spline_surface_is_declined_by_name() {
+    let text = include_str!(
+        "fixtures/a_box_with_a_hole_whose_top_is_an_offset_of_a_b_spline_surface.step"
+    );
+    let instance = |keyword: &str, naming: Option<usize>| {
+        (text.lines())
+            .find(|line| {
+                line.contains(&format!(" = {keyword}("))
+                    && naming.is_none_or(|named| instances_named(line)[1..].contains(&named))
+            })
+            .map(|line| instances_named(line)[0])
+            .unwrap_or_else(|| panic!("the box holds no {keyword} naming {naming:?}"))
+    };
+    let spline = instance("B_SPLINE_SURFACE_WITH_KNOTS", None);
+    let offset = instance("OFFSET_SURFACE", Some(spline));
+    let top = instance("ADVANCED_FACE", Some(offset));
+
+    let unread = step::read(text, 1.0).err();
+
+    assert_eq!(
+        unread,
+        Some(Unread::UnheldSurface {
+            face: top,
+            name: String::new(),
+            keyword: "OFFSET_SURFACE".to_owned(),
+        }),
+        "the box is not declined at its top, #{top}, offset from the B-spline surface #{spline}"
     );
 }

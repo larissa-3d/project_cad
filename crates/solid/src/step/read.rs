@@ -7,9 +7,11 @@ mod between;
 mod conic;
 mod fitted;
 mod geometry;
+mod offset;
 mod shell;
 mod swept;
 mod text;
+mod trimmed;
 mod units;
 
 use std::collections::BTreeMap;
