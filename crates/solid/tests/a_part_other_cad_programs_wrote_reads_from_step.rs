@@ -32,6 +32,17 @@
 //! quarter of a millimetre off the circle and the meets five hundredths of a
 //! millimetre off the meet, far past what either file's uncertainty allows.
 //!
+//! The two fixtures whose B-spline edges run between a face and itself or
+//! between two faces on one surface,
+//! `tests/fixtures/a_chamfered_shaft_whose_seams_are_written_as_b_splines.step`
+//! and `tests/fixtures/a_shaft_split_in_halves_along_b_spline_edges.step`, are
+//! made by `tests/fixtures/write_the_seam_fixtures.py` in the way OpenCascade
+//! writes for FreeCAD. The first is FreeCAD's chamfered shaft, the seam of its
+//! wall written as a B-spline of degree one, as OpenCascade writes a line it
+//! converts, and the seam of its chamfer as one of degree three. The second is
+//! written whole: a shaft whose wall is two half faces, each on a cylindrical
+//! surface of its own, parted by two rulings written as B-splines.
+//!
 //! Closes #1198.
 //! - A file using each form above, written the way OpenCascade writes it,
 //!   reads exactly — no test: it is answered form by form, in the seven
@@ -51,10 +62,11 @@
 //! - the second form, a B-spline edge between a face and itself, or shared
 //!   by more than two faces, the seam of a periodic face being one case. As
 //!   the comment on the issue reads it: a periodic face's seam written as a
-//!   B-spline, an edge one face uses twice, reads —
-//!   `a_shaft_whose_seam_is_written_as_a_b_spline_reads_exact`; so does a
-//!   B-spline edge between two faces on one same surface, as where
-//!   OpenCascade splits a periodic face in halves —
+//!   B-spline, an edge one face uses twice, reads, on a cylinder and on a
+//!   cone — `a_chamfered_shaft_whose_seams_are_written_as_b_splines_reads_exact`;
+//!   so does a B-spline edge between two faces on one same surface, as where
+//!   OpenCascade splits a periodic face in halves, whether the two faces name
+//!   one surface or two equal ones —
 //!   `a_shaft_whose_wall_is_split_in_halves_along_b_spline_edges_reads_exact`;
 //!   and an edge used by more than two faces, which no manifold solid has,
 //!   is still declined by name —
@@ -131,7 +143,11 @@
 //!   of a B-spline curve, and an offset of a B-spline surface, are declined by
 //!   the face that lies on them —
 //!   `a_surface_of_revolution_of_a_b_spline_curve_is_declined_by_name`,
-//!   `an_offset_of_a_b_spline_surface_is_declined_by_name`
+//!   `an_offset_of_a_b_spline_surface_is_declined_by_name`; and so is a face
+//!   on a rational B-spline surface, the commonest free-form face, which
+//!   OpenCascade writes as a complex instance, by the face and the keyword
+//!   that says which kind of surface it is —
+//!   `a_face_on_a_rational_b_spline_surface_is_declined_by_its_number_its_name_and_its_surface`
 
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
@@ -445,20 +461,24 @@ fn a_box_with_every_edge_rounded_freecad_exported_opens_exact() {
 
 /// A shaft of radius 10 standing from 0 to 30, its top edge chamfered by 2:
 /// a ring of a right triangle of legs 2 taken away, by Pappus.
-#[test]
-fn a_chamfered_shaft_freecad_exported_opens_exact() {
+fn the_chamfered_shaft() -> Expected {
     let ring = TAU * (10.0 - 2.0 / 3.0) * (2.0 * 2.0 / 2.0);
     let slant = (2.0f64 * 2.0 + 2.0 * 2.0).sqrt();
+    Expected {
+        faces: 4,
+        volume: PI * 10.0 * 10.0 * 30.0 - ring,
+        area: PI * 10.0 * 10.0 + TAU * 10.0 * 28.0 + PI * (10.0 + 8.0) * slant + PI * 8.0 * 8.0,
+        low: DVec3::new(-10.0, -10.0, 0.0),
+        high: DVec3::new(10.0, 10.0, 30.0),
+    }
+}
+
+#[test]
+fn a_chamfered_shaft_freecad_exported_opens_exact() {
     opens_exact(
         include_str!("fixtures/a_chamfered_shaft_exported_by_freecad.step"),
         "the chamfered shaft FreeCAD exported",
-        Expected {
-            faces: 4,
-            volume: PI * 10.0 * 10.0 * 30.0 - ring,
-            area: PI * 10.0 * 10.0 + TAU * 10.0 * 28.0 + PI * (10.0 + 8.0) * slant + PI * 8.0 * 8.0,
-            low: DVec3::new(-10.0, -10.0, 0.0),
-            high: DVec3::new(10.0, 10.0, 30.0),
-        },
+        the_chamfered_shaft(),
     );
 }
 
@@ -762,5 +782,152 @@ fn the_part_nist_published_as_ctc_03_opens_exact() {
         (low - vertices_low).abs().max_element() <= uncertainty
             && (high - vertices_high).abs().max_element() <= uncertainty,
         "CTC-03 spans {low} to {high}, its vertices {vertices_low} to {vertices_high}"
+    );
+}
+
+#[test]
+fn a_chamfered_shaft_whose_seams_are_written_as_b_splines_reads_exact() {
+    opens_exact(
+        include_str!("fixtures/a_chamfered_shaft_whose_seams_are_written_as_b_splines.step"),
+        "the chamfered shaft whose seams are written as B-splines",
+        the_chamfered_shaft(),
+    );
+}
+
+const SHAFT_SPLIT_IN_HALVES: &str =
+    include_str!("fixtures/a_shaft_split_in_halves_along_b_spline_edges.step");
+
+/// The line of the shaft split in halves that sets its second half on a
+/// cylindrical surface of its own, `#67`, and the same line setting it on
+/// the first half's, `#55`.
+const SECOND_HALF_ON_ITS_OWN_SURFACE: &str = "#74 = ADVANCED_FACE('',(#73),#67,.T.);";
+const SECOND_HALF_ON_THE_FIRST_S_SURFACE: &str = "#74 = ADVANCED_FACE('',(#73),#55,.T.);";
+
+/// A shaft of radius 10 standing from 0 to 30 about Z.
+fn the_shaft_split_in_halves() -> Expected {
+    Expected {
+        faces: 4,
+        volume: PI * 10.0 * 10.0 * 30.0,
+        area: 2.0 * PI * 10.0 * 10.0 + TAU * 10.0 * 30.0,
+        low: DVec3::new(-10.0, -10.0, 0.0),
+        high: DVec3::new(10.0, 10.0, 30.0),
+    }
+}
+
+#[test]
+fn a_shaft_whose_wall_is_split_in_halves_along_b_spline_edges_reads_exact() {
+    assert!(
+        SHAFT_SPLIT_IN_HALVES.contains(SECOND_HALF_ON_ITS_OWN_SURFACE),
+        "the shaft split in halves no longer sets its second half on #67"
+    );
+    let on_one_surface = SHAFT_SPLIT_IN_HALVES.replace(
+        SECOND_HALF_ON_ITS_OWN_SURFACE,
+        SECOND_HALF_ON_THE_FIRST_S_SURFACE,
+    );
+
+    opens_exact(
+        SHAFT_SPLIT_IN_HALVES,
+        "the shaft split in halves on two equal surfaces",
+        the_shaft_split_in_halves(),
+    );
+    opens_exact(
+        &on_one_surface,
+        "the shaft split in halves on one surface",
+        the_shaft_split_in_halves(),
+    );
+}
+
+/// `text`, `instances` added at the end of its data section.
+fn with_instances_added(text: &str, instances: &[String]) -> String {
+    let end = text.rfind("ENDSEC;").expect("the data section closes");
+    format!("{}{}\n{}", &text[..end], instances.join("\n"), &text[end..])
+}
+
+/// The shaft split in halves, a third face listed in its shell on the first
+/// half's surface and its very loop: each edge of that loop, its two
+/// B-spline rulings among them, used by three faces.
+#[test]
+fn a_b_spline_edge_used_by_more_than_two_faces_is_declined_by_name() {
+    let shell = "#95 = CLOSED_SHELL('',(#62,#74,#84,#94));";
+    assert!(
+        SHAFT_SPLIT_IN_HALVES.contains(shell)
+            && SHAFT_SPLIT_IN_HALVES.contains("#62 = ADVANCED_FACE('',(#61),#55,.T.);"),
+        "the shaft split in halves no longer lists its faces in #95, the first #62"
+    );
+    let text = with_instances_added(
+        &SHAFT_SPLIT_IN_HALVES.replace(shell, "#95 = CLOSED_SHELL('',(#62,#74,#84,#94,#200));"),
+        &["#200 = ADVANCED_FACE('',(#61),#55,.T.);".to_owned()],
+    );
+    let splines: Vec<usize> = (text.lines())
+        .filter(|line| line.contains("= B_SPLINE_CURVE_WITH_KNOTS("))
+        .map(|line| {
+            line.trim_start_matches('#')
+                .split_once(" =")
+                .and_then(|(number, _)| number.parse().ok())
+                .expect("an instance number")
+        })
+        .collect();
+
+    let unread = step::read(&text, 1.0).expect_err("an edge of three faces is read");
+
+    assert!(
+        matches!(
+            &unread,
+            Unread::Unheld { entity, keyword }
+                if keyword == "B_SPLINE_CURVE_WITH_KNOTS" && splines.contains(entity)
+        ),
+        "an edge of three faces is declined as {unread:?}, not by one of its B-splines {splines:?}"
+    );
+}
+
+/// The box with a cubic void, its top — face `#88`, on the plane `#107` —
+/// named 'Dome' and set on a rational B-spline surface written the way
+/// OpenCascade writes one: a complex instance of seven records in
+/// alphabetical order, of degree two each way over the top's square, its
+/// edges the square's own and its middle raised 10 and weighed 2.
+#[test]
+fn a_face_on_a_rational_b_spline_surface_is_declined_by_its_number_its_name_and_its_surface() {
+    let (face, plane) = (
+        "#88 = ADVANCED_FACE('',(#89),#107,.T.);",
+        "#107 = PLANE('',#108);",
+    );
+    assert!(
+        BOX_WITH_A_CUBIC_VOID.contains(face) && BOX_WITH_A_CUBIC_VOID.contains(plane),
+        "the box with a cubic void no longer sets its top, #88, on the plane #107"
+    );
+    let poles: Vec<String> = [0.0, 20.0, 40.0]
+        .iter()
+        .flat_map(|&x| [0.0, 20.0, 40.0].map(|y| (x, y)))
+        .enumerate()
+        .map(|(rank, (x, y))| {
+            let z = if x == 20.0 && y == 20.0 { 50.0 } else { 40.0 };
+            format!(
+                "#{} = CARTESIAN_POINT('',({x:?},{y:?},{z:?}));",
+                1001 + rank
+            )
+        })
+        .collect();
+    let dome = "#107 = ( BOUNDED_SURFACE() B_SPLINE_SURFACE(2,2,((#1001,#1002,#1003),\n  \
+        (#1004,#1005,#1006),(#1007,#1008,#1009)),.UNSPECIFIED.,.F.,.F.,.F.)\n  \
+        B_SPLINE_SURFACE_WITH_KNOTS((3,3),(3,3),(0.,1.),(0.,1.),.UNSPECIFIED.)\n  \
+        GEOMETRIC_REPRESENTATION_ITEM() RATIONAL_B_SPLINE_SURFACE(((1.,1.,1.),\n  \
+        (1.,2.,1.),(1.,1.,1.))) REPRESENTATION_ITEM('') SURFACE() );";
+    let text = with_instances_added(
+        &BOX_WITH_A_CUBIC_VOID
+            .replace(face, "#88 = ADVANCED_FACE('Dome',(#89),#107,.T.);")
+            .replace(plane, dome),
+        &poles,
+    );
+
+    let unread = step::read(&text, 1.0).err();
+
+    assert_eq!(
+        unread,
+        Some(Unread::UnheldSurface {
+            face: 88,
+            name: "Dome".to_owned(),
+            keyword: "B_SPLINE_SURFACE".to_owned(),
+        }),
+        "the box is not declined at its top, #88 'Dome', on a rational B-spline surface"
     );
 }
