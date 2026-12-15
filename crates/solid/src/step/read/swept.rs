@@ -9,9 +9,10 @@
 //! `V`, and `C′ × V` raised along `V`.
 //!
 //! A curve crossing the axis sweeps the same points twice, once each way.
-//! Which of them the face lies on, and which way it faces, is read at the
-//! middle of the stretch a trimmed curve keeps; for a whole line turned into
-//! a cone, off the nappe the face's corners stand on. A whole circle about a
+//! A cone's face lies on the nappe its corners stand on, and faces the way
+//! the curve runs there; any other face, or one whose corners all stand at
+//! the apex, lies where the middle of the stretch a trimmed curve keeps
+//! does, and faces the way the curve runs there. A whole circle about a
 //! point of the axis faces out of its ball, as OpenCascade reads it — the
 //! reader files are written for — which turns it into the half circle the
 //! axis's reverse starts, from 0 to π. A whole line square to the axis sweeps
@@ -90,7 +91,7 @@ impl Exchange {
             Analytic::Conic { .. } => None,
         };
         let (turned, at) = match turned.ok_or_else(|| surface.unheld())? {
-            Turned::Facing(turned, agrees) => return Ok((turned, agrees)),
+            Turned::Agreeing(turned) => return Ok((turned, true)),
             Turned::At(turned, at) => (turned, at),
         };
         let (point, running) = swept.at(at);
@@ -170,17 +171,18 @@ impl Exchange {
 }
 
 /// What a curve turns into: a surface and the parameter along the curve its
-/// facing is read at, or a surface already facing the file's way or not.
+/// facing is read at, or a surface whose own normal is the file's.
 enum Turned {
     At(Surface, f64),
-    Facing(Surface, bool),
+    Agreeing(Surface),
 }
 
 /// The cylinder a line along the axis turns into; the cone or the plane one
-/// crossing it does, on the side of the axis its stretch keeps or, for a
-/// whole line into a cone, the nappe the corner standing furthest along the
-/// axis from the apex is on. None for a line on the axis, skew to it, or
-/// square to it whole.
+/// crossing it does: a cone on the nappe the face's corner standing furthest
+/// along the axis from the apex is on, which a stretch's middle may not be,
+/// and a plane, or a cone of a face with no corner off its apex, on the side
+/// of the axis its stretch's middle stands. None for a line on the axis,
+/// skew to it, or square to it whole.
 fn turned_line(
     turn: &Turn,
     point: DVec3,
@@ -203,15 +205,14 @@ fn turned_line(
     let crossing = -turn.off(point).dot(radial) / radial.length_squared();
     let apex = point + direction * crossing;
     let rise = direction.dot(axis);
-    let at = match stretch {
-        Some((middle, _)) => middle,
-        None if rise.abs() > Scale::RELATIVE => {
-            let height = |corner: &DVec3| (*corner - apex).dot(axis);
-            let furthest = (corners.iter())
-                .max_by(|one, other| height(one).abs().total_cmp(&height(other).abs()))?;
-            (height(furthest).abs() > eps).then(|| crossing + height(furthest) / rise)?
-        }
-        None => return None,
+    let height = |corner: &DVec3| (*corner - apex).dot(axis);
+    let furthest = (corners.iter())
+        .max_by(|one, other| height(one).abs().total_cmp(&height(other).abs()))
+        .filter(|corner| rise.abs() > Scale::RELATIVE && height(corner).abs() > eps);
+    let at = match (furthest, stretch) {
+        (Some(corner), _) => crossing + height(corner) / rise,
+        (None, Some((middle, _))) => middle,
+        (None, None) => return None,
     };
     let on = point + direction * at;
     let toward = turn.off(on).try_normalize()?;
@@ -246,7 +247,7 @@ fn turned_circle(
         let ball = Surface::Sphere(Sphere::through(origin, axis, meridian.x, radius));
         return Some(match swept.stretch {
             Some((middle, _)) => Turned::At(ball, middle),
-            None => Turned::Facing(ball, true),
+            None => Turned::Agreeing(ball),
         });
     }
     let crest = meridian + DVec2::new(0.0, radius);

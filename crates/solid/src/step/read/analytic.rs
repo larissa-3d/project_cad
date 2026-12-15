@@ -7,6 +7,7 @@ use std::f64::consts::TAU;
 use glam::DVec3;
 
 use super::Exchange;
+use crate::brep::Scale;
 use crate::step::Unread;
 
 /// A line through a point along a direction of unit length, `step` along it
@@ -76,15 +77,17 @@ impl Analytic {
 
     /// The parameter halfway along the curve from `from` to `to`, running up
     /// its parameter where `forward` and down it otherwise: round a conic,
-    /// the way it runs, a whole turn at most.
-    pub(super) fn middle(&self, from: f64, to: f64, forward: bool) -> f64 {
+    /// the way it runs, wrapped once where it must be. None for a stretch of
+    /// a conic that is then no stretch of one turn, a turn written rounded
+    /// up a hair being one.
+    pub(super) fn middle(&self, from: f64, to: f64, forward: bool) -> Option<f64> {
         let to = match self {
-            Analytic::Line { .. } => to,
+            Analytic::Line { .. } => return Some((from + to) / 2.0),
             Analytic::Conic { .. } if forward && to <= from => to + TAU,
             Analytic::Conic { .. } if !forward && to >= from => to - TAU,
             Analytic::Conic { .. } => to,
         };
-        (from + to) / 2.0
+        ((to - from).abs() <= TAU * (1.0 + Scale::RELATIVE)).then_some((from + to) / 2.0)
     }
 
     pub(super) fn reach(&self) -> f64 {

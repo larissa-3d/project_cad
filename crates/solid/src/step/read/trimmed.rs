@@ -14,7 +14,7 @@ use super::geometry::Bounding;
 use super::text::Value;
 use super::units::PLANE_ANGLE;
 use super::{Entity, Exchange};
-use crate::brep::{Curve, Line};
+use crate::brep::{Curve, Line, Scale};
 use crate::step::Unread;
 
 /// A trim as the file gives it: a point, a parameter as written, or both.
@@ -61,21 +61,34 @@ impl Exchange {
     /// The parameter halfway along the stretch a trimmed curve keeps of
     /// `analytic`, the curve it trims, from its first trim to its second the
     /// way its sense agreement says, and whether it runs up the parameter.
+    /// Nothing checks such a stretch afterwards, so the trimmed curve is
+    /// malformed where a trim's parameter lands off its point, or where a
+    /// conic's stretch is no stretch of one turn.
     pub(super) fn stretch(
         &self,
         curve: &Entity,
         analytic: &Analytic,
     ) -> Result<(f64, bool), Unread> {
         let forward = curve.flag(4)?;
+        let allowance = self.allowance(Scale::of(analytic.reach()));
         let mut ends = [0.0; 2];
         for (end, rank) in ends.iter_mut().zip([2, 3]) {
             *end = match self.trim(curve, rank)? {
-                (_, Some(parameter)) => self.along(analytic, parameter)?,
+                (point, Some(parameter)) => {
+                    let along = self.along(analytic, parameter)?;
+                    let gap = point.map_or(0.0, |point| analytic.at(along).0.distance(point));
+                    if gap.is_nan() || gap > allowance {
+                        return Err(curve.malformed());
+                    }
+                    along
+                }
                 (Some(point), None) => analytic.parameter(point),
                 (None, None) => return Err(curve.malformed()),
             };
         }
-        Ok((analytic.middle(ends[0], ends[1], forward), forward))
+        let middle =
+            (analytic.middle(ends[0], ends[1], forward)).ok_or_else(|| curve.malformed())?;
+        Ok((middle, forward))
     }
 
     /// The line a polyline of two points is, and whether its parameter grows

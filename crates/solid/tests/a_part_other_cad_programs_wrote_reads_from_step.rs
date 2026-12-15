@@ -143,8 +143,21 @@
 //!   circle run and wherever the circle starts, as OpenCascade reads it —
 //!   `a_ball_turned_from_a_whole_circle_faces_out_however_its_axis_and_circle_run_and_wherever_the_circle_starts`;
 //!   and the form ISO 10303-42 allows, a ball turned from half a circle and a
-//!   cone from a stretch of a line, the stretch saying the nappe, reads too —
-//!   `a_ball_turned_from_half_a_circle_and_a_cone_from_a_stretch_of_a_line_read_exact`
+//!   cone from a stretch of a line, the stretch saying the nappe, reads too,
+//!   the half trimmed along the circle or against it, by its poles alone, or
+//!   across the circle's start —
+//!   `a_ball_turned_from_half_a_circle_and_a_cone_from_a_stretch_of_a_line_read_exact`.
+//!   Found in a second review: a stretch of a line may cross the apex, and
+//!   the cone still lies on the nappe its face's corners stand on —
+//!   `a_cone_turned_from_a_stretch_of_its_line_across_the_apex_reads_exact`;
+//!   the trims of a swept curve say which half turns and which way it faces,
+//!   so a trim whose point and parameter name different places is declined,
+//!   as malformed, there being no edge to name —
+//!   `a_half_circle_whose_trims_points_and_parameters_disagree_is_declined_as_malformed`;
+//!   so is a stretch of a circle longer than a turn —
+//!   `a_stretch_of_a_circle_spanning_more_than_a_turn_is_declined_as_malformed`;
+//!   and a surface raised from a trimmed line or circle reads as one raised
+//!   from the whole curve — `a_box_with_a_hole_raised_from_trimmed_curves_reads_exact`
 //! - the fourth form, `TRIMMED_CURVE`, `POLYLINE` and `OFFSET_SURFACE` of an
 //!   analytic surface, where the result is analytic: a trimmed line or circle,
 //!   whichever way it is trimmed and whichever way it runs against the curve
@@ -1957,23 +1970,70 @@ fn a_ball_turned_from_a_whole_circle_faces_out_however_its_axis_and_circle_run_a
     }
 }
 
-/// The half ball of the turned dome turned from half its circle, the one ISO
-/// 10303-42 allows: the circle `#77` trimmed from -π/2 to π/2, on the side of
-/// the axis its face is. And the cone of the turned shaft turned from a
-/// stretch of its line: the line through a point past the apex, (-20, 0, 50),
-/// trimmed to the stretch from (12, 0, 18) to (20, 0, 10) its face spans,
-/// which is what says the nappe.
-#[test]
-fn a_ball_turned_from_half_a_circle_and_a_cone_from_a_stretch_of_a_line_read_exact() {
-    let half_a_circle = variant(
+/// The dome's ball turned from its circle `#77`, trimmed to the half on the
+/// side of the axis its face is, the one ISO 10303-42 allows, by trims each
+/// written its own way.
+fn the_dome_s_ball_turned_from(trims: &str, added: &[&str]) -> String {
+    let added: Vec<&str> = ["#1001 = CIRCLE('',#78,15.);"]
+        .into_iter()
+        .chain(added.iter().copied())
+        .collect();
+    variant(
         DOME_OF_REVOLUTION,
         &[(
             "#77 = CIRCLE('',#78,15.);",
-            "#77 = TRIMMED_CURVE('',#1001,(PARAMETER_VALUE(-1.570796326795)),\
-             (PARAMETER_VALUE(1.570796326795)),.T.,.PARAMETER.);",
+            &format!("#77 = TRIMMED_CURVE('',#1001,{trims});"),
         )],
-        &["#1001 = CIRCLE('',#78,15.);"],
-    );
+        &added,
+    )
+}
+
+/// The poles of the dome's ball, where its half circle starts and ends.
+const THE_POLES: [&str; 2] = [
+    "#1002 = CARTESIAN_POINT('',(0.,0.,35.));",
+    "#1003 = CARTESIAN_POINT('',(0.,0.,5.));",
+];
+
+/// The half ball of the turned dome turned from half its circle, the one ISO
+/// 10303-42 allows, `#77` trimmed: from -π/2 to π/2 along the circle; from
+/// -π/2 to π/2 against it, the other half run the other way, which faces out
+/// all the same; by its two poles alone; and from 3π/2 to π/2 along it, a
+/// whole turn added to the second. And the cone of the turned shaft turned
+/// from a stretch of its line: the line through a point past the apex,
+/// (-20, 0, 50), trimmed to the stretch from (12, 0, 18) to (20, 0, 10) its
+/// face spans, which is what says the nappe.
+#[test]
+fn a_ball_turned_from_half_a_circle_and_a_cone_from_a_stretch_of_a_line_read_exact() {
+    let halves = [
+        (
+            the_dome_s_ball_turned_from(
+                "(PARAMETER_VALUE(-1.570796326795)),(PARAMETER_VALUE(1.570796326795)),.T.,\
+                 .PARAMETER.",
+                &[],
+            ),
+            "the turned dome whose half ball turns half a circle",
+        ),
+        (
+            the_dome_s_ball_turned_from(
+                "(PARAMETER_VALUE(-1.570796326795)),(PARAMETER_VALUE(1.570796326795)),.F.,\
+                 .PARAMETER.",
+                &[],
+            ),
+            "the turned dome whose half ball turns half a circle run against it",
+        ),
+        (
+            the_dome_s_ball_turned_from("(#1002),(#1003),.T.,.CARTESIAN.", &THE_POLES),
+            "the turned dome whose half ball turns half a circle trimmed at its poles",
+        ),
+        (
+            the_dome_s_ball_turned_from(
+                "(PARAMETER_VALUE(4.712388980385)),(PARAMETER_VALUE(1.570796326795)),.T.,\
+                 .PARAMETER.",
+                &[],
+            ),
+            "the turned dome whose half ball turns half a circle trimmed across its start",
+        ),
+    ];
     let stretch = format!(
         "#1001 = TRIMMED_CURVE('',#83,(PARAMETER_VALUE({:?})),(PARAMETER_VALUE({:?})),.T.,\
          .PARAMETER.);",
@@ -1995,15 +2055,132 @@ fn a_ball_turned_from_half_a_circle_and_a_cone_from_a_stretch_of_a_line_read_exa
         &[&stretch],
     );
 
-    opens_exact(
-        &half_a_circle,
-        "the turned dome whose half ball turns half a circle",
-        the_turned_dome(),
-    );
+    for (text, part) in halves {
+        opens_exact(&text, part, the_turned_dome());
+    }
     opens_exact(
         &stretch_of_a_line,
         "the turned shaft whose cone turns a stretch of a line",
         the_turned_shaft_with_a_cone(),
+    );
+}
+
+/// The cone of the turned shaft turned from a stretch of its line `#83` that
+/// runs from (20, 0, 10), against the line, across the apex to
+/// (-36.6, 0, 66.6): no two of its points stand at one distance from the axis
+/// and one height, so ISO 10303-42 allows it, though its middle stands on the
+/// other nappe. The stretch running against the line, the cone's face is
+/// turned over with it, `#62` written true, as the standard has it and
+/// OpenCascade reads it.
+#[test]
+fn a_cone_turned_from_a_stretch_of_its_line_across_the_apex_reads_exact() {
+    let across_the_apex = variant(
+        CONE_OF_REVOLUTION,
+        &[
+            (
+                "#82 = SURFACE_OF_REVOLUTION('',#83,#87);",
+                "#82 = SURFACE_OF_REVOLUTION('',#1001,#87);",
+            ),
+            (
+                "#62 = ADVANCED_FACE('',(#63),#82,.F.);",
+                "#62 = ADVANCED_FACE('',(#63),#82,.T.);",
+            ),
+        ],
+        &[
+            "#1001 = TRIMMED_CURVE('',#83,(PARAMETER_VALUE(0.)),(PARAMETER_VALUE(-80.)),.F.,\
+           .PARAMETER.);",
+        ],
+    );
+
+    opens_exact(
+        &across_the_apex,
+        "the turned shaft whose cone turns a stretch of its line across the apex",
+        the_turned_shaft_with_a_cone(),
+    );
+}
+
+/// The dome's ball turned from half its circle `#77`, each trim written with
+/// a point and a parameter that name different places: the poles, in their
+/// places, beside π/2 and 3π/2, which name them the other way round; and
+/// beside 270 and 450, or 270 and 90, degrees written under the file's unit
+/// of radians. The parameters are what would say which half turns, and which
+/// way its ball faces: a trim that cannot be trusted is no trim, and the
+/// curve it trims is declined as malformed, there being no edge to name.
+#[test]
+fn a_half_circle_whose_trims_points_and_parameters_disagree_is_declined_as_malformed() {
+    let disagreeing = [
+        "(#1002,PARAMETER_VALUE(1.570796326795)),(#1003,PARAMETER_VALUE(4.7123889803850005)),\
+         .T.,.CARTESIAN.",
+        "(#1002,PARAMETER_VALUE(270.)),(#1003,PARAMETER_VALUE(450.)),.T.,.CARTESIAN.",
+        "(#1002,PARAMETER_VALUE(270.)),(#1003,PARAMETER_VALUE(90.)),.T.,.CARTESIAN.",
+    ];
+
+    for trims in disagreeing {
+        let unread = step::read(&the_dome_s_ball_turned_from(trims, &THE_POLES), 1.0).err();
+
+        assert_eq!(
+            unread,
+            Some(Unread::Malformed { entity: Some(77) }),
+            "the dome whose half circle is trimmed at {trims} is not declined as malformed at \
+             its curve #77"
+        );
+    }
+}
+
+/// The dome's ball turned from its circle `#77` trimmed from 270 to 450 under
+/// the file's unit of radians, by parameters alone: a stretch of 180 radians,
+/// more than any turn of a circle, which no point is there to check.
+#[test]
+fn a_stretch_of_a_circle_spanning_more_than_a_turn_is_declined_as_malformed() {
+    let text = the_dome_s_ball_turned_from(
+        "(PARAMETER_VALUE(270.)),(PARAMETER_VALUE(450.)),.T.,.PARAMETER.",
+        &[],
+    );
+
+    let unread = step::read(&text, 1.0).err();
+
+    assert_eq!(
+        unread,
+        Some(Unread::Malformed { entity: Some(77) }),
+        "the dome whose half circle stretches 180 radians is not declined as malformed at its \
+         curve #77"
+    );
+}
+
+/// The box with a hole written with surfaces of linear extrusion, its first
+/// side `#52` raised from a stretch of its line `#53` run against the line,
+/// from 100 to -100, the face `#17` turned over with it; and its hole's wall
+/// `#211` from its circle `#212` trimmed from 0 to 2π.
+#[test]
+fn a_box_with_a_hole_raised_from_trimmed_curves_reads_exact() {
+    let text = variant(
+        include_str!("fixtures/a_box_with_a_hole_written_with_surfaces_of_linear_extrusion.step"),
+        &[
+            (
+                "#52 = SURFACE_OF_LINEAR_EXTRUSION('',#53,#57);",
+                "#52 = SURFACE_OF_LINEAR_EXTRUSION('',#1001,#57);",
+            ),
+            (
+                "#17 = ADVANCED_FACE('',(#18),#52,.F.);",
+                "#17 = ADVANCED_FACE('',(#18),#52,.T.);",
+            ),
+            (
+                "#211 = SURFACE_OF_LINEAR_EXTRUSION('',#212,#217);",
+                "#211 = SURFACE_OF_LINEAR_EXTRUSION('',#1002,#217);",
+            ),
+        ],
+        &[
+            "#1001 = TRIMMED_CURVE('',#53,(PARAMETER_VALUE(100.)),(PARAMETER_VALUE(-100.)),.F.,\
+             .PARAMETER.);",
+            "#1002 = TRIMMED_CURVE('',#212,(PARAMETER_VALUE(0.)),(PARAMETER_VALUE(6.28318530718)),\
+             .T.,.PARAMETER.);",
+        ],
+    );
+
+    opens_exact(
+        &text,
+        "the box with a hole raised from trimmed curves",
+        the_block_bored_by_freecad(),
     );
 }
 

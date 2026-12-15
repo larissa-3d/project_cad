@@ -39,9 +39,24 @@ def curve(e, c):
         circle = Part.Circle(o, a, r); circle.XAxis = x; return circle
     if k == "TRIMMED_CURVE":
         basis = curve(e, refs(e[c])[0])
-        values = [float(v) for v in re.findall(r"PARAMETER_VALUE\(([^)]*)\)", e[c])]
-        if e[c].split(",")[-2] == ".F.": values.reverse()
-        return Part.ArcOfCircle(basis, values[0], values[1]) if isinstance(basis, Part.Circle) else Part.LineSegment(basis, values[0], values[1])
+        values = []
+        for trim in re.findall(r",\(([^()]*(?:\([^()]*\))?[^()]*)\)", e[c][e[c].index(","):])[:2]:
+            parameter = re.search(r"PARAMETER_VALUE\(([^)]*)\)", trim)
+            if parameter and ".PARAMETER." in e[c]:
+                values.append(float(parameter.group(1)))
+            else:
+                values.append(basis.parameter(vec(e, refs(trim)[0])))
+        agrees = e[c].split(",")[-2] == ".T."
+        # OpenCascade: Geom_TrimmedCurve(curve, trim1, trim2, true), or
+        # Geom_TrimmedCurve(curve, trim2, trim1, false) against the curve.
+        if isinstance(basis, Part.Circle):
+            return Part.ArcOfCircle(basis, values[0], values[1], True) if agrees else Part.ArcOfCircle(basis, values[1], values[0], False)
+        # Along a line, OpenCascade runs from the first trim to the second
+        # whichever the sense, as ISO 10303-42 does.
+        segment = Part.LineSegment(basis, min(values), max(values))
+        if values[1] < values[0]:
+            segment.reverse()
+        return segment
     raise ValueError(k)
 
 def occ_surface(e, s):
