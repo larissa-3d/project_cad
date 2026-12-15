@@ -81,7 +81,8 @@ pub enum Unread {
 
 /// The file's first manifold solid as an exact body, its lengths read in
 /// millimetres and given back in units of `millimetres_per_unit`, each face
-/// answering to its rank in the file's closed shell.
+/// answering to its rank in the file's closed shells, the outer one first
+/// and then each void's.
 pub fn read(text: &str, millimetres_per_unit: f64) -> Result<Body, Unread> {
     let listing = quietly(|| read::listing(text, millimetres_per_unit))
         .unwrap_or(Err(Unread::Declined(Declined::Panicked)))?;

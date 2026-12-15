@@ -17,6 +17,9 @@ use super::Unread;
 use crate::brep::Listing;
 use text::{Record, Value};
 
+/// The keywords of a manifold solid: one closed shell, or one with voids.
+const SOLIDS: [&str; 2] = ["MANIFOLD_SOLID_BREP", "BREP_WITH_VOIDS"];
+
 /// The listing of the file's manifold solid, its lengths, read in the unit
 /// its representation assigns, in units of `millimetres_per_unit`. A file
 /// holding several is declined, by how many it holds.
@@ -24,7 +27,7 @@ pub fn listing(text: &str, millimetres_per_unit: f64) -> Result<Listing, Unread>
     let instances = text::instances(text)?;
     let solids: Vec<usize> = (instances.iter())
         .filter(|(_, records)| {
-            matches!(records.as_slice(), [record] if record.keyword == "MANIFOLD_SOLID_BREP")
+            matches!(records.as_slice(), [record] if SOLIDS.contains(&record.keyword.as_str()))
         })
         .map(|(&number, _)| number)
         .collect();

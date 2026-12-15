@@ -1,17 +1,18 @@
-//! A manifold solid's closed shell walked down to its points: each face on
-//! its surface, bounded by loops of oriented edges — or held at a pole by a
-//! loop of one vertex — each edge along its curve between two vertices, or,
-//! from a vertex back to itself, the whole of a closed one, listed the way
-//! the kernel lists a body. The edges are read once every face is: a conic
-//! is the kernel's own cut of the two surfaces it runs between.
+//! A manifold solid's closed shells, its outer one and those of its voids,
+//! walked down to their points: each face on its surface, bounded by loops of
+//! oriented edges — or held at a pole by a loop of one vertex — each edge
+//! along its curve between two vertices, or, from a vertex back to itself,
+//! the whole of a closed one, listed the way the kernel lists a body. The
+//! edges are read once every face is: a conic is the kernel's own cut of the
+//! two surfaces it runs between.
 
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
 use glam::DVec3;
 
-use super::Exchange;
 use super::geometry::Bounding;
+use super::{Entity, Exchange};
 use crate::brep::{ListedEdge, ListedFace, Listing, Scale, Surface};
 use crate::step::Unread;
 
@@ -20,8 +21,6 @@ use crate::step::Unread;
 type Bounds = Vec<Vec<(usize, bool)>>;
 
 pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<Listing, Unread> {
-    let solid = exchange.expect(solid, "MANIFOLD_SOLID_BREP")?;
-    let shell = exchange.expect(solid.reference(1)?, "CLOSED_SHELL")?;
     let mut walk = Walk {
         exchange,
         vertices: BTreeMap::new(),
@@ -32,8 +31,10 @@ pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<Listing, Unre
         },
     };
     let mut bounds = Vec::new();
-    for face in shell.references(1)? {
-        bounds.push(walk.face(face)?);
+    for (shell, kept) in shells(exchange, solid)? {
+        for face in shell.references(1)? {
+            bounds.push(walk.face(face, kept)?);
+        }
     }
     let mut sides: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
     for (face, loops) in bounds.iter().enumerate() {
@@ -69,6 +70,26 @@ pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<Listing, Unre
     Ok(walk.listing)
 }
 
+/// The solid's closed shells, each with whether its faces keep the sense the
+/// file gives them: the outer one, which does, then each void, an oriented
+/// shell that turns every face of its closed shell, and every bound of it,
+/// the other way where its orientation is false.
+fn shells(exchange: &Exchange, solid: usize) -> Result<Vec<(Entity<'_>, bool)>, Unread> {
+    let solid = exchange.entity(solid)?;
+    let voids = match solid.keyword {
+        "MANIFOLD_SOLID_BREP" => Vec::new(),
+        "BREP_WITH_VOIDS" => solid.references(2)?,
+        _ => return Err(solid.unheld()),
+    };
+    let mut shells = vec![(exchange.expect(solid.reference(1)?, "CLOSED_SHELL")?, true)];
+    for void in voids {
+        let void = exchange.expect(void, "ORIENTED_CLOSED_SHELL")?;
+        let shell = exchange.expect(void.reference(2)?, "CLOSED_SHELL")?;
+        shells.push((shell, void.flag(3)?));
+    }
+    Ok(shells)
+}
+
 /// The listing as far as it is read, and the rank each vertex met so far
 /// took in it, by its number in the file.
 struct Walk<'a> {
@@ -92,9 +113,10 @@ impl Walk<'_> {
     /// The face listed, its matter behind the normal the file gives it — its
     /// surface's, or the opposite where its sense says so — and its loops,
     /// each read the way its bound says it runs, handed back to be listed
-    /// once their edges are. A face on a surface of a kind the reader does
-    /// not take is named by its number and its name.
-    fn face(&mut self, number: usize) -> Result<Bounds, Unread> {
+    /// once their edges are; the normal and every loop turned the other way
+    /// where its shell is not `kept`. A face on a surface of a kind the
+    /// reader does not take is named by its number and its name.
+    fn face(&mut self, number: usize, kept: bool) -> Result<Bounds, Unread> {
         let face = self.exchange.expect(number, "ADVANCED_FACE")?;
         let on = face.reference(2)?;
         let (surface, agrees) = match self.exchange.surface(on) {
@@ -121,7 +143,7 @@ impl Walk<'_> {
                         let used = self.exchange.expect(used, "ORIENTED_EDGE")?;
                         uses.push((used.reference(3)?, used.flag(4)?));
                     }
-                    if !bound.flag(2)? {
+                    if bound.flag(2)? != kept {
                         uses = (uses.into_iter().rev())
                             .map(|(edge, way)| (edge, !way))
                             .collect();
@@ -134,7 +156,7 @@ impl Walk<'_> {
         }
         self.listing.faces.push(ListedFace {
             surface,
-            outward: face.flag(3)? == agrees,
+            outward: (face.flag(3)? == agrees) == kept,
             loops: Vec::new(),
             poles,
         });

@@ -1,0 +1,641 @@
+//! A STEP file another CAD program wrote opens as an exact body: the analytic
+//! surfaces and curves other programs write another way than Larissa 3D does
+//! are read onto the kernel's own, and a real export of FreeCAD and of a
+//! commercial CAD program opens exact.
+//!
+//! The FreeCAD files, `tests/fixtures/a_*_exported_by_freecad.step`, are
+//! FreeCAD 26.3's own STEP export of each part, run headless through
+//! `Import.export`, which is OpenCascade's STEP processor writing AP214. The
+//! script `tests/fixtures/export_the_freecad_fixtures.py` builds each part and
+//! makes the files again; it holds every dimension the closed forms below are
+//! written from.
+//!
+//! The two NIST files, `tests/fixtures/nist_ftc_11_asme1_rb.stp` and
+//! `tests/fixtures/nist_ctc_03_asme1_rc.stp`, are test parts of the NIST MBE
+//! PMI Validation and Conformance Testing Project, from its AP203
+//! geometry-only set, kept as NIST publishes them, courtesy of the National
+//! Institute of Standards and Technology. A commercial CAD program exported
+//! each; NIST removed which one. NIST states that they can be used without any
+//! restrictions, and asks to be credited for them, which this paragraph is.
+//!
+//! Closes #1198.
+//! - A file using each form above, written the way OpenCascade writes it,
+//!   reads exactly — no test: it is answered form by form, in the seven
+//!   bullets below. "Reads exactly" is what #1185's tests mean by it: the
+//!   body is exact, encloses the expected volume within the kernel's
+//!   tolerance times its area, and answers to as many faces as the file has.
+//!   FreeCAD 26.3 writes only the fifth form for the parts below, so the
+//!   fixtures of the six others are written by hand in the style of an
+//!   OpenCascade AP214 export, as #1185's were, and came out of no real CAD
+//!   program
+//! - the first form, rational B-splines, which OpenCascade writes as complex
+//!   instances: a circle written as a rational B-spline reads back on the
+//!   kernel's circle, and a meet curve is rebuilt from its two faces as
+//!   Larissa's own B-splines are —
+//!   `a_box_with_a_hole_whose_rims_are_written_as_rational_b_splines_reads_exact`,
+//!   `a_shaft_drilled_from_the_side_whose_meets_are_written_as_rational_b_splines_reads_exact`
+//! - the second form, a B-spline edge between a face and itself, or shared
+//!   by more than two faces, the seam of a periodic face being one case —
+//!   `a_shaft_whose_seam_is_written_as_a_b_spline_reads_exact`,
+//!   `a_b_spline_edge_shared_by_more_than_two_faces_reads_exact`
+//! - the third form, `SURFACE_OF_REVOLUTION` of a line or a circle, which is
+//!   a cone, a cylinder, a sphere or a torus —
+//!   `a_turned_part_written_with_surfaces_of_revolution_reads_exact`; and
+//!   `SURFACE_OF_LINEAR_EXTRUSION` of a line or a circle, which is a plane or
+//!   a cylinder —
+//!   `a_box_with_a_hole_written_with_surfaces_of_linear_extrusion_reads_exact`
+//! - the fourth form, `TRIMMED_CURVE`, `POLYLINE` and `OFFSET_SURFACE` of an
+//!   analytic surface, where the result is analytic —
+//!   `a_box_with_a_hole_whose_edges_are_trimmed_curves_and_polylines_reads_exact`,
+//!   `a_box_with_a_hole_whose_faces_are_offsets_of_analytic_surfaces_reads_exact`
+//! - the fifth form, `BREP_WITH_VOIDS`, a solid with an inner shell, which
+//!   FreeCAD writes through OpenCascade as an `ORIENTED_CLOSED_SHELL` turned
+//!   inside out — `a_box_with_a_spherical_void_freecad_exported_opens_exact`
+//! - the sixth form, ends laid back on their curve: a vertex shared by
+//!   several edges and standing within the file's declared uncertainty of a
+//!   conic is laid back onto it, rather than kept where the file put it —
+//!   `a_vertex_within_the_declared_uncertainty_of_a_circle_is_laid_back_onto_it`;
+//!   and, as the decision comment reads it, a vertex within the uncertainty
+//!   of a curve no conic holds is left where the file puts it —
+//!   `a_vertex_within_the_declared_uncertainty_of_a_meet_is_left_where_the_file_puts_it`
+//! - the seventh form, angles everywhere: the plane-angle unit applies to
+//!   every angle the reader reads. A cone's semi-angle is the only one it
+//!   reads today; the fourth form brings the parameters a `TRIMMED_CURVE`
+//!   cuts a circle or an ellipse at, which ISO 10303-42 writes as angles —
+//!   `a_circle_trimmed_at_parameters_written_in_degrees_reads_to_the_same_body_as_in_radians`
+//! - A STEP actually exported by FreeCAD, and one by another CAD program,
+//!   opens exactly. "Opens exactly" is the decision comment's reading: the
+//!   whole file reads with no decline, to an exact body answering to the
+//!   file's faces. A FreeCAD part encloses, within the kernel's tolerance
+//!   times its area, the volume of a closed form or of the same part built
+//!   by the kernel, never FreeCAD's own figure, which OpenCascade
+//!   approximates; and it spans the box it was drawn in —
+//!   `a_box_with_a_hole_freecad_exported_opens_exact`,
+//!   `a_turned_shaft_with_a_cone_freecad_exported_opens_exact`,
+//!   `a_turned_shaft_with_a_rounded_shoulder_freecad_exported_opens_exact`,
+//!   `a_turned_dome_freecad_exported_opens_exact`,
+//!   `a_box_with_rounded_upright_edges_freecad_exported_opens_exact`,
+//!   `a_box_with_every_edge_rounded_freecad_exported_opens_exact`,
+//!   `a_chamfered_shaft_freecad_exported_opens_exact`,
+//!   `a_ball_freecad_exported_opens_exact`,
+//!   `a_ring_freecad_exported_opens_exact`,
+//!   `a_cone_to_a_point_freecad_exported_opens_exact`,
+//!   `a_shaft_cut_at_a_slant_freecad_exported_opens_exact`,
+//!   `a_shaft_drilled_from_the_side_freecad_exported_opens_exact`,
+//!   `a_shaft_drilled_beside_its_axis_freecad_exported_opens_exact`,
+//!   `a_ball_drilled_beside_its_centre_freecad_exported_opens_exact`,
+//!   `a_plate_with_a_countersunk_hole_freecad_exported_opens_exact`,
+//!   `a_box_with_a_spherical_void_freecad_exported_opens_exact`.
+//!   A NIST part gives no volume, and spans the box its own vertices span
+//!   within the uncertainty the file declares —
+//!   `the_part_nist_published_as_ctc_03_opens_exact`; but every vertex of
+//!   FTC-11 stands on one half-plane, so the box of that washer is read off
+//!   its circles and its tori instead, and its section, closed in form, holds
+//!   it to its volume besides —
+//!   `the_washer_nist_published_as_ftc_11_opens_exact`
+//! - from the issue's "What must not break", everything
+//!   `a_part_read_from_step.rs` reads today still reads, at the same
+//!   tolerance — no test: that file's own tests are the net, and this issue
+//!   changes none of them
+//! - from the issue's "What must not break", a surface no analytic kind holds
+//!   is still declined by name, never approximated: a surface of revolution
+//!   of a B-spline curve, and an offset of a B-spline surface, are declined by
+//!   the face that lies on them —
+//!   `a_surface_of_revolution_of_a_b_spline_curve_is_declined_by_name`,
+//!   `an_offset_of_a_b_spline_surface_is_declined_by_name`
+
+use std::f64::consts::{FRAC_PI_2, PI, TAU};
+
+use glam::{DVec2, DVec3};
+use larissa_solid::brep::Scale;
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::turning::{Axis, Turn};
+use larissa_solid::{Body, Loop, step};
+
+const GROUND: Frame = Frame {
+    origin: DVec3::ZERO,
+    u: DVec3::X,
+    v: DVec3::Y,
+};
+
+fn exact(outline: Contour) -> Profile<'static> {
+    Profile {
+        exact: Some((outline, Vec::new())),
+        sampled: Loop::straight(&[]),
+        sampled_holes: Vec::new(),
+        triangles: &[],
+    }
+}
+
+fn raised(outline: Contour, frame: Frame, height: f64) -> Body {
+    Body::default()
+        .tool_raised(&exact(outline), frame, frame.normal() * height)
+        .expect("the exact kernel raises it")
+}
+
+fn on_a_part(tool: Body) -> Body {
+    Body::default()
+        .union(&tool)
+        .expect("the part takes the tool")
+}
+
+fn disc(center: DVec2, radius: f64) -> Contour {
+    Contour {
+        corners: vec![center + DVec2::X * radius],
+        runs: vec![Run::Round { center, turn: TAU }],
+    }
+}
+
+/// A ball of radius 15: a half disc turned about the sketch's Y axis, the
+/// half circle sampled as the drawing it was read from.
+fn ball() -> Body {
+    let sampled: Vec<DVec2> = (0..=32)
+        .map(|step| DVec2::from_angle(-FRAC_PI_2 + PI * f64::from(step) / 32.0) * 15.0)
+        .collect();
+    let sampled: &'static [DVec2] = Box::leak(sampled.into_boxed_slice());
+    let profile = Profile {
+        exact: Some((
+            Contour {
+                corners: vec![DVec2::new(0.0, -15.0), DVec2::new(0.0, 15.0)],
+                runs: vec![
+                    Run::Round {
+                        center: DVec2::ZERO,
+                        turn: PI,
+                    },
+                    Run::Straight,
+                ],
+            },
+            Vec::new(),
+        )),
+        sampled: Loop::straight(sampled),
+        sampled_holes: Vec::new(),
+        triangles: &[],
+    };
+    let about_y = Axis {
+        origin: DVec2::ZERO,
+        direction: DVec2::Y,
+    };
+    on_a_part(
+        Body::default()
+            .tool_turned(&profile, GROUND, &Turn::of(about_y, TAU, 1e-4, &profile))
+            .expect("the exact kernel turns it"),
+    )
+}
+
+/// The shaft FreeCAD drills: radius 10 standing from 0 to 40, drilled through
+/// along X by a hole of radius 4 about the line `y = across, z = 20`, from
+/// `x = -20` to `x = 20`.
+fn drilled_shaft(across: f64) -> Body {
+    let side = Frame {
+        origin: DVec3::new(-20.0, 0.0, 0.0),
+        u: DVec3::Y,
+        v: DVec3::Z,
+    };
+    on_a_part(raised(disc(DVec2::ZERO, 10.0), GROUND, 40.0))
+        .difference(&raised(disc(DVec2::new(across, 20.0), 4.0), side, 40.0))
+        .expect("the exact kernel drills it")
+}
+
+/// The ball FreeCAD drills: radius 15 about the origin, drilled through along
+/// Z by a hole of radius 5 about the line `x = 4, y = 0`, from `z = -20` to
+/// `z = 20`.
+fn drilled_ball() -> Body {
+    let below = Frame {
+        origin: DVec3::new(0.0, 0.0, -20.0),
+        ..GROUND
+    };
+    ball()
+        .difference(&raised(disc(DVec2::new(4.0, 0.0), 5.0), below, 40.0))
+        .expect("the exact kernel drills it")
+}
+
+/// The faces a body answers to, which is what a click can light: each number
+/// a step gave that a face of it still carries, and each piece a cut parted
+/// from a face, numbered past every step's.
+fn faces(body: &Body) -> usize {
+    let numbered = (0..body.faces_end())
+        .filter(|&face| body.has_face(face))
+        .count();
+    numbered + body.pieces().len()
+}
+
+/// The area of the body's surface as its triangles draw it.
+fn area(body: &Body) -> f64 {
+    body.triangles()
+        .iter()
+        .map(|[a, b, c]| (*b - *a).cross(*c - *a).length() / 2.0)
+        .sum()
+}
+
+/// What a part is to open as: the faces it answers to, the matter it
+/// encloses, the area its tolerance on that matter is weighed by, and the
+/// lowest and the highest corner of its box.
+struct Expected {
+    faces: usize,
+    volume: f64,
+    area: f64,
+    low: DVec3,
+    high: DVec3,
+}
+
+impl Expected {
+    /// The part the kernel builds of the same operations: its volume, its
+    /// area and its box, and the faces the file gives it.
+    fn built(body: &Body, faces: usize) -> Expected {
+        let (low, high) = body.bounds().expect("the part built holds matter");
+        Expected {
+            faces,
+            volume: body.volume(),
+            area: area(body),
+            low,
+            high,
+        }
+    }
+}
+
+/// The body a file another CAD program wrote opens as, read in millimetres:
+/// exact, answering to the faces expected, enclosing the volume expected
+/// within the kernel's tolerance times the area — all a surface moved by the
+/// tolerance can change — and spanning the box expected within the
+/// tolerance.
+fn opens_exact(text: &str, part: &str, expected: Expected) -> Body {
+    let read =
+        step::read(text, 1.0).unwrap_or_else(|unread| panic!("{part} does not open: {unread:?}"));
+
+    assert!(read.is_exact(), "{part} opens on the flats, not exact");
+    assert_eq!(
+        faces(&read),
+        expected.faces,
+        "{part} answers to {} faces, the file holds {}",
+        faces(&read),
+        expected.faces
+    );
+    let reach = expected.low.abs().max(expected.high.abs()).max_element();
+    let tolerance = Scale::HAIR * Scale::of(reach).eps();
+    let allowed = tolerance * expected.area;
+    assert!(
+        (read.volume() - expected.volume).abs() <= allowed,
+        "{part} encloses {} mm³, the part drawn {} mm³ — {} apart, {allowed} allowed",
+        read.volume(),
+        expected.volume,
+        (read.volume() - expected.volume).abs()
+    );
+    let (low, high) = read.bounds().expect("the body read holds matter");
+    assert!(
+        (low - expected.low).abs().max_element() <= tolerance
+            && (high - expected.high).abs().max_element() <= tolerance,
+        "{part} spans {low} to {high}, the part drawn {} to {}",
+        expected.low,
+        expected.high
+    );
+    read
+}
+
+/// A block 40 by 30 by 20, bored through its height by a hole of radius 6
+/// about `(20, 15)`.
+#[test]
+fn a_box_with_a_hole_freecad_exported_opens_exact() {
+    let section = 40.0 * 30.0 - PI * 6.0 * 6.0;
+    opens_exact(
+        include_str!("fixtures/a_box_with_a_hole_exported_by_freecad.step"),
+        "the box with a hole FreeCAD exported",
+        Expected {
+            faces: 7,
+            volume: section * 20.0,
+            area: 2.0 * section + 2.0 * (40.0 + 30.0) * 20.0 + TAU * 6.0 * 20.0,
+            low: DVec3::ZERO,
+            high: DVec3::new(40.0, 30.0, 20.0),
+        },
+    );
+}
+
+/// Turned about Z: radius 20 from 0 to 10, a cone narrowing to radius 12 from
+/// 10 to 18, radius 12 up to 40.
+#[test]
+fn a_turned_shaft_with_a_cone_freecad_exported_opens_exact() {
+    let cone = PI * 8.0 / 3.0 * (20.0 * 20.0 + 20.0 * 12.0 + 12.0 * 12.0);
+    let slant = (8.0f64 * 8.0 + 8.0 * 8.0).sqrt();
+    opens_exact(
+        include_str!("fixtures/a_turned_shaft_with_a_cone_exported_by_freecad.step"),
+        "the turned shaft with a cone FreeCAD exported",
+        Expected {
+            faces: 5,
+            volume: PI * 20.0 * 20.0 * 10.0 + cone + PI * 12.0 * 12.0 * 22.0,
+            area: PI * 20.0 * 20.0
+                + TAU * 20.0 * 10.0
+                + PI * (20.0 + 12.0) * slant
+                + TAU * 12.0 * 22.0
+                + PI * 12.0 * 12.0,
+            low: DVec3::new(-20.0, -20.0, 0.0),
+            high: DVec3::new(20.0, 20.0, 40.0),
+        },
+    );
+}
+
+/// Turned about Z: radius 20 from 0 to 10, a quarter round of radius 6 about
+/// the circle of radius 14 at 10 up to radius 14 at 16, radius 14 up to 40.
+/// The round's matter and its face are a quarter disc and a quarter circle
+/// turned, by Pappus.
+#[test]
+fn a_turned_shaft_with_a_rounded_shoulder_freecad_exported_opens_exact() {
+    let quarter_disc = PI * 6.0 * 6.0 / 4.0;
+    let quarter_circle = PI * 6.0 / 2.0;
+    opens_exact(
+        include_str!("fixtures/a_turned_shaft_with_a_rounded_shoulder_exported_by_freecad.step"),
+        "the turned shaft with a rounded shoulder FreeCAD exported",
+        Expected {
+            faces: 5,
+            volume: PI * 20.0 * 20.0 * 10.0
+                + PI * 14.0 * 14.0 * 30.0
+                + TAU * (14.0 + 4.0 * 6.0 / (3.0 * PI)) * quarter_disc,
+            area: PI * 20.0 * 20.0
+                + TAU * 20.0 * 10.0
+                + TAU * (14.0 + 2.0 * 6.0 / PI) * quarter_circle
+                + TAU * 14.0 * 24.0
+                + PI * 14.0 * 14.0,
+            low: DVec3::new(-20.0, -20.0, 0.0),
+            high: DVec3::new(20.0, 20.0, 40.0),
+        },
+    );
+}
+
+/// Turned about Z: radius 15 from 0 to 20, under a half ball of radius 15.
+#[test]
+fn a_turned_dome_freecad_exported_opens_exact() {
+    opens_exact(
+        include_str!("fixtures/a_turned_dome_exported_by_freecad.step"),
+        "the turned dome FreeCAD exported",
+        Expected {
+            faces: 3,
+            volume: PI * 15.0 * 15.0 * 20.0 + 2.0 / 3.0 * PI * 15.0 * 15.0 * 15.0,
+            area: PI * 15.0 * 15.0 + TAU * 15.0 * 20.0 + TAU * 15.0 * 15.0,
+            low: DVec3::new(-15.0, -15.0, 0.0),
+            high: DVec3::new(15.0, 15.0, 35.0),
+        },
+    );
+}
+
+/// A block 40 by 30 by 20, its four upright edges rounded by 4.
+#[test]
+fn a_box_with_rounded_upright_edges_freecad_exported_opens_exact() {
+    let section = 40.0 * 30.0 - (4.0 - PI) * 4.0 * 4.0;
+    let round = 2.0 * (40.0 + 30.0) - 8.0 * 4.0 + TAU * 4.0;
+    opens_exact(
+        include_str!("fixtures/a_box_with_rounded_upright_edges_exported_by_freecad.step"),
+        "the box with rounded upright edges FreeCAD exported",
+        Expected {
+            faces: 10,
+            volume: section * 20.0,
+            area: 2.0 * section + round * 20.0,
+            low: DVec3::ZERO,
+            high: DVec3::new(40.0, 30.0, 20.0),
+        },
+    );
+}
+
+/// A block 40 by 30 by 20, every edge rounded by 4: the block 32 by 22 by 12
+/// inside it grown by a ball of radius 4, its faces, a quarter cylinder along
+/// each edge and an eighth of a ball at each corner.
+#[test]
+fn a_box_with_every_edge_rounded_freecad_exported_opens_exact() {
+    let (a, b, c, r) = (32.0, 22.0, 12.0, 4.0);
+    let sides = 2.0 * (a * b + b * c + c * a);
+    opens_exact(
+        include_str!("fixtures/a_box_with_every_edge_rounded_exported_by_freecad.step"),
+        "the box with every edge rounded FreeCAD exported",
+        Expected {
+            faces: 26,
+            volume: a * b * c + sides * r + PI * (a + b + c) * r * r + 4.0 / 3.0 * PI * r * r * r,
+            area: sides + TAU * (a + b + c) * r + 4.0 * PI * r * r,
+            low: DVec3::ZERO,
+            high: DVec3::new(40.0, 30.0, 20.0),
+        },
+    );
+}
+
+/// A shaft of radius 10 standing from 0 to 30, its top edge chamfered by 2:
+/// a ring of a right triangle of legs 2 taken away, by Pappus.
+#[test]
+fn a_chamfered_shaft_freecad_exported_opens_exact() {
+    let ring = TAU * (10.0 - 2.0 / 3.0) * (2.0 * 2.0 / 2.0);
+    let slant = (2.0f64 * 2.0 + 2.0 * 2.0).sqrt();
+    opens_exact(
+        include_str!("fixtures/a_chamfered_shaft_exported_by_freecad.step"),
+        "the chamfered shaft FreeCAD exported",
+        Expected {
+            faces: 4,
+            volume: PI * 10.0 * 10.0 * 30.0 - ring,
+            area: PI * 10.0 * 10.0 + TAU * 10.0 * 28.0 + PI * (10.0 + 8.0) * slant + PI * 8.0 * 8.0,
+            low: DVec3::new(-10.0, -10.0, 0.0),
+            high: DVec3::new(10.0, 10.0, 30.0),
+        },
+    );
+}
+
+/// A ball of radius 15 about the origin.
+#[test]
+fn a_ball_freecad_exported_opens_exact() {
+    opens_exact(
+        include_str!("fixtures/a_ball_exported_by_freecad.step"),
+        "the ball FreeCAD exported",
+        Expected {
+            faces: 1,
+            volume: 4.0 / 3.0 * PI * 15.0 * 15.0 * 15.0,
+            area: 4.0 * PI * 15.0 * 15.0,
+            low: DVec3::splat(-15.0),
+            high: DVec3::splat(15.0),
+        },
+    );
+}
+
+/// A torus about Z through the origin, of major radius 20 and minor radius 5.
+#[test]
+fn a_ring_freecad_exported_opens_exact() {
+    opens_exact(
+        include_str!("fixtures/a_ring_exported_by_freecad.step"),
+        "the ring FreeCAD exported",
+        Expected {
+            faces: 1,
+            volume: TAU * 20.0 * PI * 5.0 * 5.0,
+            area: TAU * 20.0 * TAU * 5.0,
+            low: DVec3::new(-25.0, -25.0, -5.0),
+            high: DVec3::new(25.0, 25.0, 5.0),
+        },
+    );
+}
+
+/// A cone about Z of radius 10 on the ground, its apex at 25.
+#[test]
+fn a_cone_to_a_point_freecad_exported_opens_exact() {
+    let slant = (10.0f64 * 10.0 + 25.0 * 25.0).sqrt();
+    opens_exact(
+        include_str!("fixtures/a_cone_to_a_point_exported_by_freecad.step"),
+        "the cone to a point FreeCAD exported",
+        Expected {
+            faces: 2,
+            volume: PI * 10.0 * 10.0 * 25.0 / 3.0,
+            area: PI * 10.0 * 10.0 + PI * 10.0 * slant,
+            low: DVec3::new(-10.0, -10.0, 0.0),
+            high: DVec3::new(10.0, 10.0, 25.0),
+        },
+    );
+}
+
+/// A shaft of radius 10 standing from 0, everything above the plane
+/// `z = 25 + y tan 30°` taken away: as much matter as the shaft 25 high, and
+/// a top an ellipse of half-axes 10 and 10 / cos 30°.
+#[test]
+fn a_shaft_cut_at_a_slant_freecad_exported_opens_exact() {
+    let lean = 30f64.to_radians();
+    opens_exact(
+        include_str!("fixtures/a_shaft_cut_at_a_slant_exported_by_freecad.step"),
+        "the shaft cut at a slant FreeCAD exported",
+        Expected {
+            faces: 3,
+            volume: PI * 10.0 * 10.0 * 25.0,
+            area: PI * 10.0 * 10.0 + PI * 10.0 * 10.0 / lean.cos() + TAU * 10.0 * 25.0,
+            low: DVec3::new(-10.0, -10.0, 0.0),
+            high: DVec3::new(10.0, 10.0, 25.0 + 10.0 * lean.tan()),
+        },
+    );
+}
+
+#[test]
+fn a_shaft_drilled_from_the_side_freecad_exported_opens_exact() {
+    opens_exact(
+        include_str!("fixtures/a_shaft_drilled_from_the_side_exported_by_freecad.step"),
+        "the shaft drilled from the side FreeCAD exported",
+        Expected::built(&drilled_shaft(0.0), 4),
+    );
+}
+
+#[test]
+fn a_shaft_drilled_beside_its_axis_freecad_exported_opens_exact() {
+    opens_exact(
+        include_str!("fixtures/a_shaft_drilled_beside_its_axis_exported_by_freecad.step"),
+        "the shaft drilled beside its axis FreeCAD exported",
+        Expected::built(&drilled_shaft(3.0), 4),
+    );
+}
+
+#[test]
+fn a_ball_drilled_beside_its_centre_freecad_exported_opens_exact() {
+    opens_exact(
+        include_str!("fixtures/a_ball_drilled_beside_its_centre_exported_by_freecad.step"),
+        "the ball drilled beside its centre FreeCAD exported",
+        Expected::built(&drilled_ball(), 2),
+    );
+}
+
+/// A plate 40 by 40 by 10, bored through at `(20, 20)` by a hole of radius 4,
+/// countersunk from radius 4 at 5 up to radius 9 at its top.
+#[test]
+fn a_plate_with_a_countersunk_hole_freecad_exported_opens_exact() {
+    let countersink = PI * 5.0 / 3.0 * (4.0 * 4.0 + 4.0 * 9.0 + 9.0 * 9.0);
+    let slant = (5.0f64 * 5.0 + 5.0 * 5.0).sqrt();
+    opens_exact(
+        include_str!("fixtures/a_plate_with_a_countersunk_hole_exported_by_freecad.step"),
+        "the plate with a countersunk hole FreeCAD exported",
+        Expected {
+            faces: 8,
+            volume: 40.0 * 40.0 * 10.0 - PI * 4.0 * 4.0 * 5.0 - countersink,
+            area: (40.0 * 40.0 - PI * 9.0 * 9.0)
+                + (40.0 * 40.0 - PI * 4.0 * 4.0)
+                + 4.0 * 40.0 * 10.0
+                + TAU * 4.0 * 5.0
+                + PI * (4.0 + 9.0) * slant,
+            low: DVec3::ZERO,
+            high: DVec3::new(40.0, 40.0, 10.0),
+        },
+    );
+}
+
+/// A cube of side 40, hollowed by a ball of radius 10 about its centre, which
+/// FreeCAD writes as a `BREP_WITH_VOIDS`: the cube's shell, and the ball's as
+/// an `ORIENTED_CLOSED_SHELL` turned inside out.
+#[test]
+fn a_box_with_a_spherical_void_freecad_exported_opens_exact() {
+    opens_exact(
+        include_str!("fixtures/a_box_with_a_spherical_void_exported_by_freecad.step"),
+        "the box with a spherical void FreeCAD exported",
+        Expected {
+            faces: 7,
+            volume: 40.0 * 40.0 * 40.0 - 4.0 / 3.0 * PI * 10.0 * 10.0 * 10.0,
+            area: 6.0 * 40.0 * 40.0 + 4.0 * PI * 10.0 * 10.0,
+            low: DVec3::ZERO,
+            high: DVec3::splat(40.0),
+        },
+    );
+}
+
+/// The section of FTC-11 by a half-plane through its axis, Z: a band from
+/// radius 16 to 31.5 and from -1.5 to 0, and on top of it two beads, arcs of
+/// radius 1.5 about the points at radius 17.5 and 30 on the ground, with the
+/// flat at 0.425 between them. Turned, by Pappus, into the volume and the
+/// area of the washer.
+fn the_washer_s_volume_and_area() -> (f64, f64) {
+    let (tube, flat) = (1.5f64, 0.425f64);
+    let meets = (flat / tube).asin();
+    let (inner, outer) = (17.5, 30.0);
+    let (from, to) = (inner + tube * meets.cos(), outer - tube * meets.cos());
+    let under = |centre: f64, from: f64, to: f64| {
+        let swept =
+            |t: f64| centre * (t / 2.0 - (2.0 * t).sin() / 4.0) + tube * t.sin().powi(3) / 3.0;
+        TAU * tube * tube * (swept(to) - swept(from))
+    };
+    let along = |centre: f64, from: f64, to: f64| {
+        let swept = |t: f64| centre * t + tube * t.sin();
+        TAU * tube * (swept(to) - swept(from))
+    };
+    let band = PI * (31.5 * 31.5 - 16.0 * 16.0);
+    let between = PI * (to * to - from * from);
+    let volume =
+        band * 1.5 + under(inner, meets, PI) + between * flat + under(outer, 0.0, PI - meets);
+    let area = TAU * 16.0 * 1.5
+        + TAU * 31.5 * 1.5
+        + band
+        + between
+        + along(inner, meets, PI)
+        + along(outer, 0.0, PI - meets);
+    (volume, area)
+}
+
+#[test]
+fn the_washer_nist_published_as_ftc_11_opens_exact() {
+    let (volume, area) = the_washer_s_volume_and_area();
+    opens_exact(
+        include_str!("fixtures/nist_ftc_11_asme1_rb.stp"),
+        "FTC-11, as NIST publishes it",
+        Expected {
+            faces: 6,
+            volume,
+            area,
+            low: DVec3::new(-31.5, -31.5, -1.5),
+            high: DVec3::new(31.5, 31.5, 1.5),
+        },
+    );
+}
+
+#[test]
+fn the_part_nist_published_as_ctc_03_opens_exact() {
+    const INCH: f64 = 25.4;
+    let read = step::read(include_str!("fixtures/nist_ctc_03_asme1_rc.stp"), 1.0)
+        .unwrap_or_else(|unread| panic!("CTC-03, as NIST publishes it, does not open: {unread:?}"));
+
+    assert!(read.is_exact(), "CTC-03 opens on the flats, not exact");
+    assert_eq!(
+        faces(&read),
+        139,
+        "CTC-03 answers to {} faces, the file holds 139",
+        faces(&read)
+    );
+    let vertices_low = DVec3::new(-9.82523965131532, -1.0244429976241e-16, 0.0) * INCH;
+    let vertices_high = DVec3::new(2.10245064736294, 19.112, 6.40473030437686) * INCH;
+    let uncertainty = 7.8740157480315e-7 * INCH;
+    let (low, high) = read.bounds().expect("CTC-03 holds matter");
+    assert!(
+        (low - vertices_low).abs().max_element() <= uncertainty
+            && (high - vertices_high).abs().max_element() <= uncertainty,
+        "CTC-03 spans {low} to {high}, its vertices {vertices_low} to {vertices_high}"
+    );
+}
