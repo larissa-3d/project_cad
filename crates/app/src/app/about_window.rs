@@ -16,7 +16,7 @@ const LICENCES: &str = include_str!("../../assets/third_party_licences.txt");
 
 /// How large the box opens, and how small it may be made: the header's cross,
 /// both entries of the navigation and a page beside them always fit.
-const DEFAULT_SIZE: [f32; 2] = [760.0, 520.0];
+const DEFAULT_SIZE: egui::Vec2 = egui::vec2(760.0, 520.0);
 const MIN_SIZE: [f32; 2] = [480.0, 240.0];
 
 /// Which part of the about box is open.
@@ -62,8 +62,9 @@ impl CaoApp {
         let frame = Frame::window(&ui.ctx().global_style()).inner_margin(0);
         egui::Window::new(lang.t("app.about_window"))
             .title_bar(false)
-            .pivot(egui::Align2::CENTER_CENTER)
-            .default_pos(ui.ctx().content_rect().center())
+            // Centred by its top-left rather than by a centre pivot, which
+            // would move that corner at every frame of a resize.
+            .default_pos(ui.ctx().content_rect().center() - DEFAULT_SIZE / 2.0)
             .default_size(DEFAULT_SIZE)
             .min_size(MIN_SIZE)
             .frame(frame)

@@ -60,6 +60,13 @@
 //!   `the_about_box_opens_on_application_showing_the_name_the_version_and_the_project_s_licence_only`
 //! - decided with the human, after trying it: the window can be resized, as
 //!   the preferences can — `dragging_the_about_box_s_corner_resizes_it`
+//! - decided with the human, after seeing it open in the top-left corner: the
+//!   box opens in the middle of the window, and once moved it opens again where
+//!   it was left — `the_about_box_opens_in_the_middle_and_again_where_it_was_left`
+//! - found when the human tried it: the box trembled while its corner was
+//!   dragged, where the preferences do not; its top-left corner holds still at
+//!   every frame of the drag while its size follows the hand —
+//!   `the_about_box_s_top_left_holds_still_at_every_frame_of_a_resize`
 //!
 //! The version is decided by a plain function given the tag and the package
 //! version, rather than read through the environment in a test: the release
@@ -481,6 +488,185 @@ fn dragging_the_about_box_s_corner_resizes_it() {
         (grown - pulled).length() <= 2.0 * FRAME,
         "the about box's corner pulled by {pulled:?}, the box went from {before:?} to \
          {after:?}, grown by {grown:?}",
+    );
+}
+
+/// How far the box's centre may stand from the window's, in points.
+const CENTRED: f32 = 4.0;
+
+/// How far below its top edge the box is taken to be moved: inside its header,
+/// which stands 52 points tall, half way between the title and the cross.
+const INTO_THE_HEADER: f32 = 20.0;
+
+fn the_about_box_s_place(app: &driver::App, when: &str) -> egui::Rect {
+    the_about_box(app)
+        .map(|about| about.rect())
+        .unwrap_or_else(|| {
+            panic!(
+                "{when}, no about box is open, showing {:?}",
+                driver::on_screen(app),
+            )
+        })
+}
+
+/// Takes what lies under `from` and lets it go over `to`, a frame at a time:
+/// egui repaints for as long as a window is held, so the driver's
+/// `drag_and_drop`, which waits for the frames to settle, never sees the end
+/// of it.
+fn drag_a_frame_at_a_time(app: &mut driver::App, from: egui::Pos2, to: egui::Pos2) {
+    app.hover_at(from);
+    app.run();
+    app.drag_at(from);
+    for step in 1..=4 {
+        app.hover_at(from + (to - from) * (step as f32 / 4.0));
+        for _ in 0..FRAMES_PER_MOVE {
+            app.step();
+        }
+    }
+    app.event(egui::Event::PointerButton {
+        pos: to,
+        button: egui::PointerButton::Primary,
+        pressed: false,
+        modifiers: egui::Modifiers::NONE,
+    });
+    app.run();
+}
+
+fn close_the_about_box(app: &mut driver::App) {
+    {
+        let about = the_about_box(app).unwrap_or_else(|| {
+            panic!(
+                "the about box is not open, showing {:?}",
+                driver::on_screen(app),
+            )
+        });
+        about
+            .children_recursive()
+            .find(|node| names(node, Role::Button, CLOSE))
+            .unwrap_or_else(|| panic!("the about box has no « {CLOSE} » cross"))
+            .click();
+    }
+    app.run();
+    driver::hold_the_canvas(app);
+}
+
+#[test]
+fn the_about_box_opens_in_the_middle_and_again_where_it_was_left() {
+    let mut app = driver::open_on("the_about_box_opens_in_the_middle", driver::SCREEN);
+    let window = app.ctx.content_rect();
+    click_about_beside(&mut app, THE_PREFERENCES, "the start menu");
+
+    let opened = the_about_box_s_place(&app, "opened");
+    let off = opened.center() - window.center();
+    assert!(
+        off.x.abs() <= CENTRED && off.y.abs() <= CENTRED,
+        "the about box opens at {opened:?}, its centre {off:?} from the middle of the \
+         {window:?} window",
+    );
+
+    let grip = egui::pos2(opened.center().x, opened.top() + INTO_THE_HEADER);
+    let moved_by = egui::vec2(-150.0, -60.0);
+    drag_a_frame_at_a_time(&mut app, grip, grip + moved_by);
+    let left = the_about_box_s_place(&app, "moved by its header");
+    assert!(
+        (left.left_top() - (opened.left_top() + moved_by)).length() <= CENTRED,
+        "the about box's header dragged by {moved_by:?}, the box went from {opened:?} to \
+         {left:?}: the test cannot tell where it was left",
+    );
+
+    close_the_about_box(&mut app);
+    click_about_beside(&mut app, THE_PREFERENCES, "the start menu");
+
+    let again = the_about_box_s_place(&app, "opened again");
+    assert!(
+        (again.left_top() - left.left_top()).length() <= CENTRED,
+        "the about box was left at {left:?}, closed, and opened again at {again:?}",
+    );
+}
+
+/// How many frames are read after each move of the hand: egui follows a
+/// resize one frame behind the pointer.
+const FRAMES_PER_MOVE: usize = 3;
+
+/// How far a corner meant to hold still may stray, in points: rounding.
+const STILL: f32 = 1.0;
+
+/// Pulls the bottom-right corner of the window `the_window` finds by `pull`,
+/// in `moves` moves of the hand, and says every frame at which its top-left
+/// corner strayed from where it stood, or its size, once settled after a move,
+/// did not follow the hand.
+fn strays_while_resizing(
+    app: &mut driver::App,
+    the_window: fn(&driver::App) -> Option<egui::Rect>,
+    pull: egui::Vec2,
+    moves: usize,
+) -> Vec<String> {
+    let before = the_window(app).unwrap_or_else(|| {
+        panic!(
+            "the window to resize is not open, showing {:?}",
+            driver::on_screen(app),
+        )
+    });
+    let corner = before.right_bottom() - egui::vec2(FRAME, FRAME);
+    app.hover_at(corner);
+    app.run();
+    app.drag_at(corner);
+    app.run();
+
+    let mut strays = Vec::new();
+    for step in 1..=moves {
+        let pulled = pull * (step as f32 / moves as f32);
+        app.hover_at(corner + pulled);
+        for frame in 1..=FRAMES_PER_MOVE {
+            app.step();
+            let Some(at) = the_window(app) else {
+                strays.push(format!("move {step}, frame {frame}: the window is gone"));
+                continue;
+            };
+            let drift = at.left_top() - before.left_top();
+            if drift.length() > STILL {
+                strays.push(format!(
+                    "move {step}, frame {frame}: the top-left at {:?}, {drift:?} from where \
+                     it stood",
+                    at.left_top(),
+                ));
+            }
+            let grown = at.size() - before.size();
+            if frame == FRAMES_PER_MOVE && (grown - pulled).length() > 2.0 * FRAME {
+                strays.push(format!(
+                    "move {step}, settled: grown by {grown:?} for a hand {pulled:?} away",
+                ));
+            }
+        }
+    }
+    app.event(egui::Event::PointerButton {
+        pos: corner + pull,
+        button: egui::PointerButton::Primary,
+        pressed: false,
+        modifiers: egui::Modifiers::NONE,
+    });
+    app.run();
+    strays
+}
+
+#[test]
+fn the_about_box_s_top_left_holds_still_at_every_frame_of_a_resize() {
+    let mut app = driver::open_on("the_about_box_s_top_left_holds_still", driver::SCREEN);
+    click_about_beside(&mut app, THE_PREFERENCES, "the start menu");
+    let pull = egui::vec2(120.0, 80.0);
+    let moves = 8;
+
+    let strays = strays_while_resizing(
+        &mut app,
+        |app| the_about_box(app).map(|about| about.rect()),
+        pull,
+        moves,
+    );
+
+    assert!(
+        strays.is_empty(),
+        "the about box's corner pulled by {pull:?} in {moves} moves, the box trembled:\n  {}",
+        strays.join("\n  "),
     );
 }
 
