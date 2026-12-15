@@ -5,12 +5,11 @@
 
 use glam::{DVec2, DVec3};
 
+use super::fitted::Spline;
 use super::text::Value;
 use super::units::PLANE_ANGLE;
 use super::{Entity, Exchange};
-use crate::brep::{
-    Circle, Cone, Curve, Cylinder, EllipticCylinder, Line, Plane, Scale, Sphere, Surface, Torus,
-};
+use crate::brep::{Circle, Cone, Curve, Cylinder, Line, Plane, Scale, Sphere, Surface, Torus};
 use crate::step::Unread;
 
 /// What an edge's curve is read against: the surfaces of the faces it
@@ -25,9 +24,18 @@ pub(super) struct Bounding<'a> {
     pub edge: usize,
 }
 
+/// What the face lying on a surface tells of it, which a surface swept twice
+/// needs to know which part of it the face is on: the points of the face's
+/// vertices, and whether it faces the way the file's surface does as its
+/// own closed shell writes it, before a void turns it round.
+pub(super) struct Lying<'a> {
+    pub corners: &'a [DVec3],
+    pub same_sense: bool,
+}
+
 impl Exchange {
     /// The surface, and whether its normal is the file's.
-    pub(super) fn surface(&self, number: usize) -> Result<(Surface, bool), Unread> {
+    pub(super) fn surface(&self, number: usize, lying: &Lying) -> Result<(Surface, bool), Unread> {
         let surface = self.entity(number)?;
         match surface.keyword {
             "PLANE" => {
@@ -72,42 +80,30 @@ impl Exchange {
                 let torus = Torus::through(center, axis, meridian, minor, crest);
                 Ok((Surface::Torus(torus), outer))
             }
-            "SURFACE_OF_LINEAR_EXTRUSION" => self.elliptic(&surface),
+            "SURFACE_OF_REVOLUTION" => self.revolved(&surface, lying),
+            "SURFACE_OF_LINEAR_EXTRUSION" => self.extruded(&surface),
+            "OFFSET_SURFACE" => self.offset(&surface, lying),
             _ => Err(surface.unheld()),
         }
-    }
-
-    /// The wall an ellipse is raised into square to its plane, and whether
-    /// the file raises it along the ellipse's own normal; one raised along
-    /// anything else is no surface the kernel holds.
-    fn elliptic(&self, surface: &Entity) -> Result<(Surface, bool), Unread> {
-        let Ok(ellipse) = self.expect(surface.reference(1)?, "ELLIPSE") else {
-            return Err(surface.unheld());
-        };
-        let (center, axis, first) = self.axes(ellipse.reference(1)?)?;
-        let (major, minor) = (self.radius(&ellipse, 2)?, self.radius(&ellipse, 3)?);
-        let vector = self.expect(surface.reference(2)?, "VECTOR")?;
-        let along = self.direction(vector.reference(1)?)?;
-        if along.cross(axis).length() > Scale::RELATIVE {
-            return Err(surface.unheld());
-        }
-        let wall = EllipticCylinder::about(center, axis, first * major, minor);
-        Ok((Surface::Elliptic(wall), along.dot(axis) > 0.0))
     }
 
     /// The curve of an edge, and whether its parameter grows the way the
     /// file's does. A curve on surfaces, a seam's among them, is the curve in
     /// space it carries: the kernel reads its own curve on each surface. One
     /// carrying another curve on surfaces is malformed, which is what keeps a
-    /// file naming them round in a loop from being followed for ever.
+    /// file naming them round in a loop from being followed for ever. A
+    /// rational B-spline is read as any B-spline is, its poles weighed.
     pub(super) fn curve(&self, number: usize, along: &Bounding) -> Result<(Curve, bool), Unread> {
+        if let Some(spline) = self.rational(number)? {
+            return self.fitted(&spline, along);
+        }
         let curve = self.entity(number)?;
         match curve.keyword {
             "SURFACE_CURVE" | "SEAM_CURVE" => {
                 let carried = curve.reference(1)?;
                 if matches!(
-                    self.entity(carried)?.keyword,
-                    "SURFACE_CURVE" | "SEAM_CURVE"
+                    self.entity(carried).map(|carried| carried.keyword),
+                    Ok("SURFACE_CURVE" | "SEAM_CURVE")
                 ) {
                     return Err(curve.malformed());
                 }
@@ -126,7 +122,9 @@ impl Exchange {
                 Ok((Curve::Circle(circle), circle.axis.dot(axis) > 0.0))
             }
             "ELLIPSE" | "HYPERBOLA" | "PARABOLA" => self.conic(&curve, along),
-            "B_SPLINE_CURVE_WITH_KNOTS" => self.fitted(&curve, along),
+            "TRIMMED_CURVE" => self.trimmed(&curve, along),
+            "POLYLINE" => self.polyline(&curve, along),
+            "B_SPLINE_CURVE_WITH_KNOTS" => self.fitted(&Spline::written(curve)?, along),
             _ => Err(curve.unheld()),
         }
     }
@@ -137,7 +135,7 @@ impl Exchange {
         Ok(DVec3::from_array(at))
     }
 
-    fn direction(&self, number: usize) -> Result<DVec3, Unread> {
+    pub(super) fn direction(&self, number: usize) -> Result<DVec3, Unread> {
         let direction = self.expect(number, "DIRECTION")?;
         DVec3::from_array(direction.triple()?)
             .try_normalize()

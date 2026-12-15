@@ -3,12 +3,17 @@
 //! walked from its shell down to its points, each surface and curve read onto
 //! the kernel's own, a cone's angle in the unit the file's angles are in.
 
+mod analytic;
 mod between;
 mod conic;
 mod fitted;
 mod geometry;
+mod laid_back;
+mod offset;
 mod shell;
+mod swept;
 mod text;
+mod trimmed;
 mod units;
 
 use std::collections::BTreeMap;
@@ -17,14 +22,29 @@ use super::Unread;
 use crate::brep::Listing;
 use text::{Record, Value};
 
+/// The keywords of a manifold solid: one closed shell, or one with voids.
+const SOLIDS: [&str; 2] = ["MANIFOLD_SOLID_BREP", "BREP_WITH_VOIDS"];
+
+/// The records a complex instance of a curve or a surface carries that say
+/// only what every one of its kind is, never which kind it is.
+const GENERIC: [&str; 6] = [
+    "BOUNDED_CURVE",
+    "BOUNDED_SURFACE",
+    "CURVE",
+    "GEOMETRIC_REPRESENTATION_ITEM",
+    "REPRESENTATION_ITEM",
+    "SURFACE",
+];
+
 /// The listing of the file's manifold solid, its lengths, read in the unit
-/// its representation assigns, in units of `millimetres_per_unit`. A file
-/// holding several is declined, by how many it holds.
-pub fn listing(text: &str, millimetres_per_unit: f64) -> Result<Listing, Unread> {
+/// its representation assigns, in units of `millimetres_per_unit`, and the
+/// number in the file of each face it lists. A file holding several is
+/// declined, by how many it holds.
+pub fn listing(text: &str, millimetres_per_unit: f64) -> Result<(Listing, Vec<usize>), Unread> {
     let instances = text::instances(text)?;
     let solids: Vec<usize> = (instances.iter())
         .filter(|(_, records)| {
-            matches!(records.as_slice(), [record] if record.keyword == "MANIFOLD_SOLID_BREP")
+            matches!(records.as_slice(), [record] if SOLIDS.contains(&record.keyword.as_str()))
         })
         .map(|(&number, _)| number)
         .collect();
@@ -66,7 +86,8 @@ struct Entity<'a> {
 
 impl Exchange {
     /// The instance numbered `number`: malformed where there is none, and
-    /// unheld where it is complex, several records the reader takes none of.
+    /// unheld where it is complex, several records the reader takes none of,
+    /// named by the first that says more than what every geometric item is.
     fn entity(&self, number: usize) -> Result<Entity<'_>, Unread> {
         match self.instances.get(&number).map(Vec::as_slice) {
             Some([record]) => Ok(Entity {
@@ -74,9 +95,13 @@ impl Exchange {
                 keyword: &record.keyword,
                 values: &record.values,
             }),
-            Some([record, ..]) => Err(Unread::Unheld {
+            Some(records @ [first, ..]) => Err(Unread::Unheld {
                 entity: number,
-                keyword: record.keyword.clone(),
+                keyword: (records.iter())
+                    .find(|record| !GENERIC.contains(&record.keyword.as_str()))
+                    .unwrap_or(first)
+                    .keyword
+                    .clone(),
             }),
             Some([]) | None => Err(Unread::Malformed {
                 entity: Some(number),
@@ -111,7 +136,7 @@ impl Exchange {
     }
 }
 
-impl Entity<'_> {
+impl<'a> Entity<'a> {
     fn unheld(&self) -> Unread {
         Unread::Unheld {
             entity: self.number,
@@ -125,7 +150,7 @@ impl Entity<'_> {
         }
     }
 
-    fn value(&self, rank: usize) -> Result<&Value, Unread> {
+    fn value(&self, rank: usize) -> Result<&'a Value, Unread> {
         self.values.get(rank).ok_or_else(|| self.malformed())
     }
 
@@ -158,7 +183,7 @@ impl Entity<'_> {
         }
     }
 
-    fn list(&self, rank: usize) -> Result<&[Value], Unread> {
+    fn list(&self, rank: usize) -> Result<&'a [Value], Unread> {
         match self.value(rank)? {
             Value::List(values) => Ok(values),
             _ => Err(self.malformed()),

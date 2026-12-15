@@ -3,6 +3,7 @@
 //! surface and each edge on its exact curve, in millimetres — and such a file
 //! read back into a body, exactly or not at all.
 
+mod facing;
 mod geometry;
 mod instances;
 mod product;
@@ -49,9 +50,12 @@ pub fn of(body: &Body, millimetres_per_unit: f64) -> Result<String, Unwritten> {
 /// reader does not take where it stands, by its number and its keyword; its
 /// length unit, or the plane angle unit a cone of it is written in, is none
 /// the reader makes sense of, by its number; an edge it reads as the curve
-/// two surfaces meet along stands off them further than the file's
-/// uncertainty allows, by the edge's number; or the kernel builds no body of
-/// what it holds.
+/// two surfaces meet along, or a vertex of a face, stands off them further
+/// than the file's uncertainty allows, by the edge's number; an end the file
+/// trims an edge's curve at, or a polyline's end, misses the edge's vertex
+/// there, by the edge's number; a face faces into the solid rather than out
+/// of it, by the face's number; or the kernel builds no body of what it
+/// holds.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Unread {
     Malformed {
@@ -76,14 +80,35 @@ pub enum Unread {
     EdgeOffItsFaces {
         edge: usize,
     },
+    TrimOffItsVertex {
+        edge: usize,
+    },
+    FaceInsideOut {
+        face: usize,
+    },
     Declined(Declined),
 }
 
 /// The file's first manifold solid as an exact body, its lengths read in
 /// millimetres and given back in units of `millimetres_per_unit`, each face
-/// answering to its rank in the file's closed shell.
+/// answering to its rank in the file's closed shells, the outer one first
+/// and then each void's.
 pub fn read(text: &str, millimetres_per_unit: f64) -> Result<Body, Unread> {
-    let listing = quietly(|| read::listing(text, millimetres_per_unit))
+    let (listing, faces) = quietly(|| read::listing(text, millimetres_per_unit))
         .unwrap_or(Err(Unread::Declined(Declined::Panicked)))?;
-    Body::listed(&listing).map_err(Unread::Declined)
+    let body = Body::listed(&listing).map_err(Unread::Declined)?;
+    let inside_out = match body.brep() {
+        Some(brep) => {
+            quietly(|| facing::inside_out(brep)).ok_or(Unread::Declined(Declined::Panicked))?
+        }
+        None => None,
+    };
+    match inside_out {
+        Some(rank) => Err(faces
+            .get(rank)
+            .map_or(Unread::Declined(Declined::Unverified), |&face| {
+                Unread::FaceInsideOut { face }
+            })),
+        None => Ok(body),
+    }
 }

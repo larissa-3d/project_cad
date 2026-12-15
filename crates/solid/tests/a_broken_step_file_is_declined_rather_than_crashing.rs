@@ -27,6 +27,23 @@
 //!   file's body is caught and declined, as the booleans are — no test: no
 //!   file found reaches a panic of the kernel honestly; the reader is wrapped
 //!   in the kernel's `caught` on the strength of the booleans' own net
+//!
+//! Closes #1198 — the whole transcription is in
+//! `crates/solid/tests/a_part_other_cad_programs_wrote_reads_from_step.rs`;
+//! these are the bullets the first form brought, on files no exporter means
+//! to write.
+//! - found on the way: a rational B-spline weighing a pole by nought, by less
+//!   than nought or by a number past any the machine holds is declined as
+//!   malformed, by the curve's number, rather than divided by —
+//!   `a_rational_b_spline_weighing_a_pole_by_nought_less_or_past_any_number_is_declined_as_malformed`
+//! - found on the way: a rational B-spline one weight short of its poles is
+//!   declined as malformed, by the curve's number —
+//!   `a_rational_b_spline_one_weight_short_of_its_poles_is_declined_as_malformed`
+//! - found on the way, by the fourth form: a trimmed curve trimming itself is
+//!   declined by its keyword rather than followed round until the stack
+//!   overflows — `a_trimmed_curve_trimming_itself_is_declined_rather_than_followed_round`;
+//!   and so is an offset surface offset from itself, by its face —
+//!   `an_offset_surface_offset_from_itself_is_declined_rather_than_followed_round`
 
 use std::f64::consts::TAU;
 
@@ -284,5 +301,111 @@ fn lists_nested_to_the_bound_read_one_deeper_are_declined_and_side_by_side_never
         many_lists.is_ok(),
         "a record of two hundred lists side by side is not read: {:?}",
         many_lists.err()
+    );
+}
+
+/// The box with a hole of `BOX_WITH_A_HOLE_BY_OPEN_CASCADE`, both rims of its
+/// hole written as the rational B-spline of the circle, the first of them
+/// `#345`: degree two, nine poles weighed 1 and √2/2 by turns.
+const BOX_WITH_A_HOLE_ITS_RIMS_AS_RATIONAL_B_SPLINES: &str =
+    include_str!("fixtures/a_box_with_a_hole_whose_rims_are_written_as_rational_b_splines.step");
+
+/// The box whose rims are rational B-splines, the first rim's weights,
+/// `#345`'s, rewritten from `written` to `rewritten`.
+fn the_first_rim_weighed(written: &str, rewritten: &str) -> String {
+    let rims = BOX_WITH_A_HOLE_ITS_RIMS_AS_RATIONAL_B_SPLINES;
+    let first = rims
+        .find("#345 = ( BOUNDED_CURVE()")
+        .expect("the first rim is #345");
+    let at = first
+        + rims[first..]
+            .find(written)
+            .unwrap_or_else(|| panic!("the first rim's weights hold no {written}"));
+    format!("{}{rewritten}{}", &rims[..at], &rims[at + written.len()..])
+}
+
+#[test]
+fn a_rational_b_spline_weighing_a_pole_by_nought_less_or_past_any_number_is_declined_as_malformed()
+{
+    let first_weights = "RATIONAL_B_SPLINE_CURVE((1.,0.7071067811865,";
+
+    for weight in ["0.", "-0.7071067811865", "1.E999"] {
+        let text = the_first_rim_weighed(
+            first_weights,
+            &format!("RATIONAL_B_SPLINE_CURVE((1.,{weight},"),
+        );
+
+        let read = step::read(&text, 1.0);
+
+        assert_eq!(
+            read.err(),
+            Some(Unread::Malformed { entity: Some(345) }),
+            "a rational B-spline weighing a pole by {weight} is not declined as malformed at #345"
+        );
+    }
+}
+
+#[test]
+fn a_rational_b_spline_one_weight_short_of_its_poles_is_declined_as_malformed() {
+    let text = the_first_rim_weighed(
+        "0.7071067811865,1.)) REPRESENTATION_ITEM",
+        "0.7071067811865)) REPRESENTATION_ITEM",
+    );
+
+    let read = step::read(&text, 1.0);
+
+    assert_eq!(
+        read.err(),
+        Some(Unread::Malformed { entity: Some(345) }),
+        "a rational B-spline of eight weights to nine poles is not declined as malformed at #345"
+    );
+}
+
+#[test]
+fn a_trimmed_curve_trimming_itself_is_declined_rather_than_followed_round() {
+    let trimmed = include_str!(
+        "fixtures/a_box_with_a_hole_whose_edges_are_trimmed_curves_and_polylines.step"
+    );
+    let (trims_a_line, trims_itself) =
+        ("#26 = TRIMMED_CURVE('',#27,", "#26 = TRIMMED_CURVE('',#26,");
+    assert!(
+        trimmed.contains(trims_a_line),
+        "the trimmed box's first edge no longer trims the line #27 by #26"
+    );
+
+    let read = step::read(&trimmed.replace(trims_a_line, trims_itself), 1.0);
+
+    assert_eq!(
+        read.err(),
+        Some(Unread::Unheld {
+            entity: 26,
+            keyword: "TRIMMED_CURVE".to_owned(),
+        }),
+        "a trimmed curve trimming itself is not declined by its keyword at #26"
+    );
+}
+
+#[test]
+fn an_offset_surface_offset_from_itself_is_declined_rather_than_followed_round() {
+    let ring = include_str!("fixtures/a_ring_exported_by_freecad.step");
+    let (torus, offset_from_itself) = (
+        "#38 = TOROIDAL_SURFACE('',#39,20.,5.);",
+        "#38 = OFFSET_SURFACE('',#38,2.,.F.);",
+    );
+    assert!(
+        ring.contains(torus) && ring.contains("#17 = ADVANCED_FACE('',(#18),#38,.T.);"),
+        "FreeCAD's ring no longer lays its face #17 on the torus #38"
+    );
+
+    let read = step::read(&ring.replace(torus, offset_from_itself), 1.0);
+
+    assert_eq!(
+        read.err(),
+        Some(Unread::UnheldSurface {
+            face: 17,
+            name: String::new(),
+            keyword: "OFFSET_SURFACE".to_owned(),
+        }),
+        "an offset surface offset from itself is not declined at its face #17"
     );
 }

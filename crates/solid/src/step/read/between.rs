@@ -3,13 +3,15 @@
 //! two would build it, never as the file's numbers, which a program fits
 //! within its own uncertainty at best: a B-spline standing on two planes is
 //! their line. Points of the file's curve say which component the edge
-//! follows and which way, once held to both surfaces.
+//! follows and which way, once held to both surfaces. An edge between a face
+//! and itself, or two faces on one surface, follows a curve the kernel cuts
+//! that surface along with a plane: a ruling, a meridian or a parallel.
 
 use glam::DVec3;
 
 use super::geometry::Bounding;
 use super::{Entity, Exchange};
-use crate::brep::{Curve, Relation, Scale, relation};
+use crate::brep::{Curve, Plane, Relation, Scale, Surface, relation};
 use crate::step::Unread;
 
 /// How many times the uncertainty a file declares its edges may stray from
@@ -18,6 +20,13 @@ use crate::step::Unread;
 const LOOSENESS: f64 = 1e3;
 
 impl Exchange {
+    /// How far a point the file gives an edge may stand from where the edge
+    /// is: its uncertainty, loosened, or the kernel's own where it declares
+    /// none.
+    pub(super) fn allowance(&self, scale: Scale) -> f64 {
+        LOOSENESS * (self.uncertainty()).unwrap_or(Scale::HAIR * scale.eps())
+    }
+
     /// The kernel's curve of the edge's two surfaces through `samples`,
     /// points of the file's curve in the order its parameter runs, and
     /// whether the kernel's parameter grows that way too. An edge whose ends
@@ -34,13 +43,16 @@ impl Exchange {
         let &[one, other] = along.on else {
             return Err(curve.unheld());
         };
-        let allowed = LOOSENESS * (self.uncertainty()).unwrap_or(Scale::HAIR * along.scale.eps());
+        let allowed = self.allowance(along.scale);
         let points: Vec<DVec3> = along.through.iter().chain(samples).copied().collect();
         let off = |point: &DVec3| one.distance(*point).abs().max(other.distance(*point).abs());
         if (points.iter().map(off)).any(|gap| gap.is_nan() || gap > allowed) {
             return Err(Unread::EdgeOffItsFaces { edge: along.edge });
         }
-        let candidates = curves(relation(&one, &other, along.scale));
+        let candidates = match relation(&one, &other, along.scale) {
+            Relation::Same { .. } => own(&one, &points, along.scale),
+            met => curves(met),
+        };
         let strays = |candidate: &Curve| {
             (points.iter())
                 .map(|point| {
@@ -59,6 +71,36 @@ impl Exchange {
         let agrees = found.derivative(found.parameter(first)).dot(second - first) > 0.0;
         Ok((found, agrees))
     }
+}
+
+/// The curves an edge `points` run along may follow on a surface alone — a
+/// seam, or the edge between two faces on one surface: those a plane holding
+/// the surface's axis cuts it along, a ruling or a meridian, and those a
+/// plane square to the axis cuts, a parallel, each plane through the point
+/// furthest from the axis. None on a plane, which has no axis.
+fn own(surface: &Surface, points: &[DVec3], scale: Scale) -> Vec<Curve> {
+    let (origin, axis) = match surface {
+        Surface::Plane(_) => return Vec::new(),
+        Surface::Cylinder(cylinder) => (cylinder.origin, cylinder.axis),
+        Surface::Cone(cone) => (cone.origin, cone.axis),
+        Surface::Elliptic(wall) => (wall.origin, wall.axis),
+        Surface::Sphere(sphere) => (sphere.origin, sphere.axis),
+        Surface::Torus(torus) => (torus.origin, torus.axis),
+    };
+    let off = |point: DVec3| (point - origin).reject_from_normalized(axis);
+    let Some(&far) = (points.iter())
+        .max_by(|one, other| (off(**one).length()).total_cmp(&off(**other).length()))
+    else {
+        return Vec::new();
+    };
+    let across = axis.cross(off(far)).try_normalize();
+    let planes = [Some(axis), across].into_iter().flatten();
+    planes
+        .flat_map(|normal| {
+            let (plane, _) = Plane::through(far, normal);
+            curves(relation(surface, &Surface::Plane(plane), scale))
+        })
+        .collect()
 }
 
 /// Every curve the kernel says two surfaces meet along: a line or two, a
