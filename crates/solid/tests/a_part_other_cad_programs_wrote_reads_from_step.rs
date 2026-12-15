@@ -331,7 +331,25 @@
 //!   `a_half_circle_trimmed_within_the_file_s_allowance_past_its_pole_turns_the_ball_it_bounds`;
 //!   and a void turned from a whole tube circle takes its lobe from its face
 //!   as written, before the void turns it —
-//!   `a_rugby_ball_void_turned_from_its_whole_tube_circle_reads_as_its_lobe`
+//!   `a_rugby_ball_void_turned_from_its_whole_tube_circle_reads_as_its_lobe`.
+//!   Found by the last mutants campaign: a face with a corner off the axis
+//!   lies on the lobe that corner stands on, wherever the axis's own point
+//!   and the stretch's middle stand —
+//!   `a_rugby_ball_cut_level_reads_on_the_lobe_its_corner_stands_on`; a
+//!   spindle whose tube reaches past the axis further than its centre stands
+//!   off it reads as its lobe, about either side and off the origin —
+//!   `a_slim_spindle_turned_from_its_whole_tube_circle_reads_exact`; a wall
+//!   raised from a tilted circle faces out wherever round the circle its
+//!   stretch's middle stands —
+//!   `a_tilted_circle_raised_faces_out_wherever_round_it_its_stretch_s_middle_stands`;
+//!   and a plane turned from a line reads with a corner of its face off it
+//!   within the file's allowance —
+//!   `a_plane_turned_from_a_line_reads_exact_with_a_corner_off_it_within_the_allowance`.
+//!   FreeCAD 26.3 reads the tilted wall and the plane to the same part; it
+//!   reads the cut rugby ball as no solid and the slim spindle short of its
+//!   volume, which the closed form gives as the kernel builds it, so it is no
+//!   oracle for those two, whose swept faces were held to OpenCascade's own
+//!   normals instead
 //! - found in review: nothing held a face's corners to its surface, so a
 //!   face whose surface stands off edges each read right went through whole;
 //!   the top of a box raised a millimetre off its edges is declined by one of
@@ -1424,6 +1442,74 @@ fn elliptic_post() -> Body {
 /// that ellipse: its plane leaning by the angle whose cosine is 8/15.
 #[test]
 fn a_circle_raised_at_a_slant_reads_as_the_elliptic_wall_it_sweeps() {
+    let (text, expected) = the_elliptic_post_raising_a_tilted_circle();
+
+    opens_exact(
+        &text,
+        "the elliptic post whose wall raises a tilted circle",
+        expected,
+    );
+}
+
+/// The elliptic post whose wall raises a tilted circle, the circle started
+/// an eighth of a turn back round its own plane, the wall raising a whole
+/// turn of it trimmed from -π/2 - 5·10⁻⁴ to 3π/2 - 5·10⁻⁴: the stretch's
+/// middle, where the wall's facing is read, stands a hair short of a quarter
+/// turn round. The wall is the same, and faces out the same, wherever round
+/// its circle its facing is read. FreeCAD reads it to the post.
+#[test]
+fn a_tilted_circle_raised_faces_out_wherever_round_it_its_stretch_s_middle_stands() {
+    let (text, expected) = the_elliptic_post_raising_a_tilted_circle();
+    let line_holding = |piece: &str| {
+        (text.lines())
+            .find(|line| line.contains(piece))
+            .unwrap_or_else(|| panic!("the elliptic post's file holds no {piece}"))
+            .to_owned()
+    };
+    let wall = line_holding("=SURFACE_OF_LINEAR_EXTRUSION(");
+    let circle = instances_named(&wall)[1];
+    let placement = instances_named(&line_holding(&format!("#{circle}=CIRCLE(")))[1];
+    let placement = line_holding(&format!("#{placement}=AXIS2_PLACEMENT_3D("));
+    let reference = instances_named(&placement)[3];
+    let (cosine, eighth) = (8.0f64 / 15.0, -PI / 4.0);
+    let sine = (1.0 - cosine * cosine).sqrt();
+    let started = DVec3::new(eighth.cos(), eighth.sin() * cosine, eighth.sin() * sine);
+    let from = -FRAC_PI_2 - 5e-4;
+    let text = with_instances_added(
+        &text
+            .replace(
+                &wall,
+                &wall.replace(&format!("('',#{circle},"), "('',#9102,"),
+            )
+            .replace(
+                &placement,
+                &placement.replace(&format!(",#{reference});"), ",#9101);"),
+            ),
+        &[
+            format!(
+                "#9101=DIRECTION('',({:?},{:?},{:?}));",
+                started.x, started.y, started.z
+            ),
+            format!(
+                "#9102=TRIMMED_CURVE('',#{circle},(PARAMETER_VALUE({from:?})),\
+                 (PARAMETER_VALUE({:?})),.T.,.PARAMETER.);",
+                from + TAU
+            ),
+        ],
+    );
+
+    opens_exact(
+        &text,
+        "the elliptic post whose wall raises a whole turn of its tilted circle, read a hair short \
+         of a quarter turn round",
+        expected,
+    );
+}
+
+/// The elliptic post Larissa writes, the ellipse its wall raises along Z
+/// rewritten as a circle of radius 15 tilted about X until it stands over
+/// that ellipse, and what it reads to.
+fn the_elliptic_post_raising_a_tilted_circle() -> (String, Expected) {
     let post = elliptic_post();
     let text = step::of(&post, 1.0).expect("the elliptic post is written");
     let line_of = |number: usize| {
@@ -1462,9 +1548,8 @@ fn a_circle_raised_at_a_slant_reads_as_the_elliptic_wall_it_sweeps() {
     let text = text.replace(&axis, &tilted).replace(&ellipse, &circle);
     let (low, high) = post.bounds().expect("the post holds matter");
 
-    opens_exact(
-        &text,
-        "the elliptic post whose wall raises a tilted circle",
+    (
+        text,
         Expected {
             faces: 3,
             volume: PI * 15.0 * 8.0 * 10.0,
@@ -1472,7 +1557,7 @@ fn a_circle_raised_at_a_slant_reads_as_the_elliptic_wall_it_sweeps() {
             low,
             high,
         },
-    );
+    )
 }
 
 /// The turned shaft with a rounded shoulder written with surfaces of
@@ -2439,14 +2524,17 @@ fn the_dome_s_ball_its_circle_started_round(start: f64, trims: (f64, f64)) -> St
 
 /// The ball of the turned dome and the ring of the shoulder are read where a
 /// file's trims or the ring's crest put them round their circles, wherever
-/// that is: the ball's circle started 2 and 3 radians round, the half on its
-/// face's side then trimmed from -π/2 - 2 to π/2 - 2, from -π/2 - 3 to
-/// π/2 - 3, and from 3π/2 - 2 to π/2 - 2 across the circle's start; the
-/// shoulder's whole circle `#84` started 2 radians round, its crest then 2
-/// radians short of its start.
+/// that is: the ball's circle started 2, 3 and -2 radians round, the half on
+/// its face's side then trimmed from -π/2 - 2 to π/2 - 2, from -π/2 - 3 to
+/// π/2 - 3, from -π/2 + 2 to π/2 + 2, and from 3π/2 - 2 to π/2 - 2 across
+/// the circle's start, and, its circle started 2 round, from π/2 - 2 back to
+/// -π/2 - 2 against it, the face turned over with it; the shoulder's whole
+/// circle `#84` started 2 and -2 radians round, its crest then that far short
+/// of its start. FreeCAD reads each to the dome or the shaft, and
+/// OpenCascade turns the ball run against its circle facing out.
 #[test]
 fn a_ball_and_a_ring_turned_from_circles_started_anywhere_round_read_exact() {
-    let balls = [(2.0, false), (3.0, false), (2.0, true)].map(|(start, across)| {
+    let balls = [(2.0, false), (3.0, false), (-2.0, false), (2.0, true)].map(|(start, across)| {
         let from = if across { 1.5 * PI } else { -FRAC_PI_2 } - start;
         (
             the_dome_s_ball_its_circle_started_round(start, (from, FRAC_PI_2 - start)),
@@ -2459,22 +2547,50 @@ fn a_ball_and_a_ring_turned_from_circles_started_anywhere_round_read_exact() {
             && SHOULDER_OF_REVOLUTION.contains("#87 = DIRECTION('',(0.,1.,0.));"),
         "the shoulder's circle #84 no longer starts along +X about +Y"
     );
-    let ring = SHOULDER_OF_REVOLUTION.replace(
-        "#88 = DIRECTION('',(1.,0.,0.));",
+    let rings = [2.0, -2.0].map(|start| {
+        (
+            SHOULDER_OF_REVOLUTION.replace(
+                "#88 = DIRECTION('',(1.,0.,0.));",
+                &format!(
+                    "#88 = DIRECTION('',{});",
+                    turned_reference(DVec3::X, DVec3::Y, start)
+                ),
+            ),
+            format!("the turned shaft whose shoulder's circle starts {start} radians round"),
+        )
+    });
+
+    let against = the_dome_s_ball_turned_from(
         &format!(
-            "#88 = DIRECTION('',{});",
+            "(PARAMETER_VALUE({:?})),(PARAMETER_VALUE({:?})),.F.,.PARAMETER.",
+            FRAC_PI_2 - 2.0,
+            -FRAC_PI_2 - 2.0
+        ),
+        &[],
+    )
+    .replace(
+        "#81 = DIRECTION('',(1.,0.,0.));",
+        &format!(
+            "#81 = DIRECTION('',{});",
             turned_reference(DVec3::X, DVec3::Y, 2.0)
         ),
+    )
+    .replace(
+        "#62 = ADVANCED_FACE('',(#63),#76,.T.);",
+        "#62 = ADVANCED_FACE('',(#63),#76,.F.);",
     );
 
     for (text, part) in &balls {
         opens_exact(text, part, the_turned_dome());
     }
     opens_exact(
-        &ring,
-        "the turned shaft whose shoulder's circle starts 2 radians round",
-        the_turned_shaft_with_a_rounded_shoulder(),
+        &against,
+        "the turned dome whose ball's circle starts 2 radians round, run against it",
+        the_turned_dome(),
     );
+    for (text, part) in &rings {
+        opens_exact(text, part, the_turned_shaft_with_a_rounded_shoulder());
+    }
 }
 
 /// `text`, every point of it moved by `by`.
@@ -2997,6 +3113,30 @@ fn a_plane_turned_from_a_stretch_of_a_line_trimmed_at_its_ends_reads_exact() {
     );
 }
 
+/// FTC-11 whose underside turns a stretch of a line run outward, the point
+/// `#101` of its outer rim's vertex raised 10⁻⁵ off the underside's plane:
+/// further than the kernel's tolerance there, within the allowance the
+/// file's uncertainty of 10⁻⁶ gives. The vertex is laid back onto its rim,
+/// and the plane a line square to its axis turns into is read where its
+/// stretch's middle stands, whatever height its face's corners stand at.
+/// FreeCAD reads it to FTC-11.
+#[test]
+fn a_plane_turned_from_a_line_reads_exact_with_a_corner_off_it_within_the_allowance() {
+    let text = rewritten(
+        &the_washer_s_underside_turned_from("(-40.,0.,-1.5)", "(1.,0.,0.)", "(#2004),(#2005)"),
+        &[(
+            "#101=CARTESIAN_POINT('',(0.0,-31.5,-1.500000000000001));",
+            "#101=CARTESIAN_POINT('',(0.0,-31.5,-1.49999));",
+        )],
+    );
+
+    opens_exact(
+        &text,
+        "FTC-11 whose underside turns a line, a vertex of its rim 10⁻⁵ off it",
+        the_washer(),
+    );
+}
+
 fn arc(center: DVec2, radius: f64, from: f64, turn: f64) -> Vec<DVec2> {
     (0..=32)
         .map(|step| center + DVec2::from_angle(from + turn * f64::from(step) / 32.0) * radius)
@@ -3008,10 +3148,17 @@ fn arc(center: DVec2, radius: f64, from: f64, turn: f64) -> Vec<DVec2> {
 /// of major radius 2, its two apexes on the axis at ±√5. As
 /// `a_part_read_from_step.rs` builds it.
 fn spindle() -> Body {
-    let center = DVec2::new(2.0, 0.0);
-    let reach = 5f64.sqrt();
-    let from = DVec2::new(-2.0, -reach).to_angle();
-    let turn = (DVec2::new(-2.0, reach).to_angle() - from).rem_euclid(TAU);
+    spindle_of_major_radius(2.0)
+}
+
+/// An arc of radius 3 about (`major`, 0), from the axis back to the axis the
+/// long way round, turned about Y: the outer part of a degenerate torus of
+/// major radius `major`, its two apexes on the axis at ±√(9 - `major`²).
+fn spindle_of_major_radius(major: f64) -> Body {
+    let center = DVec2::new(major, 0.0);
+    let reach = (9.0 - major * major).sqrt();
+    let from = DVec2::new(-major, -reach).to_angle();
+    let turn = (DVec2::new(-major, reach).to_angle() - from).rem_euclid(TAU);
     turned_from(
         vec![DVec2::new(0.0, -reach), DVec2::new(0.0, reach)],
         vec![Run::Round { center, turn }, Run::Straight],
@@ -3047,7 +3194,8 @@ struct Tube {
 /// `DEGENERATE_TOROIDAL_SURFACE` written instead as a `SURFACE_OF_REVOLUTION`
 /// of a circle of radius 3 in the plane Z = 0 about (`tube.center`, 0, 0),
 /// turned about Y; trimmed, where `tube.trims` say, between the apexes
-/// `bottom` (0, -√5, 0) and `top` (0, √5, 0) along the circle.
+/// `bottom` and `top` on the axis along the circle, at ±√5 for a torus of
+/// major radius 2.
 fn turned_from_its_tube(body: &Body, tube: &Tube) -> String {
     let text = step::of(body, 1.0).expect("the body is written");
     let line_holding = |keyword: &str| {
@@ -3060,11 +3208,13 @@ fn turned_from_its_tube(body: &Body, tube: &Tube) -> String {
         line_holding("DEGENERATE_TOROIDAL_SURFACE"),
         line_holding("ADVANCED_FACE"),
     );
+    let (major, reach) = (tube.center.abs(), (9.0 - tube.center * tube.center).sqrt());
     assert!(
-        torus.contains("#12,2.0,3.0,")
-            && text.contains("#1=CARTESIAN_POINT('',(0.0,-2.236")
-            && text.contains("#3=CARTESIAN_POINT('',(0.0,2.236"),
-        "the body is no longer a torus of major radius 2 and minor 3 between apexes #1 and #3"
+        torus.contains(&format!("#12,{major:?},3.0"))
+            && text.contains(&format!("#1=CARTESIAN_POINT('',(0.0,{:.3}", -reach))
+            && text.contains(&format!("#3=CARTESIAN_POINT('',(0.0,{reach:.3}")),
+        "the body is no longer a torus of major radius {major} and minor 3 between apexes #1 \
+         and #3"
     );
     let surface = instances_named(&torus)[0];
     let swept = if tube.trims.is_some() { 9010 } else { 9001 };
@@ -3136,6 +3286,52 @@ fn a_spindle_turned_from_its_tube_whole_or_trimmed_to_its_lobe_reads_exact() {
             part,
             Expected::built(&body, faces(&body)),
         );
+    }
+}
+
+/// The spindle of major radius 1, whose tube reaches 2 past the axis, further
+/// than the axis stands from the tube's centre, turned from its whole tube
+/// circle: about (1, 0, 0), its face true, where it stands and moved off the
+/// origin; and about (-1, 0, 0), its face false. Read, like the spindle, as
+/// the lobe on the circle's centre's side, facing out. Across the axis, past
+/// the tube's centre's mirror, the torus the kernel holds faces the other way
+/// from the circle's sweep: only a point of the lobe itself tells which way
+/// the face does. The part is the kernel's, whose volume the closed form
+/// gives; FreeCAD reads it short of that, Larissa's own file as well, and
+/// OpenCascade turns both faces facing out.
+#[test]
+fn a_slim_spindle_turned_from_its_whole_tube_circle_reads_exact() {
+    let body = spindle_of_major_radius(1.0);
+    let [about_plus, about_minus] = [(1.0, ".T."), (-1.0, ".F.")].map(|(center, facing)| {
+        turned_from_its_tube(
+            &body,
+            &Tube {
+                center,
+                trims: None,
+                facing,
+            },
+        )
+    });
+    let tubes = [
+        (
+            about_plus.clone(),
+            "the slim spindle turned from its whole tube circle about (1, 0, 0)",
+            Expected::built(&body, faces(&body)),
+        ),
+        (
+            moved_by(&about_plus, OFF_THE_ORIGIN),
+            "the slim spindle turned from its whole tube circle about (1, 0, 0), off the origin",
+            moved(Expected::built(&body, faces(&body)), OFF_THE_ORIGIN),
+        ),
+        (
+            about_minus,
+            "the slim spindle turned from its whole tube circle about (-1, 0, 0)",
+            Expected::built(&body, faces(&body)),
+        ),
+    ];
+
+    for (text, part, expected) in tubes {
+        opens_exact(&text, part, expected);
     }
 }
 
@@ -3450,5 +3646,99 @@ fn a_rugby_ball_void_turned_from_its_whole_tube_circle_reads_as_its_lobe() {
             low: DVec3::ZERO,
             high: DVec3::splat(40.0),
         },
+    );
+}
+
+/// The rugby ball cut level at Y = 1, as Larissa writes it, its
+/// `DEGENERATE_TOROIDAL_SURFACE` written instead as an arc of its tube
+/// circle about (-2, 0, 0), from the bottom apex round through (1, 0, 0) to
+/// `to` in the plane Z = 0, turned about Y, the face turned true with it: a
+/// face whose corner on the cut stands off the axis, on the lobe across the
+/// axis from the circle's centre. Handed back with the body it was written
+/// from.
+fn the_rugby_ball_cut_level_turned_from_its_tube_up_to(to: DVec2) -> (String, Body) {
+    let slab = Frame {
+        origin: DVec3::new(0.0, 1.0, 0.0),
+        u: DVec3::Z,
+        v: DVec3::X,
+    };
+    let cut = rugby_ball()
+        .difference(&raised(
+            Contour::rectangle(DVec2::splat(-5.0), DVec2::splat(5.0)),
+            slab,
+            5.0,
+        ))
+        .expect("the exact kernel cuts the rugby ball");
+    let text = step::of(&cut, 1.0).expect("the cut rugby ball is written");
+    let torus = (text.lines())
+        .find(|line| line.contains("=DEGENERATE_TOROIDAL_SURFACE("))
+        .expect("the cut rugby ball lies on a degenerate torus")
+        .to_owned();
+    let surface = instances_named(&torus)[0];
+    let face = (text.lines())
+        .find(|line| {
+            line.contains("=ADVANCED_FACE(") && line.ends_with(&format!(",#{surface},.F.);"))
+        })
+        .expect("a face lies on the torus, against it")
+        .to_owned();
+    let bottom = (text.lines())
+        .find(|line| line.contains("=CARTESIAN_POINT('',(0.0,-2.236"))
+        .map(|line| instances_named(line)[0])
+        .expect("the bottom apex");
+    let text = with_instances_added(
+        &text
+            .replace(
+                &torus,
+                &format!("#{surface}=SURFACE_OF_REVOLUTION('',#9010,#9006);"),
+            )
+            .replace(&face, &face.replace(",.F.);", ",.T.);")),
+        &[
+            "#9001=CIRCLE('',#9002,3.0);".to_owned(),
+            "#9002=AXIS2_PLACEMENT_3D('',#9003,#9004,#9005);".to_owned(),
+            "#9003=CARTESIAN_POINT('',(-2.0,0.0,0.0));".to_owned(),
+            "#9004=DIRECTION('',(0.0,0.0,1.0));".to_owned(),
+            "#9005=DIRECTION('',(1.0,0.0,0.0));".to_owned(),
+            "#9006=AXIS1_PLACEMENT('',#9007,#9008);".to_owned(),
+            "#9007=CARTESIAN_POINT('',(0.0,0.0,0.0));".to_owned(),
+            "#9008=DIRECTION('',(0.0,1.0,0.0));".to_owned(),
+            format!("#9009=CARTESIAN_POINT('',({:?},{:?},0.0));", to.x, to.y),
+            format!("#9010=TRIMMED_CURVE('',#9001,(#{bottom}),(#9009),.T.,.CARTESIAN.);"),
+        ],
+    );
+    (text, cut)
+}
+
+/// The rugby ball cut level, turned from the arc of its tube from the bottom
+/// apex to the cut, where it stands and moved 10 along its axis; and turned
+/// from the arc run on past the top apex to (-5, 0, 0), half a turn round
+/// from (1, 0, 0), whose middle stands on the other lobe, on the circle's
+/// centre's side. The corner of the face on the cut, off the axis, is what
+/// says the face lies on the lobe across the axis from the circle's centre,
+/// wherever the axis's own point stands along it and wherever the stretch's
+/// middle does. The part is the kernel's, whose volume the closed form's
+/// integral gives; FreeCAD reads none of these as a solid, and OpenCascade
+/// turns each face facing out.
+#[test]
+fn a_rugby_ball_cut_level_reads_on_the_lobe_its_corner_stands_on() {
+    let (to_the_cut, cut) =
+        the_rugby_ball_cut_level_turned_from_its_tube_up_to(DVec2::new(8f64.sqrt() - 2.0, 1.0));
+    let (past_the_top, _) =
+        the_rugby_ball_cut_level_turned_from_its_tube_up_to(DVec2::new(-5.0, 0.0));
+    let along_the_axis = DVec3::new(0.0, 10.0, 0.0);
+
+    opens_exact(
+        &to_the_cut,
+        "the rugby ball cut level, turned from its lobe's arc",
+        Expected::built(&cut, faces(&cut)),
+    );
+    opens_exact(
+        &moved_by(&to_the_cut, along_the_axis),
+        "the rugby ball cut level, turned from its lobe's arc, moved along its axis",
+        moved(Expected::built(&cut, faces(&cut)), along_the_axis),
+    );
+    opens_exact(
+        &past_the_top,
+        "the rugby ball cut level, turned from an arc run on past its top apex",
+        Expected::built(&cut, faces(&cut)),
     );
 }
