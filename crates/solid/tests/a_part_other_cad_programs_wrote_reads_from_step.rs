@@ -325,7 +325,13 @@
 //!   a millimetre thick read alike at 60 m and 600 m —
 //!   `a_thin_plate_far_from_the_origin_reads_exact`, the plate FreeCAD's own
 //!   export, `tests/fixtures/a_thin_plate_with_a_hole_exported_by_freecad.step`,
-//!   which FreeCAD reads to its volume at either distance
+//!   which FreeCAD reads to its volume at either distance. Found in a fourth
+//!   review: a half circle trimmed by a pole a hair past the axis, within
+//!   the file's allowance, is the half circle still —
+//!   `a_half_circle_trimmed_within_the_file_s_allowance_past_its_pole_turns_the_ball_it_bounds`;
+//!   and a void turned from a whole tube circle takes its lobe from its face
+//!   as written, before the void turns it —
+//!   `a_rugby_ball_void_turned_from_its_whole_tube_circle_reads_as_its_lobe`
 //! - found in review: nothing held a face's corners to its surface, so a
 //!   face whose surface stands off edges each read right went through whole;
 //!   the top of a box raised a millimetre off its edges is declined by one of
@@ -3361,4 +3367,88 @@ fn a_rugby_ball_turned_from_its_whole_tube_circle_reads_exact() {
             Expected::built(&body, faces(&body)),
         );
     }
+}
+
+/// The dome's ball turned from its half circle trimmed by its two poles
+/// alone, from the bottom one to the top one against the circle, the face
+/// `#62` turned over with it: with the poles where they are, with the bottom
+/// one 2·10⁻⁶ past the axis, and 5·10⁻⁵ past it, both within the allowance
+/// the file's uncertainty of 10⁻⁷ gives an edge. A trim that close to a pole
+/// is at the pole, and the stretch is the half circle, not one across the
+/// axis.
+#[test]
+fn a_half_circle_trimmed_within_the_file_s_allowance_past_its_pole_turns_the_ball_it_bounds() {
+    for past in [0.0, 2e-6, 5e-5] {
+        let text = the_dome_s_ball_turned_from(
+            "(#1002),(#1003),.F.,.CARTESIAN.",
+            &[
+                &format!("#1002 = CARTESIAN_POINT('',({:?},0.,5.));", -past),
+                "#1003 = CARTESIAN_POINT('',(0.,0.,35.));",
+            ],
+        )
+        .replace(
+            "#62 = ADVANCED_FACE('',(#63),#76,.T.);",
+            "#62 = ADVANCED_FACE('',(#63),#76,.F.);",
+        );
+
+        opens_exact(
+            &text,
+            &format!("the turned dome whose half circle is trimmed {past} past its bottom pole"),
+            the_turned_dome(),
+        );
+    }
+}
+
+/// FreeCAD's box with a spherical void, its void's shell `#166` holding
+/// instead the rugby ball turned from its whole tube circle about its axis
+/// along Y through the box's centre, bounded by its two apexes alone, its
+/// face true, in the `ORIENTED_CLOSED_SHELL` turned inside out that FreeCAD
+/// writes for a void. The lobe is the one this reader takes for a whole
+/// circle across its axis: the one the face, as written in its own shell,
+/// faces out of, before the void turns it round. FreeCAD reads the other
+/// lobe, so it is no oracle for this form, which ISO 10303-42 does not allow.
+#[test]
+fn a_rugby_ball_void_turned_from_its_whole_tube_circle_reads_as_its_lobe() {
+    let spherical_void =
+        include_str!("fixtures/a_box_with_a_spherical_void_exported_by_freecad.step");
+    let text = variant(
+        spherical_void,
+        &[(
+            "#166 = CLOSED_SHELL('',(#167));",
+            "#166 = CLOSED_SHELL('',(#20014));",
+        )],
+        &[
+            "#20001 = CARTESIAN_POINT('',(20.0,17.76393202250021,20.0));",
+            "#20002 = VERTEX_POINT('',#20001);",
+            "#20003 = CARTESIAN_POINT('',(20.0,22.23606797749979,20.0));",
+            "#20004 = VERTEX_POINT('',#20003);",
+            "#20005 = VERTEX_LOOP('',#20002);",
+            "#20006 = FACE_BOUND('',#20005,.T.);",
+            "#20007 = VERTEX_LOOP('',#20004);",
+            "#20008 = FACE_BOUND('',#20007,.T.);",
+            "#20013 = SURFACE_OF_REVOLUTION('',#29001,#29006);",
+            "#20014 = ADVANCED_FACE('',(#20006,#20008),#20013,.T.);",
+            "#29001 = CIRCLE('',#29002,3.0);",
+            "#29002 = AXIS2_PLACEMENT_3D('',#29003,#29004,#29005);",
+            "#29003 = CARTESIAN_POINT('',(18.0,20.0,20.0));",
+            "#29004 = DIRECTION('',(0.0,0.0,1.0));",
+            "#29005 = DIRECTION('',(1.0,0.0,0.0));",
+            "#29006 = AXIS1_PLACEMENT('',#29007,#29008);",
+            "#29007 = CARTESIAN_POINT('',(20.0,20.0,20.0));",
+            "#29008 = DIRECTION('',(0.0,1.0,0.0));",
+        ],
+    );
+    let rugby = rugby_ball();
+
+    opens_exact(
+        &text,
+        "the box hollowed by a rugby ball turned from its whole tube circle",
+        Expected {
+            faces: 7,
+            volume: 40.0 * 40.0 * 40.0 - rugby.volume(),
+            area: 6.0 * 40.0 * 40.0 + area(&rugby),
+            low: DVec3::ZERO,
+            high: DVec3::splat(40.0),
+        },
+    );
 }

@@ -179,7 +179,7 @@ impl Walk<'_> {
         let on = face.reference(2)?;
         let lying = Lying {
             corners: &corners(self.exchange, &face),
-            same_sense: face.flag(3).map_or(true, |same_sense| same_sense == kept),
+            same_sense: face.flag(3).unwrap_or(true),
         };
         let (surface, agrees) = match self.exchange.surface(on, &lying) {
             Err(Unread::Unheld { entity, keyword }) if entity == on => {

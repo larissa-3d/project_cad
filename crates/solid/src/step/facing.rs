@@ -17,8 +17,9 @@ const BEHIND: f64 = 1e4;
 ///
 /// The matter is sought halfway to the next face the line along the face's
 /// normal passes through behind it, so that a sheet thinner than the step
-/// is never stepped across, wherever it stands; a face whose line the
-/// kernel cannot follow is left untold.
+/// is never stepped across, wherever it stands; where the kernel cannot
+/// follow that line, at the step alone, and a face whose winding there ties
+/// is left untold.
 pub(super) fn inside_out(body: &Body) -> Option<usize> {
     let eps = body.scale.eps();
     for face in body.face_ids() {
@@ -29,13 +30,13 @@ pub(super) fn inside_out(body: &Body) -> Option<usize> {
         let surface = body.surface(lying.surface);
         let point = surface.point(at);
         let inward = surface.normal(at) * if lying.flipped { 1.0 } else { -1.0 };
-        let Ok(crossings) = body.crossings_along(point, inward, eps) else {
-            continue;
+        let next = match body.crossings_along(point, inward, eps) {
+            Ok(crossings) => (crossings.iter())
+                .map(|&(along, _)| along)
+                .filter(|&along| along > Scale::HAIR * eps)
+                .fold(f64::INFINITY, f64::min),
+            Err(_) => f64::INFINITY,
         };
-        let next = (crossings.iter())
-            .map(|&(along, _)| along)
-            .filter(|&along| along > Scale::HAIR * eps)
-            .fold(f64::INFINITY, f64::min);
         let behind = point + inward * (next / 2.0).min(BEHIND * eps);
         if body.winding(behind, eps).is_ok_and(|winding| winding != 1) {
             return lying.numbers.first().map(|&rank| rank as usize);

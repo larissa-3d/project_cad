@@ -26,7 +26,8 @@ pub(super) struct Bounding<'a> {
 
 /// What the face lying on a surface tells of it, which a surface swept twice
 /// needs to know which part of it the face is on: the points of the face's
-/// vertices, and whether it faces the way the file's surface does.
+/// vertices, and whether it faces the way the file's surface does as its
+/// own closed shell writes it, before a void turns it round.
 pub(super) struct Lying<'a> {
     pub corners: &'a [DVec3],
     pub same_sense: bool,

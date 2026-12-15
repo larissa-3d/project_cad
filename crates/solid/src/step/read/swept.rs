@@ -46,11 +46,13 @@ impl Swept {
     }
 }
 
-/// The axis a surface is turned about, and the kernel's tolerance there.
+/// The axis a surface is turned about, the kernel's tolerance there, and
+/// how far the file lets a point stray, which its trims were read within.
 struct Turn {
     origin: DVec3,
     axis: DVec3,
     eps: f64,
+    allowance: f64,
 }
 
 impl Turn {
@@ -80,6 +82,7 @@ impl Exchange {
             origin,
             axis: self.direction(placement.reference(2)?)?,
             eps: Scale::of(origin.abs().max_element().max(swept.curve.reach())).eps(),
+            allowance: self.allowance(Scale::of(swept.curve.reach())),
         };
         let turned = match swept.curve {
             Analytic::Line {
@@ -254,7 +257,7 @@ fn turned_circle(
     if meridian.y <= eps {
         let ball = Surface::Sphere(Sphere::through(origin, axis, meridian.x, radius));
         let poles = [axis, -axis].map(|way| swept.curve.parameter(center + way * radius));
-        let tolerance = Scale::HAIR * eps / radius;
+        let tolerance = turn.allowance / radius;
         return Some(match swept.stretch {
             Some(stretch) if !poles.iter().any(|&pole| stretch.holds(pole, tolerance)) => {
                 Turned::At(ball, stretch.middle)
