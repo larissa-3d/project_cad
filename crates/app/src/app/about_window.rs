@@ -14,6 +14,19 @@ use crate::ui::window_title::window_title;
 /// by hand.
 const LICENCES: &str = include_str!("../../assets/third_party_licences.txt");
 
+/// The fonts the binary embeds, by the key of their name, each with the
+/// licence it ships with: files rather than crates, `cargo about` lists none.
+const FONTS: [(&str, &str); 2] = [
+    (
+        "app.about_font_inter",
+        include_str!("../../assets/fonts/inter_licence.txt"),
+    ),
+    (
+        "app.about_font_jetbrains_mono",
+        include_str!("../../assets/fonts/jetbrains_mono_licence.txt"),
+    ),
+];
+
 /// How large the box opens, and how small it may be made: the header's cross,
 /// both entries of the navigation and a page beside them always fit.
 const DEFAULT_SIZE: egui::Vec2 = egui::vec2(760.0, 520.0);
@@ -122,9 +135,15 @@ fn page(ui: &mut egui::Ui, section: AboutSection, lang: &Catalogue) {
         }
         AboutSection::Licences => {
             ui.heading(lang.t("app.about_licences"));
-            ScrollArea::vertical()
-                .auto_shrink(false)
-                .show(ui, |ui| ui.monospace(LICENCES));
+            // The fonts first: a few lines each, where the crates run long.
+            ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+                for (name, licence) in FONTS {
+                    ui.strong(lang.t(name));
+                    ui.monospace(licence);
+                }
+                ui.separator();
+                ui.monospace(LICENCES);
+            });
         }
     }
 }

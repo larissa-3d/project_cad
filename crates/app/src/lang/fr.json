@@ -946,6 +946,8 @@
   "app.about_section_application": "Application",
   "app.about_section_licences": "Licences tierces",
   "app.about_licences": "Licences des composants tiers",
+  "app.about_font_inter": "Inter",
+  "app.about_font_jetbrains_mono": "JetBrains Mono",
   "app.alerts_one": "{count} alerte",
   "app.alerts_many": "{count} alertes",
   "app.reference_notice": "Corps de référence importé de {file} : il ne peut pas être modifié.",

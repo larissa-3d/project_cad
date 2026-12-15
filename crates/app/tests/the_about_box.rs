@@ -60,6 +60,11 @@
 //!   `the_about_box_opens_on_application_showing_the_name_the_version_and_the_project_s_licence_only`
 //! - decided with the human, after trying it: the window can be resized, as
 //!   the preferences can — `dragging_the_about_box_s_corner_resizes_it`
+//! - decided with the human: the licences of the embedded fonts, which
+//!   cargo-about does not list, are shown in the « Licences tierces » section —
+//!   `the_licences_page_shows_each_embedded_font_s_licence_under_its_name`.
+//!   Each is told by its copyright line, read from the file the font ships
+//!   with, and its name stands above it; neither shows on « Application »
 //! - decided with the human, after seeing it open in the top-left corner: the
 //!   box opens in the middle of the window, and once moved it opens again where
 //!   it was left — `the_about_box_opens_in_the_middle_and_again_where_it_was_left`
@@ -104,6 +109,32 @@ const WORDS_OF_A_LICENCE: &str = "Permission is hereby granted";
 /// generated third-party text never writes it so, which makes it what tells
 /// the « Application » page from the other.
 const PROJECT_LICENCE: &str = "MIT OR Apache-2.0";
+
+/// The fonts the binary embeds, each by the name it is known under and the
+/// licence it ships with, read from the file beside it so that the test
+/// follows the file.
+const FONTS: [(&str, &str); 2] = [
+    ("Inter", include_str!("../assets/fonts/inter_licence.txt")),
+    (
+        "JetBrains Mono",
+        include_str!("../assets/fonts/jetbrains_mono_licence.txt"),
+    ),
+];
+
+/// The line a font's licence opens on, which names who holds its copyright
+/// and is the one line no other licence of the box shares.
+fn copyright_line(licence: &str) -> &str {
+    let line = licence
+        .lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty())
+        .unwrap_or_default();
+    assert!(
+        line.starts_with("Copyright"),
+        "a font's licence no longer opens on its copyright line, but on « {line} »",
+    );
+    line
+}
 
 /// The sections of the box's navigation, top to bottom.
 const APPLICATION: &str = "Application";
@@ -455,6 +486,64 @@ fn choosing_third_party_licences_shows_the_licences_text_alone() {
         "« {THIRD_PARTY_LICENCES} » chosen, the « {APPLICATION} » page still shows, \
          « {PROJECT_LICENCE} » at {:?}",
         still.iter().map(|(_, at)| at).collect::<Vec<_>>(),
+    );
+}
+
+#[test]
+fn the_licences_page_shows_each_embedded_font_s_licence_under_its_name() {
+    let mut app = driver::open_on("the_licences_page_shows_each_font", driver::SCREEN);
+    click_about_beside(&mut app, THE_PREFERENCES, "the start menu");
+    let navigation_ends = SECTIONS
+        .map(|section| the_entry(&app, section).map(|entry| entry.rect().right()))
+        .into_iter()
+        .flatten()
+        .fold(f32::NEG_INFINITY, f32::max);
+
+    let on_application = texts_of_the_about_box(&app);
+    for (font, licence) in FONTS {
+        let copyright = copyright_line(licence);
+        assert!(
+            !on_application
+                .iter()
+                .any(|(text, _)| text.contains(copyright)),
+            "« {APPLICATION} » open, the about box shows the licence of {font}",
+        );
+    }
+
+    choose_the_section(&mut app, THIRD_PARTY_LICENCES);
+    let texts = texts_of_the_about_box(&app);
+    let beside = |wanted: &dyn Fn(&str) -> bool| -> Vec<egui::Rect> {
+        texts
+            .iter()
+            .filter(|(text, _)| wanted(text))
+            .filter_map(|(_, at)| *at)
+            .filter(|at| at.left() >= navigation_ends - FRAME)
+            .collect()
+    };
+
+    let mut missing = Vec::new();
+    for (font, licence) in FONTS {
+        let copyright = copyright_line(licence);
+        let lines = beside(&|text| text.contains(copyright));
+        let names = beside(&|text| text.trim() == font);
+        if lines.is_empty() {
+            missing.push(format!("no « {copyright} » beside the navigation"));
+        } else if !names
+            .iter()
+            .any(|name| lines.iter().any(|line| name.bottom() <= line.top() + FRAME))
+        {
+            missing.push(format!(
+                "no text reading « {font} » above « {copyright} » at {lines:?}; texts reading \
+                 « {font} » stand at {names:?}",
+            ));
+        }
+    }
+    assert!(
+        missing.is_empty(),
+        "« {THIRD_PARTY_LICENCES} » chosen, the about box does not show the licences of the \
+         fonts it embeds:\n  {}\namong {:?}",
+        missing.join("\n  "),
+        glimpse(&texts),
     );
 }
 
