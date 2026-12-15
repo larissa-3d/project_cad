@@ -2,7 +2,7 @@
 //! into a surface or to place the ends a file trims them at: a line, a circle
 //! and an ellipse, as ISO 10303-42 writes them.
 
-use std::f64::consts::TAU;
+use std::f64::consts::{PI, TAU};
 
 use glam::DVec3;
 
@@ -75,19 +75,25 @@ impl Analytic {
         }
     }
 
-    /// The parameter halfway along the curve from `from` to `to`, running up
-    /// its parameter where `forward` and down it otherwise: round a conic,
-    /// the way it runs, wrapped once where it must be. None for a stretch of
-    /// a conic that is then no stretch of one turn, a turn written rounded
-    /// up a hair being one.
-    pub(super) fn middle(&self, from: f64, to: f64, forward: bool) -> Option<f64> {
+    /// The stretch of the curve from `from` to `to`, running up its
+    /// parameter where `forward` and down it otherwise: round a conic, the
+    /// way it runs, wrapped once where it must be. None for a stretch of a
+    /// conic that is then no stretch of one turn, a turn written rounded up
+    /// a hair being one.
+    pub(super) fn stretch(&self, from: f64, to: f64, forward: bool) -> Option<Stretch> {
         let to = match self {
-            Analytic::Line { .. } => return Some((from + to) / 2.0),
+            Analytic::Line { .. } => to,
             Analytic::Conic { .. } if forward && to <= from => to + TAU,
             Analytic::Conic { .. } if !forward && to >= from => to - TAU,
             Analytic::Conic { .. } => to,
         };
-        ((to - from).abs() <= TAU * (1.0 + Scale::RELATIVE)).then_some((from + to) / 2.0)
+        let half = (to - from).abs() / 2.0;
+        let conic = matches!(self, Analytic::Conic { .. });
+        (!conic || half <= PI * (1.0 + Scale::RELATIVE)).then_some(Stretch {
+            middle: (from + to) / 2.0,
+            half,
+            forward,
+        })
     }
 
     pub(super) fn reach(&self) -> f64 {
@@ -95,6 +101,27 @@ impl Analytic {
             Analytic::Line { point, .. } => point.abs().max_element(),
             Analytic::Conic { center, major, .. } => center.abs().max_element() + major,
         }
+    }
+}
+
+/// The stretch of a curve a trimmed curve keeps: the parameter halfway
+/// along it, how far it reaches either side of that, and whether it runs up
+/// the parameter.
+#[derive(Clone, Copy)]
+pub(super) struct Stretch {
+    pub middle: f64,
+    pub half: f64,
+    pub forward: bool,
+}
+
+impl Stretch {
+    /// Whether the stretch of a conic holds the angle `at` strictly inside
+    /// it, further than `tolerance` from either end, a turn round where it
+    /// must be.
+    pub(super) fn holds(&self, at: f64, tolerance: f64) -> bool {
+        let from_middle = at - self.middle;
+        let from_middle = from_middle - TAU * (from_middle / TAU).round();
+        from_middle.abs() < self.half - tolerance
     }
 }
 

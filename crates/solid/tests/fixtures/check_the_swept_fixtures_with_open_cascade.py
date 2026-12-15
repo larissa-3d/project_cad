@@ -5,9 +5,11 @@ circle about the axis included, its normal at a corner of the face taken by
 OpenCascade, turned by the face's sense in the file, and set against the
 outward normal of the same face in FreeCAD's analytic export.
 
-FreeCAD's reader cannot tell this itself: it sets each face's sense from its
-neighbours, whatever the file says, so a face written the wrong way round
-reads to the right volume all the same.
+FreeCAD's output cannot tell this: a face whose sense alone is turned over
+was seen to read to the same volume all the same, whatever the file says.
+OpenCascade's translator, `StepToTopoDS_TranslateFace`, does follow the
+sense; some later stage, most likely FreeCAD's shape healing, which is not
+confirmed, turns the face back.
 
 Run headless with FreeCAD 26.3, from this folder:
 `FIXTURES=$PWD freecadcmd check_the_swept_fixtures_with_open_cascade.py`.

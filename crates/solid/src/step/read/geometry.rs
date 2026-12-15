@@ -24,14 +24,17 @@ pub(super) struct Bounding<'a> {
     pub edge: usize,
 }
 
+/// What the face lying on a surface tells of it, which a surface swept twice
+/// needs to know which part of it the face is on: the points of the face's
+/// vertices, and whether it faces the way the file's surface does.
+pub(super) struct Lying<'a> {
+    pub corners: &'a [DVec3],
+    pub same_sense: bool,
+}
+
 impl Exchange {
-    /// The surface, and whether its normal is the file's; `corners`, points
-    /// of the face on it, tell which part of a surface swept twice it is.
-    pub(super) fn surface(
-        &self,
-        number: usize,
-        corners: &[DVec3],
-    ) -> Result<(Surface, bool), Unread> {
+    /// The surface, and whether its normal is the file's.
+    pub(super) fn surface(&self, number: usize, lying: &Lying) -> Result<(Surface, bool), Unread> {
         let surface = self.entity(number)?;
         match surface.keyword {
             "PLANE" => {
@@ -76,9 +79,9 @@ impl Exchange {
                 let torus = Torus::through(center, axis, meridian, minor, crest);
                 Ok((Surface::Torus(torus), outer))
             }
-            "SURFACE_OF_REVOLUTION" => self.revolved(&surface, corners),
+            "SURFACE_OF_REVOLUTION" => self.revolved(&surface, lying),
             "SURFACE_OF_LINEAR_EXTRUSION" => self.extruded(&surface),
-            "OFFSET_SURFACE" => self.offset(&surface, corners),
+            "OFFSET_SURFACE" => self.offset(&surface, lying),
             _ => Err(surface.unheld()),
         }
     }

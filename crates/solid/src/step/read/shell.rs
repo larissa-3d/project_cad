@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 
 use glam::DVec3;
 
-use super::geometry::Bounding;
+use super::geometry::{Bounding, Lying};
 use super::laid_back::{Run, laid_back};
 use super::{Entity, Exchange};
 use crate::brep::{Curve, ListedEdge, ListedFace, Listing, Scale, Surface};
@@ -177,7 +177,11 @@ impl Walk<'_> {
     fn face(&mut self, number: usize, kept: bool) -> Result<Bounds, Unread> {
         let face = self.exchange.expect(number, "ADVANCED_FACE")?;
         let on = face.reference(2)?;
-        let (surface, agrees) = match self.exchange.surface(on, &corners(self.exchange, &face)) {
+        let lying = Lying {
+            corners: &corners(self.exchange, &face),
+            same_sense: face.flag(3).map_or(true, |same_sense| same_sense == kept),
+        };
+        let (surface, agrees) = match self.exchange.surface(on, &lying) {
             Err(Unread::Unheld { entity, keyword }) if entity == on => {
                 return Err(Unread::UnheldSurface {
                     face: number,

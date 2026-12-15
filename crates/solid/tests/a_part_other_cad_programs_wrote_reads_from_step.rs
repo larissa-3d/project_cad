@@ -59,9 +59,12 @@
 //! whichever way the two run, is the one files are written for, so the
 //! ball's face keeps FreeCAD's sense; the dome is written four times, its
 //! ball turned each of the four ways. FreeCAD 26.3 reads every one of these
-//! files to the part it was exported from. It does not tell a face written
-//! the wrong way round, though: its reader sets each face's sense from its
-//! neighbours, whatever the file says. So each face's sense is held, besides,
+//! files to the part it was exported from. Its output does not tell a face
+//! written the wrong way round, though: a face whose sense alone was turned
+//! over was seen to read to the same part, whatever the file says, though
+//! OpenCascade's translator itself, `StepToTopoDS_TranslateFace`, follows
+//! the sense, so some later stage, likely its healing, unconfirmed, turns it
+//! back. So each face's sense is held, besides,
 //! by `tests/fixtures/check_the_swept_fixtures_with_open_cascade.py`, to the
 //! normal of the surface OpenCascade builds from the file, its own rule for a
 //! whole circle about the axis included, against the outward normal of
@@ -309,9 +312,20 @@
 //!   10303-42 bounds the other part of its surface: a ball's face becomes the
 //!   pocket below its rim, which reads —
 //!   `a_ball_face_turned_over_on_its_own_loop_reads_as_the_pocket_it_bounds`,
-//!   where OpenCascade, ignoring the sense, reads the dome; and a flat face
+//!   where FreeCAD's output is the dome, though OpenCascade's translator
+//!   follows the sense as the standard does; and a flat face
 //!   becomes the rest of its plane, which bounds nothing and is declined —
-//!   `a_flat_face_turned_over_on_its_own_loops_is_declined`
+//!   `a_flat_face_turned_over_on_its_own_loops_is_declined`. Found in a third review: a ball turned from a stretch that crosses the
+//!   axis, which sweeps part of it twice, faces out as from its whole circle,
+//!   wherever the circle starts —
+//!   `a_ball_turned_from_a_stretch_that_crosses_its_axis_faces_out_as_from_its_whole_circle`;
+//!   a rugby ball turned from its whole tube circle reads as the lobe its face
+//!   faces out of — `a_rugby_ball_turned_from_its_whole_tube_circle_reads_exact`;
+//!   and how a face faces is told the same far from the origin, a plate half
+//!   a millimetre thick read alike at 60 m and 600 m —
+//!   `a_thin_plate_far_from_the_origin_reads_exact`, the plate FreeCAD's own
+//!   export, `tests/fixtures/a_thin_plate_with_a_hole_exported_by_freecad.step`,
+//!   which FreeCAD reads to its volume at either distance
 //! - found in review: nothing held a face's corners to its surface, so a
 //!   face whose surface stands off edges each read right went through whole;
 //!   the top of a box raised a millimetre off its edges is declined by one of
@@ -3194,8 +3208,10 @@ fn a_face_written_facing_into_its_solid_is_declined_rather_than_read() {
 /// other part of the ball, the half below it, facing its centre. With the
 /// wall and the floor that is a closed shell, a shaft of radius 15 and
 /// height 20 hollowed by a half ball of radius 15 from its top, a knife edge
-/// round its rim. OpenCascade, and FreeCAD through it, ignore a face's sense
-/// and read the dome.
+/// round its rim. OpenCascade's translator, `StepToTopoDS_TranslateFace`,
+/// reads it the same way: where a face's sense is false it turns each loop
+/// round and then the face. FreeCAD's output is nonetheless the dome, from
+/// some later stage, most likely its shape healing, which is not confirmed.
 #[test]
 fn a_ball_face_turned_over_on_its_own_loop_reads_as_the_pocket_it_bounds() {
     let text = rewritten(
@@ -3239,4 +3255,110 @@ fn a_flat_face_turned_over_on_its_own_loops_is_declined() {
         "the box whose top is turned over on its own loops is read, as a body of {:?} mm³",
         read.as_ref().map(Body::volume).ok()
     );
+}
+
+/// The dome's ball turned from its circle trimmed to a stretch that crosses
+/// the axis: a whole turn, from 0 to 2π, with the circle `#77` starting at +X
+/// and, `#81` turned round, half a turn on; and the half on the face's side
+/// stretched 0.2 past each pole. Such a stretch sweeps part of the ball
+/// twice, once each way, which ISO 10303-42 does not allow, and is read as a
+/// whole circle is, facing out of its ball, wherever it starts.
+#[test]
+fn a_ball_turned_from_a_stretch_that_crosses_its_axis_faces_out_as_from_its_whole_circle() {
+    let whole_turn = "(PARAMETER_VALUE(0.)),(PARAMETER_VALUE(6.28318530718)),.T.,.PARAMETER.";
+    let past_the_poles = format!(
+        "(PARAMETER_VALUE({:?})),(PARAMETER_VALUE({:?})),.T.,.PARAMETER.",
+        -FRAC_PI_2 - 0.2,
+        FRAC_PI_2 + 0.2
+    );
+    let stretches = [
+        (
+            the_dome_s_ball_turned_from(whole_turn, &[]),
+            "a whole turn of its circle, started at +X",
+        ),
+        (
+            the_dome_s_ball_turned_from(whole_turn, &[]).replace(
+                "#81 = DIRECTION('',(1.,0.,0.));",
+                "#81 = DIRECTION('',(-1.,0.,0.));",
+            ),
+            "a whole turn of its circle, started half a turn on",
+        ),
+        (
+            the_dome_s_ball_turned_from(&past_the_poles, &[]),
+            "its half circle stretched past the poles",
+        ),
+    ];
+
+    for (text, stretch) in stretches {
+        opens_exact(
+            &text,
+            &format!("the turned dome whose ball turns {stretch}"),
+            the_turned_dome(),
+        );
+    }
+}
+
+const THIN_PLATE: &str = include_str!("fixtures/a_thin_plate_with_a_hole_exported_by_freecad.step");
+
+/// FreeCAD's plate 40 by 20 and 0.5 thick, bored through by a hole of radius
+/// 3 about `(20, 10)`.
+fn the_thin_plate() -> Expected {
+    let section = 40.0 * 20.0 - PI * 3.0 * 3.0;
+    Expected {
+        faces: 7,
+        volume: section * 0.5,
+        area: 2.0 * section + 2.0 * (40.0 + 20.0) * 0.5 + TAU * 3.0 * 0.5,
+        low: DVec3::ZERO,
+        high: DVec3::new(40.0, 20.0, 0.5),
+    }
+}
+
+/// FreeCAD's thin plate, where FreeCAD put it and moved 60 m and 600 m along
+/// X: half a millimetre thick, a ten-thousandth of a hair of the tolerance
+/// at 600 m, and read the same wherever it stands.
+#[test]
+fn a_thin_plate_far_from_the_origin_reads_exact() {
+    for metres in [0.0, 60.0, 600.0] {
+        let by = DVec3::X * metres * 1000.0;
+        opens_exact(
+            &moved_by(THIN_PLATE, by),
+            &format!("the thin plate {metres} m along X"),
+            moved(the_thin_plate(), by),
+        );
+    }
+}
+
+/// The rugby ball's whole tube circle turned about its axis: about
+/// (-2, 0, 0), its face true; and about (2, 0, 0), its face false. The circle
+/// reaches past the axis and sweeps both lobes, of which the face, bounded
+/// by its two apexes alone, faces out of the inner one: the rugby ball.
+#[test]
+fn a_rugby_ball_turned_from_its_whole_tube_circle_reads_exact() {
+    let body = rugby_ball();
+    let tubes = [
+        (
+            Tube {
+                center: -2.0,
+                trims: None,
+                facing: ".T.",
+            },
+            "the rugby ball turned from its whole tube circle about (-2, 0, 0)",
+        ),
+        (
+            Tube {
+                center: 2.0,
+                trims: None,
+                facing: ".F.",
+            },
+            "the rugby ball turned from its whole tube circle about (2, 0, 0)",
+        ),
+    ];
+
+    for (tube, part) in tubes {
+        opens_exact(
+            &turned_from_its_tube(&body, &tube),
+            part,
+            Expected::built(&body, faces(&body)),
+        );
+    }
 }

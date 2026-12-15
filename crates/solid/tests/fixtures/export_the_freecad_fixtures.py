@@ -121,6 +121,9 @@ parts["box_with_a_spherical_void"] = Part.makeBox(40, 40, 40).cut(
 parts["box_with_a_cubic_void"] = Part.makeBox(40, 40, 40).cut(
     Part.makeBox(10, 10, 10, Vector(10, 12, 14))
 )
+parts["thin_plate_with_a_hole"] = Part.makeBox(40, 20, 0.5).cut(
+    Part.makeCylinder(3, 0.5, Vector(20, 10, 0))
+)
 
 doc = FreeCAD.newDocument("fixtures")
 facts = {"freecad": ".".join(FreeCAD.Version()[:3]), "parts": {}}

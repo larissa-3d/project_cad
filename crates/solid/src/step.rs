@@ -97,11 +97,18 @@ pub fn read(text: &str, millimetres_per_unit: f64) -> Result<Body, Unread> {
     let (listing, faces) = quietly(|| read::listing(text, millimetres_per_unit))
         .unwrap_or(Err(Unread::Declined(Declined::Panicked)))?;
     let body = Body::listed(&listing).map_err(Unread::Declined)?;
-    let inside_out = body
-        .brep()
-        .and_then(|brep| quietly(|| facing::inside_out(brep)));
-    match inside_out.flatten() {
-        Some(rank) => Err(Unread::FaceInsideOut { face: faces[rank] }),
+    let inside_out = match body.brep() {
+        Some(brep) => {
+            quietly(|| facing::inside_out(brep)).ok_or(Unread::Declined(Declined::Panicked))?
+        }
+        None => None,
+    };
+    match inside_out {
+        Some(rank) => Err(faces
+            .get(rank)
+            .map_or(Unread::Declined(Declined::Unverified), |&face| {
+                Unread::FaceInsideOut { face }
+            })),
         None => Ok(body),
     }
 }

@@ -5,8 +5,7 @@
 //! among them, or one that closes a radius down to nothing, is no surface
 //! the kernel holds.
 
-use glam::DVec3;
-
+use super::geometry::Lying;
 use super::{Entity, Exchange};
 use crate::brep::{Cone, Cylinder, Plane, Sphere, Surface, Torus};
 use crate::step::Unread;
@@ -18,7 +17,7 @@ impl Exchange {
     pub(super) fn offset(
         &self,
         surface: &Entity,
-        corners: &[DVec3],
+        lying: &Lying,
     ) -> Result<(Surface, bool), Unread> {
         let basis = surface.reference(1)?;
         if matches!(
@@ -27,7 +26,7 @@ impl Exchange {
         ) {
             return Err(surface.unheld());
         }
-        let (basis, agrees) = match self.surface(basis, corners) {
+        let (basis, agrees) = match self.surface(basis, lying) {
             Err(Unread::Unheld { .. }) => return Err(surface.unheld()),
             read => read?,
         };

@@ -9,7 +9,7 @@
 
 use glam::DVec3;
 
-use super::analytic::Analytic;
+use super::analytic::{Analytic, Stretch};
 use super::geometry::Bounding;
 use super::text::Value;
 use super::units::PLANE_ANGLE;
@@ -58,17 +58,12 @@ impl Exchange {
         Ok((read, agrees == sense))
     }
 
-    /// The parameter halfway along the stretch a trimmed curve keeps of
-    /// `analytic`, the curve it trims, from its first trim to its second the
-    /// way its sense agreement says, and whether it runs up the parameter.
+    /// The stretch a trimmed curve keeps of `analytic`, the curve it trims,
+    /// from its first trim to its second the way its sense agreement says.
     /// Nothing checks such a stretch afterwards, so the trimmed curve is
     /// malformed where a trim's parameter lands off its point, or where a
     /// conic's stretch is no stretch of one turn.
-    pub(super) fn stretch(
-        &self,
-        curve: &Entity,
-        analytic: &Analytic,
-    ) -> Result<(f64, bool), Unread> {
+    pub(super) fn stretch(&self, curve: &Entity, analytic: &Analytic) -> Result<Stretch, Unread> {
         let forward = curve.flag(4)?;
         let allowance = self.allowance(Scale::of(analytic.reach()));
         let mut ends = [0.0; 2];
@@ -86,9 +81,7 @@ impl Exchange {
                 (None, None) => return Err(curve.malformed()),
             };
         }
-        let middle =
-            (analytic.middle(ends[0], ends[1], forward)).ok_or_else(|| curve.malformed())?;
-        Ok((middle, forward))
+        (analytic.stretch(ends[0], ends[1], forward)).ok_or_else(|| curve.malformed())
     }
 
     /// The line a polyline of two points is, and whether its parameter grows

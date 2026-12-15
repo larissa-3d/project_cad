@@ -5,16 +5,20 @@
 //! where the kernel builds one, and a body enclosing no matter is none
 //! either.
 
-use crate::brep::Body;
+use crate::brep::{Body, Scale};
 
-/// How many of the kernel's tolerances behind a face its matter is sought:
-/// far enough to stand on one side of it, near enough to stand on that side
-/// of no other face.
+/// How many of the kernel's tolerances behind a face its matter is sought
+/// at most: far enough to stand on one side of it.
 const BEHIND: f64 = 1e4;
 
 /// The first face, by the rank its first number gives it in the listing,
 /// that the kernel finds no matter behind; the first of all where the body
 /// encloses none. None where every face it can tell faces out of its matter.
+///
+/// The matter is sought halfway to the next face the line along the face's
+/// normal passes through behind it, so that a sheet thinner than the step
+/// is never stepped across, wherever it stands; a face whose line the
+/// kernel cannot follow is left untold.
 pub(super) fn inside_out(body: &Body) -> Option<usize> {
     let eps = body.scale.eps();
     for face in body.face_ids() {
@@ -23,8 +27,16 @@ pub(super) fn inside_out(body: &Body) -> Option<usize> {
             continue;
         };
         let surface = body.surface(lying.surface);
-        let outward = if lying.flipped { -1.0 } else { 1.0 };
-        let behind = surface.point(at) - surface.normal(at) * (outward * BEHIND * eps);
+        let point = surface.point(at);
+        let inward = surface.normal(at) * if lying.flipped { 1.0 } else { -1.0 };
+        let Ok(crossings) = body.crossings_along(point, inward, eps) else {
+            continue;
+        };
+        let next = (crossings.iter())
+            .map(|&(along, _)| along)
+            .filter(|&along| along > Scale::HAIR * eps)
+            .fold(f64::INFINITY, f64::min);
+        let behind = point + inward * (next / 2.0).min(BEHIND * eps);
         if body.winding(behind, eps).is_ok_and(|winding| winding != 1) {
             return lying.numbers.first().map(|&rank| rank as usize);
         }

@@ -15,21 +15,24 @@
 //! does, and faces the way the curve runs there. A whole circle about a
 //! point of the axis faces out of its ball, as OpenCascade reads it — the
 //! reader files are written for — which turns it into the half circle the
-//! axis's reverse starts, from 0 to π. A whole line square to the axis sweeps
+//! axis's reverse starts, from 0 to π; and so does a stretch of one that
+//! crosses the axis, which sweeps part of the ball twice. A whole circle
+//! reaching across the axis, with no corner off it to tell its lobe, lies on
+//! the lobe its face faces out of. A whole line square to the axis sweeps
 //! its plane twice over with nothing to tell the two apart, and is not read.
 
 use glam::{DVec2, DVec3};
 
-use super::analytic::Analytic;
+use super::analytic::{Analytic, Stretch};
+use super::geometry::Lying;
 use super::{Entity, Exchange};
 use crate::brep::{Cone, Cylinder, EllipticCylinder, Plane, Scale, Sphere, Surface, Torus};
 use crate::step::Unread;
 
-/// A swept curve, and the stretch a trimmed one keeps of it: the parameter
-/// its middle stands at, and whether it runs up the parameter.
+/// A swept curve, and the stretch a trimmed one keeps of it.
 struct Swept {
     curve: Analytic,
-    stretch: Option<(f64, bool)>,
+    stretch: Option<Stretch>,
 }
 
 impl Swept {
@@ -37,7 +40,7 @@ impl Swept {
     fn at(&self, at: f64) -> (DVec3, DVec3) {
         let (point, running) = self.curve.at(at);
         match self.stretch {
-            Some((_, false)) => (point, -running),
+            Some(Stretch { forward: false, .. }) => (point, -running),
             _ => (point, running),
         }
     }
@@ -63,11 +66,12 @@ impl Exchange {
     /// along the axis, a cylinder; one crossing it, a cone, or a plane where
     /// it crosses square; a circle in a plane holding the axis, a sphere
     /// where its centre stands on the axis, and a torus where it stands off
-    /// it. `corners` are points of the face, which tell a cone's nappe.
+    /// it. The face `lying` on it tells which part of a surface swept twice
+    /// it is.
     pub(super) fn revolved(
         &self,
         surface: &Entity,
-        corners: &[DVec3],
+        lying: &Lying,
     ) -> Result<(Surface, bool), Unread> {
         let swept = self.swept(surface)?;
         let placement = self.expect(surface.reference(2)?, "AXIS1_PLACEMENT")?;
@@ -80,14 +84,14 @@ impl Exchange {
         let turned = match swept.curve {
             Analytic::Line {
                 point, direction, ..
-            } => turned_line(&turn, point, direction, swept.stretch, corners),
+            } => turned_line(&turn, point, direction, swept.stretch, lying.corners),
             Analytic::Conic {
                 center,
                 normal,
                 major,
                 minor,
                 ..
-            } if major == minor => turned_circle(&turn, &swept, corners, (center, normal, major)),
+            } if major == minor => turned_circle(&turn, &swept, lying, (center, normal, major)),
             Analytic::Conic { .. } => None,
         };
         let (turned, at) = match turned.ok_or_else(|| surface.unheld())? {
@@ -147,7 +151,7 @@ impl Exchange {
                 }
             }
         };
-        let (point, running) = swept.at(swept.stretch.map_or(0.0, |(middle, _)| middle));
+        let (point, running) = swept.at(swept.stretch.map_or(0.0, |stretch| stretch.middle));
         Ok((raised, agrees(&raised, point, running.cross(along))))
     }
 
@@ -187,14 +191,14 @@ fn turned_line(
     turn: &Turn,
     point: DVec3,
     direction: DVec3,
-    stretch: Option<(f64, bool)>,
+    stretch: Option<Stretch>,
     corners: &[DVec3],
 ) -> Option<Turned> {
     let (origin, axis, eps) = (turn.origin, turn.axis, turn.eps);
     let across = direction.cross(axis);
     if across.length() <= Scale::RELATIVE {
         let radius = turn.off(point).length();
-        let at = stretch.map_or(0.0, |(middle, _)| middle);
+        let at = stretch.map_or(0.0, |stretch| stretch.middle);
         return (radius > eps)
             .then(|| Turned::At(Surface::Cylinder(Cylinder::about(origin, axis, radius)), at));
     }
@@ -211,7 +215,7 @@ fn turned_line(
         .filter(|corner| rise.abs() > Scale::RELATIVE && height(corner).abs() > eps);
     let at = match (furthest, stretch) {
         (Some(corner), _) => crossing + height(corner) / rise,
-        (None, Some((middle, _))) => middle,
+        (None, Some(stretch)) => stretch.middle,
         (None, None) => return None,
     };
     let on = point + direction * at;
@@ -227,17 +231,19 @@ fn turned_line(
     ))
 }
 
-/// The sphere or the torus a circle in a plane holding the axis turns into,
-/// a sphere where its centre stands on the axis. A circle reaching across
-/// the axis sweeps two lobes, the one on its centre's side and the one
-/// across: the face lies on the lobe its corner furthest from the axis
-/// stands on, or, with none off the axis, on the one its stretch's middle
-/// does, and a whole circle on its centre's side. The torus is read at that
-/// lobe's crest. None for a circle in any other plane.
+/// The sphere or the torus a circle in a plane holding the axis turns into.
+/// A sphere where its centre stands on the axis, read at its stretch's
+/// middle where the stretch keeps to one side of the axis, and facing out of
+/// its ball otherwise. A circle reaching across the axis sweeps two lobes,
+/// the one on its centre's side and the one across: the face lies on the
+/// lobe its corner furthest from the axis stands on; with none off the axis,
+/// on the one its stretch's middle does, or, a whole circle, on the one the
+/// face faces out of. The torus is read at that lobe's crest. None for a
+/// circle in any other plane.
 fn turned_circle(
     turn: &Turn,
     swept: &Swept,
-    corners: &[DVec3],
+    lying: &Lying,
     (center, normal, radius): (DVec3, DVec3, f64),
 ) -> Option<Turned> {
     let (origin, axis, eps) = (turn.origin, turn.axis, turn.eps);
@@ -247,16 +253,20 @@ fn turned_circle(
     let meridian = DVec2::new((center - origin).dot(axis), turn.off(center).length());
     if meridian.y <= eps {
         let ball = Surface::Sphere(Sphere::through(origin, axis, meridian.x, radius));
+        let poles = [axis, -axis].map(|way| swept.curve.parameter(center + way * radius));
+        let tolerance = Scale::HAIR * eps / radius;
         return Some(match swept.stretch {
-            Some((middle, _)) => Turned::At(ball, middle),
-            None => Turned::Agreeing(ball),
+            Some(stretch) if !poles.iter().any(|&pole| stretch.holds(pole, tolerance)) => {
+                Turned::At(ball, stretch.middle)
+            }
+            _ => Turned::Agreeing(ball),
         });
     }
     let toward = turn.off(center) / meridian.y;
     let mirrored = DVec2::new(meridian.x, -meridian.y);
     let seen =
         |corner: &DVec3| DVec2::new((*corner - origin).dot(axis), turn.off(*corner).length());
-    let furthest = (corners.iter())
+    let furthest = (lying.corners.iter())
         .map(seen)
         .max_by(|one, other| one.y.total_cmp(&other.y))
         .filter(|corner| corner.y > eps);
@@ -266,8 +276,17 @@ fn turned_circle(
                 let off = |about: DVec2| ((corner - about).length() - radius).abs();
                 off(mirrored) < off(meridian)
             }
-            (None, Some((middle, _))) => turn.off(swept.at(middle).0).dot(toward) < 0.0,
-            (None, None) => false,
+            (None, Some(stretch)) => turn.off(swept.at(stretch.middle).0).dot(toward) < 0.0,
+            (None, None) => {
+                let (point, running) = swept.at(swept.curve.parameter(center + toward * radius));
+                let swept_out = axis.cross(point - origin).cross(running);
+                let facing = if lying.same_sense {
+                    swept_out
+                } else {
+                    -swept_out
+                };
+                facing.dot(toward) < 0.0
+            }
         };
     let (lobe, crest) = if across {
         (mirrored, center - toward * radius)
