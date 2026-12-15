@@ -88,7 +88,14 @@ const NAME: &str = "Larissa 3D";
 /// A crate the application is built on, named in the licences it ships.
 const A_DEPENDENCY: &str = "glam";
 
-/// The licence the project itself is under, as its manifest declares it.
+/// The MIT licence's own words: what a licences text holds and a list of
+/// crate names does not. `rfd` and `trash` are under MIT alone, so the text
+/// is there whichever licence a dual-licensed crate is listed under.
+const WORDS_OF_A_LICENCE: &str = "Permission is hereby granted";
+
+/// The licence the project itself is under, as its manifest declares it. The
+/// generated third-party text never writes it so, which makes it what tells
+/// the « Application » page from the other.
 const PROJECT_LICENCE: &str = "MIT OR Apache-2.0";
 
 /// The sections of the box's navigation, top to bottom.
@@ -165,6 +172,19 @@ fn lit_sections(app: &driver::App) -> Vec<&'static str> {
                 .is_some_and(|entry| entry.accesskit_node().toggled() == Some(Toggled::True))
         })
         .collect()
+}
+
+fn choose_the_section(app: &mut driver::App, section: &str) {
+    the_entry(app, section)
+        .unwrap_or_else(|| {
+            panic!(
+                "the about box's navigation has no « {section} », showing {:?}",
+                driver::on_screen(app),
+            )
+        })
+        .click();
+    app.run();
+    driver::hold_the_canvas(app);
 }
 
 /// Clicks the « À propos » standing on the same row as `preferences`, inside
@@ -384,6 +404,84 @@ fn the_about_box_opens_on_application_showing_the_name_the_version_and_the_proje
             glimpse(&texts),
         );
     }
+}
+
+#[test]
+fn choosing_third_party_licences_shows_the_licences_text_alone() {
+    let mut app = driver::open_on("choosing_third_party_licences", driver::SCREEN);
+    click_about_beside(&mut app, THE_PREFERENCES, "the start menu");
+    let navigation_ends = SECTIONS
+        .map(|section| the_entry(&app, section).map(|entry| entry.rect().right()))
+        .into_iter()
+        .flatten()
+        .fold(f32::NEG_INFINITY, f32::max);
+
+    choose_the_section(&mut app, THIRD_PARTY_LICENCES);
+
+    let lit = lit_sections(&app);
+    assert_eq!(
+        lit,
+        [THIRD_PARTY_LICENCES],
+        "« {THIRD_PARTY_LICENCES} » chosen, the about box announces {lit:?} as the section open",
+    );
+    let texts = texts_of_the_about_box(&app);
+    let licences: Vec<egui::Rect> = texts
+        .iter()
+        .filter(|(text, _)| text.contains(A_DEPENDENCY) && text.contains(WORDS_OF_A_LICENCE))
+        .filter_map(|(_, at)| *at)
+        .collect();
+    assert!(
+        licences
+            .iter()
+            .any(|at| at.left() >= navigation_ends - FRAME),
+        "« {THIRD_PARTY_LICENCES} » chosen, no one text beside the navigation, which ends at \
+         x = {navigation_ends}, names « {A_DEPENDENCY} » and holds « {WORDS_OF_A_LICENCE} »: \
+         found at {licences:?}, among {:?}",
+        glimpse(&texts),
+    );
+    let still: Vec<_> = texts
+        .iter()
+        .filter(|(text, _)| text.contains(PROJECT_LICENCE))
+        .collect();
+    assert!(
+        still.is_empty(),
+        "« {THIRD_PARTY_LICENCES} » chosen, the « {APPLICATION} » page still shows, \
+         « {PROJECT_LICENCE} » at {:?}",
+        still.iter().map(|(_, at)| at).collect::<Vec<_>>(),
+    );
+}
+
+#[test]
+fn dragging_the_about_box_s_corner_resizes_it() {
+    let mut app = driver::open_on("dragging_the_about_box_s_corner", driver::SCREEN);
+    click_about_beside(&mut app, THE_PREFERENCES, "the start menu");
+    let before = the_about_box(&app)
+        .map(|about| about.rect())
+        .unwrap_or_else(|| {
+            panic!(
+                "a click on « {ABOUT} » opened no about box, showing {:?}",
+                driver::on_screen(&app),
+            )
+        });
+    let pulled = egui::vec2(120.0, 80.0);
+
+    let corner = before.right_bottom() - egui::vec2(FRAME, FRAME);
+    driver::drag_and_drop(&mut app, corner, corner + pulled);
+
+    let after = the_about_box(&app)
+        .map(|about| about.rect())
+        .unwrap_or_else(|| {
+            panic!(
+                "dragging the about box's corner closed it, showing {:?}",
+                driver::on_screen(&app),
+            )
+        });
+    let grown = after.size() - before.size();
+    assert!(
+        (grown - pulled).length() <= 2.0 * FRAME,
+        "the about box's corner pulled by {pulled:?}, the box went from {before:?} to \
+         {after:?}, grown by {grown:?}",
+    );
 }
 
 #[test]
