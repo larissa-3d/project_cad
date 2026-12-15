@@ -61,7 +61,7 @@ impl Exchange {
                     _ => return Err(curve.malformed()),
                 };
                 let gap = at.map_or(0.0, |at| at.distance(vertex));
-                if gap.is_nan() || gap > self.allowance(along) {
+                if gap.is_nan() || gap > self.allowance(along.scale) {
                     return Err(Unread::EdgeOffItsFaces { edge: along.edge });
                 }
             }

@@ -4,7 +4,8 @@
 //! along its curve between two vertices, or, from a vertex back to itself,
 //! the whole of a closed one, listed the way the kernel lists a body. The
 //! edges are read once every face is: a conic is the kernel's own cut of the
-//! two surfaces it runs between.
+//! two surfaces it runs between. Each edge's stretch is read once every
+//! curve is, between its vertices as they are laid back onto their conic.
 
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
@@ -12,8 +13,9 @@ use std::collections::BTreeMap;
 use glam::DVec3;
 
 use super::geometry::Bounding;
+use super::laid_back::{Run, laid_back};
 use super::{Entity, Exchange};
-use crate::brep::{ListedEdge, ListedFace, Listing, Scale, Surface};
+use crate::brep::{Curve, ListedEdge, ListedFace, Listing, Scale, Surface};
 use crate::step::Unread;
 
 /// A face's loops, each use of an edge by the edge's number in the file and
@@ -48,12 +50,28 @@ pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<Listing, Unre
     let reach = (walk.listing.vertices.iter())
         .map(|point| point.abs().max_element())
         .fold(0.0, f64::max);
-    let mut ranks = BTreeMap::new();
+    let scale = Scale::of(reach);
+    let mut read = Vec::new();
+    let mut runs = Vec::new();
     for ((&edge, faces), ends) in sides.iter().zip(ends) {
         let on: Vec<Surface> = (faces.iter())
             .map(|&face| walk.listing.faces[face].surface)
             .collect();
-        ranks.insert(edge, walk.edge(ends, &on, Scale::of(reach))?);
+        let (curve, along) = walk.curve(&ends, &on, scale)?;
+        runs.push(Run {
+            curve,
+            ends: [ends.start.0, ends.end.0],
+            on,
+        });
+        read.push((edge, ends, curve, along));
+    }
+    if let Some(uncertainty) = exchange.uncertainty() {
+        let allowance = exchange.allowance(scale);
+        laid_back(&mut walk.listing.vertices, &runs, uncertainty, allowance);
+    }
+    let mut ranks = BTreeMap::new();
+    for (edge, ends, curve, along) in read {
+        ranks.insert(edge, walk.edge(ends, curve, along)?);
     }
     for (face, loops) in walk.listing.faces.iter_mut().zip(bounds) {
         face.loops = (loops.into_iter())
@@ -176,10 +194,10 @@ impl Walk<'_> {
         })
     }
 
-    /// The edge listed between the surfaces it runs `on`, its rank, and
+    /// The kernel's curve of an edge between the surfaces it runs `on`, and
     /// whether the kernel's edge runs from the file's start to its end: up
     /// its curve's parameter, which runs the file's way or the other.
-    fn edge(&mut self, ends: Ends, on: &[Surface], scale: Scale) -> Result<(usize, bool), Unread> {
+    fn curve(&self, ends: &Ends, on: &[Surface], scale: Scale) -> Result<(Curve, bool), Unread> {
         let bounding = Bounding {
             on,
             through: [ends.start.1, ends.end.1],
@@ -188,13 +206,18 @@ impl Walk<'_> {
             edge: ends.edge,
         };
         let (curve, agrees) = self.exchange.curve(ends.curve, &bounding)?;
-        let along = ends.same_sense == agrees;
+        Ok((curve, ends.same_sense == agrees))
+    }
+
+    /// The edge listed along its `curve`, between its vertices as listed,
+    /// its rank, and whether it runs from the file's start to its end.
+    fn edge(&mut self, ends: Ends, curve: Curve, along: bool) -> Result<(usize, bool), Unread> {
         let (first, last) = if along {
-            (ends.start, ends.end)
+            (ends.start.0, ends.end.0)
         } else {
-            (ends.end, ends.start)
+            (ends.end.0, ends.start.0)
         };
-        let (from, to) = (curve.parameter(first.1), curve.parameter(last.1));
+        let [from, to] = [first, last].map(|vertex| curve.parameter(self.listing.vertices[vertex]));
         let to = match curve.period() {
             Some(period) if ends.whole => from + period,
             Some(period) if to <= from => to + period,
@@ -209,7 +232,7 @@ impl Walk<'_> {
             curve,
             from,
             to,
-            ends: (!ends.whole).then_some([first.0, last.0]),
+            ends: (!ends.whole).then_some([first, last]),
             sides: Vec::new(),
         });
         Ok((self.listing.edges.len() - 1, along))

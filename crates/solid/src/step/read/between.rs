@@ -23,8 +23,8 @@ impl Exchange {
     /// How far a point the file gives an edge may stand from where the edge
     /// is: its uncertainty, loosened, or the kernel's own where it declares
     /// none.
-    pub(super) fn allowance(&self, along: &Bounding) -> f64 {
-        LOOSENESS * (self.uncertainty()).unwrap_or(Scale::HAIR * along.scale.eps())
+    pub(super) fn allowance(&self, scale: Scale) -> f64 {
+        LOOSENESS * (self.uncertainty()).unwrap_or(Scale::HAIR * scale.eps())
     }
 
     /// The kernel's curve of the edge's two surfaces through `samples`,
@@ -43,7 +43,7 @@ impl Exchange {
         let &[one, other] = along.on else {
             return Err(curve.unheld());
         };
-        let allowed = self.allowance(along);
+        let allowed = self.allowance(along.scale);
         let points: Vec<DVec3> = along.through.iter().chain(samples).copied().collect();
         let off = |point: &DVec3| one.distance(*point).abs().max(other.distance(*point).abs());
         if (points.iter().map(off)).any(|gap| gap.is_nan() || gap > allowed) {

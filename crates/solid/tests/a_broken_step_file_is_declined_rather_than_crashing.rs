@@ -39,6 +39,11 @@
 //! - found on the way: a rational B-spline one weight short of its poles is
 //!   declined as malformed, by the curve's number —
 //!   `a_rational_b_spline_one_weight_short_of_its_poles_is_declined_as_malformed`
+//! - found on the way, by the fourth form: a trimmed curve trimming itself is
+//!   declined by its keyword rather than followed round until the stack
+//!   overflows — `a_trimmed_curve_trimming_itself_is_declined_rather_than_followed_round`;
+//!   and so is an offset surface offset from itself, by its face —
+//!   `an_offset_surface_offset_from_itself_is_declined_rather_than_followed_round`
 
 use std::f64::consts::TAU;
 
@@ -353,5 +358,54 @@ fn a_rational_b_spline_one_weight_short_of_its_poles_is_declined_as_malformed() 
         read.err(),
         Some(Unread::Malformed { entity: Some(345) }),
         "a rational B-spline of eight weights to nine poles is not declined as malformed at #345"
+    );
+}
+
+#[test]
+fn a_trimmed_curve_trimming_itself_is_declined_rather_than_followed_round() {
+    let trimmed = include_str!(
+        "fixtures/a_box_with_a_hole_whose_edges_are_trimmed_curves_and_polylines.step"
+    );
+    let (trims_a_line, trims_itself) =
+        ("#26 = TRIMMED_CURVE('',#27,", "#26 = TRIMMED_CURVE('',#26,");
+    assert!(
+        trimmed.contains(trims_a_line),
+        "the trimmed box's first edge no longer trims the line #27 by #26"
+    );
+
+    let read = step::read(&trimmed.replace(trims_a_line, trims_itself), 1.0);
+
+    assert_eq!(
+        read.err(),
+        Some(Unread::Unheld {
+            entity: 26,
+            keyword: "TRIMMED_CURVE".to_owned(),
+        }),
+        "a trimmed curve trimming itself is not declined by its keyword at #26"
+    );
+}
+
+#[test]
+fn an_offset_surface_offset_from_itself_is_declined_rather_than_followed_round() {
+    let ring = include_str!("fixtures/a_ring_exported_by_freecad.step");
+    let (torus, offset_from_itself) = (
+        "#38 = TOROIDAL_SURFACE('',#39,20.,5.);",
+        "#38 = OFFSET_SURFACE('',#38,2.,.F.);",
+    );
+    assert!(
+        ring.contains(torus) && ring.contains("#17 = ADVANCED_FACE('',(#18),#38,.T.);"),
+        "FreeCAD's ring no longer lays its face #17 on the torus #38"
+    );
+
+    let read = step::read(&ring.replace(torus, offset_from_itself), 1.0);
+
+    assert_eq!(
+        read.err(),
+        Some(Unread::UnheldSurface {
+            face: 17,
+            name: String::new(),
+            keyword: "OFFSET_SURFACE".to_owned(),
+        }),
+        "an offset surface offset from itself is not declined at its face #17"
     );
 }

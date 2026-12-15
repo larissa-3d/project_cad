@@ -7,6 +7,7 @@ mod between;
 mod conic;
 mod fitted;
 mod geometry;
+mod laid_back;
 mod offset;
 mod shell;
 mod swept;

@@ -134,7 +134,16 @@
 //!   `a_box_with_a_hole_whose_faces_are_offsets_of_analytic_surfaces_reads_exact`,
 //!   `a_turned_dome_whose_faces_are_offsets_of_analytic_surfaces_reads_exact`.
 //!   CTC-03, which NIST writes with trimmed curves, read before this form:
-//!   they draw a wireframe beside its solid, which the reader never walks
+//!   they draw a wireframe beside its solid, which the reader never walks.
+//!   Found on the way: each trim stands on its edge's vertex, and one a
+//!   millimetre off, a point or a parameter, is declined by its edge —
+//!   `a_trim_standing_a_millimetre_off_its_vertex_is_declined_by_its_edge`;
+//!   a polyline bent at a third point is several lines and no one curve, and
+//!   is declined by name — `a_polyline_bent_at_a_third_point_is_declined_by_name`;
+//!   a cone and a torus offset into their own kind read too —
+//!   `a_cone_and_a_torus_offset_into_their_own_kind_read_exact`; and an offset
+//!   to a tube of no width is declined by name —
+//!   `an_offset_to_no_radius_is_declined_by_name`
 //! - the fifth form, `BREP_WITH_VOIDS`, a solid with an inner shell, which
 //!   FreeCAD writes through OpenCascade as an `ORIENTED_CLOSED_SHELL` turned
 //!   inside out: a ball's void, which has no edge —
@@ -147,16 +156,25 @@
 //!   `a_void_written_as_a_plain_closed_shell_is_declined_by_its_keyword`
 //! - the sixth form, ends laid back on their curve: a vertex shared by
 //!   several edges and standing within the file's declared uncertainty of a
-//!   conic is laid back onto it, rather than kept where the file put it —
+//!   conic is laid back onto it, rather than kept where the file put it; the
+//!   body read, written back out by `step::of`, has the vertex on the circle
+//!   to the last digits —
 //!   `a_vertex_within_the_declared_uncertainty_of_a_circle_is_laid_back_onto_it`;
 //!   and, as the decision comment reads it, a vertex within the uncertainty
 //!   of a curve no conic holds is left where the file puts it —
 //!   `a_vertex_within_the_declared_uncertainty_of_a_meet_is_left_where_the_file_puts_it`
 //! - the seventh form, angles everywhere: the plane-angle unit applies to
-//!   every angle the reader reads. A cone's semi-angle is the only one it
-//!   reads today; the fourth form brings the parameters a `TRIMMED_CURVE`
-//!   cuts a circle or an ellipse at, which ISO 10303-42 writes as angles —
-//!   `a_circle_trimmed_at_parameters_written_in_degrees_reads_to_the_same_body_as_in_radians`
+//!   every angle the reader reads. It reads two: a cone's semi-angle, in the
+//!   unit since #1185, and since the fourth form the parameter a
+//!   `TRIMMED_CURVE` trims a circle or an ellipse at, which ISO 10303-42
+//!   writes as an angle. A surface of revolution, an extrusion and an offset
+//!   carry none, and no other number the reader takes is an angle. The rims
+//!   of the trimmed box written in degrees, under a degree written the way
+//!   OpenCascade writes one, read to the same body as in radians —
+//!   `a_circle_trimmed_at_parameters_written_in_degrees_reads_to_the_same_body_as_in_radians`;
+//!   and the same trims under a unit of radians are declined by their edge,
+//!   which is what shows the unit is read —
+//!   `a_circle_trimmed_in_degrees_under_a_unit_of_radians_is_declined_by_its_edge`
 //! - A STEP actually exported by FreeCAD, and one by another CAD program,
 //!   opens exactly. "Opens exactly" is the decision comment's reading: the
 //!   whole file reads with no decline, to an exact body answering to the
@@ -492,20 +510,27 @@ fn a_turned_dome_freecad_exported_opens_exact() {
 }
 
 /// A block 40 by 30 by 20, its four upright edges rounded by 4.
-#[test]
-fn a_box_with_rounded_upright_edges_freecad_exported_opens_exact() {
+fn the_box_with_rounded_upright_edges() -> Expected {
     let section = 40.0 * 30.0 - (4.0 - PI) * 4.0 * 4.0;
     let round = 2.0 * (40.0 + 30.0) - 8.0 * 4.0 + TAU * 4.0;
+    Expected {
+        faces: 10,
+        volume: section * 20.0,
+        area: 2.0 * section + round * 20.0,
+        low: DVec3::ZERO,
+        high: DVec3::new(40.0, 30.0, 20.0),
+    }
+}
+
+const BOX_WITH_ROUNDED_UPRIGHT_EDGES: &str =
+    include_str!("fixtures/a_box_with_rounded_upright_edges_exported_by_freecad.step");
+
+#[test]
+fn a_box_with_rounded_upright_edges_freecad_exported_opens_exact() {
     opens_exact(
-        include_str!("fixtures/a_box_with_rounded_upright_edges_exported_by_freecad.step"),
+        BOX_WITH_ROUNDED_UPRIGHT_EDGES,
         "the box with rounded upright edges FreeCAD exported",
-        Expected {
-            faces: 10,
-            volume: section * 20.0,
-            area: 2.0 * section + round * 20.0,
-            low: DVec3::ZERO,
-            high: DVec3::new(40.0, 30.0, 20.0),
-        },
+        the_box_with_rounded_upright_edges(),
     );
 }
 
@@ -1419,5 +1444,360 @@ fn an_offset_of_a_b_spline_surface_is_declined_by_name() {
             keyword: "OFFSET_SURFACE".to_owned(),
         }),
         "the box is not declined at its top, #{top}, offset from the B-spline surface #{spline}"
+    );
+}
+
+const TRIMMED_BOX: &str =
+    include_str!("fixtures/a_box_with_a_hole_whose_edges_are_trimmed_curves_and_polylines.step");
+
+/// `text`, each of `rewrites` made in it, each found there first.
+fn rewritten(text: &str, rewrites: &[(&str, &str)]) -> String {
+    rewrites.iter().fold(text.to_owned(), |text, (from, to)| {
+        assert!(text.contains(from), "the file holds no {from}");
+        text.replace(from, to)
+    })
+}
+
+/// The box whose edges are trimmed curves, the end trim of its edge `#21`,
+/// the point `#31`, moved a millimetre along the edge, and that of its edge
+/// `#34`, the parameter 30 of the line it trims, moved to 31.
+#[test]
+fn a_trim_standing_a_millimetre_off_its_vertex_is_declined_by_its_edge() {
+    let moved = [
+        (
+            21,
+            rewritten(
+                TRIMMED_BOX,
+                &[(
+                    "#31 = CARTESIAN_POINT('',(0.,0.,20.));",
+                    "#31 = CARTESIAN_POINT('',(0.,0.,21.));",
+                )],
+            ),
+        ),
+        (
+            34,
+            rewritten(
+                TRIMMED_BOX,
+                &[(
+                    "#37 = TRIMMED_CURVE('',#38,(PARAMETER_VALUE(0.)),(PARAMETER_VALUE(30.)),",
+                    "#37 = TRIMMED_CURVE('',#38,(PARAMETER_VALUE(0.)),(PARAMETER_VALUE(31.)),",
+                )],
+            ),
+        ),
+    ];
+    assert!(
+        TRIMMED_BOX.contains("#21 = EDGE_CURVE('',#22,#24,#26,.T.);")
+            && TRIMMED_BOX.contains("#26 = TRIMMED_CURVE('',#27,(#30),(#31),.T.,.CARTESIAN.);")
+            && TRIMMED_BOX.contains("#34 = EDGE_CURVE('',#22,#35,#37,.T.);"),
+        "the trimmed box no longer trims its edges #21 and #34 at #31 and at 30"
+    );
+
+    for (edge, text) in moved {
+        let unread = step::read(&text, 1.0).err();
+
+        assert_eq!(
+            unread,
+            Some(Unread::EdgeOffItsFaces { edge }),
+            "the box whose edge #{edge} is trimmed a millimetre off its vertex is not declined \
+             by that edge"
+        );
+    }
+}
+
+/// The box whose edges are trimmed curves, its polyline `#74` bent at a third
+/// point off the line between its two: several lines, which no one edge runs
+/// along.
+#[test]
+fn a_polyline_bent_at_a_third_point_is_declined_by_name() {
+    let text = with_instances_added(
+        &rewritten(
+            TRIMMED_BOX,
+            &[(
+                "#74 = POLYLINE('',(#75,#76));",
+                "#74 = POLYLINE('',(#75,#1001,#76));",
+            )],
+        ),
+        &["#1001 = CARTESIAN_POINT('',(20.,-5.,0.));".to_owned()],
+    );
+
+    let unread = step::read(&text, 1.0).err();
+
+    assert_eq!(
+        unread,
+        Some(Unread::Unheld {
+            entity: 74,
+            keyword: "POLYLINE".to_owned(),
+        }),
+        "the box whose edge is a bent polyline is not declined by the polyline #74"
+    );
+}
+
+/// `text`, its surface `#surface` rewritten as an offset by `distance` from
+/// `basis`, an instance of its own numbered 1001.
+fn offset_from(text: &str, surface: &str, distance: &str, basis: &str) -> String {
+    let number = surface.split(" =").next().expect("an instance");
+    with_instances_added(
+        &rewritten(
+            text,
+            &[(
+                surface,
+                &format!("{number} = OFFSET_SURFACE('',#1001,{distance},.F.);"),
+            )],
+        ),
+        &[format!("#1001 = {basis}")],
+    )
+}
+
+const SHAFT_WITH_A_CONE: &str =
+    include_str!("fixtures/a_turned_shaft_with_a_cone_exported_by_freecad.step");
+
+/// FreeCAD's turned shaft with a cone, its cone `#79` an offset by 2 from the
+/// cone of the same axis and slope whose radius at the same place is
+/// 2 / cos 45° less; and FreeCAD's ring, its torus `#38` an offset by 2 from
+/// the torus of minor radius 3.
+#[test]
+fn a_cone_and_a_torus_offset_into_their_own_kind_read_exact() {
+    let lean = "0.785398163397";
+    let narrower = 20.0 - 2.0 / lean.parse::<f64>().expect("the cone's slope").cos();
+    let cone = offset_from(
+        SHAFT_WITH_A_CONE,
+        &format!("#79 = CONICAL_SURFACE('',#80,20.,{lean});"),
+        "2.",
+        &format!("CONICAL_SURFACE('',#80,{narrower:?},{lean});"),
+    );
+    let ring = offset_from(
+        RING,
+        "#38 = TOROIDAL_SURFACE('',#39,20.,5.);",
+        "2.",
+        "TOROIDAL_SURFACE('',#39,20.,3.);",
+    );
+
+    opens_exact(
+        &cone,
+        "the turned shaft whose cone is an offset of another",
+        the_turned_shaft_with_a_cone(),
+    );
+    opens_exact(
+        &ring,
+        "the ring whose torus is an offset of another",
+        the_ring(),
+    );
+}
+
+/// FreeCAD's ring, its torus `#38` an offset by -5 from a torus of minor
+/// radius 5: a tube of no width.
+#[test]
+fn an_offset_to_no_radius_is_declined_by_name() {
+    let text = offset_from(
+        RING,
+        "#38 = TOROIDAL_SURFACE('',#39,20.,5.);",
+        "-5.",
+        "TOROIDAL_SURFACE('',#39,20.,5.);",
+    );
+
+    let unread = step::read(&text, 1.0).err();
+
+    assert_eq!(
+        unread,
+        Some(Unread::UnheldSurface {
+            face: 17,
+            name: String::new(),
+            keyword: "OFFSET_SURFACE".to_owned(),
+        }),
+        "the ring offset to a tube of no width is not declined at its face #17"
+    );
+}
+
+/// The plane angle unit of the box whose edges are trimmed curves, `#233`, a
+/// radian, written instead as OpenCascade writes a degree.
+const IN_DEGREES: (&str, &str) = (
+    "#233 = ( NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.) );",
+    "#233 = ( CONVERSION_BASED_UNIT('DEGREE',#1001) NAMED_UNIT(#1003) PLANE_ANGLE_UNIT() );",
+);
+
+/// The degree `IN_DEGREES` names, as OpenCascade writes it.
+fn the_degree() -> Vec<String> {
+    vec![
+        "#1001 = PLANE_ANGLE_MEASURE_WITH_UNIT(PLANE_ANGLE_MEASURE(0.0174532925199433),#1002);"
+            .to_owned(),
+        "#1002 = ( NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.) );".to_owned(),
+        "#1003 = DIMENSIONAL_EXPONENTS(0.,0.,0.,0.,0.,0.,0.);".to_owned(),
+    ]
+}
+
+/// A whole turn round the hole's rims, `#132` and `#188`, trimmed at 2π.
+const A_TURN_IN_RADIANS: &str = "PARAMETER_VALUE(6.28318530718)";
+
+/// The box whose edges are trimmed curves, its unit of plane angle the degree
+/// and its rims trimmed at 360 rather than 2π: the whole turn they were.
+#[test]
+fn a_circle_trimmed_at_parameters_written_in_degrees_reads_to_the_same_body_as_in_radians() {
+    assert_eq!(
+        TRIMMED_BOX.matches(A_TURN_IN_RADIANS).count(),
+        2,
+        "the trimmed box no longer trims both its rims at 2π"
+    );
+    let in_degrees = with_instances_added(
+        &rewritten(
+            TRIMMED_BOX,
+            &[IN_DEGREES, (A_TURN_IN_RADIANS, "PARAMETER_VALUE(360.)")],
+        ),
+        &the_degree(),
+    );
+
+    opens_exact(
+        TRIMMED_BOX,
+        "the box whose rims are trimmed in radians",
+        the_block_bored_by_freecad(),
+    );
+    opens_exact(
+        &in_degrees,
+        "the box whose rims are trimmed in degrees",
+        the_block_bored_by_freecad(),
+    );
+}
+
+/// The box whose edges are trimmed curves, its rims trimmed at 360 while its
+/// unit of plane angle stays the radian: 360 radians round, a point off the
+/// rims' vertices.
+#[test]
+fn a_circle_trimmed_in_degrees_under_a_unit_of_radians_is_declined_by_its_edge() {
+    let text = rewritten(TRIMMED_BOX, &[(A_TURN_IN_RADIANS, "PARAMETER_VALUE(360.)")]);
+    let rims: Vec<usize> = ["#132", "#188"]
+        .iter()
+        .map(|trimmed| {
+            (TRIMMED_BOX.lines())
+                .find(|line| line.contains("EDGE_CURVE(") && line.contains(&format!(",{trimmed},")))
+                .map(|line| instances_named(line)[0])
+                .unwrap_or_else(|| panic!("no edge of the trimmed box runs along {trimmed}"))
+        })
+        .collect();
+
+    let unread = step::read(&text, 1.0).err();
+
+    assert!(
+        matches!(unread, Some(Unread::EdgeOffItsFaces { edge }) if rims.contains(&edge)),
+        "the box whose rims are trimmed at 360 radians is declined as {unread:?}, not by one of \
+         its rims {rims:?}"
+    );
+}
+
+/// The vertex of `text`, a file Larissa wrote, standing nearest `near`.
+fn vertex_nearest(text: &str, near: DVec3) -> DVec3 {
+    let points: std::collections::BTreeMap<usize, DVec3> = (text.lines())
+        .filter(|line| line.contains("=CARTESIAN_POINT("))
+        .map(|line| {
+            let inside = line
+                .split_once(",(")
+                .map(|(_, inside)| inside.trim_end_matches(");").trim_end_matches(')'))
+                .expect("a point's coordinates");
+            let coordinates: Vec<f64> = inside
+                .split(',')
+                .map(|value| value.parse().expect("a coordinate"))
+                .collect();
+            (
+                instances_named(line)[0],
+                DVec3::new(coordinates[0], coordinates[1], coordinates[2]),
+            )
+        })
+        .collect();
+    (text.lines())
+        .filter(|line| line.contains("=VERTEX_POINT("))
+        .map(|line| points[&instances_named(line)[1]])
+        .min_by(|one, other| one.distance(near).total_cmp(&other.distance(near)))
+        .expect("the file holds a vertex")
+}
+
+/// FreeCAD's box with rounded upright edges, the vertex `#129` where the round
+/// of its front left edge meets its floor — on the circle of radius 4 about
+/// `(4, 4, 0)`, and on two lines — moved half the uncertainty the file
+/// declares, 10⁻⁷ mm, away from that circle's centre: off the circle and both
+/// lines, within what the file says two points are one under. Read, it is
+/// laid back on the circle: written back out, it stands on it to the last
+/// digits, where the file put it 5·10⁻⁸ off.
+#[test]
+fn a_vertex_within_the_declared_uncertainty_of_a_circle_is_laid_back_onto_it() {
+    assert!(
+        [
+            "#128 = EDGE_CURVE('',#32,#129,#131,.T.);",
+            "#129 = VERTEX_POINT('',#130);",
+            "#131 = CIRCLE('',#132,4.);",
+            "#133 = CARTESIAN_POINT('',(4.,4.,0.));",
+            "UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-07)",
+        ]
+        .iter()
+        .all(|line| BOX_WITH_ROUNDED_UPRIGHT_EDGES.contains(line)),
+        "the rounded box no longer ends its round #128 at #129, on a circle of radius 4 about \
+         (4, 4, 0), in a file declaring an uncertainty of 10⁻⁷"
+    );
+    let text = rewritten(
+        BOX_WITH_ROUNDED_UPRIGHT_EDGES,
+        &[(
+            "#130 = CARTESIAN_POINT('',(4.,-8.881784197001E-16,0.));",
+            "#130 = CARTESIAN_POINT('',(4.,-5.E-08,0.));",
+        )],
+    );
+    let read = opens_exact(
+        &text,
+        "the box with rounded upright edges, a vertex off its round",
+        the_box_with_rounded_upright_edges(),
+    );
+
+    let written = step::of(&read, 1.0).expect("the box read is written");
+    let vertex = vertex_nearest(&written, DVec3::new(4.0, 0.0, 0.0));
+
+    let centre = DVec3::new(4.0, 4.0, 0.0);
+    let off = (vertex - centre).truncate().length() - 4.0;
+    let off = off.hypot(vertex.z);
+    assert!(
+        off <= 1e-12,
+        "the vertex the file moved off its round stands at {vertex}, {off:e} off the circle"
+    );
+}
+
+const SHAFT_DRILLED_FROM_THE_SIDE: &str =
+    include_str!("fixtures/a_shaft_drilled_from_the_side_exported_by_freecad.step");
+
+/// FreeCAD's shaft drilled from the side, the vertex `#40` where the meets of
+/// the two walls cross the shaft's seam — on no conic — moved half the
+/// declared uncertainty away from the shaft's axis. Read, it is left where
+/// the file put it.
+#[test]
+fn a_vertex_within_the_declared_uncertainty_of_a_meet_is_left_where_the_file_puts_it() {
+    let moved_to = DVec3::new(10.0 + 5e-8, -2.449293598295e-15, 16.0);
+    assert!(
+        [
+            "#39 = EDGE_CURVE('',#40,#22,#42,.T.);",
+            "#40 = VERTEX_POINT('',#41);",
+            "#96 = EDGE_CURVE('',#97,#40,#99,.T.);",
+            "#99 = LINE(",
+            "#112 = EDGE_CURVE('',#22,#40,#113,.T.);",
+            "UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(2.E-07)",
+        ]
+        .iter()
+        .all(|line| SHAFT_DRILLED_FROM_THE_SIDE.contains(line)),
+        "the drilled shaft's vertex #40 no longer ends its two meets and its seam's line, in a \
+         file declaring an uncertainty of 2·10⁻⁷"
+    );
+    let text = rewritten(
+        SHAFT_DRILLED_FROM_THE_SIDE,
+        &[(
+            "#41 = CARTESIAN_POINT('',(10.,-2.449293598295E-15,16.));",
+            "#41 = CARTESIAN_POINT('',(10.00000005,-2.449293598295E-15,16.));",
+        )],
+    );
+    let read = opens_exact(
+        &text,
+        "the shaft drilled from the side, a vertex off its meets",
+        Expected::built(&drilled_shaft(0.0), 4),
+    );
+
+    let written = step::of(&read, 1.0).expect("the shaft read is written");
+    let vertex = vertex_nearest(&written, DVec3::new(10.0, 0.0, 16.0));
+
+    assert!(
+        vertex.distance(moved_to) <= 1e-12,
+        "the vertex the file moved off the meets stands at {vertex}, not where the file put it, \
+         {moved_to}"
     );
 }
