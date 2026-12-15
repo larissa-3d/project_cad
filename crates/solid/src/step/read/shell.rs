@@ -23,7 +23,7 @@ use crate::step::Unread;
 /// whether it runs the file's edge's way.
 type Bounds = Vec<Vec<(usize, bool)>>;
 
-pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<Listing, Unread> {
+pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<(Listing, Vec<usize>), Unread> {
     let mut walk = Walk {
         exchange,
         vertices: BTreeMap::new(),
@@ -33,10 +33,11 @@ pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<Listing, Unre
             vertices: Vec::new(),
         },
     };
-    let mut bounds = Vec::new();
+    let (mut bounds, mut numbers) = (Vec::new(), Vec::new());
     for (shell, kept) in shells(exchange, solid)? {
         for face in shell.references(1)? {
             bounds.push(walk.face(face, kept)?);
+            numbers.push(face);
         }
     }
     let mut sides: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
@@ -94,7 +95,7 @@ pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<Listing, Unre
             })
             .collect();
     }
-    Ok(walk.listing)
+    Ok((walk.listing, numbers))
 }
 
 /// The solid's closed shells, each with whether its faces keep the sense the

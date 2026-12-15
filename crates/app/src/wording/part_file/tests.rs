@@ -208,7 +208,7 @@ fn a_step_declined_at_a_face_of_no_name_is_told_by_its_number_and_surface() {
 
 #[test]
 fn every_other_way_a_step_file_is_declined_is_told_apart_naming_what_it_stops_at() {
-    let ways: [(Unread, &[&str]); 9] = [
+    let ways: [(Unread, &[&str]); 10] = [
         (Unread::Malformed { entity: Some(12) }, &["#12"]),
         (Unread::Malformed { entity: None }, &[]),
         (Unread::NoSolid, &[]),
@@ -223,6 +223,7 @@ fn every_other_way_a_step_file_is_declined_is_told_apart_naming_what_it_stops_at
         (Unread::UnheldUnit { entity: 431 }, &["#431"]),
         (Unread::EdgeOffItsFaces { edge: 585 }, &["#585"]),
         (Unread::TrimOffItsVertex { edge: 71 }, &["#71"]),
+        (Unread::FaceInsideOut { face: 17 }, &["#17"]),
         (Unread::Declined(Declined::Unsupported), &[]),
     ];
 
@@ -244,7 +245,7 @@ fn every_other_way_a_step_file_is_declined_is_told_apart_naming_what_it_stops_at
 
     assert_eq!(
         said.len(),
-        10,
+        11,
         "two ways a STEP file is declined read the same: {said:?}"
     );
 }

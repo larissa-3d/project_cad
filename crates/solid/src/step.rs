@@ -3,6 +3,7 @@
 //! surface and each edge on its exact curve, in millimetres — and such a file
 //! read back into a body, exactly or not at all.
 
+mod facing;
 mod geometry;
 mod instances;
 mod product;
@@ -52,7 +53,8 @@ pub fn of(body: &Body, millimetres_per_unit: f64) -> Result<String, Unwritten> {
 /// two surfaces meet along, or a vertex of a face, stands off them further
 /// than the file's uncertainty allows, by the edge's number; an end the file
 /// trims an edge's curve at, or a polyline's end, misses the edge's vertex
-/// there, by the edge's number; or the kernel builds no body of what it
+/// there, by the edge's number; a face faces into the solid rather than out
+/// of it, by the face's number; or the kernel builds no body of what it
 /// holds.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Unread {
@@ -81,6 +83,9 @@ pub enum Unread {
     TrimOffItsVertex {
         edge: usize,
     },
+    FaceInsideOut {
+        face: usize,
+    },
     Declined(Declined),
 }
 
@@ -89,7 +94,14 @@ pub enum Unread {
 /// answering to its rank in the file's closed shells, the outer one first
 /// and then each void's.
 pub fn read(text: &str, millimetres_per_unit: f64) -> Result<Body, Unread> {
-    let listing = quietly(|| read::listing(text, millimetres_per_unit))
+    let (listing, faces) = quietly(|| read::listing(text, millimetres_per_unit))
         .unwrap_or(Err(Unread::Declined(Declined::Panicked)))?;
-    Body::listed(&listing).map_err(Unread::Declined)
+    let body = Body::listed(&listing).map_err(Unread::Declined)?;
+    let inside_out = body
+        .brep()
+        .and_then(|brep| quietly(|| facing::inside_out(brep)));
+    match inside_out.flatten() {
+        Some(rank) => Err(Unread::FaceInsideOut { face: faces[rank] }),
+        None => Ok(body),
+    }
 }

@@ -37,9 +37,10 @@ const GENERIC: [&str; 6] = [
 ];
 
 /// The listing of the file's manifold solid, its lengths, read in the unit
-/// its representation assigns, in units of `millimetres_per_unit`. A file
-/// holding several is declined, by how many it holds.
-pub fn listing(text: &str, millimetres_per_unit: f64) -> Result<Listing, Unread> {
+/// its representation assigns, in units of `millimetres_per_unit`, and the
+/// number in the file of each face it lists. A file holding several is
+/// declined, by how many it holds.
+pub fn listing(text: &str, millimetres_per_unit: f64) -> Result<(Listing, Vec<usize>), Unread> {
     let instances = text::instances(text)?;
     let solids: Vec<usize> = (instances.iter())
         .filter(|(_, records)| {

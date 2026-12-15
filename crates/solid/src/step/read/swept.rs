@@ -87,7 +87,7 @@ impl Exchange {
                 major,
                 minor,
                 ..
-            } if major == minor => turned_circle(&turn, &swept, center, normal, major),
+            } if major == minor => turned_circle(&turn, &swept, corners, (center, normal, major)),
             Analytic::Conic { .. } => None,
         };
         let (turned, at) = match turned.ok_or_else(|| surface.unheld())? {
@@ -228,15 +228,17 @@ fn turned_line(
 }
 
 /// The sphere or the torus a circle in a plane holding the axis turns into,
-/// a sphere where its centre stands on the axis; a torus read at its
-/// stretch's middle, or at its crest, which no spindle's other lobe holds.
-/// None for a circle in any other plane.
+/// a sphere where its centre stands on the axis. A circle reaching across
+/// the axis sweeps two lobes, the one on its centre's side and the one
+/// across: the face lies on the lobe its corner furthest from the axis
+/// stands on, or, with none off the axis, on the one its stretch's middle
+/// does, and a whole circle on its centre's side. The torus is read at that
+/// lobe's crest. None for a circle in any other plane.
 fn turned_circle(
     turn: &Turn,
     swept: &Swept,
-    center: DVec3,
-    normal: DVec3,
-    radius: f64,
+    corners: &[DVec3],
+    (center, normal, radius): (DVec3, DVec3, f64),
 ) -> Option<Turned> {
     let (origin, axis, eps) = (turn.origin, turn.axis, turn.eps);
     if normal.dot(axis).abs() > Scale::RELATIVE || (center - origin).dot(normal).abs() > eps {
@@ -250,13 +252,31 @@ fn turned_circle(
             None => Turned::Agreeing(ball),
         });
     }
-    let crest = meridian + DVec2::new(0.0, radius);
-    let ring = Surface::Torus(Torus::through(origin, axis, meridian, radius, crest));
-    let at = match swept.stretch {
-        Some((middle, _)) => middle,
-        None => (swept.curve).parameter(center + turn.off(center).normalize() * radius),
+    let toward = turn.off(center) / meridian.y;
+    let mirrored = DVec2::new(meridian.x, -meridian.y);
+    let seen =
+        |corner: &DVec3| DVec2::new((*corner - origin).dot(axis), turn.off(*corner).length());
+    let furthest = (corners.iter())
+        .map(seen)
+        .max_by(|one, other| one.y.total_cmp(&other.y))
+        .filter(|corner| corner.y > eps);
+    let across = radius > meridian.y
+        && match (furthest, swept.stretch) {
+            (Some(corner), _) => {
+                let off = |about: DVec2| ((corner - about).length() - radius).abs();
+                off(mirrored) < off(meridian)
+            }
+            (None, Some((middle, _))) => turn.off(swept.at(middle).0).dot(toward) < 0.0,
+            (None, None) => false,
+        };
+    let (lobe, crest) = if across {
+        (mirrored, center - toward * radius)
+    } else {
+        (meridian, center + toward * radius)
     };
-    Some(Turned::At(ring, at))
+    let top = lobe + DVec2::new(0.0, radius);
+    let ring = Surface::Torus(Torus::through(origin, axis, lobe, radius, top));
+    Some(Turned::At(ring, swept.curve.parameter(crest)))
 }
 
 /// Whether the kernel's surface has, at `point`, its own normal the way of

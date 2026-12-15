@@ -264,6 +264,54 @@
 //!   OpenCascade writes as a complex instance, by the face and the keyword
 //!   that says which kind of surface it is —
 //!   `a_face_on_a_rational_b_spline_surface_is_declined_by_its_number_its_name_and_its_surface`
+//! - found by the mutants campaign: a trim's point and a sweep's facing are
+//!   read round a circle wherever a file starts it, its sine and its cosine
+//!   both at work — `a_rim_trimmed_from_where_its_circle_does_not_start_reads_exact`,
+//!   `a_ball_and_a_ring_turned_from_circles_started_anywhere_round_read_exact`;
+//!   an axis, a seam and a cone's nappe are read off the origin as at it —
+//!   `turned_parts_and_seams_standing_off_the_origin_read_exact`; a cone to a
+//!   point turned from its line, one corner of its face at the apex, reads —
+//!   `a_cone_to_a_point_turned_from_its_line_reads_exact`; an ellipse, or a
+//!   circle in a plane that does not hold the axis, turned about it is
+//!   declined by name — `an_ellipse_turned_about_an_axis_is_declined_by_name`,
+//!   `a_circle_turned_about_an_axis_its_plane_does_not_hold_is_declined_by_name`;
+//!   a trim written as neither a point nor a parameter is malformed —
+//!   `a_trim_written_as_neither_a_point_nor_a_parameter_is_declined_as_malformed`;
+//!   a parameter along a line counts lengths of its vector —
+//!   `a_line_trimmed_by_parameters_is_measured_in_lengths_of_its_vector`; a
+//!   parabola trimmed against its own way reads, the trim's sense composed
+//!   with its edge's — `a_parabola_trimmed_against_its_own_way_reads_exact`;
+//!   a vertex where two arcs of one circle meet is laid back onto it, one on
+//!   two circles, or further off than the declared uncertainty, is left —
+//!   `a_vertex_where_two_arcs_of_one_circle_meet_is_laid_back_onto_it`,
+//!   `a_vertex_on_two_conics_is_left_where_the_file_puts_it`,
+//!   `a_vertex_further_off_its_circle_than_the_declared_uncertainty_is_left_where_the_file_puts_it`;
+//!   in a file declaring no uncertainty, a stretch's trims are held at the
+//!   reach of its curve —
+//!   `a_stretch_s_trims_in_a_file_declaring_no_uncertainty_are_held_at_the_reach_of_its_curve`;
+//!   and a plane turned from a stretch of a line faces the way the side of
+//!   the axis the stretch stands on says —
+//!   `a_plane_turned_from_a_stretch_of_a_line_trimmed_at_its_ends_reads_exact`.
+//!   The new variants that read were each read by FreeCAD 26.3 to the same
+//!   part, and their swept faces held to OpenCascade's own normals; FreeCAD
+//!   cannot read a plane turned from a stretch that reaches the axis, so the
+//!   last is FTC-11's underside, which does not. A spindle turned from its
+//!   tube circle, whole or trimmed to its lobe, reads as its lobe on the
+//!   centre's side —
+//!   `a_spindle_turned_from_its_tube_whole_or_trimmed_to_its_lobe_reads_exact`;
+//!   a rugby ball turned from the arc of its lobe, across the axis from its
+//!   circle's centre, reads as that lobe —
+//!   `a_rugby_ball_turned_from_the_arc_of_its_lobe_reads_exact`; a whole
+//!   surface written facing into its solid is declined by its face, as
+//!   `FaceInsideOut`, rather than read as negative matter —
+//!   `a_face_written_facing_into_its_solid_is_declined_rather_than_read`. A
+//!   face whose sense alone is turned over keeps its loop, and by ISO
+//!   10303-42 bounds the other part of its surface: a ball's face becomes the
+//!   pocket below its rim, which reads —
+//!   `a_ball_face_turned_over_on_its_own_loop_reads_as_the_pocket_it_bounds`,
+//!   where OpenCascade, ignoring the sense, reads the dome; and a flat face
+//!   becomes the rest of its plane, which bounds nothing and is declined —
+//!   `a_flat_face_turned_over_on_its_own_loops_is_declined`
 //! - found in review: nothing held a face's corners to its surface, so a
 //!   face whose surface stands off edges each read right went through whole;
 //!   the top of a box raised a millimetre off its edges is declined by one of
@@ -585,20 +633,27 @@ fn a_box_with_rounded_upright_edges_freecad_exported_opens_exact() {
 /// A block 40 by 30 by 20, every edge rounded by 4: the block 32 by 22 by 12
 /// inside it grown by a ball of radius 4, its faces, a quarter cylinder along
 /// each edge and an eighth of a ball at each corner.
-#[test]
-fn a_box_with_every_edge_rounded_freecad_exported_opens_exact() {
+fn the_box_with_every_edge_rounded() -> Expected {
     let (a, b, c, r) = (32.0, 22.0, 12.0, 4.0);
     let sides = 2.0 * (a * b + b * c + c * a);
+    Expected {
+        faces: 26,
+        volume: a * b * c + sides * r + PI * (a + b + c) * r * r + 4.0 / 3.0 * PI * r * r * r,
+        area: sides + TAU * (a + b + c) * r + 4.0 * PI * r * r,
+        low: DVec3::ZERO,
+        high: DVec3::new(40.0, 30.0, 20.0),
+    }
+}
+
+const BOX_WITH_EVERY_EDGE_ROUNDED: &str =
+    include_str!("fixtures/a_box_with_every_edge_rounded_exported_by_freecad.step");
+
+#[test]
+fn a_box_with_every_edge_rounded_freecad_exported_opens_exact() {
     opens_exact(
-        include_str!("fixtures/a_box_with_every_edge_rounded_exported_by_freecad.step"),
+        BOX_WITH_EVERY_EDGE_ROUNDED,
         "the box with every edge rounded FreeCAD exported",
-        Expected {
-            faces: 26,
-            volume: a * b * c + sides * r + PI * (a + b + c) * r * r + 4.0 / 3.0 * PI * r * r * r,
-            area: sides + TAU * (a + b + c) * r + 4.0 * PI * r * r,
-            low: DVec3::ZERO,
-            high: DVec3::new(40.0, 30.0, 20.0),
-        },
+        the_box_with_every_edge_rounded(),
     );
 }
 
@@ -660,19 +715,25 @@ fn a_ring_freecad_exported_opens_exact() {
 }
 
 /// A cone about Z of radius 10 on the ground, its apex at 25.
+fn the_cone_to_a_point() -> Expected {
+    let slant = (10.0f64 * 10.0 + 25.0 * 25.0).sqrt();
+    Expected {
+        faces: 2,
+        volume: PI * 10.0 * 10.0 * 25.0 / 3.0,
+        area: PI * 10.0 * 10.0 + PI * 10.0 * slant,
+        low: DVec3::new(-10.0, -10.0, 0.0),
+        high: DVec3::new(10.0, 10.0, 25.0),
+    }
+}
+
+const CONE_TO_A_POINT: &str = include_str!("fixtures/a_cone_to_a_point_exported_by_freecad.step");
+
 #[test]
 fn a_cone_to_a_point_freecad_exported_opens_exact() {
-    let slant = (10.0f64 * 10.0 + 25.0 * 25.0).sqrt();
     opens_exact(
-        include_str!("fixtures/a_cone_to_a_point_exported_by_freecad.step"),
+        CONE_TO_A_POINT,
         "the cone to a point FreeCAD exported",
-        Expected {
-            faces: 2,
-            volume: PI * 10.0 * 10.0 * 25.0 / 3.0,
-            area: PI * 10.0 * 10.0 + PI * 10.0 * slant,
-            low: DVec3::new(-10.0, -10.0, 0.0),
-            high: DVec3::new(10.0, 10.0, 25.0),
-        },
+        the_cone_to_a_point(),
     );
 }
 
@@ -892,18 +953,22 @@ fn the_washer_s_volume_and_area() -> (f64, f64) {
 
 #[test]
 fn the_washer_nist_published_as_ftc_11_opens_exact() {
+    opens_exact(WASHER, "FTC-11, as NIST publishes it", the_washer());
+}
+
+const WASHER: &str = include_str!("fixtures/nist_ftc_11_asme1_rb.stp");
+
+/// FTC-11: six faces, its volume and its area turned from its section, and
+/// the box its outer wall and its beads' crests span.
+fn the_washer() -> Expected {
     let (volume, area) = the_washer_s_volume_and_area();
-    opens_exact(
-        include_str!("fixtures/nist_ftc_11_asme1_rb.stp"),
-        "FTC-11, as NIST publishes it",
-        Expected {
-            faces: 6,
-            volume,
-            area,
-            low: DVec3::new(-31.5, -31.5, -1.5),
-            high: DVec3::new(31.5, 31.5, 1.5),
-        },
-    );
+    Expected {
+        faces: 6,
+        volume,
+        area,
+        low: DVec3::new(-31.5, -31.5, -1.5),
+        high: DVec3::new(31.5, 31.5, 1.5),
+    }
 }
 
 /// CTC-03 spans the box its vertices span, within the uncertainty the file
@@ -2192,8 +2257,9 @@ fn instances_of(text: &str) -> std::collections::BTreeMap<usize, String> {
             let instance: String = instance.split_whitespace().collect::<Vec<_>>().join(" ");
             let number = instance
                 .strip_prefix('#')?
-                .split_once(" =")?
+                .split_once('=')?
                 .0
+                .trim()
                 .parse()
                 .ok()?;
             Some((number, instance))
@@ -2269,5 +2335,908 @@ fn a_polyline_whose_end_stands_a_millimetre_off_its_vertex_is_declined_by_its_ed
         "the box whose polyline starts a millimetre off its vertex is not declined by its edge \
          #71: {:?}",
         unread.as_ref().map(Body::volume)
+    );
+}
+
+/// The reference direction a circle starts at, `ref`, turned by `angle`
+/// about the circle's normal `normal`, as a file writes a direction.
+fn turned_reference(reference: DVec3, normal: DVec3, angle: f64) -> String {
+    let turned = reference * angle.cos() + normal.cross(reference) * angle.sin();
+    format!("({:?},{:?},{:?})", turned.x, turned.y, turned.z)
+}
+
+/// The trimmed box, the circles of its rims, `#133` about +Z and `#189`
+/// about -Z, started a radian before their vertex rather than at it, and
+/// trimmed from 1 to 1 + 2π, along the one and against the other: each trim
+/// is placed a radian round its circle, where its sine and its cosine are
+/// both at work.
+fn the_trimmed_box_its_rims_started_a_radian_before_their_vertex() -> String {
+    let after_a_turn = 1.0 + TAU;
+    rewritten(
+        TRIMMED_BOX,
+        &[
+            (
+                "#137 = DIRECTION('',(1.,0.,0.));",
+                &format!(
+                    "#137 = DIRECTION('',{});",
+                    turned_reference(DVec3::X, DVec3::Z, -1.0)
+                ),
+            ),
+            (
+                "#132 = TRIMMED_CURVE('',#133,(PARAMETER_VALUE(0.)),(PARAMETER_VALUE(6.28318530718)),\
+                 .T.,.PARAMETER.);",
+                &format!(
+                    "#132 = TRIMMED_CURVE('',#133,(PARAMETER_VALUE(1.)),\
+                     (PARAMETER_VALUE({after_a_turn:?})),.T.,.PARAMETER.);"
+                ),
+            ),
+            (
+                "#193 = DIRECTION('',(1.,0.,0.));",
+                &format!(
+                    "#193 = DIRECTION('',{});",
+                    turned_reference(DVec3::X, DVec3::NEG_Z, -1.0)
+                ),
+            ),
+            (
+                "#188 = TRIMMED_CURVE('',#189,(PARAMETER_VALUE(6.28318530718)),(PARAMETER_VALUE(0.)),\
+                 .F.,.PARAMETER.);",
+                &format!(
+                    "#188 = TRIMMED_CURVE('',#189,(PARAMETER_VALUE({after_a_turn:?})),\
+                     (PARAMETER_VALUE(1.)),.F.,.PARAMETER.);"
+                ),
+            ),
+        ],
+    )
+}
+
+#[test]
+fn a_rim_trimmed_from_where_its_circle_does_not_start_reads_exact() {
+    opens_exact(
+        &the_trimmed_box_its_rims_started_a_radian_before_their_vertex(),
+        "the box whose rims are trimmed a radian round their circles",
+        the_block_bored_by_freecad(),
+    );
+}
+
+/// The dome's ball turned from the half circle on its face's side, the
+/// circle `#77` started `start` radians round from where it was, `#81`
+/// turned, and trimmed `trims` along it: the middle of the stretch stands
+/// where the ball is read, `start` short of the half's middle.
+fn the_dome_s_ball_its_circle_started_round(start: f64, trims: (f64, f64)) -> String {
+    let ([from, to], started) = (
+        [trims.0, trims.1].map(|trim| format!("{trim:?}")),
+        turned_reference(DVec3::X, DVec3::Y, start),
+    );
+    the_dome_s_ball_turned_from(
+        &format!("(PARAMETER_VALUE({from})),(PARAMETER_VALUE({to})),.T.,.PARAMETER."),
+        &[],
+    )
+    .replace(
+        "#81 = DIRECTION('',(1.,0.,0.));",
+        &format!("#81 = DIRECTION('',{started});"),
+    )
+}
+
+/// The ball of the turned dome and the ring of the shoulder are read where a
+/// file's trims or the ring's crest put them round their circles, wherever
+/// that is: the ball's circle started 2 and 3 radians round, the half on its
+/// face's side then trimmed from -π/2 - 2 to π/2 - 2, from -π/2 - 3 to
+/// π/2 - 3, and from 3π/2 - 2 to π/2 - 2 across the circle's start; the
+/// shoulder's whole circle `#84` started 2 radians round, its crest then 2
+/// radians short of its start.
+#[test]
+fn a_ball_and_a_ring_turned_from_circles_started_anywhere_round_read_exact() {
+    let balls = [(2.0, false), (3.0, false), (2.0, true)].map(|(start, across)| {
+        let from = if across { 1.5 * PI } else { -FRAC_PI_2 } - start;
+        (
+            the_dome_s_ball_its_circle_started_round(start, (from, FRAC_PI_2 - start)),
+            format!("the turned dome whose ball's circle starts {start} radians round"),
+        )
+    });
+    assert!(
+        SHOULDER_OF_REVOLUTION.contains("#88 = DIRECTION('',(1.,0.,0.));")
+            && SHOULDER_OF_REVOLUTION.contains("#85 = AXIS2_PLACEMENT_3D('',#86,#87,#88);")
+            && SHOULDER_OF_REVOLUTION.contains("#87 = DIRECTION('',(0.,1.,0.));"),
+        "the shoulder's circle #84 no longer starts along +X about +Y"
+    );
+    let ring = SHOULDER_OF_REVOLUTION.replace(
+        "#88 = DIRECTION('',(1.,0.,0.));",
+        &format!(
+            "#88 = DIRECTION('',{});",
+            turned_reference(DVec3::X, DVec3::Y, 2.0)
+        ),
+    );
+
+    for (text, part) in &balls {
+        opens_exact(text, part, the_turned_dome());
+    }
+    opens_exact(
+        &ring,
+        "the turned shaft whose shoulder's circle starts 2 radians round",
+        the_turned_shaft_with_a_rounded_shoulder(),
+    );
+}
+
+/// `text`, every point of it moved by `by`.
+fn moved_by(text: &str, by: DVec3) -> String {
+    let opening = "CARTESIAN_POINT('',(";
+    let (mut moved, mut rest) = (String::new(), text);
+    while let Some(at) = rest.find(opening) {
+        let open = at + opening.len();
+        let close = open + rest[open..].find(')').expect("a point closes");
+        let coordinates: Vec<f64> = rest[open..close]
+            .split(',')
+            .map(|coordinate| coordinate.trim().parse().expect("a coordinate"))
+            .collect();
+        let point = DVec3::new(coordinates[0], coordinates[1], coordinates[2]) + by;
+        moved.push_str(&rest[..open]);
+        moved.push_str(&format!("{:?},{:?},{:?}", point.x, point.y, point.z));
+        rest = &rest[close..];
+    }
+    moved.push_str(rest);
+    moved
+}
+
+/// `expected`, moved by `by`.
+fn moved(expected: Expected, by: DVec3) -> Expected {
+    Expected {
+        low: expected.low + by,
+        high: expected.high + by,
+        ..expected
+    }
+}
+
+/// Where the parts below are moved to: off the origin across the axis they
+/// turn about, the other way from the side their sweeps are read on, and down
+/// past the origin, the origin then standing on the other nappe of the cone.
+const OFF_THE_ORIGIN: DVec3 = DVec3::new(-60.0, 10.0, -60.0);
+
+/// The turned parts written with surfaces of revolution, and the shafts
+/// whose seams and halves are parted along B-spline edges, each moved off the
+/// origin: an axis, a seam and a nappe read off the origin, where any point
+/// taken for a difference from it would show.
+#[test]
+fn turned_parts_and_seams_standing_off_the_origin_read_exact() {
+    let parts = [
+        (
+            CONE_OF_REVOLUTION,
+            "the turned shaft with a cone of revolution",
+            the_turned_shaft_with_a_cone(),
+        ),
+        (
+            SHOULDER_OF_REVOLUTION,
+            "the turned shaft with a rounded shoulder of revolution",
+            the_turned_shaft_with_a_rounded_shoulder(),
+        ),
+        (
+            DOME_OF_REVOLUTION,
+            "the turned dome of revolution",
+            the_turned_dome(),
+        ),
+        (
+            include_str!("fixtures/a_chamfered_shaft_whose_seams_are_written_as_b_splines.step"),
+            "the chamfered shaft whose seams are B-splines",
+            the_chamfered_shaft(),
+        ),
+        (
+            SHAFT_SPLIT_IN_HALVES,
+            "the shaft split in halves along B-splines",
+            the_shaft_split_in_halves(),
+        ),
+    ];
+
+    for (text, part, expected) in parts {
+        opens_exact(
+            &moved_by(text, OFF_THE_ORIGIN),
+            &format!("{part}, moved off the origin"),
+            moved(expected, OFF_THE_ORIGIN),
+        );
+    }
+}
+
+/// FreeCAD's cone to a point, its cone `#38` written as the line from the
+/// rim's vertex, (10, 0, 0), through the apex, turned about the axis down
+/// along -Z the cone was written about: one corner of its face, the apex,
+/// stands where the line crosses the axis.
+fn the_cone_to_a_point_turned_from_its_line() -> String {
+    variant(
+        CONE_TO_A_POINT,
+        &[(
+            "#38 = CONICAL_SURFACE('',#39,10.,0.380506377112);",
+            "#38 = SURFACE_OF_REVOLUTION('',#1001,#1004);",
+        )],
+        &[
+            "#1001 = LINE('',#1002,#1003);",
+            "#1002 = CARTESIAN_POINT('',(10.,0.,0.));",
+            "#1003 = VECTOR('',#1005,1.);",
+            "#1005 = DIRECTION('',(0.371390676354,0.,-0.928476690885));",
+            "#1004 = AXIS1_PLACEMENT('',#1006,#1007);",
+            "#1006 = CARTESIAN_POINT('',(0.,0.,0.));",
+            "#1007 = DIRECTION('',(0.,0.,-1.));",
+        ],
+    )
+}
+
+#[test]
+fn a_cone_to_a_point_turned_from_its_line_reads_exact() {
+    opens_exact(
+        &the_cone_to_a_point_turned_from_its_line(),
+        "the cone to a point turned from its line",
+        the_cone_to_a_point(),
+    );
+}
+
+/// The dome's ball turned from an ellipse, `#77` written of half-axes 15 and
+/// 10 rather than as the circle: no surface the kernel holds.
+#[test]
+fn an_ellipse_turned_about_an_axis_is_declined_by_name() {
+    let text = rewritten(
+        DOME_OF_REVOLUTION,
+        &[(
+            "#77 = CIRCLE('',#78,15.);",
+            "#77 = ELLIPSE('',#78,15.,10.);",
+        )],
+    );
+
+    let unread = step::read(&text, 1.0).err();
+
+    assert_eq!(
+        unread,
+        Some(Unread::UnheldSurface {
+            face: 62,
+            name: String::new(),
+            keyword: "SURFACE_OF_REVOLUTION".to_owned(),
+        }),
+        "the dome whose ball turns an ellipse is not declined at its face #62"
+    );
+}
+
+/// The dome's ball turned from its circle `#77` in a plane that does not hold
+/// the axis: tilted, its normal `#80` leaning on the axis, or moved 5 along
+/// its normal, its centre `#79` off the plane through the axis.
+#[test]
+fn a_circle_turned_about_an_axis_its_plane_does_not_hold_is_declined_by_name() {
+    let tilted = rewritten(
+        DOME_OF_REVOLUTION,
+        &[(
+            "#80 = DIRECTION('',(0.,1.,0.));",
+            "#80 = DIRECTION('',(0.,0.8,0.6));",
+        )],
+    );
+    let beside = rewritten(
+        DOME_OF_REVOLUTION,
+        &[(
+            "#79 = CARTESIAN_POINT('',(2.6645352591E-15,0.,20.));",
+            "#79 = CARTESIAN_POINT('',(2.6645352591E-15,5.,20.));",
+        )],
+    );
+
+    for (text, circle) in [(tilted, "tilted"), (beside, "moved beside the axis")] {
+        let unread = step::read(&text, 1.0).err();
+
+        assert_eq!(
+            unread,
+            Some(Unread::UnheldSurface {
+                face: 62,
+                name: String::new(),
+                keyword: "SURFACE_OF_REVOLUTION".to_owned(),
+            }),
+            "the dome whose ball turns a circle {circle} is not declined at its face #62"
+        );
+    }
+}
+
+/// The trimmed box, the end of its edge `#34`'s line trimmed by a length
+/// rather than by a point or a parameter.
+#[test]
+fn a_trim_written_as_neither_a_point_nor_a_parameter_is_declined_as_malformed() {
+    let text = rewritten(
+        TRIMMED_BOX,
+        &[(
+            "#37 = TRIMMED_CURVE('',#38,(PARAMETER_VALUE(0.)),(PARAMETER_VALUE(30.)),",
+            "#37 = TRIMMED_CURVE('',#38,(PARAMETER_VALUE(0.)),(LENGTH_MEASURE(30.)),",
+        )],
+    );
+
+    let unread = step::read(&text, 1.0).err();
+
+    assert_eq!(
+        unread,
+        Some(Unread::Malformed { entity: Some(37) }),
+        "the box whose trim is a length is not declined as malformed at its trimmed curve #37"
+    );
+}
+
+/// The trimmed box, the line `#38` of its edge `#34` written with a vector
+/// `#41` 2.5 long, its trims then 0 and 12: a parameter along a line counts
+/// its vector's lengths, and 12 of them is the 30 the edge runs.
+#[test]
+fn a_line_trimmed_by_parameters_is_measured_in_lengths_of_its_vector() {
+    let text = rewritten(
+        TRIMMED_BOX,
+        &[
+            ("#41 = VECTOR('',#40,1.);", "#41 = VECTOR('',#40,2.5);"),
+            (
+                "#37 = TRIMMED_CURVE('',#38,(PARAMETER_VALUE(0.)),(PARAMETER_VALUE(30.)),",
+                "#37 = TRIMMED_CURVE('',#38,(PARAMETER_VALUE(0.)),(PARAMETER_VALUE(12.)),",
+            ),
+        ],
+    );
+    assert!(
+        TRIMMED_BOX.contains("#38 = LINE('',#39,#41);"),
+        "the trimmed box's edge #34 no longer trims the line #38 of the vector #41"
+    );
+
+    opens_exact(
+        &text,
+        "the box whose edge trims a line of a vector 2.5 long",
+        the_block_bored_by_freecad(),
+    );
+}
+
+/// A profile of straight runs turned whole about the sketch's Y axis, its
+/// corners the drawing it was read from.
+fn turned(corners: Vec<DVec2>) -> Body {
+    let runs = vec![Run::Straight; corners.len()];
+    turned_from(corners.clone(), runs, corners)
+}
+
+/// A profile turned whole about the sketch's Y axis, `sampled` the drawing
+/// the profile was read from.
+fn turned_from(corners: Vec<DVec2>, runs: Vec<Run>, sampled: Vec<DVec2>) -> Body {
+    let sampled: &'static [DVec2] = Box::leak(sampled.into_boxed_slice());
+    let profile = Profile {
+        exact: Some((Contour { corners, runs }, Vec::new())),
+        sampled: Loop::straight(sampled),
+        sampled_holes: Vec::new(),
+        triangles: &[],
+    };
+    let about_y = Axis {
+        origin: DVec2::ZERO,
+        direction: DVec2::Y,
+    };
+    on_a_part(
+        Body::default()
+            .tool_turned(&profile, GROUND, &Turn::of(about_y, TAU, 1e-4, &profile))
+            .expect("the exact kernel turns it"),
+    )
+}
+
+/// A cone of radius 10 on the ground and height 20 along Y, cut by the plane
+/// `2x + y = 10`, parallel to a ruling: the cut runs along a parabola.
+fn cone_cut_along_a_ruling() -> Body {
+    let plane = Frame {
+        origin: DVec3::new(5.0, 0.0, 0.0),
+        u: DVec3::new(-1.0, 2.0, 0.0).normalize(),
+        v: DVec3::Z,
+    };
+    turned(vec![
+        DVec2::new(0.0, 0.0),
+        DVec2::new(10.0, 0.0),
+        DVec2::new(0.0, 20.0),
+    ])
+    .difference(&raised(
+        Contour::rectangle(DVec2::splat(-40.0), DVec2::splat(40.0)),
+        plane,
+        30.0,
+    ))
+    .expect("the exact kernel cuts the cone")
+}
+
+/// The cone cut along a ruling, as Larissa writes it, its parabola edge
+/// rewritten as a trimmed curve of the parabola run against it, from the
+/// edge's end to its start, and the edge run against that.
+fn the_cone_cut_its_parabola_trimmed_against_it(text: &str) -> String {
+    let instances = instances_of(text);
+    let parabola = (instances.values())
+        .find(|instance| instance.contains("=PARABOLA("))
+        .map(|instance| instances_named(instance)[0])
+        .expect("the cone cut along a ruling has a parabola");
+    let edge = (text.lines())
+        .find(|line| line.contains("=EDGE_CURVE(") && line.contains(&format!(",#{parabola},")))
+        .expect("an edge runs along the parabola");
+    assert!(
+        edge.ends_with(".T.);"),
+        "the parabola's edge does not run its way: {edge}"
+    );
+    let [number, start, end, _] = instances_named(edge)[..] else {
+        panic!("an edge of two vertices and a curve: {edge}");
+    };
+    let point = |vertex: usize| instances_named(&instances[&vertex])[1];
+    let trimmed = format!(
+        "#9001=TRIMMED_CURVE('',#{parabola},(#{}),(#{}),.F.,.CARTESIAN.);",
+        point(end),
+        point(start)
+    );
+    with_instances_added(
+        &text.replace(
+            edge,
+            &format!("#{number}=EDGE_CURVE('',#{start},#{end},#9001,.F.);"),
+        ),
+        &[trimmed],
+    )
+}
+
+#[test]
+fn a_parabola_trimmed_against_its_own_way_reads_exact() {
+    let cut = cone_cut_along_a_ruling();
+    let text = step::of(&cut, 1.0).expect("the cone cut along a ruling is written");
+
+    opens_exact(
+        &the_cone_cut_its_parabola_trimmed_against_it(&text),
+        "the cone cut along a ruling, its parabola trimmed against it",
+        Expected::built(&cut, faces(&cut)),
+    );
+}
+
+/// The split shaft, its vertex `#10` where the two halves of its floor's
+/// rim meet, at (10, 0, 0), moved half the declared uncertainty out from the
+/// rim: it stands on two arcs of one circle, and is laid back onto it.
+#[test]
+fn a_vertex_where_two_arcs_of_one_circle_meet_is_laid_back_onto_it() {
+    assert!(
+        SHAFT_SPLIT_IN_HALVES.contains("#10 = VERTEX_POINT('',#11);")
+            && SHAFT_SPLIT_IN_HALVES.contains("#23 = EDGE_CURVE('',#10,#12,#22,.T.);")
+            && SHAFT_SPLIT_IN_HALVES.contains("#29 = EDGE_CURVE('',#12,#10,#28,.T.);"),
+        "the split shaft's vertex #10 no longer joins its floor's two arcs"
+    );
+    let text = rewritten(
+        SHAFT_SPLIT_IN_HALVES,
+        &[(
+            "#11 = CARTESIAN_POINT('',(10.,0.,0.));",
+            "#11 = CARTESIAN_POINT('',(10.00000005,0.,0.));",
+        )],
+    );
+    let read = opens_exact(
+        &text,
+        "the split shaft, a vertex of its floor off its rim",
+        the_shaft_split_in_halves(),
+    );
+
+    let written = step::of(&read, 1.0).expect("the shaft read is written");
+    let vertex = vertex_nearest(&written, DVec3::new(10.0, 0.0, 0.0));
+
+    let off = (vertex.truncate().length() - 10.0).hypot(vertex.z);
+    assert!(
+        off <= 1e-12,
+        "the vertex where the rim's two arcs meet stands at {vertex}, {off:e} off the rim"
+    );
+}
+
+/// FreeCAD's box with every edge rounded, its vertex `#22` at (0, 4, 4),
+/// where the round of an upright edge meets the round of a floor's edge,
+/// moved half the declared uncertainty off both: it stands on two circles of
+/// one centre and of two axes, either of which the laying back could pick,
+/// and is left where the file puts it.
+#[test]
+fn a_vertex_on_two_conics_is_left_where_the_file_puts_it() {
+    assert!(
+        [
+            "#22 = VERTEX_POINT('',#23);",
+            "#62 = EDGE_CURVE('',#22,#63,#65,.T.);",
+            "#94 = EDGE_CURVE('',#95,#22,#97,.T.);",
+            "#68 = DIRECTION('',(0.,0.,1.));",
+            "#100 = DIRECTION('',(0.,1.,-0.));",
+        ]
+        .iter()
+        .all(|line| BOX_WITH_EVERY_EDGE_ROUNDED.contains(line)),
+        "the rounded box's vertex #22 no longer joins its rounds #62 and #94 about Z and Y"
+    );
+    let moved_to = DVec3::new(-5e-8, 4.0, 4.0);
+    let text = rewritten(
+        BOX_WITH_EVERY_EDGE_ROUNDED,
+        &[(
+            "#23 = CARTESIAN_POINT('',(-8.881784197001E-16,4.,4.));",
+            "#23 = CARTESIAN_POINT('',(-5.E-08,4.,4.));",
+        )],
+    );
+    let read = opens_exact(
+        &text,
+        "the box with every edge rounded, a vertex off its two rounds",
+        the_box_with_every_edge_rounded(),
+    );
+
+    let written = step::of(&read, 1.0).expect("the box read is written");
+    let vertex = vertex_nearest(&written, DVec3::new(0.0, 4.0, 4.0));
+
+    assert!(
+        vertex.distance(moved_to) <= 1e-12,
+        "the vertex on two circles stands at {vertex}, not where the file put it, {moved_to}"
+    );
+}
+
+/// FreeCAD's box with rounded upright edges, the vertex `#129` where the
+/// round of its front left edge meets its floor moved five times the
+/// declared uncertainty off the round's circle, still within the kernel's
+/// tolerance of it: further than a file puts a vertex it means on the
+/// circle, and left where it is.
+#[test]
+fn a_vertex_further_off_its_circle_than_the_declared_uncertainty_is_left_where_the_file_puts_it() {
+    let moved_to = DVec3::new(4.0, -5e-7, 0.0);
+    let text = rewritten(
+        BOX_WITH_ROUNDED_UPRIGHT_EDGES,
+        &[(
+            "#130 = CARTESIAN_POINT('',(4.,-8.881784197001E-16,0.));",
+            "#130 = CARTESIAN_POINT('',(4.,-5.E-07,0.));",
+        )],
+    );
+    let read = opens_exact(
+        &text,
+        "the box with rounded upright edges, a vertex far off its round",
+        the_box_with_rounded_upright_edges(),
+    );
+
+    let written = step::of(&read, 1.0).expect("the box read is written");
+    let vertex = vertex_nearest(&written, DVec3::new(4.0, 0.0, 0.0));
+
+    assert!(
+        vertex.distance(moved_to) <= 1e-12,
+        "the vertex five uncertainties off its round stands at {vertex}, not where the file put \
+         it, {moved_to}"
+    );
+}
+
+/// `text`, its context assigning no uncertainty.
+fn declaring_no_uncertainty(text: &str) -> String {
+    let start = text
+        .find("GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT(")
+        .expect("the context assigns an uncertainty");
+    let end = start + text[start..].find("))").expect("closed") + 2;
+    format!("{}{}", &text[..start], &text[end..])
+}
+
+/// The dome's ball turned from its half circle, trimmed at its poles by
+/// points beside parameters a little off them, in a file declaring no
+/// uncertainty: the trims are then held to the kernel's tolerance at the
+/// circle's reach, its centre's furthest coordinate and its radius, 35, which
+/// lets 3·10⁻⁴ through and holds 2·10⁻³ off.
+#[test]
+fn a_stretch_s_trims_in_a_file_declaring_no_uncertainty_are_held_at_the_reach_of_its_curve() {
+    let trimmed_at = |top: f64| {
+        declaring_no_uncertainty(&the_dome_s_ball_turned_from(
+            &format!(
+                "(#1002,PARAMETER_VALUE({top:?})),(#1003,PARAMETER_VALUE(1.570796326795)),.T.,\
+                 .PARAMETER."
+            ),
+            &THE_POLES,
+        ))
+    };
+    let a_gap_of = |gap: f64| -FRAC_PI_2 + gap / 15.0;
+    let a_little_off = trimmed_at(a_gap_of(3e-4));
+    let too_far_off = trimmed_at(a_gap_of(2e-3));
+
+    opens_exact(
+        &a_little_off,
+        "the dome whose half circle is trimmed 3·10⁻⁴ off its pole",
+        the_turned_dome(),
+    );
+    assert_eq!(
+        step::read(&too_far_off, 1.0).err(),
+        Some(Unread::Malformed { entity: Some(77) }),
+        "the dome whose half circle is trimmed 2·10⁻³ off its pole is not declined as malformed \
+         at its curve #77"
+    );
+}
+
+/// FTC-11's underside `#100`, a plane, written as the line square to the
+/// axis turned about it, trimmed by two points to the band the underside
+/// spans, from radius 16 to 31.5: the line through (-40, 0, -1.5) along +X,
+/// run outward, which faces down; and the line through (40, 0, -1.5) along
+/// -X, run inward, which faces up, the underside `#115` turned over with it.
+/// Which side of the axis the stretch stands on is what says which way the
+/// plane faces.
+fn the_washer_s_underside_turned_from(through: &str, along: &str, trims: &str) -> String {
+    let facing = if along.starts_with("(-") {
+        ".F."
+    } else {
+        ".T."
+    };
+    variant(
+        WASHER,
+        &[
+            (
+                "#100=PLANE('',#99);",
+                "#100=SURFACE_OF_REVOLUTION('',#2001,#2006);",
+            ),
+            (
+                "#115=ADVANCED_FACE('',(#111,#114),#100,.T.);",
+                &format!("#115=ADVANCED_FACE('',(#111,#114),#100,{facing});"),
+            ),
+        ],
+        &[
+            &format!("#2001=TRIMMED_CURVE('',#2002,{trims},.T.,.CARTESIAN.);"),
+            "#2002=LINE('',#2003,#2007);",
+            &format!("#2003=CARTESIAN_POINT('',{through});"),
+            "#2007=VECTOR('',#2008,1.);",
+            &format!("#2008=DIRECTION('',{along});"),
+            "#2004=CARTESIAN_POINT('',(16.,0.,-1.5));",
+            "#2005=CARTESIAN_POINT('',(31.5,0.,-1.5));",
+            "#2006=AXIS1_PLACEMENT('',#2009,#2010);",
+            "#2009=CARTESIAN_POINT('',(0.,0.,0.));",
+            "#2010=DIRECTION('',(0.,0.,1.));",
+        ],
+    )
+}
+
+#[test]
+fn a_plane_turned_from_a_stretch_of_a_line_trimmed_at_its_ends_reads_exact() {
+    let outward =
+        the_washer_s_underside_turned_from("(-40.,0.,-1.5)", "(1.,0.,0.)", "(#2004),(#2005)");
+    let inward =
+        the_washer_s_underside_turned_from("(40.,0.,-1.5)", "(-1.,0.,0.)", "(#2005),(#2004)");
+
+    opens_exact(
+        &outward,
+        "FTC-11 whose underside turns a stretch of a line run outward",
+        the_washer(),
+    );
+    opens_exact(
+        &inward,
+        "FTC-11 whose underside turns a stretch of a line run inward",
+        the_washer(),
+    );
+}
+
+fn arc(center: DVec2, radius: f64, from: f64, turn: f64) -> Vec<DVec2> {
+    (0..=32)
+        .map(|step| center + DVec2::from_angle(from + turn * f64::from(step) / 32.0) * radius)
+        .collect()
+}
+
+/// An arc of radius 3 about (2, 0), from the axis back to the axis the long
+/// way round, turned about Y: a spindle, the outer part of a degenerate torus
+/// of major radius 2, its two apexes on the axis at ±√5. As
+/// `a_part_read_from_step.rs` builds it.
+fn spindle() -> Body {
+    let center = DVec2::new(2.0, 0.0);
+    let reach = 5f64.sqrt();
+    let from = DVec2::new(-2.0, -reach).to_angle();
+    let turn = (DVec2::new(-2.0, reach).to_angle() - from).rem_euclid(TAU);
+    turned_from(
+        vec![DVec2::new(0.0, -reach), DVec2::new(0.0, reach)],
+        vec![Run::Round { center, turn }, Run::Straight],
+        arc(center, 3.0, from, turn),
+    )
+}
+
+/// An arc of radius 3 about (-2, 0), from the axis back to the axis the
+/// short way, turned about Y: a rugby ball, the inner part of the same
+/// degenerate torus. As `a_part_read_from_step.rs` builds it.
+fn rugby_ball() -> Body {
+    let center = DVec2::new(-2.0, 0.0);
+    let reach = 5f64.sqrt();
+    let from = DVec2::new(2.0, -reach).to_angle();
+    let turn = DVec2::new(2.0, reach).to_angle() - from;
+    turned_from(
+        vec![DVec2::new(0.0, -reach), DVec2::new(0.0, reach)],
+        vec![Run::Round { center, turn }, Run::Straight],
+        arc(center, 3.0, from, turn),
+    )
+}
+
+/// How a degenerate torus's tube circle is written turned about its axis:
+/// about which centre on X, whole or trimmed between the two apexes from the
+/// one to the other, and which way the face then faces.
+struct Tube {
+    center: f64,
+    trims: Option<(&'static str, &'static str)>,
+    facing: &'static str,
+}
+
+/// `body`, a spindle or a rugby ball, as Larissa writes it, its
+/// `DEGENERATE_TOROIDAL_SURFACE` written instead as a `SURFACE_OF_REVOLUTION`
+/// of a circle of radius 3 in the plane Z = 0 about (`tube.center`, 0, 0),
+/// turned about Y; trimmed, where `tube.trims` say, between the apexes
+/// `bottom` (0, -√5, 0) and `top` (0, √5, 0) along the circle.
+fn turned_from_its_tube(body: &Body, tube: &Tube) -> String {
+    let text = step::of(body, 1.0).expect("the body is written");
+    let line_holding = |keyword: &str| {
+        (text.lines())
+            .find(|line| line.contains(&format!("={keyword}(")))
+            .unwrap_or_else(|| panic!("the body's file holds no {keyword}"))
+            .to_owned()
+    };
+    let (torus, face) = (
+        line_holding("DEGENERATE_TOROIDAL_SURFACE"),
+        line_holding("ADVANCED_FACE"),
+    );
+    assert!(
+        torus.contains("#12,2.0,3.0,")
+            && text.contains("#1=CARTESIAN_POINT('',(0.0,-2.236")
+            && text.contains("#3=CARTESIAN_POINT('',(0.0,2.236"),
+        "the body is no longer a torus of major radius 2 and minor 3 between apexes #1 and #3"
+    );
+    let surface = instances_named(&torus)[0];
+    let swept = if tube.trims.is_some() { 9010 } else { 9001 };
+    let mut added = vec![
+        "#9001=CIRCLE('',#9002,3.0);".to_owned(),
+        "#9002=AXIS2_PLACEMENT_3D('',#9003,#9004,#9005);".to_owned(),
+        format!("#9003=CARTESIAN_POINT('',({:?},0.0,0.0));", tube.center),
+        "#9004=DIRECTION('',(0.0,0.0,1.0));".to_owned(),
+        "#9005=DIRECTION('',(1.0,0.0,0.0));".to_owned(),
+        "#9006=AXIS1_PLACEMENT('',#9007,#9008);".to_owned(),
+        "#9007=CARTESIAN_POINT('',(0.0,0.0,0.0));".to_owned(),
+        "#9008=DIRECTION('',(0.0,1.0,0.0));".to_owned(),
+    ];
+    if let Some((from, to)) = tube.trims {
+        let apex = |name: &str| if name == "bottom" { "#1" } else { "#3" };
+        added.push(format!(
+            "#9010=TRIMMED_CURVE('',#9001,({}),({}),.T.,.CARTESIAN.);",
+            apex(from),
+            apex(to)
+        ));
+    }
+    let face_now = format!(
+        "{},{});",
+        face.rsplit_once(',').expect("a face's sense").0,
+        tube.facing
+    );
+    with_instances_added(
+        &text
+            .replace(
+                &torus,
+                &format!("#{surface}=SURFACE_OF_REVOLUTION('',#{swept},#9006);"),
+            )
+            .replace(&face, &face_now),
+        &added,
+    )
+}
+
+/// The spindle's tube circle turned about its axis: the whole circle about
+/// (2, 0, 0), which reaches past the axis, read as the lobe on its centre's
+/// side; and the arc of it the face lies on, trimmed from the bottom apex the
+/// long way round to the top one. FreeCAD reads the arc to the same volume
+/// and OpenCascade turns it facing out; the whole circle, which sweeps both
+/// lobes, FreeCAD reads otherwise.
+#[test]
+fn a_spindle_turned_from_its_tube_whole_or_trimmed_to_its_lobe_reads_exact() {
+    let body = spindle();
+    let tubes = [
+        (
+            Tube {
+                center: 2.0,
+                trims: None,
+                facing: ".T.",
+            },
+            "the spindle turned from its whole tube circle",
+        ),
+        (
+            Tube {
+                center: 2.0,
+                trims: Some(("bottom", "top")),
+                facing: ".T.",
+            },
+            "the spindle turned from the arc of its lobe",
+        ),
+    ];
+
+    for (tube, part) in tubes {
+        opens_exact(
+            &turned_from_its_tube(&body, &tube),
+            part,
+            Expected::built(&body, faces(&body)),
+        );
+    }
+}
+
+/// The rugby ball's tube circle turned about its axis, trimmed to the arc
+/// its face lies on, the one ISO 10303-42 allows: about (-2, 0, 0), from the
+/// bottom apex to the top one through (1, 0, 0); and about (2, 0, 0), from the
+/// top apex to the bottom one through (-1, 0, 0), which faces in, the face
+/// turned over with it. Either way the arc stands across the axis from its
+/// circle's centre, on the inner lobe. FreeCAD reads both to the rugby
+/// ball's volume and OpenCascade turns both facing out.
+#[test]
+fn a_rugby_ball_turned_from_the_arc_of_its_lobe_reads_exact() {
+    let body = rugby_ball();
+    let tubes = [
+        (
+            Tube {
+                center: -2.0,
+                trims: Some(("bottom", "top")),
+                facing: ".T.",
+            },
+            "the rugby ball turned from the arc of its lobe about (-2, 0, 0)",
+        ),
+        (
+            Tube {
+                center: 2.0,
+                trims: Some(("top", "bottom")),
+                facing: ".F.",
+            },
+            "the rugby ball turned from the arc of its lobe about (2, 0, 0)",
+        ),
+    ];
+
+    for (tube, part) in tubes {
+        opens_exact(
+            &turned_from_its_tube(&body, &tube),
+            part,
+            Expected::built(&body, faces(&body)),
+        );
+    }
+}
+
+/// FreeCAD's ball and ring, their one face's sense turned over: the face's
+/// whole surface then faces into the solid it bounds, which encloses no
+/// matter. Each is declined by that face, `#17`, rather than read as a body of
+/// negative matter.
+#[test]
+fn a_face_written_facing_into_its_solid_is_declined_rather_than_read() {
+    let turned_over = [
+        (
+            include_str!("fixtures/a_ball_exported_by_freecad.step"),
+            "#17 = ADVANCED_FACE('',(#18),#22,.T.);",
+            "the ball",
+        ),
+        (RING, "#17 = ADVANCED_FACE('',(#18),#38,.T.);", "the ring"),
+    ];
+
+    for (text, face, part) in turned_over {
+        let text = rewritten(text, &[(face, &face.replace(".T.);", ".F.);"))]);
+
+        let read = step::read(&text, 1.0);
+
+        assert_eq!(
+            read.as_ref().err(),
+            Some(&Unread::FaceInsideOut { face: 17 }),
+            "{part} whose face is written facing into it is not declined by its face #17: read \
+             as a body of {:?} mm³",
+            read.as_ref().map(Body::volume).ok()
+        );
+    }
+}
+
+/// FreeCAD's turned dome, the sense of its ball's face `#59` alone turned
+/// over, its loop left as it is. By ISO 10303-42 a face's normal is its
+/// surface's, turned over where its sense is false, and its loops run with
+/// the face on their left seen from that normal: the same rim then bounds the
+/// other part of the ball, the half below it, facing its centre. With the
+/// wall and the floor that is a closed shell, a shaft of radius 15 and
+/// height 20 hollowed by a half ball of radius 15 from its top, a knife edge
+/// round its rim. OpenCascade, and FreeCAD through it, ignore a face's sense
+/// and read the dome.
+#[test]
+fn a_ball_face_turned_over_on_its_own_loop_reads_as_the_pocket_it_bounds() {
+    let text = rewritten(
+        include_str!("fixtures/a_turned_dome_exported_by_freecad.step"),
+        &[(
+            "#59 = ADVANCED_FACE('',(#60),#73,.T.);",
+            "#59 = ADVANCED_FACE('',(#60),#73,.F.);",
+        )],
+    );
+
+    opens_exact(
+        &text,
+        "the dome whose ball's face is turned over on its own rim",
+        Expected {
+            faces: 3,
+            volume: PI * 15.0 * 15.0 * 20.0 - 2.0 / 3.0 * PI * 15.0 * 15.0 * 15.0,
+            area: PI * 15.0 * 15.0 + TAU * 15.0 * 20.0 + TAU * 15.0 * 15.0,
+            low: DVec3::new(-15.0, -15.0, 0.0),
+            high: DVec3::new(15.0, 15.0, 20.0),
+        },
+    );
+}
+
+/// FreeCAD's box with a hole, the sense of its top `#88` turned over, its
+/// loops left as they are: by the same reading, the top is then the rest of
+/// its plane, outside its square and inside its hole, which bounds nothing.
+#[test]
+fn a_flat_face_turned_over_on_its_own_loops_is_declined() {
+    let text = rewritten(
+        include_str!("fixtures/a_box_with_a_hole_exported_by_freecad.step"),
+        &[(
+            "#88 = ADVANCED_FACE('',(#89,#107),#118,.T.);",
+            "#88 = ADVANCED_FACE('',(#89,#107),#118,.F.);",
+        )],
+    );
+
+    let read = step::read(&text, 1.0);
+
+    assert!(
+        read.is_err(),
+        "the box whose top is turned over on its own loops is read, as a body of {:?} mm³",
+        read.as_ref().map(Body::volume).ok()
     );
 }
