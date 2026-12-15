@@ -291,6 +291,7 @@
   "part_file.step_unheld": "L'entité {entity} de ce fichier STEP est un {keyword}, que le logiciel ne lit pas.",
   "part_file.step_unheld_unit": "L'unité déclarée à l'entité {entity} n'est pas reconnue.",
   "part_file.step_edge_off_its_faces": "L'arête {edge} de ce fichier STEP ne repose pas sur les faces qu'elle borde.",
+  "part_file.step_trim_off_its_vertex": "Une extrémité de l'arête {edge} de ce fichier STEP ne tombe pas sur son sommet.",
   "part_file.step_declined": "Le noyau n'a pas pu construire le solide que décrit ce fichier STEP.",
   "part_file.stl_empty": "Ce fichier STL est vide.",
   "part_file.stl_too_short": "Ce fichier ne fait que {length} octets, trop peu pour un fichier STL.",

@@ -5,6 +5,8 @@
 //! among them, or one that closes a radius down to nothing, is no surface
 //! the kernel holds.
 
+use glam::DVec3;
+
 use super::{Entity, Exchange};
 use crate::brep::{Cone, Cylinder, Plane, Sphere, Surface, Torus};
 use crate::step::Unread;
@@ -13,7 +15,11 @@ impl Exchange {
     /// The surface an offset surface is, and whether its normal is the
     /// file's: it keeps the normal of the surface it is offset from, and is
     /// moved along it by the distance, a length in the file's unit.
-    pub(super) fn offset(&self, surface: &Entity) -> Result<(Surface, bool), Unread> {
+    pub(super) fn offset(
+        &self,
+        surface: &Entity,
+        corners: &[DVec3],
+    ) -> Result<(Surface, bool), Unread> {
         let basis = surface.reference(1)?;
         if matches!(
             self.entity(basis).map(|basis| basis.keyword),
@@ -21,7 +27,7 @@ impl Exchange {
         ) {
             return Err(surface.unheld());
         }
-        let (basis, agrees) = match self.surface(basis) {
+        let (basis, agrees) = match self.surface(basis, corners) {
             Err(Unread::Unheld { .. }) => return Err(surface.unheld()),
             read => read?,
         };

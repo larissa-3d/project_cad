@@ -25,8 +25,13 @@ pub(super) struct Bounding<'a> {
 }
 
 impl Exchange {
-    /// The surface, and whether its normal is the file's.
-    pub(super) fn surface(&self, number: usize) -> Result<(Surface, bool), Unread> {
+    /// The surface, and whether its normal is the file's; `corners`, points
+    /// of the face on it, tell which part of a surface swept twice it is.
+    pub(super) fn surface(
+        &self,
+        number: usize,
+        corners: &[DVec3],
+    ) -> Result<(Surface, bool), Unread> {
         let surface = self.entity(number)?;
         match surface.keyword {
             "PLANE" => {
@@ -71,9 +76,9 @@ impl Exchange {
                 let torus = Torus::through(center, axis, meridian, minor, crest);
                 Ok((Surface::Torus(torus), outer))
             }
-            "SURFACE_OF_REVOLUTION" => self.revolved(&surface),
+            "SURFACE_OF_REVOLUTION" => self.revolved(&surface, corners),
             "SURFACE_OF_LINEAR_EXTRUSION" => self.extruded(&surface),
-            "OFFSET_SURFACE" => self.offset(&surface),
+            "OFFSET_SURFACE" => self.offset(&surface, corners),
             _ => Err(surface.unheld()),
         }
     }
@@ -114,7 +119,7 @@ impl Exchange {
             }
             "ELLIPSE" | "HYPERBOLA" | "PARABOLA" => self.conic(&curve, along),
             "TRIMMED_CURVE" => self.trimmed(&curve, along),
-            "POLYLINE" => self.polyline(&curve),
+            "POLYLINE" => self.polyline(&curve, along),
             "B_SPLINE_CURVE_WITH_KNOTS" => self.fitted(&Spline::written(curve)?, along),
             _ => Err(curve.unheld()),
         }

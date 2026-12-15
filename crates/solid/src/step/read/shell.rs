@@ -5,7 +5,8 @@
 //! the whole of a closed one, listed the way the kernel lists a body. The
 //! edges are read once every face is: a conic is the kernel's own cut of the
 //! two surfaces it runs between. Each edge's stretch is read once every
-//! curve is, between its vertices as they are laid back onto their conic.
+//! curve is, between its vertices as they are laid back onto their conic;
+//! an edge one of whose vertices stands off a face it bounds is declined.
 
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
@@ -65,9 +66,17 @@ pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<Listing, Unre
         });
         read.push((edge, ends, curve, along));
     }
+    let allowance = exchange.allowance(scale);
     if let Some(uncertainty) = exchange.uncertainty() {
-        let allowance = exchange.allowance(scale);
         laid_back(&mut walk.listing.vertices, &runs, uncertainty, allowance);
+    }
+    for (run, (edge, ..)) in runs.iter().zip(&read) {
+        let ends = run.ends.map(|end| walk.listing.vertices[end]);
+        let mut gaps =
+            (run.on.iter()).flat_map(|surface| ends.map(|end| surface.distance(end).abs()));
+        if gaps.any(|gap| gap.is_nan() || gap > allowance) {
+            return Err(Unread::EdgeOffItsFaces { edge: *edge });
+        }
     }
     let mut ranks = BTreeMap::new();
     for (edge, ends, curve, along) in read {
@@ -108,6 +117,36 @@ fn shells(exchange: &Exchange, solid: usize) -> Result<Vec<(Entity<'_>, bool)>, 
     Ok(shells)
 }
 
+/// The points of a face's vertices that read, which tell which part of a
+/// surface swept twice the face lies on: read leniently here, and strictly
+/// once its edges are.
+fn corners(exchange: &Exchange, face: &Entity) -> Vec<DVec3> {
+    let vertex = |number: usize| -> Option<DVec3> {
+        let vertex = exchange.expect(number, "VERTEX_POINT").ok()?;
+        exchange.point(vertex.reference(1).ok()?).ok()
+    };
+    let laps = (face.references(1).unwrap_or_default().into_iter())
+        .filter_map(|bound| exchange.entity(bound).ok()?.reference(1).ok())
+        .filter_map(|lap| exchange.entity(lap).ok());
+    let mut corners = Vec::new();
+    for lap in laps {
+        if lap.keyword == "VERTEX_LOOP" {
+            corners.extend(lap.reference(1).ok().and_then(vertex));
+            continue;
+        }
+        for used in lap.references(1).unwrap_or_default() {
+            let edge = (exchange.entity(used).ok())
+                .and_then(|used| used.reference(3).ok())
+                .and_then(|edge| exchange.entity(edge).ok());
+            for rank in [1, 2] {
+                let end = edge.as_ref().and_then(|edge| edge.reference(rank).ok());
+                corners.extend(end.and_then(vertex));
+            }
+        }
+    }
+    corners
+}
+
 /// The listing as far as it is read, and the rank each vertex met so far
 /// took in it, by its number in the file.
 struct Walk<'a> {
@@ -137,7 +176,7 @@ impl Walk<'_> {
     fn face(&mut self, number: usize, kept: bool) -> Result<Bounds, Unread> {
         let face = self.exchange.expect(number, "ADVANCED_FACE")?;
         let on = face.reference(2)?;
-        let (surface, agrees) = match self.exchange.surface(on) {
+        let (surface, agrees) = match self.exchange.surface(on, &corners(self.exchange, &face)) {
             Err(Unread::Unheld { entity, keyword }) if entity == on => {
                 return Err(Unread::UnheldSurface {
                     face: number,

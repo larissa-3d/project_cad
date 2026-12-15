@@ -1,0 +1,133 @@
+//! The curves the reader places points on by their own formula, to sweep them
+//! into a surface or to place the ends a file trims them at: a line, a circle
+//! and an ellipse, as ISO 10303-42 writes them.
+
+use std::f64::consts::TAU;
+
+use glam::DVec3;
+
+use super::Exchange;
+use crate::step::Unread;
+
+/// A line through a point along a direction of unit length, `step` along it
+/// for each unit of its parameter, or a circle or an ellipse about its
+/// centre, in the plane square to `normal`, its first half-axis along
+/// `first`.
+pub(super) enum Analytic {
+    Line {
+        point: DVec3,
+        direction: DVec3,
+        step: f64,
+    },
+    Conic {
+        center: DVec3,
+        normal: DVec3,
+        first: DVec3,
+        major: f64,
+        minor: f64,
+    },
+}
+
+impl Analytic {
+    /// The point of the curve `at` along it, a length on a line and an angle
+    /// on a conic, and the way the curve runs there.
+    pub(super) fn at(&self, at: f64) -> (DVec3, DVec3) {
+        match *self {
+            Analytic::Line {
+                point, direction, ..
+            } => (point + direction * at, direction),
+            Analytic::Conic {
+                center,
+                normal,
+                first,
+                major,
+                minor,
+            } => {
+                let (sin, cos) = at.sin_cos();
+                let second = normal.cross(first);
+                (
+                    center + first * (major * cos) + second * (minor * sin),
+                    second * (minor * cos) - first * (major * sin),
+                )
+            }
+        }
+    }
+
+    /// Where along the curve `point` stands, as [`Analytic::at`] reads it.
+    pub(super) fn parameter(&self, point: DVec3) -> f64 {
+        match *self {
+            Analytic::Line {
+                point: origin,
+                direction,
+                ..
+            } => (point - origin).dot(direction),
+            Analytic::Conic {
+                center,
+                normal,
+                first,
+                major,
+                minor,
+            } => {
+                let from = point - center;
+                (from.dot(normal.cross(first)) / minor).atan2(from.dot(first) / major)
+            }
+        }
+    }
+
+    /// The parameter halfway along the curve from `from` to `to`, running up
+    /// its parameter where `forward` and down it otherwise: round a conic,
+    /// the way it runs, a whole turn at most.
+    pub(super) fn middle(&self, from: f64, to: f64, forward: bool) -> f64 {
+        let to = match self {
+            Analytic::Line { .. } => to,
+            Analytic::Conic { .. } if forward && to <= from => to + TAU,
+            Analytic::Conic { .. } if !forward && to >= from => to - TAU,
+            Analytic::Conic { .. } => to,
+        };
+        (from + to) / 2.0
+    }
+
+    pub(super) fn reach(&self) -> f64 {
+        match *self {
+            Analytic::Line { point, .. } => point.abs().max_element(),
+            Analytic::Conic { center, major, .. } => center.abs().max_element() + major,
+        }
+    }
+}
+
+impl Exchange {
+    /// The line, the circle or the ellipse instance `number` is: none where
+    /// it is a curve of another kind, a complex one among them.
+    pub(super) fn analytic(&self, number: usize) -> Result<Option<Analytic>, Unread> {
+        let curve = match self.entity(number) {
+            Err(Unread::Unheld { .. }) => return Ok(None),
+            read => read?,
+        };
+        match curve.keyword {
+            "LINE" => {
+                let vector = self.expect(curve.reference(2)?, "VECTOR")?;
+                Ok(Some(Analytic::Line {
+                    point: self.point(curve.reference(1)?)?,
+                    direction: self.direction(vector.reference(1)?)?,
+                    step: self.length(vector.number(2)?),
+                }))
+            }
+            "CIRCLE" | "ELLIPSE" => {
+                let (center, normal, first) = self.axes(curve.reference(1)?)?;
+                let major = self.radius(&curve, 2)?;
+                let minor = match curve.keyword {
+                    "CIRCLE" => major,
+                    _ => self.radius(&curve, 3)?,
+                };
+                Ok(Some(Analytic::Conic {
+                    center,
+                    normal,
+                    first,
+                    major,
+                    minor,
+                }))
+            }
+            _ => Ok(None),
+        }
+    }
+}

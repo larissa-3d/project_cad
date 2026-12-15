@@ -53,7 +53,19 @@
 //! hole's wall of the box as the line or the circle it raises. The axis or the
 //! vector, and the curve, run each of the four ways they can, in turns, and
 //! where the two together turn the surface's normal over, the face's sense is
-//! turned over with it, so that every face faces where FreeCAD's did.
+//! turned over with it, so that every face faces where FreeCAD's did. A whole
+//! circle about a point of the axis is the exception: it sweeps its ball
+//! twice, once each way, and OpenCascade's reading of it, which faces out
+//! whichever way the two run, is the one files are written for, so the
+//! ball's face keeps FreeCAD's sense; the dome is written four times, its
+//! ball turned each of the four ways. FreeCAD 26.3 reads every one of these
+//! files to the part it was exported from. It does not tell a face written
+//! the wrong way round, though: its reader sets each face's sense from its
+//! neighbours, whatever the file says. So each face's sense is held, besides,
+//! by `tests/fixtures/check_the_swept_fixtures_with_open_cascade.py`, to the
+//! normal of the surface OpenCascade builds from the file, its own rule for a
+//! whole circle about the axis included, against the outward normal of
+//! FreeCAD's own face.
 //!
 //! The fixtures whose edges are trimmed curves and polylines, whose faces are
 //! offset surfaces, and those written again in inches,
@@ -122,7 +134,17 @@
 //!   `a_skew_line_turned_about_an_axis_is_declined_by_name`; and the swept
 //!   curves' points and radii are read in the file's unit, the box written
 //!   in inches reading at its true size —
-//!   `a_box_with_a_hole_written_with_surfaces_of_linear_extrusion_in_inches_reads_at_its_true_size`
+//!   `a_box_with_a_hole_written_with_surfaces_of_linear_extrusion_in_inches_reads_at_its_true_size`.
+//!   Found in review, against FreeCAD 26.3: a line turned into a cone may be
+//!   written through a point past the apex, or from the apex the other way
+//!   along, and the face still lies on the nappe its edges stand on —
+//!   `a_cone_turned_from_a_line_whose_point_stands_past_its_apex_reads_exact`;
+//!   a ball turned from a whole circle faces out, however its axis and its
+//!   circle run and wherever the circle starts, as OpenCascade reads it —
+//!   `a_ball_turned_from_a_whole_circle_faces_out_however_its_axis_and_circle_run_and_wherever_the_circle_starts`;
+//!   and the form ISO 10303-42 allows, a ball turned from half a circle and a
+//!   cone from a stretch of a line, the stretch saying the nappe, reads too —
+//!   `a_ball_turned_from_half_a_circle_and_a_cone_from_a_stretch_of_a_line_read_exact`
 //! - the fourth form, `TRIMMED_CURVE`, `POLYLINE` and `OFFSET_SURFACE` of an
 //!   analytic surface, where the result is analytic: a trimmed line or circle,
 //!   whichever way it is trimmed and whichever way it runs against the curve
@@ -140,6 +162,12 @@
 //!   `a_trim_standing_a_millimetre_off_its_vertex_is_declined_by_its_edge`;
 //!   a polyline bent at a third point is several lines and no one curve, and
 //!   is declined by name — `a_polyline_bent_at_a_third_point_is_declined_by_name`;
+//!   found in review, a polyline's ends stand on their vertices as a trim
+//!   does, and one a millimetre off is declined by its edge —
+//!   `a_polyline_whose_end_stands_a_millimetre_off_its_vertex_is_declined_by_its_edge`;
+//!   a trim or a polyline's end off its vertex is declined as such,
+//!   `TrimOffItsVertex`, rather than as an edge off its faces, which is not
+//!   what is wrong;
 //!   a cone and a torus offset into their own kind read too —
 //!   `a_cone_and_a_torus_offset_into_their_own_kind_read_exact`; and an offset
 //!   to a tube of no width is declined by name —
@@ -205,7 +233,10 @@
 //!   FTC-11 stands on one half-plane, so the box of that washer is read off
 //!   its circles and its tori instead, and its section, closed in form, holds
 //!   it to its volume besides —
-//!   `the_washer_nist_published_as_ftc_11_opens_exact`
+//!   `the_washer_nist_published_as_ftc_11_opens_exact`. Found in review: a
+//!   face of CTC-03 read inside out would keep its faces and its box, so it
+//!   is held, loosely, to the volume OpenCascade reads in it too —
+//!   `the_part_nist_published_as_ctc_03_opens_exact`
 //! - from the issue's "What must not break", everything
 //!   `a_part_read_from_step.rs` reads today still reads, at the same
 //!   tolerance — no test: that file's own tests are the net, and this issue
@@ -220,6 +251,10 @@
 //!   OpenCascade writes as a complex instance, by the face and the keyword
 //!   that says which kind of surface it is —
 //!   `a_face_on_a_rational_b_spline_surface_is_declined_by_its_number_its_name_and_its_surface`
+//! - found in review: nothing held a face's corners to its surface, so a
+//!   face whose surface stands off edges each read right went through whole;
+//!   the top of a box raised a millimetre off its edges is declined by one of
+//!   them — `a_face_whose_surface_stands_a_millimetre_off_its_edges_is_declined_by_one_of_them`
 
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
@@ -858,6 +893,12 @@ fn the_washer_nist_published_as_ftc_11_opens_exact() {
     );
 }
 
+/// CTC-03 spans the box its vertices span, within the uncertainty the file
+/// declares; and it encloses, within a hundred-thousandth, the volume
+/// OpenCascade reads in the same file through FreeCAD 26.3. That figure is
+/// OpenCascade's approximation, not the part's: the bound only keeps a face
+/// read inside out, which leaves the faces and the box as they were, from
+/// passing.
 #[test]
 fn the_part_nist_published_as_ctc_03_opens_exact() {
     const INCH: f64 = 25.4;
@@ -879,6 +920,12 @@ fn the_part_nist_published_as_ctc_03_opens_exact() {
         (low - vertices_low).abs().max_element() <= uncertainty
             && (high - vertices_high).abs().max_element() <= uncertainty,
         "CTC-03 spans {low} to {high}, its vertices {vertices_low} to {vertices_high}"
+    );
+    let opencascade = 331_938.272;
+    assert!(
+        (read.volume() - opencascade).abs() <= 1e-5 * opencascade,
+        "CTC-03 encloses {} mm³, OpenCascade reads {opencascade} mm³ in it",
+        read.volume()
     );
 }
 
@@ -1497,7 +1544,7 @@ fn a_trim_standing_a_millimetre_off_its_vertex_is_declined_by_its_edge() {
 
         assert_eq!(
             unread,
-            Some(Unread::EdgeOffItsFaces { edge }),
+            Some(Unread::TrimOffItsVertex { edge }),
             "the box whose edge #{edge} is trimmed a millimetre off its vertex is not declined \
              by that edge"
         );
@@ -1676,7 +1723,7 @@ fn a_circle_trimmed_in_degrees_under_a_unit_of_radians_is_declined_by_its_edge()
     let unread = step::read(&text, 1.0).err();
 
     assert!(
-        matches!(unread, Some(Unread::EdgeOffItsFaces { edge }) if rims.contains(&edge)),
+        matches!(unread, Some(Unread::TrimOffItsVertex { edge }) if rims.contains(&edge)),
         "the box whose rims are trimmed at 360 radians is declined as {unread:?}, not by one of \
          its rims {rims:?}"
     );
@@ -1799,5 +1846,251 @@ fn a_vertex_within_the_declared_uncertainty_of_a_meet_is_left_where_the_file_put
         vertex.distance(moved_to) <= 1e-12,
         "the vertex the file moved off the meets stands at {vertex}, not where the file put it, \
          {moved_to}"
+    );
+}
+
+/// `text`, each of `rewrites` made in it, and `added` set at the end of its
+/// data section.
+fn variant(text: &str, rewrites: &[(&str, &str)], added: &[&str]) -> String {
+    let added: Vec<String> = added.iter().map(|&instance| instance.to_owned()).collect();
+    with_instances_added(&rewritten(text, rewrites), &added)
+}
+
+const CONE_OF_REVOLUTION: &str =
+    include_str!("fixtures/a_turned_shaft_with_a_cone_written_with_surfaces_of_revolution.step");
+
+/// The cone of the turned shaft written with surfaces of revolution, `#82`,
+/// is the line `#83` turned: through `#84`, (20, 0, 10), on the face's nappe,
+/// along `#86`. Written through a point of the same line past the apex,
+/// (-20, 0, 50); or from the apex, (0, 0, 30), the other way along, its face
+/// turned over with it. Either way the line is the one it was, and the face
+/// lies on the nappe its edges stand on.
+#[test]
+fn a_cone_turned_from_a_line_whose_point_stands_past_its_apex_reads_exact() {
+    let point = "#84 = CARTESIAN_POINT('',(20.,0.,10.));";
+    let past_the_apex = variant(
+        CONE_OF_REVOLUTION,
+        &[(point, "#84 = CARTESIAN_POINT('',(-20.,0.,50.));")],
+        &[],
+    );
+    let from_the_apex_the_other_way = variant(
+        CONE_OF_REVOLUTION,
+        &[
+            (point, "#84 = CARTESIAN_POINT('',(0.,0.,30.));"),
+            (
+                "#86 = DIRECTION('',(0.7071067811862,0.,-0.7071067811869));",
+                "#86 = DIRECTION('',(-0.7071067811862,0.,0.7071067811869));",
+            ),
+            (
+                "#62 = ADVANCED_FACE('',(#63),#82,.F.);",
+                "#62 = ADVANCED_FACE('',(#63),#82,.T.);",
+            ),
+        ],
+        &[],
+    );
+
+    opens_exact(
+        &past_the_apex,
+        "the turned shaft whose cone turns a line through a point past its apex",
+        the_turned_shaft_with_a_cone(),
+    );
+    opens_exact(
+        &from_the_apex_the_other_way,
+        "the turned shaft whose cone turns a line from its apex away from the face",
+        the_turned_shaft_with_a_cone(),
+    );
+}
+
+const DOME_OF_REVOLUTION: &str =
+    include_str!("fixtures/a_turned_dome_written_with_surfaces_of_revolution.step");
+
+/// The half ball of the turned dome is a whole circle about a point of the
+/// axis turned: a ball swept twice over, once each way, which ISO 10303-42
+/// does not allow. OpenCascade reads it as the half of the circle on the side
+/// the axis crossed with the circle's normal points to, which faces out
+/// whichever way the two run, and files are written for that reader: written
+/// in each of the four ways its axis and its circle can run, and once more,
+/// the circle `#77` starting half a turn on, its reference `#81` turned
+/// round, the face kept as FreeCAD wrote it reads facing out.
+#[test]
+fn a_ball_turned_from_a_whole_circle_faces_out_however_its_axis_and_circle_run_and_wherever_the_circle_starts()
+ {
+    let half_a_turn_on = variant(
+        DOME_OF_REVOLUTION,
+        &[(
+            "#81 = DIRECTION('',(1.,0.,0.));",
+            "#81 = DIRECTION('',(-1.,0.,0.));",
+        )],
+        &[],
+    );
+    let domes = [
+        (
+            DOME_OF_REVOLUTION,
+            "the turned dome, the axis and the circle of its ball against their own",
+        ),
+        (
+            include_str!(
+                "fixtures/a_turned_dome_written_with_surfaces_of_revolution_the_ball_s_axis_and_circle_along_its_own.step"
+            ),
+            "the turned dome, the axis and the circle of its ball along their own",
+        ),
+        (
+            include_str!(
+                "fixtures/a_turned_dome_written_with_surfaces_of_revolution_the_ball_s_circle_against_its_own.step"
+            ),
+            "the turned dome, the circle of its ball against its own",
+        ),
+        (
+            include_str!(
+                "fixtures/a_turned_dome_written_with_surfaces_of_revolution_the_ball_s_axis_against_its_own.step"
+            ),
+            "the turned dome, the axis of its ball against its own",
+        ),
+        (
+            &half_a_turn_on,
+            "the turned dome, the circle of its ball starting half a turn on",
+        ),
+    ];
+
+    for (text, part) in domes {
+        opens_exact(text, part, the_turned_dome());
+    }
+}
+
+/// The half ball of the turned dome turned from half its circle, the one ISO
+/// 10303-42 allows: the circle `#77` trimmed from -π/2 to π/2, on the side of
+/// the axis its face is. And the cone of the turned shaft turned from a
+/// stretch of its line: the line through a point past the apex, (-20, 0, 50),
+/// trimmed to the stretch from (12, 0, 18) to (20, 0, 10) its face spans,
+/// which is what says the nappe.
+#[test]
+fn a_ball_turned_from_half_a_circle_and_a_cone_from_a_stretch_of_a_line_read_exact() {
+    let half_a_circle = variant(
+        DOME_OF_REVOLUTION,
+        &[(
+            "#77 = CIRCLE('',#78,15.);",
+            "#77 = TRIMMED_CURVE('',#1001,(PARAMETER_VALUE(-1.570796326795)),\
+             (PARAMETER_VALUE(1.570796326795)),.T.,.PARAMETER.);",
+        )],
+        &["#1001 = CIRCLE('',#78,15.);"],
+    );
+    let stretch = format!(
+        "#1001 = TRIMMED_CURVE('',#83,(PARAMETER_VALUE({:?})),(PARAMETER_VALUE({:?})),.T.,\
+         .PARAMETER.);",
+        32.0 * 2f64.sqrt(),
+        40.0 * 2f64.sqrt()
+    );
+    let stretch_of_a_line = variant(
+        CONE_OF_REVOLUTION,
+        &[
+            (
+                "#82 = SURFACE_OF_REVOLUTION('',#83,#87);",
+                "#82 = SURFACE_OF_REVOLUTION('',#1001,#87);",
+            ),
+            (
+                "#84 = CARTESIAN_POINT('',(20.,0.,10.));",
+                "#84 = CARTESIAN_POINT('',(-20.,0.,50.));",
+            ),
+        ],
+        &[&stretch],
+    );
+
+    opens_exact(
+        &half_a_circle,
+        "the turned dome whose half ball turns half a circle",
+        the_turned_dome(),
+    );
+    opens_exact(
+        &stretch_of_a_line,
+        "the turned shaft whose cone turns a stretch of a line",
+        the_turned_shaft_with_a_cone(),
+    );
+}
+
+/// Every instance of `text` by its number, its lines joined.
+fn instances_of(text: &str) -> std::collections::BTreeMap<usize, String> {
+    let data = text.split_once("DATA;").map_or(text, |(_, data)| data);
+    data.split(';')
+        .filter_map(|instance| {
+            let instance: String = instance.split_whitespace().collect::<Vec<_>>().join(" ");
+            let number = instance
+                .strip_prefix('#')?
+                .split_once(" =")?
+                .0
+                .parse()
+                .ok()?;
+            Some((number, instance))
+        })
+        .collect()
+}
+
+/// The edges the loops of the face `#face` run along.
+fn edges_of_face(text: &str, face: usize) -> Vec<usize> {
+    let instances = instances_of(text);
+    let named = |number: usize| instances_named(&instances[&number]);
+    let surface_rank = named(face).len() - 1;
+    named(face)[1..surface_rank]
+        .iter()
+        .flat_map(|&bound| named(named(bound)[1])[1..].to_vec())
+        .map(|used| named(used)[1])
+        .collect()
+}
+
+/// FreeCAD's box with a hole, the plane of its top, `#118`, raised a
+/// millimetre from its edges, which stay at 20: a face whose loops stand off
+/// its surface, which no edge reads wrong alone. The edges' allowance off the
+/// faces they bound is the reader's, `EdgeOffItsFaces`, and it names one of
+/// the top's edges.
+#[test]
+fn a_face_whose_surface_stands_a_millimetre_off_its_edges_is_declined_by_one_of_them() {
+    let freecad_box = include_str!("fixtures/a_box_with_a_hole_exported_by_freecad.step");
+    assert!(
+        freecad_box.contains("#88 = ADVANCED_FACE('',(#89,#107),#118,.T.);")
+            && freecad_box.contains("#119 = AXIS2_PLACEMENT_3D('',#120,#121,#122);"),
+        "FreeCAD's box no longer lays its top, #88, on the plane #118 placed at #120"
+    );
+    let text = rewritten(
+        freecad_box,
+        &[(
+            "#120 = CARTESIAN_POINT('',(0.,0.,20.));",
+            "#120 = CARTESIAN_POINT('',(0.,0.,21.));",
+        )],
+    );
+    let top = edges_of_face(freecad_box, 88);
+
+    let unread = step::read(&text, 1.0);
+
+    assert!(
+        matches!(&unread, Err(Unread::EdgeOffItsFaces { edge }) if top.contains(edge)),
+        "the box whose top stands a millimetre off its edges {top:?} is read as {:?}",
+        unread.as_ref().map(Body::volume)
+    );
+}
+
+/// The box whose edges are trimmed curves, the first point of its polyline
+/// `#74`, `#75`, raised a millimetre off the vertex its edge `#71` starts at.
+#[test]
+fn a_polyline_whose_end_stands_a_millimetre_off_its_vertex_is_declined_by_its_edge() {
+    assert!(
+        TRIMMED_BOX.contains("#71 = EDGE_CURVE('',#22,#72,#74,.T.);")
+            && TRIMMED_BOX.contains("#74 = POLYLINE('',(#75,#76));"),
+        "the trimmed box's edge #71 no longer runs along the polyline #74"
+    );
+    let text = rewritten(
+        TRIMMED_BOX,
+        &[(
+            "#75 = CARTESIAN_POINT('',(0.,0.,0.));",
+            "#75 = CARTESIAN_POINT('',(0.,0.,1.));",
+        )],
+    );
+
+    let unread = step::read(&text, 1.0);
+
+    assert_eq!(
+        unread.as_ref().err(),
+        Some(&Unread::TrimOffItsVertex { edge: 71 }),
+        "the box whose polyline starts a millimetre off its vertex is not declined by its edge \
+         #71: {:?}",
+        unread.as_ref().map(Body::volume)
     );
 }

@@ -13,6 +13,12 @@ instance left as FreeCAD wrote it.
   line parallel to the axis turned about it, the cone a slanted line, the
   sphere a circle about a point of the axis, the torus a circle about a point
   off it.
+  The dome is written three times more, its half ball turned in each of the
+  other three ways its axis and its circle can run:
+  `a_turned_dome_written_with_surfaces_of_revolution_the_ball_s_axis_and_circle_along_its_own.step`,
+  `..._the_ball_s_circle_against_its_own.step` and
+  `..._the_ball_s_axis_against_its_own.step`, the first file's ball having
+  both against.
 - `a_box_with_a_hole_written_with_surfaces_of_linear_extrusion.step`: each
   plane a line raised along the plane, the hole's wall its circle raised
   along its axis.
@@ -22,7 +28,13 @@ normal is the turn's derivative crossed with the curve's, an extrusion's the
 curve's crossed with the vector. The surfaces are written in each of the
 four ways the axis, or the vector, and the curve can run, in turns; where
 the two together turn the normal over, the face's sense is turned over with
-it, so that every face still faces where it did.
+it, so that every face still faces where it did. A whole circle about a
+point of the axis is the one exception: it sweeps its ball twice over, once
+each way, which ISO 10303-42 does not allow, and OpenCascade reads it, in
+`StepToGeom::MakeSurfaceOfRevolution`, as the half of the circle on the side
+the axis crossed with the circle's normal points to, which faces out
+whichever way the two run. Files are written for that reader, so the face of
+such a ball keeps the sense FreeCAD gave it.
 """
 
 import re
@@ -169,7 +181,7 @@ def revolution(sweeper, surface, way):
     up = chain.add(f"DIRECTION('',{triple(tidy(scaled(axis, turn)))});")
     sweeper.body[about] = f"AXIS1_PLACEMENT('',#{at},#{up});"
     sweeper.body[surface] = f"SURFACE_OF_REVOLUTION('',#{curve},#{about});"
-    return turn * run < 0
+    return keyword != "SPHERICAL_SURFACE" and turn * run < 0
 
 
 def extrusion(sweeper, surface, way):
@@ -242,6 +254,18 @@ if __name__ == "__main__":
         rewrite(
             f"{folder}/{part}_exported_by_freecad.step",
             f"{folder}/{part}_written_with_surfaces_of_revolution.step",
+            turned,
+            revolution,
+            first_way,
+        )
+    for first_way, ball in [
+        (3, "the_ball_s_axis_and_circle_along_its_own"),
+        (0, "the_ball_s_circle_against_its_own"),
+        (1, "the_ball_s_axis_against_its_own"),
+    ]:
+        rewrite(
+            f"{folder}/a_turned_dome_exported_by_freecad.step",
+            f"{folder}/a_turned_dome_written_with_surfaces_of_revolution_{ball}.step",
             turned,
             revolution,
             first_way,

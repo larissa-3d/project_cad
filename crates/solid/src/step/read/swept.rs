@@ -2,146 +2,102 @@
 //! raised along a vector, read onto the kernel's own where the sweep is one
 //! of them: a line turned into a cylinder, a cone or a plane, a circle into a
 //! sphere or a torus; a line raised into a plane, a circle into a cylinder or
-//! an elliptic wall, an ellipse into an elliptic wall. Any other sweep is no
-//! surface the kernel holds. The sweep's own normal, which the kernel's is
-//! held to at a point of the curve, is `(V × (C − A)) × C′` turned about the
-//! axis through `A` along `V`, and `C′ × V` raised along `V`. A curve
-//! crossing the axis sweeps its surface twice, once each way: the sweep faces
-//! the way of the part of the curve its start runs along — the nappe a line's
-//! point stands on, the half of a circle its first point opens.
-
-use std::f64::consts::FRAC_PI_2;
+//! an elliptic wall, an ellipse into an elliptic wall. The curve may be a
+//! stretch of one of them, trimmed. Any other sweep is no surface the kernel
+//! holds. The sweep's own normal, which the kernel's is held to at a point of
+//! the curve, is `(V × (C − A)) × C′` turned about the axis through `A` along
+//! `V`, and `C′ × V` raised along `V`.
+//!
+//! A curve crossing the axis sweeps the same points twice, once each way.
+//! Which of them the face lies on, and which way it faces, is read at the
+//! middle of the stretch a trimmed curve keeps; for a whole line turned into
+//! a cone, off the nappe the face's corners stand on. A whole circle about a
+//! point of the axis faces out of its ball, as OpenCascade reads it — the
+//! reader files are written for — which turns it into the half circle the
+//! axis's reverse starts, from 0 to π. A whole line square to the axis sweeps
+//! its plane twice over with nothing to tell the two apart, and is not read.
 
 use glam::{DVec2, DVec3};
 
+use super::analytic::Analytic;
 use super::{Entity, Exchange};
 use crate::brep::{Cone, Cylinder, EllipticCylinder, Plane, Scale, Sphere, Surface, Torus};
 use crate::step::Unread;
 
-/// A curve the reader places points on, to sweep it or to trim it: a line
-/// through a point along a direction of unit length, `step` along it for
-/// each unit of its parameter, or a circle or an ellipse about its centre, in
-/// the plane square to `normal`, its first half-axis along `first`.
-pub(super) enum Analytic {
-    Line {
-        point: DVec3,
-        direction: DVec3,
-        step: f64,
-    },
-    Conic {
-        center: DVec3,
-        normal: DVec3,
-        first: DVec3,
-        major: f64,
-        minor: f64,
-    },
+/// A swept curve, and the stretch a trimmed one keeps of it: the parameter
+/// its middle stands at, and whether it runs up the parameter.
+struct Swept {
+    curve: Analytic,
+    stretch: Option<(f64, bool)>,
 }
 
-impl Analytic {
-    /// The point of the curve `at` along it, a length on a line and an angle
-    /// on a conic, and the way the curve runs there.
-    pub(super) fn at(&self, at: f64) -> (DVec3, DVec3) {
-        match *self {
-            Analytic::Line {
-                point, direction, ..
-            } => (point + direction * at, direction),
-            Analytic::Conic {
-                center,
-                normal,
-                first,
-                major,
-                minor,
-            } => {
-                let (sin, cos) = at.sin_cos();
-                let second = normal.cross(first);
-                (
-                    center + first * (major * cos) + second * (minor * sin),
-                    second * (minor * cos) - first * (major * sin),
-                )
-            }
+impl Swept {
+    /// The point of the curve `at`, and the way the swept curve runs there.
+    fn at(&self, at: f64) -> (DVec3, DVec3) {
+        let (point, running) = self.curve.at(at);
+        match self.stretch {
+            Some((_, false)) => (point, -running),
+            _ => (point, running),
         }
     }
+}
 
-    fn reach(&self) -> f64 {
-        match *self {
-            Analytic::Line { point, .. } => point.abs().max_element(),
-            Analytic::Conic { center, major, .. } => center.abs().max_element() + major,
-        }
+/// The axis a surface is turned about, and the kernel's tolerance there.
+struct Turn {
+    origin: DVec3,
+    axis: DVec3,
+    eps: f64,
+}
+
+impl Turn {
+    /// How far, and which way, `point` stands from the axis.
+    fn off(&self, point: DVec3) -> DVec3 {
+        (point - self.origin).reject_from_normalized(self.axis)
     }
 }
 
 impl Exchange {
     /// The surface a line or a circle turns into about the axis of a
     /// surface of revolution, and whether its normal is the file's: a line
-    /// along the axis, a cylinder; one crossing it, a cone, the nappe its
-    /// point stands on, or a plane where it crosses square; a circle in a
-    /// plane holding the axis, a sphere where its centre stands on the
-    /// axis, and a torus where it stands off it.
-    pub(super) fn revolved(&self, surface: &Entity) -> Result<(Surface, bool), Unread> {
+    /// along the axis, a cylinder; one crossing it, a cone, or a plane where
+    /// it crosses square; a circle in a plane holding the axis, a sphere
+    /// where its centre stands on the axis, and a torus where it stands off
+    /// it. `corners` are points of the face, which tell a cone's nappe.
+    pub(super) fn revolved(
+        &self,
+        surface: &Entity,
+        corners: &[DVec3],
+    ) -> Result<(Surface, bool), Unread> {
         let swept = self.swept(surface)?;
         let placement = self.expect(surface.reference(2)?, "AXIS1_PLACEMENT")?;
         let origin = self.point(placement.reference(1)?)?;
-        let axis = self.direction(placement.reference(2)?)?;
-        let eps = Scale::of(origin.abs().max_element().max(swept.reach())).eps();
-        let off = |point: DVec3| (point - origin).reject_from_normalized(axis);
-        let (turned, at) = match swept {
+        let turn = Turn {
+            origin,
+            axis: self.direction(placement.reference(2)?)?,
+            eps: Scale::of(origin.abs().max_element().max(swept.curve.reach())).eps(),
+        };
+        let turned = match swept.curve {
             Analytic::Line {
                 point, direction, ..
-            } => {
-                let across = direction.cross(axis);
-                let at = if off(point).length() > eps { 0.0 } else { 1.0 };
-                if across.length() <= Scale::RELATIVE {
-                    let radius = off(point).length();
-                    if radius <= eps {
-                        return Err(surface.unheld());
-                    }
-                    (
-                        Surface::Cylinder(Cylinder::about(origin, axis, radius)),
-                        0.0,
-                    )
-                } else if (point - origin).dot(across.normalize()).abs() > eps {
-                    return Err(surface.unheld());
-                } else if direction.dot(axis).abs() <= Scale::RELATIVE {
-                    (Surface::Plane(Plane::through(point, axis).0), at)
-                } else {
-                    let toward = off(point + direction * at).normalize();
-                    let corners = [at, at + 1.0].map(|along| {
-                        let corner = point + direction * along;
-                        DVec2::new((corner - origin).dot(axis), off(corner).dot(toward))
-                    });
-                    (Surface::Cone(Cone::through(origin, axis, corners)), at)
-                }
-            }
+            } => turned_line(&turn, point, direction, swept.stretch, corners),
             Analytic::Conic {
                 center,
                 normal,
                 major,
                 minor,
                 ..
-            } if major == minor => {
-                if normal.dot(axis).abs() > Scale::RELATIVE
-                    || (center - origin).dot(normal).abs() > eps
-                {
-                    return Err(surface.unheld());
-                }
-                let meridian = DVec2::new((center - origin).dot(axis), off(center).length());
-                let turned = if meridian.y <= eps {
-                    Surface::Sphere(Sphere::through(origin, axis, meridian.x, major))
-                } else {
-                    let crest = meridian + DVec2::new(0.0, major);
-                    Surface::Torus(Torus::through(origin, axis, meridian, major, crest))
-                };
-                let at = if off(swept.at(0.0).0).length() > eps {
-                    0.0
-                } else {
-                    FRAC_PI_2
-                };
-                (turned, at)
-            }
-            Analytic::Conic { .. } => return Err(surface.unheld()),
+            } if major == minor => turned_circle(&turn, &swept, center, normal, major),
+            Analytic::Conic { .. } => None,
+        };
+        let (turned, at) = match turned.ok_or_else(|| surface.unheld())? {
+            Turned::Facing(turned, agrees) => return Ok((turned, agrees)),
+            Turned::At(turned, at) => (turned, at),
         };
         let (point, running) = swept.at(at);
-        let normal = axis.cross(point - origin).cross(running);
+        if turn.off(point).length() <= turn.eps {
+            return Err(surface.unheld());
+        }
+        let normal = turn.axis.cross(point - turn.origin).cross(running);
         Ok((turned, agrees(&turned, point, normal)))
     }
 
@@ -154,7 +110,7 @@ impl Exchange {
         let swept = self.swept(surface)?;
         let vector = self.expect(surface.reference(2)?, "VECTOR")?;
         let along = self.direction(vector.reference(1)?)?;
-        let raised = match swept {
+        let raised = match swept.curve {
             Analytic::Line {
                 point, direction, ..
             } => {
@@ -190,50 +146,116 @@ impl Exchange {
                 }
             }
         };
-        let (point, running) = swept.at(0.0);
+        let (point, running) = swept.at(swept.stretch.map_or(0.0, |(middle, _)| middle));
         Ok((raised, agrees(&raised, point, running.cross(along))))
     }
 
-    /// The curve a swept surface sweeps: a line, a circle or an ellipse. Any
-    /// other is no curve the reader sweeps into a surface the kernel holds.
-    fn swept(&self, surface: &Entity) -> Result<Analytic, Unread> {
-        (self.analytic(surface.reference(1)?)?).ok_or_else(|| surface.unheld())
-    }
-
-    /// The line, the circle or the ellipse instance `number` is: none where
-    /// it is a curve of another kind, a complex one among them.
-    pub(super) fn analytic(&self, number: usize) -> Result<Option<Analytic>, Unread> {
-        let curve = match self.entity(number) {
-            Err(Unread::Unheld { .. }) => return Ok(None),
-            read => read?,
+    /// The curve a swept surface sweeps — a line, a circle or an ellipse, or
+    /// a stretch of one a trimmed curve keeps — and that stretch. Any other
+    /// is no curve the reader sweeps into a surface the kernel holds, a
+    /// trimmed curve of a trimmed one among them.
+    fn swept(&self, surface: &Entity) -> Result<Swept, Unread> {
+        let number = surface.reference(1)?;
+        let (basis, trimmed) = match self.entity(number) {
+            Ok(curve) if curve.keyword == "TRIMMED_CURVE" => (curve.reference(1)?, Some(curve)),
+            _ => (number, None),
         };
-        match curve.keyword {
-            "LINE" => {
-                let vector = self.expect(curve.reference(2)?, "VECTOR")?;
-                Ok(Some(Analytic::Line {
-                    point: self.point(curve.reference(1)?)?,
-                    direction: self.direction(vector.reference(1)?)?,
-                    step: self.length(vector.number(2)?),
-                }))
-            }
-            "CIRCLE" | "ELLIPSE" => {
-                let (center, normal, first) = self.axes(curve.reference(1)?)?;
-                let major = self.radius(&curve, 2)?;
-                let minor = match curve.keyword {
-                    "CIRCLE" => major,
-                    _ => self.radius(&curve, 3)?,
-                };
-                Ok(Some(Analytic::Conic {
-                    center,
-                    normal,
-                    first,
-                    major,
-                    minor,
-                }))
-            }
-            _ => Ok(None),
-        }
+        let curve = (self.analytic(basis)?).ok_or_else(|| surface.unheld())?;
+        let stretch = match trimmed {
+            Some(trimmed) => Some(self.stretch(&trimmed, &curve)?),
+            None => None,
+        };
+        Ok(Swept { curve, stretch })
     }
+}
+
+/// What a curve turns into: a surface and the parameter along the curve its
+/// facing is read at, or a surface already facing the file's way or not.
+enum Turned {
+    At(Surface, f64),
+    Facing(Surface, bool),
+}
+
+/// The cylinder a line along the axis turns into; the cone or the plane one
+/// crossing it does, on the side of the axis its stretch keeps or, for a
+/// whole line into a cone, the nappe the corner standing furthest along the
+/// axis from the apex is on. None for a line on the axis, skew to it, or
+/// square to it whole.
+fn turned_line(
+    turn: &Turn,
+    point: DVec3,
+    direction: DVec3,
+    stretch: Option<(f64, bool)>,
+    corners: &[DVec3],
+) -> Option<Turned> {
+    let (origin, axis, eps) = (turn.origin, turn.axis, turn.eps);
+    let across = direction.cross(axis);
+    if across.length() <= Scale::RELATIVE {
+        let radius = turn.off(point).length();
+        let at = stretch.map_or(0.0, |(middle, _)| middle);
+        return (radius > eps)
+            .then(|| Turned::At(Surface::Cylinder(Cylinder::about(origin, axis, radius)), at));
+    }
+    if (point - origin).dot(across.normalize()).abs() > eps {
+        return None;
+    }
+    let radial = direction.reject_from_normalized(axis);
+    let crossing = -turn.off(point).dot(radial) / radial.length_squared();
+    let apex = point + direction * crossing;
+    let rise = direction.dot(axis);
+    let at = match stretch {
+        Some((middle, _)) => middle,
+        None if rise.abs() > Scale::RELATIVE => {
+            let height = |corner: &DVec3| (*corner - apex).dot(axis);
+            let furthest = (corners.iter())
+                .max_by(|one, other| height(one).abs().total_cmp(&height(other).abs()))?;
+            (height(furthest).abs() > eps).then(|| crossing + height(furthest) / rise)?
+        }
+        None => return None,
+    };
+    let on = point + direction * at;
+    let toward = turn.off(on).try_normalize()?;
+    if rise.abs() <= Scale::RELATIVE {
+        return Some(Turned::At(Surface::Plane(Plane::through(on, axis).0), at));
+    }
+    let meridian = [on, on + (on - apex)]
+        .map(|corner| DVec2::new((corner - origin).dot(axis), turn.off(corner).dot(toward)));
+    Some(Turned::At(
+        Surface::Cone(Cone::through(origin, axis, meridian)),
+        at,
+    ))
+}
+
+/// The sphere or the torus a circle in a plane holding the axis turns into,
+/// a sphere where its centre stands on the axis; a torus read at its
+/// stretch's middle, or at its crest, which no spindle's other lobe holds.
+/// None for a circle in any other plane.
+fn turned_circle(
+    turn: &Turn,
+    swept: &Swept,
+    center: DVec3,
+    normal: DVec3,
+    radius: f64,
+) -> Option<Turned> {
+    let (origin, axis, eps) = (turn.origin, turn.axis, turn.eps);
+    if normal.dot(axis).abs() > Scale::RELATIVE || (center - origin).dot(normal).abs() > eps {
+        return None;
+    }
+    let meridian = DVec2::new((center - origin).dot(axis), turn.off(center).length());
+    if meridian.y <= eps {
+        let ball = Surface::Sphere(Sphere::through(origin, axis, meridian.x, radius));
+        return Some(match swept.stretch {
+            Some((middle, _)) => Turned::At(ball, middle),
+            None => Turned::Facing(ball, true),
+        });
+    }
+    let crest = meridian + DVec2::new(0.0, radius);
+    let ring = Surface::Torus(Torus::through(origin, axis, meridian, radius, crest));
+    let at = match swept.stretch {
+        Some((middle, _)) => middle,
+        None => (swept.curve).parameter(center + turn.off(center).normalize() * radius),
+    };
+    Some(Turned::At(ring, at))
 }
 
 /// Whether the kernel's surface has, at `point`, its own normal the way of
