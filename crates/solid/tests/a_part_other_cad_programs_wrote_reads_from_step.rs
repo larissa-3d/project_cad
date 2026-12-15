@@ -43,6 +43,18 @@
 //! written whole: a shaft whose wall is two half faces, each on a cylindrical
 //! surface of its own, parted by two rulings written as B-splines.
 //!
+//! The four fixtures whose surfaces are swept,
+//! `tests/fixtures/a_*_written_with_surfaces_of_revolution.step` and
+//! `tests/fixtures/a_box_with_a_hole_written_with_surfaces_of_linear_extrusion.step`,
+//! are made by `tests/fixtures/write_the_swept_surface_fixtures.py` out of
+//! FreeCAD's exports of the same parts, every other instance left as FreeCAD
+//! wrote it. Each cylinder, cone, sphere and torus of a turned part is written
+//! as the line or the circle it turns about its axis, and each plane and the
+//! hole's wall of the box as the line or the circle it raises. The axis or the
+//! vector, and the curve, run each of the four ways they can, in turns, and
+//! where the two together turn the surface's normal over, the face's sense is
+//! turned over with it, so that every face faces where FreeCAD's did.
+//!
 //! Closes #1198.
 //! - A file using each form above, written the way OpenCascade writes it,
 //!   reads exactly — no test: it is answered form by form, in the seven
@@ -70,9 +82,17 @@
 //!   `a_shaft_whose_wall_is_split_in_halves_along_b_spline_edges_reads_exact`;
 //!   and an edge used by more than two faces, which no manifold solid has,
 //!   is still declined by name —
-//!   `a_b_spline_edge_used_by_more_than_two_faces_is_declined_by_name`
+//!   `a_b_spline_edge_used_by_more_than_two_faces_is_declined_by_name`. Found
+//!   on the way: a seam round a torus, along a parallel and along a meridian,
+//!   and a meridian seam of a sphere, written as rational B-spline circles,
+//!   read too —
+//!   `a_ring_whose_seams_are_written_as_rational_b_spline_circles_reads_exact`,
+//!   `a_turned_dome_whose_meridian_seam_is_written_as_a_rational_b_spline_reads_exact`
 //! - the third form, `SURFACE_OF_REVOLUTION` of a line or a circle, which is
-//!   a cone, a cylinder, a sphere or a torus —
+//!   a cone, a cylinder, a sphere or a torus: a line along the axis turned
+//!   into a cylinder, a slanted one into a cone, a circle about a point of the
+//!   axis into a sphere and one about a point off it into a torus, each face
+//!   facing the way it should whichever way the axis and the curve run —
 //!   `a_turned_part_written_with_surfaces_of_revolution_reads_exact`; and
 //!   `SURFACE_OF_LINEAR_EXTRUSION` of a line or a circle, which is a plane or
 //!   a cylinder —
@@ -339,42 +359,50 @@ fn opens_exact(text: &str, part: &str, expected: Expected) -> Body {
 
 /// A block 40 by 30 by 20, bored through its height by a hole of radius 6
 /// about `(20, 15)`.
+fn the_block_bored_by_freecad() -> Expected {
+    let section = 40.0 * 30.0 - PI * 6.0 * 6.0;
+    Expected {
+        faces: 7,
+        volume: section * 20.0,
+        area: 2.0 * section + 2.0 * (40.0 + 30.0) * 20.0 + TAU * 6.0 * 20.0,
+        low: DVec3::ZERO,
+        high: DVec3::new(40.0, 30.0, 20.0),
+    }
+}
+
 #[test]
 fn a_box_with_a_hole_freecad_exported_opens_exact() {
-    let section = 40.0 * 30.0 - PI * 6.0 * 6.0;
     opens_exact(
         include_str!("fixtures/a_box_with_a_hole_exported_by_freecad.step"),
         "the box with a hole FreeCAD exported",
-        Expected {
-            faces: 7,
-            volume: section * 20.0,
-            area: 2.0 * section + 2.0 * (40.0 + 30.0) * 20.0 + TAU * 6.0 * 20.0,
-            low: DVec3::ZERO,
-            high: DVec3::new(40.0, 30.0, 20.0),
-        },
+        the_block_bored_by_freecad(),
     );
 }
 
 /// Turned about Z: radius 20 from 0 to 10, a cone narrowing to radius 12 from
 /// 10 to 18, radius 12 up to 40.
-#[test]
-fn a_turned_shaft_with_a_cone_freecad_exported_opens_exact() {
+fn the_turned_shaft_with_a_cone() -> Expected {
     let cone = PI * 8.0 / 3.0 * (20.0 * 20.0 + 20.0 * 12.0 + 12.0 * 12.0);
     let slant = (8.0f64 * 8.0 + 8.0 * 8.0).sqrt();
+    Expected {
+        faces: 5,
+        volume: PI * 20.0 * 20.0 * 10.0 + cone + PI * 12.0 * 12.0 * 22.0,
+        area: PI * 20.0 * 20.0
+            + TAU * 20.0 * 10.0
+            + PI * (20.0 + 12.0) * slant
+            + TAU * 12.0 * 22.0
+            + PI * 12.0 * 12.0,
+        low: DVec3::new(-20.0, -20.0, 0.0),
+        high: DVec3::new(20.0, 20.0, 40.0),
+    }
+}
+
+#[test]
+fn a_turned_shaft_with_a_cone_freecad_exported_opens_exact() {
     opens_exact(
         include_str!("fixtures/a_turned_shaft_with_a_cone_exported_by_freecad.step"),
         "the turned shaft with a cone FreeCAD exported",
-        Expected {
-            faces: 5,
-            volume: PI * 20.0 * 20.0 * 10.0 + cone + PI * 12.0 * 12.0 * 22.0,
-            area: PI * 20.0 * 20.0
-                + TAU * 20.0 * 10.0
-                + PI * (20.0 + 12.0) * slant
-                + TAU * 12.0 * 22.0
-                + PI * 12.0 * 12.0,
-            low: DVec3::new(-20.0, -20.0, 0.0),
-            high: DVec3::new(20.0, 20.0, 40.0),
-        },
+        the_turned_shaft_with_a_cone(),
     );
 }
 
@@ -382,42 +410,50 @@ fn a_turned_shaft_with_a_cone_freecad_exported_opens_exact() {
 /// the circle of radius 14 at 10 up to radius 14 at 16, radius 14 up to 40.
 /// The round's matter and its face are a quarter disc and a quarter circle
 /// turned, by Pappus.
-#[test]
-fn a_turned_shaft_with_a_rounded_shoulder_freecad_exported_opens_exact() {
+fn the_turned_shaft_with_a_rounded_shoulder() -> Expected {
     let quarter_disc = PI * 6.0 * 6.0 / 4.0;
     let quarter_circle = PI * 6.0 / 2.0;
+    Expected {
+        faces: 5,
+        volume: PI * 20.0 * 20.0 * 10.0
+            + PI * 14.0 * 14.0 * 30.0
+            + TAU * (14.0 + 4.0 * 6.0 / (3.0 * PI)) * quarter_disc,
+        area: PI * 20.0 * 20.0
+            + TAU * 20.0 * 10.0
+            + TAU * (14.0 + 2.0 * 6.0 / PI) * quarter_circle
+            + TAU * 14.0 * 24.0
+            + PI * 14.0 * 14.0,
+        low: DVec3::new(-20.0, -20.0, 0.0),
+        high: DVec3::new(20.0, 20.0, 40.0),
+    }
+}
+
+#[test]
+fn a_turned_shaft_with_a_rounded_shoulder_freecad_exported_opens_exact() {
     opens_exact(
         include_str!("fixtures/a_turned_shaft_with_a_rounded_shoulder_exported_by_freecad.step"),
         "the turned shaft with a rounded shoulder FreeCAD exported",
-        Expected {
-            faces: 5,
-            volume: PI * 20.0 * 20.0 * 10.0
-                + PI * 14.0 * 14.0 * 30.0
-                + TAU * (14.0 + 4.0 * 6.0 / (3.0 * PI)) * quarter_disc,
-            area: PI * 20.0 * 20.0
-                + TAU * 20.0 * 10.0
-                + TAU * (14.0 + 2.0 * 6.0 / PI) * quarter_circle
-                + TAU * 14.0 * 24.0
-                + PI * 14.0 * 14.0,
-            low: DVec3::new(-20.0, -20.0, 0.0),
-            high: DVec3::new(20.0, 20.0, 40.0),
-        },
+        the_turned_shaft_with_a_rounded_shoulder(),
     );
 }
 
 /// Turned about Z: radius 15 from 0 to 20, under a half ball of radius 15.
+fn the_turned_dome() -> Expected {
+    Expected {
+        faces: 3,
+        volume: PI * 15.0 * 15.0 * 20.0 + 2.0 / 3.0 * PI * 15.0 * 15.0 * 15.0,
+        area: PI * 15.0 * 15.0 + TAU * 15.0 * 20.0 + TAU * 15.0 * 15.0,
+        low: DVec3::new(-15.0, -15.0, 0.0),
+        high: DVec3::new(15.0, 15.0, 35.0),
+    }
+}
+
 #[test]
 fn a_turned_dome_freecad_exported_opens_exact() {
     opens_exact(
         include_str!("fixtures/a_turned_dome_exported_by_freecad.step"),
         "the turned dome FreeCAD exported",
-        Expected {
-            faces: 3,
-            volume: PI * 15.0 * 15.0 * 20.0 + 2.0 / 3.0 * PI * 15.0 * 15.0 * 15.0,
-            area: PI * 15.0 * 15.0 + TAU * 15.0 * 20.0 + TAU * 15.0 * 15.0,
-            low: DVec3::new(-15.0, -15.0, 0.0),
-            high: DVec3::new(15.0, 15.0, 35.0),
-        },
+        the_turned_dome(),
     );
 }
 
@@ -499,19 +535,21 @@ fn a_ball_freecad_exported_opens_exact() {
 }
 
 /// A torus about Z through the origin, of major radius 20 and minor radius 5.
+fn the_ring() -> Expected {
+    Expected {
+        faces: 1,
+        volume: TAU * 20.0 * PI * 5.0 * 5.0,
+        area: TAU * 20.0 * TAU * 5.0,
+        low: DVec3::new(-25.0, -25.0, -5.0),
+        high: DVec3::new(25.0, 25.0, 5.0),
+    }
+}
+
+const RING: &str = include_str!("fixtures/a_ring_exported_by_freecad.step");
+
 #[test]
 fn a_ring_freecad_exported_opens_exact() {
-    opens_exact(
-        include_str!("fixtures/a_ring_exported_by_freecad.step"),
-        "the ring FreeCAD exported",
-        Expected {
-            faces: 1,
-            volume: TAU * 20.0 * PI * 5.0 * 5.0,
-            area: TAU * 20.0 * TAU * 5.0,
-            low: DVec3::new(-25.0, -25.0, -5.0),
-            high: DVec3::new(25.0, 25.0, 5.0),
-        },
-    );
+    opens_exact(RING, "the ring FreeCAD exported", the_ring());
 }
 
 /// A cone about Z of radius 10 on the ground, its apex at 25.
@@ -929,5 +967,219 @@ fn a_face_on_a_rational_b_spline_surface_is_declined_by_its_number_its_name_and_
             keyword: "B_SPLINE_SURFACE".to_owned(),
         }),
         "the box is not declined at its top, #88 'Dome', on a rational B-spline surface"
+    );
+}
+
+/// A circle's arc written the way OpenCascade writes it as a rational
+/// B-spline: of degree two, in `quarters` quarter turns about `centre` from
+/// `centre + radius * first` towards `second`, the poles on the circle
+/// weighed 1 and those at the corners between them √2/2. Handed back as the
+/// curve's instance `#number`, and its poles' instances numbered from
+/// `#poles` on.
+fn rational_arc(
+    (number, poles): (usize, usize),
+    centre: DVec3,
+    (first, second): (DVec3, DVec3),
+    radius: f64,
+    quarters: usize,
+) -> (String, Vec<String>) {
+    let ways = [first, second, -first, -second];
+    let points: Vec<DVec3> = (0..=2 * quarters)
+        .map(|rank| {
+            let (quarter, corner) = (rank / 2, rank % 2 == 1);
+            let way = if corner {
+                ways[quarter % 4] + ways[(quarter + 1) % 4]
+            } else {
+                ways[quarter % 4]
+            };
+            centre + way * radius
+        })
+        .collect();
+    let numbered: Vec<String> = (0..points.len())
+        .map(|rank| format!("#{}", poles + rank))
+        .collect();
+    let weights: Vec<&str> = (0..points.len())
+        .map(|rank| {
+            if rank % 2 == 1 {
+                "0.707106781187"
+            } else {
+                "1."
+            }
+        })
+        .collect();
+    let multiplicities: Vec<&str> = (0..=quarters)
+        .map(|rank| {
+            if rank == 0 || rank == quarters {
+                "3"
+            } else {
+                "2"
+            }
+        })
+        .collect();
+    let knots: Vec<String> = (0..=quarters)
+        .map(|rank| format!("{:?}", FRAC_PI_2 * rank as f64))
+        .collect();
+    let closed = if quarters == 4 { ".T." } else { ".F." };
+    let curve = format!(
+        "#{number} = ( BOUNDED_CURVE() B_SPLINE_CURVE(2,({}),.UNSPECIFIED.,{closed},.F.) \
+         B_SPLINE_CURVE_WITH_KNOTS(({}),({}),.UNSPECIFIED.) CURVE() \
+         GEOMETRIC_REPRESENTATION_ITEM() RATIONAL_B_SPLINE_CURVE(({})) \
+         REPRESENTATION_ITEM('') );",
+        numbered.join(","),
+        multiplicities.join(","),
+        knots.join(","),
+        weights.join(",")
+    );
+    let points = (points.iter().zip(&numbered))
+        .map(|(point, number)| {
+            format!(
+                "{number} = CARTESIAN_POINT('',({:?},{:?},{:?}));",
+                point.x, point.y, point.z
+            )
+        })
+        .collect();
+    (curve, points)
+}
+
+/// FreeCAD's ring, both its seams — the parallel `#24`, round the axis, and
+/// the meridian `#31`, round the tube — written as rational B-spline
+/// circles: each an edge of the torus's one face with itself.
+#[test]
+fn a_ring_whose_seams_are_written_as_rational_b_spline_circles_reads_exact() {
+    let (parallel, meridian) = ("#24 = CIRCLE('',#25,25.);", "#31 = CIRCLE('',#32,5.);");
+    assert!(
+        RING.contains(parallel) && RING.contains(meridian),
+        "FreeCAD's ring no longer writes its seams as the circles #24 and #31"
+    );
+    let (round_the_axis, round_the_axis_poles) =
+        rational_arc((24, 1001), DVec3::ZERO, (DVec3::X, DVec3::Y), 25.0, 4);
+    let (round_the_tube, round_the_tube_poles) = rational_arc(
+        (31, 1011),
+        DVec3::new(20.0, 0.0, 0.0),
+        (DVec3::X, DVec3::Z),
+        5.0,
+        4,
+    );
+    let text = with_instances_added(
+        &RING
+            .replace(parallel, &round_the_axis)
+            .replace(meridian, &round_the_tube),
+        &[round_the_axis_poles, round_the_tube_poles].concat(),
+    );
+
+    opens_exact(
+        &text,
+        "the ring whose seams are written as rational B-spline circles",
+        the_ring(),
+    );
+}
+
+/// FreeCAD's turned dome, the seam of its half ball — the quarter of a
+/// meridian `#67` from the rim to the pole — written as a rational B-spline
+/// arc.
+#[test]
+fn a_turned_dome_whose_meridian_seam_is_written_as_a_rational_b_spline_reads_exact() {
+    let dome = include_str!("fixtures/a_turned_dome_exported_by_freecad.step");
+    let meridian = "#67 = CIRCLE('',#68,15.);";
+    assert!(
+        dome.contains(meridian),
+        "FreeCAD's turned dome no longer writes its half ball's seam as the circle #67"
+    );
+    let (arc, poles) = rational_arc(
+        (67, 1001),
+        DVec3::new(0.0, 0.0, 20.0),
+        (DVec3::X, DVec3::Z),
+        15.0,
+        1,
+    );
+    let text = with_instances_added(&dome.replace(meridian, &arc), &poles);
+
+    opens_exact(
+        &text,
+        "the turned dome whose meridian seam is written as a rational B-spline",
+        the_turned_dome(),
+    );
+}
+
+#[test]
+fn a_turned_part_written_with_surfaces_of_revolution_reads_exact() {
+    let parts = [
+        (
+            include_str!(
+                "fixtures/a_turned_shaft_with_a_rounded_shoulder_written_with_surfaces_of_revolution.step"
+            ),
+            "the turned shaft with a rounded shoulder, its cylinders and its torus turned lines and a circle",
+            the_turned_shaft_with_a_rounded_shoulder(),
+        ),
+        (
+            include_str!(
+                "fixtures/a_turned_shaft_with_a_cone_written_with_surfaces_of_revolution.step"
+            ),
+            "the turned shaft with a cone, its cylinders and its cone turned lines",
+            the_turned_shaft_with_a_cone(),
+        ),
+        (
+            include_str!("fixtures/a_turned_dome_written_with_surfaces_of_revolution.step"),
+            "the turned dome, its cylinder a turned line and its half ball a turned circle",
+            the_turned_dome(),
+        ),
+    ];
+
+    for (text, part, expected) in parts {
+        opens_exact(text, part, expected);
+    }
+}
+
+#[test]
+fn a_box_with_a_hole_written_with_surfaces_of_linear_extrusion_reads_exact() {
+    opens_exact(
+        include_str!("fixtures/a_box_with_a_hole_written_with_surfaces_of_linear_extrusion.step"),
+        "the box with a hole, its planes raised lines and its hole a raised circle",
+        the_block_bored_by_freecad(),
+    );
+}
+
+const SHOULDER_OF_REVOLUTION: &str = include_str!(
+    "fixtures/a_turned_shaft_with_a_rounded_shoulder_written_with_surfaces_of_revolution.step"
+);
+
+/// The turned shaft with a rounded shoulder written with surfaces of
+/// revolution, the circle its shoulder `#83` turns, `#84`, rewritten as a
+/// cubic B-spline from the same end to the same end: a curve no conic holds,
+/// turned into a surface no analytic kind holds.
+#[test]
+fn a_surface_of_revolution_of_a_b_spline_curve_is_declined_by_name() {
+    let (shoulder, circle) = (
+        "#83 = SURFACE_OF_REVOLUTION('',#84,#89);",
+        "#84 = CIRCLE('',#85,6.);",
+    );
+    let face = (SHOULDER_OF_REVOLUTION.lines())
+        .find(|line| line.contains("ADVANCED_FACE(") && line.contains(",#83,"))
+        .and_then(|line| line.trim_start_matches('#').split_once(" ="))
+        .and_then(|(number, _)| number.parse::<usize>().ok());
+    assert!(
+        SHOULDER_OF_REVOLUTION.contains(shoulder) && SHOULDER_OF_REVOLUTION.contains(circle),
+        "the shoulder no longer turns the circle #84 into the surface #83"
+    );
+    let face = face.expect("a face of the shaft lies on the shoulder #83");
+    let spline = "#84 = B_SPLINE_CURVE_WITH_KNOTS('',3,(#1001,#1002,#1003,#1004),\
+                  .UNSPECIFIED.,.F.,.F.,(4,4),(0.,1.),.UNSPECIFIED.);";
+    let poles = [(20.0, 10.0), (20.0, 13.0), (17.0, 16.0), (14.0, 16.0)]
+        .iter()
+        .enumerate()
+        .map(|(rank, (x, z))| format!("#{} = CARTESIAN_POINT('',({x:?},0.,{z:?}));", 1001 + rank))
+        .collect::<Vec<_>>();
+    let text = with_instances_added(&SHOULDER_OF_REVOLUTION.replace(circle, spline), &poles);
+
+    let unread = step::read(&text, 1.0).err();
+
+    assert_eq!(
+        unread,
+        Some(Unread::UnheldSurface {
+            face,
+            name: String::new(),
+            keyword: "SURFACE_OF_REVOLUTION".to_owned(),
+        }),
+        "the shaft is not declined at its shoulder, #{face}, turned from a B-spline"
     );
 }

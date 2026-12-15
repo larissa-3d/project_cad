@@ -9,9 +9,7 @@ use super::fitted::Spline;
 use super::text::Value;
 use super::units::PLANE_ANGLE;
 use super::{Entity, Exchange};
-use crate::brep::{
-    Circle, Cone, Curve, Cylinder, EllipticCylinder, Line, Plane, Scale, Sphere, Surface, Torus,
-};
+use crate::brep::{Circle, Cone, Curve, Cylinder, Line, Plane, Scale, Sphere, Surface, Torus};
 use crate::step::Unread;
 
 /// What an edge's curve is read against: the surfaces of the faces it
@@ -73,27 +71,10 @@ impl Exchange {
                 let torus = Torus::through(center, axis, meridian, minor, crest);
                 Ok((Surface::Torus(torus), outer))
             }
-            "SURFACE_OF_LINEAR_EXTRUSION" => self.elliptic(&surface),
+            "SURFACE_OF_REVOLUTION" => self.revolved(&surface),
+            "SURFACE_OF_LINEAR_EXTRUSION" => self.extruded(&surface),
             _ => Err(surface.unheld()),
         }
-    }
-
-    /// The wall an ellipse is raised into square to its plane, and whether
-    /// the file raises it along the ellipse's own normal; one raised along
-    /// anything else is no surface the kernel holds.
-    fn elliptic(&self, surface: &Entity) -> Result<(Surface, bool), Unread> {
-        let Ok(ellipse) = self.expect(surface.reference(1)?, "ELLIPSE") else {
-            return Err(surface.unheld());
-        };
-        let (center, axis, first) = self.axes(ellipse.reference(1)?)?;
-        let (major, minor) = (self.radius(&ellipse, 2)?, self.radius(&ellipse, 3)?);
-        let vector = self.expect(surface.reference(2)?, "VECTOR")?;
-        let along = self.direction(vector.reference(1)?)?;
-        if along.cross(axis).length() > Scale::RELATIVE {
-            return Err(surface.unheld());
-        }
-        let wall = EllipticCylinder::about(center, axis, first * major, minor);
-        Ok((Surface::Elliptic(wall), along.dot(axis) > 0.0))
     }
 
     /// The curve of an edge, and whether its parameter grows the way the
@@ -142,7 +123,7 @@ impl Exchange {
         Ok(DVec3::from_array(at))
     }
 
-    fn direction(&self, number: usize) -> Result<DVec3, Unread> {
+    pub(super) fn direction(&self, number: usize) -> Result<DVec3, Unread> {
         let direction = self.expect(number, "DIRECTION")?;
         DVec3::from_array(direction.triple()?)
             .try_normalize()

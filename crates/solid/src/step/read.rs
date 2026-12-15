@@ -8,6 +8,7 @@ mod conic;
 mod fitted;
 mod geometry;
 mod shell;
+mod swept;
 mod text;
 mod units;
 
