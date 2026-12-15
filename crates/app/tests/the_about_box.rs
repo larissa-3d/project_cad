@@ -10,6 +10,11 @@
 //!   clean Mac, after the system's signing warning is accepted — no test: it
 //!   wants a machine of each system with no development tools on it, and is
 //!   tried by hand on the files the Release carries
+//! - The Release also carries a Linux AppImage and a `.tar.gz`, which start on
+//!   a recent mainstream distribution (a clean Ubuntu, for instance) — no test:
+//!   a workflow run on a tag and a system with no development tools, both out
+//!   of `cargo test`'s reach; tried by hand on a Linux machine, on the files
+//!   the Release carries
 //! - The about box shows the tag's version: the tag `v0.0.1-test` reads
 //!   `0.0.1-test`, and a build with no tag reads the Cargo package version —
 //!   `the_version_shown_is_the_tag_s_without_its_v_or_else_the_package_s`
@@ -24,8 +29,13 @@
 //! - from What it does: the workflow also builds on a branch with no tag,
 //!   uploading the files as a CI artefact — no test: a workflow trigger, read
 //!   by GitHub and by nothing that asserts; seen on the branch's own run
-//! - from What it does: Linux is not built for the V1 — no test: an absence
-//!   in the workflow file, read by the reviewer
+//! - from What it does: Linux (x86_64) is built too, added at the human's
+//!   word: an AppImage and a `.tar.gz` archive, in the same Release, with their
+//!   checksums — no test: a workflow run on a tag, out of `cargo test`'s reach;
+//!   settled by pushing the tag and reading the Release it makes
+//! - from Out of scope: distribution packages (`.deb`, `.rpm`), Flatpak and
+//!   Linux on arm64 are not built now — no test: an absence in the workflow
+//!   file, read by the reviewer
 //! - from What must not break: the existing CI (format, clippy, tests, Windows
 //!   build) — no test: `gate.rs` already holds `.github/workflows/ci.yml` to
 //!   `scripts/verify.sh`, and the CI judges itself on the pushed branch

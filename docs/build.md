@@ -106,7 +106,7 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-The run builds, on GitHub's own Windows and macOS machines:
+The run builds, on GitHub's own Windows, macOS and Linux machines:
 
 - `larissa-3d-<version>-windows-x86_64.zip` — `larissa-3d.exe`, for the `msvc`
   target, since the Microsoft libraries are there on a Windows machine. The C
@@ -114,13 +114,19 @@ The run builds, on GitHub's own Windows and macOS machines:
   Visual C++ one the executable would otherwise ask for.
 - `larissa-3d-<version>-macos-universal.zip` — `Larissa 3D.app`, one binary for
   Apple silicon and Intel, joined by `lipo`.
-- `SHA256SUMS`, over the two archives.
+- `larissa-3d-<version>-linux-x86_64.AppImage` — the application in one file,
+  and `larissa-3d-<version>-linux-x86_64.tar.gz` — the binary with its desktop
+  entry and its icon, for whoever installs it by hand. See
+  [Linux](#linux) below.
+- `SHA256SUMS`, over all of them.
 
-Each archive also holds `LICENSE-MIT`, `LICENSE-APACHE`,
+The zips and the tar.gz also hold `LICENSE-MIT`, `LICENSE-APACHE`,
 `third_party_licences.txt`, and the licences of the two fonts the binary
-embeds. The version is the tag without its `v`: it names the files, fills the
-bundle's `Info.plist`, and the about box reads it from `LARISSA_VERSION`, set at
-build time. A tag holding a `-`, such as `v0.0.1-test`, makes a pre-release.
+embeds; the about box shows the third-party and font licences whatever the
+package, the AppImage included. The version is
+the tag without its `v`: it names the files, fills the bundle's `Info.plist`,
+and the about box reads it from `LARISSA_VERSION`, set at build time. A tag
+holding a `-`, such as `v0.0.1-test`, makes a pre-release.
 
 **A push to any branch** runs the same builds and keeps the archives as
 artefacts of the run, with no Release: the packaging is tried on every branch
@@ -129,9 +135,10 @@ version and the commit (`0.1.0-4f22957`), and the about box shows the package
 version.
 
 The packaging lives in scripts rather than in the YAML —
-`scripts/release-version.sh` names the version, `scripts/package-windows.sh`
-and `scripts/package-macos.sh` make the archives. The macOS one runs on a Mac as
-it is, with one binary or several:
+`scripts/release-version.sh` names the version, `scripts/package-windows.sh`,
+`scripts/package-macos.sh` and `scripts/package-linux.sh` make the archives,
+the last from the desktop entry and the icon in `packaging/linux/`. The macOS
+one runs on a Mac as it is, with one binary or several:
 
 ```sh
 cargo build --release -p larissa_app
@@ -141,6 +148,78 @@ scripts/package-macos.sh 0.0.0 dist/larissa-3d-test.zip target/release/larissa-3
 The only credential is the run's own `github.token`, allowed to write the
 repository's contents in the one job that publishes, which runs on a tag only.
 No secret is added, in line with the refusal of #388 above.
+
+### Linux
+
+The Linux job runs on `ubuntu-22.04` rather than the latest runner: a binary
+asks for the `glibc` it was built against or a newer one, and 22.04's 2.35
+lets it start on Ubuntu 22.04, Debian 12 and the Fedora of the day. GitHub
+retires its oldest Ubuntu image once a newer one is out, and 26.04 is: the
+day 22.04 goes, the job moves into an `ubuntu:22.04` container rather than
+onto a newer runner.
+
+What a user needs: x86_64, a `glibc` of 2.35 or newer, X11 or Wayland, and a
+graphics driver that speaks Vulkan or OpenGL. The AppImage is made executable
+once (`chmod +x`) and run; it mounts itself through FUSE, and where there is
+none, `--appimage-extract-and-run` runs it without. Its runtime is linked
+statically, so `libfuse2` is not needed.
+
+The AppImage is made by `appimagetool`, with the runtime it embeds, both
+downloaded from their GitHub releases at a pinned version and refused unless
+they match the hashes written in `scripts/package-linux.sh`. That is the one
+download the release makes outside `cargo`: two files that are the same bytes
+on every run, not a service called, which is what #388 refused. Moving to a
+newer `appimagetool` is changing the version and the hash there together.
+
+**The icon is a stand-in** until the application has a logo:
+`packaging/linux/larissa-3d.svg`, the « Pièce » icon of the interface drawn
+in amber on the application's background. The job turns it into a 512 px
+PNG with `rsvg-convert`, which more desktops read than an SVG.
+
+### Versions
+
+A version is three numbers, `MAJOR.MINOR.PATCH`, and its tag is `v` before
+them: `v0.2.1`. A suffix such as `-test` or `-rc1` marks a pre-release
+(`v0.3.0-rc1`), which the workflow publishes as a GitHub pre-release.
+
+**The number is chosen when publishing, not with each fix.** Deciding to
+publish, one looks at what changed since the last release and picks the
+number; a number that goes up sets those on its right back to 0 (`0.2.1`, then
+`0.3.0`).
+
+- `MINOR` — a complete advance the user notices as a new ability: importing,
+  exporting and editing STEP, say, or a first version of assembly.
+- `PATCH` — fixes and small improvements. In doubt, `PATCH`.
+
+**`0.x` says the application is not stable**, and anything may change; it
+stays there while the core is incomplete. `1.0.0` is a promise of reliability,
+given when a human decides it can be kept. Until then the roadmap's names — V1
+parts, V2 assembly, V3 simulation or drawings — live in the roadmap, not in
+the number: assembly may ship as a `0.x` while the part kernel keeps
+improving. After `1.0.0`, `MAJOR` counts generations of the application.
+
+**A tag is cut on `main`, once the pull request is merged**, never on a
+branch:
+
+```sh
+git checkout main
+git pull
+git tag v0.2.1
+git push origin v0.2.1
+```
+
+`v0.0.1-test` is the one exception: a test of the release workflow, cut on a
+branch. It can be deleted, its Release with it:
+`gh release delete v0.0.1-test --cleanup-tag`.
+
+**The tag is the one source of the version.** The release build hands it to
+the application as `LARISSA_VERSION`, and that is what the about box shows. The
+`version` of the workspace `Cargo.toml` is only what a local build without a
+tag falls back on; it is not raised by hand for a release.
+
+**Comparing two versions**, as the update notice of #1187 will, goes number by
+number — `MAJOR`, then `MINOR`, then `PATCH` — and a pre-release comes before
+its release: `0.3.0-rc1`, then `0.3.0`, then `0.3.1`.
 
 ### The third-party licences
 
@@ -175,7 +254,8 @@ than crates, so `cargo about` does not see them; their licences sit beside them.
   copy is called damaged rather than offered to open anyway. Both systems warn
   of an unidentified developer on the first launch, and the warning is
   accepted once.
-- **Linux**, not built for the V1.
+- **Linux packages** (`.deb`, `.rpm`, Flatpak), and Linux on ARM: the
+  AppImage and the tar.gz are x86_64 only.
 - **An installer** (`.msi`, `.dmg`): an archive is unzipped, and the
   application runs from where it lands.
 
@@ -208,6 +288,6 @@ who are not.
 ## Other platforms
 
 Linux and macOS compile natively with `cargo build --release -p larissa_app`.
-Windows and macOS are shipped as zip archives by the release workflow (see
-[Releases](#releases)); Linux is not shipped, and there is no installer package
-(`.msi`, `.dmg`, AppImage).
+The release workflow ships Windows and macOS as zip archives and Linux x86_64
+as an AppImage and a tar.gz (see [Releases](#releases)); there is no installer
+(`.msi`, `.dmg`) and no Linux package (`.deb`, `.rpm`, Flatpak).

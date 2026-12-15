@@ -1,7 +1,7 @@
 name: Release
 
-# A tag v* builds the Windows and macOS applications and publishes them as a
-# GitHub Release. A push to any branch builds them the same way and keeps them
+# A tag v* builds the Windows, macOS and Linux applications and publishes them
+# as a GitHub Release. A push to any branch builds them the same way and keeps them
 # as artefacts of the run only, so the packaging is tried before the day it is
 # needed.
 on:
@@ -70,9 +70,32 @@ jobs:
           name: larissa-3d-macos-universal
           path: dist/
 
+  linux:
+    name: Linux application
+    # A binary asks for the glibc it was built against or a newer one: 22.04's
+    # 2.35 lets it start on Ubuntu 22.04, Debian 12 and the Fedora of the day.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/ci-deps-ubuntu.sh
+      - run: sudo apt-get install -y --no-install-recommends -o Acquire::Retries=5 librsvg2-bin
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo install cargo-about --version 0.9.3 --locked --features cli
+      - run: cargo about generate --locked --fail -c about.toml -m crates/app/Cargo.toml about.hbs -o crates/app/assets/third_party_licences.txt
+      # Any other build embeds the committed list, so a branch whose list went stale fails here.
+      - if: github.ref_type == 'branch'
+        run: git diff --exit-code crates/app/assets/third_party_licences.txt
+      - run: scripts/release-version.sh >> "$GITHUB_ENV"
+      - run: cargo build --release -p larissa_app --bin larissa-3d
+      - run: scripts/package-linux.sh "dist/larissa-3d-$ARCHIVE_VERSION-linux-x86_64" target/release/larissa-3d
+      - uses: actions/upload-artifact@v4
+        with:
+          name: larissa-3d-linux-x86_64
+          path: dist/
+
   checksums:
     name: Checksums
-    needs: [windows, macos]
+    needs: [windows, macos, linux]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -80,7 +103,7 @@ jobs:
           pattern: larissa-3d-*
           path: dist
           merge-multiple: true
-      - run: cd dist && sha256sum -- *.zip | tee SHA256SUMS
+      - run: cd dist && sha256sum -- *.zip *.tar.gz *.AppImage | tee SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: larissa-3d-checksums
