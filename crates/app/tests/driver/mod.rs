@@ -305,7 +305,16 @@ pub fn open_with_profiles_and_dialogs(
 /// The application on the default window, its drawing held as `open` holds
 /// it, the releases it asks after played by `published`.
 pub fn open_with_releases(test: &str, published: &Published) -> App {
-    let at = laid_out(test, larissa_prefs::Settings::default());
+    open_held_with_releases(test, larissa_prefs::Settings::default(), published)
+}
+
+/// The same, with these settings already saved.
+pub fn open_held_with_releases(
+    test: &str,
+    settings: larissa_prefs::Settings,
+    published: &Published,
+) -> App {
+    let at = laid_out(test, settings);
     let mut app = launched_with(at, SCREEN, None, published.clone());
     app.ctx
         .data_mut(|data| data.insert_temp(held_canvas(), HeldCanvas));
@@ -313,42 +322,66 @@ pub fn open_with_releases(test: &str, published: &Published) -> App {
     app
 }
 
+/// How long a release page holding its answer back waits for its test to let
+/// it go, at most: a shell asking on its frame thread would otherwise hold
+/// that thread, and the test with it, for ever.
+const HELD_BACK_AT_MOST: std::time::Duration = std::time::Duration::from_secs(10);
+
 /// The releases published, as a test plays them: what the application is
-/// told when it asks for the latest, and how many times it asked. Every
-/// launch of the driver is handed one, answering that nothing is published
-/// unless its test says otherwise, so that no test ever reaches the network.
+/// told when it asks for the latest, how many times it asked, and from which
+/// threads. Every launch of the driver is handed one, answering that nothing
+/// is published unless its test says otherwise, so that no test ever reaches
+/// the network.
 #[derive(Clone)]
 pub struct Published(std::sync::Arc<PublishedState>);
 
 struct PublishedState {
     answer: Answer,
     asked: std::sync::atomic::AtomicUsize,
+    asked_from: std::sync::Mutex<Vec<std::thread::ThreadId>>,
+    /// Whether the test has let the answer go, for a page holding it back.
+    held_back: Option<(std::sync::Mutex<bool>, std::sync::Condvar)>,
 }
 
 enum Answer {
     Nothing,
     Release { version: String, page: String },
-    NoAnswer,
+    Unanswered,
 }
 
 impl Published {
     /// Nothing published, as today: the only release is a pre-release.
     pub fn nothing() -> Self {
-        Self::answering(Answer::Nothing)
+        Self::answering(Answer::Nothing, false)
     }
 
     /// A release tagged `version`, as the tag writes it — `v0.2.0` or
     /// `0.2.0` — its page at `page`.
     pub fn release(version: &str, page: &str) -> Self {
-        Self::answering(Answer::Release {
-            version: version.to_owned(),
-            page: page.to_owned(),
-        })
+        Self::answering(Self::a_release(version, page), false)
+    }
+
+    /// The same release, its answer held back until the test calls
+    /// `let_it_answer`, as a slow network holds it: the question stays put
+    /// while the application goes on. Held longer than `HELD_BACK_AT_MOST`, it
+    /// gives no answer at all.
+    pub fn held_back(version: &str, page: &str) -> Self {
+        Self::answering(Self::a_release(version, page), true)
     }
 
     /// No answer at all: the network cut, or an answer that cannot be read.
     pub fn no_answer() -> Self {
-        Self::answering(Answer::NoAnswer)
+        Self::answering(Answer::Unanswered, false)
+    }
+
+    /// Lets a page holding its answer back give it.
+    pub fn let_it_answer(&self) {
+        if let Some((let_go, told)) = &self.0.held_back {
+            *let_go
+                .lock()
+                .expect("no thread panicked holding the answer") = true;
+            told.notify_all();
+        }
     }
 
     /// How many times the application has asked for the latest release.
@@ -356,11 +389,44 @@ impl Published {
         self.0.asked.load(std::sync::atomic::Ordering::SeqCst)
     }
 
-    fn answering(answer: Answer) -> Self {
+    /// The thread each question came from, in order.
+    pub fn asked_from(&self) -> Vec<std::thread::ThreadId> {
+        self.0
+            .asked_from
+            .lock()
+            .expect("no thread panicked while asking")
+            .clone()
+    }
+
+    fn a_release(version: &str, page: &str) -> Answer {
+        Answer::Release {
+            version: version.to_owned(),
+            page: page.to_owned(),
+        }
+    }
+
+    fn answering(answer: Answer, held_back: bool) -> Self {
         Self(std::sync::Arc::new(PublishedState {
             answer,
             asked: std::sync::atomic::AtomicUsize::new(0),
+            asked_from: std::sync::Mutex::new(Vec::new()),
+            held_back: held_back.then(|| (std::sync::Mutex::new(false), std::sync::Condvar::new())),
         }))
+    }
+
+    /// Whether the test let the answer go in time, waiting for it if this
+    /// page holds its answer back.
+    fn let_go(&self) -> bool {
+        let Some((let_go, told)) = &self.0.held_back else {
+            return true;
+        };
+        let held = let_go
+            .lock()
+            .expect("no thread panicked holding the answer");
+        let (held, _) = told
+            .wait_timeout_while(held, HELD_BACK_AT_MOST, |let_go| !*let_go)
+            .expect("no thread panicked holding the answer");
+        *held
     }
 }
 
@@ -370,15 +436,23 @@ impl larissa_app::ports::releases::Releases for Published {
     ) -> Result<Option<larissa_app::ports::releases::Release>, larissa_app::ports::releases::NoAnswer>
     {
         self.0
+            .asked_from
+            .lock()
+            .expect("no thread panicked while asking")
+            .push(std::thread::current().id());
+        self.0
             .asked
             .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        if !self.let_go() {
+            return Err(larissa_app::ports::releases::NoAnswer);
+        }
         match &self.0.answer {
             Answer::Nothing => Ok(None),
             Answer::Release { version, page } => Ok(Some(larissa_app::ports::releases::Release {
                 version: version.clone(),
                 page: page.clone(),
             })),
-            Answer::NoAnswer => Err(larissa_app::ports::releases::NoAnswer),
+            Answer::Unanswered => Err(larissa_app::ports::releases::NoAnswer),
         }
     }
 }

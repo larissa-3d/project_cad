@@ -1250,6 +1250,13 @@ fn switches() -> [Switch; 6] {
             reads: |settings| settings.reopen_at_last_size,
             takes: |settings, from| settings.reopen_at_last_size = from.reopen_at_last_size,
         },
+        Switch {
+            page: "Apparence",
+            name: "Chercher une nouvelle version au démarrage",
+            field: "check_for_newer_version",
+            reads: |settings| settings.check_for_newer_version,
+            takes: |settings, from| settings.check_for_newer_version = from.check_for_newer_version,
+        },
     ]
 }
 

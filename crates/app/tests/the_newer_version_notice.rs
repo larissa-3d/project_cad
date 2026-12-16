@@ -29,7 +29,13 @@
 //!   `dismissing_the_notice_takes_it_off_the_screen`
 //! - from What it does: the preferences have a switch to turn the check off,
 //!   on by default, and off is honoured with no request at all —
-//!   `with_the_check_switched_off_no_request_is_made`
+//!   `with_the_check_switched_off_no_request_is_made` for no request; the
+//!   switch, « Chercher une nouvelle version au démarrage » on the
+//!   « Apparence » page, writes its field and no other in
+//!   `each_switch_writes_the_field_its_checkbox_wrote` of `the_preferences.rs`;
+//!   on by default, for a new profile and for one written before the switch
+//!   existed, in `checking_for_a_newer_version_is_on_by_default` of
+//!   `crates/prefs/src/settings/tests.rs`
 //! - from What it does: no network, no notice: the application starts as if
 //!   nothing happened —
 //!   `with_the_network_cut_the_application_starts_and_shows_no_error`
@@ -63,6 +69,10 @@
 //! thread of its own, so a test waits for the answer by running frames a few
 //! milliseconds apart, a bounded number of them, rather than by sleeping once
 //! and hoping.
+//!
+//! No request is read after as many frames as the same launch with the check
+//! on took to ask, and more: a check that never asked at all would otherwise
+//! pass for one switched off.
 //!
 //! The current version is the one the about box shows, and "newer" and "same"
 //! are built from it, never written out: a release tag changes it.
@@ -145,6 +155,35 @@ fn texts_on_screen(app: &driver::App) -> BTreeSet<String> {
         .collect()
 }
 
+/// How many frames the application took to ask for the latest release, past
+/// those of its launch: `FRAMES_TO_WAIT` at most, after which it never asked.
+fn frames_until_asked(app: &mut driver::App, published: &driver::Published, with: &str) -> usize {
+    let mut frames = 0;
+    while published.asked() == 0 {
+        assert!(
+            frames < FRAMES_TO_WAIT,
+            "running {} with {with}, the application never asked whether a newer version is \
+             published, in {FRAMES_TO_WAIT} frames",
+            current_version(),
+        );
+        app.step();
+        std::thread::sleep(BETWEEN_FRAMES);
+        frames += 1;
+    }
+    frames
+}
+
+/// Runs this many frames a few milliseconds apart, then lets the screen
+/// settle.
+fn run_frames(app: &mut driver::App, frames: usize) {
+    for _ in 0..frames {
+        app.step();
+        std::thread::sleep(BETWEEN_FRAMES);
+    }
+    app.run();
+    driver::hold_the_canvas(app);
+}
+
 /// What the screen reads once the application has asked for the latest
 /// release and had the time to hear its answer.
 fn read_once_answered(
@@ -152,20 +191,21 @@ fn read_once_answered(
     published: &driver::Published,
     with: &str,
 ) -> BTreeSet<String> {
-    assert!(
-        frames_until(app, |_| published.asked() > 0),
-        "running {} with {with}, the application never asked whether a newer version is \
-         published, in {FRAMES_TO_WAIT} frames",
-        current_version(),
-    );
-    for _ in 0..FRAMES_AFTER_THE_ASK {
-        app.step();
-        std::thread::sleep(BETWEEN_FRAMES);
-    }
-    app.run();
-    driver::hold_the_canvas(app);
+    frames_until_asked(app, published, with);
+    run_frames(app, FRAMES_AFTER_THE_ASK);
     texts_on_screen(app)
 }
+
+/// What the start menu reads with nothing published, once the answer is in:
+/// a launch with nothing to tell.
+fn the_start_menu_with_nothing_published(test: &str) -> BTreeSet<String> {
+    let nothing = driver::Published::nothing();
+    let mut app = driver::open_with_releases(test, &nothing);
+    read_once_answered(&mut app, &nothing, "nothing published")
+}
+
+/// What the part screen's ribbon offers, and the start menu does not.
+const NEW_SKETCH: &str = "Nouvelle esquisse";
 
 #[test]
 fn a_newer_version_published_shows_a_notice_whose_link_opens_its_release_page() {
@@ -221,11 +261,8 @@ fn a_newer_version_published_shows_a_notice_whose_link_opens_its_release_page() 
 #[test]
 fn the_same_version_published_shows_no_notice() {
     let current = current_version();
-    let nothing = driver::Published::nothing();
-    let with_nothing_published = {
-        let mut app = driver::open_with_releases("the_same_version_nothing_published", &nothing);
-        read_once_answered(&mut app, &nothing, "nothing published")
-    };
+    let with_nothing_published =
+        the_start_menu_with_nothing_published("the_same_version_nothing_published");
 
     for (test, tag) in [
         (
@@ -245,4 +282,86 @@ fn the_same_version_published_shows_no_notice() {
              does not with nothing published",
         );
     }
+}
+
+#[test]
+fn with_the_check_switched_off_no_request_is_made() {
+    let newer = a_version_after(current_version());
+    let tag = format!("v{newer}");
+    let switched_on = driver::Published::release(&tag, &page_of(&tag));
+    let mut app = driver::open_with_releases("with_the_check_switched_on", &switched_on);
+    let frames_to_ask = frames_until_asked(
+        &mut app,
+        &switched_on,
+        &format!("{tag} published and the check on"),
+    );
+
+    let switched_off = driver::Published::release(&tag, &page_of(&tag));
+    let settings = larissa_prefs::Settings {
+        check_for_newer_version: false,
+        ..larissa_prefs::Settings::default()
+    };
+    let mut app =
+        driver::open_held_with_releases("with_the_check_switched_off", settings, &switched_off);
+    run_frames(&mut app, frames_to_ask + FRAMES_AFTER_THE_ASK);
+
+    assert_eq!(
+        switched_off.asked(),
+        0,
+        "with the check switched off, the application asked whether a newer version is \
+         published, where the same launch with the check on had asked {frames_to_ask} frames \
+         after it opened",
+    );
+}
+
+#[test]
+fn with_the_network_cut_the_application_starts_and_shows_no_error() {
+    let with_nothing_published =
+        the_start_menu_with_nothing_published("with_the_network_cut_nothing_published");
+    let cut = driver::Published::no_answer();
+    let mut app = driver::open_with_releases("with_the_network_cut", &cut);
+    let read = read_once_answered(&mut app, &cut, "the network cut");
+
+    let shown: Vec<&String> = read.difference(&with_nothing_published).collect();
+    let missing: Vec<&String> = with_nothing_published.difference(&read).collect();
+    assert!(
+        shown.is_empty() && missing.is_empty(),
+        "with the network cut, the start menu reads {shown:?}, which it does not with nothing \
+         published, and lacks {missing:?}, which it then reads",
+    );
+}
+
+#[test]
+fn an_answer_arriving_once_a_part_is_open_shows_over_the_part_screen() {
+    let newer = a_version_after(current_version());
+    let tag = format!("v{newer}");
+    let published = driver::Published::held_back(&tag, &page_of(&tag));
+    let mut app = driver::open_with_releases("an_answer_arriving_once_a_part_is_open", &published);
+    frames_until_asked(
+        &mut app,
+        &published,
+        &format!("{tag} published, its answer held back"),
+    );
+
+    driver::create_a_part(&mut app, "Support");
+    assert!(
+        driver::a_button_reads(&app, NEW_SKETCH),
+        "no part opened while the answer was held back, the screen showing {:?}",
+        driver::on_screen(&app),
+    );
+    published.let_it_answer();
+    let shown = frames_until(&mut app, |app| driver::shows_or_says(app, &newer));
+
+    let frames_thread = std::thread::current().id();
+    assert!(
+        !published.asked_from().contains(&frames_thread),
+        "the application asked for the latest release on the thread that runs its frames, \
+         which waits for the answer as long as the network takes to give it",
+    );
+    assert!(
+        shown && driver::a_button_reads(&app, NEW_SKETCH),
+        "the answer naming {newer} came once a part was open, and the part screen shows no \
+         notice of it in {FRAMES_TO_WAIT} frames: it reads {:?}",
+        texts_on_screen(&app),
+    );
 }

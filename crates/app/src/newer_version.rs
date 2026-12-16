@@ -36,11 +36,13 @@ impl NewerVersion {
         }
     }
 
-    /// Puts the question, the first time only, and calls `wake` once its
-    /// answer is in.
-    pub fn ask(&mut self, wake: impl FnOnce() + Send + 'static) {
+    /// Puts the question the first time it is called, if it is `wanted`, and
+    /// calls `wake` once its answer is in. What that first call decided holds
+    /// for the launch.
+    pub fn ask(&mut self, wanted: bool, wake: impl FnOnce() + Send + 'static) {
         let asking = std::mem::replace(&mut self.asking, Asking::Heard(None));
         self.asking = match asking {
+            Asking::NotYet(_) if !wanted => Asking::Heard(None),
             Asking::NotYet(releases) => {
                 let (told, heard) = mpsc::channel();
                 std::thread::spawn(move || {
