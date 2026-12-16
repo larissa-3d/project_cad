@@ -19,14 +19,28 @@
 //!   same day makes no request, and still shows a newer version the first one
 //!   found —
 //!   `a_second_launch_the_same_day_asks_nothing_and_still_shows_the_newer_version`
+//! - decided on opening: an answer that nothing is published is a check too —
+//!   `a_launch_after_nothing_was_published_the_same_day_asks_nothing`
+//! - decided on opening: a launch whose last check is more than a day old asks
+//!   again — `a_launch_a_day_after_the_last_check_asks_again`, which lays a
+//!   check 25 hours old through `larissa_prefs::VersionCheck`: a day counted in
+//!   hours or in dates, either asks again then
 //! - decided on opening: an ask that got no answer records nothing, so the
 //!   next launch asks again — `a_launch_after_an_unanswered_ask_asks_again`
+//! - decided on the way: what a check remembers is the release it found,
+//!   never whether it was newer, so a version that has caught up with it shows
+//!   no notice the same day —
+//!   `a_release_found_today_that_this_version_has_caught_up_with_shows_no_notice`
 //! - decided on opening: the line stands on every screen, the part screen as
 //!   well as the start menu, since the answer often arrives once a part is
 //!   already open —
 //!   `an_answer_arriving_once_a_part_is_open_shows_over_the_part_screen`
 //! - decided on opening: the line can be dismissed —
-//!   `dismissing_the_notice_takes_it_off_the_screen`
+//!   `dismissing_the_notice_takes_it_off_the_screen`: its « Masquer » takes it
+//!   off for the rest of the launch, a part opened afterwards included
+//! - decided on the way: a notice dismissed shows again at the next
+//!   launch, a dismissal lasting the launch alone and nothing of it being kept
+//!   — `a_notice_dismissed_shows_again_at_the_next_launch`
 //! - from What it does: the preferences have a switch to turn the check off,
 //!   on by default, and off is honoured with no request at all —
 //!   `with_the_check_switched_off_no_request_is_made` for no request; the
@@ -48,10 +62,17 @@
 //!   network; read at review in `crates/app/src/adapters/`
 //! - from What must not break: `architecture.rs`, network only in an adapter
 //!   behind a port, as the disk is; `cao_part` and the domains take none — no
-//!   test: `architecture.rs` holds `larissa_part` and the domains to their
-//!   dependencies and to `std::net`, but leaves `larissa_app` out of its rule on
-//!   reaching outside, so the adapter standing in `crates/app/src/adapters/`
-//!   alone is read at review
+//!   test: in this file; held by `only_an_adapter_of_the_shell_reaches_the_network`
+//!   in `crates/app/tests/architecture.rs`, under its own block, which refuses
+//!   `ureq`, `rustls` and `std::net` anywhere in the sources but
+//!   `crates/app/src/adapters/`, and `ureq` and `rustls` in any manifest but
+//!   `larissa_app`'s
+//! - decided on opening: GitHub's answer reads as the latest release on a 200,
+//!   as nothing published on a 404, and as no answer on any other status or on
+//!   a body that does not name both a tag and a page — no test: in this file;
+//!   held by `a_latest_release_answered_by_github_reads_as_its_tag_and_its_page`
+//!   and the three tests after it, in
+//!   `crates/app/src/adapters/github_releases/tests.rs`, under its own block
 //! - from What must not break: start time, the request never blocks the first
 //!   frame — `an_answer_arriving_once_a_part_is_open_shows_over_the_part_screen`:
 //!   the release page holds its answer back while the test opens a part, which
@@ -73,6 +94,10 @@
 //! No request is read after as many frames as the same launch with the check
 //! on took to ask, and more: a check that never asked at all would otherwise
 //! pass for one switched off.
+//!
+//! Two launches of the same test share its folder, as two starts of the
+//! application share the user's: `driver::open_again_with_releases` opens over
+//! what the first left, and the first is dropped before, as a user quits.
 //!
 //! The current version is the one the about box shows, and "newer" and "same"
 //! are built from it, never written out: a release tag changes it.
@@ -206,6 +231,50 @@ fn the_start_menu_with_nothing_published(test: &str) -> BTreeSet<String> {
 
 /// What the part screen's ribbon offers, and the start menu does not.
 const NEW_SKETCH: &str = "Nouvelle esquisse";
+
+/// What the button that takes the notice off the screen reads.
+const HIDE: &str = "Masquer";
+
+/// Runs frames until the notice of `newer` shows, the test failing when it
+/// never does.
+fn wait_for_the_notice(app: &mut driver::App, newer: &str, published: &driver::Published) {
+    assert!(
+        frames_until(app, |app| driver::shows_or_says(app, newer)),
+        "running {} with {newer} published, no notice of it showed in {FRAMES_TO_WAIT} \
+         frames; the application asked {} times, and the screen reads {:?}",
+        current_version(),
+        published.asked(),
+        texts_on_screen(app),
+    );
+}
+
+/// Takes the notice off the screen by its « Masquer », the one button of
+/// that name on screen.
+fn hide_the_notice(app: &mut driver::App) {
+    {
+        let buttons: Vec<egui_kittest::Node<'_>> = app
+            .query_all_by_role(Role::Button)
+            .filter(|node| node.accesskit_node().label().as_deref() == Some(HIDE))
+            .collect();
+        let [hide] = buttons.as_slice() else {
+            panic!(
+                "the screen holds {} « {HIDE} » buttons, where the notice carries one; it \
+                 reads {:?}",
+                buttons.len(),
+                texts_on_screen(app),
+            );
+        };
+        let screen = app.ctx.content_rect();
+        assert!(
+            screen.contains(hide.rect().center()),
+            "« {HIDE} » sits at {:?}, off the {screen:?} screen, where a click reaches nothing",
+            hide.rect(),
+        );
+        hide.click();
+    }
+    app.run();
+    driver::hold_the_canvas(app);
+}
 
 #[test]
 fn a_newer_version_published_shows_a_notice_whose_link_opens_its_release_page() {
@@ -364,4 +433,166 @@ fn an_answer_arriving_once_a_part_is_open_shows_over_the_part_screen() {
          notice of it in {FRAMES_TO_WAIT} frames: it reads {:?}",
         texts_on_screen(&app),
     );
+}
+
+#[test]
+fn a_second_launch_the_same_day_asks_nothing_and_still_shows_the_newer_version() {
+    let test = "a_second_launch_the_same_day_asks_nothing";
+    let newer = a_version_after(current_version());
+    let tag = format!("v{newer}");
+    let first = driver::Published::release(&tag, &page_of(&tag));
+    let mut app = driver::open_with_releases(test, &first);
+    wait_for_the_notice(&mut app, &newer, &first);
+    drop(app);
+
+    let second = driver::Published::nothing();
+    let mut app = driver::open_again_with_releases(test, &second);
+    let shown = frames_until(&mut app, |app| driver::shows_or_says(app, &newer));
+    run_frames(&mut app, FRAMES_AFTER_THE_ASK);
+
+    assert_eq!(
+        second.asked(),
+        0,
+        "launched again the same day, the application asked once more whether a newer \
+         version is published",
+    );
+    assert!(
+        shown && driver::shows_or_says(&app, &newer),
+        "launched again the same day, the application no longer tells of {newer}, which the \
+         first launch found; the screen reads {:?}",
+        texts_on_screen(&app),
+    );
+}
+
+#[test]
+fn a_launch_after_nothing_was_published_the_same_day_asks_nothing() {
+    let test = "a_launch_after_nothing_was_published";
+    let first = driver::Published::nothing();
+    let mut app = driver::open_with_releases(test, &first);
+    read_once_answered(&mut app, &first, "nothing published");
+    drop(app);
+
+    let newer = a_version_after(current_version());
+    let tag = format!("v{newer}");
+    let second = driver::Published::release(&tag, &page_of(&tag));
+    let mut app = driver::open_again_with_releases(test, &second);
+    run_frames(&mut app, FRAMES_AFTER_THE_ASK);
+
+    assert_eq!(
+        second.asked(),
+        0,
+        "launched again the same day, after an answer that nothing was published, the \
+         application asked once more: that answer is a check as much as a release found",
+    );
+}
+
+#[test]
+fn a_launch_after_an_unanswered_ask_asks_again() {
+    let test = "a_launch_after_an_unanswered_ask";
+    let first = driver::Published::no_answer();
+    let mut app = driver::open_with_releases(test, &first);
+    read_once_answered(&mut app, &first, "the network cut");
+    drop(app);
+
+    let second = driver::Published::nothing();
+    let mut app = driver::open_again_with_releases(test, &second);
+    frames_until_asked(
+        &mut app,
+        &second,
+        "nothing published, the launch before it having had no answer",
+    );
+}
+
+#[test]
+fn a_launch_a_day_after_the_last_check_asks_again() {
+    let newer = a_version_after(current_version());
+    let tag = format!("v{newer}");
+    let published = driver::Published::release(&tag, &page_of(&tag));
+    let yesterday = larissa_prefs::VersionCheck {
+        checked_at: chrono::Utc::now() - chrono::Duration::hours(25),
+        latest: None,
+    };
+    let mut app = driver::open_with_releases_remembering(
+        "a_launch_a_day_after_the_last_check",
+        &yesterday,
+        &published,
+    );
+
+    frames_until_asked(
+        &mut app,
+        &published,
+        &format!("{tag} published, the last check 25 hours old"),
+    );
+    wait_for_the_notice(&mut app, &newer, &published);
+}
+
+#[test]
+fn a_release_found_today_that_this_version_has_caught_up_with_shows_no_notice() {
+    let current = current_version();
+    let with_nothing_published =
+        the_start_menu_with_nothing_published("a_release_caught_up_with_nothing_published");
+    let tag = format!("v{current}");
+    let today = larissa_prefs::VersionCheck {
+        checked_at: chrono::Utc::now() - chrono::Duration::minutes(5),
+        latest: Some(larissa_prefs::LatestRelease {
+            version: tag.clone(),
+            page: page_of(&tag),
+        }),
+    };
+    let published = driver::Published::nothing();
+    let mut app =
+        driver::open_with_releases_remembering("a_release_caught_up_with", &today, &published);
+    run_frames(&mut app, FRAMES_AFTER_THE_ASK);
+
+    let shown: Vec<String> = texts_on_screen(&app)
+        .difference(&with_nothing_published)
+        .cloned()
+        .collect();
+    assert!(
+        shown.is_empty(),
+        "running {current}, after a check earlier today found {tag}, the screen reads \
+         {shown:?}, which it does not with nothing published",
+    );
+}
+
+#[test]
+fn dismissing_the_notice_takes_it_off_the_screen() {
+    let newer = a_version_after(current_version());
+    let tag = format!("v{newer}");
+    let published = driver::Published::release(&tag, &page_of(&tag));
+    let mut app = driver::open_with_releases("dismissing_the_notice", &published);
+    wait_for_the_notice(&mut app, &newer, &published);
+
+    hide_the_notice(&mut app);
+    run_frames(&mut app, FRAMES_AFTER_THE_ASK);
+    assert!(
+        !driver::shows_or_says(&app, &newer) && app.query_all_by_role(Role::Link).count() == 0,
+        "« {HIDE} » was clicked and the notice of {newer} still shows; the screen reads {:?}",
+        texts_on_screen(&app),
+    );
+
+    driver::create_a_part(&mut app, "Support");
+    run_frames(&mut app, FRAMES_AFTER_THE_ASK);
+    assert!(
+        driver::a_button_reads(&app, NEW_SKETCH) && !driver::shows_or_says(&app, &newer),
+        "the notice of {newer}, taken off the start menu, came back once a part was open; the \
+         screen reads {:?}",
+        texts_on_screen(&app),
+    );
+}
+
+#[test]
+fn a_notice_dismissed_shows_again_at_the_next_launch() {
+    let test = "a_notice_dismissed_shows_again";
+    let newer = a_version_after(current_version());
+    let tag = format!("v{newer}");
+    let first = driver::Published::release(&tag, &page_of(&tag));
+    let mut app = driver::open_with_releases(test, &first);
+    wait_for_the_notice(&mut app, &newer, &first);
+    hide_the_notice(&mut app);
+    drop(app);
+
+    let second = driver::Published::release(&tag, &page_of(&tag));
+    let mut app = driver::open_again_with_releases(test, &second);
+    wait_for_the_notice(&mut app, &newer, &second);
 }

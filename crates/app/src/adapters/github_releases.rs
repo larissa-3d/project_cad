@@ -78,3 +78,6 @@ fn tls() -> TlsConfig {
         .unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::ring::default_provider()))
         .build()
 }
+
+#[cfg(test)]
+mod tests;

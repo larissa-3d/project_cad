@@ -315,7 +315,44 @@ pub fn open_held_with_releases(
     published: &Published,
 ) -> App {
     let at = laid_out(test, settings);
-    let mut app = launched_with(at, SCREEN, None, published.clone());
+    held(launched_with(at, SCREEN, None, published.clone()))
+}
+
+/// The application opened for `test` once more, over everything the last one
+/// left behind — what its last check for a newer version found among it — the
+/// releases it asks after played by `published`.
+pub fn open_again_with_releases(test: &str, published: &Published) -> App {
+    held(launched_with(
+        locations_of(test),
+        SCREEN,
+        None,
+        published.clone(),
+    ))
+}
+
+/// The application on the default window, its last check for a newer version
+/// remembered as `check`, as a user whose application had checked then would
+/// open it; the releases it asks after played by `published`.
+pub fn open_with_releases_remembering(
+    test: &str,
+    check: &larissa_prefs::VersionCheck,
+    published: &Published,
+) -> App {
+    let files = larissa_app::adapters::files::DiskFiles;
+    let at = laid_out(test, larissa_prefs::Settings::default());
+    check
+        .save(&files, &at)
+        .expect("the last check is written where the application reads it");
+    assert_eq!(
+        larissa_prefs::VersionCheck::load(&files, &at).as_ref(),
+        Some(check),
+        "the check laid down for the test is one the application would read back",
+    );
+    held(launched_with(at, SCREEN, None, published.clone()))
+}
+
+/// The application, its drawing held as `open` holds it.
+fn held(mut app: App) -> App {
     app.ctx
         .data_mut(|data| data.insert_temp(held_canvas(), HeldCanvas));
     hold_the_canvas(&mut app);
