@@ -13,6 +13,10 @@ use crate::ports::releases::{NoAnswer, Release, Releases};
 /// pre-release there, and answers 404 while there is no other.
 const LATEST: &str = "https://api.github.com/repos/larissa-3d/project_cad/releases/latest";
 
+/// Where every page GitHub names stands. A page is handed to the system's
+/// browser, so one named elsewhere, or over another scheme, is not taken.
+const GITHUB_PAGES: &str = "https://github.com/";
+
 /// How long the whole question may take, from resolving the name to the last
 /// byte of the answer.
 const PATIENCE: Duration = Duration::from_secs(10);
@@ -48,7 +52,7 @@ impl Releases for GithubReleases {
 
 /// What an answer of GitHub's says: the release its body names on a 200,
 /// none on a 404, and no answer from any other status or from a body that does
-/// not name both a tag and a page.
+/// not name both a tag and a page on GitHub.
 pub fn answer_of(status: u16, body: &str) -> Result<Option<Release>, NoAnswer> {
     match status {
         200 => release_in(body).map(Some).ok_or(NoAnswer),
@@ -60,9 +64,10 @@ pub fn answer_of(status: u16, body: &str) -> Result<Option<Release>, NoAnswer> {
 fn release_in(body: &str) -> Option<Release> {
     let read: serde_json::Value = serde_json::from_str(body).ok()?;
     let field = |name: &str| read.get(name)?.as_str().map(str::to_owned);
+    let page = field("html_url").filter(|page| page.starts_with(GITHUB_PAGES))?;
     Some(Release {
         version: field("tag_name")?,
-        page: field("html_url")?,
+        page,
     })
 }
 

@@ -21,7 +21,7 @@ mod settings_window;
 mod unit_question;
 
 pub use crate::screens::viewport::EDGE_REACH;
-pub use about_window::version_shown;
+pub use about_window::{this_version, version_shown};
 pub use native_options::native_options;
 
 pub struct CaoApp {
@@ -44,7 +44,9 @@ pub struct CaoApp {
     file_dialogs: Box<dyn crate::ports::file_dialogs::FileDialogs>,
     /// An STL file chosen to import, waiting for the unit of its numbers.
     unit_asked: Option<unit_question::UnitAsked>,
-    newer_version: crate::newer_version::NewerVersion,
+    /// Whether a newer version is published, asked only of the releases the
+    /// launch is handed.
+    newer_version: Option<crate::newer_version::NewerVersion>,
 }
 
 impl CaoApp {
@@ -92,7 +94,7 @@ impl CaoApp {
             window,
             file_dialogs: Box::new(crate::adapters::file_dialogs::NativeFileDialogs),
             unit_asked: None,
-            newer_version: newer_version_notice::asked_of_github(),
+            newer_version: None,
         };
         if let Some(part) = opening {
             app.open_part(part);
