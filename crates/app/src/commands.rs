@@ -182,6 +182,7 @@ pub(crate) fn run(
             false
         }
         Command::ToolMeasure => {
+            blend.close();
             tool(editor, Tool::Measure);
             editor.message = Some(lang.t("sketch.point_at_what_to_measure"));
             false
@@ -203,6 +204,7 @@ pub(crate) fn run(
             };
             extrusion.set_aside();
             blend.offer(shape);
+            tool(editor, Tool::None);
             false
         }
         Command::ToolChamfer => {

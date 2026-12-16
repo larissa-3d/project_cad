@@ -1,10 +1,15 @@
-//! A part imported from a STEP, measured and cut through the whole
-//! application: « Mesurer » lights the vertex, the edge or the face of its body
-//! under the pointer and writes what it measures in the view, as the measure of
-//! a sketch does, the top bar keeping only the tool's prompt; it writes nothing
-//! in the part; and the section view cuts it as it cuts a part of one's own.
-//! An imported STL is a mesh, which has no face to measure, and a part of
-//! one's own is not measured without a sketch.
+//! A 3D part, imported from a STEP or made in the application, measured and
+//! cut through the whole application: « Mesurer » lights the vertex, the edge
+//! or the face of its body under the pointer and writes what it measures in
+//! the view, as the measure of a sketch does, the top bar keeping only the
+//! tool's prompt; what it measures is what is drawn, the part read back to an
+//! earlier step or a volume hidden; it writes nothing in the part; and the
+//! section view cuts an imported part as it cuts a part of one's own. An
+//! imported STL is a mesh, which has no face to measure.
+//!
+//! The parts of one's own are written in code, in the application's own
+//! steps, over the block the driver makes, and opened from the start screen's
+//! recent parts.
 //!
 //! What the view lights and writes is read off the presenter, through
 //! `CaoApp::what_the_measure_lights` and `CaoApp::what_the_measure_writes`:
@@ -21,12 +26,21 @@
 //! kernel's, held in `crates/solid/tests/a_body_read_from_step_is_measured.rs`;
 //! these are the bullets only the whole application holds. The issue writes the
 //! tool's name in bold; it is quoted here, as the interface's own words are.
-//! - With « Mesurer » (Sketch tab or Extrusion tab) on an imported STEP body, a
-//!   vertex, an edge or a face lights up under the pointer; pointing at a face
-//!   writes its area in the view; pointing at two vertices or edges writes the
-//!   shortest distance between them, with a line between the two nearest
-//!   points; under test, on a body with a curved face and a void; the palette
-//!   lists them — a corner, an edge and a face of the box FreeCAD bored each
+//! - With « Mesurer » (Sketch tab or Extrusion tab) on a 3D body, a part of
+//!   one's own or an imported STEP, a vertex, an edge or a face lights up under
+//!   the pointer; pointing at a face writes its area in the view; pointing at
+//!   two vertices or edges writes the shortest distance between them, with a
+//!   line between the two nearest points; under test, on an imported body with
+//!   a curved face and a void and on a part of one's own, also when it is read
+//!   back to an earlier step; the palette lists them — on the box with a hole
+//!   made in the application, as on the imported one: a corner lights, the
+//!   top, the rim and a corner write their area, length and distance, the
+//!   palette lists them, and two corners write the three components —
+//!   `on_a_part_of_one_s_own_the_measure_tool_lights_and_writes_as_on_an_imported_body`;
+//!   read back to the block before its hole, the top lights where the rim will
+//!   be and writes its whole area, and read to its end, the rim and the holed
+//!   top — `a_part_of_one_s_own_read_back_to_an_earlier_step_is_measured_as_it_is_drawn`;
+//!   on the imported box, a corner, an edge and a face of the box FreeCAD bored each
 //!   light up under the pointer, and nothing beside it —
 //!   `under_the_measure_tool_a_vertex_wins_over_an_edge_and_an_edge_over_a_face`;
 //!   the narrow wall of the turned shaft FreeCAD exported, a cylinder, writes
@@ -54,9 +68,9 @@
 //!   view writes only the last, and its « Fermer » leaves the tool, the list
 //!   starting empty when it is taken again —
 //!   `the_measure_tool_s_palette_lists_what_is_measured_and_closes`; it floats
-//!   only with the tool in hand on an imported exact body, never on an STL nor
-//!   on a part of one's own —
-//!   `the_measure_tool_s_palette_floats_only_with_the_tool_in_hand_on_an_imported_exact_body`;
+//!   with the tool in hand on an exact body, imported or of one's own, never on
+//!   an STL nor with no tool —
+//!   `the_measure_tool_s_palette_floats_with_the_tool_in_hand_on_an_exact_body_and_never_on_a_mesh`;
 //!   it writes each reading on a line of its own where the user reads it —
 //!   `the_palette_writes_each_reading_on_a_line_of_its_own`; it starts empty
 //!   when the tool is put down otherwise than by « Fermer » and taken again —
@@ -81,10 +95,22 @@
 //!   and a vertex wins over an edge, and an edge over a face, when several are
 //!   under the pointer, a vertex picked alone writing nothing —
 //!   `under_the_measure_tool_a_vertex_wins_over_an_edge_and_an_edge_over_a_face`
-//! - from the issue's "What it does", on a part of one's own « Mesurer » with
-//!   no sketch open does what it did before: nothing, neither lit nor written
-//!   nor said, the history as it was —
-//!   `on_a_part_of_one_s_own_with_no_sketch_open_the_measure_tool_lights_and_writes_nothing`
+//! - from the issue's "What it does" and its decision 8, what is measured is
+//!   what is drawn: a volume made invisible is neither lit nor measured, the
+//!   part measured as it is drawn without it —
+//!   `a_volume_made_invisible_is_neither_lit_nor_measured`; and under the
+//!   section view a part of one's own is measured whole, as an imported one is
+//!   — `under_the_section_a_part_of_one_s_own_is_measured_whole`
+//! - from the issue's "What it does", a part of one's own with a sketch open
+//!   keeps the sketch's measure, as before — no test: `measuring.rs` and the
+//!   tests of `input/reading.rs` are the net, and they hold as they were
+//! - from the issue's "What must not break", a measure writes nothing in a
+//!   part of one's own either: its history, what is left to undo and its file
+//!   are as they were — `measuring_a_part_of_one_s_own_writes_nothing_in_it`
+//! - found in review: on a part of one's own, where tools other than
+//!   « Mesurer » are offered, another tool taken drops the measure and
+//!   empties the palette —
+//!   `on_a_part_of_one_s_own_another_tool_taken_drops_the_measure_and_empties_the_palette`
 //! - found in review: a first pick waiting for its second is dropped by
 //!   « Échap », by « Mesurer » taken again — the one change of tool an imported
 //!   part offers — and by a click on a face, so that the next vertex starts a
@@ -148,8 +174,11 @@ mod driver;
 use std::path::{Path, PathBuf};
 
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use glam::DVec3;
+use glam::{DVec2, DVec3};
 use larissa_app::app::on_screen::{Along, MeasureLit, MeasurePalette, MeasureWritten};
+use larissa_part::PartDocument;
+use larissa_part::history::{ExtrusionMode, Operation, PointRef};
+use larissa_sketch::WorkPlane;
 
 /// The start screen's one import, as the user reads it.
 const IMPORT: &str = "Importer un STEP ou un STL…";
@@ -531,48 +560,6 @@ fn the_measure_tool_on_an_imported_stl_writes_nothing_and_says_a_mesh_has_no_fac
         "beside the box imported from its STEP, « Mesurer » lights {lit:?} and writes \
          {written:?}, or speaks of a mesh: {:?}",
         driver::said(&app)
-    );
-}
-
-/// A part of one's own, the driver's block raised 10 off the plane YZ, its
-/// sketch finished: « Mesurer » taken from the ribbon with no sketch open
-/// lights nothing under the pointer on the block, and a click there writes
-/// nothing, says no measure in the top bar and leaves the history as it was.
-/// That click lands on the block: « Nouvelle esquisse » and the same click
-/// start a sketch on its face.
-#[test]
-fn on_a_part_of_one_s_own_with_no_sketch_open_the_measure_tool_lights_and_writes_nothing() {
-    let test =
-        "on_a_part_of_one_s_own_with_no_sketch_open_the_measure_tool_lights_and_writes_nothing";
-    let mut app = driver::a_block(test);
-    driver::open_the_history(&mut app);
-    let steps = driver::steps(&app);
-    let on_the_block = DVec3::new(10.0, driver::ON_THE_BLOCK.x, driver::ON_THE_BLOCK.y);
-    driver::click_in_the_ribbon(&mut app, "Mesurer");
-
-    let lit = lit_at(&mut app, on_the_block);
-    driver::click_at_world_point(&mut app, on_the_block);
-
-    let written = app.state().what_the_measure_writes();
-    assert!(
-        lit.is_none() && written.is_empty() && !the_bar_reads_a_measure(&app),
-        "« Mesurer » on the block of one's own lights {lit:?}, writes {written:?}, or says a \
-         measure in the top bar: {:?}",
-        driver::said(&app)
-    );
-    assert_eq!(
-        driver::steps(&app),
-        steps,
-        "« Mesurer » on the block of one's own changed its history"
-    );
-
-    driver::click_in_the_ribbon(&mut app, "Nouvelle esquisse");
-    driver::click_at_world_point(&mut app, on_the_block);
-    assert!(
-        driver::a_sketch_is_open(&app),
-        "the click « Mesurer » left alone lands on no face of the block: « Nouvelle esquisse » \
-         and the same click start no sketch there, showing {:?}",
-        driver::on_screen(&app)
     );
 }
 
@@ -1116,13 +1103,13 @@ fn the_measure_tool_s_palette_lists_what_is_measured_and_closes() {
     );
 }
 
-/// The palette floats over the view only with « Mesurer » in hand on an
-/// imported exact body: not on the box with a hole before the tool is taken,
-/// not on the same box imported as an STL, where there is nothing to list,
-/// and not on a part of one's own, where the tool measures nothing without a
-/// sketch.
+/// The palette floats over the view with « Mesurer » in hand on an exact
+/// body, imported or of one's own, and only then: not on the box with a hole
+/// before the tool is taken, nor on the same box imported as an STL, where
+/// there is nothing to list; but on the imported box and on the driver's block
+/// of one's own once the tool is in hand.
 #[test]
-fn the_measure_tool_s_palette_floats_only_with_the_tool_in_hand_on_an_imported_exact_body() {
+fn the_measure_tool_s_palette_floats_with_the_tool_in_hand_on_an_exact_body_and_never_on_a_mesh() {
     let test = "the_measure_tool_s_palette_floats_only_with_the_tool_in_hand";
     let mut exact = imported(&format!("{test}_exact"), "box.step", BOX_WITH_A_HOLE);
     let before = exact.state().the_measure_palette().is_some() || a_panel_titled(&exact, "Mesure");
@@ -1138,11 +1125,11 @@ fn the_measure_tool_s_palette_floats_only_with_the_tool_in_hand_on_an_imported_e
     let mut own = driver::a_block(&format!("{test}_own"));
     driver::click_in_the_ribbon(&mut own, "Mesurer");
     let on_one_s_own =
-        own.state().the_measure_palette().is_some() || a_panel_titled(&own, "Mesure");
+        own.state().the_measure_palette().is_some() && a_panel_titled(&own, "Mesure");
 
     assert_eq!(
         (before, in_hand, on_a_mesh, on_one_s_own),
-        (false, true, false, false),
+        (false, true, false, true),
         "the palette floats (before the tool, with it, on an STL, on a part of one's own)"
     );
 }
@@ -1509,5 +1496,397 @@ fn the_section_s_step_stands_in_the_bar_only_over_its_own_word() {
         (true, (true, false), true),
         "the bar says (the section's step with the section alone, (the prompt, the section's \
          step) with « Mesurer » in hand, the mesh sentence on the mesh under the section)"
+    );
+}
+
+/// The plane of a block's top at `height`, looking down into it: what is
+/// raised from it along its normal is cut down into the block.
+fn the_top_looking_down(height: f64) -> WorkPlane {
+    WorkPlane {
+        origin: DVec3::new(0.0, 0.0, height),
+        u: DVec3::X,
+        v: DVec3::NEG_Y,
+    }
+}
+
+/// A part of one's own: a rectangle of 40 by 30 drawn on XY and raised 20,
+/// then, sketched on its top, a circle of radius 6 about `(20, 15)` cut down
+/// through it — the box with a hole FreeCAD exported, made in the application
+/// in four steps, « Esquisse 1 », « Extrusion 1 », « Esquisse 2 »,
+/// « Extrusion 2 ».
+fn a_box_with_a_hole_of_one_s_own() -> PartDocument {
+    let mut part = PartDocument::new("Bloc", "2026-12-16T09:00:00Z".parse().expect("a date"));
+    part.apply(Operation::CreateSketch {
+        plane: WorkPlane::XY,
+        on: None,
+    });
+    part.apply(Operation::AddRectangle {
+        sketch: 0,
+        corner: PointRef::New(DVec2::ZERO),
+        opposite: PointRef::New(DVec2::new(40.0, 30.0)),
+        construction: false,
+    });
+    let areas = part.areas_at(0, &[DVec2::new(5.0, 5.0)]);
+    part.apply(Operation::Extrude {
+        sketch: 0,
+        areas,
+        distance: 20.0.into(),
+        mode: ExtrusionMode::Add,
+    });
+    part.apply(Operation::CreateSketch {
+        plane: the_top_looking_down(20.0),
+        on: None,
+    });
+    part.apply(Operation::AddCircle {
+        sketch: 1,
+        center: PointRef::New(DVec2::new(20.0, -15.0)),
+        radius: 6.0,
+        rim: Vec::new(),
+        construction: false,
+    });
+    let areas = part.areas_at(1, &[DVec2::new(20.0, -15.0)]);
+    part.apply(Operation::Extrude {
+        sketch: 1,
+        areas,
+        distance: 20.0.into(),
+        mode: ExtrusionMode::Cut,
+    });
+    part
+}
+
+/// A part of one's own: a block of 40 by 30 by 20 on XY, and a boss of 10 by
+/// 10 standing 10 on its top from `(5, 5)` to `(15, 15)`, raised in a step of
+/// its own, « Extrusion 2 ».
+fn a_block_with_a_boss_of_one_s_own() -> PartDocument {
+    let mut part = PartDocument::new("Bloc", "2026-12-16T09:00:00Z".parse().expect("a date"));
+    for (sketch, plane, corner, opposite, height) in [
+        (0, WorkPlane::XY, DVec2::ZERO, DVec2::new(40.0, 30.0), 20.0),
+        (
+            1,
+            WorkPlane {
+                origin: DVec3::new(0.0, 0.0, 20.0),
+                ..WorkPlane::XY
+            },
+            DVec2::new(5.0, 5.0),
+            DVec2::new(15.0, 15.0),
+            10.0,
+        ),
+    ] {
+        part.apply(Operation::CreateSketch { plane, on: None });
+        part.apply(Operation::AddRectangle {
+            sketch,
+            corner: PointRef::New(corner),
+            opposite: PointRef::New(opposite),
+            construction: false,
+        });
+        let areas = part.areas_at(sketch, &[(corner + opposite) / 2.0]);
+        part.apply(Operation::Extrude {
+            sketch,
+            areas,
+            distance: height.into(),
+            mode: ExtrusionMode::Add,
+        });
+    }
+    part
+}
+
+/// `part`, written over the block `driver::a_block` leaves in the projects
+/// folder of `test`, and opened from the start screen's recent parts: a part
+/// of one's own, made in the application, with its history.
+fn opened_as_one_s_own(test: &str, part: &PartDocument) -> driver::App {
+    let mut app = driver::a_block(test);
+    driver::the_part_put_away(&mut app, test, "Bloc");
+    part.save(
+        &larissa_app::adapters::files::DiskFiles,
+        &driver::the_part_s_file(test, "Bloc"),
+        "2026-12-16T10:00:00Z".parse().expect("a date"),
+    )
+    .expect("the part is written");
+    driver::open_the_recent_part(&mut app, "Bloc");
+    driver::hold_the_canvas(&mut app);
+    assert!(
+        driver::in_the_tree(&app, "Extrusion 2"),
+        "the part written did not open with its second extrusion, showing {:?}",
+        driver::on_screen(&app)
+    );
+    app
+}
+
+/// The box with a hole of one's own, opened, « Mesurer » in hand.
+fn measuring_the_box_of_one_s_own(test: &str) -> driver::App {
+    let mut app = opened_as_one_s_own(test, &a_box_with_a_hole_of_one_s_own());
+    driver::click_in_the_ribbon(&mut app, "Mesurer");
+    app
+}
+
+/// The box with a hole made in the application, as the imported box is
+/// measured: the corner `(40, 0, 20)` lights under the pointer; the top writes
+/// its area, the rim its length, the corner `(0, 0, 20)` then its distance
+/// from the rim on the line from `(15.2, 11.4, 20)`; the palette lists the
+/// three; and two opposite corners write their distance with its three
+/// components, 40, 30 and 20.
+#[test]
+fn on_a_part_of_one_s_own_the_measure_tool_lights_and_writes_as_on_an_imported_body() {
+    let mut app =
+        measuring_the_box_of_one_s_own("on_a_part_of_one_s_own_the_measure_tool_lights_and_writes");
+    let corner = DVec3::new(40.0, 0.0, 20.0);
+    let (near, facing) = (DVec3::new(0.0, 0.0, 20.0), DVec3::new(15.2, 11.4, 20.0));
+
+    let lit = lit_at(&mut app, corner);
+    let read = [
+        texts(&measured_at(&mut app, ON_THE_TOP)).join(""),
+        texts(&measured_at(&mut app, ON_THE_TOP_RIM)).join(""),
+    ];
+    let to_the_corner = measured_at(&mut app, near);
+    let listed = app
+        .state()
+        .the_measure_palette()
+        .map(|palette| palette.listed);
+    driver::click_at_world_point(&mut app, DVec3::ZERO);
+    driver::click_at_world_point(&mut app, DVec3::new(40.0, 30.0, 20.0));
+    let across = components(&app);
+
+    assert!(
+        matches!(lit, Some(MeasureLit::Vertex(at)) if at.distance(corner) <= 1e-9)
+            && read == [THE_TOP_S_AREA, "Longueur 37.6991 mm"]
+            && writes(
+                &to_the_corner,
+                "Distance 19 mm",
+                (facing + near) / 2.0,
+                Some([facing, near])
+            )
+            && listed.as_deref()
+                == Some(
+                    &[THE_TOP_S_AREA, "Longueur 37.6991 mm", "Distance 19 mm"].map(str::to_owned)[..]
+                )
+            && components_read(
+                &across,
+                &[
+                    (Along::X, "40 mm", 40.0),
+                    (Along::Y, "30 mm", 30.0),
+                    (Along::Z, "20 mm", 20.0),
+                ]
+            ),
+        "on the box of one's own, « Mesurer » lights {lit:?} on the corner, writes {read:?} on \
+         the top and the rim, {to_the_corner:?} to the corner, lists {listed:?}, and writes the \
+         components {across:?} between opposite corners"
+    );
+}
+
+/// The box with a hole made in the application, measured on its top, a
+/// corner, the rim and two corners: its history is as it was, nothing is left
+/// to undo that was not, no sketch is open, and once the part is left for the
+/// start screen its file is byte for byte as it was written: a part measured
+/// is a part merely looked at, which the application never writes.
+#[test]
+fn measuring_a_part_of_one_s_own_writes_nothing_in_it() {
+    let test = "measuring_a_part_of_one_s_own_writes_nothing_in_it";
+    let mut app = opened_as_one_s_own(test, &a_box_with_a_hole_of_one_s_own());
+    driver::open_the_history(&mut app);
+    let (steps, undo) = (driver::steps(&app), driver::is_enabled(&app, "Annuler"));
+    let file = driver::the_part_s_file(test, "Bloc");
+    let written = std::fs::read(&file).expect("the part's file is there");
+    driver::click_in_the_ribbon(&mut app, "Mesurer");
+
+    let read: Vec<Vec<String>> = [
+        ON_THE_TOP,
+        DVec3::new(0.0, 0.0, 20.0),
+        ON_THE_TOP_RIM,
+        DVec3::ZERO,
+        DVec3::new(40.0, 30.0, 20.0),
+    ]
+    .into_iter()
+    .map(|point| {
+        let written = measured_at(&mut app, point);
+        texts(&written).into_iter().map(str::to_owned).collect()
+    })
+    .collect();
+    assert_eq!(
+        read,
+        [
+            vec![THE_TOP_S_AREA],
+            vec![],
+            vec!["Distance 19 mm"],
+            vec![],
+            vec!["Distance 53.8516 mm"],
+        ],
+        "the box of one's own was not measured as it is to be"
+    );
+    assert!(
+        driver::steps(&app) == steps
+            && driver::is_enabled(&app, "Annuler") == undo
+            && !driver::a_sketch_is_open(&app),
+        "measuring the box of one's own changed its history, what is left to undo, or opened a \
+         sketch: {:?}",
+        driver::on_screen(&app)
+    );
+
+    driver::click(&mut app, "Accueil");
+    assert!(
+        std::fs::read(&file).is_ok_and(|now| now == written),
+        "the part's file was written over for a part measured"
+    );
+}
+
+/// The box with a hole made in the application, read back with the step
+/// reader to its second step, « Extrusion 1 », the block before its hole: the
+/// point of the top where the rim will stand lights the top, which has no rim
+/// yet, and the top writes its whole area, 40·30. Read to its last step, the
+/// same point lights the rim, and the top writes its area less the hole's.
+/// What is measured is what is drawn.
+#[test]
+fn a_part_of_one_s_own_read_back_to_an_earlier_step_is_measured_as_it_is_drawn() {
+    let mut app =
+        measuring_the_box_of_one_s_own("a_part_of_one_s_own_read_back_to_an_earlier_step");
+    let on_the_rim = |lit: &Option<MeasureLit>| {
+        matches!(lit, Some(MeasureLit::Edge(points)) if points.iter().all(|point| {
+            (point.truncate().distance(DVec2::new(20.0, 15.0)) - 6.0).abs() <= 1e-3
+                && (point.z - 20.0).abs() <= 1e-3
+        }))
+    };
+
+    driver::click_the_button(&mut app, "Étape 2");
+    let before = (
+        lit_at(&mut app, ON_THE_TOP_RIM),
+        texts(&measured_at(&mut app, ON_THE_TOP)).join(""),
+    );
+    driver::click_the_button(&mut app, "Étape 4");
+    let after = (
+        lit_at(&mut app, ON_THE_TOP_RIM),
+        texts(&measured_at(&mut app, ON_THE_TOP)).join(""),
+    );
+
+    assert!(
+        matches!(before.0, Some(MeasureLit::Face(_)))
+            && before.1 == "Aire 1200 mm²"
+            && on_the_rim(&after.0)
+            && after.1 == THE_TOP_S_AREA,
+        "read to « Extrusion 1 », the rim's place lights {:?} and the top writes « {} »; read to \
+         the end, {:?} and « {} »: not the top and « Aire 1200 mm² », then the rim and \
+         « {THE_TOP_S_AREA} »",
+        before.0,
+        before.1,
+        after.0,
+        after.1
+    );
+}
+
+/// Clicks the button `label` on the row of the part panel that names `volume`.
+fn click_on_the_row(app: &mut driver::App, volume: &str, label: &str) {
+    let row = driver::the_row(app, volume)
+        .unwrap_or_else(|| panic!("no row « {volume} »: {:?}", driver::on_screen(app)))
+        .rect();
+    let button = app
+        .query_all_by_label(label)
+        .min_by(|one, other| {
+            let off = |rect: egui::Rect| (rect.center().y - row.center().y).abs();
+            off(one.rect()).total_cmp(&off(other.rect()))
+        })
+        .unwrap_or_else(|| panic!("no « {label} » on the part panel"));
+    assert!(
+        (button.rect().center().y - row.center().y).abs() < row.height(),
+        "no « {label} » on the row « {volume} »"
+    );
+    button.click();
+    app.run();
+    driver::hold_the_canvas(app);
+}
+
+/// The block with a boss made in the application, the boss's volume made
+/// invisible from the part panel: the pointer on the boss's top corner
+/// nearest the eye, `(15, 5, 30)`, lights what is drawn there instead, a face,
+/// not the hidden corner; and a click where the boss's front face stood,
+/// `(12, 5, 22)`, writes the block's top, whole, 40·30, as it is drawn with the
+/// boss hidden. The line from the eye through that click goes on to meet the
+/// top at about `(9.8, 7.4, 20)`, which the view shows 13 points from the
+/// nearest of the block's edges, hidden ones included, and 21 from its
+/// nearest corner: past twice the 6 points an edge or a vertex is picked
+/// within. A click over the boss's top would not do: from the corner the view
+/// opens on, its line reaches the top beside the block's far edge, which
+/// nothing hides once the boss is gone, and the edge is rightly picked.
+#[test]
+fn a_volume_made_invisible_is_neither_lit_nor_measured() {
+    let test = "a_volume_made_invisible_is_neither_lit_nor_measured";
+    let mut app = opened_as_one_s_own(test, &a_block_with_a_boss_of_one_s_own());
+    click_on_the_row(&mut app, "Extrusion 2", "Rendre transparente");
+    click_on_the_row(&mut app, "Extrusion 2", "Rendre invisible");
+    driver::click_in_the_ribbon(&mut app, "Mesurer");
+
+    let lit = lit_at(&mut app, DVec3::new(15.0, 5.0, 30.0));
+    let written = measured_at(&mut app, DVec3::new(12.0, 5.0, 22.0));
+
+    assert!(
+        matches!(lit, Some(MeasureLit::Face(_))) && texts(&written) == ["Aire 1200 mm²"],
+        "with the boss invisible, its corner lights {lit:?} and a click where its front stood \
+         writes {written:?}, not a face drawn there and the block's whole top, « Aire 1200 mm² »"
+    );
+}
+
+/// The box with a hole made in the application, cut by the section view on
+/// « Plan XY » at the middle of its height, 10, its top half hidden: a point
+/// of the hole's wall below the cut, on the side away from the eye, seen
+/// through the hole the cut leaves, writes the wall's whole area, 2π·6·20, as
+/// the part's face is, not the half below the cut.
+#[test]
+fn under_the_section_a_part_of_one_s_own_is_measured_whole() {
+    let mut app = opened_as_one_s_own(
+        "under_the_section_a_part_of_one_s_own_is_measured_whole",
+        &a_box_with_a_hole_of_one_s_own(),
+    );
+    let on_the_wall = DVec3::new(20.0, 15.0, 5.0) + DVec3::new(-1.0, 1.0, 0.0).normalize() * 6.0;
+    driver::click_in_the_bar(&mut app, "Vue en coupe");
+    driver::click(&mut app, "Plan XY");
+    let pointed = pointed_at(&mut app, on_the_wall);
+    assert!(
+        is_near(pointed, on_the_wall),
+        "the cut does not show the hole's wall below it: the pointer there meets {pointed:?}"
+    );
+    driver::click_in_the_ribbon(&mut app, "Mesurer");
+
+    let written = measured_at(&mut app, on_the_wall);
+
+    assert_eq!(
+        texts(&written),
+        ["Aire 753.982 mm²"],
+        "the hole's wall, pointed at below the cut, writes {written:?}"
+    );
+}
+
+/// On the box with a hole made in the application, where tools other than
+/// « Mesurer » are offered: a corner picked and the top measured, then
+/// « Chanfrein » taken, which leaves « Mesurer » — its palette gone — and
+/// « Mesurer » taken again: the palette lists nothing, the corner `(40, 0, 20)`
+/// starts a measure, writing nothing, and `(40, 30, 20)` ends it, 30 from it.
+#[test]
+fn on_a_part_of_one_s_own_another_tool_taken_drops_the_measure_and_empties_the_palette() {
+    let mut app = measuring_the_box_of_one_s_own(
+        "on_a_part_of_one_s_own_another_tool_taken_drops_the_measure",
+    );
+    let (second, third) = (DVec3::new(40.0, 0.0, 20.0), DVec3::new(40.0, 30.0, 20.0));
+    driver::click_at_world_point(&mut app, ON_THE_TOP);
+    measured_at(&mut app, DVec3::new(0.0, 0.0, 20.0));
+
+    driver::click_in_the_ribbon(&mut app, "Chanfrein");
+    let left = app.state().the_measure_palette();
+    driver::click_in_the_ribbon(&mut app, "Mesurer");
+    let taken_again = app
+        .state()
+        .the_measure_palette()
+        .map(|palette| palette.listed);
+    let started = measured_at(&mut app, second);
+    let ended = measured_at(&mut app, third);
+
+    assert!(
+        left.is_none()
+            && taken_again == Some(Vec::new())
+            && started.is_empty()
+            && writes(
+                &ended,
+                "Distance 30 mm",
+                (second + third) / 2.0,
+                Some([second, third])
+            ),
+        "« Chanfrein » taken leaves the palette as {left:?}; « Mesurer » taken again lists \
+         {taken_again:?}, then a corner writes {started:?} and the next {ended:?}"
     );
 }

@@ -1,4 +1,4 @@
-//! What « Mesurer » shows of an imported body, as the measure of a sketch
+//! What « Mesurer » shows of a 3D body, as the measure of a sketch
 //! shows a drawing: what the hand is on, lit as a sketch's points, curves and
 //! faces are under it, and the last measure written on a pill of the canvas's
 //! own, a distance at the middle of a dashed line between its two nearest
@@ -16,7 +16,7 @@ use super::overlays::to_screen;
 use super::reading::{backdrop, beside, write};
 use super::{tint, tint_at};
 use crate::screens::SketchContext;
-use crate::screens::viewport::part_measure::{Axis, Component, Under, Written, offered};
+use crate::screens::viewport::part_measure::{Axis, Component, Under, Written, measured, offered};
 use crate::screens::viewport::{ViewScale, ViewportState};
 
 /// How far a lit vertex's square reaches either side of it on screen, and how
@@ -67,7 +67,10 @@ pub(super) fn push_part_measure(
     match &state.part_measure.lit {
         Some(Under::Vertex { at, .. }) => push_square(lines, state, *at, lit, scale),
         Some(Under::Edge(name)) => {
-            if let Some(points) = state.edge_points(context.document.body(), name) {
+            let shown = state.part_shown(context.document);
+            if let Some(points) =
+                state.edge_points(measured(shown.as_deref(), context.document), name)
+            {
                 push_pulled(lines, state, &points, lit, scale.height_px);
             }
         }

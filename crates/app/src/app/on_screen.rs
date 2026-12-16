@@ -7,7 +7,7 @@ use larissa_solid::EdgeName;
 
 use super::CaoApp;
 use crate::screens::part_tree::state::{PartTree, Points};
-use crate::screens::viewport::part_measure::{Axis, Under, offered};
+use crate::screens::viewport::part_measure::{Axis, Under, measured, offered};
 use crate::screens::{OpenPart, Screen};
 
 /// A row of the Part tree the view lights, named as the tree names it and the
@@ -64,7 +64,11 @@ impl CaoApp {
         let part = self.part_opened()?;
         Some(match part.viewport.part_measure.lit.as_ref()? {
             Under::Vertex { at, .. } => MeasureLit::Vertex(*at),
-            Under::Edge(name) => MeasureLit::Edge(points_of(part, name)?),
+            Under::Edge(name) => {
+                let shown = part.viewport.part_shown(&part.doc);
+                let body = measured(shown.as_deref(), &part.doc);
+                MeasureLit::Edge(part.viewport.edge_points(body, name)?)
+            }
             Under::Face { face, .. } => MeasureLit::Face(*face),
         })
     }

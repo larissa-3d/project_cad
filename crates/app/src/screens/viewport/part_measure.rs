@@ -1,13 +1,13 @@
-//! What « Mesurer » holds of an imported body from one frame to the next:
+//! What « Mesurer » holds of a 3D body from one frame to the next:
 //! what the hand is on, the vertex or edge a distance started from, what the
 //! view writes of the last measure, and every reading made since the tool was
 //! taken, which its palette lists. The input fills it and the view draws it;
 //! nothing of it reaches the part.
 
 use glam::DVec3;
-use larissa_part::PartDocument;
+use larissa_part::{PartDocument, Shown};
 use larissa_prefs::config::UnitDisplay;
-use larissa_solid::{EdgeName, Element, VertexName};
+use larissa_solid::{Body, EdgeName, Element, VertexName};
 
 use crate::screens::sketch::{SketchEditor, Tool};
 
@@ -71,13 +71,16 @@ pub(crate) struct Component {
     pub(crate) side: [DVec3; 2],
 }
 
-/// Whether « Mesurer » measures the part: in hand with no sketch open, on an
-/// imported body that is not a mesh.
+/// Whether « Mesurer » measures the part: in hand with no sketch open, on a
+/// body that is not a mesh, imported or of one's own.
 pub(crate) fn offered(editor: &SketchEditor, document: &PartDocument) -> bool {
-    editor.tool == Tool::Measure
-        && editor.active_sketch().is_none()
-        && document.is_reference()
-        && !document.body().is_mesh()
+    editor.tool == Tool::Measure && editor.active_sketch().is_none() && !document.body().is_mesh()
+}
+
+/// The body a measure reads: the one drawn, which the history read back to a
+/// step, a volume hidden or a step reopened makes other than the part's own.
+pub(crate) fn measured<'a>(shown: Option<&'a Shown>, document: &'a PartDocument) -> &'a Body {
+    shown.map_or(document.body(), |shown| &shown.body)
 }
 
 impl PartMeasure {

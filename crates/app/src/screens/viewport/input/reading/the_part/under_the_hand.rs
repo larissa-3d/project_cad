@@ -6,6 +6,7 @@
 //! nothing of the corner.
 
 use larissa_part::PartDocument;
+use larissa_solid::Body;
 
 use crate::screens::sketch::SketchEditor;
 use crate::screens::viewport::input::edges::{Sight, edge_under, vertex_under};
@@ -14,13 +15,13 @@ use crate::screens::viewport::matter::{Met, SeeThroughSide, met_on_the_part, see
 use crate::screens::viewport::part_measure::Under;
 use crate::screens::viewport::{ViewportState, to_ndc};
 
+/// `part` is the body drawn, which every number found here belongs to.
 pub(super) fn under_the_hand(
     state: &ViewportState,
     (editor, document): (&SketchEditor, &PartDocument),
-    at: egui::Pos2,
-    rect: egui::Rect,
+    part: &Body,
+    (at, rect): (egui::Pos2, egui::Rect),
 ) -> Option<Under> {
-    let part = document.body();
     if let Some(sight) = Sight::of(state, part) {
         if let Some(vertex) = vertex_under(&sight, at, rect) {
             let (name, at) = (vertex.name, vertex.point);
