@@ -43,13 +43,18 @@
 //!   — `a_notice_dismissed_shows_again_at_the_next_launch`
 //! - from What it does: the preferences have a switch to turn the check off,
 //!   on by default, and off is honoured with no request at all —
-//!   `with_the_check_switched_off_no_request_is_made` for no request; the
-//!   switch, « Chercher une nouvelle version au démarrage » on the
-//!   « Apparence » page, writes its field and no other in
-//!   `each_switch_writes_the_field_its_checkbox_wrote` of `the_preferences.rs`;
-//!   on by default, for a new profile and for one written before the switch
-//!   existed, in `checking_for_a_newer_version_is_on_by_default` of
-//!   `crates/prefs/src/settings/tests.rs`
+//!   `with_the_check_switched_off_no_request_is_made` for no request, the
+//!   installation's settings holding it off
+//! - decided with the human: the switch is the installation's, kept beside
+//!   the profiles in `settings.json` and in none of them, so that putting
+//!   another profile in use, resetting the one in use or importing one never
+//!   turns the check back on — no test: in this file; held by
+//!   `the_version_check_s_switch_writes_the_installation_s_check_and_no_profile`
+//!   and `choosing_another_profile_in_the_header_leaves_the_version_check_off`
+//!   in `the_preferences.rs`, the switch still « Chercher une nouvelle version
+//!   au démarrage » on the « Apparence » page; and by
+//!   `checking_for_a_newer_version_is_on_by_default` and the four tests after
+//!   it in `crates/prefs/src/profiles/tests.rs`, each file under its own block
 //! - from What it does: no network, no notice: the application starts as if
 //!   nothing happened —
 //!   `with_the_network_cut_the_application_starts_and_shows_no_error`
@@ -366,12 +371,13 @@ fn with_the_check_switched_off_no_request_is_made() {
     );
 
     let switched_off = driver::Published::release(&tag, &page_of(&tag));
-    let settings = larissa_prefs::Settings {
-        check_for_newer_version: false,
-        ..larissa_prefs::Settings::default()
-    };
-    let mut app =
-        driver::open_held_with_releases("with_the_check_switched_off", settings, &switched_off);
+    let mut profiles = larissa_prefs::Profiles::default();
+    profiles.check_for_newer_version = false;
+    let mut app = driver::open_with_profiles_and_releases(
+        "with_the_check_switched_off",
+        &profiles,
+        &switched_off,
+    );
     run_frames(&mut app, frames_to_ask + FRAMES_AFTER_THE_ASK);
 
     assert_eq!(

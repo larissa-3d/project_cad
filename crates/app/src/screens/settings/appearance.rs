@@ -176,7 +176,7 @@ pub(super) fn section(ui: &mut egui::Ui, profiles: &mut Profiles, lang: &Catalog
     ui.heading(lang.t("settings.appearance.newer_version"));
     let checking_toggled = switch(
         ui,
-        &mut profiles.active_mut().check_for_newer_version,
+        &mut profiles.check_for_newer_version,
         &lang.t("settings.appearance.check_for_newer_version"),
     )
     .changed();

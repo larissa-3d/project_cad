@@ -11,14 +11,14 @@ use crate::ui::notice_line::notice_line;
 impl CaoApp {
     /// The line telling of a newer version, at the foot of whatever is open
     /// until it is dismissed. With releases to ask, the first frame puts the
-    /// question, unless the active profile switched the check off or the last
+    /// question, unless the installation switched the check off or the last
     /// check is under a day old, and the frame its answer wakes writes the
     /// check down and shows what it earns.
     pub(super) fn show_the_newer_version(&mut self, ui: &mut egui::Ui) {
         let Some(newer_version) = &mut self.newer_version else {
             return;
         };
-        let wanted = self.remembered.profiles.active().check_for_newer_version;
+        let wanted = self.remembered.profiles.check_for_newer_version;
         let at = self.remembered.locations();
         let last = || at.and_then(|at| VersionCheck::load(&DiskFiles, at));
         let now = Utc::now();

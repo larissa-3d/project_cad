@@ -113,6 +113,17 @@
 //!   its export and import through a typed path —
 //!   `the_profiles_page_exports_and_imports_through_a_typed_path`
 //!
+//! Closes #1187 — the whole transcription is in
+//! `crates/app/tests/the_newer_version_notice.rs`; these bullets are the
+//! preferences' share.
+//! - the switch « Chercher une nouvelle version au démarrage », on the
+//!   « Apparence » page, on for a new installation, writes the installation's
+//!   check off and leaves the profile in use as it was —
+//!   `the_version_check_s_switch_writes_the_installation_s_check_and_no_profile`
+//! - decided with the human: switched off, it stays off when another profile
+//!   is chosen in the header's list —
+//!   `choosing_another_profile_in_the_header_leaves_the_version_check_off`
+//!
 //! The driver reads the window as the node of role `Window` named
 //! « Préférences », and a section's entry as the one button named exactly as
 //! the section is within the window's first 210 points, lit when it announces
@@ -1200,7 +1211,7 @@ struct Switch {
     takes: fn(&mut larissa_prefs::Settings, &larissa_prefs::Settings),
 }
 
-fn switches() -> [Switch; 6] {
+fn switches() -> [Switch; 5] {
     [
         Switch {
             page: "Vue 3D",
@@ -1249,13 +1260,6 @@ fn switches() -> [Switch; 6] {
             field: "reopen_at_last_size",
             reads: |settings| settings.reopen_at_last_size,
             takes: |settings, from| settings.reopen_at_last_size = from.reopen_at_last_size,
-        },
-        Switch {
-            page: "Apparence",
-            name: "Chercher une nouvelle version au démarrage",
-            field: "check_for_newer_version",
-            reads: |settings| settings.check_for_newer_version,
-            takes: |settings, from| settings.check_for_newer_version = from.check_for_newer_version,
         },
     ]
 }
@@ -1687,4 +1691,82 @@ fn click_the_entry(app: &mut driver::App, section: &str) {
         })
         .click();
     app.run();
+}
+
+/// The switch that turns the check for a newer version off, the
+/// installation's rather than a profile's.
+const CHECK_FOR_A_NEWER_VERSION: &str = "Chercher une nouvelle version au démarrage";
+
+/// Whether the check for a newer version's switch reads on, the preferences
+/// open on the page that holds it.
+fn the_version_check_reads_on(app: &driver::App) -> bool {
+    the_control(app, Role::CheckBox, CHECK_FOR_A_NEWER_VERSION, 0)
+        .unwrap_or_else(|| {
+            panic!(
+                "the preferences hold no « {CHECK_FOR_A_NEWER_VERSION} » switch; they name {:?}",
+                names_in_the_preferences(app),
+            )
+        })
+        .accesskit_node()
+        .toggled()
+        == Some(egui::accesskit::Toggled::True)
+}
+
+#[test]
+fn the_version_check_s_switch_writes_the_installation_s_check_and_no_profile() {
+    let test = "the_version_check_s_switch_writes_the_installation_s_check";
+    let mut app = the_preferences(test);
+    click_the_entry(&mut app, "Apparence");
+    let before = driver::saved_profiles(test);
+    assert!(
+        the_version_check_reads_on(&app),
+        "a new installation shows « {CHECK_FOR_A_NEWER_VERSION} » off",
+    );
+
+    click_the_control(&mut app, Role::CheckBox, CHECK_FOR_A_NEWER_VERSION, 0);
+
+    let after = driver::saved_profiles(test);
+    assert!(
+        !the_version_check_reads_on(&app),
+        "« {CHECK_FOR_A_NEWER_VERSION} » clicked, it still reads on",
+    );
+    assert!(
+        !after.check_for_newer_version,
+        "« {CHECK_FOR_A_NEWER_VERSION} » clicked, the installation's settings still check",
+    );
+    assert_eq!(
+        after.active(),
+        before.active(),
+        "« {CHECK_FOR_A_NEWER_VERSION} » clicked, the profile in use changed",
+    );
+}
+
+#[test]
+fn choosing_another_profile_in_the_header_leaves_the_version_check_off() {
+    let test = "choosing_another_profile_in_the_header_leaves_the_version_check_off";
+    let mut profiles = three_profiles(larissa_prefs::DEFAULT_PROFILE);
+    profiles.check_for_newer_version = false;
+    let mut app = preferences_with(test, &profiles);
+    click_the_entry(&mut app, "Apparence");
+    assert!(
+        !the_version_check_reads_on(&app),
+        "the check switched off, « {CHECK_FOR_A_NEWER_VERSION} » reads on",
+    );
+
+    choose_in_the_list(&mut app, WORKSHOP);
+
+    let saved = driver::saved_profiles(test);
+    assert_eq!(
+        saved.active_name(),
+        WORKSHOP,
+        "« {WORKSHOP} » chosen in the list is not the profile in use",
+    );
+    assert!(
+        !the_version_check_reads_on(&app),
+        "« {WORKSHOP} » chosen in the list, « {CHECK_FOR_A_NEWER_VERSION} » reads on again",
+    );
+    assert!(
+        !saved.check_for_newer_version,
+        "« {WORKSHOP} » chosen in the list, the installation's settings check again",
+    );
 }
