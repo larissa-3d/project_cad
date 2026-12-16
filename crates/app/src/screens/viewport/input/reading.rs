@@ -14,6 +14,9 @@ use larissa_sketch::{
 use crate::screens::SketchContext;
 use crate::wording::constraints;
 
+mod the_part;
+pub(super) use the_part::read_the_part;
+
 /// The measure tool. It shares the dimension tool's aim — `measure_pick` and
 /// `refine` already know what a click means — and parts from it at the
 /// answer: a dimension is placed and recorded, a measure is only shown.

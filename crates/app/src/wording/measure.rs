@@ -70,6 +70,13 @@ pub fn says(
     }
 }
 
+/// What a face of the part says when measured: its area, in the square of the
+/// unit its size calls for, to `figures` as a sketch's measure is.
+pub fn area_of_a_face(lang: &Catalogue, area: f64, unit: UnitDisplay, figures: u32) -> String {
+    let value = unit.surface_in_figures(area, figures);
+    lang.t_with("measure.surface", &[("value", &value)])
+}
+
 /// What the run itself is called: a trait has a length, and everything else is
 /// a distance between two things.
 ///

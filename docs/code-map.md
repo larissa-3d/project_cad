@@ -456,6 +456,7 @@ What it does: [`render.md`](render.md), [`viewport.md`](viewport.md).
 | Canvas: what a box catches, and what deleting takes with it | `app/src/screens/viewport/input/selecting.rs` | `band_select`, `erase` |
 | Canvas: one click of the smart dimension tool | `app/src/screens/viewport/input/measure.rs` | `measure`, `place_dimension`, `measure_preview` |
 | Canvas: one click of the measure tool, which records nothing | `app/src/screens/viewport/input/reading.rs` | `read`, `showing` |
+| Canvas: one click of the measure tool while no sketch is open, which records nothing: the face of the part's whole body under the ray read for its area by the kernel, said in the top bar (#1197) | `app/src/screens/viewport/input/reading/the_part.rs`, `app/src/wording/measure.rs` | `read_the_part`, `area_of_a_face` |
 | Canvas: the dashed triangle a measure is drawn as, and a number on each side | `app/src/screens/viewport/render/reading.rs` | `push_measure`, `paint_measure` |
 | Sketch tool, keyboard input | `app/src/screens/sketch.rs` | `SketchEditor`, `LiveInput` |
 | The fields a shape is drawn to, and what the first length typed in them says a unit is worth on a part with no scale yet | `app/src/screens/sketch/live_input.rs` | `LiveInput::take`, `LiveInput::scale` |

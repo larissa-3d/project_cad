@@ -128,7 +128,7 @@ pub(crate) fn handle_sketch_input(
     }
 
     let Some(index) = context.editor.active_sketch() else {
-        return false;
+        return reading::read_the_part(state, context, response.clicked(), (origin, direction));
     };
     let Some(plane) = context
         .document
