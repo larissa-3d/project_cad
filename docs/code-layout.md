@@ -54,16 +54,21 @@ crates/app/src/
 ├── ui/                  primitives: egui, and nothing of the workspace
 ├── lang/                what a key says, one file per language
 ├── wording/             which key a case earns, one module per source below
-├── ports/               what the shell asks of the platform: its file dialogs
-├── adapters/            the disk, the clock, the window's place, the dialogs
+├── ports/               what the shell asks of the platform: its file dialogs,
+│                        the releases published
+├── adapters/            the disk, the clock, the window's place, the dialogs,
+│                        GitHub's releases
 └── screens/<mode>/
     ├── state.rs         the presenter — holds, decides, never draws
     └── view.rs          the drawing, through ui/ primitives
 ```
 
-The shell's port is `ports/file_dialogs.rs`: the preferences ask it where to
-export a profile and which file to import, and a test plays the dialogs in
-place of the platform's through `CaoApp::with_file_dialogs`.
+The shell has two ports. `ports/file_dialogs.rs`: the preferences ask it
+where to export a profile and which file to import, and a test plays the
+dialogs in place of the platform's through `CaoApp::with_file_dialogs`.
+`ports/releases.rs`: the shell asks it once a launch for the latest release, on
+a thread of its own, and a test plays the releases in place of GitHub's through
+`CaoApp::with_releases`. Its adapter is the one place the network is reached.
 
 `wording/` is where a named case from a lower crate becomes a sentence:
 `wording/shortcuts.rs` says how a `Key` and a `Chord` read, `wording/toolbar.rs`

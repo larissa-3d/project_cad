@@ -291,7 +291,93 @@ pub fn open_with_profiles_and_dialogs(
     profiles: &larissa_prefs::Profiles,
     dialogs: &Dialogs,
 ) -> App {
-    launched_with(laid_out_with(test, profiles), SCREEN, Some(dialogs.clone()))
+    launched_with(
+        laid_out_with(test, profiles),
+        SCREEN,
+        Some(dialogs.clone()),
+        Published::nothing(),
+    )
+}
+
+/// The application on the default window, its drawing held as `open` holds
+/// it, the releases it asks after played by `published`.
+pub fn open_with_releases(test: &str, published: &Published) -> App {
+    let at = laid_out(test, larissa_prefs::Settings::default());
+    let mut app = launched_with(at, SCREEN, None, published.clone());
+    app.ctx
+        .data_mut(|data| data.insert_temp(held_canvas(), HeldCanvas));
+    hold_the_canvas(&mut app);
+    app
+}
+
+/// The releases published, as a test plays them: what the application is
+/// told when it asks for the latest, and how many times it asked. Every
+/// launch of the driver is handed one, answering that nothing is published
+/// unless its test says otherwise, so that no test ever reaches the network.
+#[derive(Clone)]
+pub struct Published(std::sync::Arc<PublishedState>);
+
+struct PublishedState {
+    answer: Answer,
+    asked: std::sync::atomic::AtomicUsize,
+}
+
+enum Answer {
+    Nothing,
+    Release { version: String, page: String },
+    NoAnswer,
+}
+
+impl Published {
+    /// Nothing published, as today: the only release is a pre-release.
+    pub fn nothing() -> Self {
+        Self::answering(Answer::Nothing)
+    }
+
+    /// A release tagged `version`, as the tag writes it — `v0.2.0` or
+    /// `0.2.0` — its page at `page`.
+    pub fn release(version: &str, page: &str) -> Self {
+        Self::answering(Answer::Release {
+            version: version.to_owned(),
+            page: page.to_owned(),
+        })
+    }
+
+    /// No answer at all: the network cut, or an answer that cannot be read.
+    pub fn no_answer() -> Self {
+        Self::answering(Answer::NoAnswer)
+    }
+
+    /// How many times the application has asked for the latest release.
+    pub fn asked(&self) -> usize {
+        self.0.asked.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    fn answering(answer: Answer) -> Self {
+        Self(std::sync::Arc::new(PublishedState {
+            answer,
+            asked: std::sync::atomic::AtomicUsize::new(0),
+        }))
+    }
+}
+
+impl larissa_app::ports::releases::Releases for Published {
+    fn latest(
+        &self,
+    ) -> Result<Option<larissa_app::ports::releases::Release>, larissa_app::ports::releases::NoAnswer>
+    {
+        self.0
+            .asked
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        match &self.0.answer {
+            Answer::Nothing => Ok(None),
+            Answer::Release { version, page } => Ok(Some(larissa_app::ports::releases::Release {
+                version: version.clone(),
+                page: page.clone(),
+            })),
+            Answer::NoAnswer => Err(larissa_app::ports::releases::NoAnswer),
+        }
+    }
 }
 
 /// The platform's file dialogs as a test plays them: the save dialog answers
@@ -383,12 +469,17 @@ fn laid_out_with(test: &str, profiles: &larissa_prefs::Profiles) -> Locations {
 }
 
 fn launched(at: Locations, size: egui::Vec2) -> App {
-    launched_with(at, size, None)
+    launched_with(at, size, None, Published::nothing())
 }
 
 /// The application launched, its file dialogs played by `dialogs` when there
-/// are some.
-fn launched_with(at: Locations, size: egui::Vec2, dialogs: Option<Dialogs>) -> App {
+/// are some, and the releases it asks after by `published`.
+fn launched_with(
+    at: Locations,
+    size: egui::Vec2,
+    dialogs: Option<Dialogs>,
+    published: Published,
+) -> App {
     let mut app = Harness::builder()
         .with_size(size)
         // What a refusal names blinks for three seconds, asking for frame
@@ -401,7 +492,8 @@ fn launched_with(at: Locations, size: egui::Vec2, dialogs: Option<Dialogs>) -> A
                 "no renderer was asked for, so these tests run without a GPU adapter",
             );
             cc.egui_ctx.add_plugin(TheMinimumAsked::default());
-            let app = CaoApp::new(cc, Some(at), None);
+            cc.egui_ctx.add_plugin(ThePagesOpened::default());
+            let app = CaoApp::new(cc, Some(at), None).with_releases(published);
             match dialogs {
                 Some(dialogs) => app.with_file_dialogs(dialogs),
                 None => app,
@@ -434,6 +526,38 @@ impl egui::Plugin for TheMinimumAsked {
             });
         self.0.extend(asked);
     }
+}
+
+/// Every page the application asked the system to open, in order, read off
+/// every frame's output from the very first: the frame a link is let go on is
+/// gone by the time the click's frames settle.
+#[derive(Default)]
+struct ThePagesOpened(Vec<String>);
+
+impl egui::Plugin for ThePagesOpened {
+    fn debug_name(&self) -> &'static str {
+        "the pages asked to be opened"
+    }
+
+    fn output_hook(&mut self, _ctx: &egui::Context, output: &mut egui::FullOutput) {
+        let opened = output
+            .platform_output
+            .commands
+            .iter()
+            .filter_map(|command| match command {
+                egui::OutputCommand::OpenUrl(open) => Some(open.url.clone()),
+                _ => None,
+            });
+        self.0.extend(opened);
+    }
+}
+
+/// Every page the application has asked the system to open since it opened,
+/// in order.
+pub fn the_pages_opened(app: &App) -> Vec<String> {
+    app.ctx
+        .with_plugin(|opened: &mut ThePagesOpened| opened.0.clone())
+        .unwrap_or_default()
 }
 
 /// The minimum inner size the application last asked of its native window,
