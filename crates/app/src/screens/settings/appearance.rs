@@ -172,7 +172,16 @@ pub(super) fn section(ui: &mut egui::Ui, profiles: &mut Profiles, lang: &Catalog
     )
     .changed();
 
-    reopening_toggled || before != profiles.active().theme
+    ui.add_space(10.0);
+    ui.heading(lang.t("settings.appearance.newer_version"));
+    let checking_toggled = switch(
+        ui,
+        &mut profiles.active_mut().check_for_newer_version,
+        &lang.t("settings.appearance.check_for_newer_version"),
+    )
+    .changed();
+
+    reopening_toggled || checking_toggled || before != profiles.active().theme
 }
 
 /// The background editor: the kind of gradient, then its stops.

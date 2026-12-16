@@ -49,6 +49,9 @@ pub struct Settings {
     /// Whether the window opens where it was last closed, rather than
     /// maximised. Read at launch only: changing it leaves the open window be.
     pub reopen_at_last_size: bool,
+    /// Whether a launch asks if a newer version is published. Off, it asks
+    /// nothing at all.
+    pub check_for_newer_version: bool,
 }
 
 impl Default for Settings {
@@ -62,6 +65,7 @@ impl Default for Settings {
             language: DEFAULT_LANGUAGE.to_string(),
             copy_panel_at: None,
             reopen_at_last_size: true,
+            check_for_newer_version: true,
         }
     }
 }

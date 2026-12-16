@@ -1191,7 +1191,7 @@ struct Switch {
     takes: fn(&mut larissa_prefs::Settings, &larissa_prefs::Settings),
 }
 
-fn switches() -> [Switch; 5] {
+fn switches() -> [Switch; 6] {
     [
         Switch {
             page: "Vue 3D",
@@ -1231,6 +1231,13 @@ fn switches() -> [Switch; 5] {
             field: "reopen_at_last_size",
             reads: |settings| settings.reopen_at_last_size,
             takes: |settings, from| settings.reopen_at_last_size = from.reopen_at_last_size,
+        },
+        Switch {
+            page: "Apparence",
+            name: "Chercher une nouvelle version au démarrage",
+            field: "check_for_newer_version",
+            reads: |settings| settings.check_for_newer_version,
+            takes: |settings, from| settings.check_for_newer_version = from.check_for_newer_version,
         },
     ]
 }

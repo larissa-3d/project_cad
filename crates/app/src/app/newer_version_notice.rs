@@ -7,11 +7,13 @@ use crate::ui::notice_line::notice_line;
 
 impl CaoApp {
     /// The line telling of a newer version, at the foot of whatever is open.
-    /// The first frame puts the question, and the frame its answer wakes shows
-    /// what it earns.
+    /// The first frame puts the question, unless the active profile switched
+    /// the check off, and the frame its answer wakes shows what it earns.
     pub(super) fn show_the_newer_version(&mut self, ui: &mut egui::Ui) {
+        let wanted = self.remembered.profiles.active().check_for_newer_version;
         let ctx = ui.ctx().clone();
-        self.newer_version.ask(move || ctx.request_repaint());
+        self.newer_version
+            .ask(wanted, move || ctx.request_repaint());
         let Some(notice) = self.newer_version.notice() else {
             return;
         };
