@@ -23,6 +23,7 @@ mod ray;
 mod relation;
 mod scale;
 mod selection;
+mod stretch;
 mod surface;
 mod tessellation;
 mod topology;
@@ -41,6 +42,7 @@ pub use names::{EdgeName, Lost, VertexName};
 pub use overlay::{Arc, Overlay, Region};
 pub use relation::{Crossing, Crossings, Relation, crossings, relation};
 pub use scale::Scale;
+pub use stretch::Stretch;
 pub use surface::{Cone, Cylinder, EllipticCylinder, Plane, Sphere, Surface, Torus};
 pub use topology::{
     Body, Coedge, CurveId, Edge, EdgeId, Face, FaceId, SurfaceId, Vertex, VertexId,

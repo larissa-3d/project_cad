@@ -2,6 +2,7 @@
 
 pub(crate) mod caught;
 pub(crate) mod chamfer;
+pub(crate) mod distance;
 mod drawn;
 mod exact;
 pub(crate) mod fillet;

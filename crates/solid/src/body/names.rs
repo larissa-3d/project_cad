@@ -2,8 +2,10 @@
 //! faces they lie between, which a step pointing at one finds it again by.
 
 mod drawn_edges;
+mod drawn_vertices;
 
 pub use drawn_edges::DrawnEdge;
+pub use drawn_vertices::DrawnVertex;
 
 use super::Body;
 use crate::brep::{EdgeName, Lost, VertexName};

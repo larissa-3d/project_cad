@@ -20,8 +20,9 @@ pub mod stl;
 pub mod turning;
 
 pub use body::chamfer::Chamfered;
+pub use body::distance::Element;
 pub use body::fillet::Filleted;
-pub use body::names::DrawnEdge;
+pub use body::names::{DrawnEdge, DrawnVertex};
 pub use body::{Body, FaceHit, FacePlane};
 pub use brep::{Declined, EdgeName, Lean, Lost, Unstable, VertexName};
 pub use profile::Loop;
