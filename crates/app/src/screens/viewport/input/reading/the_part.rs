@@ -44,7 +44,6 @@ pub(in crate::screens::viewport::input) fn read_the_part(
     let (Some(picked), true) = (lit, clicked) else {
         return false;
     };
-    let scale = document.scale();
     let (unit, figures) = (state.config.unit, state.config.measure_figures);
     let written = |read, at, between| Written {
         text: of_the_part(context.lang, read, unit, figures),
@@ -60,11 +59,11 @@ pub(in crate::screens::viewport::input) fn read_the_part(
     measure.written = match (element, measure.first.take()) {
         (Err((face, at)), _) => body
             .area_of(face)
-            .map(|area| written(OfThePart::Area(area * scale * scale), at, None)),
+            .map(|area| written(OfThePart::Area(area), at, None)),
         (Ok(element), Some(first)) => {
             body.nearest_points_between(&first, &element)
                 .map(|(one, other)| {
-                    let apart = OfThePart::Distance(one.distance(other) * scale);
+                    let apart = OfThePart::Distance(one.distance(other));
                     written(apart, (one + other) / 2.0, Some([one, other]))
                 })
         }
@@ -74,7 +73,7 @@ pub(in crate::screens::viewport::input) fn read_the_part(
                 Element::Vertex(_) => None,
             };
             measure.first = Some(element);
-            length.map(|(length, middle)| written(OfThePart::Length(length * scale), middle, None))
+            length.map(|(length, middle)| written(OfThePart::Length(length), middle, None))
         }
     };
     measure

@@ -52,7 +52,7 @@ From top to bottom:
 | « Édition » | « Annuler » ⌘Z · « Rétablir » ⇧⌘Z (disabled when there is nothing to restore) — small, 2 rows |
 
 - **Moved out of the ribbon**: « Recadrer », « Vue en coupe » and « Matière devant » go into the view bar (P10); « Terminer » goes into the context pill (P9).
-- **« Extrusion »**: group « Matière » (« Ajout de matière », « Enlèvement de matière »), group « Forme » (« Extrusion droite », « Révolution »), group « Édition ».
+- **« Extrusion »**: group « Matière » (« Ajout de matière », « Enlèvement de matière »), group « Forme » (« Extrusion droite », « Révolution »), group « Arêtes » (« Chanfrein », « Congé », since #920), group « Mesures » (« Mesurer », since #1197, so that a body can be measured without opening a sketch), group « Édition ».
 - **« Export »**: « Exporter en STL… ▾ » opens the C8 menu (« Grossière » « rapide », « Normale » « par défaut », « Fine » « lourd »); « Exporter en STEP… ».
 - A C9 tooltip appears when hovering each button (screenshot 01: hovering « Ligne »).
 > Decided otherwise in #722 (inventory P3, R1, R8): « Cotes et contraintes » instead of « Cotes et règles »; a group has a size setting; and the ribbon can sit on the left or the right.

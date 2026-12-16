@@ -95,9 +95,9 @@ impl PartMeasure {
 impl Written {
     /// The components of a distance along X, Y and Z, each written on a side
     /// of the staircase from its first point to its second, as a sketch
-    /// writes how far across and up a distance reaches, read in millimetres
-    /// at `scale` of them per unit; a reach of nothing is not written.
-    pub(crate) fn components(&self, scale: f64, unit: UnitDisplay, figures: u32) -> Vec<Component> {
+    /// writes how far across and up a distance reaches; a reach of nothing is
+    /// not written.
+    pub(crate) fn components(&self, unit: UnitDisplay, figures: u32) -> Vec<Component> {
         let Some([from, to]) = self.between else {
             return Vec::new();
         };
@@ -115,7 +115,7 @@ impl Written {
             corner += along * reach;
             (reach.abs() > NONE_ALONG * span.length()).then(|| Component {
                 axis,
-                text: unit.in_figures(reach.abs() * scale, figures),
+                text: unit.in_figures(reach.abs(), figures),
                 side: [start, corner],
             })
         })

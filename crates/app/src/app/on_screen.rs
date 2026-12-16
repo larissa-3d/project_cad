@@ -90,7 +90,7 @@ impl CaoApp {
         };
         let config = &part.viewport.config;
         let components = match config.measure_components {
-            true => written.components(part.doc.scale(), config.unit, config.measure_figures),
+            true => written.components(config.unit, config.measure_figures),
             false => Vec::new(),
         };
         let headline = MeasureWritten {

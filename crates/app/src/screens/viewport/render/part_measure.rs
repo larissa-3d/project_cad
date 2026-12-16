@@ -40,13 +40,13 @@ fn colour_of(theme: &Theme, axis: Axis) -> Rgba {
 
 /// The components of the last measure, when it is a distance and they are
 /// written.
-fn components(state: &ViewportState, context: &SketchContext<'_>) -> Vec<Component> {
-    let (config, scale) = (&state.config, context.document.scale());
+fn components(state: &ViewportState) -> Vec<Component> {
+    let config = &state.config;
     let written = state.part_measure.written.as_ref();
     written
         .filter(|_| config.measure_components)
         .map_or_else(Vec::new, |written| {
-            written.components(scale, config.unit, config.measure_figures)
+            written.components(config.unit, config.measure_figures)
         })
 }
 
@@ -84,7 +84,7 @@ pub(super) fn push_part_measure(
         let colour = tint(theme.measure);
         push_line(lines, one, other, colour, theme.sketch_width, true, scale);
     }
-    for component in components(state, context) {
+    for component in components(state) {
         let [start, end] = component.side;
         let colour = tint(colour_of(theme, component.axis));
         push_line(lines, start, end, colour, theme.sketch_width, true, scale);
@@ -141,7 +141,7 @@ pub(crate) fn paint_part_measure(
         backdrop,
         &mut taken,
     );
-    for component in components(state, context) {
+    for component in components(state) {
         let [start, end] = component
             .side
             .map(|end| to_screen(end, view_projection, rect));

@@ -252,12 +252,11 @@ fn lit_at(app: &mut driver::App, point: DVec3) -> Option<MeasureLit> {
 }
 
 /// Whether the top bar says anything of a measure: an area, a length or a
-/// distance, in the chrome above the view, never in the palette floating over
-/// it, which lists them.
+/// distance, outside the view, never in the palette floating over it, which
+/// lists them.
 fn the_bar_reads_a_measure(app: &driver::App) -> bool {
-    let view = driver::canvas(app);
     app.query_all_by_role(egui::accesskit::Role::Label)
-        .filter(|node| node.rect().bottom() <= view.top())
+        .filter(|node| !driver::stands_inside_the_view(app, node.rect()))
         .filter_map(|node| node.accesskit_node().value())
         .any(|said| {
             ["Aire ", "Longueur ", "Distance "]
