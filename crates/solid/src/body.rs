@@ -155,6 +155,12 @@ impl Body {
         }
     }
 
+    /// Whether the body is the triangles a mesh file held, which name no
+    /// face, edge or vertex to point at.
+    pub fn is_mesh(&self) -> bool {
+        matches!(self.matter, Matter::Facets(_))
+    }
+
     /// The triangles the body is drawn with.
     pub fn triangles(&self) -> Vec<[DVec3; 3]> {
         self.drawing().triangles.clone()

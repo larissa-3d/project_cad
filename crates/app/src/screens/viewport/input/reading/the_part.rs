@@ -1,5 +1,6 @@
 //! What a click of the measure tool reads off the part while no sketch is
-//! open, on the part's whole body, said in the top bar. A face reads its area.
+//! open, on the part's whole body, said in the top bar; a mesh has nothing to
+//! read, and says so. A face reads its area.
 //! A vertex or an edge picked first waits for a second, an edge reading its
 //! length at once; the second, vertex or edge, reads the shortest distance
 //! between the two and ends the measure, the next click starting another.
@@ -26,8 +27,13 @@ pub(in crate::screens::viewport::input) fn read_the_part(
         return false;
     }
     let body = context.document.body();
+    if body.is_mesh() {
+        context.editor.message = Some(context.lang.t("measure.mesh_has_no_faces"));
+        return false;
+    }
     let scale = context.document.scale();
-    let read = match under_the_hand(state, body, pointer, rect) {
+    let drawn = (&*context.editor, &*context.document);
+    let read = match under_the_hand(state, drawn, pointer, rect) {
         None => return false,
         Some(Picked::Face(face)) => {
             state.measured_first = None;
