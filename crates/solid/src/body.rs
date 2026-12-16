@@ -278,6 +278,14 @@ impl Body {
         }
     }
 
+    /// The area of a face, worked out on its true surface, never off the
+    /// triangles it is drawn with; or `None` when the body has no such face,
+    /// or no true surface to work it out on: a mesh has none, and a drawing
+    /// clipped behind a plane shows a face only in part.
+    pub fn area_of(&self, face: usize) -> Option<f64> {
+        self.exact()?.area_of(face)
+    }
+
     /// The lowest and the highest corner of the box the body fits in.
     pub fn bounds(&self) -> Option<(DVec3, DVec3)> {
         match &self.matter {
