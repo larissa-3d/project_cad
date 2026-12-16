@@ -149,7 +149,7 @@ fn page(ui: &mut egui::Ui, section: AboutSection, lang: &Catalogue) {
 }
 
 /// The version this build is.
-pub(super) fn this_version() -> &'static str {
+pub fn this_version() -> &'static str {
     version_shown(option_env!("LARISSA_VERSION"), env!("CARGO_PKG_VERSION"))
 }
 

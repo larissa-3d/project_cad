@@ -58,12 +58,15 @@ impl NewerVersion {
                 Some(check) => Asking::Heard(newer(check.latest.as_ref(), self.current)),
                 None => {
                     let (told, heard) = mpsc::channel();
-                    std::thread::spawn(move || {
+                    let asked = std::thread::Builder::new().spawn(move || {
                         // The shell may be gone by then, and nobody is left to tell.
                         let _ = told.send(releases.latest());
                         wake();
                     });
-                    Asking::Waiting(heard)
+                    match asked {
+                        Ok(_) => Asking::Waiting(heard),
+                        Err(_) => Asking::Heard(None),
+                    }
                 }
             },
             asked => asked,
@@ -128,3 +131,6 @@ fn newer(latest: Option<&LatestRelease>, current: &str) -> Option<Notice> {
         page: latest.page.clone(),
     })
 }
+
+#[cfg(test)]
+mod tests;

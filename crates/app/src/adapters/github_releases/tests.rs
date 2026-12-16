@@ -11,6 +11,13 @@
 //!   failure of GitHub's — `a_refusal_or_a_failure_of_github_s_is_no_answer`
 //! - and as no answer on a 200 whose body names no page, or is no JSON at all,
 //!   as a captive portal's page is — `a_body_naming_no_page_or_no_json_is_no_answer`
+//! - found in review: a page that is not on GitHub over HTTPS is no answer,
+//!   since the page is handed to the system's browser and a middlebox the
+//!   system trusts could name another scheme or another host —
+//!   `a_page_off_github_s_own_https_is_no_answer`
+//! - found in review: the page is held to `https://github.com/` rather than to
+//!   the repository's path, which has changed twice and which GitHub names
+//!   anew — `a_page_on_github_under_another_repository_s_name_is_still_read`
 //!
 //! The question itself, put over the network, is reached by no test: what is
 //! held here is how its answer is read, which is where a release named wrongly
@@ -134,4 +141,52 @@ fn a_body_naming_no_page_or_no_json_is_no_answer() {
             "a 200 carrying {what} is read as an answer",
         );
     }
+}
+
+/// The page the latest release names, as `A_LATEST_RELEASE` writes it.
+const ITS_PAGE: &str = "https://github.com/larissa-3d/project_cad/releases/tag/v0.2.0";
+
+/// `A_LATEST_RELEASE` naming `page` as its page.
+fn the_latest_release_on(page: &str) -> String {
+    let body = A_LATEST_RELEASE.replace(
+        &format!(r#""html_url": "{ITS_PAGE}""#),
+        &format!(r#""html_url": "{page}""#),
+    );
+    assert!(
+        body.contains(&format!(r#""html_url": "{page}""#)),
+        "the fixture does not name {page} as its page",
+    );
+    body
+}
+
+#[test]
+fn a_page_off_github_s_own_https_is_no_answer() {
+    for page in [
+        "file:///etc/passwd",
+        "javascript:alert(document.cookie)",
+        "http://github.com/larissa-3d/project_cad/releases/tag/v0.2.0",
+        "https://evil.example/larissa-3d/project_cad/releases/tag/v0.2.0",
+        "https://github.com.evil.example/larissa-3d/project_cad/releases/tag/v0.2.0",
+        "https://github.com@evil.example/larissa-3d/project_cad/releases/tag/v0.2.0",
+    ] {
+        assert_eq!(
+            answer_of(200, &the_latest_release_on(page)),
+            Err(NoAnswer),
+            "a release whose page is {page} is read as an answer, and its page would be handed \
+             to the browser",
+        );
+    }
+}
+
+#[test]
+fn a_page_on_github_under_another_repository_s_name_is_still_read() {
+    let renamed = "https://github.com/larissa-3d/larissa/releases/tag/v0.2.0";
+    assert_eq!(
+        answer_of(200, &the_latest_release_on(renamed)),
+        Ok(Some(Release {
+            version: "v0.2.0".to_owned(),
+            page: renamed.to_owned(),
+        })),
+        "a release on GitHub under the repository's next name is refused",
+    );
 }

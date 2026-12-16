@@ -49,3 +49,6 @@ impl VersionCheck {
         Ok(files.write(&Self::state_path(at), json.as_bytes())?)
     }
 }
+
+#[cfg(test)]
+mod tests;
