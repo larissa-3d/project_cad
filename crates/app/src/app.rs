@@ -13,6 +13,7 @@ use crate::{commands, export};
 mod about_window;
 mod library_column;
 mod native_options;
+mod newer_version_notice;
 pub mod on_screen;
 mod opening;
 mod put_away;
@@ -43,6 +44,7 @@ pub struct CaoApp {
     file_dialogs: Box<dyn crate::ports::file_dialogs::FileDialogs>,
     /// An STL file chosen to import, waiting for the unit of its numbers.
     unit_asked: Option<unit_question::UnitAsked>,
+    newer_version: crate::newer_version::NewerVersion,
 }
 
 impl CaoApp {
@@ -90,6 +92,7 @@ impl CaoApp {
             window,
             file_dialogs: Box::new(crate::adapters::file_dialogs::NativeFileDialogs),
             unit_asked: None,
+            newer_version: newer_version_notice::asked_of_github(),
         };
         if let Some(part) = opening {
             app.open_part(part);
@@ -352,6 +355,7 @@ impl eframe::App for CaoApp {
                 ui.colored_label(crate::ui::theme::tokens::STATE_ERROR_TEXT, message);
             });
         }
+        self.show_the_newer_version(ui);
 
         if matches!(self.screen, Screen::StartMenu) {
             self.show_start_menu(ui);

@@ -127,7 +127,7 @@ fn sections(ui: &mut egui::Ui, open: &mut AboutSection, lang: &Catalogue) {
 fn page(ui: &mut egui::Ui, section: AboutSection, lang: &Catalogue) {
     match section {
         AboutSection::Application => {
-            let version = version_shown(option_env!("LARISSA_VERSION"), env!("CARGO_PKG_VERSION"));
+            let version = this_version();
             let licence = env!("CARGO_PKG_LICENSE");
             ui.heading(lang.t("start_menu.title"));
             ui.label(lang.t_with("app.about_version", &[("version", version)]));
@@ -146,6 +146,11 @@ fn page(ui: &mut egui::Ui, section: AboutSection, lang: &Catalogue) {
             });
         }
     }
+}
+
+/// The version this build is.
+pub(super) fn this_version() -> &'static str {
+    version_shown(option_env!("LARISSA_VERSION"), env!("CARGO_PKG_VERSION"))
 }
 
 /// The version the about box reads: the release tag without its leading `v`,

@@ -965,6 +965,8 @@
   "app.alerts_one": "{count} alerte",
   "app.alerts_many": "{count} alertes",
   "app.reference_notice": "Corps de référence importé de {file} : il ne peut pas être modifié.",
+  "app.newer_version": "Une version plus récente est disponible : {version}.",
+  "app.newer_version_page": "Voir la page de téléchargement",
   "alerts.heading": "Alertes de la pièce",
   "alerts.close": "Fermer les alertes",
   "alerts.title": "{element} · {problem}",

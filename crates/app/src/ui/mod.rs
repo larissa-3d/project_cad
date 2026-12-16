@@ -19,6 +19,7 @@ pub mod line_button;
 pub mod logo;
 pub mod measure_row;
 pub mod navigation_entry;
+pub mod notice_line;
 pub mod number_field;
 pub mod panel_toggle;
 pub mod pill;
