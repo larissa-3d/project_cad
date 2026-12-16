@@ -9,7 +9,7 @@ use larissa_prefs::{Modifier, Shortcuts, ViewportConfig, config::ViewportCorner,
 use larissa_render::camera::{CubeZone, view_angles_towards};
 use larissa_render::{OrbitCamera, ViewTransition, adaptive_step};
 use larissa_sketch::{SnapSettings, WorkPlane};
-use larissa_solid::EdgeName;
+use larissa_solid::{EdgeName, Element};
 
 use crate::screens::SketchContext;
 use crate::ui::floating_bar::TOP_ABOVE_THE_EDGE as BAR_TOP;
@@ -91,6 +91,9 @@ pub struct ViewportState {
     /// edges named, as it stood before it.
     pub reopened: Option<u32>,
     pub(super) edges: DrawnEdges,
+    /// The vertex or edge a measure of the part started on, waiting for the
+    /// second: kept out of the sketch, and dropped by any command.
+    pub(crate) measured_first: Option<Element>,
 }
 
 impl Default for ViewportState {
@@ -121,6 +124,7 @@ impl Default for ViewportState {
             edges_chosen: Vec::new(),
             reopened: None,
             edges: DrawnEdges::default(),
+            measured_first: None,
         }
     }
 }

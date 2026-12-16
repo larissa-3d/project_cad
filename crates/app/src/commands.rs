@@ -52,6 +52,7 @@ pub(crate) fn run(
         lang,
     } = part;
     editor.message = None;
+    viewport.measured_first = None;
 
     let command = match asked.into() {
         Asked::Command(command) => command,

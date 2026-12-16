@@ -46,7 +46,7 @@ pub(crate) fn pick_an_edge(
     state.edge_under_the_hand = under;
 }
 
-fn edge_under(
+pub(super) fn edge_under(
     state: &ViewportState,
     body: &Body,
     at: egui::Pos2,
@@ -156,7 +156,7 @@ fn nearest_on_screen(
 }
 
 /// Whether nothing of `matter` stands between the eye and this point.
-fn in_sight(
+pub(super) fn in_sight(
     state: &ViewportState,
     matter: &Body,
     on_screen: Option<egui::Pos2>,

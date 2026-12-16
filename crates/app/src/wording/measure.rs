@@ -70,11 +70,24 @@ pub fn says(
     }
 }
 
-/// What a face of the part says when measured: its area, in the square of the
-/// unit its size calls for, to `figures` as a sketch's measure is.
-pub fn area_of_a_face(lang: &Catalogue, area: f64, unit: UnitDisplay, figures: u32) -> String {
-    let value = unit.surface_in_figures(area, figures);
-    lang.t_with("measure.surface", &[("value", &value)])
+/// What a measure reads off the part, in millimetres: a face its area, an
+/// edge its length, two vertices or edges the shortest distance between them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum OfThePart {
+    Area(f64),
+    Length(f64),
+    Distance(f64),
+}
+
+/// What the part says when measured, in the unit, or its square, its size
+/// calls for, to `figures` as a sketch's measure is.
+pub fn of_the_part(lang: &Catalogue, read: OfThePart, unit: UnitDisplay, figures: u32) -> String {
+    let (key, value) = match read {
+        OfThePart::Area(area) => ("measure.surface", unit.surface_in_figures(area, figures)),
+        OfThePart::Length(length) => ("measure.length", unit.in_figures(length, figures)),
+        OfThePart::Distance(distance) => ("measure.distance", unit.in_figures(distance, figures)),
+    };
+    lang.t_with(key, &[("value", &value)])
 }
 
 /// What the run itself is called: a trait has a length, and everything else is

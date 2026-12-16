@@ -24,16 +24,18 @@
 //!   void's ball pointed at with « Mesurer », reads the area of the sphere in
 //!   the top bar —
 //!   `the_measure_tool_on_the_ball_of_an_imported_void_reads_its_area_in_the_top_bar`;
-//!   two corners of an imported box pointed at in turn read their distance
-//!   in the top bar —
-//!   `the_measure_tool_on_two_vertices_of_an_imported_step_body_reads_their_distance_in_the_top_bar`;
-//!   and the rim of a hole and a straight edge beside it read the shortest
-//!   distance between them —
-//!   `the_measure_tool_on_two_edges_of_an_imported_step_body_reads_their_shortest_distance_in_the_top_bar`;
+//!   on the box FreeCAD bored, the rim of its hole and then a corner read the
+//!   shortest distance between them, and the box's edge and then the rim
+//!   theirs —
+//!   `the_measure_tool_reads_an_edge_s_length_at_once_and_the_shortest_distance_to_a_second_pick_then_starts_again`;
+//!   two corners read their distance —
+//!   `under_the_measure_tool_a_vertex_wins_over_an_edge_and_an_edge_over_a_face`;
 //!   each figure against its closed form is the kernel's, held beside its
 //!   tests
 //! - from the issue's "What it does", an edge picked alone reads its length at
-//!   once — `the_measure_tool_on_one_edge_of_an_imported_step_body_reads_its_length_at_once`;
+//!   once, and a second pick reads the distance and ends the measure, the
+//!   next click starting another —
+//!   `the_measure_tool_reads_an_edge_s_length_at_once_and_the_shortest_distance_to_a_second_pick_then_starts_again`;
 //!   and a vertex wins over an edge, and an edge over a face, when several are
 //!   under the pointer —
 //!   `under_the_measure_tool_a_vertex_wins_over_an_edge_and_an_edge_over_a_face`
@@ -80,6 +82,22 @@ const IMPORT: &str = "Importer un STEP ou un STL…";
 const TURNED_SHAFT: &str = include_str!(
     "../../solid/tests/fixtures/a_turned_shaft_with_a_rounded_shoulder_exported_by_freecad.step"
 );
+
+/// FreeCAD's export of a block 40 by 30 by 20 bored through its height by a
+/// hole of radius 6 about `(20, 15)`.
+const BOX_WITH_A_HOLE: &str =
+    include_str!("../../solid/tests/fixtures/a_box_with_a_hole_exported_by_freecad.step");
+
+/// The point of the box's top rim nearest the corner the view opens on,
+/// `(1, -1, 1)`: no vertex stands on the rim, a whole circle.
+const ON_THE_TOP_RIM: DVec3 = DVec3::new(
+    20.0 + 4.242_640_687_119_285,
+    15.0 - 4.242_640_687_119_285,
+    20.0,
+);
+
+/// The middle of the box's top edge along `y = 0`, 20 from either corner.
+const ON_THE_FRONT_TOP_EDGE: DVec3 = DVec3::new(20.0, 0.0, 20.0);
 
 /// Halfway up the shaft's narrow wall, on the side facing the corner the view
 /// opens on, `(1, -1, 1)`.
@@ -128,5 +146,82 @@ fn the_measure_tool_on_a_curved_face_of_an_imported_step_body_reads_its_area_in_
     assert!(
         !driver::a_sketch_is_open(&app),
         "a click on the imported shaft with « Mesurer » starts a sketch"
+    );
+}
+
+/// What the top bar reads of a measure, if anything: an area, a length or a
+/// distance.
+fn a_measure_read(app: &driver::App) -> Option<String> {
+    driver::said(app).into_iter().find(|said| {
+        ["Aire ", "Longueur ", "Distance "]
+            .iter()
+            .any(|reading| said.starts_with(reading))
+    })
+}
+
+/// Clicks with « Mesurer » at `point` of the world, and says what the top bar
+/// reads of a measure then.
+fn measured_at(app: &mut driver::App, point: DVec3) -> Option<String> {
+    driver::click_at_world_point(app, point);
+    a_measure_read(app)
+}
+
+/// On the box with a hole: the top's rim alone reads its length, 12π, at once;
+/// the corner `(0, 0, 20)` then reads its distance from the rim, 25 from the
+/// hole's axis less the radius, 19, and ends the measure; the front top edge
+/// then starts another, reading its own length, 40; and the rim after it reads
+/// the distance between the two edges, 15 - 6 = 9.
+#[test]
+fn the_measure_tool_reads_an_edge_s_length_at_once_and_the_shortest_distance_to_a_second_pick_then_starts_again()
+ {
+    let test = "the_measure_tool_reads_an_edge_s_length_at_once_and_the_shortest_distance";
+    let mut app = imported(test, "box.step", BOX_WITH_A_HOLE);
+    driver::click_in_the_ribbon(&mut app, "Mesurer");
+
+    let read = [
+        measured_at(&mut app, ON_THE_TOP_RIM),
+        measured_at(&mut app, DVec3::new(0.0, 0.0, 20.0)),
+        measured_at(&mut app, ON_THE_FRONT_TOP_EDGE),
+        measured_at(&mut app, ON_THE_TOP_RIM),
+    ];
+
+    let expected = [
+        "Longueur 37.6991 mm",
+        "Distance 19 mm",
+        "Longueur 40 mm",
+        "Distance 9 mm",
+    ];
+    assert_eq!(
+        read.each_ref().map(Option::as_deref),
+        expected.map(Some),
+        "the rim, the corner, the front top edge and the rim again, picked in turn with \
+         « Mesurer », read in the top bar"
+    );
+}
+
+/// On the box with a hole: a click on the corner `(40, 0, 20)`, where three
+/// edges and three faces meet, takes the vertex, which reads nothing alone,
+/// neither an edge's length nor a face's area; a second on the corner
+/// `(0, 30, 20)` reads the distance between the two corners, √(40² + 30²) =
+/// 50. A click then on the middle of the front top edge, where two faces meet
+/// and no vertex is near, starts another measure with the edge, which reads
+/// its length rather than a face's area.
+#[test]
+fn under_the_measure_tool_a_vertex_wins_over_an_edge_and_an_edge_over_a_face() {
+    let test = "under_the_measure_tool_a_vertex_wins_over_an_edge_and_an_edge_over_a_face";
+    let mut app = imported(test, "box.step", BOX_WITH_A_HOLE);
+    driver::click_in_the_ribbon(&mut app, "Mesurer");
+
+    let read = [
+        measured_at(&mut app, DVec3::new(40.0, 0.0, 20.0)),
+        measured_at(&mut app, DVec3::new(0.0, 30.0, 20.0)),
+        measured_at(&mut app, ON_THE_FRONT_TOP_EDGE),
+    ];
+
+    assert_eq!(
+        read.each_ref().map(Option::as_deref),
+        [None, Some("Distance 50 mm"), Some("Longueur 40 mm")],
+        "a corner, another corner and the front top edge, picked in turn with « Mesurer », \
+         read in the top bar"
     );
 }
