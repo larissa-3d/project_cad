@@ -5,10 +5,10 @@
 //! edge picked first waits for a second, an edge writing its length at its
 //! middle at once; the second, vertex or edge, writes the shortest distance
 //! between the two at the middle of the line joining their nearest points,
-//! and ends the measure, the next click starting another. A mesh has nothing
-//! to measure, and says so; a part of one's own is not measured without a
-//! sketch. Like a sketch's reading, it writes nothing in the part, and hands
-//! back `false` on every path.
+//! and ends the measure, the next click starting another; each is listed for
+//! the tool's palette. A mesh has nothing to measure, and says so; a part of
+//! one's own is not measured without a sketch. Like a sketch's reading, it
+//! writes nothing in the part, and hands back `false` on every path.
 
 mod under_the_hand;
 
@@ -53,24 +53,22 @@ pub(in crate::screens::viewport::input) fn read_the_part(
     };
     let measure = &mut state.part_measure;
     let element = match picked {
-        Under::Face { face, at, .. } => {
-            measure.first = None;
-            measure.written = body
-                .area_of(face)
-                .map(|area| written(OfThePart::Area(area * scale * scale), at, None));
-            return false;
-        }
-        Under::Vertex { name, .. } => Element::Vertex(name),
-        Under::Edge(name) => Element::Edge(name),
+        Under::Face { face, at, .. } => Err((face, at)),
+        Under::Vertex { name, .. } => Ok(Element::Vertex(name)),
+        Under::Edge(name) => Ok(Element::Edge(name)),
     };
-    measure.written = match measure.first.take() {
-        Some(first) => body
-            .nearest_points_between(&first, &element)
-            .map(|(one, other)| {
-                let apart = OfThePart::Distance(one.distance(other) * scale);
-                written(apart, (one + other) / 2.0, Some([one, other]))
-            }),
-        None => {
+    measure.written = match (element, measure.first.take()) {
+        (Err((face, at)), _) => body
+            .area_of(face)
+            .map(|area| written(OfThePart::Area(area * scale * scale), at, None)),
+        (Ok(element), Some(first)) => {
+            body.nearest_points_between(&first, &element)
+                .map(|(one, other)| {
+                    let apart = OfThePart::Distance(one.distance(other) * scale);
+                    written(apart, (one + other) / 2.0, Some([one, other]))
+                })
+        }
+        (Ok(element), None) => {
             let length = match &element {
                 Element::Edge(edge) => body.length_of(edge).zip(body.middle_of(edge)),
                 Element::Vertex(_) => None,
@@ -79,5 +77,8 @@ pub(in crate::screens::viewport::input) fn read_the_part(
             length.map(|(length, middle)| written(OfThePart::Length(length * scale), middle, None))
         }
     };
+    measure
+        .listed
+        .extend(measure.written.iter().map(|written| written.text.clone()));
     false
 }

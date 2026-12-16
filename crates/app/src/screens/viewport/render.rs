@@ -28,6 +28,7 @@ mod grid;
 mod live_fields;
 mod mark_places;
 mod marks;
+mod measure_palette;
 mod overlays;
 mod part_measure;
 mod pattern;
@@ -49,6 +50,7 @@ use drawing::{Shown, what_would_be_laid};
 pub(crate) use extrusion::paint_extrusion_pill;
 use extrusion::{push_chosen_areas, push_extrusion_arrow};
 pub(crate) use live_fields::paint_live_input;
+pub(crate) use measure_palette::paint_measure_palette;
 pub(crate) use overlays::{
     mark_under, paint_band, paint_face_labels, paint_rule_marks, paint_ruler, placed_marks,
     to_screen,

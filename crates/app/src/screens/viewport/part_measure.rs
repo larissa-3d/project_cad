@@ -1,10 +1,20 @@
 //! What « Mesurer » holds of an imported body from one frame to the next:
-//! what the hand is on, the vertex or edge a distance started from, and what
-//! the view writes of the last measure. The input fills it and the view draws
-//! it; nothing of it reaches the part.
+//! what the hand is on, the vertex or edge a distance started from, what the
+//! view writes of the last measure, and every reading made since the tool was
+//! taken, which its palette lists. The input fills it and the view draws it;
+//! nothing of it reaches the part.
 
 use glam::DVec3;
+use larissa_part::PartDocument;
+use larissa_prefs::config::UnitDisplay;
 use larissa_solid::{EdgeName, Element, VertexName};
+
+use crate::screens::sketch::{SketchEditor, Tool};
+
+/// How much smaller than its distance a reach along an axis is to be none:
+/// the ends of a distance come out of a search, and a reach of their rounding
+/// is not written.
+const NONE_ALONG: f64 = 1e-9;
 
 #[derive(Default)]
 pub(crate) struct PartMeasure {
@@ -14,6 +24,8 @@ pub(crate) struct PartMeasure {
     pub(crate) first: Option<Element>,
     /// What the view writes of the last measure.
     pub(crate) written: Option<Written>,
+    /// What each measure made since the tool was taken wrote, in order.
+    pub(crate) listed: Vec<String>,
 }
 
 /// What of the body lies under the hand: a vertex where it stands, an edge,
@@ -41,4 +53,72 @@ pub(crate) struct Written {
     pub(crate) text: String,
     pub(crate) at: DVec3,
     pub(crate) between: Option<[DVec3; 2]>,
+}
+
+/// An axis of the world a component of a distance runs along.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Axis {
+    X,
+    Y,
+    Z,
+}
+
+/// A component of a distance: the axis it runs along, what it reads, and the
+/// side it is written on.
+pub(crate) struct Component {
+    pub(crate) axis: Axis,
+    pub(crate) text: String,
+    pub(crate) side: [DVec3; 2],
+}
+
+/// Whether « Mesurer » measures the part: in hand with no sketch open, on an
+/// imported body that is not a mesh.
+pub(crate) fn offered(editor: &SketchEditor, document: &PartDocument) -> bool {
+    editor.tool == Tool::Measure
+        && editor.active_sketch().is_none()
+        && document.is_reference()
+        && !document.body().is_mesh()
+}
+
+impl PartMeasure {
+    /// Drops the measure under way and what the view writes of it, keeping
+    /// the list of what was measured since the tool was taken.
+    pub(crate) fn forget(&mut self) {
+        let listed = std::mem::take(&mut self.listed);
+        *self = PartMeasure {
+            listed,
+            ..PartMeasure::default()
+        };
+    }
+}
+
+impl Written {
+    /// The components of a distance along X, Y and Z, each written on a side
+    /// of the staircase from its first point to its second, as a sketch
+    /// writes how far across and up a distance reaches, read in millimetres
+    /// at `scale` of them per unit; a reach of nothing is not written.
+    pub(crate) fn components(&self, scale: f64, unit: UnitDisplay, figures: u32) -> Vec<Component> {
+        let Some([from, to]) = self.between else {
+            return Vec::new();
+        };
+        let span = to - from;
+        let mut corner = from;
+        [
+            (Axis::X, DVec3::X),
+            (Axis::Y, DVec3::Y),
+            (Axis::Z, DVec3::Z),
+        ]
+        .into_iter()
+        .filter_map(|(axis, along)| {
+            let reach = span.dot(along);
+            let start = corner;
+            corner += along * reach;
+            (reach.abs() > NONE_ALONG * span.length()).then(|| Component {
+                axis,
+                text: unit.in_figures(reach.abs() * scale, figures),
+                side: [start, corner],
+            })
+        })
+        .collect()
+    }
 }

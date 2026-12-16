@@ -23,9 +23,9 @@ use super::navigation::{advance_transition, handle_navigation};
 use super::render::{
     frame_of, paint_band, paint_chamfer_sides_panel, paint_copy_panel, paint_dimension_field,
     paint_dimension_labels, paint_extrusion_pill, paint_face_labels, paint_measure,
-    paint_part_measure, paint_pattern_labels, paint_rule_marks, paint_ruler, paint_section_handle,
-    paint_section_panel, paint_tool_in_progress, push_blinking_matter, right_of_the_section_panel,
-    turning_guides, what_is_measured, what_would_go,
+    paint_measure_palette, paint_part_measure, paint_pattern_labels, paint_rule_marks, paint_ruler,
+    paint_section_handle, paint_section_panel, paint_tool_in_progress, push_blinking_matter,
+    right_of_the_section_panel, turning_guides, what_is_measured, what_would_go,
 };
 use super::state::{GestureGoesTo, ViewScale, ViewportState, cube_rect, gesture_goes_to};
 use super::values::refused_for_what_is_typed;
@@ -43,6 +43,9 @@ pub struct Shown {
     pub on_the_part: Option<DVec3>,
     /// The unit the scale bar says its step in, once the canvas is laid.
     pub unit: Option<LengthUnit>,
+    /// Whether a distance measured on a body is now written with its
+    /// components, when the measure's palette turned that this frame.
+    pub measure_components: Option<bool>,
 }
 
 pub fn show(
@@ -136,6 +139,7 @@ pub fn show(
     };
     let beside_the_section = state.section().map(|_| right_of_the_section_panel(rect));
     let extrusion_asked = paint_extrusion_panel(ui, (rect, beside_the_section), &read, sketch);
+    let measure_components = paint_measure_palette(ui, state, (rect, beside_the_section), sketch);
 
     // A measure read a moment ago is about a drawing that has just moved, so
     // it goes with the change rather than staying on screen being wrong.
@@ -208,6 +212,7 @@ pub fn show(
         extrusion_asked,
         on_the_part,
         unit: Some(state.config.unit.unit_for(scale.step_millimeters)),
+        measure_components,
     }
 }
 

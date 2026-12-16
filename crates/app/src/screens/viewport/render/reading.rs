@@ -311,7 +311,7 @@ pub(crate) fn paint_measure(
 
 /// Where a side's number goes: level with its middle, pushed square off the
 /// line so the digits are not crossed by it.
-fn beside(start: egui::Pos2, end: egui::Pos2) -> egui::Pos2 {
+pub(super) fn beside(start: egui::Pos2, end: egui::Pos2) -> egui::Pos2 {
     let middle = start + (end - start) / 2.0;
     let along = (end - start).normalized();
     middle + egui::vec2(-along.y, along.x) * CLEAR_OF_THE_SIDE

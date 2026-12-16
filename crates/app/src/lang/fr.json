@@ -827,6 +827,8 @@
   "measure.surface": "Aire {value}",
   "measure.way_round": "Périmètre {value}",
   "measure.mesh_has_no_faces": "Un maillage n'a pas de faces à mesurer.",
+  "measure.palette": "Mesure",
+  "measure.components": "Composantes",
   "formula.shown": "{formula} = {value}",
   "formula.no_number": "?",
   "formula.empty": "La formule est vide",

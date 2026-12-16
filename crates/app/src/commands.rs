@@ -52,7 +52,7 @@ pub(crate) fn run(
         lang,
     } = part;
     editor.message = None;
-    viewport.part_measure = Default::default();
+    viewport.part_measure.forget();
 
     let command = match asked.into() {
         Asked::Command(command) => command,

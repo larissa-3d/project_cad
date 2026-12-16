@@ -7,7 +7,7 @@ use larissa_solid::EdgeName;
 
 use super::CaoApp;
 use crate::screens::part_tree::state::{PartTree, Points};
-use crate::screens::viewport::part_measure::Under;
+use crate::screens::viewport::part_measure::{Axis, Under, offered};
 use crate::screens::{OpenPart, Screen};
 
 /// A row of the Part tree the view lights, named as the tree names it and the
@@ -30,12 +30,32 @@ pub enum MeasureLit {
 
 /// What the measure tool writes in the view: the text of a pill, the point of
 /// the world it stands at, and for a distance, the two nearest points the
-/// dashed line joins, the first pick's first.
+/// dashed line joins, the first pick's first; for a component of a distance,
+/// the axis it runs along, whose colour it is drawn in, and the side it is
+/// written on.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MeasureWritten {
     pub text: String,
     pub at: DVec3,
     pub between: Option<[DVec3; 2]>,
+    pub along: Option<Along>,
+}
+
+/// The axis a component of a distance runs along.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Along {
+    X,
+    Y,
+    Z,
+}
+
+/// What the measure tool's palette holds while it floats over the view: every
+/// reading made since the tool was taken, in order, as each was written, and
+/// whether the components of a distance are written.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MeasurePalette {
+    pub listed: Vec<String>,
+    pub components: bool,
 }
 
 impl CaoApp {
@@ -49,19 +69,47 @@ impl CaoApp {
         })
     }
 
-    /// Every pill the measure tool writes in the view of an imported body.
+    /// The measure tool's palette, while it floats over the view.
+    pub fn the_measure_palette(&self) -> Option<MeasurePalette> {
+        let part = self.part_opened()?;
+        offered(&part.editor, &part.doc).then(|| MeasurePalette {
+            listed: part.viewport.part_measure.listed.clone(),
+            components: part.viewport.config.measure_components,
+        })
+    }
+
+    /// Every pill the measure tool writes in the view of an imported body:
+    /// the last measure, then, while they are written, the components of a
+    /// distance.
     pub fn what_the_measure_writes(&self) -> Vec<MeasureWritten> {
-        let written = self
-            .part_opened()
-            .and_then(|part| part.viewport.part_measure.written.as_ref());
-        written
-            .map(|written| MeasureWritten {
-                text: written.text.clone(),
-                at: written.at,
-                between: written.between,
-            })
-            .into_iter()
-            .collect()
+        let Some(part) = self.part_opened() else {
+            return Vec::new();
+        };
+        let Some(written) = part.viewport.part_measure.written.as_ref() else {
+            return Vec::new();
+        };
+        let config = &part.viewport.config;
+        let components = match config.measure_components {
+            true => written.components(part.doc.scale(), config.unit, config.measure_figures),
+            false => Vec::new(),
+        };
+        let headline = MeasureWritten {
+            text: written.text.clone(),
+            at: written.at,
+            between: written.between,
+            along: None,
+        };
+        let components = components.into_iter().map(|component| MeasureWritten {
+            at: (component.side[0] + component.side[1]) / 2.0,
+            between: Some(component.side),
+            along: Some(match component.axis {
+                Axis::X => Along::X,
+                Axis::Y => Along::Y,
+                Axis::Z => Along::Z,
+            }),
+            text: component.text,
+        });
+        std::iter::once(headline).chain(components).collect()
     }
 
     /// Where a point of the world lands on screen: nothing while no part is

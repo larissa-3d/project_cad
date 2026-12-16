@@ -2,19 +2,21 @@
 //! shows a drawing: what the hand is on, lit as a sketch's points, curves and
 //! faces are under it, and the last measure written on a pill of the canvas's
 //! own, a distance at the middle of a dashed line between its two nearest
-//! points, in the measure's colour.
+//! points, in the measure's colour, and, unless they are switched off, its
+//! components along X, Y and Z, each on a dashed side in its axis' colour, as
+//! a sketch's measure writes how far across and up a run reaches.
 
 use glam::DVec3;
+use larissa_prefs::theme::{Rgba, Theme};
 use larissa_render::Vertex;
 
 use super::curves::push_line;
 use super::edges::push_pulled;
 use super::overlays::to_screen;
-use super::reading::{backdrop, write};
+use super::reading::{backdrop, beside, write};
 use super::{tint, tint_at};
 use crate::screens::SketchContext;
-use crate::screens::sketch::Tool;
-use crate::screens::viewport::part_measure::Under;
+use crate::screens::viewport::part_measure::{Axis, Component, Under, offered};
 use crate::screens::viewport::{ViewScale, ViewportState};
 
 /// How far a lit vertex's square reaches either side of it on screen, and how
@@ -22,10 +24,30 @@ use crate::screens::viewport::{ViewScale, ViewportState};
 const HALF_A_POINT: f64 = 4.0;
 const POINT_WIDTH: f32 = 2.5;
 
-/// Whether the measure of an imported body is the tool in hand: « Mesurer »
-/// with no sketch open.
+/// Whether the measure of an imported body is the tool in hand.
 fn measuring(context: &SketchContext<'_>) -> bool {
-    context.editor.tool == Tool::Measure && context.editor.active_sketch().is_none()
+    offered(context.editor, context.document)
+}
+
+/// The colour the axis a component runs along is drawn in on the canvas.
+fn colour_of(theme: &Theme, axis: Axis) -> Rgba {
+    match axis {
+        Axis::X => theme.axis_x,
+        Axis::Y => theme.axis_y,
+        Axis::Z => theme.axis_z,
+    }
+}
+
+/// The components of the last measure, when it is a distance and they are
+/// written.
+fn components(state: &ViewportState, context: &SketchContext<'_>) -> Vec<Component> {
+    let (config, scale) = (&state.config, context.document.scale());
+    let written = state.part_measure.written.as_ref();
+    written
+        .filter(|_| config.measure_components)
+        .map_or_else(Vec::new, |written| {
+            written.components(scale, config.unit, config.measure_figures)
+        })
 }
 
 /// What the hand is on, lit, and the line of the last distance, into the
@@ -61,6 +83,11 @@ pub(super) fn push_part_measure(
     if let Some([one, other]) = written.and_then(|written| written.between) {
         let colour = tint(theme.measure);
         push_line(lines, one, other, colour, theme.sketch_width, true, scale);
+    }
+    for component in components(state, context) {
+        let [start, end] = component.side;
+        let colour = tint(colour_of(theme, component.axis));
+        push_line(lines, start, end, colour, theme.sketch_width, true, scale);
     }
 }
 
@@ -103,14 +130,33 @@ pub(crate) fn paint_part_measure(
     let Some(at) = to_screen(written.at, view_projection, rect) else {
         return;
     };
-    let (colour, backdrop) = (state.theme.measure, backdrop(state));
+    let (theme, backdrop) = (&state.theme, backdrop(state));
+    let mut taken = Vec::new();
     write(
         ui,
         rect,
         at,
         &written.text,
-        colour,
+        theme.measure,
         backdrop,
-        &mut Vec::new(),
+        &mut taken,
     );
+    for component in components(state, context) {
+        let [start, end] = component
+            .side
+            .map(|end| to_screen(end, view_projection, rect));
+        let (Some(start), Some(end)) = (start, end) else {
+            continue;
+        };
+        let colour = colour_of(theme, component.axis);
+        write(
+            ui,
+            rect,
+            beside(start, end),
+            &component.text,
+            colour,
+            backdrop,
+            &mut taken,
+        );
+    }
 }

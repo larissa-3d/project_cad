@@ -42,10 +42,26 @@
 //!   and under the section, only what lies on the side drawn opaque and in
 //!   sight lights up, the side drawn see-through letting the pointer through —
 //!   `with_the_section_view_on_the_measure_lights_only_what_is_on_the_opaque_side_and_in_sight`.
-//!   The Extrusion tab and the palette are the next round's —
-//!   `the_measure_tool_is_offered_in_the_extrusion_tab_as_well_as_the_sketch_tab`,
-//!   `the_measure_tool_s_palette_lists_what_is_measured_and_closes` — and each
-//!   figure against its closed form is the kernel's, held beside its tests
+//!   « Mesurer » is offered in the Extrusion tab as in the Sketch tab, and taken
+//!   there it lights and writes as it does —
+//!   `the_measure_tool_is_offered_in_the_extrusion_tab_as_well_as_the_sketch_tab`;
+//!   the palette lists every reading made since the tool was taken while the
+//!   view writes only the last, and its « Fermer » leaves the tool, the list
+//!   starting empty when it is taken again —
+//!   `the_measure_tool_s_palette_lists_what_is_measured_and_closes`; it floats
+//!   only with the tool in hand on an imported exact body, never on an STL nor
+//!   on a part of one's own —
+//!   `the_measure_tool_s_palette_floats_only_with_the_tool_in_hand_on_an_imported_exact_body`;
+//!   and each figure against its closed form is the kernel's, held beside its
+//!   tests
+//! - from the issue's "What it does", a distance is written by default with
+//!   its three components along X, Y and Z, each on a side running along its
+//!   axis, in that axis' colour, as a sketch writes how far across and up a
+//!   distance reaches; as in a sketch, a reach of nothing is not written —
+//!   `a_distance_is_written_with_its_three_components_along_x_y_and_z`; the
+//!   palette's « Composantes » turns them off and on, and the choice is kept in
+//!   the user's settings, as how many figures a measure is read to is —
+//!   `the_palette_s_switch_turns_the_components_off_and_on_and_the_choice_is_kept`
 //! - from the issue's "What it does", an edge picked alone writes its length
 //!   near its middle at once, a second pick writes the distance and ends the
 //!   measure, the next click starting another, and the top bar keeps only the
@@ -107,7 +123,7 @@ use std::path::{Path, PathBuf};
 
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use glam::DVec3;
-use larissa_app::app::on_screen::{MeasureLit, MeasureWritten};
+use larissa_app::app::on_screen::{Along, MeasureLit, MeasurePalette, MeasureWritten};
 
 /// The start screen's one import, as the user reads it.
 const IMPORT: &str = "Importer un STEP ou un STL…";
@@ -236,13 +252,18 @@ fn lit_at(app: &mut driver::App, point: DVec3) -> Option<MeasureLit> {
 }
 
 /// Whether the top bar says anything of a measure: an area, a length or a
-/// distance.
+/// distance, in the chrome above the view, never in the palette floating over
+/// it, which lists them.
 fn the_bar_reads_a_measure(app: &driver::App) -> bool {
-    driver::said(app).iter().any(|said| {
-        ["Aire ", "Longueur ", "Distance "]
-            .iter()
-            .any(|word| said.starts_with(word))
-    })
+    let view = driver::canvas(app);
+    app.query_all_by_role(egui::accesskit::Role::Label)
+        .filter(|node| node.rect().bottom() <= view.top())
+        .filter_map(|node| node.accesskit_node().value())
+        .any(|said| {
+            ["Aire ", "Longueur ", "Distance "]
+                .iter()
+                .any(|word| said.starts_with(word))
+        })
 }
 
 /// Whether `written` is the one pill `text`, standing at `at` — near the
@@ -902,5 +923,260 @@ fn measuring_an_imported_step_body_writes_nothing_in_the_part() {
     assert!(
         driver::among_the_recent_parts(&app, "box").is_none(),
         "the measured part is among the recent parts"
+    );
+}
+
+/// Whether a panel titled `title` floats over the view: its title is a label
+/// reading exactly that.
+fn a_panel_titled(app: &driver::App, title: &str) -> bool {
+    app.query_all_by_role(egui::accesskit::Role::Label)
+        .any(|node| node.accesskit_node().value().as_deref() == Some(title))
+}
+
+/// The box with a hole, imported: « Mesurer » is offered in the Extrusion tab
+/// as in the Sketch tab; taken from the Extrusion tab, it lights the corner
+/// under the pointer, and a click on the top writes its area.
+#[test]
+fn the_measure_tool_is_offered_in_the_extrusion_tab_as_well_as_the_sketch_tab() {
+    let test = "the_measure_tool_is_offered_in_the_extrusion_tab_as_well_as_the_sketch_tab";
+    let mut app = imported(test, "box.step", BOX_WITH_A_HOLE);
+
+    let offered: Vec<(&str, bool)> = ["Esquisse", "Extrusion"]
+        .into_iter()
+        .map(|tab| {
+            driver::click_the_button(&mut app, tab);
+            (tab, driver::the_ribbon_s(&app, "Mesurer").is_some())
+        })
+        .collect();
+    assert_eq!(
+        offered,
+        [("Esquisse", true), ("Extrusion", true)],
+        "« Mesurer » is not offered in both tabs: {:?}",
+        driver::on_screen(&app)
+    );
+
+    driver::click_the_button(&mut app, "Extrusion");
+    driver::click_in_the_ribbon(&mut app, "Mesurer");
+    let corner = DVec3::new(40.0, 0.0, 20.0);
+    let lit = lit_at(&mut app, corner);
+    let written = measured_at(&mut app, ON_THE_TOP);
+    assert!(
+        matches!(lit, Some(MeasureLit::Vertex(at)) if at.distance(corner) <= 1e-9)
+            && writes(&written, THE_TOP_S_AREA, ON_THE_TOP, None),
+        "« Mesurer » taken from the Extrusion tab lights {lit:?} on the corner and writes \
+         {written:?} on the top"
+    );
+}
+
+/// The box with a hole, « Mesurer » in hand: a palette titled « Mesure »
+/// floats over the view, listing nothing yet, the components of a distance
+/// switched on. The top, the rim and then the corner `(0, 0, 20)` measured,
+/// it lists the three readings in turn — the top's area, the rim's length and
+/// the distance from the rim to the corner — while the view writes only the
+/// last. Its « Fermer » leaves the tool: the palette is gone and nothing is
+/// lit any more; and the tool taken again, the palette lists nothing.
+#[test]
+fn the_measure_tool_s_palette_lists_what_is_measured_and_closes() {
+    let mut app = measuring_the_box("the_measure_tool_s_palette_lists_what_is_measured_and_closes");
+    let empty = MeasurePalette {
+        listed: Vec::new(),
+        components: true,
+    };
+    let taken = app.state().the_measure_palette();
+    assert!(
+        taken.as_ref() == Some(&empty) && a_panel_titled(&app, "Mesure"),
+        "« Mesurer » taken, the palette is {taken:?}, or no panel titled « Mesure » floats over \
+         the view: {:?}",
+        driver::said(&app)
+    );
+
+    for point in [ON_THE_TOP, ON_THE_TOP_RIM, DVec3::new(0.0, 0.0, 20.0)] {
+        driver::click_at_world_point(&mut app, point);
+    }
+    let listed = app
+        .state()
+        .the_measure_palette()
+        .map(|palette| palette.listed);
+    let written = headlines(&app);
+    assert!(
+        listed.as_deref()
+            == Some(
+                &[THE_TOP_S_AREA, "Longueur 37.6991 mm", "Distance 19 mm"].map(str::to_owned)[..]
+            )
+            && texts(&written) == ["Distance 19 mm"],
+        "after the top, the rim and the corner, the palette lists {listed:?} and the view writes \
+         {written:?}"
+    );
+
+    driver::click_exactly(&mut app, "Fermer");
+    let closed = app.state().the_measure_palette();
+    let lit = lit_at(&mut app, DVec3::new(40.0, 0.0, 20.0));
+    assert!(
+        closed.is_none()
+            && !a_panel_titled(&app, "Mesure")
+            && lit.is_none()
+            && !driver::says(&app, PROMPT),
+        "« Fermer » leaves the palette as {closed:?}, or the tool in hand, lighting {lit:?}: {:?}",
+        driver::said(&app)
+    );
+
+    driver::click_in_the_ribbon(&mut app, "Mesurer");
+    let again = app.state().the_measure_palette();
+    assert_eq!(
+        again,
+        Some(empty),
+        "the tool taken again, the palette does not start empty"
+    );
+}
+
+/// The palette floats over the view only with « Mesurer » in hand on an
+/// imported exact body: not on the box with a hole before the tool is taken,
+/// not on the same box imported as an STL, where there is nothing to list,
+/// and not on a part of one's own, where the tool measures nothing without a
+/// sketch.
+#[test]
+fn the_measure_tool_s_palette_floats_only_with_the_tool_in_hand_on_an_imported_exact_body() {
+    let test = "the_measure_tool_s_palette_floats_only_with_the_tool_in_hand";
+    let mut exact = imported(&format!("{test}_exact"), "box.step", BOX_WITH_A_HOLE);
+    let before = exact.state().the_measure_palette().is_some() || a_panel_titled(&exact, "Mesure");
+    driver::click_in_the_ribbon(&mut exact, "Mesurer");
+    let in_hand = exact.state().the_measure_palette().is_some() && a_panel_titled(&exact, "Mesure");
+
+    let body = larissa_solid::step::read(BOX_WITH_A_HOLE, 1.0).expect("the box opens");
+    let mesh = larissa_solid::stl::of(&body, 0.02, 1.0).expect("the box is written to STL");
+    let mut stl = imported(&format!("{test}_stl"), "box.stl", mesh);
+    driver::click_in_the_ribbon(&mut stl, "Mesurer");
+    let on_a_mesh = stl.state().the_measure_palette().is_some() || a_panel_titled(&stl, "Mesure");
+
+    let mut own = driver::a_block(&format!("{test}_own"));
+    driver::click_in_the_ribbon(&mut own, "Mesurer");
+    let on_one_s_own =
+        own.state().the_measure_palette().is_some() || a_panel_titled(&own, "Mesure");
+
+    assert_eq!(
+        (before, in_hand, on_a_mesh, on_one_s_own),
+        (false, true, false, false),
+        "the palette floats (before the tool, with it, on an STL, on a part of one's own)"
+    );
+}
+
+/// The components of a distance written in the view: each with the axis it
+/// runs along, and the side of that axis it is written on, as long as it
+/// reads.
+fn components(app: &driver::App) -> Vec<(Along, String, f64)> {
+    let mut components: Vec<(Along, String, f64)> = app
+        .state()
+        .what_the_measure_writes()
+        .into_iter()
+        .filter_map(|written| {
+            let along = written.along?;
+            let [start, end] = written.between?;
+            let off = end - start;
+            let square = match along {
+                Along::X => off.y.abs() + off.z.abs(),
+                Along::Y => off.x.abs() + off.z.abs(),
+                Along::Z => off.x.abs() + off.y.abs(),
+            };
+            (square <= 1e-9).then(|| (along, written.text, off.length()))
+        })
+        .collect();
+    components.sort_by_key(|(along, _, _)| *along as u8);
+    components
+}
+
+/// Whether `components` are these, along these axes, each side as long as it
+/// reads.
+fn components_read(components: &[(Along, String, f64)], expected: &[(Along, &str, f64)]) -> bool {
+    components.len() == expected.len()
+        && components
+            .iter()
+            .zip(expected)
+            .all(|((along, text, length), (axis, read, side))| {
+                along == axis && text == read && (length - side).abs() <= DRAWN_WITHIN
+            })
+}
+
+/// On the box with a hole: the two opposite corners `(0, 0, 0)` and
+/// `(40, 30, 20)` write their distance, √2900, and its three components, 40
+/// along X, 30 along Y and 20 along Z, each on a side running along its axis
+/// and written in its colour, as a sketch writes how far across and how far
+/// up a distance reaches. The corner `(0, 0, 20)` and the rim, at one height,
+/// then write 15.2 along X and 11.4 along Y and nothing along Z: as in a
+/// sketch, a reach of nothing is not written.
+#[test]
+fn a_distance_is_written_with_its_three_components_along_x_y_and_z() {
+    let mut app =
+        measuring_the_box("a_distance_is_written_with_its_three_components_along_x_y_and_z");
+
+    driver::click_at_world_point(&mut app, DVec3::ZERO);
+    let written = measured_at(&mut app, DVec3::new(40.0, 30.0, 20.0));
+    let across = components(&app);
+    assert!(
+        texts(&written) == ["Distance 53.8516 mm"]
+            && components_read(
+                &across,
+                &[
+                    (Along::X, "40 mm", 40.0),
+                    (Along::Y, "30 mm", 30.0),
+                    (Along::Z, "20 mm", 20.0),
+                ]
+            ),
+        "the opposite corners write {written:?} with the components {across:?}"
+    );
+
+    driver::click_at_world_point(&mut app, DVec3::new(0.0, 0.0, 20.0));
+    driver::click_at_world_point(&mut app, ON_THE_TOP_RIM);
+    let level = components(&app);
+    assert!(
+        components_read(
+            &level,
+            &[(Along::X, "15.2 mm", 15.2), (Along::Y, "11.4 mm", 11.4)]
+        ),
+        "the corner and the rim, at one height, write the components {level:?}"
+    );
+}
+
+/// On the box with a hole, the two opposite corners measured: the palette's
+/// « Composantes » switched off takes the components out of the view, the
+/// distance staying, and the choice is kept in the user's settings, as how
+/// many figures a measure is read to is; switched on again, they are back.
+#[test]
+fn the_palette_s_switch_turns_the_components_off_and_on_and_the_choice_is_kept() {
+    let test = "the_palette_s_switch_turns_the_components_off_and_on";
+    let mut app = measuring_the_box(test);
+    driver::click_at_world_point(&mut app, DVec3::ZERO);
+    driver::click_at_world_point(&mut app, DVec3::new(40.0, 30.0, 20.0));
+    let on = app.state().the_measure_palette();
+    assert!(
+        on.as_ref().is_some_and(|palette| palette.components) && components(&app).len() == 3,
+        "the opposite corners measured, the palette is {on:?} and the view writes the \
+         components {:?}",
+        components(&app)
+    );
+
+    driver::click(&mut app, "Composantes");
+    let off = (
+        app.state()
+            .the_measure_palette()
+            .map(|palette| palette.components),
+        components(&app).len(),
+        texts(&headlines(&app)) == ["Distance 53.8516 mm"],
+        driver::saved_settings(test).viewport.measure_components,
+    );
+    driver::click(&mut app, "Composantes");
+    let back = (
+        app.state()
+            .the_measure_palette()
+            .map(|palette| palette.components),
+        components(&app).len(),
+        texts(&headlines(&app)) == ["Distance 53.8516 mm"],
+        driver::saved_settings(test).viewport.measure_components,
+    );
+
+    assert_eq!(
+        (off, back),
+        ((Some(false), 0, true, false), (Some(true), 3, true, true)),
+        "« Composantes » switched off, then on: (the palette's switch, the components written, \
+         the distance still written, the choice kept)"
     );
 }
