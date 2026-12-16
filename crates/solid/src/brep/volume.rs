@@ -194,13 +194,19 @@ fn integrated(
     surface: &Surface,
     density: impl Fn(DVec3, DVec3) -> f64,
 ) -> f64 {
+    gauss(panels_on(curve, from, to, surface), |t| {
+        density(curve.point(t), curve.derivative(t))
+    })
+}
+
+/// `∫ f` over `panels`, by the eight-point Gauss–Legendre rule on each.
+pub(super) fn gauss(panels: Vec<[f64; 2]>, f: impl Fn(f64) -> f64) -> f64 {
     let mut total = 0.0;
-    for [start, end] in panels_on(curve, from, to, surface) {
+    for [start, end] in panels {
         let (middle, width) = ((start + end) / 2.0, end - start);
         for (node, weight) in GAUSS_LEGENDRE {
             for side in [-1.0, 1.0] {
-                let t = middle + side * node * width / 2.0;
-                total += weight * density(curve.point(t), curve.derivative(t)) * width / 2.0;
+                total += weight * f(middle + side * node * width / 2.0) * width / 2.0;
             }
         }
     }
@@ -220,7 +226,7 @@ fn integrated(
 /// steeply: leaning a hair past the planes that cut the ring along two
 /// circles, it swings about the axis within a sliver of its parameter, and
 /// a ring cut so was two hundredths off half its volume.
-fn panels(curve: &Curve, from: f64, to: f64) -> Vec<[f64; 2]> {
+pub(super) fn panels(curve: &Curve, from: f64, to: f64) -> Vec<[f64; 2]> {
     const EQUAL: usize = 64;
     let Curve::Meet(meet) = curve else {
         let width = (to - from) / EQUAL as f64;

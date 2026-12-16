@@ -1,21 +1,28 @@
-//! The stretch of its curve an edge runs along, and its point nearest a
-//! point (#1197): what a measure between a vertex and an edge reads, on the
-//! true curve rather than the points it is drawn through. A line's and a
-//! circle's in closed form; the curve two walls meet along and a conic have
-//! none, and theirs is searched: the stretch sampled, then closed in on about
-//! its nearest sample by golden sections, down to the rounding of the
-//! parameter.
+//! The stretch of its curve an edge runs along (#1197): how long it is, its
+//! point nearest a point, and how near it comes to another stretch — what a
+//! measure reads on the true curve rather than the points it is drawn
+//! through.
+//!
+//! In closed form where there is one: a line's and a circle's length and
+//! point nearest a point, and how near two lines come. Any other length is
+//! read by the quadrature the volume reads a flux by, in the panels it lays
+//! along a curve two walls meet along. Any other nearness is searched: a
+//! stretch sampled, then closed in on about its nearest sample by golden
+//! sections, down to the rounding of the parameter; for two stretches, the
+//! one searched along is the one whose nearest point to a point costs most,
+//! the other read at each of its samples.
 
 use std::f64::consts::TAU;
 
 use glam::DVec3;
 
-use super::curve::{Circle, Curve};
+use super::curve::{Circle, Curve, Line};
 use super::topology::{Body, EdgeId};
+use super::volume::{gauss, panels};
 
-/// How many equal pieces a stretch with no closed form is sampled in before
-/// its nearest point is closed in on: enough that no bulge of the kernel's
-/// curves towards a point hides between two samples.
+/// How many equal pieces a stretch is sampled in before what is searched
+/// along it is closed in on: enough that no bulge of the kernel's curves
+/// towards a point or another curve hides between two samples.
 const SAMPLES: usize = 512;
 
 /// How many golden sections close in on it: each keeps 0.618 of the bracket,
@@ -46,14 +53,88 @@ impl Body {
 }
 
 impl Stretch {
+    /// How long the stretch runs along its curve: a line's parameter is a
+    /// length and a circle's an angle; an ellipse's arc is an elliptic
+    /// integral, and the curve two walls meet along has none, so theirs are
+    /// read by quadrature.
+    pub fn length(&self) -> f64 {
+        match &self.curve {
+            Curve::Line(_) => self.to - self.from,
+            Curve::Circle(circle) => circle.radius * (self.to - self.from),
+            Curve::Meet(_) | Curve::Conic(_) => {
+                gauss(panels(&self.curve, self.from, self.to), |t| {
+                    self.curve.derivative(t).length()
+                })
+            }
+        }
+    }
+
     /// The point of the stretch nearest `point`.
     pub fn nearest(&self, point: DVec3) -> DVec3 {
         let t = match &self.curve {
             Curve::Line(line) => line.parameter(point).clamp(self.from, self.to),
             Curve::Circle(circle) => self.round(circle, point),
-            Curve::Meet(_) | Curve::Conic(_) => self.searched(point),
+            Curve::Meet(_) | Curve::Conic(_) => {
+                self.least(|t| self.curve.point(t).distance_squared(point))
+            }
         };
         self.curve.point(t)
+    }
+
+    /// How near the stretch comes to `other`.
+    pub fn distance_to(&self, other: &Stretch) -> f64 {
+        if let (Curve::Line(one), Curve::Line(two)) = (&self.curve, &other.curve) {
+            return self.lines(one, other, two);
+        }
+        let (along, read) = if other.cost() <= self.cost() {
+            (self, other)
+        } else {
+            (other, self)
+        };
+        let apart = |t: f64| {
+            let point = along.curve.point(t);
+            point.distance_squared(read.nearest(point))
+        };
+        apart(along.least(apart)).sqrt()
+    }
+
+    /// How dear the point nearest a point is to read: a line's and a
+    /// circle's in closed form, the line's the cheaper; any other's searched.
+    fn cost(&self) -> u8 {
+        match self.curve {
+            Curve::Line(_) => 0,
+            Curve::Circle(_) => 1,
+            Curve::Meet(_) | Curve::Conic(_) => 2,
+        }
+    }
+
+    /// How near the stretches of two lines come: the distance between their
+    /// points is convex in both parameters, so it is least where the lines
+    /// come nearest, if both stretches reach there, and otherwise at an end
+    /// of one of them, nearest the other.
+    fn lines(&self, one: &Line, other: &Stretch, two: &Line) -> f64 {
+        let across = one.direction.dot(two.direction);
+        let between = one.origin - two.origin;
+        let (on_one, on_two) = (one.direction.dot(between), two.direction.dot(between));
+        let square = 1.0 - across * across;
+        let (s, t) = (
+            (across * on_two - on_one) / square,
+            (on_two - across * on_one) / square,
+        );
+        let inside = (self.from..=self.to).contains(&s) && (other.from..=other.to).contains(&t);
+        let nearest = inside.then(|| one.point(s).distance(two.point(t)));
+        let ends = [(self, other), (other, self)]
+            .into_iter()
+            .flat_map(|(this, that)| {
+                [this.from, this.to].map(|at| {
+                    let point = this.curve.point(at);
+                    point.distance(that.nearest(point))
+                })
+            });
+        nearest
+            .into_iter()
+            .chain(ends)
+            .fold(f64::INFINITY, f64::min)
     }
 
     /// Round a circle the distance to `point` falls from the angle opposite
@@ -65,45 +146,46 @@ impl Stretch {
         if own <= self.to {
             own
         } else {
-            self.nearest_of([self.from, self.to], point)
+            lowest([self.from, self.to], |t| {
+                self.curve.point(t).distance_squared(point)
+            })
         }
     }
 
-    /// The nearest of the stretch's samples, and the golden sections about
-    /// it if they come nearer still.
-    fn searched(&self, point: DVec3) -> f64 {
+    /// The parameter at which `f` is least: of the stretch's samples, and
+    /// the golden sections about the least of them if they come lower still.
+    fn least(&self, f: impl Fn(f64) -> f64) -> f64 {
         let width = (self.to - self.from) / SAMPLES as f64;
-        let sampled = self.nearest_of(
+        let sampled = lowest(
             (0..=SAMPLES).map(|sample| self.from + width * sample as f64),
-            point,
+            &f,
         );
-        let distance = |t: f64| self.curve.point(t).distance_squared(point);
         let (mut low, mut high) = (
             (sampled - width).max(self.from),
             (sampled + width).min(self.to),
         );
         let (mut left, mut right) = (high - GOLDEN * (high - low), low + GOLDEN * (high - low));
-        let (mut at_left, mut at_right) = (distance(left), distance(right));
+        let (mut at_left, mut at_right) = (f(left), f(right));
         for _ in 0..SECTIONS {
             if at_left <= at_right {
                 (high, right, at_right) = (right, left, at_left);
                 left = high - GOLDEN * (high - low);
-                at_left = distance(left);
+                at_left = f(left);
             } else {
                 (low, left, at_left) = (left, right, at_right);
                 right = low + GOLDEN * (high - low);
-                at_right = distance(right);
+                at_right = f(right);
             }
         }
-        self.nearest_of([sampled, (low + high) / 2.0], point)
+        lowest([sampled, (low + high) / 2.0], &f)
     }
+}
 
-    /// The parameter among `places` whose point stands nearest `point`.
-    fn nearest_of(&self, places: impl IntoIterator<Item = f64>, point: DVec3) -> f64 {
-        places
-            .into_iter()
-            .map(|t| (t, self.curve.point(t).distance_squared(point)))
-            .min_by(|one, other| one.1.total_cmp(&other.1))
-            .map_or(self.from, |(t, _)| t)
-    }
+/// The place among `places` at which `f` is least.
+fn lowest(places: impl IntoIterator<Item = f64>, f: impl Fn(f64) -> f64) -> f64 {
+    places
+        .into_iter()
+        .map(|t| (t, f(t)))
+        .min_by(|one, other| one.1.total_cmp(&other.1))
+        .map_or(f64::NAN, |(t, _)| t)
 }

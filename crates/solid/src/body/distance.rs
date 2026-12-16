@@ -1,6 +1,6 @@
-//! The shortest distance between two vertices or edges of a body, as a
-//! measure reads it: on the exact body's true points and curves, never on
-//! the points they are drawn through.
+//! The shortest distance between two vertices or edges of a body, and the
+//! length of an edge, as a measure reads them: on the exact body's true
+//! points and curves, never on the points they are drawn through.
 
 use glam::DVec3;
 
@@ -21,16 +21,36 @@ impl Body {
     /// The shortest distance between two vertices or edges of the body,
     /// whichever comes first, or `None` when it finds either no more, or
     /// names none: a mesh, or a drawing clipped behind a plane, names none.
+    /// Two edges are searched along in the order of their names, so that
+    /// either order reads the very same figure.
     pub fn distance_between(&self, from: &Element, to: &Element) -> Option<f64> {
         let exact = self.exact()?;
         match (from, to) {
+            (Element::Vertex(one), Element::Vertex(other)) => {
+                Some(point(exact, one)?.distance(point(exact, other)?))
+            }
             (Element::Vertex(vertex), Element::Edge(edge))
             | (Element::Edge(edge), Element::Vertex(vertex)) => {
                 let (point, stretch) = (point(exact, vertex)?, stretch(exact, edge)?);
                 quietly(|| point.distance(stretch.nearest(point)))
             }
-            (Element::Vertex(_), Element::Vertex(_)) | (Element::Edge(_), Element::Edge(_)) => None,
+            (Element::Edge(one), Element::Edge(other)) => {
+                let (first, second) = if one <= other {
+                    (one, other)
+                } else {
+                    (other, one)
+                };
+                let (first, second) = (stretch(exact, first)?, stretch(exact, second)?);
+                quietly(|| first.distance_to(&second))
+            }
         }
+    }
+
+    /// The length of an edge along its curve, between its own ends, or
+    /// `None` when the body finds it no more, or names none.
+    pub fn length_of(&self, edge: &EdgeName) -> Option<f64> {
+        let stretch = stretch(self.exact()?, edge)?;
+        quietly(|| stretch.length())
     }
 }
 
