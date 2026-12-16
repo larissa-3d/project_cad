@@ -29,6 +29,7 @@ mod live_fields;
 mod mark_places;
 mod marks;
 mod overlays;
+mod part_measure;
 mod pattern;
 mod planes;
 mod preview;
@@ -52,6 +53,7 @@ pub(crate) use overlays::{
     mark_under, paint_band, paint_face_labels, paint_rule_marks, paint_ruler, placed_marks,
     to_screen,
 };
+pub(crate) use part_measure::paint_part_measure;
 pub(crate) use pattern::{Guides, paint_pattern_labels, turning_guides};
 use planes::{push_choosable_planes, push_hovered_face};
 use preview::pending_annotation;
@@ -169,6 +171,7 @@ pub(crate) fn frame_of(
     if context.editor.is_choosing_plane() {
         push_choosable_planes(&mut surfaces, &mut lines, state, context);
     }
+    part_measure::push_part_measure(&mut lit_lines, &mut surfaces, state, context, scale);
 
     for (index, sketch, seen) in state.sketches_seen(context) {
         let active = context.editor.active_sketch() == Some(index);

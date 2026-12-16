@@ -20,10 +20,17 @@
 //! Closes #1197 — the whole transcription is in
 //! `crates/app/tests/measuring_and_sectioning_an_imported_part.rs`; these are
 //! the kernel's bullets.
-//! - Pointing at a face of an imported STEP body with « Mesurer » reads its
-//!   area; pointing at two vertices or edges reads the shortest distance
-//!   between them; under test, on a body with a curved face and a void — the
-//!   ball of the void of the box FreeCAD hollowed, a curved face with no edge,
+//! - With « Mesurer » (Sketch tab or Extrusion tab) on an imported STEP body, a
+//!   vertex, an edge or a face lights up under the pointer; pointing at a face
+//!   writes its area in the view; pointing at two vertices or edges writes the
+//!   shortest distance between them, with a line between the two nearest
+//!   points; under test, on a body with a curved face and a void; the palette
+//!   lists them — the line's two ends are the kernel's: for a corner and the
+//!   rim of a hole, the corner and the rim's point facing it, either way round;
+//!   for the rim and a straight edge beside it, the two points facing each
+//!   other; for two corners, themselves; for two skew edges, their middles —
+//!   `the_nearest_points_of_two_vertices_or_edges_are_the_ends_of_their_shortest_distance`;
+//!   the ball of the void of the box FreeCAD hollowed, a curved face with no edge,
 //!   has the area of a sphere of its radius —
 //!   `the_ball_of_a_void_read_from_step_has_the_area_of_a_sphere`; two
 //!   corners of the box FreeCAD bored are the length of its diagonal apart —
@@ -42,7 +49,7 @@
 //!   the rim of the hole is a circle's round, a straight edge its two
 //!   vertices' distance, and a rounded edge's arc a quarter of its circle —
 //!   `an_edge_read_from_step_has_the_length_of_its_curve`
-//! - On an imported STL, « Mesurer » reads nothing and says a mesh has no
+//! - On an imported STL, « Mesurer » writes nothing and says a mesh has no
 //!   faces — a mesh lights no vertex and no edge, and gives no face an area,
 //!   no edge a length and no two places a distance, rather than one read off
 //!   its triangles, where the exact part it was written from reads them —
@@ -789,4 +796,95 @@ fn the_vertices_offered_are_where_edges_end_or_a_cone_comes_to_a_point_never_a_b
         .map(|(part, offered, expected)| format!("{part} offers {offered:?}, not {expected:?}"))
         .collect();
     assert!(misoffered.is_empty(), "{}", misoffered.join("; "));
+}
+
+/// The dashed line a measure draws between two vertices or edges runs between
+/// these points, and the pill at its middle reads their distance to the tenth
+/// of a micron: each end held to that.
+const WHERE_THE_LINE_ENDS: f64 = 1e-4;
+
+/// The ends of the shortest distance between two vertices or edges, each on
+/// the one it belongs to, the first picked first:
+///
+/// - the box with a hole: the corner `(0, 0, 20)` and the top's rim, whose
+///   point facing the corner stands 6 from `(20, 15)` towards it, at
+///   `(20, 15) - 6·(0.8, 0.6) = (15.2, 11.4)`; picked the other way round, the
+///   same two the other way round;
+/// - the rim and the top's edge along `y = 0`: `(20, 9, 20)` and
+///   `(20, 0, 20)`;
+/// - two opposite corners: themselves;
+/// - the tetrahedron's skew edges: halfway along each, `(20, 15, 0)` and
+///   `(20, 15, 20)`.
+///
+/// Each pair is as far apart as the distance read between the two.
+#[test]
+fn the_nearest_points_of_two_vertices_or_edges_are_the_ends_of_their_shortest_distance() {
+    let bored = the_box_with_a_hole();
+    let tetrahedron = step::read(
+        &a_tetrahedron([
+            DVec3::new(0.0, 15.0, 0.0),
+            DVec3::new(40.0, 15.0, 0.0),
+            DVec3::new(10.0, 0.0, 20.0),
+            DVec3::new(30.0, 30.0, 20.0),
+        ]),
+        1.0,
+    )
+    .unwrap_or_else(|unread| panic!("the tetrahedron written by hand does not open: {unread:?}"));
+    let corner = |at: DVec3| Element::Vertex(vertex_at(&bored, at).name);
+    let edge = |body: &Body, point: DVec3| Element::Edge(edge_through(body, point).name);
+    let rim = Element::Edge(rim_at(&bored, 20.0).name);
+    let (near_the_corner, facing) = (DVec3::new(0.0, 0.0, 20.0), DVec3::new(15.2, 11.4, 20.0));
+    let pairs = [
+        (
+            "the corner and the rim",
+            &bored,
+            corner(near_the_corner),
+            rim.clone(),
+            (near_the_corner, facing),
+        ),
+        (
+            "the rim and the corner",
+            &bored,
+            rim.clone(),
+            corner(near_the_corner),
+            (facing, near_the_corner),
+        ),
+        (
+            "the rim and the box's edge",
+            &bored,
+            rim,
+            edge(&bored, DVec3::new(20.0, 0.0, 20.0)),
+            (DVec3::new(20.0, 9.0, 20.0), DVec3::new(20.0, 0.0, 20.0)),
+        ),
+        (
+            "two opposite corners",
+            &bored,
+            corner(DVec3::ZERO),
+            corner(DVec3::new(40.0, 30.0, 20.0)),
+            (DVec3::ZERO, DVec3::new(40.0, 30.0, 20.0)),
+        ),
+        (
+            "the tetrahedron's skew edges",
+            &tetrahedron,
+            edge(&tetrahedron, DVec3::new(20.0, 15.0, 0.0)),
+            edge(&tetrahedron, DVec3::new(20.0, 15.0, 20.0)),
+            (DVec3::new(20.0, 15.0, 0.0), DVec3::new(20.0, 15.0, 20.0)),
+        ),
+    ];
+
+    let misplaced: Vec<String> = (pairs.iter())
+        .filter_map(|(pair, body, from, to, (near, far))| {
+            let ends = body.nearest_points_between(from, to);
+            let distance = body.distance_between(from, to);
+            let right = ends.is_some_and(|(one, other)| {
+                one.distance(*near) <= WHERE_THE_LINE_ENDS
+                    && other.distance(*far) <= WHERE_THE_LINE_ENDS
+                    && reads(distance, one.distance(other))
+            });
+            (!right).then(|| {
+                format!("{pair} end at {ends:?}, not ({near}, {far}), read {distance:?} apart")
+            })
+        })
+        .collect();
+    assert!(misplaced.is_empty(), "{}", misplaced.join("; "));
 }

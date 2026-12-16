@@ -19,6 +19,7 @@ pub(crate) use input::{take as take_a_selection, take_everything};
 mod matter;
 mod navigation;
 mod opening_view;
+pub(crate) mod part_measure;
 mod reading;
 mod render;
 mod section;

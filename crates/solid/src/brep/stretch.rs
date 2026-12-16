@@ -85,21 +85,35 @@ impl Stretch {
         self.curve.point(t)
     }
 
-    /// How near the stretch comes to `other`.
-    pub fn distance_to(&self, other: &Stretch) -> f64 {
+    /// The two points, one on each stretch, nearest each other: this one's
+    /// first.
+    pub fn nearest_to(&self, other: &Stretch) -> (DVec3, DVec3) {
         if let (Curve::Line(one), Curve::Line(two)) = (&self.curve, &other.curve) {
             return self.lines(one, other, two);
         }
-        let (along, read) = if other.cost() <= self.cost() {
-            (self, other)
-        } else {
+        let swapped = other.cost() > self.cost();
+        let (along, read) = if swapped {
             (other, self)
+        } else {
+            (self, other)
         };
         let apart = |t: f64| {
             let point = along.curve.point(t);
             point.distance_squared(read.nearest(point))
         };
-        apart(along.least(apart)).sqrt()
+        let point = along.curve.point(along.least(apart));
+        let near = read.nearest(point);
+        if swapped {
+            (near, point)
+        } else {
+            (point, near)
+        }
+    }
+
+    /// The point halfway along the stretch's parameter: halfway along a line
+    /// or round a circle.
+    pub fn middle(&self) -> DVec3 {
+        self.curve.point((self.from + self.to) / 2.0)
     }
 
     /// How dear the point nearest a point is to read: a line's and a
@@ -112,11 +126,11 @@ impl Stretch {
         }
     }
 
-    /// How near the stretches of two lines come: the distance between their
-    /// points is convex in both parameters, so it is least where the lines
-    /// come nearest, if both stretches reach there, and otherwise at an end
-    /// of one of them, nearest the other.
-    fn lines(&self, one: &Line, other: &Stretch, two: &Line) -> f64 {
+    /// The points of the stretches of two lines nearest each other: the
+    /// distance between their points is convex in both parameters, so they
+    /// are where the lines come nearest, if both stretches reach there, and
+    /// otherwise at an end of one of them and its nearest point on the other.
+    fn lines(&self, one: &Line, other: &Stretch, two: &Line) -> (DVec3, DVec3) {
         let across = one.direction.dot(two.direction);
         let between = one.origin - two.origin;
         let (on_one, on_two) = (one.direction.dot(between), two.direction.dot(between));
@@ -126,19 +140,20 @@ impl Stretch {
             (on_two - across * on_one) / square,
         );
         let inside = (self.from..=self.to).contains(&s) && (other.from..=other.to).contains(&t);
-        let nearest = inside.then(|| one.point(s).distance(two.point(t)));
-        let ends = [(self, other), (other, self)]
-            .into_iter()
-            .flat_map(|(this, that)| {
-                [this.from, this.to].map(|at| {
-                    let point = this.curve.point(at);
-                    point.distance(that.nearest(point))
-                })
-            });
+        let nearest = inside.then(|| (one.point(s), two.point(t)));
+        let ends_of = |this: &Stretch, that: &Stretch| {
+            [this.from, this.to].map(|at| {
+                let point = this.curve.point(at);
+                (point, that.nearest(point))
+            })
+        };
+        let theirs = ends_of(other, self).map(|(point, near)| (near, point));
         nearest
             .into_iter()
-            .chain(ends)
-            .fold(f64::INFINITY, f64::min)
+            .chain(ends_of(self, other))
+            .chain(theirs)
+            .min_by(|(a, b), (c, d)| a.distance(*b).total_cmp(&c.distance(*d)))
+            .unwrap_or((one.point(self.from), two.point(other.from)))
     }
 
     /// Round a circle the distance to `point` falls from the angle opposite

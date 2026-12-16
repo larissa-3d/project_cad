@@ -7,6 +7,7 @@ use larissa_solid::EdgeName;
 
 use super::CaoApp;
 use crate::screens::part_tree::state::{PartTree, Points};
+use crate::screens::viewport::part_measure::Under;
 use crate::screens::{OpenPart, Screen};
 
 /// A row of the Part tree the view lights, named as the tree names it and the
@@ -17,7 +18,52 @@ pub struct LitRow {
     pub row: String,
 }
 
+/// What of an imported body the measure tool lights under the hand: a vertex
+/// where it stands, an edge by the points it is drawn through, or a face by its
+/// number.
+#[derive(Clone, Debug, PartialEq)]
+pub enum MeasureLit {
+    Vertex(DVec3),
+    Edge(Vec<DVec3>),
+    Face(usize),
+}
+
+/// What the measure tool writes in the view: the text of a pill, the point of
+/// the world it stands at, and for a distance, the two nearest points the
+/// dashed line joins, the first pick's first.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MeasureWritten {
+    pub text: String,
+    pub at: DVec3,
+    pub between: Option<[DVec3; 2]>,
+}
+
 impl CaoApp {
+    /// What the measure tool lights under the hand on an imported body.
+    pub fn what_the_measure_lights(&self) -> Option<MeasureLit> {
+        let part = self.part_opened()?;
+        Some(match part.viewport.part_measure.lit.as_ref()? {
+            Under::Vertex { at, .. } => MeasureLit::Vertex(*at),
+            Under::Edge(name) => MeasureLit::Edge(points_of(part, name)?),
+            Under::Face { face, .. } => MeasureLit::Face(*face),
+        })
+    }
+
+    /// Every pill the measure tool writes in the view of an imported body.
+    pub fn what_the_measure_writes(&self) -> Vec<MeasureWritten> {
+        let written = self
+            .part_opened()
+            .and_then(|part| part.viewport.part_measure.written.as_ref());
+        written
+            .map(|written| MeasureWritten {
+                text: written.text.clone(),
+                at: written.at,
+                between: written.between,
+            })
+            .into_iter()
+            .collect()
+    }
+
     /// Where a point of the world lands on screen: nothing while no part is
     /// drawn, or for a point behind the camera.
     pub fn where_the_view_shows(&self, world: DVec3) -> Option<egui::Pos2> {

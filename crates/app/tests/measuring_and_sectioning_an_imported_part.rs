@@ -1,8 +1,15 @@
 //! A part imported from a STEP, measured and cut through the whole
-//! application: « Mesurer » pointed at a face, a vertex or an edge of its body
-//! reads in the top bar, where the measure of a sketch says what it waits
-//! for, and writes nothing in the part; the section view cuts it as it cuts a
-//! part of one's own. An imported STL is a mesh, which has no face to measure.
+//! application: « Mesurer » lights the vertex, the edge or the face of its body
+//! under the pointer and writes what it measures in the view, as the measure of
+//! a sketch does, the top bar keeping only the tool's prompt; it writes nothing
+//! in the part; and the section view cuts it as it cuts a part of one's own.
+//! An imported STL is a mesh, which has no face to measure, and a part of
+//! one's own is not measured without a sketch.
+//!
+//! What the view lights and writes is read off the presenter, through
+//! `CaoApp::what_the_measure_lights` and `CaoApp::what_the_measure_writes`:
+//! the driver has no image of the frame (#258), and the view draws what the
+//! presenter holds.
 //!
 //! The parts are the FreeCAD exports the kernel's tests read, under
 //! `crates/solid/tests/fixtures/`, imported from the start screen as a user
@@ -10,46 +17,64 @@
 //! documents of the run.
 //!
 //! Closes #1197. What the body answers — an area, a length, a shortest
-//! distance, what is left of it behind a plane — is the kernel's, held in
-//! `crates/solid/tests/a_body_read_from_step_is_measured.rs`; these are the
-//! bullets only the whole application holds. The issue writes the tool's name
-//! in bold; it is quoted here, as the interface's own words are.
-//! - Pointing at a face of an imported STEP body with « Mesurer » reads its
-//!   area; pointing at two vertices or edges reads the shortest distance
-//!   between them; under test, on a body with a curved face and a void — the
-//!   narrow wall of the turned shaft FreeCAD exported, a cylinder, pointed at
-//!   with « Mesurer », reads its area in the top bar, and no sketch starts —
-//!   `the_measure_tool_on_a_curved_face_of_an_imported_step_body_reads_its_area_in_the_top_bar`;
-//!   the box FreeCAD hollowed by a ball, cut open through the section view, its
-//!   void's ball pointed at with « Mesurer », reads the area of the sphere in
-//!   the top bar —
-//!   `the_measure_tool_on_the_ball_of_an_imported_void_reads_its_area_in_the_top_bar`;
-//!   on the box FreeCAD bored, the rim of its hole and then a corner read the
-//!   shortest distance between them, and the box's edge and then the rim
-//!   theirs —
-//!   `the_measure_tool_reads_an_edge_s_length_at_once_and_the_shortest_distance_to_a_second_pick_then_starts_again`;
-//!   two corners read their distance —
+//! distance and its two ends, what is left of it behind a plane — is the
+//! kernel's, held in `crates/solid/tests/a_body_read_from_step_is_measured.rs`;
+//! these are the bullets only the whole application holds. The issue writes the
+//! tool's name in bold; it is quoted here, as the interface's own words are.
+//! - With « Mesurer » (Sketch tab or Extrusion tab) on an imported STEP body, a
+//!   vertex, an edge or a face lights up under the pointer; pointing at a face
+//!   writes its area in the view; pointing at two vertices or edges writes the
+//!   shortest distance between them, with a line between the two nearest
+//!   points; under test, on a body with a curved face and a void; the palette
+//!   lists them — a corner, an edge and a face of the box FreeCAD bored each
+//!   light up under the pointer, and nothing beside it —
 //!   `under_the_measure_tool_a_vertex_wins_over_an_edge_and_an_edge_over_a_face`;
-//!   each figure against its closed form is the kernel's, held beside its
-//!   tests
-//! - from the issue's "What it does", an edge picked alone reads its length at
-//!   once, and a second pick reads the distance and ends the measure, the
-//!   next click starting another —
-//!   `the_measure_tool_reads_an_edge_s_length_at_once_and_the_shortest_distance_to_a_second_pick_then_starts_again`;
+//!   the narrow wall of the turned shaft FreeCAD exported, a cylinder, writes
+//!   its area in the view where it was clicked —
+//!   `the_measure_tool_on_a_curved_face_of_an_imported_step_body_writes_its_area_in_the_view`;
+//!   the rim of the box's hole and then a corner write the shortest distance
+//!   between them at the middle of the line joining their nearest points, and
+//!   the box's edge and then the rim theirs —
+//!   `the_measure_tool_writes_an_edge_s_length_at_once_and_the_shortest_distance_to_a_second_pick_then_starts_again`;
+//!   the box FreeCAD hollowed by a ball, cut open through the section view,
+//!   writes the area of the whole ball where its wall is seen —
+//!   `the_measure_tool_on_the_ball_of_an_imported_void_writes_its_area_in_the_view`;
+//!   and under the section, only what lies on the side drawn opaque and in
+//!   sight lights up, the side drawn see-through letting the pointer through —
+//!   `with_the_section_view_on_the_measure_lights_only_what_is_on_the_opaque_side_and_in_sight`.
+//!   The Extrusion tab and the palette are the next round's —
+//!   `the_measure_tool_is_offered_in_the_extrusion_tab_as_well_as_the_sketch_tab`,
+//!   `the_measure_tool_s_palette_lists_what_is_measured_and_closes` — and each
+//!   figure against its closed form is the kernel's, held beside its tests
+//! - from the issue's "What it does", an edge picked alone writes its length
+//!   near its middle at once, a second pick writes the distance and ends the
+//!   measure, the next click starting another, and the top bar keeps only the
+//!   prompt « Cliquez ce que vous voulez mesurer » —
+//!   `the_measure_tool_writes_an_edge_s_length_at_once_and_the_shortest_distance_to_a_second_pick_then_starts_again`;
 //!   and a vertex wins over an edge, and an edge over a face, when several are
-//!   under the pointer —
+//!   under the pointer, a vertex picked alone writing nothing —
 //!   `under_the_measure_tool_a_vertex_wins_over_an_edge_and_an_edge_over_a_face`
+//! - from the issue's "What it does", on a part of one's own « Mesurer » with
+//!   no sketch open does what it did before: nothing, neither lit nor written
+//!   nor said, the history as it was —
+//!   `on_a_part_of_one_s_own_with_no_sketch_open_the_measure_tool_lights_and_writes_nothing`
+//! - found in review: a first pick waiting for its second is dropped by
+//!   « Échap », by any command, and by a click on a face, so that the next vertex
+//!   starts a measure rather than ending the forgotten one —
+//!   `escape_drops_the_first_pick_the_measure_tool_waits_with`,
+//!   `a_command_drops_the_first_pick_the_measure_tool_waits_with`,
+//!   `a_click_on_a_face_drops_the_first_pick_the_measure_tool_waits_with`
 //! - from the issue's "What must not break", a measure writes nothing in the
 //!   part: after a face, a vertex and edges are measured, the history is still
 //!   empty and no sketch is open; and once the part is left, the file it came
 //!   from is as it was, nothing is written beside it, and it is not among the
 //!   recent parts — `measuring_an_imported_step_body_writes_nothing_in_the_part`
-//! - On an imported STL, « Mesurer » reads nothing and says a mesh has no faces
-//!   — the tool pointed at the mesh, where an exact body would have a face, a
-//!   corner and an edge, reads no figure, and the top bar says a mesh has no
-//!   faces; while on a STEP part, a click beside the body reads no figure and
-//!   says nothing of a mesh —
-//!   `the_measure_tool_on_an_imported_stl_reads_nothing_and_says_a_mesh_has_no_faces`;
+//! - On an imported STL, « Mesurer » writes nothing and says a mesh has no
+//!   faces — the tool pointed at the mesh, where an exact body would have a
+//!   face, a corner and an edge, lights nothing and writes nothing, and the top
+//!   bar says a mesh has no faces; while on a STEP part, a click beside the
+//!   body lights and writes nothing and says nothing of a mesh —
+//!   `the_measure_tool_on_an_imported_stl_writes_nothing_and_says_a_mesh_has_no_faces`;
 //!   that the kernel gives a mesh no area and no length is held beside its
 //!   tests
 //! - The section view cuts an imported STEP body through its void, under
@@ -80,11 +105,16 @@ mod driver;
 
 use std::path::{Path, PathBuf};
 
-use egui_kittest::kittest::Queryable as _;
+use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use glam::DVec3;
+use larissa_app::app::on_screen::{MeasureLit, MeasureWritten};
 
 /// The start screen's one import, as the user reads it.
 const IMPORT: &str = "Importer un STEP ou un STL…";
+
+/// What the top bar says while « Mesurer » is in hand, and all it says of a
+/// measure.
+const PROMPT: &str = "Cliquez ce que vous voulez mesurer";
 
 /// FreeCAD's export of a shaft turned about Z: radius 20 from 0 to 10, a
 /// quarter round up to radius 14 at 16, radius 14 up to 40.
@@ -108,9 +138,23 @@ const ON_THE_TOP_RIM: DVec3 = DVec3::new(
 /// The middle of the box's top edge along `y = 0`, 20 from either corner.
 const ON_THE_FRONT_TOP_EDGE: DVec3 = DVec3::new(20.0, 0.0, 20.0);
 
+/// A point of the box's top, clear of its edges and of the hole.
+const ON_THE_TOP: DVec3 = DVec3::new(10.0, 5.0, 20.0);
+
+/// The box's top, 40·30 less the hole's 6² π, as the view writes it.
+const THE_TOP_S_AREA: &str = "Aire 1086.9 mm²";
+
 /// Halfway up the shaft's narrow wall, on the side facing the corner the view
 /// opens on, `(1, -1, 1)`.
 const ON_THE_NARROW_WALL: DVec3 = DVec3::new(9.899_494_936_611_665, -9.899_494_936_611_665, 28.0);
+
+/// How far from where it belongs a pill or a line's end may stand: a place
+/// to draw at, held to a micron.
+const DRAWN_WITHIN: f64 = 1e-3;
+
+/// How far from the point clicked a face's area may stand: where the pointer
+/// met the face, give or take the triangles a round face is drawn with.
+const NEAR_THE_CLICK: f64 = 0.05;
 
 /// The documents of the run of `test`.
 fn documents(test: &str) -> PathBuf {
@@ -148,21 +192,119 @@ fn imported(test: &str, file: &str, bytes: impl AsRef<[u8]>) -> driver::App {
     app
 }
 
-/// The shaft's narrow wall is a cylinder of radius 14 from 16 up to 40, of
-/// area 2π·14·24 = 672π mm², which the top bar reads to six figures, as many
-/// as a measure shows unless asked for fewer.
-#[test]
-fn the_measure_tool_on_a_curved_face_of_an_imported_step_body_reads_its_area_in_the_top_bar() {
-    let test = "the_measure_tool_on_a_curved_face_of_an_imported_step_body_reads_its_area";
-    let mut app = imported(test, "shaft.step", TURNED_SHAFT);
-
+/// The box with a hole, imported for `test`, « Mesurer » in hand.
+fn measuring_the_box(test: &str) -> driver::App {
+    let mut app = imported(test, "box.step", BOX_WITH_A_HOLE);
     driver::click_in_the_ribbon(&mut app, "Mesurer");
-    driver::click_at_world_point(&mut app, ON_THE_NARROW_WALL);
+    app
+}
+
+/// The pills the view writes that say what they measure — an area, a length
+/// or a distance — leaving aside any that only carry a figure.
+fn headlines(app: &driver::App) -> Vec<MeasureWritten> {
+    app.state()
+        .what_the_measure_writes()
+        .into_iter()
+        .filter(|written| {
+            ["Aire ", "Longueur ", "Distance "]
+                .iter()
+                .any(|word| written.text.starts_with(word))
+        })
+        .collect()
+}
+
+/// The text of each headline pill.
+fn texts(written: &[MeasureWritten]) -> Vec<&str> {
+    written.iter().map(|each| each.text.as_str()).collect()
+}
+
+/// Clicks with « Mesurer » at `point` of the world, and says the headline
+/// pills the view writes then.
+fn measured_at(app: &mut driver::App, point: DVec3) -> Vec<MeasureWritten> {
+    driver::click_at_world_point(app, point);
+    headlines(app)
+}
+
+/// The pointer left over `point` of the world, and what the measure tool
+/// lights there.
+fn lit_at(app: &mut driver::App, point: DVec3) -> Option<MeasureLit> {
+    driver::hold_the_canvas(app);
+    let at = driver::world_point_on_screen(app, point);
+    app.hover_at(at);
+    app.run();
+    app.state().what_the_measure_lights()
+}
+
+/// Whether the top bar says anything of a measure: an area, a length or a
+/// distance.
+fn the_bar_reads_a_measure(app: &driver::App) -> bool {
+    driver::said(app).iter().any(|said| {
+        ["Aire ", "Longueur ", "Distance "]
+            .iter()
+            .any(|word| said.starts_with(word))
+    })
+}
+
+/// Whether `written` is the one pill `text`, standing at `at` — near the
+/// click for an area, where it belongs otherwise — with the line `between`
+/// for a distance.
+fn writes(written: &[MeasureWritten], text: &str, at: DVec3, between: Option<[DVec3; 2]>) -> bool {
+    let [only] = written else {
+        return false;
+    };
+    let ends = match (only.between, between) {
+        (None, None) => true,
+        (Some(drawn), Some(expected)) => drawn
+            .iter()
+            .zip(expected)
+            .all(|(drawn, expected)| drawn.distance(expected) <= DRAWN_WITHIN),
+        _ => false,
+    };
+    let within = match text.starts_with("Aire ") {
+        true => NEAR_THE_CLICK,
+        false => DRAWN_WITHIN,
+    };
+    only.text == text && only.at.distance(at) <= within && ends
+}
+
+/// The numbers of the faces of the part `text` holds whose area the kernel
+/// reads as `area`, and which face `facing` when they are flat.
+fn faces_of_area(text: &str, area: f64, facing: Option<DVec3>) -> Vec<usize> {
+    let body = larissa_solid::step::read(text, 1.0).expect("the part opens");
+    (0..body.faces_end())
+        .filter(|&face| {
+            body.area_of(face)
+                .is_some_and(|read| (read - area).abs() <= 1e-6 * area)
+        })
+        .filter(|&face| {
+            facing.is_none_or(|facing| {
+                body.plane_of(face)
+                    .is_some_and(|plane| plane.normal.dot(facing) > 1.0 - 1e-9)
+            })
+        })
+        .collect()
+}
+
+/// The shaft's narrow wall is a cylinder of radius 14 from 16 up to 40, of
+/// area 2π·14·24 = 672π mm², which the view writes to six figures, as many as
+/// a measure shows unless asked for fewer, where the wall was clicked; the top
+/// bar keeps the prompt alone, and no sketch starts.
+#[test]
+fn the_measure_tool_on_a_curved_face_of_an_imported_step_body_writes_its_area_in_the_view() {
+    let test = "the_measure_tool_on_a_curved_face_of_an_imported_step_body_writes_its_area";
+    let mut app = imported(test, "shaft.step", TURNED_SHAFT);
+    driver::click_in_the_ribbon(&mut app, "Mesurer");
+
+    let written = measured_at(&mut app, ON_THE_NARROW_WALL);
 
     assert!(
-        driver::says(&app, "Aire 2111.15 mm²"),
-        "the narrow wall pointed at with « Mesurer » does not read « Aire 2111.15 mm² » in the \
-         top bar, which says {:?}",
+        writes(&written, "Aire 2111.15 mm²", ON_THE_NARROW_WALL, None),
+        "the narrow wall pointed at with « Mesurer » writes {written:?}, not « Aire 2111.15 mm² » \
+         where it was clicked"
+    );
+    assert!(
+        driver::says(&app, PROMPT) && !the_bar_reads_a_measure(&app),
+        "the top bar does not keep the prompt alone: {:?}",
         driver::said(&app)
     );
     assert!(
@@ -171,80 +313,120 @@ fn the_measure_tool_on_a_curved_face_of_an_imported_step_body_reads_its_area_in_
     );
 }
 
-/// What the top bar reads of a measure, if anything: an area, a length or a
-/// distance.
-fn a_measure_read(app: &driver::App) -> Option<String> {
-    driver::said(app).into_iter().find(|said| {
-        ["Aire ", "Longueur ", "Distance "]
-            .iter()
-            .any(|reading| said.starts_with(reading))
-    })
-}
-
-/// Clicks with « Mesurer » at `point` of the world, and says what the top bar
-/// reads of a measure then.
-fn measured_at(app: &mut driver::App, point: DVec3) -> Option<String> {
-    driver::click_at_world_point(app, point);
-    a_measure_read(app)
-}
-
-/// On the box with a hole: the top's rim alone reads its length, 12π, at once;
-/// the corner `(0, 0, 20)` then reads its distance from the rim, 25 from the
-/// hole's axis less the radius, 19, and ends the measure; the front top edge
-/// then starts another, reading its own length, 40; and the rim after it reads
-/// the distance between the two edges, 15 - 6 = 9.
+/// On the box with a hole: the top's rim alone writes its length, 12π, at once,
+/// at a point of the rim; the corner `(0, 0, 20)` then writes its distance from
+/// the rim, 25 from the hole's axis less the radius, 19, at the middle of the
+/// line from the rim's point facing it, `(15.2, 11.4, 20)`, to the corner, and
+/// ends the measure; the front top edge then starts another, writing its own
+/// length, 40, at its middle; and the rim after it writes the distance between
+/// the two edges, 15 - 6 = 9, on the line from `(20, 0, 20)` to `(20, 9, 20)`.
+/// Each pill replaces the last, and the top bar keeps the prompt alone.
 #[test]
-fn the_measure_tool_reads_an_edge_s_length_at_once_and_the_shortest_distance_to_a_second_pick_then_starts_again()
+fn the_measure_tool_writes_an_edge_s_length_at_once_and_the_shortest_distance_to_a_second_pick_then_starts_again()
  {
-    let test = "the_measure_tool_reads_an_edge_s_length_at_once_and_the_shortest_distance";
-    let mut app = imported(test, "box.step", BOX_WITH_A_HOLE);
-    driver::click_in_the_ribbon(&mut app, "Mesurer");
+    let test = "the_measure_tool_writes_an_edge_s_length_at_once_and_the_shortest_distance";
+    let mut app = measuring_the_box(test);
+    let (corner, facing) = (DVec3::new(0.0, 0.0, 20.0), DVec3::new(15.2, 11.4, 20.0));
+    let (on_the_edge, on_the_rim) = (ON_THE_FRONT_TOP_EDGE, DVec3::new(20.0, 9.0, 20.0));
 
-    let read = [
-        measured_at(&mut app, ON_THE_TOP_RIM),
-        measured_at(&mut app, DVec3::new(0.0, 0.0, 20.0)),
-        measured_at(&mut app, ON_THE_FRONT_TOP_EDGE),
-        measured_at(&mut app, ON_THE_TOP_RIM),
-    ];
-
-    let expected = [
-        "Longueur 37.6991 mm",
-        "Distance 19 mm",
-        "Longueur 40 mm",
-        "Distance 9 mm",
-    ];
-    assert_eq!(
-        read.each_ref().map(Option::as_deref),
-        expected.map(Some),
-        "the rim, the corner, the front top edge and the rim again, picked in turn with \
-         « Mesurer », read in the top bar"
+    let rim = measured_at(&mut app, ON_THE_TOP_RIM);
+    let rim_s_pill_on_the_rim = rim.first().is_some_and(|pill| {
+        (pill.at.truncate().distance(glam::DVec2::new(20.0, 15.0)) - 6.0).abs() <= DRAWN_WITHIN
+            && (pill.at.z - 20.0).abs() <= DRAWN_WITHIN
+    });
+    assert!(
+        rim_s_pill_on_the_rim && texts(&rim) == ["Longueur 37.6991 mm"] && rim[0].between.is_none(),
+        "the rim picked alone writes {rim:?}, not « Longueur 37.6991 mm » on the rim"
+    );
+    let to_the_corner = measured_at(&mut app, corner);
+    assert!(
+        writes(
+            &to_the_corner,
+            "Distance 19 mm",
+            (facing + corner) / 2.0,
+            Some([facing, corner])
+        ),
+        "the corner after the rim writes {to_the_corner:?}, not « Distance 19 mm » at the middle \
+         of the line from {facing} to {corner}"
+    );
+    let edge = measured_at(&mut app, on_the_edge);
+    assert!(
+        writes(&edge, "Longueur 40 mm", on_the_edge, None),
+        "the front top edge, starting another measure, writes {edge:?}, not « Longueur 40 mm » \
+         at its middle"
+    );
+    let to_the_rim = measured_at(&mut app, ON_THE_TOP_RIM);
+    assert!(
+        writes(
+            &to_the_rim,
+            "Distance 9 mm",
+            (on_the_edge + on_the_rim) / 2.0,
+            Some([on_the_edge, on_the_rim])
+        ),
+        "the rim after the front top edge writes {to_the_rim:?}, not « Distance 9 mm » on the \
+         line from {on_the_edge} to {on_the_rim}"
+    );
+    assert!(
+        driver::says(&app, PROMPT) && !the_bar_reads_a_measure(&app),
+        "the top bar does not keep the prompt alone: {:?}",
+        driver::said(&app)
     );
 }
 
-/// On the box with a hole: a click on the corner `(40, 0, 20)`, where three
-/// edges and three faces meet, takes the vertex, which reads nothing alone,
-/// neither an edge's length nor a face's area; a second on the corner
-/// `(0, 30, 20)` reads the distance between the two corners, √(40² + 30²) =
-/// 50. A click then on the middle of the front top edge, where two faces meet
-/// and no vertex is near, starts another measure with the edge, which reads
-/// its length rather than a face's area.
+/// On the box with a hole, the pointer resting where several things meet:
+/// on the corner `(40, 0, 20)`, where three edges and three faces meet, it
+/// lights the corner; on the middle of the front top edge, where two faces
+/// meet and no corner is near, the edge; on the top, clear of every edge, the
+/// top; beside the box, nothing. A click on that corner then writes nothing,
+/// a vertex alone measuring nothing; a second on the corner `(0, 30, 20)`
+/// writes the distance between the two, √(40² + 30²) = 50, on the line
+/// joining them.
 #[test]
 fn under_the_measure_tool_a_vertex_wins_over_an_edge_and_an_edge_over_a_face() {
     let test = "under_the_measure_tool_a_vertex_wins_over_an_edge_and_an_edge_over_a_face";
-    let mut app = imported(test, "box.step", BOX_WITH_A_HOLE);
-    driver::click_in_the_ribbon(&mut app, "Mesurer");
+    let mut app = measuring_the_box(test);
+    let (corner, other) = (DVec3::new(40.0, 0.0, 20.0), DVec3::new(0.0, 30.0, 20.0));
+    let top = faces_of_area(
+        BOX_WITH_A_HOLE,
+        40.0 * 30.0 - 36.0 * std::f64::consts::PI,
+        Some(DVec3::Z),
+    );
 
-    let read = [
-        measured_at(&mut app, DVec3::new(40.0, 0.0, 20.0)),
-        measured_at(&mut app, DVec3::new(0.0, 30.0, 20.0)),
-        measured_at(&mut app, ON_THE_FRONT_TOP_EDGE),
+    let lit = [
+        lit_at(&mut app, corner),
+        lit_at(&mut app, ON_THE_FRONT_TOP_EDGE),
+        lit_at(&mut app, ON_THE_TOP),
+        lit_at(&mut app, DVec3::new(40.0, -10.0, 0.0)),
     ];
 
-    assert_eq!(
-        read.each_ref().map(Option::as_deref),
-        [None, Some("Distance 50 mm"), Some("Longueur 40 mm")],
-        "a corner, another corner and the front top edge, picked in turn with « Mesurer », \
-         read in the top bar"
+    let on_the_front_top_edge = |points: &Vec<DVec3>| {
+        points.len() >= 2
+            && points
+                .iter()
+                .all(|point| point.y.abs() <= 1e-9 && (point.z - 20.0).abs() <= 1e-9)
+    };
+    let right = matches!(&lit[0], Some(MeasureLit::Vertex(at)) if at.distance(corner) <= 1e-9)
+        && matches!(&lit[1], Some(MeasureLit::Edge(points)) if on_the_front_top_edge(points))
+        && matches!(&lit[2], Some(MeasureLit::Face(face)) if top.contains(face))
+        && lit[3].is_none();
+    assert!(
+        right,
+        "on a corner, an edge, the top (face {top:?}) and beside the box, « Mesurer » lights \
+         {lit:?}"
+    );
+
+    let alone = measured_at(&mut app, corner);
+    let between = measured_at(&mut app, other);
+    assert!(
+        alone.is_empty()
+            && writes(
+                &between,
+                "Distance 50 mm",
+                (corner + other) / 2.0,
+                Some([corner, other])
+            ),
+        "a corner alone writes {alone:?}, and the second corner {between:?}, not nothing and then \
+         « Distance 50 mm » on the line joining them"
     );
 }
 
@@ -253,49 +435,162 @@ const A_MESH_HAS_NO_FACES: &str = "Un maillage n'a pas de faces à mesurer.";
 
 /// The box with a hole, written to an STL by Larissa at the normal level and
 /// imported: a closed mesh. Pointed at with « Mesurer » on its top, on a
-/// corner and on the rim of its hole, it reads no figure, and the top bar says
-/// a mesh has no faces. Imported from its STEP instead, a click beside the box
-/// reads no figure either, and says nothing of a mesh.
+/// corner and on the rim of its hole, it lights nothing and writes nothing,
+/// and the top bar says a mesh has no faces. Imported from its STEP instead,
+/// the pointer beside the box lights nothing, a click there writes nothing,
+/// and nothing is said of a mesh.
 #[test]
-fn the_measure_tool_on_an_imported_stl_reads_nothing_and_says_a_mesh_has_no_faces() {
-    let test = "the_measure_tool_on_an_imported_stl_reads_nothing";
+fn the_measure_tool_on_an_imported_stl_writes_nothing_and_says_a_mesh_has_no_faces() {
+    let test = "the_measure_tool_on_an_imported_stl_writes_nothing";
     let exact = larissa_solid::step::read(BOX_WITH_A_HOLE, 1.0).expect("the box opens");
     let mesh = larissa_solid::stl::of(&exact, 0.02, 1.0).expect("the box is written to STL");
     let mut app = imported(test, "box.stl", mesh);
     driver::click_in_the_ribbon(&mut app, "Mesurer");
 
-    let read: Vec<(Option<String>, bool)> = [
-        DVec3::new(10.0, 5.0, 20.0),
-        DVec3::new(40.0, 0.0, 20.0),
-        ON_THE_TOP_RIM,
-    ]
-    .into_iter()
-    .map(|point| {
-        let read = measured_at(&mut app, point);
-        (read, driver::says(&app, A_MESH_HAS_NO_FACES))
-    })
-    .collect();
+    let read: Vec<(Option<MeasureLit>, usize, bool)> =
+        [ON_THE_TOP, DVec3::new(40.0, 0.0, 20.0), ON_THE_TOP_RIM]
+            .into_iter()
+            .map(|point| {
+                let lit = lit_at(&mut app, point);
+                driver::click_at_world_point(&mut app, point);
+                let written = app.state().what_the_measure_writes().len();
+                (lit, written, driver::says(&app, A_MESH_HAS_NO_FACES))
+            })
+            .collect();
 
     assert_eq!(
         read,
-        vec![(None, true); 3],
-        "the mesh pointed at on its top, a corner and its rim with « Mesurer » reads a figure, \
-         or the top bar does not say « {A_MESH_HAS_NO_FACES} »: {:?}",
+        vec![(None, 0, true); 3],
+        "the mesh pointed at on its top, a corner and its rim with « Mesurer » lights or writes \
+         something, or the top bar does not say « {A_MESH_HAS_NO_FACES} »: {:?}",
         driver::said(&app)
     );
 
-    let mut app = imported(
-        &format!("{test}_beside_a_step"),
-        "box.step",
-        BOX_WITH_A_HOLE,
-    );
-    driver::click_in_the_ribbon(&mut app, "Mesurer");
-    let beside = measured_at(&mut app, DVec3::new(40.0, -10.0, 0.0));
+    let mut app = measuring_the_box(&format!("{test}_beside_a_step"));
+    let beside = DVec3::new(40.0, -10.0, 0.0);
+    let lit = lit_at(&mut app, beside);
+    driver::click_at_world_point(&mut app, beside);
+    let written = app.state().what_the_measure_writes();
     assert!(
-        beside.is_none() && !driver::says(&app, "maillage"),
-        "a click beside the box imported from its STEP reads {beside:?}, or speaks of a mesh: \
-         {:?}",
+        lit.is_none() && written.is_empty() && !driver::says(&app, "maillage"),
+        "beside the box imported from its STEP, « Mesurer » lights {lit:?} and writes \
+         {written:?}, or speaks of a mesh: {:?}",
         driver::said(&app)
+    );
+}
+
+/// A part of one's own, the driver's block raised 10 off the plane YZ, its
+/// sketch finished: « Mesurer » taken from the ribbon with no sketch open
+/// lights nothing under the pointer on the block, and a click there writes
+/// nothing, says no measure in the top bar and leaves the history as it was.
+#[test]
+fn on_a_part_of_one_s_own_with_no_sketch_open_the_measure_tool_lights_and_writes_nothing() {
+    let test =
+        "on_a_part_of_one_s_own_with_no_sketch_open_the_measure_tool_lights_and_writes_nothing";
+    let mut app = driver::a_block(test);
+    driver::open_the_history(&mut app);
+    let steps = driver::steps(&app);
+    let on_the_block = DVec3::new(10.0, driver::ON_THE_BLOCK.x, driver::ON_THE_BLOCK.y);
+    driver::click_in_the_ribbon(&mut app, "Mesurer");
+
+    let lit = lit_at(&mut app, on_the_block);
+    driver::click_at_world_point(&mut app, on_the_block);
+
+    let written = app.state().what_the_measure_writes();
+    assert!(
+        lit.is_none() && written.is_empty() && !the_bar_reads_a_measure(&app),
+        "« Mesurer » on the block of one's own lights {lit:?}, writes {written:?}, or says a \
+         measure in the top bar: {:?}",
+        driver::said(&app)
+    );
+    assert_eq!(
+        driver::steps(&app),
+        steps,
+        "« Mesurer » on the block of one's own changed its history"
+    );
+}
+
+/// On the box with a hole: the corner `(0, 0, 20)` picked, then let go of with
+/// « Échap »; the corner `(40, 0, 20)` then starts a measure, writing nothing,
+/// rather than ending the one let go of 40 away; and the corner `(40, 30, 20)`
+/// ends it, 30 from the second.
+#[test]
+fn escape_drops_the_first_pick_the_measure_tool_waits_with() {
+    let mut app = measuring_the_box("escape_drops_the_first_pick_the_measure_tool_waits_with");
+    let (second, third) = (DVec3::new(40.0, 0.0, 20.0), DVec3::new(40.0, 30.0, 20.0));
+    measured_at(&mut app, DVec3::new(0.0, 0.0, 20.0));
+
+    driver::press(&mut app, egui::Key::Escape);
+    let started = measured_at(&mut app, second);
+    let ended = measured_at(&mut app, third);
+
+    assert!(
+        started.is_empty()
+            && writes(
+                &ended,
+                "Distance 30 mm",
+                (second + third) / 2.0,
+                Some([second, third])
+            ),
+        "after « Échap », a corner writes {started:?} and the next {ended:?}, not nothing and then \
+         « Distance 30 mm » between the two"
+    );
+}
+
+/// On the box with a hole: the corner `(0, 0, 20)` picked, then the section
+/// view turned on and off from the view bar, two commands; the corner
+/// `(40, 0, 20)` then starts a measure, writing nothing, and the corner
+/// `(40, 30, 20)` ends it, 30 from the second.
+#[test]
+fn a_command_drops_the_first_pick_the_measure_tool_waits_with() {
+    let mut app = measuring_the_box("a_command_drops_the_first_pick_the_measure_tool_waits_with");
+    let (second, third) = (DVec3::new(40.0, 0.0, 20.0), DVec3::new(40.0, 30.0, 20.0));
+    measured_at(&mut app, DVec3::new(0.0, 0.0, 20.0));
+
+    driver::click_in_the_bar(&mut app, "Vue en coupe");
+    driver::click_in_the_bar(&mut app, "Vue en coupe");
+    let started = measured_at(&mut app, second);
+    let ended = measured_at(&mut app, third);
+
+    assert!(
+        started.is_empty()
+            && writes(
+                &ended,
+                "Distance 30 mm",
+                (second + third) / 2.0,
+                Some([second, third])
+            ),
+        "after a command, a corner writes {started:?} and the next {ended:?}, not nothing and \
+         then « Distance 30 mm » between the two"
+    );
+}
+
+/// On the box with a hole: the corner `(0, 0, 20)` picked, then the top
+/// clicked, which writes its area; the corner `(40, 0, 20)` then starts a
+/// measure, writing nothing, and the corner `(40, 30, 20)` ends it, 30 from
+/// the second.
+#[test]
+fn a_click_on_a_face_drops_the_first_pick_the_measure_tool_waits_with() {
+    let mut app =
+        measuring_the_box("a_click_on_a_face_drops_the_first_pick_the_measure_tool_waits_with");
+    let (second, third) = (DVec3::new(40.0, 0.0, 20.0), DVec3::new(40.0, 30.0, 20.0));
+    measured_at(&mut app, DVec3::new(0.0, 0.0, 20.0));
+
+    let top = measured_at(&mut app, ON_THE_TOP);
+    let started = measured_at(&mut app, second);
+    let ended = measured_at(&mut app, third);
+
+    assert!(
+        writes(&top, THE_TOP_S_AREA, ON_THE_TOP, None)
+            && started.is_empty()
+            && writes(
+                &ended,
+                "Distance 30 mm",
+                (second + third) / 2.0,
+                Some([second, third])
+            ),
+        "after a corner, the top writes {top:?}, a corner then {started:?} and the next \
+         {ended:?}, not « {THE_TOP_S_AREA} », nothing and then « Distance 30 mm »"
     );
 }
 
@@ -311,6 +606,10 @@ const BOX_WITH_A_SPHERICAL_VOID: &str =
 /// through the hole the cut leaves, and with nothing cut, a face of the box
 /// hides it.
 const ON_THE_VOID_S_WALL: DVec3 = DVec3::new(12.0, 21.0, 14.08);
+
+/// The cube's corner nearest the eye, `(40, 0, 40)`, on the line from the eye
+/// through the ball's centre, where the view opens framed on the cube.
+const THE_NEAREST_CORNER: DVec3 = DVec3::new(40.0, 0.0, 40.0);
 
 /// Where the view bar says the pointer, resting on the pixel `point` of the
 /// world is drawn at, meets the part: nothing when it reads no point.
@@ -432,13 +731,9 @@ fn the_section_view_cuts_an_imported_step_body_through_its_void_and_leaves_the_p
     );
 }
 
-/// The box hollowed by a ball, cut by the section view through the ball's
-/// centre, and the void's wall pointed at with « Mesurer » where the cut shows
-/// it: the measure reads the face of the part, the whole ball, 4π·10² =
-/// 1256.64 mm² to six figures, and not the half the cut leaves of it.
-#[test]
-fn the_measure_tool_on_the_ball_of_an_imported_void_reads_its_area_in_the_top_bar() {
-    let test = "the_measure_tool_on_the_ball_of_an_imported_void_reads_its_area";
+/// The box hollowed by a ball, imported for `test`, the section view opened on
+/// « Plan XY » through the ball's centre and showing its wall.
+fn the_hollow_box_cut_through_its_void(test: &str) -> driver::App {
     let mut app = imported(test, "hollow.step", BOX_WITH_A_SPHERICAL_VOID);
     driver::click_in_the_bar(&mut app, "Vue en coupe");
     driver::click(&mut app, "Plan XY");
@@ -447,52 +742,137 @@ fn the_measure_tool_on_the_ball_of_an_imported_void_reads_its_area_in_the_top_ba
         is_near(cut, ON_THE_VOID_S_WALL),
         "the cut does not show the void's wall: the pointer there meets {cut:?}"
     );
+    app
+}
 
+/// The box hollowed by a ball, cut by the section view through the ball's
+/// centre, and the void's wall pointed at with « Mesurer » where the cut shows
+/// it: the view writes the area of the part's face, the whole ball, 4π·10² =
+/// 1256.64 mm² to six figures, and not the half the cut leaves of it, where
+/// the wall was clicked.
+#[test]
+fn the_measure_tool_on_the_ball_of_an_imported_void_writes_its_area_in_the_view() {
+    let mut app = the_hollow_box_cut_through_its_void(
+        "the_measure_tool_on_the_ball_of_an_imported_void_writes_its_area",
+    );
     driver::click_in_the_ribbon(&mut app, "Mesurer");
-    let read = measured_at(&mut app, ON_THE_VOID_S_WALL);
 
-    assert_eq!(
-        read.as_deref(),
-        Some("Aire 1256.64 mm²"),
-        "the void's ball pointed at through the cut with « Mesurer » reads in the top bar: {:?}",
+    let written = measured_at(&mut app, ON_THE_VOID_S_WALL);
+
+    assert!(
+        writes(&written, "Aire 1256.64 mm²", ON_THE_VOID_S_WALL, None)
+            && !the_bar_reads_a_measure(&app),
+        "the void's ball pointed at through the cut with « Mesurer » writes {written:?}, not \
+         « Aire 1256.64 mm² » where it was clicked, or says a measure in the top bar: {:?}",
         driver::said(&app)
+    );
+}
+
+/// The state the section's panel draws a side in: the chip standing under
+/// that side's name, « Derrière : » or « Devant : ».
+fn drawn_as(app: &driver::App, side: &str) -> String {
+    let name = format!("{side} :");
+    let buttons = || app.query_all_by_role(egui::accesskit::Role::Button);
+    let named = buttons()
+        .find(|node| node.accesskit_node().label().as_deref() == Some(name.as_str()))
+        .unwrap_or_else(|| panic!("no side of the panel is named « {name} »"))
+        .rect();
+    buttons()
+        .filter_map(|node| {
+            let read = node.accesskit_node().label()?;
+            let at = node.rect();
+            let under = at.top() >= named.bottom()
+                && at.left() < named.right()
+                && at.right() > named.left();
+            (under && ["cachée", "transparente", "opaque"].contains(&read.as_str()))
+                .then_some((read, at))
+        })
+        .min_by(|(_, one), (_, other)| one.top().total_cmp(&other.top()))
+        .map(|(read, _)| read)
+        .unwrap_or_else(|| panic!("no state stands under « {name} »"))
+}
+
+/// Clicks the name of that side in the section's panel until the side reads
+/// `state`.
+fn the_side_drawn(app: &mut driver::App, side: &str, state: &str) {
+    for _ in 0..3 {
+        if drawn_as(app, side) == state {
+            return;
+        }
+        driver::click_the_button(app, &format!("{side} :"));
+    }
+    panic!("« {side} » never read « {state} »");
+}
+
+/// The box hollowed by a ball, cut through its centre. With the side in front
+/// of the plane hidden, as the section opens, the pointer on the cube's corner
+/// nearest the eye, cut away, lights the ball's wall the line from the eye
+/// meets below the plane, not the corner. With that side drawn see-through,
+/// the corner and the faces in front, drawn see-through, still let the
+/// pointer through to the ball, and a click there writes the area of the whole
+/// ball.
+#[test]
+fn with_the_section_view_on_the_measure_lights_only_what_is_on_the_opaque_side_and_in_sight() {
+    let mut app = the_hollow_box_cut_through_its_void(
+        "with_the_section_view_on_the_measure_lights_only_what_is_on_the_opaque_side",
+    );
+    let ball = faces_of_area(
+        BOX_WITH_A_SPHERICAL_VOID,
+        400.0 * std::f64::consts::PI,
+        None,
+    );
+    driver::click_in_the_ribbon(&mut app, "Mesurer");
+
+    let hidden = lit_at(&mut app, THE_NEAREST_CORNER);
+    the_side_drawn(&mut app, "Devant", "transparente");
+    let see_through = lit_at(&mut app, THE_NEAREST_CORNER);
+    let written = measured_at(&mut app, THE_NEAREST_CORNER);
+
+    let the_ball = |lit: &Option<MeasureLit>| matches!(lit, Some(MeasureLit::Face(face)) if ball.contains(face));
+    assert!(
+        the_ball(&hidden) && the_ball(&see_through) && texts(&written) == ["Aire 1256.64 mm²"],
+        "through the cut, the pointer on the corner in front lights {hidden:?} with that side \
+         hidden and {see_through:?} with it see-through, and writes {written:?}, not the ball \
+         (face {ball:?}) and « Aire 1256.64 mm² »"
     );
 }
 
 /// The box with a hole, imported, and measured with « Mesurer » on its top,
 /// 40·30 - π·6², a corner and the rim of its hole, 19 apart, and its front top
-/// edge and the rim again, 9 apart: the measures read as they do, the history
-/// is still empty and no sketch is open, and once the part is
-/// left for the start screen, the STEP file is as it was, nothing is written
-/// in the documents beside it, the recent parts are as they were and the box
-/// is not among them.
+/// edge and the rim again, 9 apart: the view writes them as it does, the history
+/// is still empty and no sketch is open, and once the part is left for the
+/// start screen, the STEP file is as it was, nothing is written in the
+/// documents beside it, the recent parts are as they were and the box is not
+/// among them.
 #[test]
 fn measuring_an_imported_step_body_writes_nothing_in_the_part() {
     let test = "measuring_an_imported_step_body_writes_nothing_in_the_part";
     let recents = driver::locations_of(test).config.join("recents.json");
     let remembered = std::fs::read(&recents).ok();
-    let mut app = imported(test, "box.step", BOX_WITH_A_HOLE);
+    let mut app = measuring_the_box(test);
     let laid = everything_under(&documents(test));
 
-    driver::click_in_the_ribbon(&mut app, "Mesurer");
-    let read: Vec<Option<String>> = [
-        DVec3::new(10.0, 5.0, 20.0),
+    let read: Vec<Vec<String>> = [
+        ON_THE_TOP,
         DVec3::new(0.0, 0.0, 20.0),
         ON_THE_TOP_RIM,
         ON_THE_FRONT_TOP_EDGE,
         ON_THE_TOP_RIM,
     ]
     .into_iter()
-    .map(|point| measured_at(&mut app, point))
+    .map(|point| {
+        let written = measured_at(&mut app, point);
+        texts(&written).into_iter().map(str::to_owned).collect()
+    })
     .collect();
     assert_eq!(
-        read.iter().map(Option::as_deref).collect::<Vec<_>>(),
+        read,
         [
-            Some("Aire 1086.9 mm²"),
-            None,
-            Some("Distance 19 mm"),
-            Some("Longueur 40 mm"),
-            Some("Distance 9 mm"),
+            vec![THE_TOP_S_AREA],
+            vec![],
+            vec!["Distance 19 mm"],
+            vec!["Longueur 40 mm"],
+            vec!["Distance 9 mm"],
         ],
         "the box was not measured as it is to be"
     );

@@ -6,7 +6,7 @@ use std::borrow::Cow;
 
 use glam::DVec3;
 use larissa_render::MatterInFront;
-use larissa_solid::{Body, DrawnEdge, EdgeName, VertexName};
+use larissa_solid::{Body, DrawnEdge, DrawnVertex, EdgeName};
 
 use crate::screens::blend::BlendState;
 
@@ -88,7 +88,7 @@ pub(super) fn vertex_under(
     body: &Body,
     at: egui::Pos2,
     rect: egui::Rect,
-) -> Option<VertexName> {
+) -> Option<DrawnVertex> {
     let view_projection = state.camera.view_projection(rect.aspect_ratio());
     let offered = offered(state, body)?;
     let mut within: Vec<_> = (body.drawn_vertices().into_iter())
@@ -107,7 +107,7 @@ pub(super) fn vertex_under(
     within
         .into_iter()
         .find(|(_, vertex, seen)| in_sight(state, &matter, Some(*seen), vertex.point, rect))
-        .map(|(_, vertex, _)| vertex.name)
+        .map(|(_, vertex, _)| vertex)
 }
 
 /// What of the part is offered to the hand: all of it while no section is
