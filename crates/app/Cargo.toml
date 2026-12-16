@@ -18,8 +18,11 @@ egui-wgpu.workspace = true
 egui_extras.workspace = true
 glam.workspace = true
 rfd.workspace = true
+rustls.workspace = true
+semver.workspace = true
 serde_json.workspace = true
 trash.workspace = true
+ureq.workspace = true
 wgpu.workspace = true
 winit.workspace = true
 

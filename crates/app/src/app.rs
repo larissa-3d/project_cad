@@ -13,6 +13,7 @@ use crate::{commands, export};
 mod about_window;
 mod library_column;
 mod native_options;
+mod newer_version_notice;
 pub mod on_screen;
 mod opening;
 mod put_away;
@@ -20,7 +21,7 @@ mod settings_window;
 mod unit_question;
 
 pub use crate::screens::viewport::EDGE_REACH;
-pub use about_window::version_shown;
+pub use about_window::{this_version, version_shown};
 pub use native_options::native_options;
 
 pub struct CaoApp {
@@ -43,6 +44,9 @@ pub struct CaoApp {
     file_dialogs: Box<dyn crate::ports::file_dialogs::FileDialogs>,
     /// An STL file chosen to import, waiting for the unit of its numbers.
     unit_asked: Option<unit_question::UnitAsked>,
+    /// Whether a newer version is published, asked only of the releases the
+    /// launch is handed.
+    newer_version: Option<crate::newer_version::NewerVersion>,
 }
 
 impl CaoApp {
@@ -90,6 +94,7 @@ impl CaoApp {
             window,
             file_dialogs: Box::new(crate::adapters::file_dialogs::NativeFileDialogs),
             unit_asked: None,
+            newer_version: None,
         };
         if let Some(part) = opening {
             app.open_part(part);
@@ -352,6 +357,7 @@ impl eframe::App for CaoApp {
                 ui.colored_label(crate::ui::theme::tokens::STATE_ERROR_TEXT, message);
             });
         }
+        self.show_the_newer_version(ui);
 
         if matches!(self.screen, Screen::StartMenu) {
             self.show_start_menu(ui);

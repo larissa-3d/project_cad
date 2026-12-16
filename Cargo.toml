@@ -12,6 +12,7 @@ repository = "https://github.com/larissa-3d/project_cad"
 eframe = { version = "0.36", default-features = false, features = [
     "accesskit",
     "default_fonts",
+    "links",
     "wayland",
     "wgpu",
     "x11",
@@ -37,6 +38,19 @@ thiserror = "1"
 trash = "5"
 # Where an exported file goes is asked through the platform's own save dialog.
 rfd = "0.17"
+# Whether a newer version is published is asked of GitHub over HTTPS. rustls on
+# ring rather than ureq's default aws-lc-rs: about.toml refuses its OpenSSL
+# licence, and it needs cmake and NASM to build on Windows.
+ureq = { version = "3", default-features = false, features = [
+    "rustls-no-provider",
+    "platform-verifier",
+] }
+rustls = { version = "0.23", default-features = false, features = [
+    "ring",
+    "std",
+    "tls12",
+] }
+semver = "1"
 
 [profile.dev.package."*"]
 opt-level = 2

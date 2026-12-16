@@ -1,4 +1,5 @@
-//! Every profile the installation keeps, and which one is in use.
+//! Every profile the installation keeps, which one is in use, and what belongs
+//! to the installation rather than to any of them.
 //!
 //! One profile is a `Settings` under a name; this is the set of them, read at
 //! start-up and written back whenever one is changed.
@@ -12,12 +13,18 @@ use crate::ports::Files;
 use crate::settings::{DEFAULT_PROFILE, Profile, SETTINGS_VERSION, Settings};
 use crate::storage::StorageError;
 
-/// Every profile the user has, and which one is in use.
+/// Every profile the user has, which one is in use, and beside them what
+/// belongs to the installation: choosing, resetting or importing a profile
+/// leaves it as it is.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Profiles {
     pub version: u32,
     active: String,
     profiles: Vec<Profile>,
+    /// Whether a launch asks if a newer version is published. Off, it asks
+    /// nothing at all. On in a file written before it existed.
+    #[serde(default = "on")]
+    pub check_for_newer_version: bool,
 }
 
 impl Default for Profiles {
@@ -26,8 +33,13 @@ impl Default for Profiles {
             version: SETTINGS_VERSION,
             active: DEFAULT_PROFILE.to_string(),
             profiles: vec![Profile::new(DEFAULT_PROFILE, Settings::default())],
+            check_for_newer_version: true,
         }
     }
+}
+
+fn on() -> bool {
+    true
 }
 
 impl Profiles {

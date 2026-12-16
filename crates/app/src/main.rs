@@ -2,6 +2,7 @@
 // debug, to go on seeing the panics and the logs.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use larissa_app::adapters::github_releases::GithubReleases;
 use larissa_app::{adapters, app, crash};
 
 fn main() -> eframe::Result<()> {
@@ -15,6 +16,10 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "Larissa 3D",
         app::native_options(),
-        Box::new(|cc| Ok(Box::new(app::CaoApp::new(cc, locations, opening)))),
+        Box::new(|cc| {
+            let releases = GithubReleases::asked_by(app::this_version());
+            let app = app::CaoApp::new(cc, locations, opening).with_releases(releases);
+            Ok(Box::new(app))
+        }),
     )
 }

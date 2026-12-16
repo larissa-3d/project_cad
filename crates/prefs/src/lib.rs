@@ -18,6 +18,7 @@ pub mod sketching;
 mod storage;
 pub mod theme;
 pub mod toolbar;
+mod version_check;
 mod window_place;
 
 #[cfg(any(test, feature = "test-support"))]
@@ -34,4 +35,5 @@ pub use sketching::SketchingConfig;
 pub use storage::StorageError;
 pub use theme::{Background, Rgba, Stop, Theme};
 pub use toolbar::{Edge, GroupSize, Item, Landing, Path, ToolbarLayout};
+pub use version_check::{LatestRelease, VersionCheck};
 pub use window_place::{FollowedWindow, Monitor, WindowPlace, WindowSeen, where_the_window_opens};
