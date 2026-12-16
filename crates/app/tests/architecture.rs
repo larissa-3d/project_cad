@@ -119,6 +119,11 @@
 //!   `crates/app/src/adapters/`, and every manifest but `larissa_app`'s for the
 //!   crates among them; what counts as naming one —
 //!   `reaching_the_network_is_told_from_mentioning_it`
+//! - found in review: no test reaches the network — the shell built by
+//!   `CaoApp::new` asks nothing until it is handed releases, and the releases
+//!   that ask GitHub are named in `crates/app/src/main.rs` and in their own
+//!   module alone, every crate's tests read too —
+//!   `only_the_real_launch_names_the_releases_that_reach_github`
 //!
 //! The rules themselves live in `docs/agents/procedures/architecture_graph.md`
 //! and the four pages beside it. Prose holds
@@ -223,6 +228,17 @@ const CRATES_OF_THE_NETWORK: [&str; 2] = ["ureq", "rustls"];
 
 /// Where the network may be reached from.
 const ADAPTERS_OF_THE_SHELL: &str = "crates/app/src/adapters/";
+
+/// The releases that ask GitHub, for real.
+const THE_RELEASES_ON_GITHUB: &str = "GithubReleases";
+
+/// Where they may be named: the launch that wires them, and their own module
+/// with its tests. Every other launch, a test's among them, is handed a fake
+/// or asks nothing at all.
+const WHERE_THE_RELEASES_ON_GITHUB_ARE_NAMED: [&str; 2] = [
+    "crates/app/src/main.rs",
+    "crates/app/src/adapters/github_releases",
+];
 
 const REACHES_OUTSIDE: [&str; 6] = [
     "std::fs",
@@ -553,6 +569,27 @@ fn only_an_adapter_of_the_shell_reaches_the_network() {
             );
         }
     }
+}
+
+#[test]
+fn only_the_real_launch_names_the_releases_that_reach_github() {
+    let naming: Vec<String> = CRATE_DIRECTORIES
+        .iter()
+        .flat_map(|directory| everything_written_in(directory))
+        .filter(|(path, _)| {
+            !WHERE_THE_RELEASES_ON_GITHUB_ARE_NAMED
+                .iter()
+                .any(|allowed| path.starts_with(allowed))
+        })
+        .filter(|(_, source)| names_in_code(source, THE_RELEASES_ON_GITHUB))
+        .map(|(path, _)| path)
+        .collect();
+    assert!(
+        naming.is_empty(),
+        "{THE_RELEASES_ON_GITHUB} asks GitHub for real, and it is named in {naming:?}: only \
+         main.rs hands it to the shell, and a test hands it a fake through \
+         CaoApp::with_releases",
+    );
 }
 
 #[test]
