@@ -85,10 +85,13 @@
 //! - decided on opening: a tag's leading `v` reads as the same version —
 //!   `the_same_version_published_shows_no_notice`, which publishes the current
 //!   version with its `v` and without
-//! - decided on opening: the driver hands every launch a fake answering that
-//!   nothing is published, so that no test ever reaches the network — no
-//!   test: held by `launched_with` in the driver, through which every launch
-//!   goes; read at review
+//! - decided on opening: no test ever reaches the network — no test: in this
+//!   file; held by `only_the_real_launch_names_the_releases_that_reach_github`
+//!   in `crates/app/tests/architecture.rs`, under its own block. The shell
+//!   built by `CaoApp::new` asks nothing until it is handed releases, and only
+//!   `crates/app/src/main.rs` hands it the ones that ask GitHub; the driver
+//!   hands its launches a fake answering that nothing is published, and a test
+//!   that builds `CaoApp::new` by hand gets no check at all
 //!
 //! The release page is played by `driver::Published`, which answers what its
 //! test gives it and counts the times it was asked. The shell asks it on a
