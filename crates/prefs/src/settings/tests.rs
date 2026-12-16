@@ -13,13 +13,6 @@
 //!   for a new profile and for one written before the setting existed,
 //!   `reopening_at_the_last_size_is_on_by_default`; what off does is held in
 //!   `window_place/tests.rs`, the box in `crates/app/tests/reopening_the_window.rs`
-//!
-//! Closes #1187.
-//! - The preferences have a switch to turn the check for a newer version off,
-//!   on by default — on here for a new profile and for one written before the
-//!   switch existed, `checking_for_a_newer_version_is_on_by_default`; what off
-//!   does, and the switch itself, are held in
-//!   `crates/app/tests/the_newer_version_notice.rs`
 
 use std::path::PathBuf;
 
@@ -140,32 +133,5 @@ fn reopening_at_the_last_size_is_on_by_default() {
             .settings
             .reopen_at_last_size,
         "a profile written before the setting existed reopens the window where it was closed",
-    );
-}
-
-#[test]
-fn checking_for_a_newer_version_is_on_by_default() {
-    let files = InMemoryFiles::default();
-    let path = PathBuf::from(format!("/shared/before-the-check.{PROFILE_EXTENSION}"));
-    files
-        .write(
-            &path,
-            format!(
-                r#"{{"version":{SETTINGS_VERSION},"name":"Before","settings":{{"language":"fr"}}}}"#
-            )
-            .as_bytes(),
-        )
-        .expect("writes");
-
-    assert!(
-        Settings::default().check_for_newer_version,
-        "a new profile checks whether a newer version is published",
-    );
-    assert!(
-        Profile::import(&files, &path)
-            .expect("reads")
-            .settings
-            .check_for_newer_version,
-        "a profile written before the switch existed checks whether a newer version is published",
     );
 }

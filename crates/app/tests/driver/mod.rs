@@ -302,16 +302,17 @@ pub fn open_with_profiles_and_dialogs(
 /// The application on the default window, its drawing held as `open` holds
 /// it, the releases it asks after played by `published`.
 pub fn open_with_releases(test: &str, published: &Published) -> App {
-    open_held_with_releases(test, larissa_prefs::Settings::default(), published)
+    open_with_profiles_and_releases(test, &larissa_prefs::Profiles::default(), published)
 }
 
-/// The same, with these settings already saved.
-pub fn open_held_with_releases(
+/// The same, with these profiles already saved — and with them what the
+/// installation keeps beside them, the check for a newer version among it.
+pub fn open_with_profiles_and_releases(
     test: &str,
-    settings: larissa_prefs::Settings,
+    profiles: &larissa_prefs::Profiles,
     published: &Published,
 ) -> App {
-    let at = laid_out(test, settings);
+    let at = laid_out_with(test, profiles);
     held(launched_with(at, SCREEN, None, published.clone()))
 }
 
