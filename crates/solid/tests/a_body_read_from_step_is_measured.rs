@@ -51,12 +51,14 @@
 //!   test, and leaves the part as it was — the box hollowed by a ball, cut
 //!   through the ball's centre, stays exact, encloses half its matter, and
 //!   is closed by a face on the plane holed where the ball was, of the
-//!   square's area less the ball's great circle's —
+//!   square's area less the ball's great circle's, through which a ray meets
+//!   the bottom of the void —
 //!   `a_box_read_from_step_cut_through_its_void_is_closed_by_a_face_holed_by_the_void`
 
 use std::f64::consts::{PI, TAU};
 
 use glam::{DVec2, DVec3};
+use larissa_solid::brep::Scale;
 use larissa_solid::profile::{Contour, Frame, Profile, Run};
 use larissa_solid::{Body, DrawnEdge, DrawnVertex, Element, Loop, step, stl};
 
@@ -565,5 +567,56 @@ fn a_mesh_read_from_stl_gives_no_face_an_area_and_no_edge_a_length() {
          {length:?} and a distance {distance:?}",
         vertices.len(),
         edges.len()
+    );
+}
+
+/// The cube of side 40 FreeCAD hollowed by a ball of radius 10 about
+/// `(20, 20, 20)`, cut by the plane `z = 20` through the ball's centre and
+/// kept below it. What is left is exact, and holds half the cube's matter less
+/// half the ball's, within the kernel's tolerance times its area, all a
+/// surface moved by the tolerance can change. Its face on the plane is the
+/// cube's square less the ball's great circle, 40² - π·10²; a ray down
+/// through that face's hole meets the bottom of the void, 10 below the plane,
+/// where a face filled across the void would stop it on the plane.
+#[test]
+fn a_box_read_from_step_cut_through_its_void_is_closed_by_a_face_holed_by_the_void() {
+    let part = step::read(BOX_WITH_A_SPHERICAL_VOID, 1.0)
+        .unwrap_or_else(|unread| panic!("the box with a spherical void does not open: {unread:?}"));
+
+    let cut = part.behind(DVec3::Z, 20.0);
+
+    assert!(
+        cut.is_exact(),
+        "the box cut through its void is no longer exact"
+    );
+    let matter = (40.0 * 40.0 * 40.0 - 4.0 / 3.0 * PI * 10.0 * 10.0 * 10.0) / 2.0;
+    let surface = 3.0 * 40.0 * 40.0 + (40.0 * 40.0 - PI * 10.0 * 10.0) + 2.0 * PI * 10.0 * 10.0;
+    let allowed = Scale::HAIR * Scale::of(40.0).eps() * surface;
+    assert!(
+        (cut.volume() - matter).abs() <= allowed,
+        "the box cut through its void encloses {} mm³, half the hollowed box {matter} mm³",
+        cut.volume()
+    );
+    let on_the_plane = cut
+        .ray_hit(DVec3::new(5.0, 5.0, 30.0), DVec3::NEG_Z)
+        .expect("a ray down beside the void meets the cut");
+    let face = cut.area_of(on_the_plane.face);
+    let holed = 40.0 * 40.0 - PI * 10.0 * 10.0;
+    assert!(
+        (on_the_plane.distance - 10.0).abs() <= 1e-9
+            && face.is_some_and(|face| (face - holed).abs() <= WITHIN_THE_LAST_FIGURE * holed),
+        "a ray down beside the void meets a face {} below it of {face:?} mm², not the face on \
+         the plane 10 below, of {holed} mm²",
+        on_the_plane.distance
+    );
+    let through = cut
+        .ray_hit(DVec3::new(20.0, 20.0, 30.0), DVec3::NEG_Z)
+        .expect("a ray down through the void meets the cut");
+    assert!(
+        (through.distance - 20.0).abs() <= 1e-2 && !cut.is_flat(through.face),
+        "a ray down through the void's middle meets a face {} below it, flat: {}; not the \
+         bottom of the ball, 20 below",
+        through.distance,
+        cut.is_flat(through.face)
     );
 }
