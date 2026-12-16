@@ -54,6 +54,15 @@
 //!   square's area less the ball's great circle's, through which a ray meets
 //!   the bottom of the void —
 //!   `a_box_read_from_step_cut_through_its_void_is_closed_by_a_face_holed_by_the_void`
+//! - found in review: two edges nearest each other just before the seam of
+//!   a circle, less than half a sample short of where it ends, read their
+//!   shortest distance, the search not closing in on the seam —
+//!   `an_edge_nearest_another_just_before_its_seam_reads_their_shortest_distance`
+//! - found in review: a ball's poles were offered as vertices where nothing
+//!   is drawn. A vertex is offered where an edge ends, or where the surface
+//!   comes to a point, a cone's apex, which a measure may well start from,
+//!   though no edge ends there; never at a pole of a smooth surface —
+//!   `the_vertices_offered_are_where_edges_end_or_a_cone_comes_to_a_point_never_a_ball_s_poles`
 
 use std::f64::consts::{PI, TAU};
 
@@ -619,4 +628,165 @@ fn a_box_read_from_step_cut_through_its_void_is_closed_by_a_face_holed_by_the_vo
         through.distance,
         cut.is_flat(through.face)
     );
+}
+
+/// A block standing from 0 to 20, its right side leaning by `lean` from
+/// upright so that it stands 20 from the axis of a hole of radius 15 about
+/// `(20, 18)`, the side's foot on that axis's perpendicular at the angle
+/// `-lean` round from +X; bored through by the hole: built by the kernel,
+/// written to a STEP by Larissa and read back. The hole's rims start where
+/// their circle does, at +X, `(35, 18)`.
+fn a_block_leaning_beside_a_hole(lean: f64) -> Body {
+    let ground = Frame {
+        origin: DVec3::ZERO,
+        u: DVec3::X,
+        v: DVec3::Y,
+    };
+    let raised = |outline: Contour, frame: Frame, height: f64| {
+        let profile = Profile {
+            exact: Some((outline, Vec::new())),
+            sampled: Loop::straight(&[]),
+            sampled_holes: Vec::new(),
+            triangles: &[],
+        };
+        Body::default()
+            .tool_raised(&profile, frame, frame.normal() * height)
+            .expect("the exact kernel raises it")
+    };
+    let centre = DVec2::new(20.0, 18.0);
+    let (out, along) = (
+        DVec2::new(lean.cos(), -lean.sin()),
+        DVec2::new(lean.sin(), lean.cos()),
+    );
+    let foot = centre + out * 20.0;
+    let at_height = |y: f64| foot + along * ((y - foot.y) / along.y);
+    let outline = Contour {
+        corners: vec![
+            DVec2::new(-30.0, 0.0),
+            at_height(0.0),
+            at_height(40.0),
+            DVec2::new(-30.0, 40.0),
+        ],
+        runs: vec![Run::Straight; 4],
+    };
+    let hole = Contour {
+        corners: vec![centre + DVec2::X * 15.0],
+        runs: vec![Run::Round {
+            center: centre,
+            turn: TAU,
+        }],
+    };
+    let below = Frame {
+        origin: DVec3::NEG_Z,
+        ..ground
+    };
+    let built = Body::default()
+        .union(&raised(outline, ground, 20.0))
+        .and_then(|block| block.difference(&raised(hole, below, 22.0)))
+        .expect("the exact kernel bores the leaning block");
+    let written = step::of(&built, 1.0).expect("an exact body is written");
+    step::read(&written, 1.0).unwrap_or_else(|unread| {
+        panic!("the leaning block Larissa wrote does not open: {unread:?}")
+    })
+}
+
+/// The top's rim of the block leaning beside a hole, a circle of radius 15
+/// about `(20, 18)` at 20, and the top's leaning edge, 20 from its centre, are
+/// 20 - 15 = 5 apart, nearest where the rim faces the edge: 0.004 round the
+/// circle before its seam, where it ends a turn after it starts, less than
+/// half of one of the 512 steps a curve is first sampled at. Found in review:
+/// the search closed in on the seam instead, reading 15·(1 - cos 0.004), about
+/// a ten-thousandth, too far.
+#[test]
+fn an_edge_nearest_another_just_before_its_seam_reads_their_shortest_distance() {
+    let lean = 0.004;
+    let body = a_block_leaning_beside_a_hole(lean);
+    let (centre, facing) = (
+        DVec3::new(20.0, 18.0, 20.0),
+        DVec3::new(lean.cos(), -lean.sin(), 0.0),
+    );
+    let rim = edge_through(&body, centre + facing * 15.0);
+    let side = edge_through(&body, centre + facing * 20.0);
+    assert!(
+        rim.points
+            .first()
+            .is_some_and(|start| start.distance(DVec3::new(35.0, 18.0, 20.0)) <= 1e-9),
+        "the rim no longer starts at its seam, (35, 18, 20), just past where it faces the edge: \
+         {:?}",
+        rim.points.first()
+    );
+
+    let read = body.distance_between(&Element::Edge(rim.name), &Element::Edge(side.name));
+
+    assert!(
+        reads(read, 5.0),
+        "the rim and the leaning edge read {read:?} mm apart, not 5 mm"
+    );
+}
+
+/// Where the vertices a body offers stand.
+fn offered(body: &Body) -> Vec<DVec3> {
+    body.drawn_vertices()
+        .into_iter()
+        .map(|vertex| vertex.point)
+        .collect()
+}
+
+/// Whether `offered` and `expected` are the same places, in any order.
+fn same_places(offered: &[DVec3], expected: &[DVec3]) -> bool {
+    let within = |one: &[DVec3], other: &[DVec3]| {
+        one.iter()
+            .all(|point| other.iter().any(|each| each.distance(*point) <= 1e-9))
+    };
+    offered.len() == expected.len() && within(offered, expected) && within(expected, offered)
+}
+
+/// A vertex is offered to a measure where an edge ends, or where the surface
+/// comes to a point, a cone's apex; never at a pole of a ball, where the
+/// surface is smooth and nothing is drawn. The box hollowed by a ball offers
+/// its eight corners and not the ball's poles at `(20, 20, 10)` and
+/// `(20, 20, 30)`; the ball and the dome, nothing; the cone to a point, its
+/// apex, `(0, 0, 25)`, though no edge ends there either, its only edge the
+/// rim of its base.
+#[test]
+fn the_vertices_offered_are_where_edges_end_or_a_cone_comes_to_a_point_never_a_ball_s_poles() {
+    let read = |text: &str| step::read(text, 1.0).expect("the part opens");
+    let corners: Vec<DVec3> = (0..8)
+        .map(|corner| {
+            DVec3::new(
+                f64::from(corner & 1),
+                f64::from((corner >> 1) & 1),
+                f64::from((corner >> 2) & 1),
+            ) * 40.0
+        })
+        .collect();
+    let parts = [
+        (
+            "the box hollowed by a ball",
+            BOX_WITH_A_SPHERICAL_VOID,
+            corners,
+        ),
+        (
+            "the cone to a point",
+            include_str!("fixtures/a_cone_to_a_point_exported_by_freecad.step"),
+            vec![DVec3::new(0.0, 0.0, 25.0)],
+        ),
+        (
+            "the ball",
+            include_str!("fixtures/a_ball_exported_by_freecad.step"),
+            Vec::new(),
+        ),
+        (
+            "the turned dome",
+            include_str!("fixtures/a_turned_dome_exported_by_freecad.step"),
+            Vec::new(),
+        ),
+    ];
+
+    let misoffered: Vec<String> = (parts.iter())
+        .map(|(part, text, expected)| (part, offered(&read(text)), expected))
+        .filter(|(_, offered, expected)| !same_places(offered, expected))
+        .map(|(part, offered, expected)| format!("{part} offers {offered:?}, not {expected:?}"))
+        .collect();
+    assert!(misoffered.is_empty(), "{}", misoffered.join("; "));
 }

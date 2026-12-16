@@ -33,12 +33,15 @@ const SECTIONS: usize = 60;
 /// `(√5 − 1) / 2`, the share of its bracket a golden section keeps.
 const GOLDEN: f64 = 0.618_033_988_749_894_8;
 
-/// A curve from parameter `from` up to `to`.
+/// A curve from parameter `from` up to `to`; `whole` when it runs over one
+/// period of a closed curve, as an edge with no ends does, and goes on past
+/// `to` where it started.
 #[derive(Clone, Copy, Debug)]
 pub struct Stretch {
     curve: Curve,
     from: f64,
     to: f64,
+    whole: bool,
 }
 
 impl Body {
@@ -48,6 +51,7 @@ impl Body {
             curve: *self.curve(edge.curve),
             from: edge.from,
             to: edge.to,
+            whole: edge.ends.is_none(),
         }
     }
 }
@@ -154,16 +158,26 @@ impl Stretch {
 
     /// The parameter at which `f` is least: of the stretch's samples, and
     /// the golden sections about the least of them if they come lower still.
+    /// Round a whole closed curve the bracket may cross where it starts, and
+    /// every place is read a turn back into the stretch.
     fn least(&self, f: impl Fn(f64) -> f64) -> f64 {
         let width = (self.to - self.from) / SAMPLES as f64;
+        let into = |t: f64| match self.whole {
+            true => self.from + (t - self.from).rem_euclid(self.to - self.from),
+            false => t,
+        };
+        let f = |t: f64| f(into(t));
         let sampled = lowest(
             (0..=SAMPLES).map(|sample| self.from + width * sample as f64),
-            &f,
+            f,
         );
-        let (mut low, mut high) = (
-            (sampled - width).max(self.from),
-            (sampled + width).min(self.to),
-        );
+        let (mut low, mut high) = match self.whole {
+            true => (sampled - width, sampled + width),
+            false => (
+                (sampled - width).max(self.from),
+                (sampled + width).min(self.to),
+            ),
+        };
         let (mut left, mut right) = (high - GOLDEN * (high - low), low + GOLDEN * (high - low));
         let (mut at_left, mut at_right) = (f(left), f(right));
         for _ in 0..SECTIONS {
@@ -177,7 +191,7 @@ impl Stretch {
                 at_right = f(right);
             }
         }
-        lowest([sampled, (low + high) / 2.0], &f)
+        into(lowest([sampled, (low + high) / 2.0], f))
     }
 }
 
