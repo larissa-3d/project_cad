@@ -95,6 +95,15 @@
 //!   counts as naming one — `naming_the_flats_is_told_from_mentioning_them`,
 //!   and as declaring one — `declaring_a_module_of_the_flats_is_told_from_mentioning_one`
 //!
+//! Closes #1187.
+//! - from What must not break: network only in an adapter behind a port, as
+//!   the disk is; `cao_part` and the domains take none —
+//!   `only_an_adapter_of_the_shell_reaches_the_network`, which reads every
+//!   crate's sources for `REACHES_THE_NETWORK` outside
+//!   `crates/app/src/adapters/`, and every manifest but `larissa_app`'s for the
+//!   crates among them; what counts as naming one —
+//!   `reaching_the_network_is_told_from_mentioning_it`
+//!
 //! The rules themselves live in `.claude/skills/architecture-rust`. Prose holds
 //! until someone moves something; this is the part that keeps holding after.
 //!
@@ -185,6 +194,18 @@ const ALLOWED_EDGES: [(&str, &[&str]); 7] = [
 ];
 
 const INTERFACE_CRATES: [&str; 4] = ["egui", "eframe", "winit", "egui-wgpu"];
+
+/// What reaches the network: the HTTP client, the TLS under it, and the
+/// standard library's sockets. An adapter of the shell names them, behind the
+/// port the shell asks, and nothing else in any crate does (#1187): the disk is
+/// reached the same way below the shell.
+const REACHES_THE_NETWORK: [&str; 3] = ["ureq", "rustls", "std::net"];
+
+/// The crates among them, which no manifest but `larissa_app`'s declares.
+const CRATES_OF_THE_NETWORK: [&str; 2] = ["ureq", "rustls"];
+
+/// Where the network may be reached from.
+const ADAPTERS_OF_THE_SHELL: &str = "crates/app/src/adapters/";
 
 const REACHES_OUTSIDE: [&str; 6] = [
     "std::fs",
@@ -485,6 +506,73 @@ fn no_interface_crate_is_ever_pulled_in_below_the_shell() {
             "crates/{directory} depends on wgpu: the GPU stops at larissa_render",
         );
     }
+}
+
+#[test]
+fn only_an_adapter_of_the_shell_reaches_the_network() {
+    let reaching: Vec<String> = every_source()
+        .into_iter()
+        .filter(|(path, _)| !path.starts_with(ADAPTERS_OF_THE_SHELL))
+        .flat_map(|(path, source)| {
+            names_of_the_network(&source)
+                .into_iter()
+                .map(move |name| format!("{path} names {name}"))
+        })
+        .collect();
+    assert!(
+        reaching.is_empty(),
+        "the network is reached outside {ADAPTERS_OF_THE_SHELL}:\n  {}\nName a port \
+         instead, and let an adapter of the shell reach it.",
+        reaching.join("\n  "),
+    );
+
+    for directory in CRATE_DIRECTORIES.iter().filter(|name| **name != "app") {
+        let declared = declared_dependencies(&manifest(directory));
+        for network in CRATES_OF_THE_NETWORK {
+            assert!(
+                !declared.contains(network),
+                "crates/{directory} depends on {network}: only larissa_app's adapters reach \
+                 the network",
+            );
+        }
+    }
+}
+
+#[test]
+fn reaching_the_network_is_told_from_mentioning_it() {
+    for named in [
+        "use ureq::tls::{RootCerts, TlsConfig, TlsProvider};",
+        "let agent = ureq::Agent::new_with_defaults();",
+        ".unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::ring::default_provider()))",
+        "use std::net::TcpStream;",
+        "let socket = std::net::UdpSocket::bind(\"0.0.0.0:0\")?;",
+    ] {
+        assert!(
+            !names_of_the_network(named).is_empty(),
+            "{named} reaches the network and the rule let it through",
+        );
+    }
+    for mentioned in [
+        "// The adapter asks GitHub with ureq, over rustls on ring.",
+        "/// The real adapter (ureq) lives in `adapters/`.",
+        "let said = \"ureq could not reach std::net\";",
+        "let pressureq = surequest();",
+        "fn rustlsish(network: &Network) -> bool {",
+        "let unversioned_rustls_crypto_provider = 1;",
+    ] {
+        assert!(
+            names_of_the_network(mentioned).is_empty(),
+            "{mentioned} reaches nothing and the rule took it for the network",
+        );
+    }
+}
+
+/// Which of `REACHES_THE_NETWORK` the code of a source names.
+fn names_of_the_network(source: &str) -> Vec<&'static str> {
+    REACHES_THE_NETWORK
+        .into_iter()
+        .filter(|name| names_in_code(source, name))
+        .collect()
 }
 
 #[test]
