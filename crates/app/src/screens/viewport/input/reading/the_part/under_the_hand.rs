@@ -8,7 +8,7 @@
 use larissa_part::PartDocument;
 
 use crate::screens::sketch::SketchEditor;
-use crate::screens::viewport::input::edges::{edge_under, vertex_under};
+use crate::screens::viewport::input::edges::{Sight, edge_under, vertex_under};
 use crate::screens::viewport::input::planes::lies_on_the_cut;
 use crate::screens::viewport::matter::{Met, SeeThroughSide, met_on_the_part, seen};
 use crate::screens::viewport::part_measure::Under;
@@ -21,12 +21,14 @@ pub(super) fn under_the_hand(
     rect: egui::Rect,
 ) -> Option<Under> {
     let part = document.body();
-    if let Some(vertex) = vertex_under(state, part, at, rect) {
-        let (name, at) = (vertex.name, vertex.point);
-        return Some(Under::Vertex { name, at });
-    }
-    if let Some(edge) = edge_under(state, part, at, rect) {
-        return Some(Under::Edge(edge));
+    if let Some(sight) = Sight::of(state, part) {
+        if let Some(vertex) = vertex_under(&sight, at, rect) {
+            let (name, at) = (vertex.name, vertex.point);
+            return Some(Under::Vertex { name, at });
+        }
+        if let Some(edge) = edge_under(&sight, at, rect) {
+            return Some(Under::Edge(edge));
+        }
     }
     let drawn = seen(state, editor, document)?;
     let (origin, direction) = state.camera.ray(to_ndc(at, rect), rect.aspect_ratio());

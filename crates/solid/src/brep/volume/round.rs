@@ -169,7 +169,7 @@ impl Meridian {
     /// The flux through a whole ring torus, which no loop and no pole
     /// bounds: what its 1-form sweeps round a whole turn of the meridian,
     /// `6π²Rr²`, the one term of `P` that does not come back on itself; or
-    /// its area, `4π²Rr²`, likewise.
+    /// its area, `4π²Rr`, likewise.
     pub(super) fn whole(&self) -> f64 {
         TAU * (self.p(TAU) - self.p(0.0))
     }

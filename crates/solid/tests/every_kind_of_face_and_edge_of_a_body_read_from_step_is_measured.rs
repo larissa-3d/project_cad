@@ -37,6 +37,11 @@
 //!   their nearest points whichever is picked first — a line and a line, a
 //!   circle and a line, two curves where walls meet —
 //!   `two_edges_read_the_same_distance_and_swap_their_nearest_points_whichever_is_picked_first`
+//! - found in review: the spacing of two holes read off their rims, the case
+//!   the issue gives for measuring between edges: two rims in one plane, and
+//!   in two parallel planes, are as far apart as their centres less their
+//!   radii, the height between them aside, whichever is picked first —
+//!   `two_rims_of_holes_are_as_far_apart_as_their_centres_less_their_radii_whichever_is_picked_first`
 //! - found by the mutants campaign: a measure at a scale other than one — no
 //!   test: no part a measure reads can have one. A STEP is read in
 //!   millimetres whatever its unit, and opens at a scale of one; only an STL
@@ -536,4 +541,102 @@ fn two_edges_read_the_same_distance_and_swap_their_nearest_points_whichever_is_p
         })
         .collect();
     assert!(uneven.is_empty(), "{}", uneven.join("; "));
+}
+
+/// A plate 60 by 30 by 10, bored through by a hole of radius 5 about
+/// `(15, 15)` and one of radius 8 about `(42, 15)`: built by the kernel,
+/// written to a STEP by Larissa and read back.
+fn a_plate_with_two_holes() -> Body {
+    let ground = Frame {
+        origin: DVec3::ZERO,
+        u: DVec3::X,
+        v: DVec3::Y,
+    };
+    let raised = |outline: Contour, frame: Frame, height: f64| {
+        let profile = Profile {
+            exact: Some((outline, Vec::new())),
+            sampled: Loop::straight(&[]),
+            sampled_holes: Vec::new(),
+            triangles: &[],
+        };
+        Body::default()
+            .tool_raised(&profile, frame, frame.normal() * height)
+            .expect("the exact kernel raises it")
+    };
+    let disc = |center: DVec2, radius: f64| Contour {
+        corners: vec![center + DVec2::X * radius],
+        runs: vec![Run::Round { center, turn: TAU }],
+    };
+    let below = Frame {
+        origin: DVec3::NEG_Z,
+        ..ground
+    };
+    let built = Body::default()
+        .union(&raised(
+            Contour::rectangle(DVec2::ZERO, DVec2::new(60.0, 30.0)),
+            ground,
+            10.0,
+        ))
+        .and_then(|plate| plate.difference(&raised(disc(DVec2::new(15.0, 15.0), 5.0), below, 12.0)))
+        .and_then(|plate| plate.difference(&raised(disc(DVec2::new(42.0, 15.0), 8.0), below, 12.0)))
+        .expect("the exact kernel bores the plate twice");
+    let written = step::of(&built, 1.0).expect("an exact body is written");
+    opened(&written, "the plate with two holes Larissa wrote")
+}
+
+/// The spacing of two holes, as a user reads it off their rims. On the plate
+/// with two holes, 27 apart, of radii 5 and 8: the two top rims, in one
+/// plane, are 27 - 5 - 8 = 14 apart, nearest at `(20, 15, 10)` and
+/// `(34, 15, 10)`, where the line of the centres crosses them; the first's top
+/// rim and the second's bottom one, 10 lower, are √(14² + 10²) apart, at
+/// `(20, 15, 10)` and `(34, 15, 0)`. Each pair reads the same figure either way
+/// round, its nearest points swapped.
+#[test]
+fn two_rims_of_holes_are_as_far_apart_as_their_centres_less_their_radii_whichever_is_picked_first()
+{
+    let plate = a_plate_with_two_holes();
+    let rim = |point: DVec3| Element::Edge(edge_through(&plate, point).name);
+    let (first, second) = (DVec3::new(20.0, 15.0, 10.0), DVec3::new(34.0, 15.0, 10.0));
+    let under = DVec3::new(34.0, 15.0, 0.0);
+    let pairs = [
+        (
+            "the two top rims",
+            rim(first),
+            rim(second),
+            (first, second),
+            14.0,
+        ),
+        (
+            "a top rim and a bottom one",
+            rim(first),
+            rim(under),
+            (first, under),
+            296f64.sqrt(),
+        ),
+    ];
+
+    let misread: Vec<String> = (pairs.iter())
+        .filter_map(|(pair, one, other, (near, far), apart)| {
+            let (there, back) = (
+                plate.distance_between(one, other),
+                plate.distance_between(other, one),
+            );
+            let (ends, swapped) = (
+                plate.nearest_points_between(one, other),
+                plate.nearest_points_between(other, one),
+            );
+            let right = reads(there, *apart)
+                && reads(back, *apart)
+                && ends.is_some_and(|(a, b)| a.distance(*near) <= 1e-6 && b.distance(*far) <= 1e-6)
+                && swapped
+                    .is_some_and(|(a, b)| a.distance(*far) <= 1e-6 && b.distance(*near) <= 1e-6);
+            (!right).then(|| {
+                format!(
+                    "{pair} read {there:?} and {back:?}, nearest at {ends:?} and {swapped:?}, not \
+                     {apart} at ({near}, {far})"
+                )
+            })
+        })
+        .collect();
+    assert!(misread.is_empty(), "{}", misread.join("; "));
 }

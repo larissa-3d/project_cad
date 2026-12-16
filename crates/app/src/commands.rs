@@ -52,7 +52,6 @@ pub(crate) fn run(
         lang,
     } = part;
     editor.message = None;
-    viewport.part_measure.forget();
 
     let command = match asked.into() {
         Asked::Command(command) => command,
@@ -61,6 +60,9 @@ pub(crate) fn run(
             return false;
         }
     };
+    if changes_the_part(command) || command == Command::ToolMeasure {
+        viewport.part_measure.forget();
+    }
     if doc.is_reference() && changes_the_part(command) {
         return false;
     }

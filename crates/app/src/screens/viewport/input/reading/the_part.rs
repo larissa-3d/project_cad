@@ -39,10 +39,14 @@ pub(in crate::screens::viewport::input) fn read_the_part(
         }
         return false;
     }
-    let lit = under_the_hand(state, (&*context.editor, document), pointer, rect);
-    state.part_measure.lit = lit.clone();
-    let (Some(picked), true) = (lit, clicked) else {
+    state.part_measure.lit = under_the_hand(state, (&*context.editor, document), pointer, rect);
+    let (Some(picked), true) = (state.part_measure.lit.as_ref(), clicked) else {
         return false;
+    };
+    let element = match picked {
+        Under::Face { face, at, .. } => Err((*face, *at)),
+        Under::Vertex { name, .. } => Ok(Element::Vertex(name.clone())),
+        Under::Edge(name) => Ok(Element::Edge(name.clone())),
     };
     let (unit, figures) = (state.config.unit, state.config.measure_figures);
     let written = |read, at, between| Written {
@@ -51,11 +55,6 @@ pub(in crate::screens::viewport::input) fn read_the_part(
         between,
     };
     let measure = &mut state.part_measure;
-    let element = match picked {
-        Under::Face { face, at, .. } => Err((face, at)),
-        Under::Vertex { name, .. } => Ok(Element::Vertex(name)),
-        Under::Edge(name) => Ok(Element::Edge(name)),
-    };
     measure.written = match (element, measure.first.take()) {
         (Err((face, at)), _) => body
             .area_of(face)

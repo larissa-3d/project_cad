@@ -93,11 +93,11 @@ impl PartMeasure {
 }
 
 impl Written {
-    /// The components of a distance along X, Y and Z, each written on a side
-    /// of the staircase from its first point to its second, as a sketch
-    /// writes how far across and up a distance reaches; a reach of nothing is
-    /// not written.
-    pub(crate) fn components(&self, unit: UnitDisplay, figures: u32) -> Vec<Component> {
+    /// The sides of the staircase from a distance's first point to its
+    /// second, along X, then Y, then Z, each with the axis it runs along and
+    /// how far: what its components are drawn on. A reach of nothing has no
+    /// side.
+    pub(crate) fn sides(&self) -> Vec<(Axis, f64, [DVec3; 2])> {
         let Some([from, to]) = self.between else {
             return Vec::new();
         };
@@ -113,12 +113,20 @@ impl Written {
             let reach = span.dot(along);
             let start = corner;
             corner += along * reach;
-            (reach.abs() > NONE_ALONG * span.length()).then(|| Component {
-                axis,
-                text: unit.in_figures(reach.abs(), figures),
-                side: [start, corner],
-            })
+            (reach.abs() > NONE_ALONG * span.length()).then_some((axis, reach, [start, corner]))
         })
         .collect()
+    }
+
+    /// The components of a distance, each written on its side, as a sketch
+    /// writes how far across and up a distance reaches.
+    pub(crate) fn components(&self, unit: UnitDisplay, figures: u32) -> Vec<Component> {
+        (self.sides().into_iter())
+            .map(|(axis, reach, side)| Component {
+                axis,
+                text: unit.in_figures(reach.abs(), figures),
+                side,
+            })
+            .collect()
     }
 }

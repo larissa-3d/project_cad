@@ -1,35 +1,52 @@
-//! The edges of the part as the view draws and picks them: each under its
-//! name, through the points the kernel draws it through.
+//! The edges and vertices of the part as the view draws and picks them: each
+//! under its name, an edge through the points the kernel draws it through.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use glam::DVec3;
-use larissa_solid::{Body, DrawnEdge, EdgeName};
+use larissa_solid::{Body, DrawnEdge, DrawnVertex, EdgeName};
 
 use super::ViewportState;
 
 /// How far from an edge on screen, in points, the hand still takes it.
 pub const EDGE_REACH: f32 = 6.0;
 
-/// The edges of the last body asked for. The part's body changes only when it
-/// is rebuilt, and drawing its edges costs the kernel a sampling of each.
+/// The edges and vertices of the last body asked for. The part's body changes
+/// only when it is rebuilt, and drawing its edges costs the kernel a sampling
+/// of each; its vertices, read with them, are not named again every frame the
+/// hand moves.
 #[derive(Default)]
 pub(crate) struct DrawnEdges {
-    last: RefCell<Option<(Body, Rc<[DrawnEdge]>)>>,
+    last: RefCell<Option<Drawn>>,
+}
+
+struct Drawn {
+    body: Body,
+    edges: Rc<[DrawnEdge]>,
+    vertices: Rc<[DrawnVertex]>,
 }
 
 impl DrawnEdges {
     pub(crate) fn of(&self, body: &Body) -> Rc<[DrawnEdge]> {
+        self.with_vertices(body).0
+    }
+
+    /// The edges and the vertices at once, for one comparison of the body
+    /// with the one kept.
+    pub(crate) fn with_vertices(&self, body: &Body) -> (Rc<[DrawnEdge]>, Rc<[DrawnVertex]>) {
         let mut last = self.last.borrow_mut();
-        if let Some((kept, edges)) = last.as_ref()
-            && kept == body
-        {
-            return Rc::clone(edges);
-        }
-        let edges: Rc<[DrawnEdge]> = body.drawn_edges().into();
-        *last = Some((body.clone(), Rc::clone(&edges)));
-        edges
+        let drawn = match last.take() {
+            Some(kept) if kept.body == *body => kept,
+            _ => Drawn {
+                body: body.clone(),
+                edges: body.drawn_edges().into(),
+                vertices: body.drawn_vertices().into(),
+            },
+        };
+        let both = (Rc::clone(&drawn.edges), Rc::clone(&drawn.vertices));
+        *last = Some(drawn);
+        both
     }
 }
 

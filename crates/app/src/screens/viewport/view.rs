@@ -229,7 +229,13 @@ fn handle_escape(ui: &egui::Ui, state: &mut ViewportState, context: &mut SketchC
         return;
     }
     if context.editor.active_sketch().is_none() {
-        state.part_measure.first = None;
+        let waiting = state.part_measure.first.is_some();
+        state.part_measure.forget();
+        if !waiting && context.editor.tool == Tool::Measure {
+            context.editor.tool = Tool::None;
+            context.editor.reset_pending();
+            context.editor.message = None;
+        }
         return;
     }
     let editor = &mut context.editor;

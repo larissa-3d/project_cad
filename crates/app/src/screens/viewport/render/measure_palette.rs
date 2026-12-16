@@ -1,8 +1,8 @@
 //! The palette « Mesurer » floats over an imported body while it is in hand,
-//! drawn as a tool's panel is: every reading made since the tool was taken, in
-//! order, the switch of a distance's components, and « Fermer », which leaves
-//! the tool. Open beside the section's panel, it stands at `beside`, apart
-//! from where it stands alone, so that the two never cover each other.
+//! drawn as a tool's panel is: the switch of a distance's components, every
+//! reading made since the tool was taken, in order, and « Fermer », which
+//! leaves the tool. Open beside the section's panel, it stands at `beside`,
+//! apart from where it stands alone, so that the two never cover each other.
 
 use crate::screens::SketchContext;
 use crate::screens::sketch::Tool;
@@ -11,6 +11,11 @@ use crate::screens::viewport::part_measure::{PartMeasure, offered};
 use crate::ui::floating_panel::tool_panel;
 use crate::ui::switch::switch;
 use crate::ui::theme::tokens::SPACING_XXL;
+
+/// How high the list of readings grows before it scrolls, the latest at its
+/// foot: however many readings it holds, the palette stays within the view,
+/// its switch above them in reach.
+const LISTED_HEIGHT: f32 = 240.0;
 
 /// Draws the palette while « Mesurer » measures the part, and empties its list
 /// while it does not; hands back the components' switch when it was turned.
@@ -38,10 +43,17 @@ pub(crate) fn paint_measure_palette(
     let mut components = state.config.measure_components;
     let listed = &state.part_measure.listed;
     let floated = tool_panel(ui.ctx(), id, heading, (left_at, view), |ui| {
-        for read in listed {
-            ui.label(read);
-        }
-        switch(ui, &mut components, &lang.t("measure.components")).changed()
+        let switched = switch(ui, &mut components, &lang.t("measure.components")).changed();
+        egui::ScrollArea::vertical()
+            .id_salt("measure_palette_listed")
+            .max_height(LISTED_HEIGHT)
+            .stick_to_bottom(true)
+            .show(ui, |ui| {
+                for read in listed {
+                    ui.label(read);
+                }
+            });
+        switched
     });
     if floated.closed {
         context.editor.tool = Tool::None;

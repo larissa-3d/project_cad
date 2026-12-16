@@ -16,7 +16,7 @@ use super::overlays::to_screen;
 use super::reading::{backdrop, beside, write};
 use super::{tint, tint_at};
 use crate::screens::SketchContext;
-use crate::screens::viewport::part_measure::{Axis, Component, Under, offered};
+use crate::screens::viewport::part_measure::{Axis, Component, Under, Written, offered};
 use crate::screens::viewport::{ViewScale, ViewportState};
 
 /// How far a lit vertex's square reaches either side of it on screen, and how
@@ -84,9 +84,9 @@ pub(super) fn push_part_measure(
         let colour = tint(theme.measure);
         push_line(lines, one, other, colour, theme.sketch_width, true, scale);
     }
-    for component in components(state) {
-        let [start, end] = component.side;
-        let colour = tint(colour_of(theme, component.axis));
+    let sides = written.filter(|_| state.config.measure_components);
+    for (axis, _, [start, end]) in sides.map(Written::sides).unwrap_or_default() {
+        let colour = tint(colour_of(theme, axis));
         push_line(lines, start, end, colour, theme.sketch_width, true, scale);
     }
 }
@@ -160,3 +160,6 @@ pub(crate) fn paint_part_measure(
         );
     }
 }
+
+#[cfg(test)]
+mod tests;
