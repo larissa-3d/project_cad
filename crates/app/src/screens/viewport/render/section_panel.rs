@@ -80,9 +80,16 @@ pub(crate) fn paint_section_panel(
         return false;
     }
     let said = section.said(lang);
-    ui.ctx()
-        .data_mut(|data| data.insert_temp(id.with("said"), said.clone()));
-    context.editor.message = Some(said);
+    let before = ui.ctx().data_mut(|data| {
+        let before = data.get_temp::<String>(id.with("said"));
+        data.insert_temp(id.with("said"), said.clone());
+        before
+    });
+    // The section speaks over nothing but its own word: what a tool in hand
+    // has read or asks for stands until a command clears it.
+    if context.editor.message.is_none() || context.editor.message == before {
+        context.editor.message = Some(said);
+    }
     kept
 }
 

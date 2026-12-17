@@ -17,6 +17,7 @@ pub mod icon;
 pub mod key_button;
 pub mod line_button;
 pub mod logo;
+pub mod measure_row;
 pub mod navigation_entry;
 pub mod number_field;
 pub mod panel_toggle;

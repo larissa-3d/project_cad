@@ -138,6 +138,10 @@ fn default_measure_figures() -> u32 {
     ALL_FIGURES
 }
 
+fn default_measure_components() -> bool {
+    true
+}
+
 /// A value held to a number of significant figures, with the trailing zeros
 /// that rounding leaves behind taken off again.
 ///
@@ -280,6 +284,10 @@ pub struct ViewportConfig {
     /// of the number is worth reading is the reader's call and not the tool's.
     #[serde(default = "default_measure_figures")]
     pub measure_figures: u32,
+    /// Whether a distance measured on a body is written with its three
+    /// components along X, Y and Z.
+    #[serde(default = "default_measure_components")]
+    pub measure_components: bool,
 }
 
 impl Default for ViewportConfig {
@@ -304,6 +312,7 @@ impl Default for ViewportConfig {
             ruler_visible: true,
             unit: UnitDisplay::Auto,
             measure_figures: default_measure_figures(),
+            measure_components: default_measure_components(),
         }
     }
 }

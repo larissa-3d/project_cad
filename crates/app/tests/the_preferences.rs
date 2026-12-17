@@ -136,6 +136,15 @@
 //! platform's: each answers what the test gave it, and keeps what it was asked.
 //! Cancelling is a dialog answering nothing. The test that cancels checks the
 //! dialogs were asked first, or a button that did nothing would pass it.
+//!
+//! Closes #1197 — the whole transcription is in
+//! `crates/app/tests/measuring_and_sectioning_an_imported_part.rs`; this is the
+//! bullet the preferences hold.
+//! - from the issue's "What it does", switching the components of a distance
+//!   off is a setting of the application, in the preferences next to the
+//!   figures of a measure: « Composantes d'une distance », on the « Vue 3D »
+//!   page, writes `viewport.measure_components` and nothing else —
+//!   `each_switch_writes_the_field_its_checkbox_wrote`
 
 mod driver;
 
@@ -1191,7 +1200,7 @@ struct Switch {
     takes: fn(&mut larissa_prefs::Settings, &larissa_prefs::Settings),
 }
 
-fn switches() -> [Switch; 5] {
+fn switches() -> [Switch; 6] {
     [
         Switch {
             page: "Vue 3D",
@@ -1206,6 +1215,15 @@ fn switches() -> [Switch; 5] {
             field: "viewport.ruler_visible",
             reads: |settings| settings.viewport.ruler_visible,
             takes: |settings, from| settings.viewport.ruler_visible = from.viewport.ruler_visible,
+        },
+        Switch {
+            page: "Vue 3D",
+            name: "Composantes d'une distance",
+            field: "viewport.measure_components",
+            reads: |settings| settings.viewport.measure_components,
+            takes: |settings, from| {
+                settings.viewport.measure_components = from.viewport.measure_components;
+            },
         },
         Switch {
             page: "Esquisse",

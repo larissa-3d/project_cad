@@ -7,6 +7,7 @@ use larissa_solid::EdgeName;
 
 use super::CaoApp;
 use crate::screens::part_tree::state::{PartTree, Points};
+use crate::screens::viewport::part_measure::{Axis, Under, measured, offered};
 use crate::screens::{OpenPart, Screen};
 
 /// A row of the Part tree the view lights, named as the tree names it and the
@@ -17,7 +18,110 @@ pub struct LitRow {
     pub row: String,
 }
 
+/// What of an imported body the measure tool lights under the hand: a vertex
+/// where it stands, an edge by the points it is drawn through, or a face by its
+/// number.
+#[derive(Clone, Debug, PartialEq)]
+pub enum MeasureLit {
+    Vertex(DVec3),
+    Edge(Vec<DVec3>),
+    Face(usize),
+}
+
+/// What the measure tool writes in the view: the text of a pill, the point of
+/// the world it stands at, and for a distance, the two nearest points the
+/// dashed line joins, the first pick's first; for a component of a distance,
+/// the axis it runs along, whose colour it is drawn in, and the side it is
+/// written on.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MeasureWritten {
+    pub text: String,
+    pub at: DVec3,
+    pub between: Option<[DVec3; 2]>,
+    pub along: Option<Along>,
+}
+
+/// The axis a component of a distance runs along.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Along {
+    X,
+    Y,
+    Z,
+}
+
+/// What the measure tool's palette shows while it floats over the view: the
+/// reading made now, no history, row by row from the top, each its label and
+/// its value as written — « — » where nothing is read.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MeasurePalette {
+    pub rows: Vec<(String, String)>,
+}
+
 impl CaoApp {
+    /// What the measure tool lights under the hand on an imported body.
+    pub fn what_the_measure_lights(&self) -> Option<MeasureLit> {
+        let part = self.part_opened()?;
+        Some(match part.viewport.part_measure.lit.as_ref()? {
+            Under::Vertex { at, .. } => MeasureLit::Vertex(*at),
+            Under::Edge(name) => {
+                let shown = part.viewport.part_shown(&part.doc);
+                let body = measured(shown.as_deref(), &part.doc);
+                MeasureLit::Edge(part.viewport.edge_points(body, name)?)
+            }
+            Under::Face { face, .. } => MeasureLit::Face(*face),
+        })
+    }
+
+    /// The measure tool's palette, while it floats over the view.
+    pub fn the_measure_palette(&self) -> Option<MeasurePalette> {
+        let part = self.part_opened()?;
+        let config = &part.viewport.config;
+        let rows = part.viewport.part_measure.rows(
+            self.remembered.lang(),
+            config.unit,
+            config.measure_figures,
+        );
+        offered(&part.editor, &part.doc).then(|| MeasurePalette {
+            rows: (rows.into_iter())
+                .map(|row| (row.label, row.value))
+                .collect(),
+        })
+    }
+
+    /// Every pill the measure tool writes in the view of an imported body:
+    /// the last measure, then, while they are written, the components of a
+    /// distance.
+    pub fn what_the_measure_writes(&self) -> Vec<MeasureWritten> {
+        let Some(part) = self.part_opened() else {
+            return Vec::new();
+        };
+        let Some(written) = part.viewport.part_measure.written.as_ref() else {
+            return Vec::new();
+        };
+        let config = &part.viewport.config;
+        let components = match config.measure_components {
+            true => written.components(config.unit, config.measure_figures),
+            false => Vec::new(),
+        };
+        let headline = MeasureWritten {
+            text: written.text.clone(),
+            at: written.at,
+            between: written.between,
+            along: None,
+        };
+        let components = components.into_iter().map(|component| MeasureWritten {
+            at: (component.side[0] + component.side[1]) / 2.0,
+            between: Some(component.side),
+            along: Some(match component.axis {
+                Axis::X => Along::X,
+                Axis::Y => Along::Y,
+                Axis::Z => Along::Z,
+            }),
+            text: component.text,
+        });
+        std::iter::once(headline).chain(components).collect()
+    }
+
     /// Where a point of the world lands on screen: nothing while no part is
     /// drawn, or for a point behind the camera.
     pub fn where_the_view_shows(&self, world: DVec3) -> Option<egui::Pos2> {

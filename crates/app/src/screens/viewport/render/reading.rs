@@ -311,7 +311,7 @@ pub(crate) fn paint_measure(
 
 /// Where a side's number goes: level with its middle, pushed square off the
 /// line so the digits are not crossed by it.
-fn beside(start: egui::Pos2, end: egui::Pos2) -> egui::Pos2 {
+pub(super) fn beside(start: egui::Pos2, end: egui::Pos2) -> egui::Pos2 {
     let middle = start + (end - start) / 2.0;
     let along = (end - start).normalized();
     middle + egui::vec2(-along.y, along.x) * CLEAR_OF_THE_SIDE
@@ -345,7 +345,7 @@ fn onto_a_free_line(wanted: egui::Pos2, size: egui::Vec2, taken: &[egui::Rect]) 
 /// The pill is what puts a number *in front* rather than merely last: painted
 /// over an ellipse or a filled area, bare text keeps the lines running through
 /// its digits whatever order it was drawn in.
-fn write(
+pub(super) fn write(
     ui: &egui::Ui,
     rect: egui::Rect,
     wanted: egui::Pos2,
@@ -369,7 +369,7 @@ fn write(
 
 /// The pill's own colour: the background of the canvas it sits on, held back
 /// from opaque so the drawing stays readable through it.
-fn backdrop(state: &ViewportState) -> egui::Color32 {
+pub(super) fn backdrop(state: &ViewportState) -> egui::Color32 {
     tint_to_color(canvas_background(state).sample(0.0).with_alpha(0.82))
 }
 

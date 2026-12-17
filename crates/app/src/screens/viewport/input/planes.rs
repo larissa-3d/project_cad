@@ -277,7 +277,7 @@ fn what_is_drawn_offers(
 /// Whether a drawn face met at `at`, facing `normal`, is the cut of the
 /// section shown: square to its normal, and on its plane as nearly as the
 /// kernel lays a cut that far from the origin.
-fn lies_on_the_cut(state: &ViewportState, at: DVec3, normal: DVec3) -> bool {
+pub(super) fn lies_on_the_cut(state: &ViewportState, at: DVec3, normal: DVec3) -> bool {
     state.section_shown().is_some_and(|section| {
         let cut = section.cutting_plane();
         let square = normal.dot(cut.normal()).abs() > 1.0 - 1e-6;

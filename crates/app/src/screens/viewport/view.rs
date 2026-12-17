@@ -20,12 +20,13 @@ use super::input::{
 };
 use super::matter::seen;
 use super::navigation::{advance_transition, handle_navigation};
+use super::part_measure::PartMeasure;
 use super::render::{
     frame_of, paint_band, paint_chamfer_sides_panel, paint_copy_panel, paint_dimension_field,
     paint_dimension_labels, paint_extrusion_pill, paint_face_labels, paint_measure,
-    paint_pattern_labels, paint_rule_marks, paint_ruler, paint_section_handle, paint_section_panel,
-    paint_tool_in_progress, push_blinking_matter, right_of_the_section_panel, turning_guides,
-    what_is_measured, what_would_go,
+    paint_measure_palette, paint_part_measure, paint_pattern_labels, paint_rule_marks, paint_ruler,
+    paint_section_handle, paint_section_panel, paint_tool_in_progress, push_blinking_matter,
+    right_of_the_section_panel, turning_guides, what_is_measured, what_would_go,
 };
 use super::state::{GestureGoesTo, ViewScale, ViewportState, cube_rect, gesture_goes_to};
 use super::values::refused_for_what_is_typed;
@@ -61,7 +62,7 @@ pub fn show(
     state.canvas = Some(rect);
 
     advance_transition(ui, state);
-    handle_escape(ui, sketch);
+    handle_escape(ui, state, sketch);
     let handled_cube = handle_navigation(ui, state, &response, cube_rect);
     let scale = ViewScale::of(
         &state.camera,
@@ -78,6 +79,7 @@ pub fn show(
         && (!handled_cube || state.extrusion_handle.is_held())
         && point_the_extrusion_arrow(ui, state, &response, (rect, scale), sketch);
     state.edge_under_the_hand = None;
+    state.part_measure.lit = None;
     state.edges_chosen.clone_from(&blend.edges);
     state.reopened = blend.reopened;
     let mut changed = match gesture_goes_to(handled_cube, sketch) {
@@ -135,6 +137,7 @@ pub fn show(
     };
     let beside_the_section = state.section().map(|_| right_of_the_section_panel(rect));
     let extrusion_asked = paint_extrusion_panel(ui, (rect, beside_the_section), &read, sketch);
+    paint_measure_palette(ui, state, (rect, beside_the_section), sketch);
 
     // A measure read a moment ago is about a drawing that has just moved, so
     // it goes with the change rather than staying on screen being wrong.
@@ -195,6 +198,7 @@ pub fn show(
     paint_rule_marks(ui, state, rect, sketch, going.as_ref());
     paint_dimension_labels(ui, state, rect, sketch, going.as_ref());
     paint_measure(ui, state, rect, sketch, measuring.as_ref());
+    paint_part_measure(ui, state, rect, sketch);
     paint_pattern_labels(ui, state, rect, sketch, turning.as_ref());
     paint_tool_in_progress(ui, state, rect, sketch);
     if state.config.ruler_visible {
@@ -215,11 +219,20 @@ pub fn show(
 /// A tool that stays in hand after its work is done is a tool that draws a
 /// stray line on the next click; falling back to the selection tool is the
 /// habit every CAD package has taught.
-fn handle_escape(ui: &egui::Ui, context: &mut SketchContext<'_>) {
-    if context.editor.active_sketch().is_none()
-        || !ui.input(|input| input.key_pressed(egui::Key::Escape))
+fn handle_escape(ui: &egui::Ui, state: &mut ViewportState, context: &mut SketchContext<'_>) {
+    if !ui.input(|input| input.key_pressed(egui::Key::Escape))
         || crate::ui::formula_field::keeps_escape(ui.ctx())
     {
+        return;
+    }
+    if context.editor.active_sketch().is_none() {
+        let waiting = state.part_measure.first.is_some();
+        state.part_measure = PartMeasure::default();
+        if !waiting && context.editor.tool == Tool::Measure {
+            context.editor.tool = Tool::None;
+            context.editor.reset_pending();
+            context.editor.message = None;
+        }
         return;
     }
     let editor = &mut context.editor;

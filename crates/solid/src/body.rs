@@ -2,6 +2,7 @@
 
 pub(crate) mod caught;
 pub(crate) mod chamfer;
+pub(crate) mod distance;
 mod drawn;
 mod exact;
 pub(crate) mod fillet;
@@ -154,6 +155,12 @@ impl Body {
         }
     }
 
+    /// Whether the body is the triangles a mesh file held, which name no
+    /// face, edge or vertex to point at.
+    pub fn is_mesh(&self) -> bool {
+        matches!(self.matter, Matter::Facets(_))
+    }
+
     /// The triangles the body is drawn with.
     pub fn triangles(&self) -> Vec<[DVec3; 3]> {
         self.drawing().triangles.clone()
@@ -276,6 +283,14 @@ impl Body {
                 .flatten(),
             Matter::Facets(_) => None,
         }
+    }
+
+    /// The area of a face, worked out on its true surface, never off the
+    /// triangles it is drawn with; or `None` when the body has no such face,
+    /// or no true surface to work it out on: a mesh has none, and a drawing
+    /// clipped behind a plane shows a face only in part.
+    pub fn area_of(&self, face: usize) -> Option<f64> {
+        self.exact()?.area_of(face)
     }
 
     /// The lowest and the highest corner of the box the body fits in.

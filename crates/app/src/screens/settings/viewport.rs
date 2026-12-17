@@ -97,6 +97,11 @@ pub(super) fn section(ui: &mut egui::Ui, profiles: &mut Profiles, lang: &Catalog
         &lang.t("settings.viewport.measure_figures"),
         |figures| wording::settings::measure_figures(lang, figures as u32),
     );
+    switch(
+        ui,
+        &mut config.measure_components,
+        &lang.t("settings.viewport.measure_components"),
+    );
 
     ui.add_space(10.0);
     ui.heading(lang.t("settings.viewport.camera"));

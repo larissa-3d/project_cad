@@ -131,6 +131,7 @@ impl Default for ToolbarLayout {
                             "edges",
                             vec![Item::Command(C::ToolChamfer), Item::Command(C::ToolFillet)],
                         ),
+                        Item::group("measure", vec![Item::Command(C::ToolMeasure)]),
                         Item::Group {
                             name: "edit".to_string(),
                             size: GroupSize::SmallTwoRows,

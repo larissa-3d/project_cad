@@ -248,6 +248,17 @@ impl Exact {
         quietly(|| self.brep.bounds()).flatten()
     }
 
+    /// The exact area of every face answering to the number, or none when
+    /// none does or reading it stops on a bug.
+    pub fn area_of(&self, face: usize) -> Option<f64> {
+        quietly(|| {
+            let mut named = self.named(face).peekable();
+            named.peek()?;
+            Some(named.map(|id| self.brep.area(id)).sum())
+        })
+        .flatten()
+    }
+
     pub fn has_face(&self, face: usize) -> bool {
         self.named(face).next().is_some()
     }
@@ -326,7 +337,7 @@ impl Exact {
         exact
     }
 
-    fn named(&self, face: usize) -> impl Iterator<Item = FaceId> + '_ {
+    pub(super) fn named(&self, face: usize) -> impl Iterator<Item = FaceId> + '_ {
         self.brep
             .face_ids()
             .filter(move |&id| self.brep.numbers(id).iter().any(|&n| n as usize == face))

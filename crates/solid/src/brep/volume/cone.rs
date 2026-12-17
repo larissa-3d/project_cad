@@ -41,7 +41,7 @@ impl Body {
 }
 
 /// `∫ρ dl` from `anchor` to `l`: exact as a trapezoid, `ρ` being linear.
-fn swept(cone: &Cone, anchor: f64, l: f64) -> f64 {
+pub(super) fn swept(cone: &Cone, anchor: f64, l: f64) -> f64 {
     (l - anchor) * (cone.radius_at(anchor) + cone.radius_at(l)) / 2.0
 }
 

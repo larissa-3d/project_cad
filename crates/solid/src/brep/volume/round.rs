@@ -17,6 +17,7 @@ use std::f64::consts::TAU;
 
 use glam::{DVec2, DVec3};
 
+use super::Integrand;
 use crate::brep::domain::floor;
 use crate::brep::surface::{Sphere, Surface, Torus};
 use crate::brep::topology::{Body, FaceId};
@@ -50,10 +51,17 @@ impl Body {
     }
 
     /// What the stretches of the floors closing a face of a sphere or a
-    /// torus add to its flux: nothing at the anchor's pole, and at the far
-    /// pole the 1-form along the stretch, as along a latitude circle there.
-    pub(super) fn round_floors(&self, face: FaceId, surface: &Surface, anchor: f64) -> Vec<f64> {
-        let (Some(round), Ok(loops)) = (Meridian::of(surface), self.traces(face)) else {
+    /// torus add to the integral `round` reads: nothing at the anchor's
+    /// pole, and at the far pole the 1-form along the stretch, as along a
+    /// latitude circle there.
+    pub(super) fn round_floors(
+        &self,
+        face: FaceId,
+        surface: &Surface,
+        round: &Meridian,
+        anchor: f64,
+    ) -> Vec<f64> {
+        let Ok(loops) = self.traces(face) else {
             return Vec::new();
         };
         let lying = self.face(face);
@@ -77,7 +85,9 @@ impl Body {
 
 /// The meridian circle a face's flux is read about, the frame it turns in,
 /// and a torus's own, whose window along the meridian the 1-form is read
-/// in, as the floors closing a face along its cut are (#624).
+/// in, as the floors closing a face along its cut are (#624); or its area,
+/// whose 1-form is `−A(φ) dθ`, `A` the integral of the area element
+/// `r ρ(φ)`.
 pub(super) struct Meridian {
     origin: DVec3,
     axis: DVec3,
@@ -86,9 +96,11 @@ pub(super) struct Meridian {
     center: DVec2,
     radius: f64,
     window: Option<Torus>,
+    integrand: Integrand,
 }
 
 impl Meridian {
+    /// The meridian a face's flux is read about.
     pub(super) fn of(surface: &Surface) -> Option<Meridian> {
         match surface {
             Surface::Sphere(sphere) => Some(Meridian::of_sphere(sphere)),
@@ -108,6 +120,7 @@ impl Meridian {
             center: DVec2::new(sphere.center, 0.0),
             radius: sphere.radius,
             window: None,
+            integrand: Integrand::Flux,
         }
     }
 
@@ -120,28 +133,43 @@ impl Meridian {
             center: torus.center,
             radius: torus.radius,
             window: Some(*torus),
+            integrand: Integrand::Flux,
         }
     }
 
-    /// `∫ r ρ(φ) (h_c sin φ + r + R cos φ) dφ` from nought.
+    /// The same meridian, read for `integrand`.
+    pub(super) fn integrating(self, integrand: Integrand) -> Meridian {
+        Meridian { integrand, ..self }
+    }
+
+    /// `∫ r ρ(φ) (h_c sin φ + r + R cos φ) dφ` from nought, or for the area
+    /// `∫ r ρ(φ) dφ`.
     fn p(&self, phi: f64) -> f64 {
         let (h_c, big, r) = (self.center.x, self.center.y, self.radius);
         let (sin, cos) = phi.sin_cos();
+        if self.integrand == Integrand::Area {
+            return r * (big * phi + r * sin);
+        }
         r * (1.5 * big * r * phi - big * h_c * cos
             + (big * big + r * r) * sin
             + r * h_c / 2.0 * sin * sin
             + big * r / 4.0 * (2.0 * phi).sin())
     }
 
-    /// `∫ r ρ(φ) cos φ dφ` from nought.
+    /// `∫ r ρ(φ) cos φ dφ` from nought, the share the origin's place has in
+    /// the flux; none in the area.
     fn q(&self, phi: f64) -> f64 {
+        if self.integrand == Integrand::Area {
+            return 0.0;
+        }
         let (big, r) = (self.center.y, self.radius);
         r * (big * phi.sin() + r * phi / 2.0 + r / 4.0 * (2.0 * phi).sin())
     }
 
     /// The flux through a whole ring torus, which no loop and no pole
     /// bounds: what its 1-form sweeps round a whole turn of the meridian,
-    /// `6π²Rr²`, the one term of `P` that does not come back on itself.
+    /// `6π²Rr²`, the one term of `P` that does not come back on itself; or
+    /// its area, `4π²Rr`, likewise.
     pub(super) fn whole(&self) -> f64 {
         TAU * (self.p(TAU) - self.p(0.0))
     }

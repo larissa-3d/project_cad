@@ -28,7 +28,9 @@ mod grid;
 mod live_fields;
 mod mark_places;
 mod marks;
+mod measure_palette;
 mod overlays;
+mod part_measure;
 mod pattern;
 mod planes;
 mod preview;
@@ -48,10 +50,12 @@ use drawing::{Shown, what_would_be_laid};
 pub(crate) use extrusion::paint_extrusion_pill;
 use extrusion::{push_chosen_areas, push_extrusion_arrow};
 pub(crate) use live_fields::paint_live_input;
+pub(crate) use measure_palette::paint_measure_palette;
 pub(crate) use overlays::{
     mark_under, paint_band, paint_face_labels, paint_rule_marks, paint_ruler, placed_marks,
     to_screen,
 };
+pub(crate) use part_measure::paint_part_measure;
 pub(crate) use pattern::{Guides, paint_pattern_labels, turning_guides};
 use planes::{push_choosable_planes, push_hovered_face};
 use preview::pending_annotation;
@@ -169,6 +173,7 @@ pub(crate) fn frame_of(
     if context.editor.is_choosing_plane() {
         push_choosable_planes(&mut surfaces, &mut lines, state, context);
     }
+    part_measure::push_part_measure(&mut lit_lines, &mut surfaces, state, context, scale);
 
     for (index, sketch, seen) in state.sketches_seen(context) {
         let active = context.editor.active_sketch() == Some(index);

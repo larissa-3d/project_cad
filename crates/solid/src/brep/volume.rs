@@ -5,7 +5,11 @@
 //! loops, which keep the face on their left seen from outside: that is
 //! anticlockwise in the surface's parameters when the face is not flipped,
 //! so a flipped face gives its flux the right sign by itself.
+//!
+//! A face's area is read along the same loops, anchors and floors, of the
+//! 1-form `area.rs` gives the area element.
 
+mod area;
 mod cone;
 mod elliptic;
 mod round;
@@ -20,6 +24,15 @@ use super::domain::traced;
 use super::surface::{Cylinder, Plane, Surface};
 use super::topology::{Body, Coedge, FaceId};
 use super::trace::Trace;
+use round::Meridian;
+
+/// What a face's loops are integrated for: the flux of the position out
+/// through it, or its area.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Integrand {
+    Flux,
+    Area,
+}
 
 impl Body {
     pub fn volume(&self) -> f64 {
@@ -27,10 +40,14 @@ impl Body {
         flux / 3.0
     }
 
-    /// What each use of an edge adds to the flux through a face, a face of
+    fn fluxes(&self, face: FaceId) -> impl Iterator<Item = f64> + '_ {
+        self.integrals(face, Integrand::Flux)
+    }
+
+    /// What each use of an edge adds to the integral over a face, a face of
     /// a cone anchored where `cone.rs` says, a face of a sphere or a torus
     /// where `round.rs` says, with the stretches of its floors after them.
-    fn fluxes(&self, face: FaceId) -> impl Iterator<Item = f64> + '_ {
+    fn integrals(&self, face: FaceId, integrand: Integrand) -> impl Iterator<Item = f64> + '_ {
         let lying = self.face(face);
         let surface = self.surface(lying.surface);
         let anchor = match surface {
@@ -38,57 +55,70 @@ impl Body {
             Surface::Sphere(_) | Surface::Torus(_) => self.round_anchor(face, surface),
             Surface::Plane(_) | Surface::Cylinder(_) | Surface::Elliptic(_) => 0.0,
         };
-        let floors = match surface {
-            Surface::Sphere(_) | Surface::Torus(_) => self.round_floors(face, surface, anchor),
-            Surface::Plane(_) | Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_) => {
-                Vec::new()
-            }
-        };
+        let floors = Meridian::of(surface)
+            .map(|round| self.round_floors(face, surface, &round.integrating(integrand), anchor))
+            .unwrap_or_default();
         lying
             .loops
             .iter()
             .flatten()
-            .map(move |coedge| self.flux_along(surface, anchor, *coedge))
+            .map(move |coedge| self.integral_along(surface, anchor, *coedge, integrand))
             .chain(floors)
     }
 
-    /// What one use of an edge adds to the flux through its face: in closed
-    /// form for the lines and circles a plane, a cylinder or a cone carries
-    /// and for the rulings and conics of an elliptic wall, and by quadrature
+    /// What one use of an edge adds to the integral over its face: in
+    /// closed form where `closed` or `area.rs` has one, and by quadrature
     /// along the curve for any other.
-    fn flux_along(&self, surface: &Surface, anchor: f64, coedge: Coedge) -> f64 {
+    fn integral_along(
+        &self,
+        surface: &Surface,
+        anchor: f64,
+        coedge: Coedge,
+        integrand: Integrand,
+    ) -> f64 {
         let edge = self.edge(coedge.edge);
         let curve = self.curve(edge.curve);
-        let exact = match (
-            surface,
-            traced(curve, surface, edge.from, edge.to, self.scale.eps()),
-        ) {
-            (Surface::Plane(plane), Ok(trace)) => swept(&trace).map(|area| plane.offset() * area),
-            (Surface::Cylinder(cylinder), Ok(Trace::Segment { from, to })) => {
-                wall(cylinder, from.x, to.x, from.y, to.y)
-            }
-            (Surface::Cone(cone), Ok(Trace::Segment { from, to })) => {
-                cone::straight(cone, anchor, from, to)
-            }
-            (Surface::Elliptic(wall), Ok(Trace::Segment { from, to })) => {
-                elliptic::straight(wall, from, to)
-            }
-            (Surface::Sphere(_) | Surface::Torus(_), Ok(Trace::Segment { from, to })) => {
-                round::Meridian::of(surface).and_then(|round| round.straight(anchor, from, to))
-            }
-            (
-                Surface::Elliptic(wall),
-                Ok(Trace::Conic {
-                    conic,
-                    on: On::Wall,
-                    from,
-                    to,
-                }),
-            ) => Some(elliptic::graph(wall, &conic, from, to)),
-            _ => None,
+        let trace = traced(curve, surface, edge.from, edge.to, self.scale.eps()).ok();
+        let integral = match integrand {
+            Integrand::Flux => trace
+                .and_then(|trace| closed(surface, anchor, trace))
+                .unwrap_or_else(|| along(curve, edge.from, edge.to, surface, anchor)),
+            Integrand::Area => trace
+                .and_then(|trace| area::closed(surface, anchor, trace))
+                .unwrap_or_else(|| area::along(curve, edge.from, edge.to, surface, anchor)),
         };
-        let flux = exact.unwrap_or_else(|| along(curve, edge.from, edge.to, surface, anchor));
-        if coedge.forward { flux } else { -flux }
+        if coedge.forward { integral } else { -integral }
+    }
+}
+
+/// What a trace adds to the flux in closed form: for the lines and circles
+/// a plane, a cylinder or a cone carries and for the rulings and conics of
+/// an elliptic wall.
+fn closed(surface: &Surface, anchor: f64, trace: Trace) -> Option<f64> {
+    match (surface, trace) {
+        (Surface::Plane(plane), trace) => swept(&trace).map(|area| plane.offset() * area),
+        (Surface::Cylinder(cylinder), Trace::Segment { from, to }) => {
+            wall(cylinder, from.x, to.x, from.y, to.y)
+        }
+        (Surface::Cone(cone), Trace::Segment { from, to }) => {
+            cone::straight(cone, anchor, from, to)
+        }
+        (Surface::Elliptic(wall), Trace::Segment { from, to }) => {
+            elliptic::straight(wall, from, to)
+        }
+        (Surface::Sphere(_) | Surface::Torus(_), Trace::Segment { from, to }) => {
+            Meridian::of(surface).and_then(|round| round.straight(anchor, from, to))
+        }
+        (
+            Surface::Elliptic(wall),
+            Trace::Conic {
+                conic,
+                on: On::Wall,
+                from,
+                to,
+            },
+        ) => Some(elliptic::graph(wall, &conic, from, to)),
+        _ => None,
     }
 }
 
@@ -142,22 +172,41 @@ fn wall(cylinder: &Cylinder, from: f64, to: f64, low: f64, high: f64) -> Option<
 /// Gauss–Legendre over the curve's own parameter: on a cone, from its
 /// 1-form anchored at the length `anchor` along the ruling.
 fn along(curve: &Curve, from: f64, to: f64, surface: &Surface, anchor: f64) -> f64 {
+    integrated(curve, from, to, surface, |point, speed| match surface {
+        Surface::Plane(plane) => planar(plane, point, speed),
+        Surface::Cylinder(cylinder) => radial(cylinder, point, speed),
+        Surface::Cone(cone) => cone::conical(cone, anchor, point, speed),
+        Surface::Elliptic(wall) => elliptic::density(wall, point, speed),
+        Surface::Sphere(_) | Surface::Torus(_) => {
+            Meridian::of(surface).map_or(0.0, |round| round.density(anchor, point, speed))
+        }
+    })
+}
+
+/// A 1-form read along a stretch of a curve on `surface`, by composite
+/// Gauss–Legendre over the curve's own parameter, in the panels
+/// [`panels_on`] lays: `density` is what it adds per unit of the parameter
+/// where the curve passes through a point at a speed.
+fn integrated(
+    curve: &Curve,
+    from: f64,
+    to: f64,
+    surface: &Surface,
+    density: impl Fn(DVec3, DVec3) -> f64,
+) -> f64 {
+    gauss(panels_on(curve, from, to, surface), |t| {
+        density(curve.point(t), curve.derivative(t))
+    })
+}
+
+/// `∫ f` over `panels`, by the eight-point Gauss–Legendre rule on each.
+pub(super) fn gauss(panels: Vec<[f64; 2]>, f: impl Fn(f64) -> f64) -> f64 {
     let mut total = 0.0;
-    for [start, end] in panels_on(curve, from, to, surface) {
+    for [start, end] in panels {
         let (middle, width) = ((start + end) / 2.0, end - start);
         for (node, weight) in GAUSS_LEGENDRE {
             for side in [-1.0, 1.0] {
-                let t = middle + side * node * width / 2.0;
-                let (point, speed) = (curve.point(t), curve.derivative(t));
-                let density = match surface {
-                    Surface::Plane(plane) => planar(plane, point, speed),
-                    Surface::Cylinder(cylinder) => radial(cylinder, point, speed),
-                    Surface::Cone(cone) => cone::conical(cone, anchor, point, speed),
-                    Surface::Elliptic(wall) => elliptic::density(wall, point, speed),
-                    Surface::Sphere(_) | Surface::Torus(_) => round::Meridian::of(surface)
-                        .map_or(0.0, |round| round.density(anchor, point, speed)),
-                };
-                total += weight * density * width / 2.0;
+                total += weight * f(middle + side * node * width / 2.0) * width / 2.0;
             }
         }
     }
@@ -177,7 +226,7 @@ fn along(curve: &Curve, from: f64, to: f64, surface: &Surface, anchor: f64) -> f
 /// steeply: leaning a hair past the planes that cut the ring along two
 /// circles, it swings about the axis within a sliver of its parameter, and
 /// a ring cut so was two hundredths off half its volume.
-fn panels(curve: &Curve, from: f64, to: f64) -> Vec<[f64; 2]> {
+pub(super) fn panels(curve: &Curve, from: f64, to: f64) -> Vec<[f64; 2]> {
     const EQUAL: usize = 64;
     let Curve::Meet(meet) = curve else {
         let width = (to - from) / EQUAL as f64;

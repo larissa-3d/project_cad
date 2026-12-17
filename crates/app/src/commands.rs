@@ -60,6 +60,9 @@ pub(crate) fn run(
             return false;
         }
     };
+    if changes_the_part(command) || command == Command::ToolMeasure {
+        viewport.part_measure = Default::default();
+    }
     if doc.is_reference() && changes_the_part(command) {
         return false;
     }
@@ -179,6 +182,7 @@ pub(crate) fn run(
             false
         }
         Command::ToolMeasure => {
+            blend.close();
             tool(editor, Tool::Measure);
             editor.message = Some(lang.t("sketch.point_at_what_to_measure"));
             false
@@ -200,6 +204,7 @@ pub(crate) fn run(
             };
             extrusion.set_aside();
             blend.offer(shape);
+            tool(editor, Tool::None);
             false
         }
         Command::ToolChamfer => {

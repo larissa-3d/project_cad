@@ -18,6 +18,7 @@ use super::edges::DrawnEdges;
 use super::extrusion_handle::ExtrusionHandle;
 use super::kept_sections::KeptSections;
 use super::navigation::Drag;
+use super::part_measure::PartMeasure;
 use super::reading::Reading;
 use super::section::Section;
 use super::swings::Swings;
@@ -91,6 +92,9 @@ pub struct ViewportState {
     /// edges named, as it stood before it.
     pub reopened: Option<u32>,
     pub(super) edges: DrawnEdges,
+    /// What « Mesurer » holds of an imported body: kept out of the sketch,
+    /// and dropped by any command.
+    pub(crate) part_measure: PartMeasure,
 }
 
 impl Default for ViewportState {
@@ -121,6 +125,7 @@ impl Default for ViewportState {
             edges_chosen: Vec::new(),
             reopened: None,
             edges: DrawnEdges::default(),
+            part_measure: PartMeasure::default(),
         }
     }
 }
