@@ -70,24 +70,37 @@ pub fn says(
     }
 }
 
-/// What a measure reads off the part, in millimetres: a face its area, an
-/// edge its length, two vertices or edges the shortest distance between them.
+/// What a measure reads off the part, in millimetres: a face its area and,
+/// where an edge runs round it, its perimeter; an edge its length; two
+/// vertices or edges the shortest distance between them.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum OfThePart {
-    Area(f64),
+    Face { area: f64, perimeter: Option<f64> },
     Length(f64),
     Distance(f64),
 }
 
 /// What the part says when measured, in the unit, or its square, its size
-/// calls for, to `figures` as a sketch's measure is.
+/// calls for, to `figures` as a sketch's measure is: a face on two lines, its
+/// area and how far round it runs, as a sketch's area is.
 pub fn of_the_part(lang: &Catalogue, read: OfThePart, unit: UnitDisplay, figures: u32) -> String {
-    let (key, value) = match read {
-        OfThePart::Area(area) => ("measure.surface", unit.surface_in_figures(area, figures)),
-        OfThePart::Length(length) => ("measure.length", unit.in_figures(length, figures)),
-        OfThePart::Distance(distance) => ("measure.distance", unit.in_figures(distance, figures)),
-    };
-    lang.t_with(key, &[("value", &value)])
+    let say = |key: &str, value: String| lang.t_with(key, &[("value", &value)]);
+    match read {
+        OfThePart::Face { area, perimeter } => {
+            let surface = say("measure.surface", unit.surface_in_figures(area, figures));
+            let round =
+                perimeter.map(|round| say("measure.way_round", unit.in_figures(round, figures)));
+            [Some(surface), round]
+                .into_iter()
+                .flatten()
+                .collect::<Vec<_>>()
+                .join("\n")
+        }
+        OfThePart::Length(length) => say("measure.length", unit.in_figures(length, figures)),
+        OfThePart::Distance(distance) => {
+            say("measure.distance", unit.in_figures(distance, figures))
+        }
+    }
 }
 
 /// What the run itself is called: a trait has a length, and everything else is

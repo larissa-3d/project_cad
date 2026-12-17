@@ -268,7 +268,6 @@ impl CaoApp {
         changed |= view.inner.changed;
         ribbon.follow(editor.active_sketch(), editor.is_choosing_plane());
         let copy_panel_let_go_at = view.inner.copy_panel_let_go_at;
-        let measure_components = view.inner.measure_components;
 
         let finish_on = settings.shortcuts.chord_for(Command::FinishSketch);
         let finished = screens::sketch_pill::SketchPill::of(doc, editor, finish_on, lang)
@@ -329,16 +328,6 @@ impl CaoApp {
         if let Some(at) = copy_panel_let_go_at {
             self.remembered.profiles.active_mut().copy_panel_at = Some(at);
             // With nowhere to keep it, the place holds for the session alone.
-            if !self.remembered.has_nowhere_to_keep() {
-                self.save_settings();
-            }
-        }
-        if let Some(on) = measure_components {
-            self.remembered
-                .profiles
-                .active_mut()
-                .viewport
-                .measure_components = on;
             if !self.remembered.has_nowhere_to_keep() {
                 self.save_settings();
             }

@@ -42,6 +42,12 @@
 //!   in two parallel planes, are as far apart as their centres less their
 //!   radii, the height between them aside, whichever is picked first —
 //!   `two_rims_of_holes_are_as_far_apart_as_their_centres_less_their_radii_whichever_is_picked_first`
+//! - from the issue's "What it does", the palette shows a face's perimeter
+//!   beside its area: how far round a face runs, the edges of its loops, its
+//!   holes' included, a seam it runs along twice left out, against the closed
+//!   form of each kind of face; a whole ball, which has no edge, has none to
+//!   read, and a mesh none either —
+//!   `the_perimeter_of_a_face_is_the_length_of_the_edges_round_it_its_seams_left_out`
 //! - found by the mutants campaign: a measure at a scale other than one — no
 //!   test: no part a measure reads can have one. A STEP is read in
 //!   millimetres whatever its unit, and opens at a scale of one; only an STL
@@ -54,11 +60,11 @@ use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 use glam::{DVec2, DVec3};
 use larissa_solid::profile::{Contour, Frame, Profile, Run};
-use larissa_solid::{Body, Element, Loop, step};
+use larissa_solid::{Body, Element, Loop, step, stl};
 
 use measuring::{
     WITHIN_THE_LAST_FIGURE, a_slanted_block_with_a_hole, a_tetrahedron,
-    a_tetrahedron_written_through, edge_through, reads, vertex_at,
+    a_tetrahedron_written_through, edge_through, reads, the_box_with_a_hole, vertex_at,
 };
 
 /// Where two points read as one, for the ends of a shortest distance worked
@@ -638,5 +644,117 @@ fn two_rims_of_holes_are_as_far_apart_as_their_centres_less_their_radii_whicheve
             })
         })
         .collect();
+    assert!(misread.is_empty(), "{}", misread.join("; "));
+}
+
+/// How far round each face runs, the face pointed at as a user points, by the
+/// ray from far off along a line meeting it first, against its closed form:
+///
+/// - the top of the box FreeCAD bored: its four sides, 2·(40 + 30), and the
+///   hole's rim, 2π·6;
+/// - the wall of its hole, met from inside the hole: its two rims, 2·2π·6, and
+///   not the seam it runs along twice, from one rim to the other;
+/// - the cone to a point's wall: its base's rim, 2π·10, its apex ending no
+///   edge;
+/// - the turned shaft's cone: its two rims, 2π·20 and 2π·12;
+/// - the shoulder's quarter ring: its two rims, 2π·20 and 2π·14;
+/// - the slanted shaft's top: its ellipse, of half-axes 10 and 10 / cos 30°,
+///   by its Gauss-Kummer series.
+///
+/// The ball of the box FreeCAD hollowed, a face with no edge, has no perimeter
+/// to read — the interface shows « — » for it rather than 0, which would read
+/// as a face of nothing; and a mesh, which has no face, gives none.
+#[test]
+fn the_perimeter_of_a_face_is_the_length_of_the_edges_round_it_its_seams_left_out() {
+    let bored = the_box_with_a_hole();
+    let cone_to_a_point = opened(
+        include_str!("fixtures/a_cone_to_a_point_exported_by_freecad.step"),
+        "the cone to a point",
+    );
+    let shaft_with_a_cone = opened(
+        include_str!("fixtures/a_turned_shaft_with_a_cone_exported_by_freecad.step"),
+        "the turned shaft with a cone",
+    );
+    let shoulder = opened(
+        include_str!("fixtures/a_turned_shaft_with_a_rounded_shoulder_exported_by_freecad.step"),
+        "the turned shaft with a rounded shoulder",
+    );
+    let slant = opened(
+        include_str!("fixtures/a_shaft_cut_at_a_slant_exported_by_freecad.step"),
+        "the shaft cut at a slant",
+    );
+    let from_the_side = |z: f64| (DVec3::new(100.0, 0.0, z), DVec3::NEG_X);
+    let faces = [
+        (
+            "the bored box's top",
+            &bored,
+            (DVec3::new(10.0, 5.0, 100.0), DVec3::NEG_Z),
+            2.0 * (40.0 + 30.0) + TAU * 6.0,
+        ),
+        (
+            "the wall of its hole",
+            &bored,
+            (DVec3::new(20.0, 15.0, 10.0), DVec3::X),
+            2.0 * TAU * 6.0,
+        ),
+        (
+            "the cone to a point's wall",
+            &cone_to_a_point,
+            from_the_side(10.0),
+            TAU * 10.0,
+        ),
+        (
+            "the shaft's cone",
+            &shaft_with_a_cone,
+            from_the_side(14.0),
+            TAU * (20.0 + 12.0),
+        ),
+        (
+            "the shoulder's ring",
+            &shoulder,
+            from_the_side(10.0 + 6.0 / 2f64.sqrt()),
+            TAU * (20.0 + 14.0),
+        ),
+        (
+            "the slant's top",
+            &slant,
+            (DVec3::new(0.0, 0.0, 100.0), DVec3::NEG_Z),
+            the_round_of_an_ellipse(10.0, 10.0 / 30f64.to_radians().cos()),
+        ),
+    ];
+
+    let mut misread: Vec<String> = (faces.iter())
+        .filter_map(|(face, body, (origin, direction), around)| {
+            let met = body.ray_hit(*origin, *direction);
+            let read = met.and_then(|met| body.perimeter_of(met.face));
+            let right =
+                read.is_some_and(|read| (read - around).abs() <= WITHIN_THE_LAST_FIGURE * around);
+            (!right).then(|| format!("{face} runs {read:?} mm round, not {around} mm"))
+        })
+        .collect();
+    let hollow = opened(
+        include_str!("fixtures/a_box_with_a_spherical_void_exported_by_freecad.step"),
+        "the box with a spherical void",
+    );
+    let ball = hollow
+        .ray_hit(DVec3::splat(20.0), DVec3::X)
+        .map(|met| hollow.perimeter_of(met.face));
+    if ball != Some(None) {
+        misread.push(format!(
+            "the void's ball, met as {ball:?}, reads a perimeter"
+        ));
+    }
+    let mesh = stl::read(
+        &stl::of(&bored, 0.02, 1.0).expect("the box is covered by triangles"),
+        1.0,
+    )
+    .expect("the box's STL reads back");
+    let on_the_mesh: Vec<Option<f64>> = (0..bored.faces_end())
+        .map(|face| mesh.perimeter_of(face))
+        .filter(Option::is_some)
+        .collect();
+    if !on_the_mesh.is_empty() {
+        misread.push(format!("the mesh reads perimeters {on_the_mesh:?}"));
+    }
     assert!(misread.is_empty(), "{}", misread.join("; "));
 }

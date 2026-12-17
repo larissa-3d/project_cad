@@ -32,10 +32,11 @@
 //!   two vertices or edges writes the shortest distance between them, with a
 //!   line between the two nearest points; under test, on an imported body with
 //!   a curved face and a void and on a part of one's own, also when it is read
-//!   back to an earlier step; the palette lists them — on the box with a hole
-//!   made in the application, as on the imported one: a corner lights, the
-//!   top, the rim and a corner write their area, length and distance, the
-//!   palette lists them, and two corners write the three components —
+//!   back to an earlier step; the palette shows the current reading — on the
+//!   box with a hole made in the application, as on the imported one: a
+//!   corner lights, the top, the rim and a corner write their area, length and
+//!   distance, the palette shows the distance read, and two corners write the
+//!   three components —
 //!   `on_a_part_of_one_s_own_the_measure_tool_lights_and_writes_as_on_an_imported_body`;
 //!   read back to the block before its hole, the top lights where the rim will
 //!   be and writes its whole area, and read to its end, the rim and the holed
@@ -44,7 +45,8 @@
 //!   light up under the pointer, and nothing beside it —
 //!   `under_the_measure_tool_a_vertex_wins_over_an_edge_and_an_edge_over_a_face`;
 //!   the narrow wall of the turned shaft FreeCAD exported, a cylinder, writes
-//!   its area in the view where it was clicked —
+//!   its area and its perimeter on one pill in the view where it was clicked,
+//!   as a sketch writes an area —
 //!   `the_measure_tool_on_a_curved_face_of_an_imported_step_body_writes_its_area_in_the_view`;
 //!   the rim of the box's hole and then a corner write the shortest distance
 //!   between them at the middle of the line joining their nearest points, and
@@ -64,29 +66,46 @@
 //!   « Mesurer » is offered in the Extrusion tab as in the Sketch tab, and taken
 //!   there it lights and writes as it does —
 //!   `the_measure_tool_is_offered_in_the_extrusion_tab_as_well_as_the_sketch_tab`;
-//!   the palette lists every reading made since the tool was taken while the
-//!   view writes only the last, and its « Fermer » leaves the tool, the list
-//!   starting empty when it is taken again —
-//!   `the_measure_tool_s_palette_lists_what_is_measured_and_closes`; it floats
-//!   with the tool in hand on an exact body, imported or of one's own, never on
-//!   an STL nor with no tool —
+//!   the palette shows the reading made now and no history: a face's area and
+//!   perimeter, an edge's length alone with « — » for X, Y and Z, a distance
+//!   with its three components, « — » for nothing read and for a vertex
+//!   alone, each reading replacing the last; its « Fermer » leaves the tool,
+//!   and the tool taken again shows nothing read —
+//!   `the_measure_tool_s_palette_shows_the_reading_made_now_and_closes`; it
+//!   floats with the tool in hand on an exact body, imported or of one's own,
+//!   never on an STL nor with no tool —
 //!   `the_measure_tool_s_palette_floats_with_the_tool_in_hand_on_an_exact_body_and_never_on_a_mesh`;
-//!   it writes each reading on a line of its own where the user reads it —
-//!   `the_palette_writes_each_reading_on_a_line_of_its_own`; it starts empty
-//!   when the tool is put down otherwise than by « Fermer » and taken again —
-//!   `the_palette_starts_empty_when_the_tool_is_put_down_with_escape_and_taken_again`;
-//!   and however long its list grows, its switch stays in the view —
-//!   `after_a_hundred_readings_the_palette_s_switch_still_stands_in_the_view`;
-//!   and each figure against its closed form is the kernel's, held beside its
-//!   tests
+//!   it writes its rows where the user reads them —
+//!   `the_palette_writes_its_rows_where_the_user_reads_them`; it shows nothing
+//!   read when the tool is put down otherwise than by « Fermer » and taken
+//!   again —
+//!   `the_palette_shows_nothing_read_when_the_tool_is_put_down_with_escape_and_taken_again`;
+//!   it keeps one size, width and height, whatever it shows —
+//!   `the_palette_keeps_one_size_whatever_it_shows`; it is dressed in colours,
+//!   X, Y and Z in the colours of their axes —
+//!   `the_palette_writes_x_y_and_z_in_the_colours_of_their_axes` — the rest of
+//!   its dress, the headline in the measure's colour, the values in the
+//!   pills' monospace face, the labels dimmer, a bar or a chip per row, is
+//!   left to the eye: no test reads it; and each figure against its closed
+//!   form is the kernel's, held beside its tests. Two tests went with the
+//!   history the palette no longer keeps: the one reading every reading on a
+//!   line of its own, now the rows of the reading made now, and the one keeping
+//!   the switch in view however long the list grew, there being no list and no
+//!   switch in it any more
 //! - from the issue's "What it does", a distance is written by default with
 //!   its three components along X, Y and Z, each on a side running along its
 //!   axis, in that axis' colour, as a sketch writes how far across and up a
 //!   distance reaches; as in a sketch, a reach of nothing is not written —
-//!   `a_distance_is_written_with_its_three_components_along_x_y_and_z`; the
-//!   palette's « Composantes » turns them off and on, and the choice is kept in
-//!   the user's settings, as how many figures a measure is read to is —
-//!   `the_palette_s_switch_turns_the_components_off_and_on_and_the_choice_is_kept`
+//!   `a_distance_is_written_with_its_three_components_along_x_y_and_z`;
+//!   switching them off is a setting of the application, « Composantes d'une
+//!   distance » in the preferences next to the figures of a measure, which
+//!   takes them out of the view and leaves them read in the palette, and is
+//!   kept in the user's settings —
+//!   `the_components_switched_off_in_the_preferences_leave_the_view_and_stay_in_the_palette`,
+//!   the switch held to its field in `the_preferences.rs`; and the palette
+//!   holds no switch of them any more —
+//!   `the_palette_holds_no_switch_of_the_components`. The palette's own switch,
+//!   and its test, went with the decision to move it to the preferences
 //! - from the issue's "What it does", an edge picked alone writes its length
 //!   near its middle at once, a second pick writes the distance and ends the
 //!   measure, the next click starting another, and the top bar keeps only the
@@ -109,7 +128,7 @@
 //!   are as they were — `measuring_a_part_of_one_s_own_writes_nothing_in_it`
 //! - found in review: on a part of one's own, where tools other than
 //!   « Mesurer » are offered, another tool taken drops the measure and
-//!   empties the palette —
+//!   leaves the palette showing nothing read when « Mesurer » is taken again —
 //!   `on_a_part_of_one_s_own_another_tool_taken_drops_the_measure_and_empties_the_palette`
 //! - found in review: a first pick waiting for its second is dropped by
 //!   « Échap », by « Mesurer » taken again — the one change of tool an imported
@@ -175,7 +194,7 @@ use std::path::{Path, PathBuf};
 
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use glam::{DVec2, DVec3};
-use larissa_app::app::on_screen::{Along, MeasureLit, MeasurePalette, MeasureWritten};
+use larissa_app::app::on_screen::{Along, MeasureLit, MeasureWritten};
 use larissa_part::PartDocument;
 use larissa_part::history::{ExtrusionMode, Operation, PointRef};
 use larissa_sketch::WorkPlane;
@@ -212,8 +231,61 @@ const ON_THE_FRONT_TOP_EDGE: DVec3 = DVec3::new(20.0, 0.0, 20.0);
 /// A point of the box's top, clear of its edges and of the hole.
 const ON_THE_TOP: DVec3 = DVec3::new(10.0, 5.0, 20.0);
 
-/// The box's top, 40·30 less the hole's 6² π, as the view writes it.
-const THE_TOP_S_AREA: &str = "Aire 1086.9 mm²";
+/// The box's top as the view writes it: its area, 40·30 less the hole's 6² π,
+/// and its perimeter, its four sides and the hole's rim, 2·(40 + 30) + 2π·6.
+const THE_TOP_S_READING: &str = "Aire 1086.9 mm²\nPérimètre 177.6991 mm";
+
+/// A block's top of 40 by 30 with no hole, as the view writes it.
+const THE_WHOLE_TOP: &str = "Aire 1200 mm²\nPérimètre 140 mm";
+
+/// What the palette shows of nothing measured, or of a vertex picked alone,
+/// which measures nothing yet: the card of a length, every value « — ».
+fn nothing_read() -> Vec<(String, String)> {
+    rows(&[("Longueur", "—"), ("X", "—"), ("Y", "—"), ("Z", "—")])
+}
+
+/// The palette's rows, each its label and its value as written.
+fn rows(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
+    pairs
+        .iter()
+        .map(|(label, value)| ((*label).to_owned(), (*value).to_owned()))
+        .collect()
+}
+
+/// What the palette shows of the box's top: its area and its perimeter.
+fn the_top_s_rows() -> Vec<(String, String)> {
+    rows(&[("Aire", "1086.9 mm²"), ("Périmètre", "177.6991 mm")])
+}
+
+/// What the palette shows of the rim picked alone: its length, and no
+/// component, a lone edge having none.
+fn the_rim_s_rows() -> Vec<(String, String)> {
+    rows(&[
+        ("Longueur", "37.6991 mm"),
+        ("X", "—"),
+        ("Y", "—"),
+        ("Z", "—"),
+    ])
+}
+
+/// What the palette shows of the distance from the rim to the corner
+/// `(0, 0, 20)`: 19, from `(15.2, 11.4, 20)`, its reach along Z nothing, which
+/// the palette, a fixed row, writes « 0 mm ».
+fn the_rim_to_the_corner_s_rows() -> Vec<(String, String)> {
+    rows(&[
+        ("Distance", "19 mm"),
+        ("X", "15.2 mm"),
+        ("Y", "11.4 mm"),
+        ("Z", "0 mm"),
+    ])
+}
+
+/// The palette's rows, while it floats.
+fn the_palette_s_rows(app: &driver::App) -> Option<Vec<(String, String)>> {
+    app.state()
+        .the_measure_palette()
+        .map(|palette| palette.rows)
+}
 
 /// Halfway up the shaft's narrow wall, on the side facing the corner the view
 /// opens on, `(1, -1, 1)`.
@@ -371,8 +443,9 @@ fn faces_of_area(text: &str, area: f64, facing: Option<DVec3>) -> Vec<usize> {
 
 /// The shaft's narrow wall is a cylinder of radius 14 from 16 up to 40, of
 /// area 2π·14·24 = 672π mm², which the view writes to six figures, as many as
-/// a measure shows unless asked for fewer, where the wall was clicked; the top
-/// bar keeps the prompt alone, and no sketch starts.
+/// a measure shows unless asked for fewer, with its perimeter, its two rims,
+/// 2·2π·14, on one pill where the wall was clicked, as a sketch writes an
+/// area; the top bar keeps the prompt alone, and no sketch starts.
 #[test]
 fn the_measure_tool_on_a_curved_face_of_an_imported_step_body_writes_its_area_in_the_view() {
     let test = "the_measure_tool_on_a_curved_face_of_an_imported_step_body_writes_its_area";
@@ -382,9 +455,14 @@ fn the_measure_tool_on_a_curved_face_of_an_imported_step_body_writes_its_area_in
     let written = measured_at(&mut app, ON_THE_NARROW_WALL);
 
     assert!(
-        writes(&written, "Aire 2111.15 mm²", ON_THE_NARROW_WALL, None),
-        "the narrow wall pointed at with « Mesurer » writes {written:?}, not « Aire 2111.15 mm² » \
-         where it was clicked"
+        writes(
+            &written,
+            "Aire 2111.15 mm²\nPérimètre 175.9292 mm",
+            ON_THE_NARROW_WALL,
+            None
+        ),
+        "the narrow wall pointed at with « Mesurer » writes {written:?}, not its area and its \
+         perimeter, « Aire 2111.15 mm² » and « Périmètre 175.9292 mm », where it was clicked"
     );
     assert!(
         driver::says(&app, PROMPT) && !the_bar_reads_a_measure(&app),
@@ -676,7 +754,7 @@ fn a_click_on_a_face_drops_the_first_pick_the_measure_tool_waits_with() {
     let ended = measured_at(&mut app, third);
 
     assert!(
-        writes(&top, THE_TOP_S_AREA, ON_THE_TOP, None)
+        writes(&top, THE_TOP_S_READING, ON_THE_TOP, None)
             && started.is_empty()
             && writes(
                 &ended,
@@ -685,7 +763,7 @@ fn a_click_on_a_face_drops_the_first_pick_the_measure_tool_waits_with() {
                 Some([second, third])
             ),
         "after a corner, the top writes {top:?}, a corner then {started:?} and the next \
-         {ended:?}, not « {THE_TOP_S_AREA} », nothing and then « Distance 30 mm »"
+         {ended:?}, not « {THE_TOP_S_READING} », nothing and then « Distance 30 mm »"
     );
 }
 
@@ -963,7 +1041,7 @@ fn measuring_an_imported_step_body_writes_nothing_in_the_part() {
     assert_eq!(
         read,
         [
-            vec![THE_TOP_S_AREA],
+            vec![THE_TOP_S_READING],
             vec![],
             vec!["Distance 19 mm"],
             vec!["Longueur 40 mm"],
@@ -1036,50 +1114,49 @@ fn the_measure_tool_is_offered_in_the_extrusion_tab_as_well_as_the_sketch_tab() 
     let written = measured_at(&mut app, ON_THE_TOP);
     assert!(
         matches!(lit, Some(MeasureLit::Vertex(at)) if at.distance(corner) <= 1e-9)
-            && writes(&written, THE_TOP_S_AREA, ON_THE_TOP, None),
+            && writes(&written, THE_TOP_S_READING, ON_THE_TOP, None),
         "« Mesurer » taken from the Extrusion tab lights {lit:?} on the corner and writes \
          {written:?} on the top"
     );
 }
 
 /// The box with a hole, « Mesurer » in hand: a palette titled « Mesure »
-/// floats over the view, listing nothing yet, the components of a distance
-/// switched on. The top, the rim and then the corner `(0, 0, 20)` measured,
-/// it lists the three readings in turn — the top's area, the rim's length and
-/// the distance from the rim to the corner — while the view writes only the
-/// last. Its « Fermer » leaves the tool: the palette is gone and nothing is
-/// lit any more; and the tool taken again, the palette lists nothing.
+/// floats over the view and shows the reading made now, and nothing else — no
+/// history. Nothing measured yet, it shows the card of a length with « — » for
+/// every value. The top clicked, it shows the top's area and perimeter; the
+/// rim then, its length, and « — » for X, Y and Z, a lone edge having no
+/// components; the corner `(0, 0, 20)` then, the distance from the rim and its
+/// three components, the one along Z « 0 mm »; and the corner `(40, 0, 20)`
+/// then, a vertex alone, nothing read again. Each reading replaces the last.
+/// Its « Fermer » leaves the tool: the palette is gone and nothing is lit any
+/// more; and the tool taken again, the palette shows nothing read.
 #[test]
-fn the_measure_tool_s_palette_lists_what_is_measured_and_closes() {
-    let mut app = measuring_the_box("the_measure_tool_s_palette_lists_what_is_measured_and_closes");
-    let empty = MeasurePalette {
-        listed: Vec::new(),
-        components: true,
-    };
-    let taken = app.state().the_measure_palette();
-    assert!(
-        taken.as_ref() == Some(&empty) && a_panel_titled(&app, "Mesure"),
-        "« Mesurer » taken, the palette is {taken:?}, or no panel titled « Mesure » floats over \
-         the view: {:?}",
-        driver::said(&app)
-    );
-
-    for point in [ON_THE_TOP, ON_THE_TOP_RIM, DVec3::new(0.0, 0.0, 20.0)] {
+fn the_measure_tool_s_palette_shows_the_reading_made_now_and_closes() {
+    let mut app =
+        measuring_the_box("the_measure_tool_s_palette_shows_the_reading_made_now_and_closes");
+    let titled = a_panel_titled(&app, "Mesure");
+    let mut shown = vec![the_palette_s_rows(&app)];
+    for point in [
+        ON_THE_TOP,
+        ON_THE_TOP_RIM,
+        DVec3::new(0.0, 0.0, 20.0),
+        DVec3::new(40.0, 0.0, 20.0),
+    ] {
         driver::click_at_world_point(&mut app, point);
+        shown.push(the_palette_s_rows(&app));
     }
-    let listed = app
-        .state()
-        .the_measure_palette()
-        .map(|palette| palette.listed);
-    let written = headlines(&app);
     assert!(
-        listed.as_deref()
-            == Some(
-                &[THE_TOP_S_AREA, "Longueur 37.6991 mm", "Distance 19 mm"].map(str::to_owned)[..]
-            )
-            && texts(&written) == ["Distance 19 mm"],
-        "after the top, the rim and the corner, the palette lists {listed:?} and the view writes \
-         {written:?}"
+        titled
+            && shown
+                == [
+                    Some(nothing_read()),
+                    Some(the_top_s_rows()),
+                    Some(the_rim_s_rows()),
+                    Some(the_rim_to_the_corner_s_rows()),
+                    Some(nothing_read()),
+                ],
+        "titled « Mesure »: {titled}; with nothing read, then after the top, the rim, a corner \
+         and another corner, the palette shows {shown:?}"
     );
 
     driver::click_exactly(&mut app, "Fermer");
@@ -1095,11 +1172,10 @@ fn the_measure_tool_s_palette_lists_what_is_measured_and_closes() {
     );
 
     driver::click_in_the_ribbon(&mut app, "Mesurer");
-    let again = app.state().the_measure_palette();
     assert_eq!(
-        again,
-        Some(empty),
-        "the tool taken again, the palette does not start empty"
+        the_palette_s_rows(&app),
+        Some(nothing_read()),
+        "the tool taken again, the palette does not show nothing read"
     );
 }
 
@@ -1210,48 +1286,160 @@ fn a_distance_is_written_with_its_three_components_along_x_y_and_z() {
     );
 }
 
-/// On the box with a hole, the two opposite corners measured: the palette's
-/// « Composantes » switched off takes the components out of the view, the
-/// distance staying, and the choice is kept in the user's settings, as how
-/// many figures a measure is read to is; switched on again, they are back.
+/// Opens the preferences from the part's ribbon at the « Vue 3D » page, clicks
+/// its switch reading `name`, brought into view first, and closes them.
+fn switch_in_the_preferences(app: &mut driver::App, name: &str) {
+    let the_switch = |app: &driver::App| {
+        app.query_all_by_role(egui::accesskit::Role::CheckBox)
+            .any(|node| node.accesskit_node().label().as_deref() == Some(name))
+    };
+    driver::click_exactly(app, "Préférences");
+    driver::click_exactly(app, "Vue 3D");
+    assert!(
+        the_switch(app),
+        "the « Vue 3D » page holds no switch « {name} »: {:?}",
+        driver::on_screen(app)
+    );
+    for brought_into_view in [false, true] {
+        let switch = app
+            .query_all_by_role(egui::accesskit::Role::CheckBox)
+            .find(|node| node.accesskit_node().label().as_deref() == Some(name))
+            .expect("the switch");
+        match brought_into_view {
+            false => switch.scroll_to_me(),
+            true => switch.click_accesskit(),
+        }
+        app.run();
+    }
+    driver::close_the_preferences(app);
+}
+
+/// The components of a distance switched on and off from the preferences, on
+/// the « Vue 3D » page beside the figures of a measure: on the box with a hole,
+/// « Composantes d'une distance » switched off, the two opposite corners write
+/// their distance and no component in the view, while the palette still reads
+/// the three of them, and the user's settings keep the switch off; switched on
+/// again, the view writes them, and the settings keep it on.
 #[test]
-fn the_palette_s_switch_turns_the_components_off_and_on_and_the_choice_is_kept() {
-    let test = "the_palette_s_switch_turns_the_components_off_and_on";
+fn the_components_switched_off_in_the_preferences_leave_the_view_and_stay_in_the_palette() {
+    let test = "the_components_switched_off_in_the_preferences_leave_the_view";
     let mut app = measuring_the_box(test);
+    let read = rows(&[
+        ("Distance", "53.8516 mm"),
+        ("X", "40 mm"),
+        ("Y", "30 mm"),
+        ("Z", "20 mm"),
+    ]);
+
+    switch_in_the_preferences(&mut app, "Composantes d'une distance");
     driver::click_at_world_point(&mut app, DVec3::ZERO);
     driver::click_at_world_point(&mut app, DVec3::new(40.0, 30.0, 20.0));
-    let on = app.state().the_measure_palette();
-    assert!(
-        on.as_ref().is_some_and(|palette| palette.components) && components(&app).len() == 3,
-        "the opposite corners measured, the palette is {on:?} and the view writes the \
-         components {:?}",
-        components(&app)
-    );
-
-    driver::click(&mut app, "Composantes");
     let off = (
-        app.state()
-            .the_measure_palette()
-            .map(|palette| palette.components),
         components(&app).len(),
-        texts(&headlines(&app)) == ["Distance 53.8516 mm"],
+        the_palette_s_rows(&app) == Some(read.clone()),
         driver::saved_settings(test).viewport.measure_components,
     );
-    driver::click(&mut app, "Composantes");
-    let back = (
-        app.state()
-            .the_measure_palette()
-            .map(|palette| palette.components),
+    switch_in_the_preferences(&mut app, "Composantes d'une distance");
+    let on = (
         components(&app).len(),
-        texts(&headlines(&app)) == ["Distance 53.8516 mm"],
+        the_palette_s_rows(&app) == Some(read),
         driver::saved_settings(test).viewport.measure_components,
     );
 
     assert_eq!(
-        (off, back),
-        ((Some(false), 0, true, false), (Some(true), 3, true, true)),
-        "« Composantes » switched off, then on: (the palette's switch, the components written, \
-         the distance still written, the choice kept)"
+        (off, on),
+        ((0, true, false), (3, true, true)),
+        "« Composantes d'une distance » switched off, then on: (the components the view writes, \
+         the palette reading the three, the settings keeping the switch)"
+    );
+}
+
+/// With « Mesurer » in hand, the palette holds no switch of the components:
+/// that is the preferences' now.
+#[test]
+fn the_palette_holds_no_switch_of_the_components() {
+    let app = measuring_the_box("the_palette_holds_no_switch_of_the_components");
+
+    let switches: Vec<String> = app
+        .get_all_by(|_| true)
+        .filter_map(|node| node.accesskit_node().label())
+        .filter(|label| label.contains("Composantes"))
+        .collect();
+
+    assert!(
+        a_panel_titled(&app, "Mesure") && switches.is_empty(),
+        "the palette floats with a switch of the components: {switches:?}"
+    );
+}
+
+/// What a text painted inside the palette and starting with `label` — the
+/// label of a row — is inked in.
+fn the_ink_of_the_palette_s(app: &driver::App, label: &str) -> Option<egui::Color32> {
+    let frame = the_palette_s_frame(app);
+    let mut pending: Vec<egui::Shape> = app
+        .output()
+        .shapes
+        .iter()
+        .map(|clipped| clipped.shape.clone())
+        .collect();
+    while let Some(shape) = pending.pop() {
+        match shape {
+            egui::Shape::Vec(group) => pending.extend(group),
+            egui::Shape::Text(text) => {
+                let read = text.galley.text();
+                let its_label = read
+                    .strip_prefix(label)
+                    .is_some_and(|rest| !rest.starts_with(char::is_alphanumeric));
+                if its_label && frame.contains(text.pos) {
+                    return Some(text.override_text_color.unwrap_or_else(|| {
+                        let colour = text.galley.job.sections[0].format.color;
+                        if colour == egui::Color32::PLACEHOLDER {
+                            text.fallback_color
+                        } else {
+                            colour
+                        }
+                    }));
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// A colour of the view's theme as the view writes text in it.
+fn ink(colour: larissa_prefs::theme::Rgba) -> egui::Color32 {
+    let channel = |value: f32| (value.clamp(0.0, 1.0) * 255.0) as u8;
+    egui::Color32::from_rgba_unmultiplied(
+        channel(colour.r),
+        channel(colour.g),
+        channel(colour.b),
+        channel(colour.a),
+    )
+}
+
+/// On the box with a hole, the two opposite corners measured: the palette
+/// writes the labels X, Y and Z of the components in the colours of the axes
+/// they run along, as the view draws them.
+#[test]
+fn the_palette_writes_x_y_and_z_in_the_colours_of_their_axes() {
+    let mut app = measuring_the_box("the_palette_writes_x_y_and_z_in_the_colours_of_their_axes");
+    driver::click_at_world_point(&mut app, DVec3::ZERO);
+    driver::click_at_world_point(&mut app, DVec3::new(40.0, 30.0, 20.0));
+    let theme = larissa_prefs::theme::Theme::default();
+
+    let inked: Vec<(&str, Option<egui::Color32>, egui::Color32)> = [
+        ("X", theme.axis_x),
+        ("Y", theme.axis_y),
+        ("Z", theme.axis_z),
+    ]
+    .into_iter()
+    .map(|(label, axis)| (label, the_ink_of_the_palette_s(&app, label), ink(axis)))
+    .collect();
+
+    assert!(
+        inked.iter().all(|(_, read, axis)| *read == Some(*axis)),
+        "the palette's X, Y and Z are inked (label, as read, its axis' colour): {inked:?}"
     );
 }
 
@@ -1291,110 +1479,125 @@ fn a_second_escape_puts_the_measure_tool_down() {
     );
 }
 
-/// On the box with a hole, the top measured a hundred times over in one
-/// session, far more lines than the view is high: the palette still holds all
-/// hundred readings, and its « Composantes » stands
-/// inside the view, where a click reaches it and turns the components off —
-/// however long the list grows, it never pushes the switch out of the view.
+/// On the box with a hole, the palette keeps one size, width and height,
+/// whatever it shows, so that it never jumps under the hand: nothing read; the
+/// top's area and perimeter; the rim's length alone; the distance from the
+/// rim to a corner with its components; and the longer distance between two
+/// opposite corners.
 #[test]
-fn after_a_hundred_readings_the_palette_s_switch_still_stands_in_the_view() {
-    let mut app = measuring_the_box("after_a_hundred_readings_the_palette_s_switch_still_stands");
-    for _ in 0..100 {
-        driver::click_at_world_point(&mut app, ON_THE_TOP);
-    }
-
-    let listed = app
-        .state()
-        .the_measure_palette()
-        .map_or(0, |palette| palette.listed.len());
-    let switch = app.get_by_label("Composantes").rect();
-    let in_the_view = driver::stands_inside_the_view(&app, switch);
-    assert!(
-        listed == 100 && in_the_view,
-        "after a hundred readings, the palette holds {listed} of them, and its « Composantes » \
-         stands at {switch:?}, inside the view: {in_the_view}"
-    );
-    driver::click_exactly(&mut app, "Composantes");
-    let components = app
-        .state()
-        .the_measure_palette()
-        .map(|palette| palette.components);
-    assert_eq!(
-        components,
-        Some(false),
-        "a click on « Composantes » does not turn the components off"
-    );
-}
-
-/// Every line of text written inside the view, in the order it stands from
-/// the top: the palette's, which floats there.
-fn written_inside_the_view(app: &driver::App) -> Vec<String> {
-    let mut lines: Vec<(f32, String)> = app
-        .query_all_by_role(egui::accesskit::Role::Label)
-        .filter(|node| driver::stands_inside_the_view(app, node.rect()))
-        .filter_map(|node| Some((node.rect().top(), node.accesskit_node().value()?)))
-        .collect();
-    lines.sort_by(|one, other| one.0.total_cmp(&other.0));
-    lines.into_iter().map(|(_, line)| line).collect()
-}
-
-/// On the box with a hole, the top, the rim and then the corner `(0, 0, 20)`
-/// measured: the palette writes each of the three readings on a line of its
-/// own, in the order they were made, where the user reads them — not only in
-/// what it holds.
-#[test]
-fn the_palette_writes_each_reading_on_a_line_of_its_own() {
-    let mut app = measuring_the_box("the_palette_writes_each_reading_on_a_line_of_its_own");
-    for point in [ON_THE_TOP, ON_THE_TOP_RIM, DVec3::new(0.0, 0.0, 20.0)] {
+fn the_palette_keeps_one_size_whatever_it_shows() {
+    let mut app = measuring_the_box("the_palette_keeps_one_size_whatever_it_shows");
+    let mut sizes = vec![("nothing read", the_palette_s_frame(&app).size())];
+    for (shown, point) in [
+        ("the top", ON_THE_TOP),
+        ("the rim", ON_THE_TOP_RIM),
+        ("the rim to a corner", DVec3::new(0.0, 0.0, 20.0)),
+        ("a first corner", DVec3::ZERO),
+        ("two opposite corners", DVec3::new(40.0, 30.0, 20.0)),
+    ] {
         driver::click_at_world_point(&mut app, point);
+        sizes.push((shown, the_palette_s_frame(&app).size()));
     }
 
-    let lines: Vec<String> = written_inside_the_view(&app)
-        .into_iter()
-        .filter(|line| {
-            ["Aire ", "Longueur ", "Distance "]
-                .iter()
-                .any(|word| line.starts_with(word))
-        })
-        .collect();
-
-    assert_eq!(
-        lines,
-        [THE_TOP_S_AREA, "Longueur 37.6991 mm", "Distance 19 mm"],
-        "the palette's lines, as written inside the view"
+    let first = sizes[0].1;
+    assert!(
+        sizes
+            .iter()
+            .all(|(_, size)| (size.x - first.x).abs() <= 0.5 && (size.y - first.y).abs() <= 0.5),
+        "the palette's size as it shows each reading: {sizes:?}"
     );
 }
 
-/// On the box with a hole, the top and the rim measured, then the tool put
-/// down with two « Échap » — the way to leave it other than « Fermer » on an
-/// imported part, which offers no other tool — and « Mesurer » taken again:
-/// the palette starts empty, as after « Fermer »; it lists what was measured
-/// since the tool was last taken, however it was left.
+/// Every line of text written in the palette, read off the screen: what the
+/// user reads there, not only what the palette holds.
+fn written_in_the_palette(app: &driver::App) -> Vec<String> {
+    let frame = the_palette_s_frame(app);
+    app.query_all_by_role(egui::accesskit::Role::Label)
+        .filter(|node| frame.contains_rect(node.rect()))
+        .filter_map(|node| node.accesskit_node().value())
+        .collect()
+}
+
+/// The frame the palette titled « Mesure » is drawn in: the smallest filled
+/// rectangle painted inside the view around its title.
+fn the_palette_s_frame(app: &driver::App) -> egui::Rect {
+    let title = app
+        .query_all_by_role(egui::accesskit::Role::Label)
+        .find(|node| node.accesskit_node().value().as_deref() == Some("Mesure"))
+        .unwrap_or_else(|| panic!("no palette titled « Mesure »: {:?}", driver::said(app)))
+        .rect();
+    let mut pending: Vec<egui::Shape> = app
+        .output()
+        .shapes
+        .iter()
+        .map(|clipped| clipped.shape.clone())
+        .collect();
+    let mut frames = Vec::new();
+    while let Some(shape) = pending.pop() {
+        match shape {
+            egui::Shape::Vec(group) => pending.extend(group),
+            egui::Shape::Rect(rect)
+                if rect.fill.a() > 0
+                    && rect.rect.contains_rect(title)
+                    && driver::stands_inside_the_view(app, rect.rect) =>
+            {
+                frames.push(rect.rect);
+            }
+            _ => {}
+        }
+    }
+    frames
+        .into_iter()
+        .min_by(|one, other| one.area().total_cmp(&other.area()))
+        .unwrap_or_else(|| panic!("no frame is painted round the palette's title at {title:?}"))
+}
+
+/// On the box with a hole, the rim and then the corner `(0, 0, 20)` measured:
+/// the palette writes each of its rows where the user reads them — the label
+/// and the value of the distance and of its three components.
 #[test]
-fn the_palette_starts_empty_when_the_tool_is_put_down_with_escape_and_taken_again() {
+fn the_palette_writes_its_rows_where_the_user_reads_them() {
+    let mut app = measuring_the_box("the_palette_writes_its_rows_where_the_user_reads_them");
+    driver::click_at_world_point(&mut app, ON_THE_TOP_RIM);
+    driver::click_at_world_point(&mut app, DVec3::new(0.0, 0.0, 20.0));
+
+    let written = written_in_the_palette(&app).join("\n");
+    let missing: Vec<String> = the_rim_to_the_corner_s_rows()
+        .into_iter()
+        .flat_map(|(label, value)| [label, value])
+        .filter(|text| !written.contains(text.as_str()))
+        .collect();
+
+    assert!(
+        missing.is_empty(),
+        "the palette does not write {missing:?}, writing {written:?}"
+    );
+}
+
+/// On the box with a hole, the top and then the rim measured, the palette
+/// showing the rim's length; then the tool put down with two « Échap » — the
+/// way to leave it other than « Fermer » on an imported part, which offers no
+/// other tool — and « Mesurer » taken again: the palette shows nothing read,
+/// as after « Fermer ».
+#[test]
+fn the_palette_shows_nothing_read_when_the_tool_is_put_down_with_escape_and_taken_again() {
     let mut app =
-        measuring_the_box("the_palette_starts_empty_when_the_tool_is_put_down_with_escape");
+        measuring_the_box("the_palette_shows_nothing_read_when_the_tool_is_put_down_with_escape");
     for point in [ON_THE_TOP, ON_THE_TOP_RIM] {
         driver::click_at_world_point(&mut app, point);
     }
-    let before = app
-        .state()
-        .the_measure_palette()
-        .map(|palette| palette.listed.len());
+    let before = the_palette_s_rows(&app);
 
     driver::press(&mut app, egui::Key::Escape);
     driver::press(&mut app, egui::Key::Escape);
-    let put_down = app.state().the_measure_palette();
+    let put_down = the_palette_s_rows(&app);
     driver::click_in_the_ribbon(&mut app, "Mesurer");
-    let after = app
-        .state()
-        .the_measure_palette()
-        .map(|palette| palette.listed);
+    let after = the_palette_s_rows(&app);
 
     assert!(
-        before == Some(2) && put_down.is_none() && after == Some(Vec::new()),
-        "the palette held {before:?} readings, was {put_down:?} after two « Échap », and with \
-         « Mesurer » taken again lists {after:?}, not nothing"
+        before == Some(the_rim_s_rows()) && put_down.is_none() && after == Some(nothing_read()),
+        "the palette showed {before:?}, was {put_down:?} after two « Échap », and with \
+         « Mesurer » taken again shows {after:?}, not nothing read"
     );
 }
 
@@ -1426,8 +1629,8 @@ fn a_corner_and_an_edge_behind_the_box_are_neither_lit_nor_picked() {
 
 /// The components switched off and kept so in the user's settings: the box
 /// with a hole imported by an application opened on those settings, « Mesurer »
-/// taken, the palette's switch stands off, and the two opposite corners write
-/// their distance and no component.
+/// taken, the two opposite corners write their distance and no component in
+/// the view, while the palette still reads the three of them.
 #[test]
 fn the_components_switched_off_stay_off_when_the_application_opens_again() {
     let mut profiles = larissa_prefs::Profiles::default();
@@ -1443,17 +1646,20 @@ fn the_components_switched_off_stay_off_when_the_application_opens_again() {
     driver::click_at_world_point(&mut app, DVec3::ZERO);
     driver::click_at_world_point(&mut app, DVec3::new(40.0, 30.0, 20.0));
 
-    let switch = app
-        .state()
-        .the_measure_palette()
-        .map(|palette| palette.components);
+    let shown = the_palette_s_rows(&app);
     let written = components(&app);
     assert!(
-        switch == Some(false)
+        shown
+            == Some(rows(&[
+                ("Distance", "53.8516 mm"),
+                ("X", "40 mm"),
+                ("Y", "30 mm"),
+                ("Z", "20 mm"),
+            ]))
             && written.is_empty()
             && texts(&headlines(&app)) == ["Distance 53.8516 mm"],
-        "on settings that keep the components off, the palette's switch is {switch:?} and the \
-         view writes the components {written:?} beside {:?}",
+        "on settings that keep the components off, the palette shows {shown:?} and the view \
+         writes the components {written:?} beside {:?}",
         texts(&headlines(&app))
     );
 }
@@ -1638,27 +1844,21 @@ fn on_a_part_of_one_s_own_the_measure_tool_lights_and_writes_as_on_an_imported_b
         texts(&measured_at(&mut app, ON_THE_TOP_RIM)).join(""),
     ];
     let to_the_corner = measured_at(&mut app, near);
-    let listed = app
-        .state()
-        .the_measure_palette()
-        .map(|palette| palette.listed);
+    let shown = the_palette_s_rows(&app);
     driver::click_at_world_point(&mut app, DVec3::ZERO);
     driver::click_at_world_point(&mut app, DVec3::new(40.0, 30.0, 20.0));
     let across = components(&app);
 
     assert!(
         matches!(lit, Some(MeasureLit::Vertex(at)) if at.distance(corner) <= 1e-9)
-            && read == [THE_TOP_S_AREA, "Longueur 37.6991 mm"]
+            && read == [THE_TOP_S_READING, "Longueur 37.6991 mm"]
             && writes(
                 &to_the_corner,
                 "Distance 19 mm",
                 (facing + near) / 2.0,
                 Some([facing, near])
             )
-            && listed.as_deref()
-                == Some(
-                    &[THE_TOP_S_AREA, "Longueur 37.6991 mm", "Distance 19 mm"].map(str::to_owned)[..]
-                )
+            && shown == Some(the_rim_to_the_corner_s_rows())
             && components_read(
                 &across,
                 &[
@@ -1668,7 +1868,8 @@ fn on_a_part_of_one_s_own_the_measure_tool_lights_and_writes_as_on_an_imported_b
                 ]
             ),
         "on the box of one's own, « Mesurer » lights {lit:?} on the corner, writes {read:?} on \
-         the top and the rim, {to_the_corner:?} to the corner, lists {listed:?}, and writes the \
+         the top and the rim, {to_the_corner:?} to the corner, shows {shown:?} in the palette, and \
+         writes the \
          components {across:?} between opposite corners"
     );
 }
@@ -1704,7 +1905,7 @@ fn measuring_a_part_of_one_s_own_writes_nothing_in_it() {
     assert_eq!(
         read,
         [
-            vec![THE_TOP_S_AREA],
+            vec![THE_TOP_S_READING],
             vec![],
             vec!["Distance 19 mm"],
             vec![],
@@ -1758,12 +1959,12 @@ fn a_part_of_one_s_own_read_back_to_an_earlier_step_is_measured_as_it_is_drawn()
 
     assert!(
         matches!(before.0, Some(MeasureLit::Face(_)))
-            && before.1 == "Aire 1200 mm²"
+            && before.1 == THE_WHOLE_TOP
             && on_the_rim(&after.0)
-            && after.1 == THE_TOP_S_AREA,
+            && after.1 == THE_TOP_S_READING,
         "read to « Extrusion 1 », the rim's place lights {:?} and the top writes « {} »; read to \
-         the end, {:?} and « {} »: not the top and « Aire 1200 mm² », then the rim and \
-         « {THE_TOP_S_AREA} »",
+         the end, {:?} and « {} »: not the top and « {THE_WHOLE_TOP} », then the rim and \
+         « {THE_TOP_S_READING} »",
         before.0,
         before.1,
         after.0,
@@ -1816,9 +2017,9 @@ fn a_volume_made_invisible_is_neither_lit_nor_measured() {
     let written = measured_at(&mut app, DVec3::new(12.0, 5.0, 22.0));
 
     assert!(
-        matches!(lit, Some(MeasureLit::Face(_))) && texts(&written) == ["Aire 1200 mm²"],
+        matches!(lit, Some(MeasureLit::Face(_))) && texts(&written) == [THE_WHOLE_TOP],
         "with the boss invisible, its corner lights {lit:?} and a click where its front stood \
-         writes {written:?}, not a face drawn there and the block's whole top, « Aire 1200 mm² »"
+         writes {written:?}, not a face drawn there and the block's whole top, « {THE_WHOLE_TOP} »"
     );
 }
 
@@ -1847,7 +2048,7 @@ fn under_the_section_a_part_of_one_s_own_is_measured_whole() {
 
     assert_eq!(
         texts(&written),
-        ["Aire 753.982 mm²"],
+        ["Aire 753.982 mm²\nPérimètre 75.3982 mm"],
         "the hole's wall, pointed at below the cut, writes {written:?}"
     );
 }
@@ -1869,16 +2070,13 @@ fn on_a_part_of_one_s_own_another_tool_taken_drops_the_measure_and_empties_the_p
     driver::click_in_the_ribbon(&mut app, "Chanfrein");
     let left = app.state().the_measure_palette();
     driver::click_in_the_ribbon(&mut app, "Mesurer");
-    let taken_again = app
-        .state()
-        .the_measure_palette()
-        .map(|palette| palette.listed);
+    let taken_again = the_palette_s_rows(&app);
     let started = measured_at(&mut app, second);
     let ended = measured_at(&mut app, third);
 
     assert!(
         left.is_none()
-            && taken_again == Some(Vec::new())
+            && taken_again == Some(nothing_read())
             && started.is_empty()
             && writes(
                 &ended,

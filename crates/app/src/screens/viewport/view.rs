@@ -20,6 +20,7 @@ use super::input::{
 };
 use super::matter::seen;
 use super::navigation::{advance_transition, handle_navigation};
+use super::part_measure::PartMeasure;
 use super::render::{
     frame_of, paint_band, paint_chamfer_sides_panel, paint_copy_panel, paint_dimension_field,
     paint_dimension_labels, paint_extrusion_pill, paint_face_labels, paint_measure,
@@ -43,9 +44,6 @@ pub struct Shown {
     pub on_the_part: Option<DVec3>,
     /// The unit the scale bar says its step in, once the canvas is laid.
     pub unit: Option<LengthUnit>,
-    /// Whether a distance measured on a body is now written with its
-    /// components, when the measure's palette turned that this frame.
-    pub measure_components: Option<bool>,
 }
 
 pub fn show(
@@ -139,7 +137,7 @@ pub fn show(
     };
     let beside_the_section = state.section().map(|_| right_of_the_section_panel(rect));
     let extrusion_asked = paint_extrusion_panel(ui, (rect, beside_the_section), &read, sketch);
-    let measure_components = paint_measure_palette(ui, state, (rect, beside_the_section), sketch);
+    paint_measure_palette(ui, state, (rect, beside_the_section), sketch);
 
     // A measure read a moment ago is about a drawing that has just moved, so
     // it goes with the change rather than staying on screen being wrong.
@@ -212,7 +210,6 @@ pub fn show(
         extrusion_asked,
         on_the_part,
         unit: Some(state.config.unit.unit_for(scale.step_millimeters)),
-        measure_components,
     }
 }
 
@@ -230,7 +227,7 @@ fn handle_escape(ui: &egui::Ui, state: &mut ViewportState, context: &mut SketchC
     }
     if context.editor.active_sketch().is_none() {
         let waiting = state.part_measure.first.is_some();
-        state.part_measure.forget();
+        state.part_measure = PartMeasure::default();
         if !waiting && context.editor.tool == Tool::Measure {
             context.editor.tool = Tool::None;
             context.editor.reset_pending();

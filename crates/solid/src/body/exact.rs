@@ -337,7 +337,7 @@ impl Exact {
         exact
     }
 
-    fn named(&self, face: usize) -> impl Iterator<Item = FaceId> + '_ {
+    pub(super) fn named(&self, face: usize) -> impl Iterator<Item = FaceId> + '_ {
         self.brep
             .face_ids()
             .filter(move |&id| self.brep.numbers(id).iter().any(|&n| n as usize == face))

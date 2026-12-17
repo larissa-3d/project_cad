@@ -49,13 +49,12 @@ pub enum Along {
     Z,
 }
 
-/// What the measure tool's palette holds while it floats over the view: every
-/// reading made since the tool was taken, in order, as each was written, and
-/// whether the components of a distance are written.
+/// What the measure tool's palette shows while it floats over the view: the
+/// reading made now, no history, row by row from the top, each its label and
+/// its value as written — « — » where nothing is read.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MeasurePalette {
-    pub listed: Vec<String>,
-    pub components: bool,
+    pub rows: Vec<(String, String)>,
 }
 
 impl CaoApp {
@@ -76,9 +75,16 @@ impl CaoApp {
     /// The measure tool's palette, while it floats over the view.
     pub fn the_measure_palette(&self) -> Option<MeasurePalette> {
         let part = self.part_opened()?;
+        let config = &part.viewport.config;
+        let rows = part.viewport.part_measure.rows(
+            self.remembered.lang(),
+            config.unit,
+            config.measure_figures,
+        );
         offered(&part.editor, &part.doc).then(|| MeasurePalette {
-            listed: part.viewport.part_measure.listed.clone(),
-            components: part.viewport.config.measure_components,
+            rows: (rows.into_iter())
+                .map(|row| (row.label, row.value))
+                .collect(),
         })
     }
 

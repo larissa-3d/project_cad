@@ -12,12 +12,13 @@
 //! one searched along is the one whose nearest point to a point costs most,
 //! the other read at each of its samples.
 
+use std::collections::BTreeMap;
 use std::f64::consts::TAU;
 
 use glam::DVec3;
 
 use super::curve::{Circle, Curve, Line};
-use super::topology::{Body, EdgeId};
+use super::topology::{Body, EdgeId, FaceId};
 use super::volume::{gauss, panels};
 
 /// How many equal pieces a stretch is sampled in before what is searched
@@ -45,6 +46,29 @@ pub struct Stretch {
 }
 
 impl Body {
+    /// How far round `faces` run together: the length of every edge their
+    /// loops use once. An edge used twice lies inside them rather than round
+    /// them — a seam a face runs along both ways, or the edge two pieces of one
+    /// face share. Nothing when no edge runs round them, as round a whole ball.
+    pub fn perimeter(&self, faces: &[FaceId]) -> Option<f64> {
+        let mut uses: BTreeMap<EdgeId, u32> = BTreeMap::new();
+        let coedges = faces
+            .iter()
+            .flat_map(|&face| self.face(face).loops.iter().flatten());
+        for coedge in coedges {
+            *uses.entry(coedge.edge).or_default() += 1;
+        }
+        let round: Vec<EdgeId> = (uses.into_iter())
+            .filter_map(|(edge, used)| (used == 1).then_some(edge))
+            .collect();
+        (!round.is_empty()).then(|| {
+            round
+                .into_iter()
+                .map(|edge| self.stretch(edge).length())
+                .sum()
+        })
+    }
+
     pub fn stretch(&self, edge: EdgeId) -> Stretch {
         let edge = self.edge(edge);
         Stretch {

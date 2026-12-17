@@ -26,7 +26,7 @@
 //!   two vertices or edges writes the shortest distance between them, with a
 //!   line between the two nearest points; under test, on an imported body with
 //!   a curved face and a void and on a part of one's own, also when it is read
-//!   back to an earlier step; the palette lists them — the line's two ends are the kernel's: for a corner and the
+//!   back to an earlier step; the palette shows the current reading — the line's two ends are the kernel's: for a corner and the
 //!   rim of a hole, the corner and the rim's point facing it, either way round;
 //!   for the rim and a straight edge beside it, the two points facing each
 //!   other; for two corners, themselves; for two skew edges, their middles —

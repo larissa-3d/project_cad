@@ -61,7 +61,7 @@ pub(crate) fn run(
         }
     };
     if changes_the_part(command) || command == Command::ToolMeasure {
-        viewport.part_measure.forget();
+        viewport.part_measure = Default::default();
     }
     if doc.is_reference() && changes_the_part(command) {
         return false;

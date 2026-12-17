@@ -7,7 +7,7 @@ use glam::DVec3;
 use super::Body;
 use super::caught::quietly;
 use super::exact::Exact;
-use crate::brep::{EdgeId, EdgeName, Stretch, VertexId, VertexName};
+use crate::brep::{EdgeId, EdgeName, FaceId, Stretch, VertexId, VertexName};
 
 /// A vertex or an edge of a body, by its name: what a measure is taken
 /// between.
@@ -61,6 +61,16 @@ impl Body {
     pub fn middle_of(&self, edge: &EdgeName) -> Option<DVec3> {
         let stretch = stretch(self.exact()?, edge)?;
         quietly(|| stretch.middle())
+    }
+
+    /// How far round a face runs: the lengths of the edges of its loops, its
+    /// holes' included, a seam it runs along twice left out; `None` for a face
+    /// with no edge to run along, as a whole ball, which has no perimeter to
+    /// read, or where the body names no such face.
+    pub fn perimeter_of(&self, face: usize) -> Option<f64> {
+        let exact = self.exact()?;
+        let faces: Vec<FaceId> = exact.named(face).collect();
+        quietly(|| exact.brep().perimeter(&faces)).flatten()
     }
 
     /// The length of an edge along its curve, between its own ends, or
