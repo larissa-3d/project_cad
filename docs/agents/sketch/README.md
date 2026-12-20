@@ -1,14 +1,14 @@
 # larissa_sketch
 
-The sketch model, its constraints and the solver. A domain: it takes nothing but
+The sketch model, its constraints and the solver, and the rules of drawing:
+the tools, snapping, dimensioning, trimming, mirroring and patterning. A domain: it takes nothing but
 `glam` and `serde`, and stays flat. It lives in `crates/sketch/`.
 
 Back to the [index](../README.md).
 
 ## Subjects
 
-The list is still empty: the pages that follow (#1231 for the code map, #1233
-for `solid`, #1234 for `sketch`) will fill it.
+No subject page yet: read the pages below, by part.
 
 Until then, read [`sketch.md`](../../sketch.md) when you need how a sketch
 behaves, and [`code-map.md`](../../code-map.md) to find where a constraint or

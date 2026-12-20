@@ -8,19 +8,25 @@ not open a large page of `docs/` whole when a subject page exists.
 ## The crates
 
 - [`app`](app/README.md): read it when the work touches the desktop shell, a
-  screen, the routing between modes or the egui interface.
+  screen, the routing between modes, the egui interface, the autosave, the
+  crash report or the export.
 - [`migrate`](migrate/README.md): read it when the work touches the chain that
   brings an older file to the current version.
 - [`part`](part/README.md): read it when the work touches the document, its
-  history or the persistence of a part; this is the application layer.
+  history or the persistence of a part, or an operation on a part: extrusion,
+  blending, cutting, revolution, sections, dimensioning, variables and
+  formulas, the library; this is the application layer.
 - [`prefs`](prefs/README.md): read it when the work touches the theme, the
-  shortcuts, the toolbar, the profiles, the recent files or `Command`.
+  shortcuts, the toolbar, the profiles, the recent files, the settings, the
+  place of the window or `Command`.
 - [`render`](render/README.md): read it when the work touches the GPU rendering
-  of the viewport: the grid, the axes, the orientation cube.
+  of the viewport: the matter of the part, the grid, the axes, the orientation
+  cube.
 - [`sketch`](sketch/README.md): read it when the work touches the sketch model,
-  its constraints or the solver; a domain that takes only `glam` and `serde`.
+  its constraints, the solver or the drawing tools and their snapping; a domain that takes only `glam` and `serde`.
 - [`solid`](solid/README.md): read it when the work touches the matter as a
-  `Body`: extrusion, booleans, the exact kernel; a domain too.
+  `Body`: extrusion, revolution, fillets, sections, booleans, the exact kernel,
+  the STEP and STL files; a domain too.
 
 ## What applies to every crate
 
@@ -36,7 +42,6 @@ not open a large page of `docs/` whole when a subject page exists.
 ## Adding a page
 
 A subject page goes in `docs/agents/<crate>/<subject>.md`, and is linked from
-the index page of its crate, so that the walk from here reaches it. A page
-stays at about four thousand tokens at most; the bound is held by
-`crates/app/tests/the_agents_docs_tree.rs`, which also fails on a dead link and
-on a page no link leads to.
+the index page of its crate, so that the walk from here reaches it. The
+size bound of a page, the dead links and the pages no link leads to are held by
+`crates/app/tests/the_agents_docs_tree.rs`.

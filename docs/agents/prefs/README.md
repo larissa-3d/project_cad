@@ -1,14 +1,14 @@
 # larissa_prefs
 
 What the user settles once: the theme, the shortcuts, the toolbar, the
-profiles, the recent files, and `Command`. It lives in `crates/prefs/`.
+profiles, the recent files, the settings, the place of the window, and
+`Command`. It lives in `crates/prefs/`.
 
 Back to the [index](../README.md).
 
 ## Subjects
 
-The list is still empty: the pages that follow (#1231 for the code map, #1233
-for `solid`, #1234 for `sketch`) will fill it.
+No subject page yet: read the pages below, by part.
 
 Until then, read [`configuration.md`](../../configuration.md) when you need
 settings, profiles or customisation, and [`code-map.md`](../../code-map.md) to

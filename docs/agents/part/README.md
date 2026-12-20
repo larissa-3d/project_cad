@@ -1,14 +1,15 @@
 # larissa_part
 
-The application layer: the document, its history and the persistence of a part.
-It never depends on a UI crate. It lives in `crates/part/`.
+The application layer: the document, its history and the persistence of a part,
+and the operations on a part: extrusion, blending, cutting, revolution,
+sections, dimensioning, variables and formulas, and the library. It never
+depends on a UI crate. It lives in `crates/part/`.
 
 Back to the [index](../README.md).
 
 ## Subjects
 
-The list is still empty: the pages that follow (#1231 for the code map, #1233
-for `solid`, #1234 for `sketch`) will fill it.
+No subject page yet: read the pages below, by part.
 
 Until then, read [`history.md`](../../history.md) when you need undo, the list
 of operations or the file format, and [`code-map.md`](../../code-map.md) to find

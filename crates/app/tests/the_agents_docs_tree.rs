@@ -7,17 +7,26 @@
 //! Closes #1230.
 //! - `docs/agents/README.md` is the index; each crate has its index page under
 //!   it, even if its subjects are empty yet —
-//!   `every_crate_has_an_index_page_linked_from_the_agents_index`
-//! - a dead link fails — `a_link_to_a_file_that_does_not_exist_is_reported`
+//!   `every_crate_has_an_index_page_linked_from_the_agents_index`; a missing
+//!   crate page and one that is not linked are told apart —
+//!   `a_crate_page_that_does_not_exist_and_one_that_is_not_linked_are_told_apart`
+//! - a dead link fails — `a_link_to_a_file_that_does_not_exist_is_reported`;
+//!   a link in the wrong letter case is dead on every filesystem, not only on
+//!   a case-sensitive one — `a_link_whose_letter_case_differs_from_the_file_name_is_reported`;
+//!   a link example inside a code fence or a code span is not a link —
+//!   `a_link_example_inside_a_code_fence_or_a_code_span_is_not_a_dead_link`
 //! - a page unreachable from the index fails —
-//!   `a_page_no_link_leads_to_is_reported`
+//!   `a_page_no_link_leads_to_is_reported`; a link inside a code fence or a
+//!   code span does not reach it —
+//!   `a_page_linked_only_from_inside_a_code_fence_is_unreachable`
 //! - a page of the tree over a stated size fails —
-//!   `a_page_over_the_size_an_agent_reads_at_once_is_reported`
+//!   `a_page_one_byte_over_the_size_an_agent_reads_at_once_is_reported`, with
+//!   its boundary in `a_page_exactly_at_the_size_an_agent_reads_at_once_is_let_through`
 //! - the tree as it stands passes every check above —
 //!   `the_agents_docs_tree_has_no_dead_link_no_orphan_and_no_page_too_long`
 //! - `language.rs` passes on the new names; file names are English and
-//!   snake_case — no test: `language.rs` holds it in the gate, on every file
-//!   the tree will ever contain
+//!   snake_case — no test: `language.rs` holds that no name is French, and
+//!   snake_case is kept by hand, because nothing enforces it on documents
 //! - `AGENTS.md` and `CLAUDE.md` point at `docs/agents/README.md` for where to
 //!   read — `claude_md_points_at_the_agents_index`; `AGENTS.md` is #1226's to
 //!   carry and does not exist yet, so nothing here asserts on it
@@ -27,15 +36,17 @@
 //! alone; a `#fragment` after a path is cut off before the file is looked for;
 //! a relative target is resolved from the folder of the page that holds it. A
 //! link may leave the tree, `../../code-map.md` for instance, provided it
-//! lands on a file that exists.
+//! lands on a file that exists. A page that cannot be read, or an index that
+//! cannot, is a problem and never an empty page.
 
 use std::collections::BTreeSet;
+use std::ffi::OsStr;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 /// About four thousand tokens: what an agent reads in one call without paging.
-/// The pages this tree replaces weigh 170 to 250 KB each, which no single read
-/// can hold, and which is how an agent ended up grepping them instead.
+/// A page past it can only be read by parts or searched with a grep, which is
+/// how an agent ends up missing what a whole-page read would have shown.
 const MOST_BYTES_A_PAGE_MAY_HOLD: usize = 16 * 1024;
 
 fn workspace_root() -> PathBuf {
@@ -63,9 +74,66 @@ fn pages_under(folder: &Path) -> Vec<PathBuf> {
     pages
 }
 
+fn without_code_spans(line: &str) -> String {
+    let mut kept = String::new();
+    let mut rest = line;
+    while let Some(start) = rest.find('`') {
+        kept.push_str(&rest[..start]);
+        let after = &rest[start..];
+        let ticks = after.chars().take_while(|&c| c == '`').count();
+        let opening = &after[..ticks];
+        let body = &after[ticks..];
+        let mut search_from = 0;
+        let mut closing = None;
+        while let Some(found) = body[search_from..].find('`') {
+            let at = search_from + found;
+            let run = body[at..].chars().take_while(|&c| c == '`').count();
+            if run == ticks {
+                closing = Some(at + run);
+                break;
+            }
+            search_from = at + run;
+        }
+        match closing {
+            Some(end) => {
+                kept.push(' ');
+                rest = &body[end..];
+            }
+            None => {
+                kept.push_str(opening);
+                rest = body;
+            }
+        }
+    }
+    kept.push_str(rest);
+    kept
+}
+
+fn text_outside_code(text: &str) -> String {
+    let mut kept = String::new();
+    let mut fence: Option<char> = None;
+    for line in text.lines() {
+        let trimmed = line.trim_start();
+        let marker = ['`', '~']
+            .into_iter()
+            .find(|&marker| trimmed.starts_with(&marker.to_string().repeat(3)));
+        match (fence, marker) {
+            (None, Some(marker)) => fence = Some(marker),
+            (Some(open), Some(marker)) if open == marker => fence = None,
+            (Some(_), _) => {}
+            (None, None) => {
+                kept.push_str(&without_code_spans(line));
+                kept.push('\n');
+            }
+        }
+    }
+    kept
+}
+
 fn link_targets(text: &str) -> Vec<String> {
+    let text = text_outside_code(text);
     let mut targets = Vec::new();
-    let mut rest = text;
+    let mut rest = text.as_str();
     while let Some(start) = rest.find("](") {
         rest = &rest[start + 2..];
         let Some(end) = rest.find(')') else {
@@ -85,10 +153,30 @@ fn is_a_file_link(target: &str) -> bool {
     !target.is_empty() && !target.starts_with('#') && !has_a_scheme
 }
 
+fn folder_holds_exactly(folder: &Path, name: &OsStr) -> bool {
+    fs::read_dir(folder)
+        .is_ok_and(|entries| entries.flatten().any(|entry| entry.file_name() == name))
+}
+
+/// Each name in the link is checked against the directory listing, so a link in
+/// the wrong letter case is dead here as it is on a case-sensitive disk.
 fn file_a_link_leads_to(page: &Path, target: &str) -> Option<PathBuf> {
     let path_part = target.split('#').next().unwrap_or("");
-    let folder = page.parent()?;
-    fs::canonicalize(folder.join(path_part))
+    let mut walked = page.parent()?.to_path_buf();
+    for component in Path::new(path_part).components() {
+        match component {
+            Component::Normal(name) => {
+                if !folder_holds_exactly(&walked, name) {
+                    return None;
+                }
+                walked.push(name);
+            }
+            Component::ParentDir => walked.push(".."),
+            Component::CurDir => {}
+            Component::RootDir | Component::Prefix(_) => return None,
+        }
+    }
+    fs::canonicalize(walked)
         .ok()
         .filter(|resolved| resolved.is_file())
 }
@@ -119,7 +207,16 @@ fn problems_in(agents_dir: &Path) -> Vec<String> {
     reached.insert(index);
 
     while let Some(page) = to_visit.pop() {
-        let text = fs::read_to_string(&page).unwrap_or_default();
+        let text = match fs::read_to_string(&page) {
+            Ok(text) => text,
+            Err(error) => {
+                problems.push(format!(
+                    "{} cannot be read: {error}",
+                    relative_name(&root, &page)
+                ));
+                continue;
+            }
+        };
         for target in link_targets(&text)
             .into_iter()
             .filter(|target| is_a_file_link(target))
@@ -145,14 +242,19 @@ fn problems_in(agents_dir: &Path) -> Vec<String> {
                 relative_name(&root, page)
             ));
         }
-        let size = fs::metadata(page)
-            .map(|meta| meta.len() as usize)
-            .unwrap_or(0);
-        if size > MOST_BYTES_A_PAGE_MAY_HOLD {
-            problems.push(format!(
-                "{} holds {size} bytes, over the {MOST_BYTES_A_PAGE_MAY_HOLD} a page may hold",
+        match fs::metadata(page) {
+            Ok(meta) if meta.len() as usize > MOST_BYTES_A_PAGE_MAY_HOLD => {
+                problems.push(format!(
+                    "{} holds {} bytes, over the {MOST_BYTES_A_PAGE_MAY_HOLD} a page may hold",
+                    relative_name(&root, page),
+                    meta.len()
+                ));
+            }
+            Ok(_) => {}
+            Err(error) => problems.push(format!(
+                "{} has no size to check: {error}",
                 relative_name(&root, page)
-            ));
+            )),
         }
     }
     problems
@@ -163,7 +265,7 @@ struct Fixture {
 }
 
 impl Fixture {
-    fn holding(name: &str, files: &[(&str, String)]) -> Fixture {
+    fn holding(name: &str, files: &[(&str, &str)]) -> Fixture {
         let root = std::env::temp_dir().join(format!(
             "larissa_agents_docs_tree_{name}_{}",
             std::process::id()
@@ -177,11 +279,16 @@ impl Fixture {
         }
         Fixture { root }
     }
-}
 
-impl Fixture {
     fn agents(&self) -> PathBuf {
         self.root.join("agents")
+    }
+
+    fn write_bytes(&self, path: &str, bytes: &[u8]) {
+        let file = self.agents().join(path);
+        fs::create_dir_all(file.parent().expect("a file sits in a folder"))
+            .expect("create the fixture folder");
+        fs::write(&file, bytes).expect("write the fixture bytes");
     }
 }
 
@@ -191,10 +298,6 @@ impl Drop for Fixture {
     }
 }
 
-fn page(text: &str) -> String {
-    text.to_string()
-}
-
 #[test]
 fn a_tree_whose_links_all_lead_somewhere_and_whose_pages_are_all_reached_has_no_problem() {
     let fixture = Fixture::holding(
@@ -202,16 +305,14 @@ fn a_tree_whose_links_all_lead_somewhere_and_whose_pages_are_all_reached_has_no_
         &[
             (
                 "README.md",
-                page(
-                    "Read [the solid](solid/README.md) or [the web](https://example.org/x) or [up](#top) or [mail](mailto:a@b.c).",
-                ),
+                "Read [`the solid`](solid/README.md) or [the web](https://example.org/x) or [up](#top) or [mail](mailto:a@b.c).",
             ),
             (
                 "solid/README.md",
-                page("Back to [the index](../README.md#top), then [faces](faces.md \"title\")."),
+                "Back to [the index](../README.md#top), then [faces](faces.md \"title\").",
             ),
-            ("solid/faces.md", page("See [the map](../../outside.md).")),
-            ("../outside.md", page("A page outside the tree.")),
+            ("solid/faces.md", "See [the map](../../outside.md)."),
+            ("../outside.md", "A page outside the tree."),
         ],
     );
 
@@ -225,8 +326,8 @@ fn a_link_to_a_file_that_does_not_exist_is_reported() {
     let fixture = Fixture::holding(
         "dead_link",
         &[
-            ("README.md", page("Read [the solid](solid/README.md).")),
-            ("solid/README.md", page("See [the faces](faces.md).")),
+            ("README.md", "Read [the solid](solid/README.md)."),
+            ("solid/README.md", "See [the faces](faces.md)."),
         ],
     );
 
@@ -244,9 +345,9 @@ fn a_page_no_link_leads_to_is_reported() {
     let fixture = Fixture::holding(
         "orphan",
         &[
-            ("README.md", page("Read [the solid](solid/README.md).")),
-            ("solid/README.md", page("Nothing below.")),
-            ("solid/forgotten.md", page("Nobody links here.")),
+            ("README.md", "Read [the solid](solid/README.md)."),
+            ("solid/README.md", "Nothing below."),
+            ("solid/forgotten.md", "Nobody links here."),
         ],
     );
 
@@ -264,9 +365,9 @@ fn a_page_linked_only_from_another_orphan_is_still_unreachable() {
     let fixture = Fixture::holding(
         "orphan_chain",
         &[
-            ("README.md", page("Nothing.")),
-            ("a.md", page("See [b](b.md).")),
-            ("b.md", page("See [a](a.md).")),
+            ("README.md", "Nothing."),
+            ("a.md", "See [b](b.md)."),
+            ("b.md", "See [a](a.md)."),
         ],
     );
 
@@ -276,19 +377,13 @@ fn a_page_linked_only_from_another_orphan_is_still_unreachable() {
 }
 
 #[test]
-fn a_page_over_the_size_an_agent_reads_at_once_is_reported() {
+fn a_page_one_byte_over_the_size_an_agent_reads_at_once_is_reported() {
+    let over = "x".repeat(MOST_BYTES_A_PAGE_MAY_HOLD + 1);
     let fixture = Fixture::holding(
         "too_long",
         &[
-            ("README.md", page("Read [the solid](solid/README.md).")),
-            (
-                "solid/README.md",
-                format!(
-                    "{}{}",
-                    "x".repeat(MOST_BYTES_A_PAGE_MAY_HOLD),
-                    " and one byte more"
-                ),
-            ),
+            ("README.md", "Read [the solid](solid/README.md)."),
+            ("solid/README.md", &over),
         ],
     );
 
@@ -297,7 +392,7 @@ fn a_page_over_the_size_an_agent_reads_at_once_is_reported() {
     assert_eq!(problems.len(), 1, "expected one problem, got {problems:?}");
     assert!(
         problems[0].contains("solid/README.md")
-            && problems[0].contains(&(MOST_BYTES_A_PAGE_MAY_HOLD + 18).to_string()),
+            && problems[0].contains(&(MOST_BYTES_A_PAGE_MAY_HOLD + 1).to_string()),
         "the report must name the page and its size: {problems:?}"
     );
 }
@@ -305,17 +400,16 @@ fn a_page_over_the_size_an_agent_reads_at_once_is_reported() {
 #[test]
 fn a_page_exactly_at_the_size_an_agent_reads_at_once_is_let_through() {
     let link = "[the solid](solid/README.md) ";
+    let at_the_bound = format!(
+        "{link}{}",
+        "x".repeat(MOST_BYTES_A_PAGE_MAY_HOLD - link.len())
+    );
+    assert_eq!(at_the_bound.len(), MOST_BYTES_A_PAGE_MAY_HOLD);
     let fixture = Fixture::holding(
         "at_the_bound",
         &[
-            (
-                "README.md",
-                format!(
-                    "{link}{}",
-                    "x".repeat(MOST_BYTES_A_PAGE_MAY_HOLD - link.len())
-                ),
-            ),
-            ("solid/README.md", page("Nothing below.")),
+            ("README.md", &at_the_bound),
+            ("solid/README.md", "Nothing below."),
         ],
     );
 
@@ -328,8 +422,130 @@ fn a_page_exactly_at_the_size_an_agent_reads_at_once_is_let_through() {
 }
 
 #[test]
+fn a_link_example_inside_a_code_fence_or_a_code_span_is_not_a_dead_link() {
+    let fixture = Fixture::holding(
+        "examples_are_not_links",
+        &[(
+            "README.md",
+            "Write a link like this:\n\n```\n[a](missing.md)\n```\n\n~~~\n[b](gone.md)\n~~~\n\nOr `[c](nowhere.md)` inline, or ``[d](`void.md)`` with two ticks.\n",
+        )],
+    );
+
+    let problems = problems_in(&fixture.agents());
+
+    assert!(
+        problems.is_empty(),
+        "an example is not a link, yet {problems:?}"
+    );
+}
+
+#[test]
+fn a_page_linked_only_from_inside_a_code_fence_is_unreachable() {
+    let fixture = Fixture::holding(
+        "linked_from_a_fence",
+        &[
+            ("README.md", "Example:\n\n```\n[a](a.md)\n```\n"),
+            ("a.md", "Nothing."),
+        ],
+    );
+
+    let problems = problems_in(&fixture.agents());
+
+    assert_eq!(problems.len(), 1, "expected one problem, got {problems:?}");
+    assert!(
+        problems[0].contains("a.md") && problems[0].contains("not reached"),
+        "the report must name the unreached page: {problems:?}"
+    );
+}
+
+#[test]
+fn a_page_linked_only_from_inside_a_code_span_is_unreachable() {
+    let fixture = Fixture::holding(
+        "linked_from_a_span",
+        &[("README.md", "Example: `[a](a.md)`."), ("a.md", "Nothing.")],
+    );
+
+    let problems = problems_in(&fixture.agents());
+
+    assert_eq!(problems.len(), 1, "expected one problem, got {problems:?}");
+    assert!(
+        problems[0].contains("a.md") && problems[0].contains("not reached"),
+        "the report must name the unreached page: {problems:?}"
+    );
+}
+
+#[test]
+fn a_link_whose_letter_case_differs_from_the_file_name_is_reported() {
+    let fixture = Fixture::holding(
+        "wrong_case",
+        &[
+            ("README.md", "Read [the solid](solid/readme.md)."),
+            ("solid/README.md", "Nothing below."),
+        ],
+    );
+
+    let problems = problems_in(&fixture.agents());
+
+    assert!(
+        problems
+            .iter()
+            .any(|problem| problem.contains("solid/readme.md") && problem.contains("not a file")),
+        "a link in the wrong case must be a dead link on every filesystem: {problems:?}"
+    );
+}
+
+#[test]
+fn a_folder_in_the_wrong_case_inside_a_link_is_reported() {
+    let fixture = Fixture::holding(
+        "wrong_folder_case",
+        &[
+            ("README.md", "Read [the solid](Solid/README.md)."),
+            ("solid/README.md", "Nothing below."),
+        ],
+    );
+
+    let problems = problems_in(&fixture.agents());
+
+    assert!(
+        problems
+            .iter()
+            .any(|problem| problem.contains("Solid/README.md") && problem.contains("not a file")),
+        "a folder in the wrong case must be a dead link on every filesystem: {problems:?}"
+    );
+}
+
+#[test]
+fn a_page_that_cannot_be_read_is_reported() {
+    let fixture = Fixture::holding("unreadable_page", &[("README.md", "Read [b](b.md).")]);
+    fixture.write_bytes("b.md", &[0xff, 0xfe, 0xfd]);
+
+    let problems = problems_in(&fixture.agents());
+
+    assert_eq!(problems.len(), 1, "expected one problem, got {problems:?}");
+    assert!(
+        problems[0].contains("b.md") && problems[0].contains("cannot be read"),
+        "the report must name the page and say it cannot be read: {problems:?}"
+    );
+}
+
+#[test]
+fn an_index_that_cannot_be_read_is_reported() {
+    let fixture = Fixture::holding("unreadable_index", &[]);
+    fixture.write_bytes("README.md", &[0xff, 0xfe, 0xfd]);
+
+    let problems = problems_in(&fixture.agents());
+
+    assert!(
+        problems
+            .iter()
+            .any(|problem| problem.contains("README.md") && problem.contains("cannot be read")),
+        "an index that cannot be read must be a problem: {problems:?}"
+    );
+}
+
+#[test]
 fn a_tree_with_no_index_is_reported() {
-    let fixture = Fixture::holding("no_index", &[("solid/README.md", page("Nothing."))]);
+    let fixture = Fixture::holding("no_index", &[("solid/README.md", "Nothing.")]);
 
     let problems = problems_in(&fixture.agents());
 
@@ -351,28 +567,63 @@ fn the_agents_docs_tree_has_no_dead_link_no_orphan_and_no_page_too_long() {
 }
 
 #[test]
-fn every_crate_has_an_index_page_linked_from_the_agents_index() {
-    let root = workspace_root();
-    let agents = root.join("docs/agents");
+fn a_crate_page_that_does_not_exist_and_one_that_is_not_linked_are_told_apart() {
+    let fixture = Fixture::holding(
+        "crate_pages",
+        &[
+            ("README.md", "Read [the solid](solid/README.md)."),
+            ("solid/README.md", "Nothing below."),
+            ("sketch/README.md", "Nobody links here."),
+        ],
+    );
+
+    let problems = crate_page_problems(
+        &fixture.agents(),
+        &["solid".into(), "sketch".into(), "part".into()],
+    );
+
+    assert_eq!(problems.len(), 2, "expected two problems, got {problems:?}");
+    assert!(
+        problems[0].contains("sketch/README.md") && problems[0].contains("exists but"),
+        "an unlinked page must say it exists: {problems:?}"
+    );
+    assert!(
+        problems[1].contains("part/README.md")
+            && problems[1].contains("does not exist")
+            && !problems[1].contains("exists but"),
+        "a missing page must say it does not exist: {problems:?}"
+    );
+}
+
+#[test]
+fn an_agents_index_that_cannot_be_read_fails_the_crate_pages_check() {
+    let fixture = Fixture::holding("crate_pages_no_index", &[("solid/README.md", "Nothing.")]);
+    fixture.write_bytes("README.md", &[0xff, 0xfe]);
+
+    let problems = crate_page_problems(&fixture.agents(), &["solid".into()]);
+
+    assert!(
+        problems
+            .iter()
+            .any(|problem| problem.contains("README.md") && problem.contains("cannot be read")),
+        "an index that cannot be read must be a problem: {problems:?}"
+    );
+}
+
+fn crate_page_problems(agents: &Path, crates: &[String]) -> Vec<String> {
     let index = agents.join("README.md");
-    let index_text = fs::read_to_string(&index).unwrap_or_default();
+    let index_text = match fs::read_to_string(&index) {
+        Ok(text) => text,
+        Err(error) => return vec![format!("docs/agents/README.md cannot be read: {error}")],
+    };
     let linked: BTreeSet<PathBuf> = link_targets(&index_text)
         .iter()
         .filter(|target| is_a_file_link(target))
         .filter_map(|target| file_a_link_leads_to(&index, target))
         .collect();
 
-    let mut crates: Vec<String> = fs::read_dir(root.join("crates"))
-        .expect("the crates folder")
-        .flatten()
-        .filter(|entry| entry.path().is_dir())
-        .map(|entry| entry.file_name().to_string_lossy().into_owned())
-        .collect();
-    crates.sort();
-    assert!(!crates.is_empty(), "no crate found under crates/");
-
     let mut problems = Vec::new();
-    for name in &crates {
+    for name in crates {
         let crate_page = agents.join(name).join("README.md");
         match fs::canonicalize(&crate_page) {
             Err(_) => problems.push(format!("docs/agents/{name}/README.md does not exist")),
@@ -382,6 +633,22 @@ fn every_crate_has_an_index_page_linked_from_the_agents_index() {
             Ok(_) => {}
         }
     }
+    problems
+}
+
+#[test]
+fn every_crate_has_an_index_page_linked_from_the_agents_index() {
+    let root = workspace_root();
+    let mut crates: Vec<String> = fs::read_dir(root.join("crates"))
+        .expect("the crates folder")
+        .flatten()
+        .filter(|entry| entry.path().is_dir())
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .collect();
+    crates.sort();
+    assert!(!crates.is_empty(), "no crate found under crates/");
+
+    let problems = crate_page_problems(&root.join("docs/agents"), &crates);
 
     assert!(
         problems.is_empty(),

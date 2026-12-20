@@ -1,15 +1,15 @@
 # larissa_solid
 
-The matter as a `Body`: extrusion, booleans and the exact kernel behind them. A
-domain: it takes nothing but `glam` and `serde`, and stays flat. It lives in
+The matter as a `Body`: extrusion, revolution, fillets and chamfers, sections,
+booleans and the exact kernel behind them, and the STEP and STL files a body is
+written to and read from. A domain: it takes nothing but `glam` and `serde`, and stays flat. It lives in
 `crates/solid/`.
 
 Back to the [index](../README.md).
 
 ## Subjects
 
-The list is still empty: the pages that follow (#1231 for the code map, #1233
-for `solid`, #1234 for `sketch`) will fill it.
+No subject page yet: read the pages below, by part.
 
 Until then, read [`exact-kernel.md`](../../exact-kernel.md) when you need the
 design of the kernel, [`extrusion.md`](../../extrusion.md) for the drawn area
