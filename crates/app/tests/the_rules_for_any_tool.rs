@@ -275,7 +275,7 @@ fn agents_md_points_at_the_code_map_and_the_architecture() {
     let agents = read_at_root("AGENTS.md");
     let targets = link_targets(&agents);
 
-    for expected in ["docs/code-map.md", "docs/ARCHITECTURE.md"] {
+    for expected in ["docs/agents/README.md", "docs/ARCHITECTURE.md"] {
         assert!(
             targets.iter().any(|target| target == expected),
             "AGENTS.md has to link to {expected}, and links to {targets:?}"
