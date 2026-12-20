@@ -37,7 +37,9 @@
 //!   `a_reference_with_no_section_is_not_a_citation`
 //!
 //! The anchor sentences are copied from `CLAUDE.md` as it stood when #1226 was
-//! opened, one per section. Whitespace is normalised before they are compared,
+//! opened, one per section, and a few more for the rules a section hides: the
+//! merge rule, `CAO_SKIP_GATE`, the dependencies of the two domains, the
+//! history, the line count and the question. Whitespace is normalised before they are compared,
 //! so a sentence wrapped over two lines still counts. What this cannot tell: a
 //! rule reworded in `CLAUDE.md` so that no anchor survives. The size bound is
 //! what catches that, by leaving no room for a section.
@@ -61,7 +63,7 @@ const RULE_SECTIONS: [&str; 8] = [
     "Style",
 ];
 
-const ANCHOR_SENTENCES: [&str; 9] = [
+const ANCHOR_SENTENCES: [&str; 15] = [
     "for the whole picture before any structural change",
     "An issue is worked through `resolve-issue`.",
     "Everything a developer reads is in English.",
@@ -71,11 +73,17 @@ const ANCHOR_SENTENCES: [&str; 9] = [
     "None of it governs this repository.",
     "Do not add a feature, a crate or an abstraction nobody asked for.",
     "No comments except for a non-obvious reason",
+    "No pull request is merged without a human's word.",
+    "`CAO_SKIP_GATE` belongs to the human",
+    "take nothing but `glam` and `serde`",
+    "Git history is not rewritten",
+    "No line count in prose.",
+    "Ask, at any point, when something is unclear",
 ];
 
 const IMPORT_LINE: &str = "@AGENTS.md";
 
-const CLAUDE_MD_SIZE_BOUND: usize = 2500;
+const CLAUDE_MD_SIZE_BOUND: usize = 1500;
 
 const ENFORCING_TESTS: [&str; 4] = ["language.rs", "architecture.rs", "criteria.rs", "gate.rs"];
 
@@ -559,10 +567,10 @@ fn rules_back_in(claude: &str) -> Vec<String> {
         }
     }
 
-    if claude.len() > CLAUDE_MD_SIZE_BOUND {
+    let characters = claude.chars().count();
+    if characters > CLAUDE_MD_SIZE_BOUND {
         complaints.push(format!(
-            "CLAUDE.md is {} characters, over the bound of {CLAUDE_MD_SIZE_BOUND}",
-            claude.len()
+            "CLAUDE.md is {characters} characters, over the bound of {CLAUDE_MD_SIZE_BOUND}"
         ));
     }
 

@@ -143,8 +143,8 @@ The tests in `crates/app/tests/` that enforce them. They run in the CI, and
 - `criteria.rs`: what an issue asked for, held against the tests that answer it.
 - `gate.rs`: the local gate and the CI agree on what "the repository is fine"
   means.
-- `the_rules_for_any_tool.rs`: this file carries the rules, and `CLAUDE.md` only
-  imports it.
+- `the_rules_for_any_tool.rs`: `AGENTS.md` holds the rules, and nothing else
+  carries a rule that it does not.
 
 ## Before a push
 
