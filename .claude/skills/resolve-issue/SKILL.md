@@ -204,8 +204,8 @@ git diff --stat HEAD~1 HEAD
 git diff HEAD~1 HEAD -- '*/tests/*'    # must be empty
 ```
 
-**Never skipped, at any size:** Criteria and CI, and the red test written and
-seen failing before the code. A Small change that turns out to need a second
+**Never skipped, at any size:** Criteria and CI, and, wherever a test can reach
+the change, the red test written and seen failing before the code. A Small change that turns out to need a second
 criterion, a second crate or the kernel is not Small any more: say so, and run
 it as the larger size from there.
 
