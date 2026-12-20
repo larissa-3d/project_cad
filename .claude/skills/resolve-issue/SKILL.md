@@ -139,10 +139,10 @@ a test that asserts something adjacent, `implementer` for the rest.
 ### 8. The pull request
 
 The last fixes committed, in the voice `open-a-task` asks for, `pr-writer` gets
-the branch, the issue number, the `criteria-checker` verdicts, what
-`mutation-hunter` said or that it was skipped, what was set aside, and each
-model override with its step and its reason. It
-pushes — the hook runs format and clippy, and a red one comes back to
+the branch, the issue number, the size you named, the `criteria-checker`
+verdicts, what `mutation-hunter` said or that it was skipped, the steps skipped
+and why, what was set aside, and each model override with its step and its
+reason. It pushes — the hook runs format and clippy, and a red one comes back to
 `implementer` — opens the pull request, and stops. **Nobody merges without the
 human's word.**
 
@@ -163,10 +163,56 @@ Before a third attempt, **attack the premise**: when two fixes that share one
 premise fail the same way, write that premise in one sentence and question it,
 rather than trying a third fix built on it.
 
+## The size of the change
+
+Nine cold starts and nine handoffs are out of proportion with a one-criterion
+fix. **Name the size before step 1**, from the issue and what `code-locator` or
+the issue itself says of the files, and carry it to the pull request body. The
+size moves which steps run, never what each step owes: the agents stay, only
+when each is called changes.
+
+The test that sorts a change, in this order:
+
+- **Large** — the issue touches **several crates**, or the **kernel**
+  (`crates/solid/`) or the **solver** (`crates/sketch/src/solver*`).
+- **Small** — **one criterion**, **one crate**, **a handful of files** (five or
+  fewer, tests included), and not Large.
+- **Usual** — everything else.
+
+In doubt between two sizes, take the larger.
+
+| Size | What runs |
+| --- | --- |
+| Small | red, then green, each by its own agent; review; criteria; pull request; CI |
+| Usual | the whole pipeline, with a fresh `test-writer` and `implementer` per criterion |
+| Large | the whole pipeline, with mutants wherever the diff reaches a domain crate |
+
+Locate and Mutants follow their own rule under **What may be skipped**, at every
+size: a Small change in `crates/sketch/` outside the solver still gets its
+mutants.
+
+**On the Small path, red and green are two commits by two successive agents**,
+never one agent doing both: the point of the split is that the code's author
+did not write the test. `test-writer` writes the red test and watches it fail;
+the orchestrator commits it alone; `implementer`, a new agent, makes it pass
+and its work is the second commit. Nothing is pushed between the two, so the CI
+never reads the red tip. The orchestrator checks the second commit as it checks
+the unstaged diff above:
+
+```sh
+git diff --stat HEAD~1 HEAD
+git diff HEAD~1 HEAD -- '*/tests/*'    # must be empty
+```
+
+**Never skipped, at any size:** Criteria and CI, and the red test written and
+seen failing before the code. A Small change that turns out to need a second
+criterion, a second crate or the kernel is not Small any more: say so, and run
+it as the larger size from there.
+
 ## What may be skipped
 
 Nine agents for a typo is waste. Say which steps you skip, and why, in the pull
-request body.
+request body, along with the size you named.
 
 - **Locate** — the issue names the file.
 - **Red** — nothing a test can reach changes: a document, a skill, a comment.
