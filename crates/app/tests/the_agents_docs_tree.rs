@@ -27,9 +27,9 @@
 //! - `language.rs` passes on the new names; file names are English and
 //!   snake_case — no test: `language.rs` holds that no name is French, and
 //!   snake_case is kept by hand, because nothing enforces it on documents
-//! - `AGENTS.md` and `CLAUDE.md` point at `docs/agents/README.md` for where to
-//!   read — `claude_md_points_at_the_agents_index`; `AGENTS.md` is #1226's to
-//!   carry and does not exist yet, so nothing here asserts on it
+//! - `AGENTS.md` points at `docs/agents/README.md` for where to
+//!   read — `agents_md_points_at_the_agents_index`; `CLAUDE.md` imports `AGENTS.md`
+//!   and holds no such line of its own
 //!
 //! A link is the markdown inline form `[text](target)`. A target with a scheme
 //! (`https:`, `mailto:`) or made of an anchor alone is not a file and is left
@@ -658,11 +658,11 @@ fn every_crate_has_an_index_page_linked_from_the_agents_index() {
 }
 
 #[test]
-fn claude_md_points_at_the_agents_index() {
-    let claude = fs::read_to_string(workspace_root().join("CLAUDE.md")).expect("CLAUDE.md");
+fn agents_md_points_at_the_agents_index() {
+    let agents = fs::read_to_string(workspace_root().join("AGENTS.md")).expect("AGENTS.md");
 
     assert!(
-        claude.contains("docs/agents/README.md"),
-        "CLAUDE.md must send an agent to docs/agents/README.md for where to read"
+        agents.contains("docs/agents/README.md"),
+        "AGENTS.md must send an agent to docs/agents/README.md for where to read"
     );
 }

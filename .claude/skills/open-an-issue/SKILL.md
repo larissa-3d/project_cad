@@ -57,7 +57,7 @@ reads their own words back instead of thinking.
 - **What was decided on the way**, and what was set aside, with the reason.
   That is the part nobody can reconstruct later.
 
-English, as `CLAUDE.md`, *Language*, says; a sentence the user sees is quoted
+English, as `AGENTS.md`, *Language*, says; a sentence the user sees is quoted
 inside it.
 
 ## An issue that decides rather than builds
@@ -72,7 +72,7 @@ on it come after, naming it.
 ## When not to interrogate
 
 A typo, a crash with one obvious right behaviour, a rule already written in
-`CLAUDE.md` that the code breaks: open the issue and get on with it. The
+`AGENTS.md` that the code breaks: open the issue and get on with it. The
 questions above are for an issue about **behaviour**, an **architecture
 decision**, or anything with more than one sensible shape.
 

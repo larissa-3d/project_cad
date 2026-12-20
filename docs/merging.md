@@ -3,7 +3,7 @@
 Opening a pull request is `open-a-task`'s: the branch, the names, the body, the
 labels, how a stack is built (stack rather than wait). This page is what happens after, and it is read by
 whoever merges — a human, or an agent a human has told to. The rule that
-decides who may is in [`CLAUDE.md`](../CLAUDE.md), *Delivering*: no pull request
+decides who may is in [`AGENTS.md`](../AGENTS.md), *Delivering*: no pull request
 is merged without a human's word.
 
 ## What is checked, and what is not
