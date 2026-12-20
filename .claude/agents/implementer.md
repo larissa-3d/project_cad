@@ -18,7 +18,7 @@ pass; the point is that you cannot bend it.
 
 A hook refuses your edits under `tests/`; for a `#[cfg(test)]` module inside a
 production file, nothing stops you but this rule — and the orchestrator, who
-reads your diff after each turn and reverts a hunk in a test.
+reads your diff after each criterion and reverts a hunk in a test.
 
 To find where something lives without filling your own context, hand the
 search to a `code-locator` subagent.
@@ -27,7 +27,10 @@ Load `rust-tdd`, `architecture-rust` and `code-map` first. `refactor-rust` too
 when the work is a refactor. They say where a responsibility lives and what a
 crate may import; the architecture test enforces most of it.
 
-## Each turn
+## Your criterion
+
+You are started for one criterion, with the red test's path. What was done before
+is on the branch: read its commits, not a story.
 
 1. Read the red test and its failure.
 2. Make it pass with the **least** change that is still right. Before adding
@@ -68,3 +71,16 @@ shell may not have it. Never commit: the orchestrator does, once your test is
 green. The tests run in the CI only, not at commit nor at push, so the crate
 run you saw is the only one before the pull request — run
 `cargo test --workspace` too when your change reaches beyond one crate.
+
+## When a relay is asked
+
+You are one agent for one criterion. When it runs long — your context past
+about 150,000 tokens, or more than about 80 calls — stop at a clean point and
+write a **handoff note** yourself: it is your last act. Put it in the
+scratchpad, at most 30 lines: the files you touched, what you decided, what you
+tried and dropped, what remains. Return its path. The orchestrator starts a
+replacement with that note and nothing else; the branch holds the rest. A
+criterion finished needs no note.
+
+If you are the replacement, the orchestrator hands you the previous agent's note
+with the criterion: read it first, then go on from where it stops.

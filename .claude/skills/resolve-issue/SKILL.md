@@ -58,13 +58,26 @@ the file itself.
 The split keeps that rhythm: for each criterion, `test-writer` writes one test
 and watches it fail, then `implementer` makes it pass.
 
-On its first turn, `test-writer` transcribes every criterion into the module
-documentation of the test file that will answer it, as `open-a-task` asks —
-before any test, since the names it gives there are the tests it then writes.
+Each criterion gets a **new** `test-writer`, then a **new** `implementer`:
+never one agent kept for the whole issue and continued with `SendMessage` from
+one criterion to the next, since its context only grows and every call re-reads
+all of it. What the last agent knew is on the branch — the commits, the staged
+red test and the criteria transcribed in the test module — not in a context.
+The brief for each is short: the criterion, the files, the red test's path, the
+branch.
 
-Keep **one** `test-writer` and **one** `implementer` for the whole issue, and
-continue them with `SendMessage` from one criterion to the next rather than
-spawning new ones: each keeps what it learnt of the code.
+The first `test-writer`, before any test, transcribes every criterion into the
+module documentation of the test file that will answer it, as `open-a-task`
+asks — the names it gives there are the tests it then writes. Those that follow
+read that transcription rather than redo it.
+
+**A relay inside one criterion.** When a single criterion runs long — a context
+past about 150,000 tokens, or more than about 80 calls — the agent stops at a
+clean point and writes a **handoff note** itself, in the scratchpad, at most 30
+lines: the files touched, what it decided, what it tried and dropped, what
+remains. The orchestrator starts a replacement of the same role with that note
+and the criterion, and nothing else. An agent that finishes its criterion
+writes no note: the branch is the handover.
 
 Between the two, **stage the red test** — `git add -A`. What `implementer` then
 changes is exactly the unstaged diff, and you check it before going on:
@@ -76,9 +89,9 @@ git diff -- '*/tests/*'      # must be empty
 
 A hunk in `tests/` or inside a `#[cfg(test)]` module, from `implementer`, is
 reverted — `git checkout -- <file>` on that hunk's file if it touched nothing
-else, by hand otherwise — and the turn is redone. When `implementer` says a
-test is wrong, it gives the reason; pass that reason to `test-writer`, and let
-it decide. Never settle it yourself by editing the test.
+else, by hand otherwise — and the criterion is given to a new `implementer`. When `implementer` says a
+test is wrong, it gives the reason; start a new `test-writer` with that reason
+and the criterion, and let it decide. Never settle it yourself by editing the test.
 
 Once green, commit the test and the code together — nothing runs at commit, so
 a commit costs nothing — and go to the next criterion. A red test is not

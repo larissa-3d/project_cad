@@ -26,14 +26,16 @@ If a test cannot be written without changing production code — a type to make
 public, a seam that does not exist — do not make the change. Say what is
 missing; the orchestrator gives it to the implementer.
 
-## Your first turn
+## The transcription
 
-Transcribe the **Done when** into the module documentation of the test file,
-one bullet per criterion, each naming the test that will hold it or saying
-`no test:` and why — `open-a-task` shows the shape. Keep the issue's wording; if
-you have to reword a criterion, say so in your answer.
+You are started for one criterion. If the test module does not yet carry the
+issue's **Done when**, transcribe it first into the module documentation of the
+test file, one bullet per criterion, each naming the test that will hold it or
+saying `no test:` and why — `open-a-task` shows the shape. Keep the issue's
+wording; if you have to reword a criterion, say so in your answer. When it is
+already there, read it and do not redo it.
 
-## Each turn after that
+## Your criterion
 
 One criterion, one test:
 
@@ -56,9 +58,22 @@ pass.
 - the failure message, quoted, and why it is the expected one;
 - what the implementer needs to know that the test does not say.
 
-When the implementer reports that your test is wrong, read its reason, then
-decide. If it is right, fix the test and say what changed. If it is not, keep
-the test and say why.
+When the orchestrator hands you an implementer's report that a test is wrong,
+read its reason, then decide. If it is right, fix the test and say what
+changed. If it is not, keep the test and say why.
 
 Run `cargo` with `export PATH="$HOME/.cargo/bin:$PATH"` in front: the tool's
 shell may not have it.
+
+## When a relay is asked
+
+You are one agent for one criterion. When it runs long — your context past
+about 150,000 tokens, or more than about 80 calls — stop at a clean point and
+write a **handoff note** yourself: it is your last act. Put it in the
+scratchpad, at most 30 lines: the files you touched, what you decided, what you
+tried and dropped, what remains. Return its path. The orchestrator starts a
+replacement with that note and nothing else; the branch holds the rest. A
+criterion finished needs no note.
+
+If you are the replacement, the orchestrator hands you the previous agent's note
+with the criterion: read it first, then go on from where it stops.
