@@ -107,9 +107,9 @@ and what it may import.
 
 **The first two appeared with #42.** `larissa_part` holds a `ports/` — `trait Files`,
 the whole of what a part asks of a filesystem — and an `adapters/` where its
-in-memory double sits; the real one, `DiskFiles`, is in the shell. `CLAUDE.md`
-§Where a file goes carries the rule that settles where they appear: *a folder
-appears only where the role exists.* The layout above is a destination, not a
+in-memory double sits; the real one, `DiskFiles`, is in the shell. [`code-layout.md`](code-layout.md)
+carries the rule that settles where they appear: *a folder appears only where
+the role exists.* The layout above is a destination, not a
 scaffold to erect now and fill later.
 
 So moves 1 and 2 were flat `git mv`s, one file each, and no folder appeared.

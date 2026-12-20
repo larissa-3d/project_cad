@@ -65,9 +65,9 @@ soon as a mode carries non-trivial business logic it becomes its own crate
 
 ## Inside a crate, the role is the folder
 
-Never a suffix in the name: a Rust module name is an identifier, so
-`button.ui.rs` and `part-repository.rs` cannot name a module at all. Files and
-folders are snake_case, and the path carries the job.
+The naming — never a suffix, snake_case, the path carries the job — is written
+in [`docs/code-layout.md`](../../../docs/code-layout.md), *The role is the
+folder* and *Names*.
 
 There are three topologies, and a folder appears only where its role exists.
 
@@ -110,9 +110,9 @@ The last line is dependency inversion entire: a service names the trait, and
 something above it decides what goes in. That is what lets a test hand it a
 `HashMap` where production hands it a zip file.
 
-**No `utils`, `helpers`, `common`, `misc`, `shared`, `manager`, `handler`.** A
-name that does not say what is inside is where responsibilities come to hide.
-Name what is in it, or put it with the thing it serves.
+The names a file may not carry are listed in
+[`docs/code-layout.md`](../../../docs/code-layout.md), *Names*. Name what is in
+it, or put it with the thing it serves.
 
 ## The presenter, which is what a hook would have been
 
@@ -319,14 +319,12 @@ messages inside test modules are #129.
 
 ## SOLID, applied here
 
-**Single responsibility.** The budget is **400 lines**, and the test holds it.
-The repellent is `app/src/screens/viewport.rs`, the largest file in the
-repository by a wide margin, where the camera, hit-testing, keyboard input,
-gestures and annotation drawing all live together. The files over budget are
-named in `FILES_OVER_THE_LINE_BUDGET`, each with the length it had the day the
-rule landed, and none of them may grow.
-Once one falls back under 400 its entry has to go — a list of exceptions nobody
-prunes stops being a debt and becomes a second standard.
+**Single responsibility.** The budget of lines per file is in
+[`docs/code-layout.md`](../../../docs/code-layout.md), *The budget*, and the
+test holds it. The repellent is `app/src/screens/viewport.rs`, the largest file
+in the repository by a wide margin, where the camera, hit-testing, keyboard
+input, gestures and annotation drawing all live together. The files over budget
+are named in `FILES_OVER_THE_LINE_BUDGET`.
 
 A file that grows is signalling one responsibility too many, not a need for
 subheadings.

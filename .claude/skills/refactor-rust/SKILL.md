@@ -115,7 +115,7 @@ Both lower a ratchet, and the commit message should say which.
 
 `crates/app/tests/architecture.rs` holds four: files still reaching for the disk
 or the clock, lines of user-facing wording still below `larissa_app`, files past the
-400-line budget, and widgets a screen still dresses by hand.
+line budget, and widgets a screen still dresses by hand.
 
 **A figure only ever goes down.** Lowering one is the visible result of a
 refactor and belongs in its commit message. Raising one to make the gate pass

@@ -18,7 +18,7 @@ The map says which file, not that the whole file is to be read. A whole-file
 `Read` of a large page stays in the context and is read again at every later
 call: it is the most expensive thing an agent does here.
 
-- **Large** is a file over the 400-line budget, a page of `docs/` known to be
+- **Large** is a file over the line budget (`docs/code-layout.md`), a page of `docs/` known to be
   long (`code-map.md`, `exact-kernel.md`, `exact-kernel-failures.md`), or a file
   whose length you do not know. `wc -l` it first; under the budget, read it
   whole.

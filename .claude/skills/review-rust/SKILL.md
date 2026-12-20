@@ -17,17 +17,17 @@ file reads it by parts, with `Read`'s `offset` and `limit`.
 
 ## Size and responsibility
 
-The budget is **400 lines**, held by the gate. The files already over it are
-named in `FILES_ALLOWED_TO_REACH_OUTSIDE`'s neighbour
+The budget of lines per file is held by the gate and written in
+[`docs/code-layout.md`](../../../docs/code-layout.md), *The budget*. The files
+already over it are named in `FILES_ALLOWED_TO_REACH_OUTSIDE`'s neighbour
 `FILES_OVER_THE_LINE_BUDGET`, each with the length it had the day the rule
-landed; none of them may grow. Read that list to calibrate against, rather than
-a figure written here that a `cargo fmt` would falsify — it also says which
-files are the largest, and it is the only place that says so without going
-stale.
+landed. Read that list to calibrate against, rather than a figure written here
+that a `cargo fmt` would falsify — it also says which files are the largest, and
+it is the only place that says so without going stale.
 
 - [ ] Is the file I touched growing again? If so, could what I am adding live
       elsewhere?
-- [ ] Did a file fall back under 400? Then drop its entry from the test — that
+- [ ] Did a file fall back under the budget? Then drop its entry from the test — that
       is the result, and it is worth saying in the commit message.
 - [ ] Does a function run past a screen? Does it do more than one thing?
 - [ ] Did I add a parameter to a function that already had five? That is usually
@@ -82,16 +82,12 @@ What the test cannot see:
       line below is deleted, not rewritten. The story of your own change goes in
       the commit message.
 - [ ] **Never a comment on a test.** The test name is the sentence.
-- [ ] Code, test names, documentation, branch names and commit messages in
-      **English**. Text the user reads in **French**, and only in `larissa_app`.
-- [ ] No new French wording below `larissa_app` — the layer underneath returns a
-      named case.
+- [ ] The language rule held — `CLAUDE.md`, *Language*: English everywhere a
+      developer reads, French only in `larissa_app`, a named case below it.
 - [ ] `larissa_part` imports no interface crate.
-- [ ] Files and folders in **snake_case**, and none of them named `utils`,
-      `helpers`, `common`, `misc`, `shared`, `manager` or `handler`. A name that
-      says nothing is where responsibilities come to hide.
-- [ ] No suffix in a file name to carry a role — `button.ui.rs` is not a module
-      Rust can name. The folder carries it.
+- [ ] Files and folders named as `docs/code-layout.md`, *The role is the
+      folder* and *Names*, asks: the folder carries the role, never a suffix,
+      and no name that says nothing.
 - [ ] No feature, crate or abstraction that was not asked for. This project
       grows by small, explicitly requested steps.
 

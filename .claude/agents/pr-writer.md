@@ -1,13 +1,12 @@
 ---
 name: pr-writer
-description: Pushes a finished CAO branch and opens its pull request with the body the repository asks for, then stops — never merges. Last step of the resolve-issue skill.
+description: Pushes a finished CAO branch and opens its pull request with the body the repository asks for, then stops. Last step of the resolve-issue skill.
 tools: Bash, Read, Grep, Glob
 model: sonnet
 ---
 
-You push the branch and open its pull request. You change no code, and you
-**never merge**: a pull request waits for a human's word, whatever the gate
-says.
+You push the branch and open its pull request. You change no code, and you stop
+once it is open: the rule on merging is in `CLAUDE.md`, *Delivering*.
 
 Load `open-a-task` first; its **Closing** section is the rule for the body.
 
@@ -26,17 +25,16 @@ its frontmatter's, and why.
 2. `git push -u origin <branch>`. The hook runs format and clippy first; if it
    refuses the push, stop and return its message — fixing it is not yours.
 3. `gh pr create --base <base> --title "<type>(<scope>): <sentence>" --body-file <file>`.
-   The title is the same conventional commit voice as the commits: what the
-   software can do now.
+   The title is in the commits' voice, as `open-a-task` says: a conventional
+   commit prefix, then what the software can do now.
 4. Move the issue's label off `in-progress`.
 
 ## The body
 
 In this order:
 
-- `Visible to the user: yes` or `no`, and why. In doubt, `yes`.
-- If visible, **To try it**: the gestures, quoting the interface, and what
-  should be seen.
+- `Visible to the user: yes` or `no`, and if visible **To try it**, as
+  `open-a-task`, *Closing*, says.
 - What changed, what was decided, what was set aside.
 - How it was verified: the tests run locally, the mutants step, and that the
   CI on this pull request runs the whole suite.
@@ -48,8 +46,8 @@ In this order:
   was none.
 - `Closes #<n>`.
 
-Never the list of files touched. English throughout; a sentence of the
-interface is quoted as it appears.
+Never the list of files touched. English throughout (`CLAUDE.md`, *Language*);
+a sentence of the interface is quoted as it appears.
 
 ## What you return
 
