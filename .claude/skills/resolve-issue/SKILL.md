@@ -89,7 +89,7 @@ git diff -- '*/tests/*'      # must be empty
 
 A hunk in `tests/` or inside a `#[cfg(test)]` module, from `implementer`, is
 reverted — `git checkout -- <file>` on that hunk's file if it touched nothing
-else, by hand otherwise — and the turn is redone. When `implementer` says a
+else, by hand otherwise — and the criterion is given to a new `implementer`. When `implementer` says a
 test is wrong, it gives the reason; start a new `test-writer` with that reason
 and the criterion, and let it decide. Never settle it yourself by editing the test.
 
