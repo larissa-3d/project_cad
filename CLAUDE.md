@@ -5,7 +5,7 @@ any structural change, [`docs/contexts.md`](docs/contexts.md) for where the
 seams are and where they are going, [`docs/code-layout.md`](docs/code-layout.md)
 for where a new file goes and what it may import,
 [`docs/glossary.md`](docs/glossary.md) for the words, and
-[`docs/code-map.md`](docs/code-map.md) to find where things live.
+[`docs/agents/README.md`](docs/agents/README.md) to find where things live.
 
 This page holds what is true for every action; the rest is one link away. Each
 rule is written in one place, and linked from the others.
