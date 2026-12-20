@@ -5,8 +5,9 @@
 The skills are in `.claude/skills/`, and each says in its description when to
 use it: `resolve-issue`, `open-an-issue`, `open-a-task` (at the very start,
 before reading any code), `code-map`, `rust-tdd`, `refactor-rust`,
-`architecture-rust`, `review-rust`. Each subagent loads the ones its step needs;
-a human can follow them directly. `review-architecture-rust` reads a diff in a
+`architecture-rust`, `review-rust`. Each skill and each agent holds only its
+frontmatter and a pointer to its page in `docs/agents/procedures/`, where the
+procedure is written for any tool. `review-architecture-rust` reads a diff in a
 separate context, inside the pipeline or on its own.
 
 Three hooks are registered:

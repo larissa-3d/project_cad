@@ -12,17 +12,22 @@ rule is written in one place, and linked from the others.
 
 ## How to work
 
-**An issue is worked through `resolve-issue`.** The session that takes it is
-the orchestrator: it hands each step to its own subagent in `.claude/agents/`,
-each on the model its step needs, and keeps only their summaries. The agent that
-writes the code never writes the test it has to pass.
+**An issue is worked through `resolve-issue`**, written as a plain page for any
+tool: [`resolve_issue.md`](docs/agents/procedures/resolve_issue.md). The session
+that takes it is the orchestrator: it hands each step to its own subagent, each
+at the level its step needs, and keeps only their summaries. The agent that
+writes the code never writes the test it has to pass. A tool with no subagents
+follows the same steps as one agent:
+[`without_subagents.md`](docs/agents/procedures/without_subagents.md).
 
-What a push runs, the `git config core.hooksPath .githooks` to enable once on a
-fresh clone: [`open-a-task`](.claude/skills/open-a-task/SKILL.md), *The gate*.
-`CAO_SKIP_GATE` belongs to the human: an agent never reaches for it on its own.
-A command long
-enough to be waited for announces its own end, and is never watched with
-`pgrep`: [`docs/build.md`](docs/build.md).
+**Before reading any code**, `open-a-task` says how to check that nobody is
+already on the issue, how to branch and how to close:
+[`open_a_task.md`](docs/agents/procedures/open_a_task.md). The other procedures,
+and the model each level maps to, are indexed in
+[`docs/agents/procedures/README.md`](docs/agents/procedures/README.md).
+
+A command long enough to be waited for announces its own end, and is never
+watched with `pgrep`: [`docs/build.md`](docs/build.md).
 
 For an API question on `egui`, `wgpu` or `glam`, use `context7` rather than
 memory: this project is on `egui 0.36`, `wgpu 30` and `glam 0.33`, crates whose
@@ -87,7 +92,7 @@ One issue, one branch, one pull request. Nothing lands on `main` any other way.
 
 The branch, the conventional commit names, the pull request body and its
 `Visible to the user` line, the labels and stacking:
-[`open-a-task`](.claude/skills/open-a-task/SKILL.md). Merging a
+[`open_a_task.md`](docs/agents/procedures/open_a_task.md). Merging a
 pull request or a stack, and what a human's word covers:
 [`docs/merging.md`](docs/merging.md).
 
@@ -129,7 +134,8 @@ does not. Where the two disagree, this file and the architecture test win.
 - Ask, at any point, when something is unclear, when the request is ambiguous,
   or when information is missing — before acting.
 - Before starting a task, pull, and check whether an existing branch already
-  covers the request: several people work on this project. `open-a-task` says how.
+  covers the request: several people work on this project.
+  [`open_a_task.md`](docs/agents/procedures/open_a_task.md) says how.
 
 ## What holds the rules
 
@@ -148,8 +154,9 @@ The tests in `crates/app/tests/` that enforce them. They run in the CI, and
 
 ## Before a push
 
-The pre-push hook, enabled once by `git config core.hooksPath .githooks`, runs
-`scripts/verify.sh`, which runs these two:
+The pre-push hook, enabled once on a fresh clone by
+`git config core.hooksPath .githooks`, runs `scripts/verify.sh`, which runs these
+two:
 
 - `cargo fmt --all --check`
 - `cargo clippy --workspace --all-targets -- -D warnings`
@@ -157,3 +164,8 @@ The pre-push hook, enabled once by `git config core.hooksPath .githooks`, runs
 The tests are not in the push gate; run them first by hand when you want them:
 
 - `cargo test --workspace`
+
+`CAO_SKIP_GATE` belongs to the human: an agent never reaches for it on its own,
+not even after several failures, and explains why the gate is red instead. The
+rest of the gate is in [`open_a_task.md`](docs/agents/procedures/open_a_task.md),
+*The gate*.

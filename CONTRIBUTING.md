@@ -69,7 +69,7 @@ One issue, one branch, one pull request.
 
 2. Write the test first. Copy the issue's *Done when* into the module
    documentation of the test that answers it — one bullet per criterion — before
-   writing the code. [`rust-tdd`](.claude/skills/rust-tdd/SKILL.md) has the
+   writing the code. [`rust_tdd.md`](docs/agents/procedures/rust_tdd.md) has the
    detail.
 3. Commit as often as you like. **Conventional commits** everywhere a name is
    written — the branch, every commit, the pull request title: `feat`, `fix`,

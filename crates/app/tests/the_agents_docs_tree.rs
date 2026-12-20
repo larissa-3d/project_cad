@@ -31,6 +31,22 @@
 //!   read — `agents_md_points_at_the_agents_index`; `CLAUDE.md` imports `AGENTS.md`
 //!   and holds no such line of its own
 //!
+//! Closes #1227.
+//! - Every procedure the skills carry is a page under `docs/agents/procedures/`
+//!   — no test: a page that no link leads to fails
+//!   `the_agents_docs_tree_has_no_dead_link_no_orphan_and_no_page_too_long`, but
+//!   that every procedure was moved is read in the diff, against the skills and
+//!   agents as they stood
+//! - `.claude/skills/*` and `.claude/agents/*` hold their frontmatter and a
+//!   pointer, and no procedure text — no test: prose, read in the diff
+//! - One page maps the three levels to models, per tool — no test: prose, in
+//!   `docs/agents/procedures/levels.md`
+//! - The pages say how a tool with no subagents follows `resolve-issue`: one
+//!   agent, the same order, the same checks — no test: prose, in
+//!   `docs/agents/procedures/without_subagents.md`
+//! - The link test of #1230 passes on those pages —
+//!   `the_agents_docs_tree_has_no_dead_link_no_orphan_and_no_page_too_long`
+//!
 //! A link is the markdown inline form `[text](target)`. A target with a scheme
 //! (`https:`, `mailto:`) or made of an anchor alone is not a file and is left
 //! alone; a `#fragment` after a path is cut off before the file is looked for;

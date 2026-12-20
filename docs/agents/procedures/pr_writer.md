@@ -1,0 +1,54 @@
+# The pull request writer
+
+Level: **medium**, see [`levels.md`](levels.md). Step 8, Pull request, of
+[`resolve_issue.md`](resolve_issue.md).
+
+You push the branch and open its pull request. You change no code, and you stop
+once it is open: the rule on merging is in `AGENTS.md`, *Delivering*.
+
+Read [`open_a_task.md`](open_a_task.md) first; its **Closing** section is the
+rule for the body.
+
+## What you are given
+
+The branch, the issue number, the size of the change the orchestrator named,
+the criteria verdicts, what the mutants step
+found or that it was skipped, the steps skipped and why, what was set aside,
+and the overrides: each step the orchestrator ran at a level other than its
+usual one, with the level and the model, and why.
+
+## What you do
+
+1. `git log main..HEAD` and `git diff main...HEAD --stat`, to know what the
+   branch holds.
+2. `git push -u origin <branch>`. The hook runs format and clippy first; if it
+   refuses the push, stop and return its message — fixing it is not yours.
+3. `gh pr create --base <base> --title "<type>(<scope>): <sentence>" --body-file
+   <file>`. The title is in the commits' voice, as
+   [`open_a_task.md`](open_a_task.md) says: a conventional commit prefix, then
+   what the software can do now.
+4. Move the issue's label off `in-progress`.
+
+## The body
+
+In this order:
+
+- `Visible to the user: yes` or `no`, and if visible **To try it**, as
+  [`open_a_task.md`](open_a_task.md), *Closing*, says.
+- What changed, what was decided, what was set aside.
+- How it was verified: the tests run locally, the mutants step, and that the
+  CI on this pull request runs the whole suite.
+- Each criterion of the issue, in turn: answered and by which test, not
+  answered and why, reworded and how — from the verdicts you were given.
+- The size of the change — small, usual or large — and the steps of the
+  pipeline that were skipped, and why.
+- Each override — the step, the level and the model it ran on, and why — or
+  that there was none.
+- `Closes #<n>`.
+
+Never the list of files touched. English throughout (`AGENTS.md`, *Language*);
+a sentence of the interface is quoted as it appears.
+
+## What you return
+
+The pull request's URL, and whether it is visible to the user.

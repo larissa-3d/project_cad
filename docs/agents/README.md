@@ -28,6 +28,14 @@ not open a large page of `docs/` whole when a subject page exists.
   `Body`: extrusion, revolution, fillets, sections, booleans, the exact kernel,
   the STEP and STL files; a domain too.
 
+## How to work
+
+- [`procedures/README.md`](procedures/README.md): read it when taking an issue,
+  opening a task, writing a test before the code, moving code, reviewing a diff
+  or opening a pull request; it indexes the procedures an agent follows, one
+  page each, the three levels of model they ask for and how a tool with no
+  subagents follows them.
+
 ## What applies to every crate
 
 - [`ARCHITECTURE.md`](../ARCHITECTURE.md): before any structural change.
