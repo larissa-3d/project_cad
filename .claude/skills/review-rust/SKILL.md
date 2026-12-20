@@ -85,8 +85,9 @@ What the test cannot see:
 - [ ] The language rule held — `CLAUDE.md`, *Language*: English everywhere a
       developer reads, French only in `larissa_app`, a named case below it.
 - [ ] `larissa_part` imports no interface crate.
-- [ ] Files and folders named as `docs/code-layout.md`, *Names*, asks: the
-      folder carries the role, never a suffix, and no name that says nothing.
+- [ ] Files and folders named as `docs/code-layout.md`, *The role is the
+      folder* and *Names*, asks: the folder carries the role, never a suffix,
+      and no name that says nothing.
 - [ ] No feature, crate or abstraction that was not asked for. This project
       grows by small, explicitly requested steps.
 

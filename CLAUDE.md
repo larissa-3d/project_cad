@@ -25,7 +25,9 @@ a human can follow them directly. `review-architecture-rust` reads a diff in a
 separate context, inside the pipeline or on its own.
 
 What a push runs, the `git config core.hooksPath .githooks` to enable once on a
-fresh clone, and the `CAO_SKIP_GATE` valve: `open-a-task`, *The gate*. A command
+fresh clone: [`open-a-task`](.claude/skills/open-a-task/SKILL.md), *The gate*.
+`CAO_SKIP_GATE` belongs to the human: an agent never reaches for it on its own.
+A command
 long enough to be waited for announces its own end, and is never watched with
 `pgrep`: [`docs/build.md`](docs/build.md).
 
@@ -91,7 +93,8 @@ before creating a file.
 One issue, one branch, one pull request. Nothing lands on `main` any other way.
 
 The branch, the conventional commit names, the pull request body and its
-`Visible to the user` line, the labels and stacking: `open-a-task`. Merging a
+`Visible to the user` line, the labels and stacking:
+[`open-a-task`](.claude/skills/open-a-task/SKILL.md). Merging a
 pull request or a stack, and what a human's word covers:
 [`docs/merging.md`](docs/merging.md).
 

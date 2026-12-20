@@ -110,9 +110,9 @@ The last line is dependency inversion entire: a service names the trait, and
 something above it decides what goes in. That is what lets a test hand it a
 `HashMap` where production hands it a zip file.
 
-**No `utils`, `helpers`, `common`, `misc`, `shared`, `manager`, `handler`.** A
-name that does not say what is inside is where responsibilities come to hide.
-Name what is in it, or put it with the thing it serves.
+The names a file may not carry are listed in
+[`docs/code-layout.md`](../../../docs/code-layout.md), *Names*. Name what is in
+it, or put it with the thing it serves.
 
 ## The presenter, which is what a hook would have been
 

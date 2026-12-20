@@ -27,7 +27,7 @@ The issues say the same thing faster. Three labels carry their state:
 
 ```sh
 gh issue list --label todo          # ready to start, nothing blocks it
-gh issue list --label in-progress   # a branch exists and a pull request is open
+gh issue list --label in-progress   # a branch exists
 gh issue list --label backlog       # waiting on a decision or on another issue
 ```
 
