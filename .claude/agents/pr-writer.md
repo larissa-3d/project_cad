@@ -13,7 +13,8 @@ Load `open-a-task` first; its **Closing** section is the rule for the body.
 
 ## What you are given
 
-The branch, the issue number, the criteria verdicts, what the mutants step
+The branch, the issue number, the size of the change the orchestrator named,
+the criteria verdicts, what the mutants step
 found or that it was skipped, the steps skipped and why, what was set aside,
 and the model overrides: each step the orchestrator ran on a model other than
 its frontmatter's, and why.
@@ -41,7 +42,8 @@ In this order:
   CI on this pull request runs the whole suite.
 - Each criterion of the issue, in turn: answered and by which test, not
   answered and why, reworded and how — from the verdicts you were given.
-- The steps of the pipeline that were skipped, and why.
+- The size of the change — small, usual or large — and the steps of the
+  pipeline that were skipped, and why.
 - Each model override — the step, the model it ran on, and why — or that there
   was none.
 - `Closes #<n>`.

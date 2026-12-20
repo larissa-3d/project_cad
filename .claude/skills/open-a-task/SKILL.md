@@ -202,8 +202,10 @@ rather than an exploration.
 Then it says what changed, what was decided and what was set aside, how it was
 verified — the gate, the test count, the command whose output you read — and
 **answers for each criterion of the issue in turn**, the reading above written
-out: answered and by which test, not answered and why, reworded and how. When
-an agent of the pipeline ran on a model other than the one its frontmatter
+out: answered and by which test, not answered and why, reworded and how. It
+names the size of the change — small, usual or large, as `resolve-issue` sorts
+it — and the steps of the pipeline that were skipped, each with its reason.
+When an agent of the pipeline ran on a model other than the one its frontmatter
 names, it says which step, which model, and why. It ends on `Closes #n`. Never
 the list of files touched: `git` already has it. A pull request with no body is
 one nobody can review a month later.
