@@ -130,3 +130,30 @@ does not. Where the two disagree, this file and the architecture test win.
   or when information is missing — before acting.
 - Before starting a task, pull, and check whether an existing branch already
   covers the request: several people work on this project. `open-a-task` says how.
+
+## What holds the rules
+
+The tests in `crates/app/tests/` that enforce them. They run in the CI, and
+`cargo test --workspace` runs them by hand.
+
+- `architecture.rs`: the architecture rules in a form that fails the build —
+  what a crate may import, where I/O may live, and the budget of lines per file.
+- `language.rs`: everything a developer reads is in English, the interface in
+  `larissa_app` being the one exception.
+- `criteria.rs`: what an issue asked for, held against the tests that answer it.
+- `gate.rs`: the local gate and the CI agree on what "the repository is fine"
+  means.
+- `the_rules_for_any_tool.rs`: this file carries the rules, and `CLAUDE.md` only
+  imports it.
+
+## Before a push
+
+The pre-push hook, enabled once by `git config core.hooksPath .githooks`, runs
+`scripts/verify.sh`, which runs these two:
+
+- `cargo fmt --all --check`
+- `cargo clippy --workspace --all-targets -- -D warnings`
+
+The tests are not in the push gate; run them first by hand when you want them:
+
+- `cargo test --workspace`

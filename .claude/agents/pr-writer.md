@@ -6,7 +6,7 @@ model: sonnet
 ---
 
 You push the branch and open its pull request. You change no code, and you stop
-once it is open: the rule on merging is in `CLAUDE.md`, *Delivering*.
+once it is open: the rule on merging is in `AGENTS.md`, *Delivering*.
 
 Load `open-a-task` first; its **Closing** section is the rule for the body.
 
@@ -46,7 +46,7 @@ In this order:
   was none.
 - `Closes #<n>`.
 
-Never the list of files touched. English throughout (`CLAUDE.md`, *Language*);
+Never the list of files touched. English throughout (`AGENTS.md`, *Language*);
 a sentence of the interface is quoted as it appears.
 
 ## What you return

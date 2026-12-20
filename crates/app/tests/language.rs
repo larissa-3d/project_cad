@@ -83,7 +83,7 @@ fn no_document_and_no_comment_is_written_in_french() {
     assert!(
         guilty.is_empty(),
         "French prose: {guilty:#?}\n\
-         Everything a developer reads is English — see CLAUDE.md, Language. The\n\
+         Everything a developer reads is English — see AGENTS.md, Language. The\n\
          interface is the exception, and it is a string literal, never a comment.",
     );
 }
@@ -111,7 +111,7 @@ fn no_string_below_the_interface_is_written_in_french() {
         guilty.is_empty(),
         "French below larissa_app:\n  {}\n\
          An assertion message is read by a developer, so it is English — see\n\
-         CLAUDE.md, Language. French lives in larissa_app and nowhere else.",
+         AGENTS.md, Language. French lives in larissa_app and nowhere else.",
         guilty.join("\n  "),
     );
 }
@@ -141,7 +141,7 @@ fn no_file_and_no_folder_carries_a_french_name() {
     assert!(
         guilty.is_empty(),
         "French words in a name: {guilty:#?}\n\
-         File and folder names are English too — see CLAUDE.md, Language.",
+         File and folder names are English too — see AGENTS.md, Language.",
     );
 }
 

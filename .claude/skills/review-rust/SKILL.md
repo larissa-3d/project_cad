@@ -82,7 +82,7 @@ What the test cannot see:
       line below is deleted, not rewritten. The story of your own change goes in
       the commit message.
 - [ ] **Never a comment on a test.** The test name is the sentence.
-- [ ] The language rule held — `CLAUDE.md`, *Language*: English everywhere a
+- [ ] The language rule held — `AGENTS.md`, *Language*: English everywhere a
       developer reads, French only in `larissa_app`, a named case below it.
 - [ ] `larissa_part` imports no interface crate.
 - [ ] Files and folders named as `docs/code-layout.md`, *The role is the

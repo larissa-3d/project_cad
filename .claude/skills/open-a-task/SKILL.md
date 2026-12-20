@@ -105,7 +105,7 @@ without changing it — see `refactor-rust`. To find where to act,
 `code-map`. Before committing, `review-rust`.
 
 For an API question on `egui`, `wgpu` or `glam`, use `context7`, as
-[`CLAUDE.md`](../../../CLAUDE.md) says.
+[`AGENTS.md`](../../../AGENTS.md) says.
 
 **A screenshot is cropped, and taken only when it is needed.** An image stays in
 the context and is read again at every later call. Take one when a human asked
@@ -117,7 +117,7 @@ below what they need to see: asked for the screen, give the screen.
 
 ## The language
 
-[`CLAUDE.md`](../../../CLAUDE.md), *Language*, is the rule, and
+[`AGENTS.md`](../../../AGENTS.md), *Language*, is the rule, and
 `crates/app/tests/language.rs` holds it in the gate.
 
 ## The commit message
@@ -146,7 +146,7 @@ That is also where the story of your change goes, the one you were tempted to
 leave in a comment.
 
 Commits before this policy are in French. They stay as they are; history is not
-rewritten for a naming rule (`CLAUDE.md`, *Language*).
+rewritten for a naming rule (`AGENTS.md`, *Language*).
 
 ## The gate
 
@@ -217,7 +217,7 @@ names, it says which step, which model, and why. It ends on `Closes #n`. Never
 the list of files touched: `git` already has it. A pull request with no body is
 one nobody can review a month later.
 
-**Then stop**: the rule on merging is in [`CLAUDE.md`](../../../CLAUDE.md),
+**Then stop**: the rule on merging is in [`AGENTS.md`](../../../AGENTS.md),
 *Delivering*, and what comes after the word in
 [`docs/merging.md`](../../../docs/merging.md). Carry on with the next issue
 stacked on this branch instead of waiting.
