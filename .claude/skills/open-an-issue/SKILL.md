@@ -57,8 +57,8 @@ reads their own words back instead of thinking.
 - **What was decided on the way**, and what was set aside, with the reason.
   That is the part nobody can reconstruct later.
 
-English, as everything a developer reads. A sentence the user sees is quoted in
-French inside it — the language test skips what sits between quotes.
+English, as `CLAUDE.md`, *Language*, says; a sentence the user sees is quoted
+inside it.
 
 ## An issue that decides rather than builds
 

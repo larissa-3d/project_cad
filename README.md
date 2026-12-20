@@ -86,6 +86,7 @@ Produces a standalone `.exe` from macOS or Linux — see
 - [Navigation](docs/navigation.md) — mouse gestures, camera
 - [Configuration](docs/configuration.md) — what can be set
 - [Building](docs/build.md) — Windows executable, other platforms
+- [Merging](docs/merging.md) — a pull request, a stack of them, and what a human's word covers
 
 ## Tests
 

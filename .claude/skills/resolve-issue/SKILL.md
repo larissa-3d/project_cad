@@ -143,8 +143,8 @@ the branch, the issue number, the size you named, the `criteria-checker`
 verdicts, what `mutation-hunter` said or that it was skipped, the steps skipped
 and why, what was set aside, and each model override with its step and its
 reason. It pushes — the hook runs format and clippy, and a red one comes back to
-`implementer` — opens the pull request, and stops. **Nobody merges without the
-human's word.**
+`implementer` — opens the pull request, and stops: merging is not a step of
+this skill, and the rule on it is in `CLAUDE.md`, *Delivering*.
 
 ### 9. CI
 

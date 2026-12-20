@@ -65,9 +65,9 @@ soon as a mode carries non-trivial business logic it becomes its own crate
 
 ## Inside a crate, the role is the folder
 
-Never a suffix in the name: a Rust module name is an identifier, so
-`button.ui.rs` and `part-repository.rs` cannot name a module at all. Files and
-folders are snake_case, and the path carries the job.
+The naming — never a suffix, snake_case, the path carries the job — is written
+in [`docs/code-layout.md`](../../../docs/code-layout.md), *The role is the
+folder* and *Names*.
 
 There are three topologies, and a folder appears only where its role exists.
 
@@ -319,14 +319,12 @@ messages inside test modules are #129.
 
 ## SOLID, applied here
 
-**Single responsibility.** The budget is **400 lines**, and the test holds it.
-The repellent is `app/src/screens/viewport.rs`, the largest file in the
-repository by a wide margin, where the camera, hit-testing, keyboard input,
-gestures and annotation drawing all live together. The files over budget are
-named in `FILES_OVER_THE_LINE_BUDGET`, each with the length it had the day the
-rule landed, and none of them may grow.
-Once one falls back under 400 its entry has to go — a list of exceptions nobody
-prunes stops being a debt and becomes a second standard.
+**Single responsibility.** The budget of lines per file is in
+[`docs/code-layout.md`](../../../docs/code-layout.md), *The budget*, and the
+test holds it. The repellent is `app/src/screens/viewport.rs`, the largest file
+in the repository by a wide margin, where the camera, hit-testing, keyboard
+input, gestures and annotation drawing all live together. The files over budget
+are named in `FILES_OVER_THE_LINE_BUDGET`.
 
 A file that grows is signalling one responsibility too many, not a need for
 subheadings.

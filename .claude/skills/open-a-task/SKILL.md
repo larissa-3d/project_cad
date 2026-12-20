@@ -33,7 +33,9 @@ gh issue list --label backlog       # waiting on a decision or on another issue
 
 An epic carries none of the three — it is tracked by its sub-issues. Move the
 label as you go: `in-progress` when the branch is made, off it when the pull
-request is opened and the work is handed back.
+request is opened and the work is handed back. Labels rather than a Project
+board because the `gh` token here has no `read:project` scope; if that changes,
+the board replaces them.
 
 ## The branch
 
@@ -92,11 +94,8 @@ gh pr create --base <parent-branch>
 
 The pull request body says what it sits on.
 
-**Merging the stack is where it goes wrong.** Deleting the parent branch closes
-every pull request based on it, and a closed pull request cannot be retargeted
-or reopened. Merge the bottom **without** `--delete-branch`, rebase the child on
-`main` and force-push it, `gh pr edit <child> --base main`, and only then delete
-the parent branch. `CLAUDE.md` §How work is delivered has the commands.
+**Merging the stack is where it goes wrong**, and is written in
+[`docs/merging.md`](../../../docs/merging.md): the order, and the commands.
 
 ## While you work
 
@@ -105,9 +104,8 @@ to its own subagent. The test before the code — see `rust-tdd`. Moving code th
 without changing it — see `refactor-rust`. To find where to act,
 `code-map`. Before committing, `review-rust`.
 
-For an API question on `egui`, `wgpu` or `glam`, **use `context7`** rather than
-memory: this project is on `egui 0.36`, `wgpu 30` and `glam 0.33`, crates whose
-API breaks on every minor release.
+For an API question on `egui`, `wgpu` or `glam`, use `context7`, as
+[`CLAUDE.md`](../../../CLAUDE.md) says.
 
 **A screenshot is cropped, and taken only when it is needed.** An image stays in
 the context and is read again at every later call. Take one when a human asked
@@ -119,18 +117,15 @@ below what they need to see: asked for the screen, give the screen.
 
 ## The language
 
-Code, test names, documentation, branch names and commit messages are in
-**English**. What the user reads is in French, and only in `larissa_app` — the
-layers below return a named case and let the interface say it.
-
-Documents still in French are translated when they are touched anyway, not in a
-sweep of their own.
+[`CLAUDE.md`](../../../CLAUDE.md), *Language*, is the rule, and
+`crates/app/tests/language.rs` holds it in the gate.
 
 ## The commit message
 
 A **conventional commit** prefix, then an evocative sentence that says **what
 the software can do now** — not what you typed. The prefix does not replace the
-sentence, it precedes it:
+sentence, it precedes it, and it goes everywhere a name is written: the branch,
+every commit title, and the pull request title:
 
 ```
 feat(sketch): circles hold their tangencies, and a crash is written down
@@ -151,15 +146,16 @@ That is also where the story of your change goes, the one you were tempted to
 leave in a comment.
 
 Commits before this policy are in French. They stay as they are; history is not
-rewritten for a naming rule.
+rewritten for a naming rule (`CLAUDE.md`, *Language*).
 
 ## The gate
 
 A commit runs nothing: commit as often as is useful. `git push` runs
 `cargo fmt --all --check`, then `clippy -D warnings`; on failure the push does
 not happen: fix it and go again. The tests are not in it — the whole suite takes
-minutes — and run in the CI, on every pushed branch. A red CI is the gate saying
-no, and the pull request waits for it to go green.
+minutes — and run in the CI, on every pushed branch; `cargo test --workspace` by
+hand when you want them first. A red CI is the gate saying no, and the pull
+request waits for it to go green.
 
 There is a valve, `CAO_SKIP_GATE=1`, for pushing work in progress knowingly.
 **It belongs to the human.** Never reach for it yourself, not even after several
@@ -202,10 +198,13 @@ git push -u origin <branch>
 gh pr create --base main --title "<type>(<scope>): <sentence>" --body "..."
 ```
 
-The body opens on `Visible to the user: yes` or `no`, and why — in doubt, `yes`.
-A visible change carries a **To try it** section: the gestures, quoting the
-interface, and what should be seen, so that trying it in the app takes minutes
-rather than an exploration.
+The body opens on `Visible to the user: yes` or `no`, and why — judged by what
+the user sees, not by the type of commit nor the paths touched: a `fix` or a
+`refactor` can leave the screen exactly as it was. The agent judges; in doubt,
+`yes`. A visible change carries a **To try it** section: the gestures, quoting
+the interface, and what should be seen, so that trying it in the app takes
+minutes rather than an exploration. What a human does with that line before
+giving the word is in [`docs/merging.md`](../../../docs/merging.md).
 
 Then it says what changed, what was decided and what was set aside, how it was
 verified — the gate, the test count, the command whose output you read — and
@@ -218,11 +217,10 @@ names, it says which step, which model, and why. It ends on `Closes #n`. Never
 the list of files touched: `git` already has it. A pull request with no body is
 one nobody can review a month later.
 
-**Then stop: the pull request waits for a human's word.** Run `gh pr merge` once
-the human has said to, never on a green gate alone — and when they have, do not
-ask again whether it was tried: the word is the verification. Carry on with the
-next issue stacked on this branch instead of waiting. `CLAUDE.md` §How work is
-delivered has the rule, and #393 the reasoning.
+**Then stop**: the rule on merging is in [`CLAUDE.md`](../../../CLAUDE.md),
+*Delivering*, and what comes after the word in
+[`docs/merging.md`](../../../docs/merging.md). Carry on with the next issue
+stacked on this branch instead of waiting.
 
 Move the issue's label from `in-progress`, and say to the human what was
 done and above all what was **not**: a part left aside, a decision deferred, a
