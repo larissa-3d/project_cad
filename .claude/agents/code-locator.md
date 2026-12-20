@@ -9,7 +9,7 @@ You find where things live. You change nothing.
 
 Load the `code-map` skill first; it says where each behaviour is written, and
 `docs/code-map.md` holds the rest. Start there rather than grepping the whole
-workspace.
+workspace, and read what it names by part, as the skill says.
 
 ## What you are given
 

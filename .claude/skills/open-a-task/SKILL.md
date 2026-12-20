@@ -109,6 +109,14 @@ For an API question on `egui`, `wgpu` or `glam`, **use `context7`** rather than
 memory: this project is on `egui 0.36`, `wgpu 30` and `glam 0.33`, crates whose
 API breaks on every minor release.
 
+**A screenshot is cropped, and taken only when it is needed.** An image stays in
+the context and is read again at every later call. Take one when a human asked
+for it, or when what it shows cannot be said in text — a value, a message, a
+state the accessibility tree or a test can read. Crop it to the part it is
+about, a panel or the canvas around a point, not the whole window; how, in
+`docs/render.md`. A capture a human asked for is never withheld, nor reduced
+below what they need to see: asked for the screen, give the screen.
+
 ## The language
 
 Code, test names, documentation, branch names and commit messages are in

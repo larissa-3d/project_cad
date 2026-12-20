@@ -12,6 +12,24 @@ Here one looks for **where a behaviour is already written**. To know **where a
 new file goes** — which folder, what it may import — that is
 `docs/code-layout.md`, and the architecture test checks it.
 
+## Reading what you found
+
+The map says which file, not that the whole file is to be read. A whole-file
+`Read` of a large page stays in the context and is read again at every later
+call: it is the most expensive thing an agent does here.
+
+- **Large** is a file over the 400-line budget, a page of `docs/` known to be
+  long (`code-map.md`, `exact-kernel.md`, `exact-kernel-failures.md`), or a file
+  whose length you do not know. `wc -l` it first; under the budget, read it
+  whole.
+- Of a large file, `Grep -n` for the name the table gave, then `Read` with
+  `offset` and `limit` around the hits, about a hundred lines at a time. Some
+  lines of those pages are thousands of characters long: pipe `grep -n` through
+  `cut -c1-200` rather than taking whole lines.
+- What will make the next read small is the layout of the docs, once it is cut
+  into one short page per subject (#1230); until then this rule is what keeps
+  the long ones cheap.
+
 ## The six crates and the direction of the dependencies
 
 ```

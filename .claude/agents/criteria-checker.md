@@ -17,7 +17,7 @@ claims. That is your job.
 
 The issue number, and the path of a file holding the branch's diff. Read the
 diff with `Read`, not with `git`: a hook on this machine may truncate `git`
-output.
+output. A long one, by parts — `offset` and `limit`, as `review-rust` says.
 
 ## What you do
 
