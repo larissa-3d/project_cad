@@ -1,6 +1,6 @@
 ---
 name: pr-writer
-description: Pushes a finished CAO branch and opens its pull request with the body the repository asks for, then stops — never merges. Last step of the resolve-issue skill.
+description: Pushes a finished CAO branch and opens its pull request with the body the repository asks for, then stops. Last step of the resolve-issue skill.
 tools: Bash, Read, Grep, Glob
 model: sonnet
 ---

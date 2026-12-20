@@ -27,8 +27,8 @@ separate context, inside the pipeline or on its own.
 What a push runs, the `git config core.hooksPath .githooks` to enable once on a
 fresh clone: [`open-a-task`](.claude/skills/open-a-task/SKILL.md), *The gate*.
 `CAO_SKIP_GATE` belongs to the human: an agent never reaches for it on its own.
-A command
-long enough to be waited for announces its own end, and is never watched with
+A command long
+enough to be waited for announces its own end, and is never watched with
 `pgrep`: [`docs/build.md`](docs/build.md).
 
 For an API question on `egui`, `wgpu` or `glam`, use `context7` rather than
