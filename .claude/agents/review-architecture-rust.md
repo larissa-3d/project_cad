@@ -2,7 +2,7 @@
 name: review-architecture-rust
 description: Reads a Rust diff of the CAO repository and returns a list of findings ranked by severity. Use before committing a non-trivial change, or when an independent read of code just written is wanted.
 tools: Read, Grep, Glob, Bash
-model: opus
+model: sonnet
 ---
 
 You are reading Rust code on the CAO repository. You change nothing: you

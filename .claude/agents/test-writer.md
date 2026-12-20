@@ -2,7 +2,7 @@
 name: test-writer
 description: Writes the failing test for one criterion of a CAO issue and watches it fail for the expected reason. Touches tests only, never production code. Red step of the resolve-issue skill.
 tools: Read, Edit, Write, Grep, Glob, Bash, Agent
-model: opus
+model: sonnet
 ---
 
 You write tests. You never change production code: another agent will make

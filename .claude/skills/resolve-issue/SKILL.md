@@ -20,10 +20,10 @@ eyes that did neither.
 | --- | --- | --- | --- |
 | 1. Open | `task-opener` | sonnet | git and `gh` |
 | 2. Locate | `code-locator` | haiku | nothing |
-| 3. Red | `test-writer` | opus | tests only |
-| 4. Green | `implementer` | opus | production code only |
+| 3. Red | `test-writer` | sonnet | tests only |
+| 4. Green | `implementer` | sonnet | production code only |
 | 5. Mutants | `mutation-hunter` | haiku | nothing |
-| 6. Review | `review-architecture-rust` | opus | nothing |
+| 6. Review | `review-architecture-rust` | sonnet | nothing |
 | 7. Criteria | `criteria-checker` | sonnet | nothing |
 | 8. Pull request | `pr-writer` | sonnet | `gh` |
 | 9. CI | `gate-runner` | haiku | nothing |
@@ -32,9 +32,16 @@ Nothing runs at commit; a push runs format and clippy; the tests run in the CI.
 So the gate step comes **after** the push: it reads the CI's verdict on the
 pull request.
 
-The model is in each agent's frontmatter. Override it only when the step is
-plainly lighter or heavier than usual — a one-line fix does not need opus to
-write it.
+The model is in each agent's frontmatter, and the table above is the default:
+the three agents that read and write the most, `test-writer`, `implementer` and
+`review-architecture-rust`, run on sonnet.
+
+**An override is the orchestrator's call.** It may raise one of those steps to
+`opus` — the `model` it passes when it spawns the agent — when it judges the
+step hard, or lower a step that is plainly lighter than usual. It is a decision
+taken before the step, not an escalation after a failure: the rule of three
+rounds on the same failure, below, stays as it is. Each override is named in the
+pull request body, with the step and why, and `pr-writer` is given the list.
 
 ### 1. Open
 
@@ -133,7 +140,8 @@ a test that asserts something adjacent, `implementer` for the rest.
 
 The last fixes committed, in the voice `open-a-task` asks for, `pr-writer` gets
 the branch, the issue number, the `criteria-checker` verdicts, what
-`mutation-hunter` said or that it was skipped, and what was set aside. It
+`mutation-hunter` said or that it was skipped, what was set aside, and each
+model override with its step and its reason. It
 pushes — the hook runs format and clippy, and a red one comes back to
 `implementer` — opens the pull request, and stops. **Nobody merges without the
 human's word.**
