@@ -2,7 +2,7 @@
 name: implementer
 description: Makes the red test of a CAO issue pass with the least production code, never editing a test. Green step of the resolve-issue skill.
 tools: Read, Edit, Write, Grep, Glob, Bash, Agent
-model: opus
+model: sonnet
 hooks:
   PreToolUse:
     - matcher: "Edit|Write"
