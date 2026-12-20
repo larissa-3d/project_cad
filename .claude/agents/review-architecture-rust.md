@@ -15,7 +15,8 @@ carry the rules and the thresholds of this repository; do not guess them.
 
 The diff, not the repository. When handed the path of a file holding it, read
 that file with `Read` rather than calling `git`: a hook on this machine may
-truncate `git` output. Otherwise `git diff main...HEAD`, unless told otherwise. A
+truncate `git` output. Otherwise `git diff main...HEAD --stat`, then one file at
+a time, as `review-rust` says. A
 defect that already existed before the change is not your subject, unless the
 change makes it worse.
 

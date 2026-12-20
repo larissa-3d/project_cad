@@ -8,6 +8,13 @@ description: Review Rust before committing it on this CAO repository. Use before
 Review the **diff**, not the file. For each point below the question is "does my
 change introduce this", not "does the repository contain this".
 
+**Read the diff by its stat first.** `git diff --stat`, then
+`git diff -- <file>` one file at a time, the biggest changes first; never the
+whole branch into the context at once — `git diff --cached` of one has run past
+100,000 characters, and every later call reads them again. A diff handed to
+another agent goes in a file, as `resolve-issue` says, and whoever opens that
+file reads it by parts, with `Read`'s `offset` and `limit`.
+
 ## Size and responsibility
 
 The budget is **400 lines**, held by the gate. The files already over it are

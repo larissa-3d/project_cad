@@ -125,5 +125,21 @@ Writes three PNGs (free view, XY plane, cube hover) by running the real GPU
 pipeline. Useful for checking a rendering or comparing before and after a
 change, without having to open the application.
 
+### Cropping a capture
+
+A capture, whether this example's or one of the real window, is cropped to the
+part it is about before anyone looks at it: see `open-a-task`. Neither the
+example nor the application driver (`crates/app/tests/driver/`, which takes no
+picture at all) has an option for it, so the crop is made on the file. On macOS:
+
+```sh
+sips -c <height> <width> --cropOffset <y> <x> in.png --out out.png
+```
+
+All in pixels, the offset being where the top-left corner of the part lies from
+the top-left corner of the image — `y` first, then `x`. A capture of a Retina
+screen has twice as many pixels as the screen has points. Elsewhere, any tool
+that cuts a rectangle out of a PNG does the same.
+
 The unit tests (`cargo test -p larissa_render`) cover what an image does not check:
 the grid step, the camera angles of each face and the ray cast of the cube.

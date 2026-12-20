@@ -151,7 +151,9 @@ a second. Two limits are worth knowing before writing against it: the tree
 carries **buttons and fields, not prose**, so a sentence at the top of the
 screen is not assertable; and a panel that is closed is not on screen, which
 reads exactly like a behaviour that did not happen. An image of the frame wants
-a GPU and a renderer of ours, and is #258.
+a GPU and a renderer of ours, and is #258; a capture taken some other way is
+cropped, as `open-a-task` says. The code around a test is read by part, as
+`code-map` says.
 
 **On screens:** a screen splits into a presenter (`state.rs`) and a view
 (`view.rs`). The presenter never takes `&mut egui::Ui` — the architecture test

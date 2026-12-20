@@ -1,6 +1,9 @@
 //! The application driven with no window. `egui_kittest` builds `CaoApp` from a
 //! `CreationContext` of its own, hands it no render state, and steps it frame by
 //! frame; what the user would do with a hand is written below as gestures.
+//!
+//! It takes no picture of the frame (#258), so it has nothing to crop. A capture
+//! made some other way is cropped as `docs/render.md` says.
 
 // Every test file that says `mod driver;` compiles this module afresh, and
 // uses the handful of gestures it needs. A gesture another file relies on is
