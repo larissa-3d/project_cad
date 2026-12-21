@@ -139,8 +139,8 @@ the human, not a hurdle to clear.
 - [ ] The public surface did not widen for convenience.
 - [ ] Each commit does one thing, and its message says what the software can do
       now — in English, as a sentence.
-- [ ] `docs/code-map.md` still describes where things are. If files moved,
-      it is now wrong.
+- [ ] The `code_map*.md` pages of the crates (`docs/agents/<crate>/`) still
+      describe where things are. If files moved, they are now wrong.
 
 For an independent read of the diff, the
 [`review-architecture-rust`](review_architecture_rust.md) subagent applies

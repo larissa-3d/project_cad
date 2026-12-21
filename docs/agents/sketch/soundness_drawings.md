@@ -78,7 +78,7 @@ more or less; now and then one it cannot take.
 
 **A piece** is a group of curves joined by their points and by what holds a
 point on a curve, the origin joining none. **Made entirely constrained**, it is
-given what [`sketch.md`](../../sketch.md) says it takes to turn green — attached to
+given what [`drawing_state_colours.md`](drawing_state_colours.md) says it takes to turn green — attached to
 the origin, its shape values, which way round it lies — in that order, each
 kept only when it takes some freedom away (`random_sketches/greening.rs`). The
 values are what it measures, so it turns green where it stands. It is written

@@ -51,10 +51,10 @@ pub struct SceneFrame {
 /// Draws the viewport: the part's matter as shaded solids, the axes, grid and
 /// sketches as lines and flat areas, plus the orientation cube in its corner.
 ///
-/// Only the solids and the matter seen through are depth-tested. Everything
-/// else is drawn over them on purpose: a sketch or a dimension buried inside a
-/// block would be unusable, and the orientation cube must never be hidden by
-/// the part.
+/// Only the solids, the matter seen through, the axes and grid and the lit
+/// edges are depth-tested (the table in `lib.rs`). Everything else is drawn
+/// over them on purpose: a sketch or a dimension buried inside a block would
+/// be unusable, and the orientation cube must never be hidden by the part.
 pub struct SceneRenderer {
     line_pipeline: wgpu::RenderPipeline,
     triangle_pipeline: wgpu::RenderPipeline,

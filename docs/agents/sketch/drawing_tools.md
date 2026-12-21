@@ -36,8 +36,8 @@ staying available everywhere else. See [extrusion.md](../../extrusion.md).
 | **Selection** | Click to take, click-drag a point to move it, drag from empty space to box in. |
 | **Line** | Successive clicks, each trait carrying on from the last. |
 | **Rectangle** | Two clicks: two opposite corners. |
-| **Circle** | Five ways to lay it down, see below. |
-| **Ellipse** | Two ways to lay it down — from its centre, or half a curve from its two ends. See below. |
+| **Circle** | Five ways to lay it down, see [`circles_and_ellipses.md`](circles_and_ellipses.md). |
+| **Ellipse** | Two ways to lay it down — from its centre, or half a curve from its two ends. See [`circles_and_ellipses.md`](circles_and_ellipses.md). |
 | **Point** | One click lays a lone point. |
 | **Dimension** | Two clicks: what is measured, then where the annotation sits. |
 | **Division** | One click on a crossing: a point is laid there and every curve running through it is cut in two. |
@@ -176,7 +176,7 @@ that would quietly give the trait another length.
 Drawing on from a trait, coming within 4° of the perpendicular **sets the trait
 at exactly 90°**, shows the little square of technical drawing in the corner,
 and lays « Perpendiculaire » between the two on validation — as the rectangle
-lays its corners. With the option below off, it is an angle of 90° instead.
+lays its corners. With the option in [`constraints.md`](constraints.md) off, it is an angle of 90° instead.
 
 The square is shown **before** validating: a constraint that appears without
 warning is a nasty surprise. The band is wide enough to be easy to aim at,

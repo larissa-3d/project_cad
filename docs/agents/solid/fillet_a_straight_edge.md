@@ -71,7 +71,7 @@ Back to the [`larissa_solid` index](README.md).
   edges a join bridged into one are rounded whole. Declined, as the chamfer
   is, `Lost` for an edge its name no longer finds and `Unsupported` for one
   that is no wedge or a cut that left anything but its round; a concave
-  edge is filled in, below. One end the chamfer takes and the fillet does not:
+  edge is filled in, in [`fill_a_concave_edge.md`](fill_a_concave_edge.md). One end the chamfer takes and the fillet does not:
   a round leaving the edge's end outwards bulges past the edge's face beyond
   the end corner. The chamfer's face runs on over that bulge while the
   prism's side reaches it; the matter the bulge holds above the round's side

@@ -45,7 +45,7 @@ Before a structural change, read the whole picture:
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — the vision and the split
 - [docs/code-layout.md](docs/code-layout.md) — where a new file goes, and what it may import
-- [docs/code-map.md](docs/code-map.md) — which file carries which behaviour
+- [docs/code-map.md](docs/code-map.md) — the way in to the pages that say which file carries which behaviour
 - [docs/glossary.md](docs/glossary.md) — the words, and what they mean here
 
 Two rules are checked by tests and will fail your branch if broken:

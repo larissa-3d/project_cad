@@ -28,7 +28,7 @@ a `Sketch`, so that each is caught out by a list of areas broken on purpose in
 reading a report.
 
 **The tint covers the holes, on purpose.** A shape drawn inside another is
-tinted twice ([`sketch.md`](../../sketch.md), *Closed surfaces*), so an area's
+tinted twice ([`closed_surfaces.md`](closed_surfaces.md)), so an area's
 triangles are held against what its **outline** encloses: `Region::area()`
 with the holes added back, each hole being the outline of an area one level
 deeper. A place lies *in* an area when it lies in its triangles and in none of
@@ -160,7 +160,7 @@ promises nothing else.
   two areas given as one beside one given as two along no curve leave it whole,
   and pass when the tint and the matter stay right.
 - **A fixed element** promises nothing. It holds its place while the drawing
-  settles, but [`sketch.md`](../../sketch.md) ranks it last among what may give, and
+  settles, but [`what_gives_way_first.md`](what_gives_way_first.md) ranks it last among what may give, and
   lets it go when nothing else can; a point grabbed by the hand follows the
   hand. Where it gives wrongly is #1040's and #1041's to say.
 - **Green, read by the sketch alone.** A piece is made green by what takes

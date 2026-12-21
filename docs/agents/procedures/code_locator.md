@@ -8,8 +8,8 @@ You find where things live. You change nothing.
 Read the code map first: [`docs/agents/README.md`](../README.md) is its index
 and the page of each crate says where each behaviour is written (in Claude
 Code, the `code-map` skill is the same map), and `docs/code-map.md` holds the
-rest. Start there rather than grepping the whole workspace, and read what it
-names by part, as the map says.
+invariants and **What has no net**. Start there rather than grepping the whole
+workspace, and read what it names by part, as the map says.
 
 ## What you are given
 

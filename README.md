@@ -79,7 +79,7 @@ Produces a standalone `.exe` from macOS or Linux — see
 - [Architecture](docs/ARCHITECTURE.md) — vision, the split, the road ahead
 - [Contexts](docs/contexts.md) — where the seams are, and where they are going
 - [Where a file goes](docs/code-layout.md) — the folders, and what they import
-- [Code map](docs/code-map.md) — which file carries which behaviour
+- [Code map](docs/code-map.md) — the way in to the pages that say which file carries which behaviour
 - [Glossary](docs/glossary.md) — the words, and what they mean here
 - [Sketch](docs/sketch.md) — drawing, dimensioning, the rule of scale
 - [History](docs/history.md) — operations, undo, the `.lpart` format

@@ -80,8 +80,7 @@ lying on the conic's plane is the conic, along the surface (9501873,
   two cylinders at a skew angle, a cone against a cylinder or a cone of
   another axis — where their faces may cross; a face bounded by the curve two perpendicular cylinders
   meet along against a face at a slant; a face inside a cylinder's hollow
-  against a cylinder at a skew angle to it (see the start of this
-  document). Beside those, what the kernel cannot verify it declines as
+  against a cylinder at a skew angle to it (see [`what_is_left.md`](what_is_left.md)). Beside those, what the kernel cannot verify it declines as
   unverified or as a tie: about two tilted random parts in a thousand,
   hairs nearly all of them, named in `archive/exact-kernel-failures.md`, "#552:
   conics".

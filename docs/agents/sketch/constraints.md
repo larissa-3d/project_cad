@@ -71,7 +71,7 @@ The **Contraintes** menu, in the « Cotes et contraintes » group, offers nine:
 The order of the clicks does not change the rule: a point and a trait make the
 same coincidence either way round. What counts is **what** was clicked, so the
 rule is built from the types gathered. The order says only which of the two
-stays while it lands — "What gives way first" has it.
+stays while it lands — [`what_gives_way_first.md`](what_gives_way_first.md) has it.
 
 Between the first click and the last, **what the rule has already been shown is
 drawn in a colour of its own**, set in the appearance settings like the rest.

@@ -21,7 +21,7 @@ CAO_FUZZ_SECONDS=300 cargo test --release -p larissa_sketch \
 counts as no answer. They mean what they mean for the solids. `--release` is
 worth it: the same minutes try several times more drawings.
 
-`CAO_FUZZ_MODE` and `CAO_FUZZ_SHARES` choose the mode, as above:
+`CAO_FUZZ_MODE` and `CAO_FUZZ_SHARES` choose the mode, as [`soundness_drawings.md`](soundness_drawings.md) says:
 
 ```sh
 CAO_FUZZ_MODE=shares CAO_FUZZ_SHARES=30,50,20 CAO_FUZZ_SECONDS=300 \
