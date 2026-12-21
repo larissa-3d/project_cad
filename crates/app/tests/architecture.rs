@@ -95,6 +95,22 @@
 //!   counts as naming one — `naming_the_flats_is_told_from_mentioning_them`,
 //!   and as declaring one — `declaring_a_module_of_the_flats_is_told_from_mentioning_one`
 //!
+//! Closes #1254.
+//! - A file of 395 lines of code and 30 lines of `//!` passes —
+//!   `a_file_of_395_lines_of_code_and_30_of_module_documentation_passes`
+//! - a file of 405 lines of code fails, whatever its `//!` —
+//!   `a_file_of_405_lines_of_code_fails_whatever_its_module_documentation`
+//! - only a line starting with `//!` after trimming is left out of the count,
+//!   not `///`, `//` or a blank line —
+//!   `a_doc_comment_a_comment_and_a_blank_line_still_weigh`, and the trimming —
+//!   `an_indented_module_documentation_line_is_not_weighed`
+//! - `AGENTS.md`, `docs/code-layout.md` and the `review-rust` procedure say that
+//!   the budget does not count module documentation — no test: it is prose, held
+//!   by `language.rs` and by nothing that asserts
+//! - `FILES_OVER_THE_LINE_BUDGET` is unchanged, or each figure that changes is
+//!   explained — no test: `a_file_that_outgrew_its_budget_has_to_be_split`
+//!   already holds every figure, and fails on the first that drifts
+//!
 //! The rules themselves live in `docs/agents/procedures/architecture_graph.md`
 //! and the four pages beside it. Prose holds
 //! until someone moves something; this is the part that keeps holding after.
@@ -910,7 +926,7 @@ fn a_file_that_outgrew_its_budget_has_to_be_split() {
         if let Some((known, _)) = budgets.get_key_value(path.as_str()) {
             seen.insert(known);
         }
-        if let Some(complaint) = what_the_budget_says(&path, source.lines().count(), &budgets) {
+        if let Some(complaint) = what_the_budget_says(&path, lines_that_weigh(&source), &budgets) {
             panic!("{complaint}");
         }
     }
@@ -952,6 +968,63 @@ fn the_budget_weighs_code_and_leaves_a_test_file_alone() {
             .all(|(path, _)| path.contains("/src/")),
         "the sweep reads src only, so an integration test under crates/<crate>/tests/ \
          is not weighed either",
+    );
+}
+
+#[test]
+fn a_file_of_395_lines_of_code_and_30_of_module_documentation_passes() {
+    let source = format!(
+        "{}{}",
+        "//! a line of the module\n".repeat(30),
+        "code\n".repeat(395)
+    );
+    let path = "crates/app/src/app.rs";
+
+    assert_eq!(
+        source.lines().count(),
+        425,
+        "the fixture is 425 lines on disk"
+    );
+    assert_eq!(
+        what_the_budget_says(path, lines_that_weigh(&source), &BTreeMap::new()),
+        None,
+        "395 lines of code weigh under {LINE_BUDGET}, however much the module says of itself",
+    );
+}
+
+#[test]
+fn a_file_of_405_lines_of_code_fails_whatever_its_module_documentation() {
+    let path = "crates/app/src/app.rs";
+    let bare = "code\n".repeat(405);
+    let documented = format!("{}{}", "//! a line of the module\n".repeat(30), bare);
+
+    for (source, what) in [(bare, "no `//!`"), (documented, "30 lines of `//!`")] {
+        assert!(
+            what_the_budget_says(path, lines_that_weigh(&source), &BTreeMap::new()).is_some(),
+            "405 lines of code are past {LINE_BUDGET} with {what}",
+        );
+    }
+}
+
+#[test]
+fn a_doc_comment_a_comment_and_a_blank_line_still_weigh() {
+    let source = "/// an item\n// a thought\n\ncode\n";
+
+    assert_eq!(
+        lines_that_weigh(source),
+        4,
+        "only `//!` is left out: `///`, `//` and a blank line are the code's weight",
+    );
+}
+
+#[test]
+fn an_indented_module_documentation_line_is_not_weighed() {
+    let source = "    //! indented\n\t//! tabbed\n//! flush\ncode\n";
+
+    assert_eq!(
+        lines_that_weigh(source),
+        1,
+        "a `//!` line is module documentation once trimmed, whatever its indentation",
     );
 }
 
@@ -1736,6 +1809,16 @@ fn only_tests(folder: &Path) -> bool {
                 .all(|entry| entry.file_name() == "tests.rs")
         })
         .unwrap_or(false)
+}
+
+/// What a file weighs against the budget: its lines, minus the ones that start
+/// with `//!` once trimmed. The documentation of a module says what the module
+/// is; it is not code. `///` and `//` stay, being part of the code they sit by.
+fn lines_that_weigh(source: &str) -> usize {
+    source
+        .lines()
+        .filter(|line| !line.trim().starts_with("//!"))
+        .count()
 }
 
 /// What the budget has against a file of this length, or nothing.
