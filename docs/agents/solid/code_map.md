@@ -148,5 +148,5 @@ Back to the [crate page](README.md).
 What it does: [`extrusion.md`](../../extrusion.md), for the rules and the
 campaigns [`soundness.md`](../../soundness.md), and for the exact kernel
 [`exact-kernel.md`](../../exact-kernel.md), with its journal
-[`exact-kernel-journal.md`](../../exact-kernel-journal.md) and what its campaigns
-found [`exact-kernel-failures.md`](../../exact-kernel-failures.md).
+[`archive/exact-kernel-journal.md`](../../archive/exact-kernel-journal.md) and what its campaigns
+found [`archive/exact-kernel-failures.md`](../../archive/exact-kernel-failures.md).
