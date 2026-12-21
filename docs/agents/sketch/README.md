@@ -10,6 +10,12 @@ Back to the [index](../README.md).
 
 - [`code_map.md`](code_map.md): read it when the work touches a point, a rule, the solver, the work plane, a dimension or what a tool remembers between two clicks.
 - [`code_map_curves_and_cuts.md`](code_map_curves_and_cuts.md): read it when the work touches a circle, an arc or an ellipse, a trim or a cut, or where two curves cross.
+- [`design_rules.md`](design_rules.md): read it before writing a rule or a tool
+  that names an arc, lays a point on the end of a curve, or pins a point to a
+  computed place; the decisions that shape them.
+- [`campaigns.md`](campaigns.md): read it to show that a change of the sketch
+  breaks nothing: the comparison seed by seed, the campaign of drags, and a
+  part replayed.
 
 ## Subject pages
 

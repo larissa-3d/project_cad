@@ -163,6 +163,43 @@ folder tread on each other. If a test is added there, give it a folder with a
 unique name. The real answer — a port for the file system — is described in
 [`architecture_ports.md`](architecture_ports.md), and is a separate piece of work.
 
+## A bound holds a measured margin
+
+**A time bound is set at three or four times the local measure at least.** The
+CI (`ubuntu-24.04`) is about twice as slow as a developer's Mac: on #592
+(2026-10-15), a budget test measured at 447 ms on a Mac took 945 ms in the CI,
+test profile with `larissa_sketch` at optimisation level 2, and a bound of
+900 ms (twice the measure) broke it. The bound must still fail on the code
+before the change. When the gap between before and after is under about four
+times, look for the subset where the change acts rather than widening the
+bound: there, the drags where the solver crawled, 65 ms against 486.
+
+**A bound that says "clearly more", "lighter" or "faster" holds a margin, not a
+bare comparison.** On #656 (2026-11-03), a colour offered as "clearly lighter"
+than the resting marks was at a contrast of 1.16:1, barely visible, and a bare
+"brighter" test would have let it through. Compute the figure, and hold a
+minimum (a contrast ratio, a factor of time) in the test.
+
+## A heuristic rule: gather the cases first
+
+A rule with no single right answer, such as the pivot of a dragged side on
+#422, is not corrected case by case. On #422 (2026-09-26) the pivot changed
+rule at every round of review (the half, the three quarters, stroke by stroke,
+the half with a margin), and each version broke a shape the one before held
+(hexagon, trapezoid, U, arched door, rounded rectangle, concave L). Five rounds
+went by, and the rule held only once every case was written first.
+
+At the **second return** to the same heuristic, stop. Gather the cases met in
+all the reviews (shapes, orders of drawing) as tests, then design a rule that
+holds them together. Say to the human that a heuristic is judged by hand, and
+end the loop of reviews. On #530 (2026-10-10) it worked so: two probes against
+`main`, thousands of variants compared line by line and not in totals, judged
+several candidate rules side by side, and the simplest won — the far point
+alone, kept only if it leaves nothing to repair. Aim at zero regression against
+`main`, then count the gains. A rule that changes nothing where the old one
+breaks nothing limits what it can break. How to compare, in
+[`docs/agents/sketch/campaigns.md`](../sketch/campaigns.md).
+
 ## Before committing
 
 Nothing runs at commit. A push runs `scripts/verify.sh` — `cargo fmt --all
