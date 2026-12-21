@@ -22,9 +22,10 @@ gh issue reopen <n> --comment "<what is still owed>"
 ```
 
 List what remains in the comment, put the `todo` label back, and take
-`in-progress` off: reopening does not remove it. Writing "the issue stays open"
-in a commit does not hold and misleads whoever reads it; say that it will be
-reopened.
+`in-progress` off if the merge left it on
+([`open_a_task.md`](open_a_task.md) says when it comes off). Writing "the issue
+stays open" in a commit does not hold and misleads
+whoever reads it; say that it will be reopened.
 
 ## Rewriting the body of an issue without emptying it
 
