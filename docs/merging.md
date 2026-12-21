@@ -65,3 +65,104 @@ with its upstream, the merge base is `HEAD`, so nothing is replayed and the
 branch ends up on `main` with its own commit gone from the tip. The reflog gets
 it back. Plain `git rebase main` is what is wanted, on that branch and not on a
 stacked one.
+
+## A stack of three or more: note the old tip
+
+The command above holds for a stack of two. Past that, the name of a middle
+branch moves: once its parent is merged, the middle branch is replayed onto
+`main` and force-pushed, so `origin/<parent-branch>` no longer names the commit
+its own child was built on. Git then replays the whole stack again and
+everything conflicts, as it did on #432 to #438 (2026-09-25).
+
+Write down the old tip before replaying a level (`git rev-parse HEAD` before
+the rebase), and replay the next child from that sha:
+
+```sh
+git rebase --onto origin/main <old sha of the parent's tip>
+```
+
+Check each time that the tree is the one that was tested: `git rev-parse
+<old>^{tree}` and `HEAD^{tree}` must be equal. A rebase that keeps the tree
+pushes only code that was already checked. `main` is protected, so each
+replayed tip waits for its own green CI before `gh pr merge`.
+
+## A retargeted pull request that reads as conflicting
+
+After the replay, the force-push and `gh pr edit <child> --base main`, GitHub
+can report `CONFLICTING` / `DIRTY` when nothing conflicts, and `gh pr merge`
+then refuses (#443 to #446, 2026-09-27). Check the truth first:
+
+```sh
+gh api repos/<owner>/<repo>/compare/main...<child-branch>   # ahead N, behind 0 is a plain fast-forward
+```
+
+If it says `behind 0`, the status is stale. Send the pull request back to its
+old base, which must still exist, and again to `main`:
+`gh pr edit <n> --base <old-parent>` then `gh pr edit <n> --base main`. The
+status goes to `blocked` while the CI the force-push started runs; wait for it
+with `gh pr checks <n> --watch`, then merge. One more reason to delete the
+parent branch last.
+
+## `main` wants the tip green, and up to date
+
+The protection of `main` refuses `gh pr merge` ("the base branch policy
+prohibits the merge") until the four checks (Formatting, Clippy, Tests, Windows
+executable) have passed **on the tip as pushed**, and until the branch is up to
+date with `main`. Auto-merge is disabled on the repository, so `--auto` is not
+an option, and `--admin` is never reached for. After a rebase and a push, the
+checks take about six minutes, Tests being the longest (#572, 2026-10-14).
+
+Once a human has said to merge:
+
+1. Update the branch if `mergeStateStatus` reads `BEHIND`.
+2. Wait in the background for the checks to end, with a command that announces
+   its own end (`gh pr checks <n> --watch`, or the pattern of
+   [`build.md`](build.md), *Waiting for a long command*).
+3. Merge once the state reads `CLEAN`, with `gh pr merge <n> --squash
+   --match-head-commit <sha>`, so that a tip which moved meanwhile is not
+   merged unchecked.
+
+When `main` moves again while the checks run — several people merge in the
+afternoon, and #645 was overtaken twice on 2026-11-03 — `gh pr update-branch
+<n> --rebase` rebases on GitHub's side. It costs no local clippy and no push
+hook, and the CI replays all four checks anyway.
+
+## After the word: `cargo clean` in the background
+
+When a human gives the word, the agent that merges pushes first (the push hook
+wants the warm cache), then runs `cargo clean` in the checkout in the
+background while the CI runs, then merges (the order used on #645). It first
+checks that no other `cargo` is running in that `target/`, with `ps -Ao comm |
+grep -c cargo`: another session building there would lose its work. A
+`target/` left alone grew to 219 GiB and made the gate take forty minutes
+(2026-11-03), which is what [`build.md`](build.md), *When the gate is slow*,
+tells. A worktree has a `target/` of its own: remove the worktree once its pull
+request is merged, rather than cleaning inside it.
+
+## Merging many pull requests in one go
+
+A lesson of 2026-11-26, when seven pull requests of the kernel (#1131 to
+#1145, one of them a stack on #1139) were merged on one word:
+
+- **Each merge puts every other pull request behind.** With `main` asking for an
+  up-to-date branch, that is one CI of about half an hour per pull request, one
+  at a time. Updating them all at once buys nothing. Say the cost, about half
+  an hour times the number of pull requests, before starting.
+- **Two pull requests that are each under the file-size budget can be over it
+  together.** `sampling/axis.rs` reached 417 lines by merging #1132 and #1139, and
+  `cargo test --workspace` stops at the first failing binary, the architecture
+  test, which hides the others. A CI of half an hour was lost. After each
+  rebase, before pushing, run `cargo fmt --all --check`, `cargo clippy
+  --workspace --all-targets -- -D warnings` and `cargo test -p larissa_app
+  --test architecture --test language`: a minute when warm. After code has been
+  moved, tests that say `use super::*` lose the imports of their parent;
+  clippy with `--all-targets` sees it, a plain build does not.
+- **A throwaway chain script** is worth writing: update with `gh pr
+  update-branch --rebase`; wait until the head has changed **and** `compare
+  main...head` says `behind_by` 0, since an `update-branch` sent right after a
+  merge rebases on the old `main`; wait until every check is over and
+  `mergeStateStatus` is out of `UNKNOWN`; merge with `--squash
+  --match-head-commit <sha>` and no `--delete-branch`; stop at the first
+  failure. The conflicts met were mostly rows of the table of
+  `docs/code-map.md` and a paragraph of `docs/exact-kernel.md` rewritten by
+  every commit.

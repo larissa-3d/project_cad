@@ -14,6 +14,12 @@ Back to the [index](../README.md).
 - [`code_map_part_tree_and_blends.md`](code_map_part_tree_and_blends.md): read it when the work touches the edge panel, a blend step reopened, the tree of a part or its history.
 - [`code_map_home_and_toolbar.md`](code_map_home_and_toolbar.md): read it when the work touches the toolbar, the view bar, the recent parts on the home screen or the alerts of a part.
 - [`code_map_wording.md`](code_map_wording.md): read it when the work touches a sentence of the interface, a key of the language file or a glyph.
+- [`the_driver.md`](the_driver.md): read it before writing a test that drives
+  the application with no window, or reading what such a test says; the tree
+  of the interface, the width of the screen, the coordinates.
+- [`real_window.md`](real_window.md): read it before driving the real window on
+  a Mac, to capture it or to try a change in it; the traps of the robot, the
+  session and the window that does not come.
 
 Read [`interface.md`](../../interface.md) for the toolbar and the panels, and
 [`navigation.md`](../../navigation.md) for the moves of the view.

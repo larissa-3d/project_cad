@@ -47,6 +47,18 @@
 //! - The link test of #1230 passes on those pages —
 //!   `the_agents_docs_tree_has_no_dead_link_no_orphan_and_no_page_too_long`
 //!
+//! Closes #1228.
+//! - A list, in the pull request, of each memory entry read, and where it went
+//!   or why it stayed — no test: the list is the body of the pull request, which
+//!   no file of the repository carries
+//! - Every entry that is a rule or a fact about the repository is in the
+//!   repository, once, with the date and the number of the issue that taught it
+//!   — no test: prose, read in the diff against the memory; the pages it adds
+//!   to the tree are held by
+//!   `the_agents_docs_tree_has_no_dead_link_no_orphan_and_no_page_too_long`
+//! - Nothing is copied word for word from a memory file that names a person's
+//!   private context — no test: prose, read in the diff against the memory
+//!
 //! A link is the markdown inline form `[text](target)`. A target with a scheme
 //! (`https:`, `mailto:`) or made of an anchor alone is not a file and is left
 //! alone; a `#fragment` after a path is cut off before the file is looked for;

@@ -40,6 +40,40 @@ reads their own words back instead of thinking.
 5. **Ask what is out of scope**, and write it down. An issue with no borders is
    an issue that grows in the branch.
 
+**Do not raise old parts or old settings.** The software is in development: a
+part drawn earlier that no longer opens, or a saved settings profile that keeps
+old colours, is not a problem. Write no line about "parts drawn before this"
+(replay, conversion, compatibility) in an issue, and do not ask the question,
+until a human brings it up (decided on 2026-09-15; confirmed for the profiles on
+2026-11-06, #724, where changed default colours needed no migration of a saved
+`settings.json`). When a changed default does not show because of a profile
+already saved on one's own machine, put that profile aside before trying.
+
+## Before saying that no issue covers it
+
+Search the closed issues too, with several words: the symptom, the file, the
+platform. `gh issue list --state all --search "<words>"`, not one word among
+the open ones. A symptom already settled often returns under another number.
+On #565 (2026-10-14), two fingerprints of `random_turned_solids` broke the gate
+on a Mac; one search for "fingerprint" among the open issues said "none", while
+#541, closed, treated the same symptom and had been reopened by #573. The right
+move was to read the closest closed issue and open the new one as its follow-up
+(#586), naming it.
+
+## A list of bugs in one breath
+
+A report often arrives as several bugs in one loosely punctuated sentence, of
+different scope: a real defect of what was just delivered, and symptoms already
+described in another issue. On #316 (2026-09-20), three of four points were
+word for word in #315, which was in `backlog` precisely because it waited for
+#316. Piling all four on the branch in progress would have drowned its pull
+request and left #315 with no reason to exist.
+
+Split the list before coding. For each point, look for an issue that covers it
+(`gh issue list`, the whole body: the *Out of scope* and *Sits on #n* sections
+often hold the answer). Keep on the branch only what belongs to its subject,
+and say so. If a blocked issue is freed by the delivery, move its label.
+
 ## What the issue says
 
 - **Title**: a sentence saying what the software can do then — the same voice

@@ -53,6 +53,9 @@ If there is no issue yet, open one first — through
 it is written. It is where the reasoning goes, and it is what the next person
 reads before touching the same file.
 
+A branch made this way closes its issue on merge, whatever the body says: what
+to do when it delivers only a part is in [`github_cli.md`](github_cli.md).
+
 Never work on `main` directly.
 
 ### What the work will be judged on
@@ -112,6 +115,29 @@ state the accessibility tree or a test can read. Crop it to the part it is
 about, a panel or the canvas around a point, not the whole window; how, in
 `docs/render.md`. A capture a human asked for is never withheld, nor reduced
 below what they need to see: asked for the screen, give the screen.
+
+**A change the user sees is looked at, in the real window, before it is handed
+over.** Launch `target/debug/cao` yourself, open the screens the change
+touches, hover and click what it changed, and say in the report what was
+looked at. Windowless tests see neither the feel nor a one-point shift on
+hover. On #751 (2026-11-07), with the CI green and two reviews passed, a human
+found in two minutes that the outline on hover moved its neighbours. On #734
+(2026-11-10), only the one gesture of the **To try it** had been tried, with
+the removal drawn transparent, and never the addition: the human hid it and
+saw holes and floating faces, because the rule of the issue itself was wrong.
+Try every state of every line touched, on a part with several volumes, and not
+only the happy path. [`docs/agents/app/real_window.md`](../app/real_window.md)
+says how the application is driven.
+
+**A step of the To try it promises only what the screen shows.** Before writing
+"the value lands and reads Exact", check in the drawing code that it is drawn:
+a dimension shows two decimals, and the verdict Exact shows no message at all.
+On #608 (2026-10-31) a step reused from another series of tests promised a
+height of 50.0003 and an "Exact" verdict; nothing of it could be seen, it read
+as a bug, and a round trip was lost. Check the precision of the figures, the
+messages actually displayed and the exact label of the control, also when the
+body was written by another agent. If the change shows nothing, say "nothing to
+see on the screen" rather than invent a gesture.
 
 ## The language
 

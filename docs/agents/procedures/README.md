@@ -47,6 +47,9 @@ Start with [`open_a_task.md`](open_a_task.md) before reading any code, then
 - [`refactor_rust.md`](refactor_rust.md): to move code that already works
   without changing it.
 - [`review_rust.md`](review_rust.md): before committing, and to read a diff.
+- [`github_cli.md`](github_cli.md): before `gh issue develop`, before rewriting
+  the body of an issue, when `gh pr create` fails, and before writing to a
+  repository that is not ours.
 
 ## The architecture, in five pages
 
