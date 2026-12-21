@@ -139,6 +139,9 @@ grep -c cargo`: another session building there would lose its work. Why it is
 worth doing is in [`long_commands_and_worktrees.md`](agents/long_commands_and_worktrees.md), *When the gate is slow*. A worktree has a `target/` of its own: remove the worktree once its pull
 request is merged, rather than cleaning inside it.
 
+Whoever merges also takes `in-progress` off each issue the merge closes;
+[`open_a_task.md`](agents/procedures/open_a_task.md) says when it comes off.
+
 ## Merging many pull requests in one go
 
 A lesson of 2026-11-26, when seven pull requests of the kernel (#1131 to

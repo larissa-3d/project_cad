@@ -24,10 +24,10 @@ decided one way or the other.
 
 A maintainer answers with the criteria the work will be judged on — a **Done
 when** list — and a label: `todo` (ready to start), `backlog` (waiting on
-something) or `in-progress` (a branch exists for it, as
+something) or `in-progress` (a branch exists for it;
 [`open_a_task.md`](docs/agents/procedures/open_a_task.md) defines the labels).
-**Take an issue that is `todo` and say so in it**, so that two people do not do
-the same work.
+A maintainer sets the labels. **Take an issue that is `todo` and say so in
+it**, so that two people do not do the same work.
 
 ## Building
 
@@ -52,8 +52,8 @@ Before a structural change, read the whole picture:
 
 Two rules are checked by tests and will fail your branch if broken:
 
-- **Language.** What is written in English, and the one place that is not, is
-  in [`AGENTS.md`](AGENTS.md), *Language*.
+- **Language.** Write everything in English except the interface text, which is
+  in French; the rule is in [`AGENTS.md`](AGENTS.md), *Language*.
 - **Modularity.** The crates keep their dependencies and the files keep their
   place and their size. `crates/app/tests/architecture.rs` is the authority.
 
@@ -71,18 +71,19 @@ One issue, one branch, one pull request.
    documentation of the test that answers it — one bullet per criterion — before
    writing the code. [`rust_tdd.md`](docs/agents/procedures/rust_tdd.md) has the
    detail.
-3. Commit as often as you like. How a commit, a branch and the pull request
-   title are named — the prefix, the scope, the sentence, with examples — is in
+3. Commit as often as you like, each with a prefix such as
+   `feat(sketch): ...`. How a commit, a branch and the pull request title are
+   named — the prefix, the scope, the sentence, with examples — is in
    [`open_a_task.md`](docs/agents/procedures/open_a_task.md), *The commit
    message*.
-
 4. `git push` runs `cargo fmt --all --check` and `clippy -D warnings`; if they
    fail, the push does not happen. The tests run in the CI, on every pushed
    branch; run `cargo test --workspace` first if you want them sooner.
 
 ## The pull request
 
-Fill in the template. What the body says, including its `Visible to the user`
+Fill in the form, [`.github/pull_request_template.md`](.github/pull_request_template.md).
+What the body says, including its `Visible to the user`
 line and how to try a visible change, is written in
 [`open_a_task.md`](docs/agents/procedures/open_a_task.md), *Closing*; what the
 person who merges does with that line is in [`docs/merging.md`](docs/merging.md).

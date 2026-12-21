@@ -31,8 +31,8 @@ An epic carries none of the three — it is tracked by its sub-issues.
 the branch is made, with `todo` coming off, and it comes off when the issue is
 closed or its pull request is merged — not when the pull request is opened,
 since the branch is still there. GitHub closing the issue does not remove it:
-whoever merges takes it off (`gh issue edit <n> --remove-label in-progress`),
-and the agents, which do not merge, leave it on. Labels rather than a Project
+whoever merges, a human or an agent on a human's word, takes it off with
+`gh issue edit <n> --remove-label in-progress`. Labels rather than a Project
 board because the `gh` token here has no `read:project` scope; if that changes,
 the board replaces them.
 
