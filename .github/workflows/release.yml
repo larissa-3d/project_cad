@@ -28,7 +28,7 @@ jobs:
     steps:
       # The scripts are read by bash, which a carriage return breaks.
       - run: git config --global core.autocrlf false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: Swatinem/rust-cache@v2
       - run: cargo install cargo-about --version 0.9.3 --locked --features cli
       - run: cargo about generate --locked --fail -c about.toml -m crates/app/Cargo.toml about.hbs -o crates/app/assets/third_party_licences.txt
@@ -42,7 +42,7 @@ jobs:
           # carry the Visual C++ one it would otherwise ask for.
           RUSTFLAGS: -C target-feature=+crt-static
       - run: scripts/package-windows.sh target/x86_64-pc-windows-msvc/release/larissa-3d.exe "dist/larissa-3d-$ARCHIVE_VERSION-windows-x86_64.zip"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: larissa-3d-windows-x86_64
           path: dist/
@@ -51,7 +51,7 @@ jobs:
     name: macOS application
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - uses: Swatinem/rust-cache@v2
       - run: cargo install cargo-about --version 0.9.3 --locked --features cli
@@ -65,7 +65,7 @@ jobs:
           scripts/package-macos.sh "$VERSION" "dist/larissa-3d-$ARCHIVE_VERSION-macos-universal.zip"
           target/aarch64-apple-darwin/release/larissa-3d
           target/x86_64-apple-darwin/release/larissa-3d
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: larissa-3d-macos-universal
           path: dist/
@@ -76,7 +76,7 @@ jobs:
     # 2.35 lets it start on Ubuntu 22.04, Debian 12 and the Fedora of the day.
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: ./scripts/ci-deps-ubuntu.sh
       - run: sudo apt-get install -y --no-install-recommends -o Acquire::Retries=5 librsvg2-bin
       - uses: Swatinem/rust-cache@v2
@@ -88,7 +88,7 @@ jobs:
       - run: scripts/release-version.sh >> "$GITHUB_ENV"
       - run: cargo build --release -p larissa_app --bin larissa-3d
       - run: scripts/package-linux.sh "dist/larissa-3d-$ARCHIVE_VERSION-linux-x86_64" target/release/larissa-3d
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: larissa-3d-linux-x86_64
           path: dist/
@@ -114,8 +114,8 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: larissa-3d-linux-x86_64
           path: dist
@@ -139,7 +139,7 @@ jobs:
         run: |
           chmod +x dist/*.AppImage
           scripts/check-linux-start.sh shots/appimage dist/*.AppImage --appimage-extract-and-run
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: linux-start-${{ matrix.name }}
@@ -150,13 +150,13 @@ jobs:
     needs: [windows, macos, linux]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: larissa-3d-*
           path: dist
           merge-multiple: true
       - run: cd dist && sha256sum -- *.zip *.tar.gz *.AppImage | tee SHA256SUMS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: larissa-3d-checksums
           path: dist/SHA256SUMS
@@ -169,7 +169,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: larissa-3d-*
           path: dist
