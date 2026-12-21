@@ -23,7 +23,7 @@ Left, in the order #497 set:
   and a cylinder whose axis runs square to the ring's and right through its
   tube, and a ring and a plane through its centre leaning past the planes
   that cut it along two circles, meet along two loops (#624), built where
-  every face on the ring is one the drawing lays (see [`triangles_on_rounds.md`](triangles_on_rounds.md)) and declined
+  every face on the ring is one the drawing lays (see [`deciding_once_continued.md`](deciding_once_continued.md) and [`triangles_on_rounds.md`](triangles_on_rounds.md)) and declined
   `Undrawn` otherwise;
 - a few pairs of walls at any angle that the kernel still declines (see
   "Two walls at any angle" in [`the_curve_two_walls_meet.md`](the_curve_two_walls_meet.md)): two walls nearly parallel, a cone whose
