@@ -11,11 +11,11 @@
 //!   `a_half_ball_joined_to_a_wider_coaxial_half_shaft_from_the_other_plane_is_drawn`;
 //!   the tenth, 5576854214, is another family — a spindle's face holding one
 //!   pole of two whose only loop is a slit, the boolean's — named so in
-//!   `docs/exact-kernel-failures.md`
+//!   `docs/archive/exact-kernel-failures.md`
 //! - no case `main` builds right is built wrong — no test: measured base
-//!   against tip on #623's seed sets, in `docs/exact-kernel-failures.md`
+//!   against tip on #623's seed sets, in `docs/archive/exact-kernel-failures.md`
 //! - the rate measured again, the plain cases and the hairs apart — no test:
-//!   measured, in `docs/exact-kernel-failures.md`
+//!   measured, in `docs/archive/exact-kernel-failures.md`
 //!
 //! A ball, or a ring, turned part of the way and combined with a body turned
 //! about the same axis through another extent: the exact kernel built the

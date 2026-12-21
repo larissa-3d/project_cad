@@ -53,7 +53,7 @@
 //! - campaigns end with the new draws under one failure in a thousand on
 //!   fresh seeds, no seed of the other draws that held before failing; a
 //!   family that does not move in two rounds is reported and set aside — no
-//!   test: counts and families in `docs/exact-kernel-failures.md` ("#576:
+//!   test: counts and families in `docs/archive/exact-kernel-failures.md` ("#576:
 //!   spheres and tori"), the campaigns behind `--features campaigns`; the
 //!   draw's fast cases are in the gate,
 //!   `random_rounded_cases_keep_every_rule_on_the_exact_kernel` and

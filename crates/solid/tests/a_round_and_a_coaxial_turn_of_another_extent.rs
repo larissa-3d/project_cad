@@ -7,9 +7,9 @@
 //! - the rounded campaign's `Unverified` falls without one case built wrong
 //!   that declined before — no test: measured, base against tip on the same
 //!   seeds of `a_campaign_of_rounded_solids_on_the_exact_kernel_keeps_every_rule`,
-//!   in `docs/exact-kernel-failures.md`
+//!   in `docs/archive/exact-kernel-failures.md`
 //! - the bar of #576 measured again — no test: a fresh campaign, in
-//!   `docs/exact-kernel-failures.md`
+//!   `docs/archive/exact-kernel-failures.md`
 //!
 //! A sphere or a torus turned through one extent combined with a body turned
 //! about the same axis through another: the kernel built the boolean, its own

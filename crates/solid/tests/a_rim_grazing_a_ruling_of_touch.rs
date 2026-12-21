@@ -1,6 +1,6 @@
 //! A square wall's rim grazing the ruling a plane touches a wall along, as
 //! the campaigns of 5 October 2026 found it on #526's branch (8a, 8b and 8c
-//! in `docs/exact-kernel-journal.md`), each seed shrunk.
+//! in `docs/archive/exact-kernel-journal.md`), each seed shrunk.
 //!
 //! Two perpendicular walls; the cap of one stands on a plane touching the
 //! other along a ruling, and the cap's rim passes that ruling a hair off.

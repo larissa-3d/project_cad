@@ -8,13 +8,13 @@
 //!   that held or declined before — no test: measured, `main` against the
 //!   branch on the same seeds of
 //!   `a_campaign_of_rounded_solids_on_the_exact_kernel_keeps_every_rule`, in
-//!   `docs/exact-kernel-failures.md`. Not met to the letter: `Uncrossed`
+//!   `docs/archive/exact-kernel-failures.md`. Not met to the letter: `Uncrossed`
 //!   falls, but five seeds held or declined on `main` break a rule here,
 //!   four on a family `main` breaks on their shrunk case too and one the
 //!   harness misjudges; every shrunk case of the decision's own is held
 //!   below
 //! - the rate of #576's draw measured again — no test: the same campaigns, in
-//!   `docs/exact-kernel-failures.md`
+//!   `docs/archive/exact-kernel-failures.md`
 //!
 //! A coaxial surface standing a hair from tangent to a sphere or a torus: the
 //! two cross along two circles a few ten-thousandths apart, real geometry but

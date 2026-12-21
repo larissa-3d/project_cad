@@ -49,7 +49,7 @@
 //!   `seed_354000000009148_an_elliptic_bar_cut_by_two_bores_crossing_square_one_6e_8_off_keeps_every_rule_through_the_application_s_body`;
 //!   the rest is a campaign measurement, the walls sets on both kernels and
 //!   the turned set run on `main` and on the branch and compared seed by
-//!   seed, recorded in `docs/exact-kernel-failures.md`
+//!   seed, recorded in `docs/archive/exact-kernel-failures.md`
 //!
 //! Seed 352000000000339 is pinned as drawn, not shrunk: its shrunk case
 //! crosses on `main` too, the same with the pass or without it.
@@ -82,7 +82,7 @@
 //!   in `crates/solid/src/brep/meet/tests/ruled.rs`
 //! - No draw regresses against `main`, seed by seed, in the walls sets 352,
 //!   353, 354 and the turned set; the measurement is recorded in
-//!   `docs/exact-kernel-failures.md` — no test: a campaign measurement, the
+//!   `docs/archive/exact-kernel-failures.md` — no test: a campaign measurement, the
 //!   walls sets 352000000000000, 353000000000000 and 354000000000000 and the
 //!   turned set run on `main` and on the branch and compared seed by seed,
 //!   recorded in a document
@@ -105,7 +105,7 @@
 //!   `seed_352000000000339_shrunk_an_elliptic_bar_joined_to_a_round_one_leaning_80_degrees_then_cut_by_a_round_one_at_30_degrees_keeps_every_rule`
 //! - No draw regresses against `main`, seed by seed, in the walls sets 352,
 //!   353, 354 and the turned set; the measurement is recorded in
-//!   `docs/exact-kernel-failures.md` — no test: a campaign measurement, the
+//!   `docs/archive/exact-kernel-failures.md` — no test: a campaign measurement, the
 //!   walls sets 352000000000000, 353000000000000 and 354000000000000 and the
 //!   turned set run on `main` and on the branch and compared seed by seed,
 //!   recorded in a document

@@ -1,5 +1,5 @@
 //! Closes #644.
-//! - each family fixed is named in `docs/exact-kernel-failures.md`, with a
+//! - each family fixed is named in `docs/archive/exact-kernel-failures.md`, with a
 //!   test that fails before its fix —
 //!   `a_block_under_a_slab_leaning_a_ten_millionth_of_a_degree_keeps_every_rule`,
 //!   `a_ring_a_tenth_of_a_degree_short_of_a_turn_against_a_post_s_end_keeps_every_rule`,
@@ -14,7 +14,7 @@
 //!   seeds, verdicts compared case by case, and no case that held is built
 //!   wrong or refused — no test: a campaign is run by hand
 //!   (`docs/soundness.md`), and the comparison is written in
-//!   `docs/exact-kernel-failures.md`, "#644"
+//!   `docs/archive/exact-kernel-failures.md`, "#644"
 //! - what is left is sorted by family, for the next pass — no test: prose,
 //!   the same section
 //!

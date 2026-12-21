@@ -15,7 +15,7 @@
 //!   `a_frustum_s_cap_an_elliptic_shaft_of_its_radius_as_minor_half_axis_nearly_shares_is_cut_and_drawn_closed`
 //! - No draw regresses against `main`, seed by seed, in the walls sets 352,
 //!   353, 354 and the turned set; the measurement is recorded in
-//!   `docs/exact-kernel-failures.md`, with how many of the 26 now hold — no
+//!   `docs/archive/exact-kernel-failures.md`, with how many of the 26 now hold — no
 //!   test: a campaign measurement and a document; the walls sets
 //!   352000000000000, 353000000000000 and 354000000000000 on both kernels and
 //!   the turned set, run on `main` and on the branch and compared seed by

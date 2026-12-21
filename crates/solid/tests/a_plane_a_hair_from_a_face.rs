@@ -1,5 +1,5 @@
 //! A plane a hair from a face, as the campaigns of 5 October 2026 found it on
-//! #526's branch (8a, 8b and 8c in `docs/exact-kernel-journal.md`), each seed
+//! #526's branch (8a, 8b and 8c in `docs/archive/exact-kernel-journal.md`), each seed
 //! shrunk.
 //!
 //! Two parallel planes further apart than the tolerance and closer than a

@@ -19,7 +19,7 @@
 //! twenty, two hundred and two thousand; and what the first campaigns on
 //! the rule found it breaking. Decision 9 is the rule they were gathered
 //! for; a case it leaves failing is ignored with the reason, and
-//! `docs/exact-kernel-failures.md` says more of each.
+//! `docs/archive/exact-kernel-failures.md` says more of each.
 
 // The drawing, the promise and the checks are shared with the campaigns;
 // this file uses its own part of them.

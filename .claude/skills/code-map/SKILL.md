@@ -22,7 +22,7 @@ The map says which file, not that the whole file is to be read. A whole-file
 call: it is the most expensive thing an agent does here.
 
 - **Large** is a file over the line budget (`docs/code-layout.md`), a page of `docs/` known to be
-  long (`sketch.md`, `exact-kernel.md`, `exact-kernel-failures.md`), or a file
+  long (`sketch.md`, `exact-kernel.md`, `docs/archive/exact-kernel-failures.md`), or a file
   whose length you do not know. `wc -l` it first; under the budget, read it
   whole.
 - Of a large file, `Grep -n` for the name the table gave, then `Read` with

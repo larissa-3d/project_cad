@@ -48,7 +48,7 @@
 //! `main` declines built wrong, a third wall crossing the close stretch
 //! among them. The cases it would build are kept under `#[ignore]`, to run
 //! once it lands; the cases the decline answers run, and hold it
-//! (`docs/exact-kernel-failures.md`).
+//! (`docs/archive/exact-kernel-failures.md`).
 //!
 //! Part of #706; both criteria of its Done when wait on the lift.
 //! - the B reds of #577 (the nearly coaxial posts at 1e-3°, seeds
@@ -274,7 +274,7 @@
 //! - The walls sets 352, 353, 354 and the turned set, run against `main`:
 //!   every seed that leaves the failures is one the kernel declines as
 //!   coaxial cone and elliptic wall, and no seed joins them; recorded in
-//!   `docs/exact-kernel-failures.md` — no test: a campaign fails on any
+//!   `docs/archive/exact-kernel-failures.md` — no test: a campaign fails on any
 //!   finding, so the campaigns are run on `main` and on the branch over
 //!   those sets and compared seed by seed, the result recorded in the
 //!   document

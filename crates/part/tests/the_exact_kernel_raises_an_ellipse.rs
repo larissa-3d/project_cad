@@ -71,7 +71,7 @@
 //! - campaigns end with the ellipse draws under one failure in a thousand on
 //!   fresh seeds, no seed of the other draws that held before failing; a family
 //!   that does not move in two rounds is reported and set aside — no test:
-//!   counts and families in `docs/exact-kernel-failures.md` ("#571: elliptic
+//!   counts and families in `docs/archive/exact-kernel-failures.md` ("#571: elliptic
 //!   walls"), the campaigns behind `--features campaigns`; the draws' fast
 //!   cases are in the gate, `random_ellipse_cases_keep_every_rule_on_the_exact_kernel`
 //!   and `ellipse_cases_the_exact_kernel_keeps_are_kept_through_the_application_s_body_and_stay_exact`

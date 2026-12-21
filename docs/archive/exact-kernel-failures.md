@@ -1,8 +1,10 @@
+> History — read it only if asked, or to learn why a thing was tried.
+
 # What the campaigns found in the exact kernel
 
 Every distinct failure a campaign of #448's harness found in #498's exact
 kernel, named, with its cause and whether it is fixed. [`exact-kernel-journal.md`](exact-kernel-journal.md)
-says when each campaign ran; [`soundness.md`](soundness.md) says what the
+says when each campaign ran; [`soundness.md`](../soundness.md) says what the
 rules are.
 
 A failure is one cause: the step of the kernel or of its triangles that goes
@@ -176,7 +178,7 @@ cylinder holds.
 ## Round 4: the band decided once
 
 The lane of 1 October evening, on the kernel after round 3. Decision 7 of
-[`exact-kernel.md`](exact-kernel.md): a region standing within the tolerance
+[`exact-kernel.md`](../exact-kernel.md): a region standing within the tolerance
 of another surface all across, the two lying along each other, is wound by
 the faces lying over it there as the arena decided the pairs, never by a ray
 from a point femtometres off them. Taken first, as written, for the face's
@@ -259,7 +261,7 @@ stands.
 ## Round 5: the kernel lane
 
 The kernel's lane of 1 October night, on the kernel after round 4, beside
-the profile draw. Two changes, both in [`exact-kernel.md`](exact-kernel.md):
+the profile draw. Two changes, both in [`exact-kernel.md`](../exact-kernel.md):
 
 - **Decision 8**: two parallel walls of one radius, one of each operand,
   their axes within fifty tolerances, are one surface; the second operand
@@ -488,7 +490,7 @@ ignored though decision 8 had made them hold; and nine shapes of the band
 built at hairs of half a tolerance, two, twenty, two hundred and two
 thousand. Of its 157 cases, 36 held before the rule.
 
-**The rule** is decision 9 of [`exact-kernel.md`](exact-kernel.md): the
+**The rule** is decision 9 of [`exact-kernel.md`](../exact-kernel.md): the
 band of two surfaces decided to touch laid out once, the same on both —
 its corners on both surfaces, a line through each along the line of touch,
 and a corner wherever a surface square to the band crosses one of its

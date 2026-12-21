@@ -1,5 +1,5 @@
 //! The crescent's tip under a plane, as the campaigns of 5 October 2026
-//! found it on #526's branch (8a, 8b and 8c in `docs/exact-kernel-journal.md`),
+//! found it on #526's branch (8a, 8b and 8c in `docs/archive/exact-kernel-journal.md`),
 //! each seed shrunk.
 //!
 //! Two walls of one radius whose axes stand a hair apart, further than
@@ -10,7 +10,7 @@
 //! fineness the triangles are drawn at: the band of the tip laid out no rule
 //! of its own, and the operation declined or kept two faces on the same
 //! vertices. Round 6's review left the family wanting that rule
-//! (`docs/exact-kernel-failures.md`); #528 gave it, the two walls decided to
+//! (`docs/archive/exact-kernel-failures.md`); #528 gave it, the two walls decided to
 //! cross at a grazing angle once and their band laid out as decision 9 lays
 //! a touch's (`docs/exact-kernel.md`). A case it leaves failing is ignored
 //! with the reason, most of them not the tip's.

@@ -4,7 +4,7 @@
 application shows, and nothing above `larissa_solid` may name it.
 Four designs were written
 independently on day 1 and judged against the sixteen cases, the harness and
-the product; this is what was kept from them. [`exact-kernel-journal.md`](exact-kernel-journal.md)
+the product; this is what was kept from them. [`archive/exact-kernel-journal.md`](archive/exact-kernel-journal.md)
 says what was reached on which day.
 
 ## What the kernel can do, and what is left
@@ -658,10 +658,10 @@ Known and still open:
   the touch: a few failures in ten thousand random parts, all of them declines
   or triangles drawing a right body badly. The crescent's tip, two walls of
   one radius crossing a hair apart under a plane, has its band since #528;
-  what it leaves is listed in `exact-kernel-failures.md`;
+  what it leaves is listed in `archive/exact-kernel-failures.md`;
 - a cone's own (#536): partial turns about a cone's axis, coaxial turns
   with a cone and a cone beside prisms, under one failure in a thousand
-  random parts; `exact-kernel-failures.md` counts them by family;
+  random parts; `archive/exact-kernel-failures.md` counts them by family;
 - the rounds' own (#576, #623, #628, #626): about 5.6 rounded cases in a
   thousand still break a rule on the exact kernel, 6 to 7 through the
   application's body, far above the bar of one in a thousand —
@@ -669,7 +669,7 @@ Known and still open:
   number a few units of 1e-7 off a round one or an axis leaning 1e-5, and
   fail about three times as often; on the cases a user types, every number
   a multiple of a thousandth, it is under 3 in a thousand.
-  `exact-kernel-failures.md` counts them by family. A ball joined with a
+  `archive/exact-kernel-failures.md` counts them by family. A ball joined with a
   quarter shaft over its pole is left too;
 - a face bounded by the curve two perpendicular cylinders meet is never
   decided clear of a face at a slant, so such a pair still declines;
@@ -683,7 +683,7 @@ Known and still open:
   twice in a thousand random parts of the tilted draws, a draw weighted
   towards such hairs; a handful with no hair are left too, a turn of
   359.9° whose slit opens at a line of touch and cone bands of a wedge of
-  0.01° among them. `exact-kernel-failures.md` names them, with the rates
+  0.01° among them. `archive/exact-kernel-failures.md` names them, with the rates
   of every round. Two planes at a few times the angle read as parallel
   graze, and hold, where their corners allow it. The slanted and turned
   draws are under one in a thousand;
@@ -700,17 +700,17 @@ Known and still open:
   from a touch or a node, which decision 2 does not reach (whether it
   should reach `G` is open). Nearly parallel walls closer than a chord's
   sag are declined until #706 samples them on one grid.
-  `exact-kernel-failures.md`, "#577: two walls at any angle";
+  `archive/exact-kernel-failures.md`, "#577: two walls at any angle";
 - a cone at a skew angle (#577, lane 3): about one walls case in a hundred
   is drawn wrong where `main` declined it — triangles crossing on a cone
   face away from its apex, whose `(θ, l)` chart bends chords (#710), and a
   few closed, refused or undrawn bodies beside a tangent or a hair (#707).
-  `exact-kernel-failures.md`, "#577: two walls at any angle";
+  `archive/exact-kernel-failures.md`, "#577: two walls at any angle";
 - the elliptic walls (#571): a plane in the warning band through a wall's
   tangent line, the same ellipse turned a hair beside a block's planes, two
   touches at the ends of a half-axis beside a third wall, a third surface
   through a node of a meet, and a round bar touching an elliptic hole at a
-  point, named in `exact-kernel-failures.md`, "#571: elliptic walls";
+  point, named in `archive/exact-kernel-failures.md`, "#571: elliptic walls";
 - a part whose sphere a plane cuts through a pole of its chart is
   declined where another non-plane surface of the part, whose axis misses
   the sphere's centre, is related to the sphere, even apart: it is read
@@ -2499,12 +2499,12 @@ lying on the conic's plane is the conic, along the surface (9501873,
   against a cylinder at a skew angle to it (see the start of this
   document). Beside those, what the kernel cannot verify it declines as
   unverified or as a tie: about two tilted random parts in a thousand,
-  hairs nearly all of them, named in `exact-kernel-failures.md`, "#552:
+  hairs nearly all of them, named in `archive/exact-kernel-failures.md`, "#552:
   conics".
 - **Merged short of the bar.** Tom had it merged on 2026-10-12 knowing
   it is not perfect: the tilted draws above one in a thousand, one seed
   broken, a frustum's line of touch read as two arcs, a slower gate. The
-  list is in `exact-kernel-failures.md`, "Merged as it stands".
+  list is in `archive/exact-kernel-failures.md`, "Merged as it stands".
 
 ## The curve two perpendicular walls meet
 
@@ -3464,7 +3464,7 @@ settles none of them. #585's campaigns, run on `main` and on the branch over
 the same seeds, gave every seed the same verdict on both, and every refusal
 they name is raised by a tolerance or a curve decision — the ties among them
 by an order of curves at a corner or a region no column crosses, never by
-the side of a point (`exact-kernel-failures.md`, "#585").
+the side of a point (`archive/exact-kernel-failures.md`, "#585").
 
 What the list found besides is the same fact asked in several places with
 its own formula and its own band, which is #585's failure in another guise
