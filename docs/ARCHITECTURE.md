@@ -88,7 +88,7 @@ added to an existing module.
 
 - [contexts.md](contexts.md) — where the seams are, and where they are going
 - [code-layout.md](code-layout.md) — where a new file goes, what it may import
-- [code-map.md](code-map.md) — which file carries which behaviour
+- [code-map.md](code-map.md) — the way in to the pages that say which file carries which behaviour
 - [glossary.md](glossary.md) — the words, and what they mean here
 - [sketch.md](sketch.md) — drawing, dimensioning, and the rule of scale
 - [history.md](history.md) — operations, undo, the file format

@@ -140,7 +140,7 @@ as it frees a point from what holds it. An end two arcs share follows neither
 — it has two circles to choose from.
 
 A **click** is still a click: it selects. Only a drag resizes — out or in; an
-arc or an ellipse slid along its curve turns instead, see "Sliding a curve" —
+arc or an ellipse slid along its curve turns instead, see "Sliding a curve" in [`previews_and_drags.md`](previews_and_drags.md) —
 and a drag that starts on something already selected still moves the whole
 selection. The centre still carries the shape, which is how a circle travels.
 

@@ -66,5 +66,6 @@ tried; a `grep` over `docs/` should skip it.
 
 A subject page goes in `docs/agents/<crate>/<subject>.md`, and is linked from
 the index page of its crate, so that the walk from here reaches it. The
-size bound of a page, the dead links and the pages no link leads to are held by
+size bound of a page, the 500 characters a line may hold, the dead links and
+the pages no link leads to are held by
 `crates/app/tests/the_agents_docs_tree.rs`.

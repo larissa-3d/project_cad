@@ -32,7 +32,7 @@ Back to the [`larissa_solid` index](README.md).
    include two decided apart stay two. The curve two perpendicular walls
    meet along is carried all along by its own two walls only, not by a wall
    of one radius a hair beside one of them: there it lies over its stretch
-   alone, and is seen there as below, under "Everything else is derived".
+   alone, and is seen there as in [`a_round_or_an_edge_a_hair_away.md`](a_round_or_an_edge_a_hair_away.md), under "Everything else is derived".
    Two arcs between the same corners that both lie on two surfaces decided
    to touch are one when they part by no more than the hair, `HAIR`
    tolerances: they are where a third surface crosses the band, each the

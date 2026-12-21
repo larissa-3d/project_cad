@@ -10,8 +10,8 @@ Back to the [sketch index](README.md).
 
 Each line is a gesture on a drawing, what the order says gives way, and what
 the code did when the order was written. A line that differs is an issue of its
-own. A case nobody had thought of is a line added here — and a rank added above,
-when none decides it.
+own. A case nobody had thought of is a line added here — and a rank added in
+[`what_gives_way_first.md`](what_gives_way_first.md), when none decides it.
 
 | Gesture | Drawing | What gives | The code |
 | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ when none decides it.
 | Drag a centre | Two arcs about one centre, one of them with an end fixed | The free arc travels whole with the centre; the other gives way around its fixed end | Same (#1057) |
 | Drag a settled point | — | Nothing: it does not answer the hand | Same |
 | Drag a fixed point | A trait, one end fixed | The fixed end follows the hand, and is fixed there | Follows, read off `settle_around`; not yet tried in the application |
-| Pull a side, slide a curve | — | As "Pulling a side" and "Sliding a curve" say | Same (#443) |
+| Pull a side, slide a curve | — | As "Pulling a side" and "Sliding a curve" say, in [`previews_and_drags.md`](previews_and_drags.md) | Same (#443) |
 | Drag a side already selected | — | Not the order's to say: which gesture the press means is #442 | — |
 | Move a selection | A side of a rectangle whose sizes are typed, moved where they forbid | Nothing: the hand stops short | Same (#472); the right angles were left untrue, and every later drag refused |
 | Move what holds a point | A point held on a trait, a circle or an arc | It keeps its place along what holds it | Same (#446) |

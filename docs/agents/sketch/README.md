@@ -40,8 +40,7 @@ One page per subject, each short enough to read at once:
 - [`soundness_drawings.md`](soundness_drawings.md): read it to know which drawings, values and drags a campaign applies.
 - [`soundness_campaigns.md`](soundness_campaigns.md): read it to run a campaign over random drawings, read a finding or see what the first ones found.
 
-Read [`sketch.md`](../../sketch.md) when you need how a sketch behaves.
-These pages are large: grep for a heading, then read that section only, never the page whole.
+[`sketch.md`](../../sketch.md) is the index of how a sketch behaves, whose pages are the subject pages above.
 
 ## What must not break
 

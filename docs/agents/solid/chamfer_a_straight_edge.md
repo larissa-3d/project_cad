@@ -13,7 +13,7 @@ Back to the [`larissa_solid` index](README.md).
 - **chamfer one straight edge** (#696, `Body::chamfer` in `body/chamfer.rs`,
   the cut in `body/exact/chamfer.rs`), a step of the kernel beside the join
   and the cut; the step of the history that calls it comes with the
-  application (#695). The edge is found by its name, as above, so a change
+  application (#695). The edge is found by its name, as [`face_and_edge_names.md`](face_and_edge_names.md) says, so a change
   of size, a move or a turn upstream cuts the same edge again. The distance
   is the set-back along each of the edge's two faces, as in every CAD tool,
   not the width of the face laid between them. A distance the kernel

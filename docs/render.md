@@ -20,8 +20,9 @@ See also: [viewport](viewport.md) · [navigation](navigation.md)
 ## The contract: `SceneFrame`
 
 The UI layer builds a `SceneFrame` every frame (matrices, vertices, cube
-rectangle in physical pixels) and hands it to the renderer. No camera or mouse
-state lives in `larissa_render` — nothing but drawing data.
+rectangle in physical pixels) and hands it to the renderer. The renderer keeps
+no camera or mouse state — a `SceneFrame` is nothing but drawing data; the
+camera's own state, `OrbitCamera` in `camera.rs`, is moved by the UI layer.
 
 ## The pipelines and the depth buffer
 
@@ -31,11 +32,12 @@ code is, in the documentation of the crate (`cargo doc -p larissa_render
 --open`, the section *The pipelines and the depth buffer*), which is the first
 page of `crates/render/src/lib.rs`.
 
-Solids are lit **flat**, one shade per face computed once from its orientation
-and baked into the vertex colour: a part made of flat faces reads better flat
-than smoothed, and it avoids carrying a normal in the vertex format for
-geometry without curves. The light follows the camera, so turning the part
-never leaves it facing an unlit side.
+Solids are lit corner by corner, from the normal beside each corner
+(`push_smooth_solid` in `geometry.rs`): a curved face is lit smooth across its
+facets, a flat face in one shade. The shade is computed once and baked into
+the vertex colour, which saves carrying a normal in the vertex format. The
+light follows the camera, so turning the part never leaves it facing an unlit
+side.
 
 ## The painting order
 

@@ -180,7 +180,7 @@ with one of its two cylinders wherever it makes any, rather than by scanning
 it, since two cylinders crossing at a grazing angle stand within `EPS` of
 each other over millimetres of it. What remains are signs of exact evaluations with no tolerance at all —
 point in a face, order along a curve, order around a vertex — and the
-decisions above are what keep every point they are asked about away from a
+decisions (from [`deciding_once.md`](deciding_once.md) on) are what keep every point they are asked about away from a
 boundary.
 
 No `HashMap` is iterated, no thread is used, sums run in a fixed order: the
