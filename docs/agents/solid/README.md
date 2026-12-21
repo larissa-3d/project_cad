@@ -17,6 +17,10 @@ Back to the [index](../README.md).
 - [`code_map_surface_meets.md`](code_map_surface_meets.md): read it when the work touches two walls at an angle, a cone pair, a conic or a plane a hair from an edge.
 - [`code_map_files.md`](code_map_files.md): read it when the work touches an STL or a STEP file, written or read.
 
+## Subject pages
+
+- [`random_solids_soundness.md`](random_solids_soundness.md): read it to know what every solid the kernel returns must satisfy, and to run a campaign over random solids, read a finding and say where it goes.
+
 Read [`exact-kernel.md`](../../exact-kernel.md) when you need the design of the kernel, and
 [`extrusion.md`](../../extrusion.md) for the drawn area becoming a volume.
 These pages are large: grep for a heading, then read that section only, never the page whole.
