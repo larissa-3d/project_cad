@@ -1,0 +1,54 @@
+# larissa_part — the document, the variables and the library
+
+Where the document, its variables and formulas, the kept sections, the library and the ports of the part live.
+Back to the [crate page](README.md).
+
+| What one is after | File | Way in |
+| --- | --- | --- |
+| Changing the variables, and what is refused | `part/src/document/variables.rs` | `PartDocument::change_variable`, `Refused`, `Use`, `uses_of`, `formula_of` |
+| The variables through a compaction | `part/src/compaction/variables.rs` | `compact_variables`, `Renumbered` |
+| The `.lpart` file (zip) | `part/src/document.rs` | `PartDocument`, `SCHEMA_VERSION = 1` |
+
+- A part read from a STEP file: a body another program drew, named after the file and held as it was
+  read, with no history to replay and never written back over the file nor beside it; nothing that
+  would change it is recorded — a stroke, a blend, a rule, a variable — and every change refused
+  (#1185)
+  File: `part/src/document/reference.rs`, `part/src/document.rs`, `part/src/document/insertion.rs`,
+  `part/src/document/variables.rs`
+  Way in: `PartDocument::imported`, `is_reference`, `Refused::Reference`
+
+| What one is after | File | Way in |
+| --- | --- | --- |
+| The design folder: the index, one folder per step, and the line between them | `part/src/document/design.rs`, `part/src/document/design/opening.rs` | `laid_out`, `read`, `taken_apart`, `put_together` |
+
+- A section kept in the part: what making or changing one asks, the step it is, the plane it is
+  found on again at every replay and tilted by its two angles (#693), broken when its face is gone,
+  and the drawings laid on it (#692)
+  File: `part/src/history/section.rs`, `part/src/sections.rs`, `part/src/document/sections.rs`
+  Way in: `SectionAsked`, `SideDrawing`, `SavedSection::cutting_plane`, `pivot_of`, `pivot_kept_on`,
+  `PartState::apply_to_sections`, `PartDocument::sections`, `section_under`, `drawings_on_sections`,
+  `is_stood_on`
+- A kept section's eye opened or shut by hand: no step of the history, written in the index beside
+  the steps; one opened at a time, a section saved giving every one opened back to the rule; read
+  only while its section stands, kept through an undo redone or a rewind brought forward, forgotten
+  once a new operation drops what was undone or a compaction does (#1108)
+  File: `part/src/document/sections.rs`, `part/src/document.rs`, `part/src/document/insertion.rs`,
+  `part/src/document/design.rs`
+  Way in: `PartDocument::section_choice`, `set_section_choice`, `open_section_by_hand`,
+  `choices_on_recording`, `forget_choices_past`, `PartState::section_stands`
+
+| What one is after | File | Way in |
+| --- | --- | --- |
+| The geometry a part is cached with | `part/src/document/geometry_cache.rs` | `write`, `read`, `GEOMETRY_ENTRY` |
+| A part drawn to order, for a test or a measurement | `part/src/drawn_to_order.rs` | `Recipe`, `Recipe::drawn` |
+| Writing one out, and timing what it costs | `part/examples/draw_a_part.rs` | `cargo run --release -p larissa_part --features test-support --example draw_a_part -- /tmp/big.lpart sketches=6 storeys=4` |
+| The picture a part carries of itself | `part/src/picture.rs` | `Picture` |
+| Pulling that picture out without replaying | `part/src/document.rs`, `part/src/document/picture_entries.rs` | `PartDocument::picture_in`, `picture_entries::read` |
+| Counting a part's sketches and extrusions in effect from its index alone, no step's folder read (#745); that and its picture out of one read of the file | `part/src/document/step_counts.rs`, `part/src/document/glance.rs`, `part/src/document/design.rs` | `PartDocument::step_counts_in`, `StepCounts`, `PartDocument::glance_in`, `Glance`, `design::index_in` |
+| What fails when opening a part, a STEP file the reader declines among them | `part/src/errors.rs` | `PartFileError`, `PartFileError::Unread` |
+| What a part asks of a filesystem | `part/src/ports/files.rs` | `Files`, `FileError` |
+| What browsing a folder of parts asks of it | `part/src/ports/folders.rs` | `Folders`, `Entry` |
+| The tree of folders and parts under a root | `part/src/library/mod.rs` | `read`, `Folder`, `Part` |
+| Making a folder, renaming, throwing away | `part/src/library/tidying.rs` | `create_folder`, `rename_folder`, `rename_part`, `discard` |
+| A filesystem for tests | `part/src/adapters/in_memory_files.rs` | `InMemoryFiles`, behind `test-support` |
+| The real filesystem, atomic writes | `app/src/adapters/files.rs` | `DiskFiles` |

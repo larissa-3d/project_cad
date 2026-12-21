@@ -54,6 +54,26 @@
 //! link may leave the tree, `../../code-map.md` for instance, provided it
 //! lands on a file that exists. A page that cannot be read, or an index that
 //! cannot, is a problem and never an empty page.
+//!
+//! Closes #1231.
+//! - no fact of the old page is lost: each section is found in one page of the
+//!   tree — no test: a test cannot hold what an old page said, so a
+//!   word-for-word comparison of the old page against the tree is made once,
+//!   and its result is written in the pull request
+//! - no page of the tree has a line over about 500 characters —
+//!   `a_line_one_character_over_the_bound_is_reported_with_its_page_line_and_length`,
+//!   with its boundary in `a_line_exactly_at_the_bound_is_let_through`; the
+//!   length is in characters, not bytes —
+//!   `a_line_is_counted_in_characters_and_not_in_bytes`; a table row and a code
+//!   fence are lines like any other —
+//!   `a_long_line_in_a_table_row_is_reported` and
+//!   `a_long_line_in_a_code_fence_is_reported`; one long line is one problem —
+//!   `one_long_line_in_an_otherwise_fine_page_is_exactly_one_problem`
+//! - the `code-map` skill sends an agent to the crate's page and no longer to
+//!   `docs/code-map.md` as a whole — no test: a skill is prose, read by the
+//!   Criteria step against the diff
+//! - the link test of #1230 passes —
+//!   `the_agents_docs_tree_has_no_dead_link_no_orphan_and_no_page_too_long`
 
 use std::collections::BTreeSet;
 use std::ffi::OsStr;
@@ -64,6 +84,13 @@ use std::path::{Component, Path, PathBuf};
 /// A page past it can only be read by parts or searched with a grep, which is
 /// how an agent ends up missing what a whole-page read would have shown.
 const MOST_BYTES_A_PAGE_MAY_HOLD: usize = 16 * 1024;
+
+/// A `grep -n` or a read prints a whole line wherever it lands, so a page cut
+/// into small enough pages is still unreadable if one of its lines is not. The
+/// old code map had table rows of up to 19,500 characters, and each time one was
+/// hit it cost thousands of tokens for one fact. Five hundred characters is about
+/// a long sentence: what a line holds when it was written to be read.
+const MOST_CHARACTERS_A_LINE_MAY_HOLD: usize = 500;
 
 fn workspace_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -272,6 +299,18 @@ fn problems_in(agents_dir: &Path) -> Vec<String> {
                 relative_name(&root, page)
             )),
         }
+        if let Ok(text) = fs::read_to_string(page) {
+            for (number, line) in text.lines().enumerate() {
+                let length = line.chars().count();
+                if length > MOST_CHARACTERS_A_LINE_MAY_HOLD {
+                    problems.push(format!(
+                        "{} line {} holds {length} characters, over the {MOST_CHARACTERS_A_LINE_MAY_HOLD} a line may hold",
+                        relative_name(&root, page),
+                        number + 1
+                    ));
+                }
+            }
+        }
     }
     problems
 }
@@ -392,9 +431,20 @@ fn a_page_linked_only_from_another_orphan_is_still_unreachable() {
     assert_eq!(problems.len(), 2, "expected two problems, got {problems:?}");
 }
 
+fn short_lines_of(bytes: usize) -> String {
+    let mut text = String::new();
+    while text.len() + 100 <= bytes {
+        text.push_str(&"x".repeat(99));
+        text.push('\n');
+    }
+    text.push_str(&"x".repeat(bytes - text.len()));
+    text
+}
+
 #[test]
 fn a_page_one_byte_over_the_size_an_agent_reads_at_once_is_reported() {
-    let over = "x".repeat(MOST_BYTES_A_PAGE_MAY_HOLD + 1);
+    let over = short_lines_of(MOST_BYTES_A_PAGE_MAY_HOLD + 1);
+    assert_eq!(over.len(), MOST_BYTES_A_PAGE_MAY_HOLD + 1);
     let fixture = Fixture::holding(
         "too_long",
         &[
@@ -415,10 +465,10 @@ fn a_page_one_byte_over_the_size_an_agent_reads_at_once_is_reported() {
 
 #[test]
 fn a_page_exactly_at_the_size_an_agent_reads_at_once_is_let_through() {
-    let link = "[the solid](solid/README.md) ";
+    let link = "[the solid](solid/README.md)\n";
     let at_the_bound = format!(
         "{link}{}",
-        "x".repeat(MOST_BYTES_A_PAGE_MAY_HOLD - link.len())
+        short_lines_of(MOST_BYTES_A_PAGE_MAY_HOLD - link.len())
     );
     assert_eq!(at_the_bound.len(), MOST_BYTES_A_PAGE_MAY_HOLD);
     let fixture = Fixture::holding(
@@ -435,6 +485,110 @@ fn a_page_exactly_at_the_size_an_agent_reads_at_once_is_let_through() {
         problems.is_empty(),
         "a page at the bound reported {problems:?}"
     );
+}
+
+fn tree_with_a_crate_page_holding(name: &str, page: &str) -> Fixture {
+    Fixture::holding(
+        name,
+        &[
+            ("README.md", "Read [the solid](solid/README.md)."),
+            ("solid/README.md", page),
+        ],
+    )
+}
+
+#[test]
+fn a_line_one_character_over_the_bound_is_reported_with_its_page_line_and_length() {
+    let long = "x".repeat(MOST_CHARACTERS_A_LINE_MAY_HOLD + 1);
+    let fixture = tree_with_a_crate_page_holding("long_line", &format!("Intro.\n\n{long}\n"));
+
+    let problems = problems_in(&fixture.agents());
+
+    assert_eq!(problems.len(), 1, "expected one problem, got {problems:?}");
+    assert!(
+        problems[0].contains("solid/README.md")
+            && problems[0].contains("line 3")
+            && problems[0].contains(&(MOST_CHARACTERS_A_LINE_MAY_HOLD + 1).to_string())
+            && problems[0].contains(&MOST_CHARACTERS_A_LINE_MAY_HOLD.to_string()),
+        "the report must name the page, the line number, its length and the bound: {problems:?}"
+    );
+}
+
+#[test]
+fn a_line_exactly_at_the_bound_is_let_through() {
+    let at_the_bound = "x".repeat(MOST_CHARACTERS_A_LINE_MAY_HOLD);
+    let fixture = tree_with_a_crate_page_holding("line_at_the_bound", &at_the_bound);
+
+    let problems = problems_in(&fixture.agents());
+
+    assert!(
+        problems.is_empty(),
+        "a line at the bound reported {problems:?}"
+    );
+}
+
+#[test]
+fn a_line_is_counted_in_characters_and_not_in_bytes() {
+    for character in ["é", "—"] {
+        let wide = character.repeat(MOST_CHARACTERS_A_LINE_MAY_HOLD);
+        assert!(wide.len() > MOST_CHARACTERS_A_LINE_MAY_HOLD);
+        let fixture = tree_with_a_crate_page_holding("multibyte_line", &wide);
+
+        let problems = problems_in(&fixture.agents());
+
+        assert!(
+            problems.is_empty(),
+            "{} characters of {character} are within the bound, yet {problems:?}",
+            MOST_CHARACTERS_A_LINE_MAY_HOLD
+        );
+    }
+}
+
+#[test]
+fn a_long_line_in_a_table_row_is_reported() {
+    let row = format!(
+        "| name | what it does |\n| --- | --- |\n| `a` | {} |\n",
+        "word ".repeat(MOST_CHARACTERS_A_LINE_MAY_HOLD / 4)
+    );
+    let fixture = tree_with_a_crate_page_holding("long_table_row", &row);
+
+    let problems = problems_in(&fixture.agents());
+
+    assert_eq!(problems.len(), 1, "expected one problem, got {problems:?}");
+    assert!(
+        problems[0].contains("solid/README.md") && problems[0].contains("line 3"),
+        "the report must name the page and the row: {problems:?}"
+    );
+}
+
+#[test]
+fn a_long_line_in_a_code_fence_is_reported() {
+    let fenced = format!(
+        "Example:\n\n```\n{}\n```\n",
+        "y".repeat(MOST_CHARACTERS_A_LINE_MAY_HOLD + 1)
+    );
+    let fixture = tree_with_a_crate_page_holding("long_fenced_line", &fenced);
+
+    let problems = problems_in(&fixture.agents());
+
+    assert_eq!(problems.len(), 1, "expected one problem, got {problems:?}");
+    assert!(
+        problems[0].contains("solid/README.md") && problems[0].contains("line 4"),
+        "the report must name the page and the line in the fence: {problems:?}"
+    );
+}
+
+#[test]
+fn one_long_line_in_an_otherwise_fine_page_is_exactly_one_problem() {
+    let page = format!(
+        "# Solid\n\nShort.\n\n{}\n\nAlso short.\n",
+        "z".repeat(MOST_CHARACTERS_A_LINE_MAY_HOLD + 1)
+    );
+    let fixture = tree_with_a_crate_page_holding("one_long_line", &page);
+
+    let problems = problems_in(&fixture.agents());
+
+    assert_eq!(problems.len(), 1, "expected one problem, got {problems:?}");
 }
 
 #[test]
