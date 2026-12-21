@@ -11,7 +11,10 @@ Back to the [index](../README.md).
 - [`code_map.md`](code_map.md): read it when the work touches a render pass, the orientation cube, the grid or the axes.
 
 Read [`render.md`](../../render.md) when you need how the frame is drawn, and
-[`viewport.md`](../../viewport.md) for what the user sees in it.
+[`viewport.md`](../../viewport.md) for what the user sees in it. The
+pipelines, the depth buffer and the order the see-through matter is drawn in are
+in the documentation of the crate: `cargo doc -p larissa_render --open`, or the
+first lines of `crates/render/src/lib.rs`.
 These pages are large: grep for a heading, then read that section only, never the page whole.
 
 ## What must not break

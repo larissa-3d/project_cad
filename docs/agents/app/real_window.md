@@ -126,7 +126,7 @@ concluding that it is missing.
 
 ## A before and after against `main`
 
-A worktree of `main` with its own `CARGO_TARGET_DIR` ([`build.md`](../../build.md),
+A worktree of `main` with its own `CARGO_TARGET_DIR` ([`long_commands_and_worktrees.md`](../long_commands_and_worktrees.md),
 *Worktrees and `target/`*), the same part redone click for click, then one image
 side by side (a cropped CGImage, a small Swift program).
 

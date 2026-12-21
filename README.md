@@ -73,6 +73,9 @@ Produces a standalone `.exe` from macOS or Linux — see
 
 ## Documentation
 
+[`docs/README.md`](docs/README.md) says what is in `docs/`, in `docs/agents/`, in
+`docs/archive/` and in rustdoc (`cargo doc --no-deps --open`). The pages:
+
 - [Architecture](docs/ARCHITECTURE.md) — vision, the split, the road ahead
 - [Contexts](docs/contexts.md) — where the seams are, and where they are going
 - [Where a file goes](docs/code-layout.md) — the folders, and what they import
