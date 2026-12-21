@@ -13,7 +13,9 @@ whoever opens that file reads it by parts, with `Read`'s `offset` and `limit`.
 ## Size and responsibility
 
 The budget of lines per file is held by the gate and written in
-[`docs/code-layout.md`](../../code-layout.md), *The budget*. The files
+[`docs/code-layout.md`](../../code-layout.md), *The budget*. It does not count
+the module documentation, the lines that start with `//!`: a file can describe
+its module in full, and only its code is weighed. The files
 already over it are named in `FILES_ALLOWED_TO_REACH_OUTSIDE`'s neighbour
 `FILES_OVER_THE_LINE_BUDGET`, each with the length it had the day the rule
 landed. Read that list to calibrate against, rather than a figure written here

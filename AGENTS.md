@@ -89,7 +89,8 @@ authority; this section is the summary.
 ## Where a file goes
 
 Which folder, what it may import, how a file and a folder are named, the
-shell's colours, and the budget of lines per file: written in one place,
+shell's colours, and the budget of lines per file, which does not count the
+module documentation (the `//!` lines): written in one place,
 [`docs/code-layout.md`](docs/code-layout.md), and held by the gate. Read it
 before creating a file.
 
