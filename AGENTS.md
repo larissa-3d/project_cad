@@ -12,12 +12,12 @@ rule is written in one place, and linked from the others.
 
 ## How to work
 
-**An issue is worked through `resolve-issue`**, written as a plain page for any
-tool: [`resolve_issue.md`](docs/agents/procedures/resolve_issue.md). The session
-that takes it is the orchestrator: it hands each step to its own subagent, each
-at the level its step needs, and keeps only their summaries. The agent that
-writes the code never writes the test it has to pass. A tool with no subagents
-follows the same steps as one agent:
+**An issue is worked through `resolve-issue`.** It is written as a plain page
+for any tool: [`resolve_issue.md`](docs/agents/procedures/resolve_issue.md). The
+session that takes it is the orchestrator: it hands each step to its own
+subagent, each at the level its step needs, and keeps only their summaries. The
+agent that writes the code never writes the test it has to pass. A tool with no
+subagents follows the same steps as one agent:
 [`without_subagents.md`](docs/agents/procedures/without_subagents.md).
 
 **Before reading any code**, `open-a-task` says how to check that nobody is
