@@ -6,7 +6,10 @@ description: Find where to act in the CAO code. Use as soon as one is looking fo
 # Where what lives
 
 `docs/` tells what the software does. This skill says where it is written. The
-complete reference, readable by a human too: `docs/code-map.md`.
+full rows are in the page of the crate the work is in: start at
+`docs/agents/README.md`, go to `docs/agents/<crate>/README.md`, which lists the
+`code_map*.md` pages of that crate and says when to read each. `docs/code-map.md`
+is only the index of those pages, and the place of **What has no net**.
 
 Here one looks for **where a behaviour is already written**. To know **where a
 new file goes** — which folder, what it may import — that is
@@ -19,16 +22,17 @@ The map says which file, not that the whole file is to be read. A whole-file
 call: it is the most expensive thing an agent does here.
 
 - **Large** is a file over the line budget (`docs/code-layout.md`), a page of `docs/` known to be
-  long (`code-map.md`, `exact-kernel.md`, `exact-kernel-failures.md`), or a file
+  long (`exact-kernel.md`, `exact-kernel-failures.md`), or a file
   whose length you do not know. `wc -l` it first; under the budget, read it
   whole.
 - Of a large file, `Grep -n` for the name the table gave, then `Read` with
   `offset` and `limit` around the hits, about a hundred lines at a time. Some
   lines of those pages are thousands of characters long: pipe `grep -n` through
   `cut -c1-200` rather than taking whole lines.
-- What will make the next read small is the layout of the docs, once it is cut
-  into one short page per subject (#1230); until then this rule is what keeps
-  the long ones cheap.
+- The code map is already cut into one short page per crate and subject, each
+  at most 16 KiB with no line over 500 characters, which
+  `crates/app/tests/the_agents_docs_tree.rs` holds. The pages still long are
+  the exact kernel's: this rule is what keeps those cheap.
 
 ## The six crates and the direction of the dependencies
 
@@ -50,6 +54,8 @@ persistence: it is the **application** layer, and a geometry rule never goes
 there. See the `architecture-rust` skill.
 
 ## Behaviour → file
+
+These tables are a summary; the full rows are in the crate's `code_map*.md` page.
 
 ### Drawing and dimensioning — `larissa_sketch`
 
