@@ -54,7 +54,7 @@ Back to the [crate page](README.md).
 
 - A profile of straight runs and arcs turned by the exact kernel: cylinders, cones, spheres, tori,
   discs, rings and the two ends of a partial turn
-  ([`exact-kernel.md`](../../exact-kernel.md#turning))
+  ([`turning.md`](turning.md#turning))
   File: `solid/src/brep/turned.rs`, `brep/turned/faces.rs`, `brep/turned/faces/partial.rs`,
   `brep/turned/faces/round.rs`, `brep/laying.rs`, `brep/piece.rs`, `brep/piece/read.rs`
   Way in: `brep::Body::turned`, `Laying`, `pieces_numbered`, `read`, `joined`, `Round`, `swept`,

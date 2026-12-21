@@ -36,7 +36,7 @@ Back to the [crate page](README.md).
 | --- | --- | --- |
 | A face of a cone away from its apex cut in columns between the rulings of its grid, and a turn cut open at an angle no loop only touches (#577) | `solid/src/brep/tessellation/outline/columns.rs`, `brep/tessellation/outline/cone.rs`, `brep/tessellation/outline/cylinder.rs` | `Outline::columned`, `Outline::conical`, `Opened::at` |
 | A plane at a slant to a cylinder or a cone, decided into its conic, the rulings through the apex, the ruling it touches along or the apex alone | `solid/src/brep/relation/sliced.rs`, `brep/relation.rs` | `at_a_slant`, `plane_and_cylinder`, `plane_and_cone` |
-| The conic a plane cuts a wall along: one formula from an anchor, built from the wall's ruled form, seen on its plane and its wall ([`exact-kernel.md`](../../exact-kernel.md#the-conic-a-plane-cuts-a-wall-along)) | `solid/src/brep/conic.rs`, `brep/conic/built.rs`, `brep/conic/seen.rs` | `Conic`, `Conic::cut`, `Round`, `Arm`, `parameter`, `bounds`, `turning` |
+| The conic a plane cuts a wall along: one formula from an anchor, built from the wall's ruled form, seen on its plane and its wall ([`the_conic_a_plane_cuts.md`](the_conic_a_plane_cuts.md#the-conic-a-plane-cuts-a-wall-along)) | `solid/src/brep/conic.rs`, `brep/conic/built.rs`, `brep/conic/seen.rs` | `Conic`, `Conic::cut`, `Round`, `Arm`, `parameter`, `bounds`, `turning` |
 
 - Two parallel walls, an elliptic one among them, met along the rulings their sections cross or
   touch at, found from the feet of the normals they share; the side one stands on between two

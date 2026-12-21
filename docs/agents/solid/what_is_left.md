@@ -1,0 +1,130 @@
+# The exact kernel: what is left, and what is known and still open
+
+Read this page to know where the next step of the exact kernel starts: what is left in the order #497 set, and the failures known and still open.
+
+It holds the end of the section "What the kernel can do, and what is left": the list "Left, in the order #497 set" and the list "Known and still open".
+
+What is left to other pages: What the kernel does now is on the pages of the same section, from [`the_body.md`](the_body.md) on.
+
+Back to the [`larissa_solid` index](README.md).
+
+## What is left
+
+Left, in the order #497 set:
+
+- revolutions of ellipses: the exact kernel has no surface an ellipse turns
+  into. Those of straight runs and arcs are done: parallel or square to the
+  axis (#533), slanted (#536), and an arc into a sphere or a torus (#576);
+- a torus against a plane at a slant or off its axis, a torus against a
+  wall or a round of another axis, a sphere against a cone or a round of
+  another axis off its centre, either against an elliptic wall: declined as unsupported
+  where the faces may cross — a sphere and a cylinder of another axis meet
+  along the loops its rulings pierce it in, and are built (#805); a ring
+  and a cylinder whose axis runs square to the ring's and right through its
+  tube, and a ring and a plane through its centre leaning past the planes
+  that cut it along two circles, meet along two loops (#624), built where
+  every face on the ring is one the drawing lays (see below) and declined
+  `Undrawn` otherwise;
+- a few pairs of walls at any angle that the kernel still declines (see
+  "Two walls at any angle"): two walls nearly parallel, a cone whose
+  rulings run along the other wall's axis, a hole in the flank of a
+  pointed cone (#711), and a cone and a wall closer than a chord's sag
+  without meeting, at a place on both their faces (#720, #907). A plane
+  crossing a cylinder or a cone at a slant
+  is done (#552), the elliptic cylinder against planes and walls parallel
+  or square to it (#571), and two cylinders, elliptic walls or cones at any
+  angle (#577);
+- an exact STEP;
+- a chamfer and a fillet on a curved edge: on straight edges both are done
+  — one edge (#696, #697), one ending alone at a convex corner of four or
+  more edges (#943), and some of those ending there (#942), several at once
+  (#698), edges meeting at a convex corner (#699), stopping at the wall of a
+  concave corner (#801), and the three at a corner of mixed sense, gone round
+  the odd edge (#829): a fillet closes the corner by a piece of torus about
+  an upright's round, and where the odd edge leans on the face the two
+  others share past the sketch's noise, a sine of a millionth — a pyramid's
+  hip above its two feet on a plate — lays the two others first, each
+  stopping flush on a flat end of its own on the plane through the round's
+  axis square to its slope, the round then running on down to the plate
+  between them, which it meets along one sharp edge
+  (`wedge/odd/leaning.rs`, #944). An upright a hair off plumb, within that
+  noise, reads as upright, and the torus declines it (#1095); a step mixing
+  leaning corners with upright ones (#1096), or a leaning corner with a
+  foot left sharp (#1093), is declined;
+- draft, shell, loft.
+
+Known and still open:
+
+- the tangency band, where a third surface crosses two that touch a hair from
+  the touch: a few failures in ten thousand random parts, all of them declines
+  or triangles drawing a right body badly. The crescent's tip, two walls of
+  one radius crossing a hair apart under a plane, has its band since #528;
+  what it leaves is listed in `archive/exact-kernel-failures.md`;
+- a cone's own (#536): partial turns about a cone's axis, coaxial turns
+  with a cone and a cone beside prisms, under one failure in a thousand
+  random parts; `archive/exact-kernel-failures.md` counts them by family;
+- the rounds' own (#576, #623, #628, #626): about 5.6 rounded cases in a
+  thousand still break a rule on the exact kernel, 6 to 7 through the
+  application's body, far above the bar of one in a thousand —
+  `Uncrossed` and `Answers` first. Half the drawn cases carry a hair, a
+  number a few units of 1e-7 off a round one or an axis leaning 1e-5, and
+  fail about three times as often; on the cases a user types, every number
+  a multiple of a thousandth, it is under 3 in a thousand.
+  `archive/exact-kernel-failures.md` counts them by family. A ball joined with a
+  quarter shaft over its pole is left too;
+- a face bounded by the curve two perpendicular cylinders meet is never
+  decided clear of a face at a slant, so such a pair still declines;
+- the conics (#552): a plane a hair off square to, or along, a wall's
+  axis is laid exactly so where that moves the tool by no more than `G`
+  (decision 11); past that, up to a sine of a thousandth, it is built as
+  drawn and the user is told the step is unstable (step 10 of the
+  boolean). A lean in that band, a lean of a hair between two walls,
+  which decision 11 leaves (two planes it lays parallel since #644), and a plane or a conic a hair from
+  tangent by an offset, held by no band, decline or draw crossing about
+  twice in a thousand random parts of the tilted draws, a draw weighted
+  towards such hairs; a handful with no hair are left too, a turn of
+  359.9° whose slit opens at a line of touch and cone bands of a wedge of
+  0.01° among them. `archive/exact-kernel-failures.md` names them, with the rates
+  of every round. Two planes at a few times the angle read as parallel
+  graze, and hold, where their corners allow it. The slanted and turned
+  draws are under one in a thousand;
+- a face standing inside a cylinder's hollow is not decided clear of a
+  cylinder at a skew angle to it: a boss raised, or a hole cut, square to
+  the elliptic face a slanted cut leaves on a shaft declines, though the
+  tool never reaches the shaft's wall;
+- two walls at a skew angle (#577, lane 2): three families set aside on
+  #707, under the bar on the walls draw but above it against `main` on the
+  tilted and slanted draws — a body drawn wrong (triangles crossing or
+  open, a volume short) at a skew pair beside a third wall; a triple
+  contact, a bore reaching the very line a pocket touches a block's side
+  along; a tie where a skew wall passes a pair standing a few tolerances
+  from a touch or a node, which decision 2 does not reach (whether it
+  should reach `G` is open). Nearly parallel walls closer than a chord's
+  sag are declined until #706 samples them on one grid.
+  `archive/exact-kernel-failures.md`, "#577: two walls at any angle";
+- a cone at a skew angle (#577, lane 3): about one walls case in a hundred
+  is drawn wrong where `main` declined it — triangles crossing on a cone
+  face away from its apex, whose `(θ, l)` chart bends chords (#710), and a
+  few closed, refused or undrawn bodies beside a tangent or a hair (#707).
+  `archive/exact-kernel-failures.md`, "#577: two walls at any angle";
+- the elliptic walls (#571): a plane in the warning band through a wall's
+  tangent line, the same ellipse turned a hair beside a block's planes, two
+  touches at the ends of a half-axis beside a third wall, a third surface
+  through a node of a meet, and a round bar touching an elliptic hole at a
+  point, named in `archive/exact-kernel-failures.md`, "#571: elliptic walls";
+- a part whose sphere a plane cuts through a pole of its chart is
+  declined where another non-plane surface of the part, whose axis misses
+  the sphere's centre, is related to the sphere, even apart: it is read
+  about no other axis then (#938). A bore, a knob or a ring whose axis
+  holds the centre, the chart's or another, no longer keeps it so: a ball
+  bored or knobbed along its axis and then cut at a slant through its pole
+  is built, the body the other order leaves (#1107) — but at the tilts
+  where the bore's or the knob's rim passes within `FRONT`, some 3°, of a
+  pole of the chart the cut reads the sphere in: there the result depends
+  on the order and on the side kept, the cut first declined (#962), the
+  bore first with the rest kept left undrawn (#1133);
+- a cut at a slant a few tolerances off a pole, past where the sphere is
+  read again, is built along the tilted circle, its volume off by up to a
+  few units of 1e-7 there, held to 1e-6, where elsewhere it is good to a
+  billionth of what it holds: the flux the angle about the axis sweeps
+  round the pole is large, and cancels (#958).
