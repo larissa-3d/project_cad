@@ -50,9 +50,9 @@ not open a large page of `docs/` whole when a subject page exists.
 ## The archive
 
 `docs/archive/` holds histories: what was tried and what failed, day by day
-and family by family. Each page opens on a line saying so. It is not part of this tree and is not
-read unless a human asks, or to learn why a thing was tried; a `grep` over
-`docs/` should skip it.
+and family by family. Each page opens on a line saying so. It is not part of
+this tree and is not read unless a human asks, or to learn why a thing was
+tried; a `grep` over `docs/` should skip it.
 
 - [`exact-kernel-journal.md`](../archive/exact-kernel-journal.md): the days of
   the exact kernel's first weeks, what was reached on each.
