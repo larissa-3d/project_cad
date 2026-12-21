@@ -1211,7 +1211,7 @@ struct Switch {
     takes: fn(&mut larissa_prefs::Settings, &larissa_prefs::Settings),
 }
 
-fn switches() -> [Switch; 5] {
+fn switches() -> [Switch; 6] {
     [
         Switch {
             page: "Vue 3D",
