@@ -1,3 +1,5 @@
+> History — read it only if asked, or to learn why a thing was tried.
+
 # An exact kernel of our own: the two weeks of #498
 
 On `test/498-an-exact-kernel-of-our-own`, a branch that sits on #449's and is
@@ -50,7 +52,7 @@ origin, from 0 to 10.
   per surface with a winding rule; the scope cut to planes and parallel or
   perpendicular cylinders, anything else declined and counted; an oracle for
   the campaign written from the leaves by arithmetic, apart from the kernel.
-  [`exact-kernel.md`](exact-kernel.md) has it.
+  [`exact-kernel.md`](../exact-kernel.md) has it.
 - The vocabulary every lane builds against is frozen and committed: canonical
   surfaces and curves, the arenas of the topology, the listing, and a curve's
   trace in a surface's parameters.

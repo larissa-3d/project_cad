@@ -53,7 +53,7 @@
 //!   and still fail three to four cases in a thousand, nearly all of them on a hair the
 //!   issue's third default leaves to Tom's word. Their counts, families and the runs of
 //!   the earlier draws on `main` and the branch over the same seeds are in
-//!   `docs/exact-kernel-failures.md` ("#536: cones"); one seed of each family is named
+//!   `docs/archive/exact-kernel-failures.md` ("#536: cones"); one seed of each family is named
 //!   in `what_the_exact_campaigns_found_in_the_kernel.rs` / `…_triangles.rs`, the fixed
 //!   ones in the gate; the campaigns under `#[ignore]` below
 //!   `#[cfg(feature = "campaigns")]`, held by
@@ -61,7 +61,7 @@
 //! - #498's eighteen cases still hold, and the gate's time grows by no more than a
 //!   few seconds — no test: held by `crates/solid/tests/a_bored_cylinder_on_two_kernels.rs`,
 //!   which the gate runs; the gate's time, measured on `main` and on the branch, is in
-//!   `docs/exact-kernel-failures.md` ("#536: cones")
+//!   `docs/archive/exact-kernel-failures.md` ("#536: cones")
 //! - `docs/exact-kernel.md` says what the kernel turns, and what it still hands the
 //!   flats — no test: it is prose, held by `language.rs` and by nothing that asserts
 //!
@@ -113,7 +113,7 @@
 //!   "campaigns")]`, held by `the_long_campaigns_over_solids_are_compiled_only_when_asked_for`.
 //!   The turned campaigns ran four hours each on 6 October, beside the square, profile
 //!   and part campaigns run on main and the branch over the same seeds; their failures
-//!   are filed by family in `docs/exact-kernel-failures.md` ("#533: turns"), one seed of
+//!   are filed by family in `docs/archive/exact-kernel-failures.md` ("#533: turns"), one seed of
 //!   each named in `what_the_exact_campaigns_found_in_the_kernel.rs` / `…_triangles.rs`,
 //!   and the parts in `an_undo_gives_back_the_part.rs`
 //! - #498's eighteen cases still hold — no test: held by

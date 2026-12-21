@@ -66,7 +66,7 @@
 //!   and `…_through_the_application_s_body_keeps_every_rule`. No test holds
 //!   the rate: a campaign fails on any finding, and the rate, the regression
 //!   and the families set aside are a record in
-//!   `docs/exact-kernel-failures.md`, measured by hand on fresh seeds. The
+//!   `docs/archive/exact-kernel-failures.md`, measured by hand on fresh seeds. The
 //!   oblique families lane 2 leaves are kept as reds ignored on #707.
 //! - `REBUILT_BY` moves, and `docs/exact-kernel.md` says what is built and
 //!   what still declines — no test: the number is a constant a test would

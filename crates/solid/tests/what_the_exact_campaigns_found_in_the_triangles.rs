@@ -2185,7 +2185,7 @@ fn a_bore_s_cap_passing_the_kernel_s_tolerance_inside_a_post_with_no_vertex_stay
 }
 
 // What the campaigns of 5 October 2026 (8a, 8b and 8c in
-// `docs/exact-kernel-journal.md`) found in the triangles, each seed shrunk.
+// `docs/archive/exact-kernel-journal.md`) found in the triangles, each seed shrunk.
 //
 // A right body drawn crossing at some finenesses and not others: the exact
 // body holds along every line, and the triangles cross or not as the

@@ -5,11 +5,11 @@
 //! - #632's whole case, its axis leaning 0.1°, keeps every rule through the
 //!   application's body, in about the time it takes with a straight axis —
 //!   `seed_5577103202_leaning_a_tenth_of_a_degree_keeps_every_rule_through_the_body_as_fast_as_straight`
-//! - the cause is written in `docs/exact-kernel-failures.md` — no test: it is
+//! - the cause is written in `docs/archive/exact-kernel-failures.md` — no test: it is
 //!   prose, held by `language.rs` only
 //! - the rounded draw measured through the body before and after, no case
 //!   built right becoming wrong — no test: measured, base against tip, in
-//!   `docs/exact-kernel-failures.md`
+//!   `docs/archive/exact-kernel-failures.md`
 //!
 //! A ring with a groove whose half round bottom is tangent to its straight
 //! walls, turned about an axis leaning a fraction of a degree: the reading

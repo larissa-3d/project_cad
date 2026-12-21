@@ -35,7 +35,7 @@
 //!   and the pulley is built exactly below and above the window —
 //!   `a_pulley_whose_groove_the_reading_cannot_lay_is_a_broken_step`
 //! - the docs say the window was decided left, and why — no test: prose, in
-//!   `exact-kernel.md`, `exact-kernel-failures.md` and the journal, held by
+//!   `exact-kernel.md`, `docs/archive/exact-kernel-failures.md` and the journal, held by
 //!   `language.rs` only
 //!
 //! A revolution the exact kernel cannot make, as the application builds it:

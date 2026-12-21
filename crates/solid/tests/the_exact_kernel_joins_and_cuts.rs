@@ -1,4 +1,4 @@
-//! The sixteen cases of `docs/exact-kernel-journal.md` on the exact kernel of
+//! The sixteen cases of `docs/archive/exact-kernel-journal.md` on the exact kernel of
 //! #498, each held to what was reasoned out by hand before it ran: how many
 //! faces, edges and vertices the result has, the volume arithmetic promises
 //! to rounding, a listing that stands on its geometry, and triangles closed

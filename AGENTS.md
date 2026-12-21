@@ -29,6 +29,12 @@ and the model each level maps to, are indexed in
 A command long enough to be waited for announces its own end, and is never
 watched with `pgrep`: [`docs/build.md`](docs/build.md).
 
+**An archive is not read unless asked.** What sits under `docs/archive/` is
+history — the journals and failure logs, what was tried and what failed — kept
+so that nothing is lost, and not searched by default: open one when a human
+asks, or to learn why a thing was tried. What it says of the code is in the
+pages of [`docs/agents/README.md`](docs/agents/README.md).
+
 For an API question on `egui`, `wgpu` or `glam`, use `context7` rather than
 memory: this project is on `egui 0.36`, `wgpu 30` and `glam 0.33`, crates whose
 API breaks on every minor release.

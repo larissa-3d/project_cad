@@ -38,13 +38,13 @@
 //!   `the_exact_kernel_joins_and_cuts.rs`
 //! - campaigns end with every random-solid draw under one failure in a thousand on
 //!   fresh seeds, no seed that held before failing — no test: counts and families in
-//!   `docs/exact-kernel-failures.md` ("#552: conics"), one seed per family in
+//!   `docs/archive/exact-kernel-failures.md` ("#552: conics"), one seed per family in
 //!   `what_the_exact_campaigns_found_in_the_kernel.rs` / `…_triangles.rs`, campaigns
 //!   behind `--features campaigns`, held by
 //!   `the_long_campaigns_over_solids_are_compiled_only_when_asked_for`
 //! - #498's eighteen cases still hold, and the gate grows by no more than a few
 //!   seconds — no test: held by `a_bored_cylinder_on_two_kernels.rs`, which the gate
-//!   runs; the gate's time on base and branch is in `docs/exact-kernel-failures.md`
+//!   runs; the gate's time on base and branch is in `docs/archive/exact-kernel-failures.md`
 //! - `docs/exact-kernel.md` says which conics the kernel builds and what it still
 //!   declines — no test: prose, held by `language.rs` only
 //! - a plane a hair off square to, or along, a wall's axis is laid exactly so

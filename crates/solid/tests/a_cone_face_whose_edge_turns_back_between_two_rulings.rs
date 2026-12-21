@@ -49,7 +49,7 @@
 //!   `seed_354000000010173_a_cone_joined_to_an_elliptic_wall_folds_no_triangle_of_a_face_onto_its_neighbours`,
 //!   `seed_354000000013382_a_cone_joined_to_an_elliptic_wall_leaning_90_degrees_folds_no_triangle_of_a_face_onto_its_neighbours`
 //! - No draw regresses against `main`, seed by seed, and the measurement is
-//!   recorded in `docs/exact-kernel-failures.md` — no test: a measurement and
+//!   recorded in `docs/archive/exact-kernel-failures.md` — no test: a measurement and
 //!   a document; the walls sets on both kernels and the turned set are run on
 //!   `main` and on the branch and compared seed by seed
 

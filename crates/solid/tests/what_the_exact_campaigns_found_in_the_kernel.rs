@@ -6,7 +6,7 @@
 //! The tangency band's findings are gathered in `the_tangency_band.rs`.
 //!
 //! The turned campaigns of #533 (`random_turned_solids.rs`, 6 October,
-//! `docs/exact-kernel-failures.md`) are named here by family, one seed for
+//! `docs/archive/exact-kernel-failures.md`) are named here by family, one seed for
 //! each, the rest of each family listed in the journal. The night's campaign
 //! through the application's body is then sorted by the place in the code at
 //! fault, several seeds to each family, its key at the head of the reason:

@@ -49,7 +49,7 @@
 //!   `a_cone_face_between_a_block_s_face_and_a_bore_tangent_to_it_is_cut_closed_and_uncrossed`,
 //!   `a_cone_face_between_a_shaft_and_a_bore_of_its_radius_1e_5_apart_is_cut_and_closed`
 //! - The measurement against `main` is recorded in
-//!   `docs/exact-kernel-failures.md`, and the six seeds' attribution there
+//!   `docs/archive/exact-kernel-failures.md`, and the six seeds' attribution there
 //!   moves from #756 to this issue — no test: a document; the walls
 //!   campaigns are run on `main` and on the branch over sets
 //!   352000000000000, 353000000000000 and 354000000000000, both kernels,
@@ -83,7 +83,7 @@
 //!   included — no test: a campaign measurement; the walls sets
 //!   352000000000000, 353000000000000 and 354000000000000 on both kernels and
 //!   the turned set, run on `main` and on the branch and compared seed by seed
-//! - The measurement is recorded in `docs/exact-kernel-failures.md` — no test:
+//! - The measurement is recorded in `docs/archive/exact-kernel-failures.md` — no test:
 //!   a document
 //!
 //! Seed 353000000016959 is pinned as drawn, not shrunk: once the meet finds

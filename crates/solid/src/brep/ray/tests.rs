@@ -170,7 +170,7 @@ fn lying(center: [f64; 2], radius: f64, from: f64, to: f64) -> Body {
     Body::raised(&outline, &[], frame, DVec3::Y * (to - from)).expect("a cylinder lies")
 }
 
-/// The bodies of the sixteen cases of `docs/exact-kernel-journal.md`.
+/// The bodies of the sixteen cases of `docs/archive/exact-kernel-journal.md`.
 fn sixteen() -> Vec<Body> {
     let stock = || standing([0.0, 0.0], 20.0, 0.0, 10.0);
     let slab = || block([-20.0, -20.0, 0.0], [20.0, 20.0, 10.0]);

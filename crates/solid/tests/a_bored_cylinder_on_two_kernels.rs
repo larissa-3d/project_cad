@@ -1,4 +1,4 @@
-//! #498's table: the sixteen cases of `docs/exact-kernel-journal.md`, eighteen
+//! #498's table: the sixteen cases of `docs/archive/exact-kernel-journal.md`, eighteen
 //! rows with 11 and 12 in both their variants, computed by the exact kernel of
 //! #498, held to #448's rules and to the arithmetic, beside what OpenCascade
 //! answered when #447 measured it. The flats written here ran a column of
@@ -8,7 +8,7 @@
 //! The maquette's branch ran a third column, truck behind `larissa_solid` (#449),
 //! which answered fourteen of the eighteen rows with nothing. truck did not come
 //! to `main` (#526): what it answered is written on #497 and in
-//! `docs/exact-kernel-journal.md`.
+//! `docs/archive/exact-kernel-journal.md`.
 //!
 //! ```text
 //! cargo test --release -p larissa_solid --test a_bored_cylinder_on_two_kernels \
@@ -36,10 +36,10 @@
 //! - a campaign of an hour has been run on it, and every distinct failure it
 //!   found is named, fixed or not — no test: a campaign is run by hand, by the
 //!   ignored campaign of `random_exact_solids.rs`, and what it finds is named
-//!   in `docs/exact-kernel-journal.md`
+//!   in `docs/archive/exact-kernel-journal.md`
 //! - the two weeks are accounted for, day by day, with whether the failures a
 //!   campaign finds go down from one run to the next — no test: it is prose,
-//!   in `docs/exact-kernel-journal.md`
+//!   in `docs/archive/exact-kernel-journal.md`
 //! - the answer is written on #497: whether it holds on the cases, how far two
 //!   weeks got, the hardest part, and whether cones, spheres, tori, an exact
 //!   STEP and a fillet read as weeks or months — no test: it is written on

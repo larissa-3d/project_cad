@@ -2,7 +2,7 @@
 //! - the three ellipse draws end under one failure in a thousand on the exact
 //!   kernel, 20 000 fresh seeds each — no test: a campaign is run by hand
 //!   (`docs/soundness.md`), and its count is written in
-//!   `docs/exact-kernel-failures.md`, "#574"
+//!   `docs/archive/exact-kernel-failures.md`, "#574"
 //! - on the same seeds of every other draw, exact kernel and application's
 //!   body, no seed that holds on `main` breaks — no test: both trees are
 //!   measured on the same seeds and their verdicts compared case by case, in
@@ -19,12 +19,12 @@
 //!   `an_elliptic_pocket_reaching_a_round_bar_s_sides_at_its_axis_keeps_every_rule`,
 //!   `an_elliptic_tunnel_as_wide_as_a_tube_s_wall_keeps_every_rule`,
 //!   `an_elliptic_wall_cut_a_hundred_thousandth_of_a_degree_off_its_tangent_keeps_every_rule`
-//! - what stays above the bar is written in `docs/exact-kernel-failures.md` —
+//! - what stays above the bar is written in `docs/archive/exact-kernel-failures.md` —
 //!   no test: prose, the same section
 //!
 //! Closes #677.
 //! - the choice is written as decided in `docs/exact-kernel.md` (decision 8)
-//!   and in `docs/exact-kernel-failures.md` — no test: prose, held by
+//!   and in `docs/archive/exact-kernel-failures.md` — no test: prose, held by
 //!   `language.rs` only
 //! - if the merge is widened or the crossings are built, the ellipses draw is
 //!   measured on fresh seeds against `main` — no test: neither is done, the

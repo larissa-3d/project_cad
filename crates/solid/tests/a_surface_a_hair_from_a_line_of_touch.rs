@@ -1,6 +1,6 @@
 //! A third surface a hair from a line of touch, as the campaigns of 5 October
 //! 2026 found it on #526's branch (8a, 8b and 8c in
-//! `docs/exact-kernel-journal.md`), each seed shrunk.
+//! `docs/archive/exact-kernel-journal.md`), each seed shrunk.
 //!
 //! A plane and a wall, or two walls, touch along a line — decided to touch,
 //! or a hair from it — and a third surface stands a hair from that line: a

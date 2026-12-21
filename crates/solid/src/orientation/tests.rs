@@ -13,7 +13,7 @@
 //!   named, the time the gate and the campaigns take is measured, and no seed
 //!   that held before fails — no test: a campaign is run by hand
 //!   (`docs/soundness.md`), and what this one found is written in
-//!   `docs/exact-kernel-failures.md`, "#585"
+//!   `docs/archive/exact-kernel-failures.md`, "#585"
 //!
 //! Each predicate is held on a grid of points a rounding apart, where plain
 //! floating point reads some of them on the wrong side. In space, the edge

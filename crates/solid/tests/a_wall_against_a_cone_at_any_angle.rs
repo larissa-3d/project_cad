@@ -61,7 +61,7 @@
 //!   regression. A family that does not move in two rounds is reported and
 //!   set aside — no test: the bar is not met. The walls draws end around one
 //!   failure in a hundred, the rate and the families set aside recorded in
-//!   `docs/exact-kernel-failures.md`, and their seeds kept as reds ignored
+//!   `docs/archive/exact-kernel-failures.md`, and their seeds kept as reds ignored
 //!   on #706, #707, #710 and #711 in `random_walls_at_any_angle.rs` and
 //!   `random_turned_solids.rs`. What a test holds is the harness alone:
 //!   `the_draw_of_walls_at_any_angle_draws_every_pair_the_issue_names`

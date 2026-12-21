@@ -17,7 +17,7 @@
 //! - No draw regresses against `main` in the walls sets 352, 353, 354 and the
 //!   turned set, seed by seed — no test: a campaign measurement, run on
 //!   `main` and on the branch and compared seed by seed, recorded in
-//!   `docs/exact-kernel-failures.md`
+//!   `docs/archive/exact-kernel-failures.md`
 
 #[allow(dead_code, unused_imports)]
 mod random_solids;
