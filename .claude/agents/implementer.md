@@ -17,5 +17,5 @@ and follow it. The `model:` above is Claude Code's name for the level the page
 gives you.
 
 The hook in the frontmatter, `.claude/hooks/refuse-test-edit.sh`, refuses an edit
-under `tests/`: it is Claude Code's own, and the page says what holds where
-there is none.
+under `tests/`: it is Claude Code's own, and `resolve_issue.md` and
+`without_subagents.md` say what holds where there is none.

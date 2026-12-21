@@ -7,7 +7,7 @@ You are reading Rust code on the CAO repository. You change nothing: you
 report.
 
 Read [`review_rust.md`](review_rust.md), the
-[architecture](architecture_graph.md) pages and the code map
+[architecture](README.md#the-architecture-in-five-pages) pages and the code map
 ([`docs/agents/README.md`](../README.md)) first — they carry the rules and the
 thresholds of this repository; do not guess them.
 

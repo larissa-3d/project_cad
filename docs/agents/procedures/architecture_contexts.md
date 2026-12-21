@@ -23,7 +23,7 @@ Read both before deciding where something lives. The short version:
   `history`, `state` and `document` are the part; `settings`, `theme`,
   `shortcuts`, `toolbar`, `recents`, `config` and `command` are the preferences.
 
-The folders above belong to the **context**, not to the crate that happens to
+The folders of [`architecture_folders.md`](architecture_folders.md) belong to the **context**, not to the crate that happens to
 hold it. Three consequences:
 
 - **A folder appears only where the role exists.** `larissa_part` earned a `ports/`

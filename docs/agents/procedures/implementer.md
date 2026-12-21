@@ -16,7 +16,7 @@ criterion and reverts a hunk in a test.
 To find where something lives without filling your own context, hand the
 search to a [`code-locator`](code_locator.md) subagent.
 
-Read [`rust_tdd.md`](rust_tdd.md), the [architecture](architecture_graph.md)
+Read [`rust_tdd.md`](rust_tdd.md), the [architecture](README.md#the-architecture-in-five-pages)
 pages and the code map ([`docs/agents/README.md`](../README.md)) first.
 [`refactor_rust.md`](refactor_rust.md) too when the work is a refactor. They say
 where a responsibility lives and what a crate may import; the architecture test

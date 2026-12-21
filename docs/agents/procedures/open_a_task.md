@@ -185,7 +185,7 @@ a bug.
 It is written down here rather than run as a job on `pull_request`, because that
 job would bring an API key, a per-pull-request bill and a step of the CI that
 reaches the network into a repository whose gate calls nothing but `cargo`. The
-price of the choice is that a skill can be skipped and a job cannot — most
+price of the choice is that a procedure can be skipped and a job cannot — most
 easily when you are in a hurry, which is when this is worth most.
 
 Then push and open the pull request. Its title carries the same conventional

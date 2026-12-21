@@ -10,4 +10,4 @@ full, and follow it.
 The procedure is five pages, listed in
 [`README.md`](../../../docs/agents/procedures/README.md): `architecture_graph.md`,
 `architecture_folders.md`, `architecture_contexts.md`, `architecture_ports.md` and
-`architecture_solid.md`. Read the one the work touches.
+`architecture_solid.md`. Read the one the work touches; a review reads all five.

@@ -22,7 +22,7 @@ role says it again.
 | --- | --- | --- | --- | --- |
 | Claude Code | Opus (`opus`) | Sonnet (`sonnet`) | Haiku (`haiku`) | the `model:` line in the frontmatter of each `.claude/agents/*.md`; the `model` the orchestrator passes when it starts an agent, to override it |
 | Codex, Cursor, Copilot, any other tool | the largest reasoning model the tool offers | its mid-sized model | its smallest and fastest model | the tool's own model picker or configuration, per session |
-| A bare terminal or an API client | the same, by the model id the client sends | | | the model id in the request |
+| A bare terminal or an API client | the largest model, by the id the client sends | a mid-sized model, by its id | the smallest model, by its id | the model id in the request |
 
 The names of the models of the other tools are not written here: they change
 faster than this repository, and a name written without a person using the tool

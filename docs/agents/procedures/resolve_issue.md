@@ -108,10 +108,10 @@ a commit costs nothing — and go to the next criterion. A red test is not
 committed alone: every commit the CI may read stays green.
 
 **A refactor** has no red step: `test-writer` pins what the code does today, as
- [`refactor_rust.md`](refactor_rust.md) says, and `implementer` moves the code
- under that pin. Since the tests are not in the push gate, `implementer` runs
- `cargo test --workspace` itself after a move: a refactor does not wait for the
- CI to find out.
+[`refactor_rust.md`](refactor_rust.md) says, and `implementer` moves the code
+under that pin. Since the tests are not in the push gate, `implementer` runs
+`cargo test --workspace` itself after a move: a refactor does not wait for the
+CI to find out.
 
 ### 5. Mutants — domains only
 

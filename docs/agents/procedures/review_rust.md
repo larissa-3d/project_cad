@@ -3,12 +3,12 @@
 Review the **diff**, not the file. For each point below the question is "does my
 change introduce this", not "does the repository contain this".
 
-**Read the diff by its stat first.** `git diff --stat`, then `git diff --
- <file>` one file at a time, the biggest changes first; never the whole branch
- into the context at once — `git diff --cached` of one has run past 100,000
- characters, and every later call reads them again. A diff handed to another
- agent goes in a file, as [`resolve_issue.md`](resolve_issue.md) says, and
- whoever opens that file reads it by parts, with `Read`'s `offset` and `limit`.
+**Read the diff by its stat first.** `git diff --stat`, then
+`git diff -- <file>` one file at a time, the biggest changes first; never the
+whole branch into the context at once — `git diff --cached` of one has run past 100,000
+characters, and every later call reads them again. A diff handed to another
+agent goes in a file, as [`resolve_issue.md`](resolve_issue.md) says, and
+whoever opens that file reads it by parts, with `Read`'s `offset` and `limit`.
 
 ## Size and responsibility
 
@@ -135,6 +135,6 @@ when the change reaches beyond one crate, to save a round trip.
 
 For an independent read, the
 [`review-architecture-rust`](review_architecture_rust.md) subagent applies this
-page and the [architecture](architecture_graph.md) pages to a diff, in a
+page and the [architecture](README.md#the-architecture-in-five-pages) pages to a diff, in a
 separate context — whoever just wrote the
 code is badly placed to judge it.

@@ -64,7 +64,7 @@ carry, a logarithmic scale or a custom clamp — the rest moved to `ui/`.
 
 **A dependency** — in `[workspace.dependencies]` at the root, with the version,
 then referenced with `.workspace = true`. Check first that it does not break the
-table above; the architecture test will refuse it for the two geometry crates.
+table of [`architecture_graph.md`](architecture_graph.md); the architecture test will refuse it for the two geometry crates.
 
 **A constant** — a `const` or an `as const` object. Never mutable global state.
 

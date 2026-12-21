@@ -19,7 +19,7 @@ about what a role reads, writes and returns stays.
 | --- | --- | --- |
 | 1. Open | Plays [`task_opener.md`](task_opener.md): fetch, check nobody is on the issue, branch from it. | Nothing: it stops where the page says stop. |
 | 2. Locate | Looks each criterion up by the code map ([`docs/agents/README.md`](../README.md)), or skips when the issue names the file. | Nothing. |
-| 3. Red | Plays [`test_writer.md`](test_writer.md): one criterion, one test, seen failing for the expected reason. Then `git add -A`. | The red test is staged, or committed alone, before any production code. |
+| 3. Red | Plays [`test_writer.md`](test_writer.md): one criterion, one test, seen failing for the expected reason. Then `git add -A`. | The red test is staged before any production code, or committed alone on the smallest changes, and then not pushed. |
 | 4. Green | Plays [`implementer.md`](implementer.md): the least code that turns that test green. | `git diff -- '*/tests/*'` is empty, and so is every hunk of a `#[cfg(test)]` module. A test that looks wrong goes back to step 3 with the reason written down, never edited in place. |
 | 5. Mutants | Runs [`mutation_hunter.md`](mutation_hunter.md) on a diff that touches `larissa_sketch` or `larissa_solid`. | Nothing. |
 | 6. Review | Reads the diff as [`review_architecture_rust.md`](review_architecture_rust.md) says. | The diff is written to a file and read by parts, as if it were someone else's, after the last fix. |

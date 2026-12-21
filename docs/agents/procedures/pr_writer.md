@@ -23,8 +23,8 @@ usual one, with the level and the model, and why.
    branch holds.
 2. `git push -u origin <branch>`. The hook runs format and clippy first; if it
    refuses the push, stop and return its message — fixing it is not yours.
-3. `gh pr create --base <base> --title "<type>(<scope>): <sentence>" --body-file
-   <file>`. The title is in the commits' voice, as
+3. `gh pr create --base <base> --title "<type>(<scope>): <sentence>"
+   --body-file <file>`. The title is in the commits' voice, as
    [`open_a_task.md`](open_a_task.md) says: a conventional commit prefix, then
    what the software can do now.
 4. Move the issue's label off `in-progress`.

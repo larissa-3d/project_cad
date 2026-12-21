@@ -144,6 +144,6 @@ the human, not a hurdle to clear.
 
 For an independent read of the diff, the
 [`review-architecture-rust`](review_architecture_rust.md) subagent applies
-[`review_rust.md`](review_rust.md) and the [architecture](architecture_graph.md)
+[`review_rust.md`](review_rust.md) and the [architecture](README.md#the-architecture-in-five-pages)
 pages in a separate context. Whoever just moved
 the code is the worst placed to see what it took with it.
