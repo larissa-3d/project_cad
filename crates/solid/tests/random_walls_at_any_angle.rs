@@ -91,6 +91,17 @@
 //! is held beside the tessellation, in
 //! `crates/solid/src/brep/tessellation/contact/facing/tests/snapped_copies.rs`.
 //!
+//! Closes #719.
+//! - `86751972230062` and `93075255850420` are built and hold, or each is
+//!   declined by a reason recorded here — both are built and hold, on both
+//!   kernels, their `#[ignore]` lifted with no production change here:
+//!   `seed_86751972230062_a_shaft_cut_by_a_bore_1e_3_degrees_off_square_and_one_at_30_degrees_keeps_every_rule`,
+//!   `seed_86751972230062_the_same_bores_keep_every_rule_through_the_application_s_body`,
+//!   `seed_93075255850420_a_cone_face_is_drawn_closed_on_the_exact_kernel`,
+//!   `seed_93075255850420_the_same_cone_face_is_drawn_closed_through_the_application_s_body`
+//! - No draw regresses against `main` — no test: nothing outside this test
+//!   changes, so every draw is `main`'s and no campaign is needed
+//!
 //! Closes #759.
 //! - `seed_352000000007085_a_tube_slotted_along_its_bore_banded_and_posted_is_drawn_uncrossed`
 //!   and `seed_352000000007085_the_same_tube_is_drawn_uncrossed_through_the_application_s_body`
@@ -2444,12 +2455,10 @@ fn seed_86751972224624_a_post_cut_by_an_elliptic_bore_and_a_turned_one_at_skew_a
 }
 
 /// A shaft of radius 135 cut by a bore 1e-3° off square to it, then by one
-/// at 30°: built with crossed triangles (seed 86751972230062, shrunk).
-#[test]
-#[ignore = "an oblique family lane 2 leaves, #707"]
-fn seed_86751972230062_a_shaft_cut_by_a_bore_1e_3_degrees_off_square_and_one_at_30_degrees_keeps_every_rule()
- {
-    random_solids::holds_exactly(&Case::new(
+/// at 30°: once drawn crossed, at a node where two of the walls are tangent,
+/// in the band near square (seed 86751972230062, shrunk).
+fn a_shaft_cut_by_a_bore_1e_3_degrees_off_square_and_one_at_30_degrees() -> Case {
+    Case::new(
         Leaf::prism(
             Plane::yz(-30.0),
             Outline::circle([0.0, -30.0], 135.0),
@@ -2467,7 +2476,22 @@ fn seed_86751972230062_a_shaft_cut_by_a_bore_1e_3_degrees_off_square_and_one_at_
                 1216.0,
             )),
         ],
-    ));
+    )
+}
+
+#[test]
+fn seed_86751972230062_a_shaft_cut_by_a_bore_1e_3_degrees_off_square_and_one_at_30_degrees_keeps_every_rule()
+ {
+    random_solids::holds_exactly(
+        &a_shaft_cut_by_a_bore_1e_3_degrees_off_square_and_one_at_30_degrees(),
+    );
+}
+
+#[test]
+fn seed_86751972230062_the_same_bores_keep_every_rule_through_the_application_s_body() {
+    random_solids::holds_through_the_application(
+        &a_shaft_cut_by_a_bore_1e_3_degrees_off_square_and_one_at_30_degrees(),
+    );
 }
 
 /// A post of radius 2 bored square by a small bore, then by one of its
@@ -2636,9 +2660,13 @@ fn seed_25875769010757_a_cone_face_is_drawn_uncrossed_through_the_application_s_
 }
 
 #[test]
-#[ignore = "an open cone face, a family lane 3 leaves, #707"]
 fn seed_93075255850420_a_cone_face_is_drawn_closed_on_the_exact_kernel() {
     walls_seed_on_the_exact_kernel(93075255850420);
+}
+
+#[test]
+fn seed_93075255850420_the_same_cone_face_is_drawn_closed_through_the_application_s_body() {
+    walls_seed_through_the_application(93075255850420);
 }
 
 #[test]
