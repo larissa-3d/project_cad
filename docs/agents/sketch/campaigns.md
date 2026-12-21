@@ -24,7 +24,7 @@ more, so any rule that reads wider than `THE_SAME_PLACE`
 Aim at "identical to `main`" over the range, then count the gains. Delete the
 probe before committing: the gate runs clippy over it. `main` is measured in its
 own worktree with its own `CARGO_TARGET_DIR`, or the comparison compares the
-branch with itself: [`build.md`](../../build.md), *Worktrees and `target/`*.
+branch with itself: [`long_commands_and_worktrees.md`](../long_commands_and_worktrees.md), *Worktrees and `target/`*.
 
 ## The campaign of drags
 

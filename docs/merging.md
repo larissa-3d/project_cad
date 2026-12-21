@@ -119,7 +119,7 @@ Once a human has said to merge:
 1. Update the branch if `mergeStateStatus` reads `BEHIND`.
 2. Wait in the background for the checks to end, with a command that announces
    its own end (`gh pr checks <n> --watch`, or the pattern of
-   [`build.md`](build.md), *Waiting for a long command*).
+   [`long_commands_and_worktrees.md`](agents/long_commands_and_worktrees.md), *Waiting for a long command*).
 3. Merge once the state reads `CLEAN`, with `gh pr merge <n> --squash
    --match-head-commit <sha>`, so that a tip which moved meanwhile is not
    merged unchecked.
@@ -136,7 +136,7 @@ wants the warm cache), then runs `cargo clean` in the checkout in the
 background while the CI runs, then merges (the order used on #645). It first
 checks that no other `cargo` is running in that `target/`, with `ps -Ao comm |
 grep -c cargo`: another session building there would lose its work. Why it is
-worth doing is in [`build.md`](build.md), *When the gate is slow*. A worktree has a `target/` of its own: remove the worktree once its pull
+worth doing is in [`long_commands_and_worktrees.md`](agents/long_commands_and_worktrees.md), *When the gate is slow*. A worktree has a `target/` of its own: remove the worktree once its pull
 request is merged, rather than cleaning inside it.
 
 ## Merging many pull requests in one go

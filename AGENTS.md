@@ -27,7 +27,8 @@ and the model each level maps to, are indexed in
 [`docs/agents/procedures/README.md`](docs/agents/procedures/README.md).
 
 A command long enough to be waited for announces its own end, and is never
-watched with `pgrep`: [`docs/build.md`](docs/build.md).
+watched with `pgrep`:
+[`long_commands_and_worktrees.md`](docs/agents/long_commands_and_worktrees.md).
 
 **An archive is not read unless asked.** What sits under `docs/archive/` is
 history — the journals and failure logs, what was tried and what failed — kept

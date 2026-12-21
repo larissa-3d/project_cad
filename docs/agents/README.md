@@ -44,7 +44,10 @@ not open a large page of `docs/` whole when a subject page exists.
 - [`contexts.md`](../contexts.md): to see where the seams are and where they
   are going.
 - [`glossary.md`](../glossary.md): when a word of the project is unclear.
-- [`build.md`](../build.md): before a command that takes long to run.
+- [`long_commands_and_worktrees.md`](long_commands_and_worktrees.md): before a
+  command that takes long to run, when the gate is slow, and before a second
+  worktree.
+- [`build.md`](../build.md): before building, shipping or releasing.
 - [`merging.md`](../merging.md): before merging a pull request or a stack.
 
 ## The archive
