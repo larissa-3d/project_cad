@@ -51,11 +51,11 @@ compare the first and last build times of a shard. At about 25 seconds a
 mutant, ninety take about forty minutes: start it in the background, with its
 own `CARGO_TARGET_DIR` in the scratchpad.
 
-**Start the run yourself, in the background, and stay until it ends.** On #621 a
-light-level agent ended its turn while its run went on, nobody was watching,
-and when the run was stopped the agent woke up and started a fresh full
-campaign. If a run has to be stopped, stop the agent too (in Claude Code,
-`TaskStop`), not only its process.
+**Return only when the run has ended.** On #621 a light-level agent ended its
+turn while its run went on, so nobody was watching it; when the run was
+stopped, the agent woke up and started a fresh full campaign. Whoever stops a
+run (the orchestrator, if it sees a hunter come back with the run still going)
+stops the agent too (in Claude Code, `TaskStop`), not only the process.
 
 ## What you return
 

@@ -27,15 +27,16 @@ For the real window, which stays necessary for layout and feel, see
 ## The width of the screen moves the coordinates
 
 - **At 1280 px wide, the end of the sketch ribbon is off screen**: a click on
-  "Réseau circulaire" does nothing, with no error. `driver::open_on(test,
-  (1920.0, 800.0))` brings it on screen, but **the canvas widens by as much and
-  its centre moves by half of it**: every coordinate measured for 1280 px (the
-  constants of `driver/mod.rs`, such as `ON_THE_YZ_PLANE`) takes **+320 px in
-  x**.
+  "Réseau circulaire" does nothing, with no error (2026-09-24). `driver::open_on`
+  with a wider `egui::Vec2` brings it on screen, but **the canvas widens by as
+  much and its centre moves by half of it**: a coordinate in pixels measured for
+  1280 px takes **+320 px in x** on 1920. The tests now click in the drawing's
+  own coordinates through the camera (last item below), which spares that sum;
+  keep it in mind for any pixel taken by hand.
 - Reaches in the application are counted in **physical pixels**
-  (`PICK_PIXELS` is 18 in `screens/viewport/state.rs`), so the distances of a
-  **To try it** written in pixels are halved on a Retina screen: 18 is 9
-  points.
+  (`PICK_PIXELS` is 18 in `screens/viewport/state.rs`; noted on 2026-11-04), so
+  the distances of a **To try it** written in pixels are halved on a Retina
+  screen: 18 is 9 points.
 - The canvas's height is the drawing's scale, since the view frames by height:
   when the chrome grows, a fixture a few pixels from what it takes takes
   something else. The driver holds the canvas, not the window; a change that

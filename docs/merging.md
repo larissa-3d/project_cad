@@ -110,7 +110,9 @@ prohibits the merge") until the four checks (Formatting, Clippy, Tests, Windows
 executable) have passed **on the tip as pushed**, and until the branch is up to
 date with `main`. Auto-merge is disabled on the repository, so `--auto` is not
 an option, and `--admin` is never reached for. After a rebase and a push, the
-checks take about six minutes, Tests being the longest (#572, 2026-10-14).
+checks took about six minutes, Tests being the longest (#572, 2026-10-14); by
+the chain of 2026-11-26, below, a pull request's CI took about half an hour.
+Time the one in front of you rather than trust either figure.
 
 Once a human has said to merge:
 
@@ -133,10 +135,8 @@ When a human gives the word, the agent that merges pushes first (the push hook
 wants the warm cache), then runs `cargo clean` in the checkout in the
 background while the CI runs, then merges (the order used on #645). It first
 checks that no other `cargo` is running in that `target/`, with `ps -Ao comm |
-grep -c cargo`: another session building there would lose its work. A
-`target/` left alone grew to 219 GiB and made the gate take forty minutes
-(2026-11-03), which is what [`build.md`](build.md), *When the gate is slow*,
-tells. A worktree has a `target/` of its own: remove the worktree once its pull
+grep -c cargo`: another session building there would lose its work. Why it is
+worth doing is in [`build.md`](build.md), *When the gate is slow*. A worktree has a `target/` of its own: remove the worktree once its pull
 request is merged, rather than cleaning inside it.
 
 ## Merging many pull requests in one go

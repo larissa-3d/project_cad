@@ -37,7 +37,7 @@ minutes. On `main` at 2026-11-03 it made 45,500 drags (46,508 before #635, which
 changed how drawings are posed).
 
 - **The probe of #592 lived in a scratchpad and was lost**; it had to be found
-  again in the transcripts (`handoff_592.md`) and written again. Keep the recipe
+  again in the transcripts of the session and written again. Keep the recipe
   in the pull request, and the probe out of the tree between two passes (clippy,
   language).
 - **The figures of an issue are those of its own campaign:** #597 announced 107
@@ -51,7 +51,7 @@ changed how drawings are posed).
 
 ## A part replayed moves with the solver
 
-A part rebuilt in a test from its operations also replays the owner's
+A part rebuilt in a test from its operations also replays the part's own
 `MovePoint`, and every replay goes through the solver: change the solver and the
 part itself changes. On #592 (2026-10-15), removing a rule of turns moved a
 chamfer "by a hair" in the replayed part, and drag p29 upward became refused (a

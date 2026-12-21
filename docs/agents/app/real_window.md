@@ -33,7 +33,7 @@ concluding that it is missing.
    drags are not followed. For text, `CGEvent(keyboardEventSource:virtualKey:
    keyDown:)` with `keyboardSetUnicodeString` types the literal text whatever the
    keyboard layout.
-4. Start the robot from the **real cursor position** (`CGEvent(source:
+4. Start the robot from the **real cursor position** (2026-11-04) (`CGEvent(source:
    nil)?.location`): otherwise an `up` sent in a new call releases at (0,0) and
    a selection box stays drawn.
 
@@ -48,7 +48,8 @@ concluding that it is missing.
   gives the focus to the window below, once the terminal itself, whose content
   then showed in the next capture. Check every clicked point is strictly inside
   `{position, size}`.
-- **The keyboard layout counts.** `CGEvent(virtualKey:)` sends a physical key
+- **The keyboard layout counts** (found on 2026-11-04, trying a contributor's pull
+  requests). `CGEvent(virtualKey:)` sends a physical key
   position: on an AZERTY keyboard Cmd+Z is code 13 (6 is W), A is 12, Q is 0, W
   is 6, M is 41. A shortcut that "does nothing" under the robot is this first.
 - **A field that does not take the keyboard under the robot is not necessarily
@@ -65,13 +66,15 @@ concluding that it is missing.
   button of the Extrusion tab stays greyed until the "Extruder l'esquisse : N"
   pastille under the tab bar is clicked; then `e` opens the panel. An inert
   button is a missing step, not a missed click.
-- **Enter is "Terminer"**: one Enter too many (a field left open, a field not yet
+- **Enter is "Terminer"** (2026-11-04): one Enter too many (a field left open, a field not yet
   shown) closes the sketch. Reopen it with "Modifier" in the history, then the
   Sketch tab.
 - **In the isometric view, "Nouvelle esquisse" catches a base plane before the top
   face**: orbit first (Alt-drag downward) until the top is seen face on, hover,
   see the blue highlight, then click.
-- Mouse wheel pans, Cmd-wheel zooms (**one line at a time**: three lines is ×4),
+- Learned on 2026-11-05, showing #682 side by side on a branch and on `main`:
+  the isometric trap above, the ribbon fields above, and the rest of this item.
+  Mouse wheel pans, Cmd-wheel zooms (**one line at a time**: three lines is ×4),
   Alt-drag orbits. A cut sketched on a face leaves the matter by default: tick
   "Sens inverse". The height of an extrusion already made is not rewritten: a
   variable must exist before the extrusion that uses it.
@@ -100,9 +103,10 @@ concluding that it is missing.
   the cause is not the `pkill`. Do not insist beyond two or three tries: ask the
   human to start the application themselves (`cargo run -p larissa_app
   --release`), which puts it in their own graphical session.
-- **Never fall back on a full-screen `screencapture`**: without the window's bounds
+- **Do not fall back on a full-screen `screencapture`**: without the window's bounds
   the capture takes the whole desktop, mail and notes included, instead of the
-  application alone.
+  application alone. Unless a human asked for the screen, which is then given
+  ([`open_a_task.md`](../procedures/open_a_task.md)).
 - **The session can lock between two bursts of clicks.** Test
   `CGSSessionScreenIsLocked` in `CGSessionCopyCurrentDictionary()`; when it is 1,
   `screencapture` answers "could not create image from rect". On 2026-11-08
@@ -110,12 +114,12 @@ concluding that it is missing.
   the Files list and opened a part (its contents intact, only its "recent" date
   moved). Check the lock **before each burst**, capture before clicking on
   anything, and when locked, stop and wait for the human.
-- **Quit** by `click menu item "Quit cao" of menu 1 of menu bar item 2 of menu bar
+- **Quit** (#780, 2026-11-08) by `click menu item "Quit cao" of menu 1 of menu bar item 2 of menu bar
   1`, which works every time; `keystroke "q" using command down` sometimes fails
   and `quit app "cao"` does not close it (the process stays: `pkill -x cao`). Wait
   for the process to end (`pgrep -x cao`) before starting again: with two `cao`
   alive, System Events reads the window of the first.
-- The green button is `AXFullScreenButton` (a click is full screen, Option-click
+- Also from #780: the green button is `AXFullScreenButton` (a click is full screen, Option-click
   zooms); `set position` and `set size of window 1` really move the native window.
   The configuration is in `~/Library/Application Support/dev.cao.cao/`
   (`settings.json`, `recents.json`, `window.json`).
@@ -133,7 +137,7 @@ To try kernel pull requests in the real window with no drawing by mouse
 branches, `cargo build -p larissa_app`, then a throwaway test in
 `crates/app/tests/` that builds `PartDocument`s and `save`s them with
 `DiskFiles` (models: `crates/part/tests/the_exact_kernel_turns_an_arc.rs`,
-`a_reopened_blend_step_is_drawn_rebuilt.rs`). Copy the `.caopart` files into
+`crates/app/tests/a_reopened_blend_step_is_drawn_rebuilt.rs`). Copy the `.caopart` files into
 `~/Documents/CAO`, refresh the list (the ↻ button), scroll, **double-click** (one
 click only selects), "Recadrer" (F), orbit with Alt-drag.
 

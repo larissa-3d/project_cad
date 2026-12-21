@@ -50,15 +50,16 @@ The repository is `larissa-3d/project_cad` (`git@github.com:larissa-3d/project_c
 since 2026-11-12. Before, it was `helix-3d/project_cad` (from 2026-11-10), and
 before that `El-Tome/project_cao`. The old names redirect for a push, but
 `gh pr create` fails ("Head sha can't be blank…") as long as `origin` points at
-an old one. Check with `gh repo view --json nameWithOwner`, then correct the
-remote with `git remote set-url origin git@github.com:<new name>.git`. The
-remote is shared by the main checkout and its worktrees, so one change covers
-them. (Met on #737, PR #900.) Claude Code's permission check refuses a `--repo`
+an old one. Check with `gh repo view --json nameWithOwner`, then ask a human to
+validate the correction of the remote, `git remote set-url origin
+git@github.com:<new name>.git`, before making it: the remote is shared by the
+main checkout and its worktrees, so one change covers them all. (Met on #737,
+PR #900, where it was validated on 2026-11-12.) Claude Code's permission check refuses a `--repo`
 that is not `origin`, so correcting `origin` is the way, not working around it.
 
 ## Nothing leaves for a repository that is not ours
 
-When a bug is in a third-party kernel or crate (`truck` was set aside by #449,
+When a bug is in a third-party kernel or crate (`truck` was set aside by #449 on 2026-09-30,
 and the rule holds for OpenCascade, Manifold or any other one adopted), the work
 that goes ahead without asking stops at the border of this repository:
 

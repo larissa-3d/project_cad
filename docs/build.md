@@ -301,9 +301,8 @@ who are not.
 
 ## When the gate is slow
 
-The push gate is format and clippy, and a warm one takes seconds to a few
-minutes. When it takes far longer, look at the machine before waiting it out
-or running it again. Run every gate in the background, as above: a foreground
+The push gate is format and clippy. When it takes far longer than a warm
+build, look at the machine before waiting it out or running it again. Run every gate in the background, as above: a foreground
 clippy blocks the session for minutes (seen on 2026-11-03, seven).
 
 **macOS: Gatekeeper assesses each freshly linked binary.** Until 2026-09-22 the
@@ -311,15 +310,17 @@ gate took 20 to 35 minutes on a Mac whenever `larissa_sketch` or `larissa_part`
 changed, because `syspolicyd` assesses every test binary on its first run and a
 real change relinks some three hundred of them. A relinked test binary waited
 35 to 39 seconds of wall time at zero CPU of its own, and the same binary run
-again took none. The cure is to exempt the terminal: `spctl
-developer-mode enable-terminal`, then tick the terminal under System Settings,
+again took none. The cure is to exempt the terminal, which a human
+does and an agent does not: `spctl developer-mode enable-terminal`, then tick the terminal under System Settings,
 Privacy & Security, Developer Tools, and relaunch it. The exemption is **per
 application**: a session started from another terminal, an editor or a desktop
 app is not covered, and the slowness comes back.
 
 To tell, write a throwaway integration test with a unique string in it, build
 it with `cargo test --no-run`, and time the binary's first launch. Tens of
-seconds at zero CPU means the exemption does not reach that process. Never
+seconds at zero CPU means the exemption does not reach that process: say which
+application runs the session and point a human at the setting, rather than
+waiting it out. Never
 judge the cure by running the gate again on unchanged sources: identical
 sources link identical bytes, already assessed and cached.
 
@@ -355,14 +356,16 @@ would remove it, and nobody has asked for that yet.
 has run. It follows that:
 
 - a refusal cancels the whole command, including what came before the push in
-  it: on #422 (2026-09-25), `rm probe.rs && …` never ran the `rm`, and on #448
-  (2026-09-30) a script that edited two documents before a refused command was
-  lost and its changes had to be replayed. A change goes in a command of its
+  it: on #422 (2026-09-25), an `rm probe.rs` placed before the commit in one
+  command never ran, and on #448 (2026-09-30) a script that edited two
+  documents, placed before the refused command, never ran either and its changes
+  had to be replayed. A change goes in a command of its
   own, checked with `git diff --stat`, then the push alone; after a refusal,
   read `git status` before trying again;
-- the hook reads the text, not the intent: `push --delete` runs it, and so does
-  a wait such as `until ! pgrep -f "git push"`. On #592 (2026-10-15) that wait
-  started a full gate alongside the real one, and two simultaneous `cargo test`
+- the hook reads the text, not the intent: `push --delete` runs it, and so
+  would a wait such as `until ! pgrep -f "git push"`. On #592 (2026-10-15), with
+  the hook then on `git commit`, a wait of that form started a full gate
+  alongside the real one, and two simultaneous `cargo test`
   made driver tests fail which pass alone. Never write the words `git push` in
   a command that is not a push; wait for the output file of the task instead
   (`grep -q green`);
@@ -371,8 +374,9 @@ has run. It follows that:
   refused for a broken test in the main checkout. Do not edit the tree while a
   push is being judged, as the gate reads the working tree and not the index.
 
-(Until #661, on 2026-11-03, the hook was `gate-commit.sh` and ran at commit;
-the first two cases were met then, and the rule is the same at push.)
+(Until #661, on 2026-11-03, the hook was `gate-commit.sh` and ran at commit:
+every incident above was met then, with the commit where the push now stands,
+and the rule is the same at push.)
 
 ## Worktrees and `target/`
 
@@ -399,9 +403,8 @@ read `git branch --show-current` there first. A merged worktree is removed.
 
 The source and the binaries of the first version are `MIT OR Apache-2.0`
 (#1191, closed on 2026-12-14: the open-source choice is kept). The question is
-not reopened before the first version. What is left to deliver is a file of the
-third-party licences in every release (#1188) and in the about box, as
-*The third-party licences*, above, describes.
+not reopened before the first version. The third-party licences that go with it
+are described in *The third-party licences*, above.
 
 ## Other platforms
 
