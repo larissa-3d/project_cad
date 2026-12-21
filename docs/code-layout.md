@@ -248,6 +248,13 @@ Three consequences:
 **400 lines of production code.** Past that, a file is holding more than one
 responsibility.
 
+**The budget does not count the module documentation**: a line that starts with
+`//!` once trimmed is left out. A file's length says what its code weighs, and
+the description of its module is not code, so a module can say what it is where
+`cargo doc` reads it. Only `//!` is left out; `///`, which documents an item
+and sits with the code it describes, a `//` comment and a blank line all still
+count, since a file could otherwise grow by explaining itself line by line.
+
 The files already over it are listed by name in the architecture test with the
 length they had the day the rule landed, and none of them may grow. Once one
 falls back under 400, its entry has to go — the test says so, because a list of
