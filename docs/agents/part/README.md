@@ -9,9 +9,17 @@ Back to the [index](../README.md).
 
 ## Subjects
 
-No subject page yet: read the pages below, by part.
+- [`code_map.md`](code_map.md): read it when the work touches the history, an operation on a part, or the way a part is replayed.
+- [`code_map_document_and_library.md`](code_map_document_and_library.md): read it when the work touches the document, a variable or a formula, a kept section, the library or a file port.
 
-Until then, read [`history.md`](../../history.md) when you need undo, the list
-of operations or the file format, and [`code-map.md`](../../code-map.md) to find
-where a service or a port lives. These pages are large: grep for a heading,
-then read that section only, never the page whole.
+Read [`history.md`](../../history.md) when you need undo, the list of operations or the file format.
+These pages are large: grep for a heading, then read that section only, never the page whole.
+
+## What must not break
+
+Read [`code-map.md`, The invariants](../../code-map.md#the-invariants), and the rules of
+`architecture.rs` as [`AGENTS.md`](../../../AGENTS.md) states them.
+
+## Where the nets are missing
+
+Where the nets are missing: [`code-map.md`, What has no net](../../code-map.md#what-has-no-net); none of the files of this crate is listed there.
