@@ -47,36 +47,17 @@ in one of the two domains, never there.
 
 ## The pages by crate
 
-Each crate has a page in the tree [`agents/`](agents/README.md), and the rows of its map are cut there by
-subject. Pick the page the work touches; do not read a crate whole.
+Each crate has a page in the tree [`agents/`](agents/README.md). It lists the
+pages of its map, cut by subject, and says when to read each: pick the crate
+the work touches, then the page it names, and do not read a crate whole.
 
-- [`agents/sketch/README.md`](agents/sketch/README.md): the crate page of `larissa_sketch`, with its subjects.
-  - [`agents/sketch/code_map.md`](agents/sketch/code_map.md): read it when the work touches a point, a rule, the solver, the work plane, a dimension or what a tool remembers between two clicks.
-  - [`agents/sketch/code_map_curves_and_cuts.md`](agents/sketch/code_map_curves_and_cuts.md): read it when the work touches a circle, an arc or an ellipse, a trim or a cut, or where two curves cross.
-- [`agents/solid/README.md`](agents/solid/README.md): the crate page of `larissa_solid`, with its subjects.
-  - [`agents/solid/code_map.md`](agents/solid/code_map.md): read it when the work touches `Body`, the exact kernel, a section, a revolution, a join or a cut, or the numbers of faces and edges.
-  - [`agents/solid/code_map_blends.md`](agents/solid/code_map_blends.md): read it when the work touches a chamfer or a fillet on a single edge.
-  - [`agents/solid/code_map_blends_several_edges.md`](agents/solid/code_map_blends_several_edges.md): read it when the work touches a chamfer or a fillet on several edges in one step: begin here, then go on to the second half.
-  - [`agents/solid/code_map_blends_several_edges_continued.md`](agents/solid/code_map_blends_several_edges_continued.md): read it when the work touches a chamfer or a fillet on several edges in one step: this page goes on from the first half.
-  - [`agents/solid/code_map_spheres_and_tori.md`](agents/solid/code_map_spheres_and_tori.md): read it when the work touches a sphere, a torus, a round face or its triangles, or a distance between two elements of an exact body.
-  - [`agents/solid/code_map_surface_meets.md`](agents/solid/code_map_surface_meets.md): read it when the work touches two walls at an angle, a cone pair, a conic or a plane a hair from an edge.
-  - [`agents/solid/code_map_files.md`](agents/solid/code_map_files.md): read it when the work touches an STL or a STEP file, written or read.
-- [`agents/part/README.md`](agents/part/README.md): the crate page of `larissa_part`, with its subjects.
-  - [`agents/part/code_map.md`](agents/part/code_map.md): read it when the work touches the history, an operation on a part, or the way a part is replayed.
-  - [`agents/part/code_map_document_and_library.md`](agents/part/code_map_document_and_library.md): read it when the work touches the document, a variable or a formula, a kept section, the library or a file port.
-- [`agents/prefs/README.md`](agents/prefs/README.md): the crate page of `larissa_prefs`, with its subjects.
-  - [`agents/prefs/code_map.md`](agents/prefs/code_map.md): read it when the work touches the recent parts, the settings, a profile, the shortcuts or the toolbar tree.
-- [`agents/render/README.md`](agents/render/README.md): the crate page of `larissa_render`, with its subjects.
-  - [`agents/render/code_map.md`](agents/render/code_map.md): read it when the work touches a render pass, the orientation cube, the grid or the axes.
-- [`agents/app/README.md`](agents/app/README.md): the crate page of `larissa_app`, with its subjects.
-  - [`agents/app/code_map.md`](agents/app/code_map.md): read it when the work touches the frame loop, the routing between modes, a presenter, a panel or an export.
-  - [`agents/app/code_map_canvas.md`](agents/app/code_map_canvas.md): read it when the work touches a gesture on the canvas, what the canvas draws, or the values typed beside the cursor.
-  - [`agents/app/code_map_canvas_tools.md`](agents/app/code_map_canvas_tools.md): read it when the work touches what a tool shows or does at a click on the canvas.
-  - [`agents/app/code_map_panels_and_primitives.md`](agents/app/code_map_panels_and_primitives.md): read it when the work touches a panel, a chip, a number field, a row of the tree or any primitive of `ui/`.
-  - [`agents/app/code_map_part_tree_and_blends.md`](agents/app/code_map_part_tree_and_blends.md): read it when the work touches the edge panel, a blend step reopened, the tree of a part or its history.
-  - [`agents/app/code_map_home_and_toolbar.md`](agents/app/code_map_home_and_toolbar.md): read it when the work touches the toolbar, the view bar, the recent parts on the home screen or the alerts of a part.
-  - [`agents/app/code_map_wording.md`](agents/app/code_map_wording.md): read it when the work touches a sentence of the interface, a key of the language file or a glyph.
-- `larissa_migrate` has no map page: read [`agents/migrate/README.md`](agents/migrate/README.md).
+- [`larissa_sketch`](agents/sketch/README.md)
+- [`larissa_solid`](agents/solid/README.md)
+- [`larissa_part`](agents/part/README.md)
+- [`larissa_prefs`](agents/prefs/README.md)
+- [`larissa_render`](agents/render/README.md)
+- [`larissa_app`](agents/app/README.md)
+- [`larissa_migrate`](agents/migrate/README.md): no map page, the crate page says all there is.
 
 ## The invariants
 

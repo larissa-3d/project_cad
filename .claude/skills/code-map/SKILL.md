@@ -22,7 +22,7 @@ The map says which file, not that the whole file is to be read. A whole-file
 call: it is the most expensive thing an agent does here.
 
 - **Large** is a file over the line budget (`docs/code-layout.md`), a page of `docs/` known to be
-  long (`exact-kernel.md`, `exact-kernel-failures.md`), or a file
+  long (`sketch.md`, `exact-kernel.md`, `exact-kernel-failures.md`), or a file
   whose length you do not know. `wc -l` it first; under the budget, read it
   whole.
 - Of a large file, `Grep -n` for the name the table gave, then `Read` with
@@ -31,8 +31,9 @@ call: it is the most expensive thing an agent does here.
   `cut -c1-200` rather than taking whole lines.
 - The code map is already cut into one short page per crate and subject, each
   at most 16 KiB with no line over 500 characters, which
-  `crates/app/tests/the_agents_docs_tree.rs` holds. The pages still long are
-  the exact kernel's: this rule is what keeps those cheap.
+  `crates/app/tests/the_agents_docs_tree.rs` holds. Some pages of
+  `docs/` are still long (`sketch.md`, the exact kernel's): this rule is what keeps
+  those cheap.
 
 ## The six crates and the direction of the dependencies
 
