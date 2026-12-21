@@ -6,13 +6,19 @@ What is in `docs/`, and where to look for each kind of answer.
   people. [`ARCHITECTURE.md`](ARCHITECTURE.md) is the whole picture,
   [`contexts.md`](contexts.md) says where the seams are,
   [`glossary.md`](glossary.md) holds the words, and the pages by subject say
-  what the user sees: [`sketch.md`](sketch.md), [`extrusion.md`](extrusion.md),
+  what the user sees: [`extrusion.md`](extrusion.md),
   [`history.md`](history.md), [`variables.md`](variables.md),
   [`viewport.md`](viewport.md), [`navigation.md`](navigation.md),
   [`interface.md`](interface.md), [`configuration.md`](configuration.md). How
   to build, ship and release is in [`build.md`](build.md); the rules for
   where a file goes in [`code-layout.md`](code-layout.md); merging in
-  [`merging.md`](merging.md). The designer's package of the interface is in
+  [`merging.md`](merging.md). [`sketch.md`](sketch.md) is an index of the pages
+  of the sketch under [`agents/sketch/`](agents/sketch/README.md);
+  [`soundness.md`](soundness.md) and [`sketch-soundness.md`](sketch-soundness.md)
+  are indexes of the rules every solid and every drawing keep, whose pages sit
+  under [`agents/solid/`](agents/solid/README.md) and
+  [`agents/sketch/`](agents/sketch/README.md); [`exact-kernel.md`](exact-kernel.md)
+  is the design of the exact kernel. The designer's package of the interface is in
   [`redesign/`](redesign/README.md), and the design records and the plan of
   two early pieces of work, kept as they were taken, in `superpowers/`.
   [`code-map.md`](code-map.md) is the way in for whoever looks for the file

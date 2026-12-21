@@ -21,9 +21,10 @@
 //! near faces must hide its far ones: it is the only one that writes. The axes
 //! and the grid are **hidden by the part** when it is in front, without which a
 //! red trait crossing a block would read as an edge of that block; the nudge
-//! they get is explained in `docs/viewport.md`. Everything else goes over the
-//! top deliberately: a sketch or a dimension buried in a block would be
-//! unusable, and the orientation cube must never be hidden by the part.
+//! they get is explained in `docs/viewport.md`. The pipelines the table lists as
+//! always passing go over the top deliberately: a sketch or a dimension buried
+//! in a block would be unusable, and the orientation cube must never be hidden
+//! by the part.
 //!
 //! The see-through matter — the ghost of a volume set « transparente », its raw
 //! block as `larissa_part`'s `PartDocument::shown` hands it, and the matter in
