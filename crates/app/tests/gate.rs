@@ -15,8 +15,9 @@ use std::path::{Path, PathBuf};
 
 /// Steps that prepare a bare runner rather than check anything. A developer's
 /// machine already has what they install.
-const CI_STEPS_THAT_ONLY_PREPARE_THE_RUNNER: [&str; 3] = [
+const CI_STEPS_THAT_ONLY_PREPARE_THE_RUNNER: [&str; 4] = [
     "./scripts/ci-deps-ubuntu.sh",
+    "nproc",
     "./scripts/ci-apt-sources.sh && sudo apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 update && sudo apt-get install -y --no-install-recommends -o Acquire::Retries=5 -o Acquire::http::Timeout=30 mingw-w64",
     "rustup target add x86_64-pc-windows-gnu",
 ];
@@ -25,8 +26,11 @@ const CI_STEPS_THAT_ONLY_PREPARE_THE_RUNNER: [&str; 3] = [
 /// for Windows wants `mingw-w64` and the target installed, which is more than a
 /// push should ask of every machine; the whole test suite takes minutes, which
 /// is more than a push should wait for.
-const CHECKS_THE_LOCAL_GATE_LEAVES_TO_THE_CI: [&str; 2] =
-    ["./scripts/build-windows.sh", "cargo test --workspace"];
+const CHECKS_THE_LOCAL_GATE_LEAVES_TO_THE_CI: [&str; 3] = [
+    "./scripts/build-windows.sh",
+    "cargo nextest run --workspace",
+    "cargo test --doc --workspace",
+];
 
 #[test]
 fn the_local_gate_and_the_ci_check_the_same_things() {
