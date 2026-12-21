@@ -1,7 +1,8 @@
 # Merging a pull request, or a stack of them
 
-Opening a pull request is `open-a-task`'s: the branch, the names, the body, the
-labels, how a stack is built (stack rather than wait). This page is what happens after, and it is read by
+Opening a pull request is [`open_a_task.md`](agents/procedures/open_a_task.md)'s:
+the branch, the names, the body, the labels, how a stack is built (stack rather
+than wait). This page is what happens after, and it is read by
 whoever merges — a human, or an agent a human has told to. The rule that
 decides who may is in [`AGENTS.md`](../AGENTS.md), *Delivering*: no pull request
 is merged without a human's word.
@@ -16,7 +17,7 @@ push, on any branch. What that does not check is the branch *merged with*
 ## What the word covers
 
 The word depends on the pull request body's `Visible to the user` line, which
-`open-a-task`, *Closing*, defines.
+[`open_a_task.md`](agents/procedures/open_a_task.md), *Closing*, defines.
 
 - **Visible:** the human tries it in the app before giving the word, using the
   body's **To try it** section. A green gate is no substitute: it proves what the tests reach, and the tests

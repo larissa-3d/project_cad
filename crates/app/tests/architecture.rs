@@ -95,7 +95,8 @@
 //!   counts as naming one — `naming_the_flats_is_told_from_mentioning_them`,
 //!   and as declaring one — `declaring_a_module_of_the_flats_is_told_from_mentioning_one`
 //!
-//! The rules themselves live in `.claude/skills/architecture-rust`. Prose holds
+//! The rules themselves live in `docs/agents/procedures/architecture_graph.md`
+//! and the four pages beside it. Prose holds
 //! until someone moves something; this is the part that keeps holding after.
 //!
 //! It lives under `larissa_app` because that crate sits above every other one and

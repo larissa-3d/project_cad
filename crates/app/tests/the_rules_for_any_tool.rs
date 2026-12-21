@@ -12,10 +12,11 @@
 //!   for the tests, `agents_md_says_which_commands_to_run_before_a_push` for the
 //!   commands, read from `scripts/verify.sh` and tried on a fixture by
 //!   `a_step_line_of_the_gate_script_gives_its_command`; the links it writes
-//!   resolve, and it points at the code map and the architecture —
+//!   resolve, and it points at the index of the agents' pages, at the
+//!   procedures and at the architecture —
 //!   `every_relative_link_of_agents_md_resolves` and
-//!   `agents_md_points_at_the_code_map_and_the_architecture`, the first tried on
-//!   a fixture by `a_link_to_nowhere_is_caught`
+//!   `agents_md_points_at_the_agents_index_the_procedures_and_the_architecture`,
+//!   the first tried on a fixture by `a_link_to_nowhere_is_caught`
 //! - a test fails when `CLAUDE.md` carries a rule `AGENTS.md` does not (a size
 //!   bound or a check of the import line) —
 //!   `claude_md_carries_no_rule_section_and_stays_small`, whose detection is
@@ -271,11 +272,15 @@ fn a_link_to_nowhere_is_caught() {
 }
 
 #[test]
-fn agents_md_points_at_the_code_map_and_the_architecture() {
+fn agents_md_points_at_the_agents_index_the_procedures_and_the_architecture() {
     let agents = read_at_root("AGENTS.md");
     let targets = link_targets(&agents);
 
-    for expected in ["docs/agents/README.md", "docs/ARCHITECTURE.md"] {
+    for expected in [
+        "docs/agents/README.md",
+        "docs/agents/procedures/README.md",
+        "docs/ARCHITECTURE.md",
+    ] {
         assert!(
             targets.iter().any(|target| target == expected),
             "AGENTS.md has to link to {expected}, and links to {targets:?}"
