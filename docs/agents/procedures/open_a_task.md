@@ -26,9 +26,13 @@ gh issue list --label in-progress   # a branch exists
 gh issue list --label backlog       # waiting on a decision or on another issue
 ```
 
-An epic carries none of the three — it is tracked by its sub-issues. Move the
-label as you go: `in-progress` when the branch is made, off it when the pull
-request is opened and the work is handed back. Labels rather than a Project
+An epic carries none of the three — it is tracked by its sub-issues.
+`in-progress` has one meaning: a branch exists for the issue. It goes on when
+the branch is made, with `todo` coming off, and it comes off when the issue is
+closed or its pull request is merged — not when the pull request is opened,
+since the branch is still there. GitHub closing the issue does not remove it:
+whoever merges takes it off (`gh issue edit <n> --remove-label in-progress`),
+and the agents, which do not merge, leave it on. Labels rather than a Project
 board because the `gh` token here has no `read:project` scope; if that changes,
 the board replaces them.
 
@@ -248,9 +252,9 @@ later.
 [`docs/merging.md`](../../merging.md). Carry on with the next issue
 stacked on this branch instead of waiting.
 
-Move the issue's label from `in-progress`, and say to the human what was
-done and above all what was **not**: a part left aside, a decision deferred, a
-test you could not write. What is not said at that moment is lost.
+Say to the human what was done and above all what was **not**: a part left
+aside, a decision deferred, a test you could not write. What is not said at that
+moment is lost.
 
 **A decision you set aside becomes an issue, in the same breath.** Not a sentence
 in a pull request body — carrying the `decision` label, opened as the pull

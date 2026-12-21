@@ -27,7 +27,6 @@ usual one, with the level and the model, and why.
    --body-file <file>`. The title is in the commits' voice, as
    [`open_a_task.md`](open_a_task.md) says: a conventional commit prefix, then
    what the software can do now.
-4. Move the issue's label off `in-progress`.
 
 ## The body
 

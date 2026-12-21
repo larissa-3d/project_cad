@@ -20,7 +20,8 @@ naming rules. What follows is only what it asks of you here.
    `gh issue develop <n> --base <base> --name <type>/<n>-<short-description> --checkout`.
    The base is `main`, unless the issue sits on a branch still in review — then
    that branch.
-5. Move the label: off `todo`, on `in-progress`.
+5. Move the label, as [`open_a_task.md`](open_a_task.md) says: off `todo`, on
+   `in-progress`.
 
 ## When you stop instead
 

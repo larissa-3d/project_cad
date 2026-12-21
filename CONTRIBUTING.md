@@ -24,8 +24,10 @@ decided one way or the other.
 
 A maintainer answers with the criteria the work will be judged on — a **Done
 when** list — and a label: `todo` (ready to start), `backlog` (waiting on
-something) or `in-progress` (someone is on it). **Take an issue that is `todo`
-and say so in it**, so that two people do not do the same work.
+something) or `in-progress` (a branch exists for it, as
+[`open_a_task.md`](docs/agents/procedures/open_a_task.md) defines the labels).
+**Take an issue that is `todo` and say so in it**, so that two people do not do
+the same work.
 
 ## Building
 
@@ -50,10 +52,8 @@ Before a structural change, read the whole picture:
 
 Two rules are checked by tests and will fail your branch if broken:
 
-- **Language.** Everything a developer reads — code, comments, tests,
-  documentation, commit messages, branch names, file names — is in English. The
-  one exception is the text the user reads in the interface, which is in French
-  and lives only in `larissa_app`.
+- **Language.** What is written in English, and the one place that is not, is
+  in [`AGENTS.md`](AGENTS.md), *Language*.
 - **Modularity.** The crates keep their dependencies and the files keep their
   place and their size. `crates/app/tests/architecture.rs` is the authority.
 
@@ -71,15 +71,10 @@ One issue, one branch, one pull request.
    documentation of the test that answers it — one bullet per criterion — before
    writing the code. [`rust_tdd.md`](docs/agents/procedures/rust_tdd.md) has the
    detail.
-3. Commit as often as you like. **Conventional commits** everywhere a name is
-   written — the branch, every commit, the pull request title: `feat`, `fix`,
-   `refactor`, `perf`, `docs`, `test`, `build`, `ci`, `chore`, with the crate as
-   scope. What follows the colon says what the software can do now:
-
-   ```
-   feat(sketch): circles hold their tangencies, and a crash is written down
-   fix(sketch): only the origin anchors, and a leaning shape says which way up
-   ```
+3. Commit as often as you like. How a commit, a branch and the pull request
+   title are named — the prefix, the scope, the sentence, with examples — is in
+   [`open_a_task.md`](docs/agents/procedures/open_a_task.md), *The commit
+   message*.
 
 4. `git push` runs `cargo fmt --all --check` and `clippy -D warnings`; if they
    fail, the push does not happen. The tests run in the CI, on every pushed
@@ -87,16 +82,14 @@ One issue, one branch, one pull request.
 
 ## The pull request
 
-Fill in the template. It always has a body, and it opens on whether the change
-is **visible to the user**. If it is, say how to try it: the gestures, and what
-should be seen — the person who merges will try it in the app first, because
-green tests do not reach the screen.
+Fill in the template. What the body says, including its `Visible to the user`
+line and how to try a visible change, is written in
+[`open_a_task.md`](docs/agents/procedures/open_a_task.md), *Closing*; what the
+person who merges does with that line is in [`docs/merging.md`](docs/merging.md).
 
-Then say what changed, what was decided and set aside, how it was verified, and
-answer each criterion of the issue in turn. End on `Closes #<n>`.
-
-**A maintainer merges, and only after trying it when it shows.** A green CI is
-necessary and never enough.
+**A maintainer merges**, once a human has given the word and not on a green CI
+alone: [`AGENTS.md`](AGENTS.md), *Delivering*, says who may, and
+[`docs/merging.md`](docs/merging.md) what the word covers.
 
 ## Licence
 
