@@ -19,6 +19,8 @@ Back to the [crate page](README.md).
 | Commands of the interface | `prefs/src/command.rs` | `Command`, `CommandFamily` |
 | What one profile is | `prefs/src/settings.rs` | `Settings`, `Profile`, `DEFAULT_PROFILE` — what it is *called* is in `app/src/wording/settings.rs` |
 | The set of profiles, read and written | `prefs/src/profiles.rs` | `Profiles` |
+| Whether a newer version is looked for: the installation's switch, beside the profiles, which choosing, resetting or importing one leaves be | `prefs/src/profiles.rs` | `Profiles::check_for_newer_version`; `prefs/src/profiles/tests.rs` |
+| The last answer to that question, so that a launch asks at most once a day | `prefs/src/version_check.rs` | `VersionCheck`, `VersionCheck::is_due`, `LatestRelease`; `prefs/src/version_check/tests.rs` |
 | Viewport and navigation settings | `prefs/src/config.rs` | `ViewportConfig`, `Binding`, `NavigationPreset` |
 | Colours and gradients of the viewport | `prefs/src/theme.rs` | `Theme`, `Background`, `Rgba`, `Stop` — the chrome's own colours are `app/src/ui/theme.rs` |
 | Keyboard shortcuts | `prefs/src/shortcuts.rs` | `Shortcuts`, `Chord`, `Key`, `Modifier` |

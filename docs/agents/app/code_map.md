@@ -8,6 +8,17 @@ Back to the [crate page](README.md).
 | Application state, frame loop | `app/src/app.rs` | `CaoApp`, `impl eframe::App` |
 | The preferences, in a window over whatever is open | `app/src/app/settings_window.rs` | `CaoApp::show_settings` |
 
+- A newer version published: asked at launch at most once a day, on a thread of its own so that
+  no frame waits, unless the installation's switch on the « Apparence » page turned it off; told
+  in a quiet line at the foot of every screen, with a link to its release page and « Masquer »;
+  only the launch `main.rs` makes asks GitHub, `CaoApp::new` asks nothing until handed releases
+  File: `app/src/newer_version.rs`, `app/src/app/newer_version_notice.rs`,
+  `app/src/ports/releases.rs`, `app/src/adapters/github_releases.rs`, `app/src/ui/notice_line.rs`,
+  `app/src/main.rs`
+  Way in: `NewerVersion::ask`, `CaoApp::with_releases`, `Releases::latest`, `answer_of` — a page
+  off `https://github.com/` is refused; `app/tests/the_newer_version_notice.rs`,
+  `app/src/newer_version/tests.rs`, `app/src/adapters/github_releases/tests.rs`
+
 - The about box, in a window over whatever is open: the name, the version the build was given and
   the third-party licences; « À propos » on the start menu and in the ribbon's header opens and
   closes it

@@ -294,7 +294,205 @@ pub fn open_with_profiles_and_dialogs(
     profiles: &larissa_prefs::Profiles,
     dialogs: &Dialogs,
 ) -> App {
-    launched_with(laid_out_with(test, profiles), SCREEN, Some(dialogs.clone()))
+    launched_with(
+        laid_out_with(test, profiles),
+        SCREEN,
+        Some(dialogs.clone()),
+        Published::nothing(),
+    )
+}
+
+/// The application on the default window, its drawing held as `open` holds
+/// it, the releases it asks after played by `published`.
+pub fn open_with_releases(test: &str, published: &Published) -> App {
+    open_with_profiles_and_releases(test, &larissa_prefs::Profiles::default(), published)
+}
+
+/// The same, with these profiles already saved — and with them what the
+/// installation keeps beside them, the check for a newer version among it.
+pub fn open_with_profiles_and_releases(
+    test: &str,
+    profiles: &larissa_prefs::Profiles,
+    published: &Published,
+) -> App {
+    let at = laid_out_with(test, profiles);
+    held(launched_with(at, SCREEN, None, published.clone()))
+}
+
+/// The application opened for `test` once more, over everything the last one
+/// left behind — what its last check for a newer version found among it — the
+/// releases it asks after played by `published`.
+pub fn open_again_with_releases(test: &str, published: &Published) -> App {
+    held(launched_with(
+        locations_of(test),
+        SCREEN,
+        None,
+        published.clone(),
+    ))
+}
+
+/// The application on the default window, its last check for a newer version
+/// remembered as `check`, as a user whose application had checked then would
+/// open it; the releases it asks after played by `published`.
+pub fn open_with_releases_remembering(
+    test: &str,
+    check: &larissa_prefs::VersionCheck,
+    published: &Published,
+) -> App {
+    let files = larissa_app::adapters::files::DiskFiles;
+    let at = laid_out(test, larissa_prefs::Settings::default());
+    check
+        .save(&files, &at)
+        .expect("the last check is written where the application reads it");
+    assert_eq!(
+        larissa_prefs::VersionCheck::load(&files, &at).as_ref(),
+        Some(check),
+        "the check laid down for the test is one the application would read back",
+    );
+    held(launched_with(at, SCREEN, None, published.clone()))
+}
+
+/// The application, its drawing held as `open` holds it.
+fn held(mut app: App) -> App {
+    app.ctx
+        .data_mut(|data| data.insert_temp(held_canvas(), HeldCanvas));
+    hold_the_canvas(&mut app);
+    app
+}
+
+/// How long a release page holding its answer back waits for its test to let
+/// it go, at most: a shell asking on its frame thread would otherwise hold
+/// that thread, and the test with it, for ever.
+const HELD_BACK_AT_MOST: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// The releases published, as a test plays them: what the application is
+/// told when it asks for the latest, how many times it asked, and from which
+/// threads. Every launch of the driver is handed one, answering that nothing
+/// is published unless its test says otherwise, so that no test ever reaches
+/// the network.
+#[derive(Clone)]
+pub struct Published(std::sync::Arc<PublishedState>);
+
+struct PublishedState {
+    answer: Answer,
+    asked: std::sync::atomic::AtomicUsize,
+    asked_from: std::sync::Mutex<Vec<std::thread::ThreadId>>,
+    /// Whether the test has let the answer go, for a page holding it back.
+    held_back: Option<(std::sync::Mutex<bool>, std::sync::Condvar)>,
+}
+
+enum Answer {
+    Nothing,
+    Release { version: String, page: String },
+    Unanswered,
+}
+
+impl Published {
+    /// Nothing published, as today: the only release is a pre-release.
+    pub fn nothing() -> Self {
+        Self::answering(Answer::Nothing, false)
+    }
+
+    /// A release tagged `version`, as the tag writes it — `v0.2.0` or
+    /// `0.2.0` — its page at `page`.
+    pub fn release(version: &str, page: &str) -> Self {
+        Self::answering(Self::a_release(version, page), false)
+    }
+
+    /// The same release, its answer held back until the test calls
+    /// `let_it_answer`, as a slow network holds it: the question stays put
+    /// while the application goes on. Held longer than `HELD_BACK_AT_MOST`, it
+    /// gives no answer at all.
+    pub fn held_back(version: &str, page: &str) -> Self {
+        Self::answering(Self::a_release(version, page), true)
+    }
+
+    /// No answer at all: the network cut, or an answer that cannot be read.
+    pub fn no_answer() -> Self {
+        Self::answering(Answer::Unanswered, false)
+    }
+
+    /// Lets a page holding its answer back give it.
+    pub fn let_it_answer(&self) {
+        if let Some((let_go, told)) = &self.0.held_back {
+            *let_go
+                .lock()
+                .expect("no thread panicked holding the answer") = true;
+            told.notify_all();
+        }
+    }
+
+    /// How many times the application has asked for the latest release.
+    pub fn asked(&self) -> usize {
+        self.0.asked.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    /// The thread each question came from, in order.
+    pub fn asked_from(&self) -> Vec<std::thread::ThreadId> {
+        self.0
+            .asked_from
+            .lock()
+            .expect("no thread panicked while asking")
+            .clone()
+    }
+
+    fn a_release(version: &str, page: &str) -> Answer {
+        Answer::Release {
+            version: version.to_owned(),
+            page: page.to_owned(),
+        }
+    }
+
+    fn answering(answer: Answer, held_back: bool) -> Self {
+        Self(std::sync::Arc::new(PublishedState {
+            answer,
+            asked: std::sync::atomic::AtomicUsize::new(0),
+            asked_from: std::sync::Mutex::new(Vec::new()),
+            held_back: held_back.then(|| (std::sync::Mutex::new(false), std::sync::Condvar::new())),
+        }))
+    }
+
+    /// Whether the test let the answer go in time, waiting for it if this
+    /// page holds its answer back.
+    fn let_go(&self) -> bool {
+        let Some((let_go, told)) = &self.0.held_back else {
+            return true;
+        };
+        let held = let_go
+            .lock()
+            .expect("no thread panicked holding the answer");
+        let (held, _) = told
+            .wait_timeout_while(held, HELD_BACK_AT_MOST, |let_go| !*let_go)
+            .expect("no thread panicked holding the answer");
+        *held
+    }
+}
+
+impl larissa_app::ports::releases::Releases for Published {
+    fn latest(
+        &self,
+    ) -> Result<Option<larissa_app::ports::releases::Release>, larissa_app::ports::releases::NoAnswer>
+    {
+        self.0
+            .asked_from
+            .lock()
+            .expect("no thread panicked while asking")
+            .push(std::thread::current().id());
+        self.0
+            .asked
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        if !self.let_go() {
+            return Err(larissa_app::ports::releases::NoAnswer);
+        }
+        match &self.0.answer {
+            Answer::Nothing => Ok(None),
+            Answer::Release { version, page } => Ok(Some(larissa_app::ports::releases::Release {
+                version: version.clone(),
+                page: page.clone(),
+            })),
+            Answer::Unanswered => Err(larissa_app::ports::releases::NoAnswer),
+        }
+    }
 }
 
 /// The platform's file dialogs as a test plays them: the save dialog answers
@@ -386,12 +584,17 @@ fn laid_out_with(test: &str, profiles: &larissa_prefs::Profiles) -> Locations {
 }
 
 fn launched(at: Locations, size: egui::Vec2) -> App {
-    launched_with(at, size, None)
+    launched_with(at, size, None, Published::nothing())
 }
 
 /// The application launched, its file dialogs played by `dialogs` when there
-/// are some.
-fn launched_with(at: Locations, size: egui::Vec2, dialogs: Option<Dialogs>) -> App {
+/// are some, and the releases it asks after by `published`.
+fn launched_with(
+    at: Locations,
+    size: egui::Vec2,
+    dialogs: Option<Dialogs>,
+    published: Published,
+) -> App {
     let mut app = Harness::builder()
         .with_size(size)
         // What a refusal names blinks for three seconds, asking for frame
@@ -404,7 +607,8 @@ fn launched_with(at: Locations, size: egui::Vec2, dialogs: Option<Dialogs>) -> A
                 "no renderer was asked for, so these tests run without a GPU adapter",
             );
             cc.egui_ctx.add_plugin(TheMinimumAsked::default());
-            let app = CaoApp::new(cc, Some(at), None);
+            cc.egui_ctx.add_plugin(ThePagesOpened::default());
+            let app = CaoApp::new(cc, Some(at), None).with_releases(published);
             match dialogs {
                 Some(dialogs) => app.with_file_dialogs(dialogs),
                 None => app,
@@ -437,6 +641,38 @@ impl egui::Plugin for TheMinimumAsked {
             });
         self.0.extend(asked);
     }
+}
+
+/// Every page the application asked the system to open, in order, read off
+/// every frame's output from the very first: the frame a link is let go on is
+/// gone by the time the click's frames settle.
+#[derive(Default)]
+struct ThePagesOpened(Vec<String>);
+
+impl egui::Plugin for ThePagesOpened {
+    fn debug_name(&self) -> &'static str {
+        "the pages asked to be opened"
+    }
+
+    fn output_hook(&mut self, _ctx: &egui::Context, output: &mut egui::FullOutput) {
+        let opened = output
+            .platform_output
+            .commands
+            .iter()
+            .filter_map(|command| match command {
+                egui::OutputCommand::OpenUrl(open) => Some(open.url.clone()),
+                _ => None,
+            });
+        self.0.extend(opened);
+    }
+}
+
+/// Every page the application has asked the system to open since it opened,
+/// in order.
+pub fn the_pages_opened(app: &App) -> Vec<String> {
+    app.ctx
+        .with_plugin(|opened: &mut ThePagesOpened| opened.0.clone())
+        .unwrap_or_default()
 }
 
 /// The minimum inner size the application last asked of its native window,

@@ -111,6 +111,20 @@
 //!   explained — no test: `a_file_that_outgrew_its_budget_has_to_be_split`
 //!   already holds every figure, and fails on the first that drifts
 //!
+//! Closes #1187.
+//! - from What must not break: network only in an adapter behind a port, as
+//!   the disk is; `cao_part` and the domains take none —
+//!   `only_an_adapter_of_the_shell_reaches_the_network`, which reads every
+//!   crate's sources for `REACHES_THE_NETWORK` outside
+//!   `crates/app/src/adapters/`, and every manifest but `larissa_app`'s for the
+//!   crates among them; what counts as naming one —
+//!   `reaching_the_network_is_told_from_mentioning_it`
+//! - found in review: no test reaches the network — the shell built by
+//!   `CaoApp::new` asks nothing until it is handed releases, and the releases
+//!   that ask GitHub are named in `crates/app/src/main.rs` and in their own
+//!   module alone, every crate's tests read too —
+//!   `only_the_real_launch_names_the_releases_that_reach_github`
+//!
 //! The rules themselves live in `docs/agents/procedures/architecture_graph.md`
 //! and the four pages beside it. Prose holds
 //! until someone moves something; this is the part that keeps holding after.
@@ -202,6 +216,29 @@ const ALLOWED_EDGES: [(&str, &[&str]); 7] = [
 ];
 
 const INTERFACE_CRATES: [&str; 4] = ["egui", "eframe", "winit", "egui-wgpu"];
+
+/// What reaches the network: the HTTP client, the TLS under it, and the
+/// standard library's sockets. An adapter of the shell names them, behind the
+/// port the shell asks, and nothing else in any crate does (#1187): the disk is
+/// reached the same way below the shell.
+const REACHES_THE_NETWORK: [&str; 3] = ["ureq", "rustls", "std::net"];
+
+/// The crates among them, which no manifest but `larissa_app`'s declares.
+const CRATES_OF_THE_NETWORK: [&str; 2] = ["ureq", "rustls"];
+
+/// Where the network may be reached from.
+const ADAPTERS_OF_THE_SHELL: &str = "crates/app/src/adapters/";
+
+/// The releases that ask GitHub, for real.
+const THE_RELEASES_ON_GITHUB: &str = "GithubReleases";
+
+/// Where they may be named: the launch that wires them, and their own module
+/// with its tests. Every other launch, a test's among them, is handed a fake
+/// or asks nothing at all.
+const WHERE_THE_RELEASES_ON_GITHUB_ARE_NAMED: [&str; 2] = [
+    "crates/app/src/main.rs",
+    "crates/app/src/adapters/github_releases",
+];
 
 const REACHES_OUTSIDE: [&str; 6] = [
     "std::fs",
@@ -502,6 +539,94 @@ fn no_interface_crate_is_ever_pulled_in_below_the_shell() {
             "crates/{directory} depends on wgpu: the GPU stops at larissa_render",
         );
     }
+}
+
+#[test]
+fn only_an_adapter_of_the_shell_reaches_the_network() {
+    let reaching: Vec<String> = every_source()
+        .into_iter()
+        .filter(|(path, _)| !path.starts_with(ADAPTERS_OF_THE_SHELL))
+        .flat_map(|(path, source)| {
+            names_of_the_network(&source)
+                .into_iter()
+                .map(move |name| format!("{path} names {name}"))
+        })
+        .collect();
+    assert!(
+        reaching.is_empty(),
+        "the network is reached outside {ADAPTERS_OF_THE_SHELL}:\n  {}\nName a port \
+         instead, and let an adapter of the shell reach it.",
+        reaching.join("\n  "),
+    );
+
+    for directory in CRATE_DIRECTORIES.iter().filter(|name| **name != "app") {
+        let declared = declared_dependencies(&manifest(directory));
+        for network in CRATES_OF_THE_NETWORK {
+            assert!(
+                !declared.contains(network),
+                "crates/{directory} depends on {network}: only larissa_app's adapters reach \
+                 the network",
+            );
+        }
+    }
+}
+
+#[test]
+fn only_the_real_launch_names_the_releases_that_reach_github() {
+    let naming: Vec<String> = CRATE_DIRECTORIES
+        .iter()
+        .flat_map(|directory| everything_written_in(directory))
+        .filter(|(path, _)| {
+            !WHERE_THE_RELEASES_ON_GITHUB_ARE_NAMED
+                .iter()
+                .any(|allowed| path.starts_with(allowed))
+        })
+        .filter(|(_, source)| names_in_code(source, THE_RELEASES_ON_GITHUB))
+        .map(|(path, _)| path)
+        .collect();
+    assert!(
+        naming.is_empty(),
+        "{THE_RELEASES_ON_GITHUB} asks GitHub for real, and it is named in {naming:?}: only \
+         main.rs hands it to the shell, and a test hands it a fake through \
+         CaoApp::with_releases",
+    );
+}
+
+#[test]
+fn reaching_the_network_is_told_from_mentioning_it() {
+    for named in [
+        "use ureq::tls::{RootCerts, TlsConfig, TlsProvider};",
+        "let agent = ureq::Agent::new_with_defaults();",
+        ".unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::ring::default_provider()))",
+        "use std::net::TcpStream;",
+        "let socket = std::net::UdpSocket::bind(\"0.0.0.0:0\")?;",
+    ] {
+        assert!(
+            !names_of_the_network(named).is_empty(),
+            "{named} reaches the network and the rule let it through",
+        );
+    }
+    for mentioned in [
+        "// The adapter asks GitHub with ureq, over rustls on ring.",
+        "/// The real adapter (ureq) lives in `adapters/`.",
+        "let said = \"ureq could not reach std::net\";",
+        "let pressureq = surequest();",
+        "fn rustlsish(network: &Network) -> bool {",
+        "let unversioned_rustls_crypto_provider = 1;",
+    ] {
+        assert!(
+            names_of_the_network(mentioned).is_empty(),
+            "{mentioned} reaches nothing and the rule took it for the network",
+        );
+    }
+}
+
+/// Which of `REACHES_THE_NETWORK` the code of a source names.
+fn names_of_the_network(source: &str) -> Vec<&'static str> {
+    REACHES_THE_NETWORK
+        .into_iter()
+        .filter(|name| names_in_code(source, name))
+        .collect()
 }
 
 #[test]

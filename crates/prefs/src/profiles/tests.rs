@@ -61,6 +61,23 @@
 //!   should; no migration is written, and
 //!   `a_default_profile_saved_with_the_old_ribbon_takes_the_new_one_at_load`
 //!   stands for a settings file of another version
+//!
+//! Closes #1187 — the whole transcription is in
+//! `crates/app/tests/the_newer_version_notice.rs`; these bullets are the
+//! installation's share.
+//! - decided with the human: the check for a newer version is the
+//!   installation's, beside the profiles and in none of them, on by default,
+//!   and on for a `settings.json` written before it existed —
+//!   `checking_for_a_newer_version_is_on_by_default`; switched off, it is
+//!   written down and read back so —
+//!   `the_check_switched_off_is_kept_in_the_installation_s_settings`
+//! - decided with the human: switched off, it stays off when another profile
+//!   is put in use — `the_check_switched_off_stays_off_when_another_profile_is_put_in_use`
+//! - when the profile in use is reset —
+//!   `the_check_switched_off_stays_off_when_the_profile_in_use_is_reset`
+//! - and when a profile is added and put in use, one exported while the
+//!   switch was among a profile's settings, the switch on, included —
+//!   `the_check_switched_off_stays_off_when_a_profile_is_added_and_put_in_use`
 
 use std::path::Path;
 
@@ -562,4 +579,138 @@ fn a_logo_text_of_the_user_s_own_reads_back_as_written() {
         assert!(read.switch_to(own), "the profile {own:?} was lost");
         assert_eq!(read.active().toolbar.logo_text, own);
     }
+}
+
+/// Where the installation's settings are written, under `at()`.
+const SETTINGS_FILE: &str = "/config/settings.json";
+
+/// A second profile beside the default one, the default in use, and the check
+/// for a newer version switched off.
+fn switched_off_beside_two_profiles() -> Profiles {
+    let mut profiles = Profiles::default();
+    profiles.add(Profile::new("Workshop", changed()));
+    assert!(profiles.switch_to(DEFAULT_PROFILE));
+    profiles.check_for_newer_version = false;
+    profiles
+}
+
+#[test]
+fn checking_for_a_newer_version_is_on_by_default() {
+    assert!(
+        Profiles::default().check_for_newer_version,
+        "a new installation does not check whether a newer version is published",
+    );
+
+    let files = InMemoryFiles::default();
+    let mut profiles = Profiles::default();
+    profiles.add(Profile::new("Workshop", changed()));
+    profiles
+        .save(&files, &at())
+        .expect("the settings are written");
+    let mut written: serde_json::Value = serde_json::from_slice(
+        &files
+            .read(Path::new(SETTINGS_FILE))
+            .expect("the settings just written"),
+    )
+    .expect("the settings are JSON");
+    written
+        .as_object_mut()
+        .expect("the settings are an object")
+        .remove("check_for_newer_version");
+    files
+        .write(
+            Path::new(SETTINGS_FILE),
+            &serde_json::to_vec(&written).expect("JSON"),
+        )
+        .expect("writes");
+
+    let read = Profiles::load(&files, &at());
+    assert_eq!(
+        read.active_name(),
+        "Workshop",
+        "settings written before the switch existed were not read at all",
+    );
+    assert!(
+        read.check_for_newer_version,
+        "settings written before the switch existed do not check whether a newer version is \
+         published",
+    );
+}
+
+#[test]
+fn the_check_switched_off_is_kept_in_the_installation_s_settings() {
+    let files = InMemoryFiles::default();
+    switched_off_beside_two_profiles()
+        .save(&files, &at())
+        .expect("the settings are written");
+
+    let read = Profiles::load(&files, &at());
+    assert_eq!(
+        read.names().count(),
+        2,
+        "the settings written were not read back",
+    );
+    assert!(
+        !read.check_for_newer_version,
+        "the check switched off is read back on",
+    );
+}
+
+#[test]
+fn the_check_switched_off_stays_off_when_another_profile_is_put_in_use() {
+    let mut profiles = switched_off_beside_two_profiles();
+
+    assert!(profiles.switch_to("Workshop"));
+
+    assert!(
+        !profiles.check_for_newer_version,
+        "another profile put in use turned the check for a newer version back on",
+    );
+}
+
+#[test]
+fn the_check_switched_off_stays_off_when_the_profile_in_use_is_reset() {
+    let mut profiles = switched_off_beside_two_profiles();
+
+    profiles.reset_active();
+
+    assert!(
+        !profiles.check_for_newer_version,
+        "resetting the profile in use turned the check for a newer version back on",
+    );
+}
+
+#[test]
+fn the_check_switched_off_stays_off_when_a_profile_is_added_and_put_in_use() {
+    let files = InMemoryFiles::default();
+    let shared = format!(
+        "/shared/before-the-move.{}",
+        crate::settings::PROFILE_EXTENSION
+    );
+    files
+        .write(
+            Path::new(&shared),
+            format!(
+                r#"{{"version":{SETTINGS_VERSION},"name":"Shared","settings":{{"language":"fr","check_for_newer_version":true}}}}"#
+            )
+            .as_bytes(),
+        )
+        .expect("writes");
+    let mut profiles = switched_off_beside_two_profiles();
+
+    profiles.add(
+        Profile::import(&files, Path::new(&shared))
+            .expect("a profile of this version reads, whatever it holds besides"),
+    );
+    assert_eq!(profiles.active_name(), "Shared");
+    assert!(
+        !profiles.check_for_newer_version,
+        "a profile imported and put in use turned the check for a newer version back on",
+    );
+
+    profiles.duplicate_active("Shared copy");
+    assert!(
+        !profiles.check_for_newer_version,
+        "a profile duplicated and put in use turned the check for a newer version back on",
+    );
 }
