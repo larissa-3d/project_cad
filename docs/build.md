@@ -68,8 +68,19 @@ terminal when there is one.
 `.github/workflows/ci.yml` runs on **every push, on any branch** — pull request
 or not. Four jobs in parallel: formatting (`cargo fmt --all --check`), Clippy
 (`--workspace --all-targets`, `-D warnings`), the tests
-(`cargo test --workspace`), and the cross-compilation to Windows through the
-very same `scripts/build-windows.sh` as above.
+(`cargo nextest run --workspace`, then `cargo test --doc --workspace` for the
+doc tests, which nextest does not run), and the cross-compilation to Windows
+through the very same `scripts/build-windows.sh` as above.
+
+**Why the tests run under nextest, and without debug info.** The job is
+CPU-bound on the 4 cores of the runner: the time of the test run is the sum of
+the durations of the tests over four. `cargo test` runs one binary at a time,
+so a binary of a few long tests leaves cores idle; nextest runs the tests of
+all binaries side by side. `CARGO_PROFILE_TEST_DEBUG: "0"` on the job halves
+the build, which is mostly the linking of some 290 test binaries. It is in the
+CI only: a developer's build keeps its debug info. The variable is part of the
+cache key of `Swatinem/rust-cache`, so changing it makes the first run cold.
+The measurements are in #1251.
 
 That last job **publishes the executable as an artefact** (`larissa-3d-windows`), but
 only from `main`: keeping one `.exe` per branch push would serve nobody and
