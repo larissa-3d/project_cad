@@ -48,6 +48,7 @@ use crate::brep::topology::{Body, EdgeId, SurfaceId, Vertex};
 use facing::Facing;
 pub(super) use facing::Zones;
 pub(super) use gap::Gap;
+pub(super) use own::relays;
 use own::{Through, along_meets, ovals, through_vertices};
 use parallel::{meeting_lines, one_place, touching};
 
@@ -288,7 +289,7 @@ pub(super) fn contacts(
 ) -> BTreeMap<SurfaceId, Contact> {
     let eps = body.scale().eps();
     let mut own = given.clone();
-    along_meets(body, meets, &mut own);
+    along_meets(body, meets, zones, &mut own);
     let Through {
         anchors,
         mut pinned,

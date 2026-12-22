@@ -66,6 +66,7 @@ use std::collections::BTreeMap;
 use glam::DVec3;
 
 use super::contact::{self, Contact, Zones};
+use super::{Cutting, Relays};
 use crate::brep::curve::{Circle, Curve, Wall};
 use crate::brep::surface::Cylinder;
 use crate::brep::topology::{Body, EdgeId, SurfaceId};
@@ -73,6 +74,7 @@ use abreast::Abreast;
 use axis::Axes;
 use circle::on_circle_by;
 use cone::{Grid, Spun};
+pub(super) use conic::a_hair_adrift;
 use ends::Ends;
 pub(super) use planes::{on_a_plane, touching_planes};
 pub(super) use round::{ON_A_ROW, Rounded, SHARE, levels, midway, rows, rows_keeping};
@@ -117,9 +119,13 @@ pub(super) struct Samples {
 impl Samples {
     /// Sampled twice where a curve's samples stand just inside a wall they
     /// do not lie on, the second time on the rays through them.
-    pub(super) fn of(body: &Body, tolerance: f64) -> Samples {
+    pub(super) fn of(body: &Body, cutting: impl Into<Cutting>) -> Samples {
+        let Cutting { tolerance, relays } = cutting.into();
         let walls = contact::walls(body);
-        let zones = Zones::of(body, &walls);
+        let mut zones = Zones::of(body, &walls);
+        if relays == Relays::Dropped {
+            zones.dropped = contact::relays(body);
+        }
         let fineness = (tolerance, steps::span(body));
         let grids = cone::grids(body, fineness);
         let first = Samples::through(body, &walls, &zones, &grids, &BTreeMap::new(), fineness);

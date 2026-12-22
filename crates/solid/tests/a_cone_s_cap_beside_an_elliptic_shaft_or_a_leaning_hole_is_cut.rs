@@ -23,7 +23,8 @@
 //!
 //! The 26 of #858's 59 left on `main` (59f9e801), replayed through the body
 //! and sorted by the face the drawn case leaves uncut. #861 answers the
-//! first shape, the cone's cap; the other two went to #866.
+//! first shape, the cone's cap; the third wall's caps went to #866, and the
+//! curved walls to #872.
 //!
 //! A cone's plane cap, twelve: its rim beside an elliptic shaft whose axis
 //! runs within a hair of the cone's, of the radius of one of its half-axes
@@ -49,7 +50,7 @@
 //! (352000000009685, which holds without its cross bore), two rounds
 //! (352000000015008, 353000000011281, 354000000011413), and a round shaft
 //! and an elliptic hole of its radius (353000000007467). Two are pinned,
-//! ignored until #866 answers them, in
+//! answered by #866, in
 //! `the_caps_beside_a_third_wall_are_cut.rs`:
 //! `seed_352000000009685_an_elliptic_shaft_a_round_hole_leaning_5e_2_degrees_and_a_cross_bore_keep_every_rule`,
 //! `seed_352000000009685_the_same_shaft_and_holes_keep_every_rule_through_the_application_s_body`,
@@ -57,8 +58,8 @@
 //! and
 //! `seed_352000000015008_the_same_shaft_hole_and_wall_keep_every_rule_through_the_application_s_body`.
 //!
-//! Nine leave a curved wall uncut rather than a cap, to #866 too, and are
-//! not pinned: 352000000007451 and 353000000004193 (#858's pair with a
+//! Nine leave a curved wall uncut rather than a cap, to #872, and are not
+//! pinned: 352000000007451 and 353000000004193 (#858's pair with a
 //! third wall), 354000000007244, 353000000003675, 352000000016386,
 //! 353000000017533, 354000000009673, 354000000013646 and 354000000013724.
 

@@ -61,10 +61,5 @@ pub(super) fn round(meet: &Meet, plane: &Plane) -> Option<Round> {
     } else {
         meet.first
     };
-    match wall {
-        Wall::Cylinder(cylinder) => Some(Round::Cylinder(cylinder)),
-        Wall::Elliptic(oval) => Some(Round::Elliptic(oval)),
-        Wall::Cone(cone) => Some(Round::Cone(cone)),
-        Wall::Sphere(_) | Wall::Torus(_) | Wall::Plane(_) => None,
-    }
+    wall.round()
 }

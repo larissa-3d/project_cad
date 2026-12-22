@@ -4635,3 +4635,44 @@ lost.
 plane cap beside a third wall (#866), 354000000013724 (#872) and
 353000000016959 on the exact kernel (#755). A cut of more than twenty thousand
 triangles is not read for a crossing.
+
+## #866: a plane cap beside a third wall
+
+Five of the 26 seeds #858 left leave a plane cap uncut where a third wall
+crosses its pair of walls a hair off parallel. The third wall relays: it takes
+rays through its meet with one wall of the pair, carries the angle across to
+its meet with the other, and `along_meets` (`contact/own.rs`) hands it to that
+wall about its own leaning axis. Each time the meets are sampled the rays land
+a drift further off the cap's tip — 7.086·tan 0.05° = 0.00618 on
+352000000009685 — until the last sample has no partner on the other rim, and
+the cap's outline crosses itself. A finer grid drifts as much, so #786's cuts
+again did not reach it.
+
+Dropped on every body, the relay was set aside (`fix/866-relay-cut-set-aside`):
+three gains and three regressions in the campaign, 15 of 138 neighbours lost
+for about 30 won, and the time of a shaft with 24 radial bores doubled. It is
+now one more way of cutting again, tried only when the first cut is wrong: the
+relays dropped at the tolerance asked (`contact::relays`), then #786's four
+finer tolerances with the relays kept. A body whose first cut is right is not
+touched and pays nothing. One with no relay skips that way, which would make
+its first cut over again: the bored cone #786 repairs at 0.9 of the
+application's tolerance took 634 ms to cut with it, and takes 394 without. The
+relays are read off the body's meets alone, at a millisecond for the 24 radial
+bores whose `Zones::of` takes 73 ms (all four read on a loaded machine): once
+to choose the way and once to cut by it, no longer at each pass over the
+meets. The edges are sampled the way the triangles were cut (`Cut::cutting`).
+
+**How it was measured.** Campaign against `main` (7c7afc9f), seed by seed: on
+the 5,887 draws of walls set 352, exact kernel, 16 fail on `main` and 14 here,
+the two gained being those #786 already cures and none lost. No draw of that
+set asks for this way: the two shrunk cases below are what it cures. Sets 353,
+354 and the turned bodies were run once for the stack, on #872, which holds
+this way too, and are recorded in its section.
+
+The shrunk cases of 352000000009685 and 352000000015008 hold on the exact
+kernel and through the body
+(`solid/tests/the_caps_beside_a_third_wall_are_cut.rs`).
+
+**Left.** A cone's cap beside an elliptic shaft 1e-4 off across its major
+axis, a meet crossing the cap's plane twice, to #871; the nine curved walls
+uncut beside an elliptic shaft a hair off parallel, to #872.

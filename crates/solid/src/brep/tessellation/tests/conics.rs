@@ -20,7 +20,7 @@ use crate::soundness::{closed, enclosed, uncrossed};
 /// at, and finer and coarser.
 const TOLERANCES: [f64; 4] = [1e-4, 0.02, 0.5, 3.0];
 
-fn held(body: &Body, tolerance: f64, exact: f64) -> Cut {
+pub(super) fn held(body: &Body, tolerance: f64, exact: f64) -> Cut {
     let cut = body.triangles_by_face(tolerance);
     assert!(cut.uncut.is_empty(), "faces left open: {:?}", cut.uncut);
     closed(&cut.triangles).expect("the triangles close");
@@ -186,7 +186,7 @@ fn a_wall_bounded_by_a_conic_holds_the_apex_a_boolean_gives_it_and_is_drawn_clos
 /// Y: on each cap the round rim pokes a hair out of the elliptic one beside
 /// both ends of its minor axis, and leaves two crescents whose tips stand
 /// there.
-fn elliptic_shaft_bored_by_its_minor_radius_leaning(lean: f64) -> Body {
+pub(super) fn elliptic_shaft_bored_by_its_minor_radius_leaning(lean: f64) -> Body {
     let shaft = Contour {
         corners: vec![DVec2::X * 5.0],
         runs: vec![Run::Oval {

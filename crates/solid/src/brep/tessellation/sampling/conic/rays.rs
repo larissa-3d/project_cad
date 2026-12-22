@@ -133,8 +133,20 @@ fn leaving_together(body: &Body, [one, other]: [&Edge; 2], [first, second]: [&Co
             .cross(tangent(second, other, at))
             .length()
             <= TOGETHER
-            && !(elliptic && drift(body, [&first.round, &second.round], at, sine) < ADRIFT)
+            && !(elliptic && a_hair_adrift(body, [&first.round, &second.round], at))
     })
+}
+
+/// Whether two walls lean off each other by so little that a sample handed
+/// from one to the other at `at` drifts round by less than [`ADRIFT`].
+pub(in crate::brep::tessellation) fn a_hair_adrift(
+    body: &Body,
+    rounds: [&Round; 2],
+    at: DVec3,
+) -> bool {
+    let [(_, one), (_, other)] = rounds.map(about);
+    let sine = one.cross(other).length();
+    sine > Scale::RELATIVE && drift(body, rounds, at, sine) < ADRIFT
 }
 
 /// How far round, in radians, a sample handed from one of two walls to the

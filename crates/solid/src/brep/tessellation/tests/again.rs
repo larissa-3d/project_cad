@@ -1,16 +1,25 @@
-//! A body cut wrong is cut again finer (#786), and what decides whether the
-//! finer cut is drawn, held on cuts built by hand from a few boxes: a box is
-//! closed and clear of itself, a box with a triangle missing is open, and two
-//! boxes laid across each other are closed and cross; and a curved body whose
-//! first cut is right is handed back as that cut, held on the stock and the
-//! block bored through.
+//! A body cut wrong is cut again in other ways, finer or with its relays
+//! dropped (#786, #866), and what decides whether the cut again is drawn, held
+//! on cuts built by hand from a few boxes: a box is closed and clear of itself,
+//! a box with a triangle missing is open, and two boxes laid across each other
+//! are closed and cross. The rest are bodies the kernel builds: the stock and
+//! the block bored through, whose first cut is right and kept; which have
+//! relays, one whose cap no finer cut lays out either (#866), and the edges of
+//! that one, drawn the way the cut kept was made.
 
-use glam::DVec3;
+use std::collections::HashSet;
+use std::f64::consts::{FRAC_PI_4, TAU};
 
-use super::super::{Cut, FINER, WEIGHED, closed};
+use glam::{DQuat, DVec2, DVec3};
+
+use super::super::contact::relays;
+use super::super::{AGAIN, Cut, Cutting, Relays, WEIGHED, closed};
+use super::conics::{elliptic_shaft_bored_by_its_minor_radius_leaning, held};
 use super::{DRAWN, fixtures};
 use crate::brep::crossing::whole::first_crossing;
-use crate::brep::topology::FaceId;
+use crate::brep::surface::Surface;
+use crate::brep::topology::{Body, FaceId};
+use crate::profile::{Contour, Frame, Run};
 use crate::soundness::tests::{cube, unit_cube};
 
 type Triangle = [DVec3; 3];
@@ -21,7 +30,7 @@ fn cut(triangles: Vec<Triangle>) -> Cut {
         triangles,
         uncut: Vec::new(),
         capped: false,
-        tolerance: 1e-3,
+        cutting: 1e-3.into(),
     }
 }
 
@@ -167,17 +176,142 @@ fn a_curved_body_cut_right_the_first_time_is_drawn_as_that_cut_at_the_tolerance_
                 "the first cut at {tolerance} is not right"
             );
             assert!(
-                FINER
+                AGAIN
                     .into_iter()
-                    .any(|share| body.cut_at(share * tolerance).stands_in_for(&first)),
+                    .filter(|way| way.relays == Relays::Kept)
+                    .map(|way| Cutting {
+                        tolerance: way.tolerance * tolerance,
+                        ..way
+                    })
+                    .any(|way| body.cut_at(way).stands_in_for(&first)),
                 "no finer cut stands in for the first at {tolerance}",
             );
             let drawn = body.triangles_by_face(tolerance);
-            assert_eq!(drawn.tolerance, tolerance);
+            assert_eq!(drawn.cutting, Cutting::from(tolerance));
             assert!(
                 drawn.triangles == first.triangles && drawn.faces == first.faces,
                 "the triangles drawn at {tolerance} are not the first cut's",
             );
         }
+    }
+}
+
+/// #858's elliptic shaft of height 5, its round hole leaning `lean` degrees off
+/// it, and across both a bore of radius 1 at 45 degrees about X, whose axis
+/// leaves the top cap at y 3: it runs clear of the foot, whose cap is the one
+/// left uncut, a crescent on each side of the hole, when the hole leans a hair.
+fn an_elliptic_shaft_a_hole_leaning_and_a_bore_across_them(lean: f64) -> Body {
+    let turn = DQuat::from_rotation_x(FRAC_PI_4);
+    let slanted = Frame {
+        origin: DVec3::Z * 8.0 - turn * DVec3::Z * 20.0,
+        u: turn * DVec3::X,
+        v: turn * DVec3::Y,
+    };
+    let round = Contour {
+        corners: vec![DVec2::X],
+        runs: vec![Run::Round {
+            center: DVec2::ZERO,
+            turn: TAU,
+        }],
+    };
+    let bore =
+        Body::raised(&round, &[], slanted, slanted.normal() * 45.0).expect("the bore raises");
+    elliptic_shaft_bored_by_its_minor_radius_leaning(lean)
+        .cut_by(&bore)
+        .expect("the bore is cut")
+}
+
+fn an_elliptic_shaft_a_hole_leaning_a_hair_and_a_bore_across_them() -> Body {
+    an_elliptic_shaft_a_hole_leaning_and_a_bore_across_them(5e-2)
+}
+
+#[test]
+fn a_bore_across_an_elliptic_shaft_and_a_hole_leaning_from_a_hair_to_a_degree_has_relays() {
+    for lean in [5e-4, 5e-2, 1.0] {
+        let body = an_elliptic_shaft_a_hole_leaning_and_a_bore_across_them(lean);
+        assert!(
+            !relays(&body).is_empty(),
+            "a hole leaning {lean} degrees leaves the bore across it no relay",
+        );
+    }
+}
+
+#[test]
+fn a_bore_across_an_elliptic_shaft_and_a_hole_leaning_nothing_or_five_degrees_has_no_relays() {
+    for lean in [0.0, 5.0] {
+        let body = an_elliptic_shaft_a_hole_leaning_and_a_bore_across_them(lean);
+        let found = relays(&body);
+        assert!(
+            found.is_empty(),
+            "a hole leaning {lean} degrees gives the bore across it relays: {found:?}",
+        );
+    }
+}
+
+#[test]
+fn an_elliptic_shaft_and_a_hole_leaning_from_a_hair_to_a_degree_with_no_bore_across_has_no_relays()
+{
+    for lean in [5e-4, 5e-2, 1.0] {
+        let body = elliptic_shaft_bored_by_its_minor_radius_leaning(lean);
+        let found = relays(&body);
+        assert!(
+            found.is_empty(),
+            "a hole leaning {lean} degrees with no bore across it has relays: {found:?}",
+        );
+    }
+}
+
+#[test]
+fn a_shaft_whose_first_cut_leaves_a_cap_uncut_beside_a_third_wall_comes_out_whole_closed_and_uncrossed()
+ {
+    let body = an_elliptic_shaft_a_hole_leaning_a_hair_and_a_bore_across_them();
+    for share in [1e-3, 2e-4] {
+        let tolerance = share * body.scale().reach();
+        let first = body.cut_at(tolerance);
+        assert!(
+            first
+                .uncut
+                .iter()
+                .any(|&face| matches!(body.surface(body.face(face).surface), Surface::Plane(_))),
+            "at {share} of the reach the first cut leaves no cap uncut, so nothing here is cut \
+             again: {:?}",
+            first.uncut,
+        );
+        held(&body, tolerance, body.volume());
+    }
+}
+
+#[test]
+fn every_edge_of_a_shaft_cut_again_without_its_relays_is_drawn_on_the_corners_of_its_triangles_bit_for_bit()
+ {
+    let body = an_elliptic_shaft_a_hole_leaning_a_hair_and_a_bore_across_them();
+    let bits = |point: DVec3| point.to_array().map(f64::to_bits);
+    for share in [1e-3, 2e-4] {
+        let tolerance = share * body.scale().reach();
+        let cut = body.triangles_by_face(tolerance);
+        assert_eq!(
+            cut.cutting.relays,
+            Relays::Dropped,
+            "at {share} of the reach the cut kept is not the one with its relays dropped, so \
+             its edges say nothing of it",
+        );
+        let corners: HashSet<[u64; 3]> =
+            cut.triangles.iter().flatten().copied().map(bits).collect();
+        let lines = body.edge_lines(cut.cutting);
+        assert!(
+            lines.iter().all(|line| line.len() >= 2),
+            "at {share} of the reach an edge is drawn as no line",
+        );
+        let astray: Vec<DVec3> = lines
+            .into_iter()
+            .flatten()
+            .filter(|&point| !corners.contains(&bits(point)))
+            .collect();
+        assert!(
+            astray.is_empty(),
+            "at {share} of the reach {} points of the edges stand on no corner of the triangles: \
+             {astray:?}",
+            astray.len(),
+        );
     }
 }

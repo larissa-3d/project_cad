@@ -8,7 +8,7 @@ pub(super) mod corner_normals;
 use glam::DVec3;
 
 use super::FaceHit;
-use crate::brep::{self, FaceId, Scale};
+use crate::brep::{self, Cutting, FaceId, Scale};
 use corner_normals::CornerNormals;
 
 /// How far the triangles may stand from the exact surfaces, as a share of the
@@ -24,7 +24,7 @@ use corner_normals::CornerNormals;
 pub(super) const DRAWN: f64 = 2e-4;
 
 /// How far the triangles of `body` may stand from its exact surfaces: what
-/// they are asked at, and [`Drawn::tolerance`] what they were cut at.
+/// they are asked at, and [`Drawn::cutting`] how they were cut.
 pub(super) fn tolerance(body: &brep::Body) -> f64 {
     DRAWN * reach(body)
 }
@@ -47,8 +47,8 @@ pub(super) struct Drawn {
     pub triangles: Vec<[DVec3; 3]>,
     faces: Vec<FaceId>,
     whole: bool,
-    /// What the triangles were cut at; none where no exact body was cut.
-    pub tolerance: Option<f64>,
+    /// How the triangles were cut; none where no exact body was cut.
+    pub cutting: Option<Cutting>,
     normals: CornerNormals,
 }
 
@@ -60,7 +60,7 @@ impl Drawn {
             triangles: cut.triangles,
             faces: cut.faces,
             whole: cut.uncut.is_empty(),
-            tolerance: Some(cut.tolerance),
+            cutting: Some(cut.cutting),
             normals: CornerNormals::default(),
         }
     }
@@ -71,7 +71,7 @@ impl Drawn {
             faces: (0..triangles.len() as u32).map(FaceId).collect(),
             triangles,
             whole: false,
-            tolerance: None,
+            cutting: None,
             normals: CornerNormals::default(),
         }
     }
@@ -130,7 +130,7 @@ impl Drawn {
             triangles,
             faces,
             whole: false,
-            tolerance: self.tolerance,
+            cutting: self.cutting,
             normals: CornerNormals::default(),
         }
     }

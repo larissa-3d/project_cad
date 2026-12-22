@@ -283,12 +283,7 @@ pub(in crate::brep) fn traced(
                     .or_else(|| {
                         let other = [meet.first, meet.second]
                             .into_iter()
-                            .filter_map(|wall| match wall {
-                                Wall::Cylinder(cylinder) => Some(Round::Cylinder(cylinder)),
-                                Wall::Elliptic(oval) => Some(Round::Elliptic(oval)),
-                                Wall::Cone(cone) => Some(Round::Cone(cone)),
-                                Wall::Sphere(_) | Wall::Torus(_) | Wall::Plane(_) => None,
-                            })
+                            .filter_map(|wall| wall.round())
                             .find(|wall| *wall != round)?;
                         beside(curve, (plane, &other), surface, [from, to], eps)
                     })

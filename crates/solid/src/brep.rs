@@ -44,7 +44,7 @@ pub use relation::{Crossing, Crossings, Relation, crossings, relation};
 pub use scale::Scale;
 pub use stretch::Stretch;
 pub use surface::{Cone, Cylinder, EllipticCylinder, Plane, Sphere, Surface, Torus};
-pub(crate) use tessellation::closed;
+pub(crate) use tessellation::{Cutting, closed};
 pub use topology::{
     Body, Coedge, CurveId, Edge, EdgeId, Face, FaceId, SurfaceId, Vertex, VertexId,
 };
