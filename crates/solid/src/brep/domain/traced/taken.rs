@@ -4,7 +4,7 @@
 //! any angle (`abreast`, #853) — the conic it meets the curve's own plane or
 //! wall along, or the chord between the stretch's corners.
 
-use glam::DVec2;
+use glam::{DVec2, DVec3};
 
 use super::unwrapped;
 use crate::brep::Declined;
@@ -59,9 +59,14 @@ pub(super) fn abreast(
     nearest(curve, meets, &seen, stretch, eps)
 }
 
-/// The one of `meets` the middle of a stretch of a curve stands nearest,
-/// seen on `wall`, one of the two it runs on: the stretch of it the curve's
-/// ends and middle stand on, when the middle stands within `eps` of it.
+/// How far along a stretch its curve and a meet are compared: two walls a
+/// hair from coaxial meet along curves that leave the stretch however near
+/// they pass its middle, and come back to it a whole turn on.
+const PLACES: [f64; 5] = [0.0, 0.25, 0.5, 0.75, 1.0];
+
+/// The one of `meets` a stretch of a curve stands nearest, seen on `wall`,
+/// one of the two it runs on: the stretch of it the curve's ends and middle
+/// stand on, when the curve stands within `eps` of it at all its [`PLACES`].
 fn nearest(
     curve: &Curve,
     meets: impl IntoIterator<Item = Meet>,
@@ -69,20 +74,21 @@ fn nearest(
     [from, to]: [f64; 2],
     eps: f64,
 ) -> Option<Trace> {
-    let middle = curve.point((from + to) / 2.0);
-    let off = |meet: &Meet, at: f64| meet.point(at).distance(middle);
-    let (meet, period, at) = meets
+    let places = PLACES.map(|share| curve.point(from + (to - from) * share));
+    let (meet, period, off) = meets
         .into_iter()
-        .filter_map(|meet| Some((meet, meet.period()?, meet.parameter(middle))))
-        .min_by(|(one, _, at), (other, _, then)| off(one, *at).total_cmp(&off(other, *then)))?;
-    if off(&meet, at) > eps {
-        return None;
-    }
-    let [start, end] = [from, to].map(|end| {
-        let t = meet.parameter(curve.point(end));
+        .filter_map(|meet| {
+            let off = |place: DVec3| meet.point(meet.parameter(place)).distance(place);
+            let furthest = places.map(off).into_iter().max_by(f64::total_cmp)?;
+            Some((meet, meet.period()?, furthest))
+        })
+        .min_by(|one, other| one.2.total_cmp(&other.2))?;
+    let at = meet.parameter(places[2]);
+    let [start, end] = [places[0], places[4]].map(|end| {
+        let t = meet.parameter(end);
         t + period * ((at - t) / period).round()
     });
-    ((start - at) * (end - at) < 0.0).then_some(Trace::Graph {
+    (off <= eps && (start - at) * (end - at) < 0.0).then_some(Trace::Graph {
         meet,
         on_first: meet.first == *wall,
         beside: None,

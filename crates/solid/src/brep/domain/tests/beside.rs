@@ -1,7 +1,9 @@
 //! A curve two walls meet along, and a rim, seen on a third wall passing
 //! within the tolerance of a stretch of it (#853): a stretch bulging off its
 //! chord by more than the tolerance is seen where it runs, and one standing
-//! further than the tolerance from the wall is declined.
+//! further than the tolerance from the wall is declined, as is one the wall
+//! passes within the tolerance of all along but that strays further than that
+//! from the curve the wall meets its own along.
 //!
 //! Every place is written in closed form. The curve is the one an elliptic
 //! post, 150 along X and 60 along Y about the Z axis, and a bore of radius 15
@@ -15,7 +17,7 @@ use super::*;
 use crate::brep::curve::{Circle, Curve, Meet, Wall};
 use crate::brep::meet::Meeting;
 use crate::brep::scale::Scale;
-use crate::brep::surface::{Cylinder, EllipticCylinder, Surface};
+use crate::brep::surface::{Cone, Cylinder, EllipticCylinder};
 
 const REACH: f64 = 1000.0;
 const TOLERANCE: f64 = REACH * Scale::RELATIVE;
@@ -106,33 +108,36 @@ impl Stretch {
         }
     }
 
-    fn seen_on(&self, wall: Cylinder) -> Result<Trace, Declined> {
+    fn seen_on(&self, wall: impl Into<Wall>) -> Result<Trace, Declined> {
         let [from, to] = self.range;
-        traced(&self.curve, &Surface::Cylinder(wall), from, to, TOLERANCE)
+        traced(&self.curve, &wall.into().surface(), from, to, TOLERANCE)
     }
 
     /// The stretch bulges off its chord beyond the tolerance, its ends stand
     /// on `wall` and its middle within the tolerance of it, and `wall` sees
     /// it all along: `off` says how far a place stands from the curve.
-    fn is_seen_all_along(&self, wall: Cylinder, off: impl Fn(DVec3) -> f64) {
+    fn is_seen_all_along(&self, wall: impl Into<Wall>, off: impl Fn(DVec3) -> f64) {
+        let wall = wall.into();
+        let surface = wall.surface();
         assert!(self.bulge() > 2.0 * TOLERANCE, "{}", self.bulge());
         for end in self.ends {
-            assert!(wall.distance(end).abs() <= EXACT, "{}", wall.distance(end));
+            let apart = surface.distance(end).abs();
+            assert!(apart <= EXACT, "an end stands {apart} off the wall");
         }
-        let gap = wall.distance(self.middle).abs();
+        let gap = surface.distance(self.middle).abs();
         assert!(gap <= 0.75 * TOLERANCE, "the wall passes {gap} off");
         for stretch in [self, &self.backwards()] {
             let trace = stretch.seen_on(wall).unwrap_or_else(|declined| {
                 panic!(
                     "{declined:?}: a stretch {gap} off a wall along {}",
-                    wall.axis
+                    wall.axis()
                 )
             });
             let length = stretch.ends[0].distance(stretch.ends[1]);
             let mut last = 0.0;
             for sample in 0..=SAMPLES {
                 let share = sample as f64 / SAMPLES as f64;
-                let place = wall.point(trace.at(share)[0]);
+                let place = surface.point(trace.at(share)[0]);
                 assert!(
                     off(place) <= TOLERANCE,
                     "at {share}, {place} stands {} off the curve",
@@ -146,7 +151,7 @@ impl Stretch {
                 last = run;
             }
             for (share, end) in [(0.0, stretch.ends[0]), (1.0, stretch.ends[1])] {
-                let apart = wall.point(trace.at(share)[0]).distance(end);
+                let apart = surface.point(trace.at(share)[0]).distance(end);
                 assert!(apart <= EXACT, "an end stands {apart} off the curve's");
             }
         }
@@ -327,5 +332,121 @@ fn a_stretch_standing_further_than_the_tolerance_from_a_wall_beside_it_is_still_
             "a stretch {gap} off a wall along {}",
             wall.axis
         );
+    }
+}
+
+/// How far either side of its top a stretch of a rim runs, in radians: short
+/// enough to stand on the curve a wall leaning a hair meets the rim's own
+/// along, or too long for it, the last nearly a whole turn, whose ends stand
+/// back on that curve and its quarters off it.
+const SHORT: f64 = 8e-4;
+const TOO_LONG_ROUND: [f64; 3] = [0.3, 2.01, 3.1];
+
+/// How far a cylinder of the rim's radius leans off its axis, in radians.
+const SLIVERS: [f64; 3] = [2e-6, -2e-6, 1e-5];
+
+/// How far an elliptic wall or a cone leans off the rim's axis, in radians.
+const TILTS: [f64; 2] = [1e-4, -1e-4];
+
+/// The stretch of the rim of radius 15 about X running `half` radians either
+/// side of its top.
+fn a_rim_over_its_top(half: f64) -> (Stretch, Circle) {
+    let rim = Circle::on(&Cylinder::about(DVec3::ZERO, DVec3::X, BORE), 0.0);
+    let top = rim.parameter(DVec3::Z);
+    let range = [top - half, top + half];
+    let stretch = Stretch {
+        curve: Curve::Circle(rim),
+        range,
+        ends: range.map(|at| rim.point(at)),
+        middle: DVec3::Z * BORE,
+    };
+    (stretch, rim)
+}
+
+/// The cylinder of the rim's radius leaning about its centre: `y` aside of
+/// the top, it meets the rim's own `y tan(lean / 2)` off the rim.
+fn a_cylinder_about_the_rim(lean: f64) -> Cylinder {
+    Cylinder::about(DVec3::ZERO, DVec3::new(lean.cos(), lean.sin(), 0.0), BORE)
+}
+
+/// The elliptic wall a ten-millionth wider than the rim, leaning about its
+/// centre, through both ends of the rim's short stretch.
+fn an_oval_about_the_rim(lean: f64) -> EllipticCylinder {
+    let across = BORE + 1e-7;
+    let up = BORE * SHORT.cos() * lean.cos();
+    EllipticCylinder::about(
+        DVec3::ZERO,
+        DVec3::new(lean.cos(), 0.0, lean.sin()),
+        DVec3::Y * across,
+        up / (1.0 - (BORE * SHORT.sin() / across).powi(2)).sqrt(),
+    )
+}
+
+/// The cone opening at 45° leaning about the rim's centre, through both ends
+/// of the rim's short stretch.
+fn a_cone_through_the_rim(lean: f64) -> Cone {
+    let along = BORE * SHORT.cos() * lean.sin();
+    let foot = DVec2::new(along, (BORE * BORE - along * along).sqrt());
+    Cone::through(
+        DVec3::ZERO,
+        DVec3::new(lean.cos(), 0.0, lean.sin()),
+        [foot, foot + DVec2::splat(BORE)],
+    )
+}
+
+#[test]
+fn a_stretch_of_a_rim_beside_a_nearly_coaxial_wall_is_declined_or_seen_all_along() {
+    let cylinders = SLIVERS.map(|lean| Wall::from(a_cylinder_about_the_rim(lean)));
+    let ovals = TILTS.map(|lean| Wall::from(an_oval_about_the_rim(lean)));
+    let mut astray = Vec::new();
+    for wall in cylinders.into_iter().chain(ovals) {
+        let surface = wall.surface();
+        for half in [SHORT].into_iter().chain(TOO_LONG_ROUND) {
+            let (stretch, rim) = a_rim_over_its_top(half);
+            for sample in 0..=SAMPLES {
+                let share = sample as f64 / SAMPLES as f64;
+                let place = rim.point(stretch.range[0] + 2.0 * half * share);
+                assert!(surface.distance(place).abs() <= TOLERANCE, "{place}");
+            }
+            for stretch in [&stretch, &stretch.backwards()] {
+                let trace = match stretch.seen_on(wall) {
+                    Ok(trace) => trace,
+                    Err(declined) => {
+                        assert_eq!(declined, Declined::Unsupported);
+                        continue;
+                    }
+                };
+                let place = |share: f64| surface.point(trace.at(share)[0]);
+                let ends = [(0.0, stretch.ends[0]), (1.0, stretch.ends[1])]
+                    .map(|(share, end)| place(share).distance(end));
+                let along = (0..=SAMPLES)
+                    .map(|sample| off_the_rim(rim, place(sample as f64 / SAMPLES as f64)))
+                    .collect::<Vec<_>>();
+                if !ends.iter().chain(&along).all(|off| *off <= TOLERANCE) {
+                    astray.push(format!(
+                        "from {:?} on a wall along {}: the ends stand {ends:?} off the curve's, \
+                         a place {} off the rim",
+                        stretch.range,
+                        wall.axis(),
+                        along.iter().copied().fold(0.0, f64::max)
+                    ));
+                }
+            }
+        }
+    }
+    assert!(astray.is_empty(), "{}", astray.join("\n"));
+}
+
+#[test]
+fn a_short_stretch_of_a_rim_is_seen_on_a_nearly_coaxial_elliptic_wall_and_cone_through_its_ends() {
+    let (stretch, rim) = a_rim_over_its_top(SHORT);
+    for lean in TILTS {
+        for wall in [
+            an_oval_about_the_rim(lean).into(),
+            Wall::Cone(a_cone_through_the_rim(lean)),
+        ] {
+            assert!(rim.axis.cross(wall.axis()).length() > Scale::RELATIVE);
+            stretch.is_seen_all_along(wall, |place| off_the_rim(rim, place));
+        }
     }
 }

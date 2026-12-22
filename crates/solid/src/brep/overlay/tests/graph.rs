@@ -1,5 +1,11 @@
 //! Arcs of the curve two walls meet along leaving a vertex (#853), ordered by
 //! where they stand once each has run as far, as conics are.
+//!
+//! On a post of radius 2, a square bore of radius 1 and a plane of slope 2
+//! leave the bore's lowest point along curves of one tangent and one bend:
+//! at the angle `φ` round from there the bore's rim stands at
+//! `1 − √(1 − 4 sin² φ)` and the plane's ellipse at `4 (1 − cos φ)`, below it.
+//! The rim's parameter runs its first half shorter than its second.
 
 use glam::DVec3;
 
@@ -21,11 +27,6 @@ fn nearest(end: f64, from: f64, period: f64) -> f64 {
     end + period * ((from - end) / period).round()
 }
 
-/// On a post of radius 2, a square bore of radius 1 and a plane of slope 2
-/// leave the bore's lowest point along curves of one tangent and one bend:
-/// at the angle `φ` round from there the bore's rim stands at
-/// `1 − √(1 − 4 sin² φ)` and the plane's ellipse at `4 (1 − cos φ)`, below it.
-/// The rim's parameter runs its first half shorter than its second.
 #[test]
 fn the_curve_two_walls_meet_along_leaving_a_vertex_as_a_conic_bending_alike_is_ordered_by_where_each_stands_once_run_as_far()
  {
