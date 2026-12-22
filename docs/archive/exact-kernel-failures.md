@@ -4300,7 +4300,7 @@ decision 2 still has them touch.
 | Seed | The curve | How far through | Its crossings | Before |
 | --- | --- | --- | --- | --- |
 | 352000000000339 | two bars' meet, a bore | 7e-8 | 8.5e-3 apart | two triangles crossed |
-| 352000000002599 | a post and a bore's meet, a box's face | 1.4e-8 | 2.4e-4 either side | declined |
+| 352000000002599, shrunk | a post and a bore's meet, a box's face | 1.4e-8 | 2.4e-4 either side | declined |
 | 86751972222643 | a post and a bore's meet, a second bore | 3.7e-9 | 1.6e-4 apart | declined |
 | 354000000000088 | the rim two cones share, a bore | 3e-7 | 3.7e-3 either side | declined, `Unverified` |
 
@@ -4343,7 +4343,20 @@ wall was left uncut. Of the edges between the same two vertices, where one is
 sampled at its ends alone, any other within `EPS` of its chord now is too
 (`tessellation/sampling/slit.rs`).
 
-**How it was measured.** Campaign against main: to be filled
+**How it was measured.** The walls sets 352, 353 and 354 and the turned set on
+the exact kernel, 37,661 draws, `main` (7c7afc9f) against this branch, seed by
+seed.
+
+| Set | Fail on `main` | Fail here | Gained | Broken |
+| --- | --- | --- | --- | --- |
+| walls 352 | 16 | 16 | none | none |
+| walls 353 | 7 | 7 | none | none |
+| walls 354 | 14 | 13 | 354000000000088 | none |
+| turned | 20 | 20 | none | none |
+
+The other cases of the first table are shrunk ones, or hold as drawn on `main`.
+352000000002599 as drawn is still declined, on both kernels, for another reason
+(#1282). Through the application's body no campaign was run on this branch.
 
 Exact touches were read apart, since rounding alone can put a rim a
 femtometre inside a wall, its roots then a few `EPS` apart: 3 024 placements of
