@@ -237,10 +237,18 @@ it on one side, gave one edge of the opened turn a vertex the other lacked
 (`Opened::at`, 93075255850165). A face holding its apex counts a curve
 going round it as a circle about the axis, for its pole.
 
-Still wrong: in `(θ, l)` a segment running along `l` across `θ` is no
-chord of a cone whose radius changes along it — the chord's angle runs as
-the inverse of the radius — so a sliver beside a hole, though inside one
-column, crosses the wall the hole is cut by (93075255850034). Laying the
-face on its development, or on `(θ·r(l), l)`, mended that seed and broke
-some forty others; cutting the columns in rows too is #710. A hole in a
-pointed cone's flank waits on #711.
+In `(θ, l)` a segment running along `l` across `θ` is no chord of a cone
+whose radius changes along it — the chord's angle runs as the inverse of
+the radius — so a sliver beside a hole, though inside one column, can cross
+the wall the hole is cut by. The columns are still cut that way; what
+answers the seeds that showed it (#710) is elsewhere. Twenty of the
+twenty-two, 93075255850034 among them, hold by work landed since #577, and
+93075255850400 because a body whose triangles cross is cut again finer
+([`triangles.md`](triangles.md), "Cut again where triangles cross"). The
+last, 93075255850694, is not the chart's: a post touches the cone's rim from
+outside, and one triangle of the cone's wall there stands on the same three
+corners however finely the body is cut. It is gone where the body is cut
+again with the samples of edges that all but touch made one place (#872). Laying the face on its development,
+or on `(θ·r(l), l)`, mended 93075255850034 and broke some forty others;
+cutting the columns in rows too mended four of the seeds and broke one
+`main` holds. None was kept. A hole in a pointed cone's flank waits on #711.

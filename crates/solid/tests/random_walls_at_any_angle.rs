@@ -301,6 +301,49 @@
 //!   finding, so the campaigns are run on `main` and on the branch over
 //!   those sets and compared seed by seed, the result recorded in the
 //!   document
+//!
+//! A cone face away from its apex is cut in its `(θ, l)` map, where a
+//! straight chord bows, and twenty-two seeds of lane 3's campaigns were drawn
+//! with triangles crossing on one. Twenty hold by work landed since #577;
+//! 93075255850400 holds since a body whose triangles cross is cut again finer
+//! (#786). 93075255850694 is another fault: a post touches a cone's rim from
+//! outside, and one triangle of the cone's wall there keeps its corners down
+//! to a hundredth of the tolerance, so that no finer cut frees it; it holds
+//! since the samples of two edges that all but touch are made one place when
+//! a body is cut again (#872).
+//!
+//! Closes #710.
+//! - Each seed above is green, its red un-ignored:
+//!   `seed_93075255850034_a_cone_face_is_drawn_uncrossed_on_the_exact_kernel`,
+//!   `seed_93075255850115_a_cone_face_is_drawn_uncrossed_on_the_exact_kernel`,
+//!   `seed_93075255850150_a_cone_face_is_drawn_uncrossed_on_the_exact_kernel`,
+//!   `seed_93075255850326_a_cone_face_is_drawn_uncrossed_on_the_exact_kernel`,
+//!   `seed_93075255850400_a_cone_face_is_drawn_uncrossed_on_the_exact_kernel`,
+//!   `seed_93075255850402_a_cone_face_is_drawn_uncrossed_on_the_exact_kernel`,
+//!   `seed_93075255850476_a_cone_face_is_drawn_uncrossed_on_the_exact_kernel`,
+//!   `seed_93075255850694_a_cone_face_is_drawn_uncrossed_on_the_exact_kernel`,
+//!   `seed_93075255850884_a_cone_face_is_drawn_uncrossed_on_the_exact_kernel`,
+//!   `seed_25875769009446_a_cone_face_is_drawn_uncrossed_through_the_application_s_body`,
+//!   `seed_25875769009839_a_cone_face_is_drawn_uncrossed_through_the_application_s_body`,
+//!   `seed_25875769009854_a_cone_face_is_drawn_uncrossed_through_the_application_s_body`,
+//!   `seed_25875769009915_a_cone_face_is_drawn_uncrossed_through_the_application_s_body`,
+//!   `seed_25875769010058_a_cone_face_is_drawn_uncrossed_through_the_application_s_body`,
+//!   `seed_25875769010076_a_cone_face_is_drawn_uncrossed_through_the_application_s_body`,
+//!   `seed_25875769010112_a_cone_face_is_drawn_uncrossed_through_the_application_s_body`,
+//!   `seed_25875769010597_a_cone_face_is_drawn_uncrossed_through_the_application_s_body`,
+//!   `seed_25875769010603_a_cone_face_is_drawn_uncrossed_through_the_application_s_body`,
+//!   `seed_25875769010631_a_cone_face_is_drawn_uncrossed_through_the_application_s_body`,
+//!   `seed_25875769010654_a_cone_face_is_drawn_uncrossed_through_the_application_s_body`,
+//!   `seed_25875769010704_a_cone_face_is_drawn_uncrossed_through_the_application_s_body`,
+//!   `seed_25875769010757_a_cone_face_is_drawn_uncrossed_through_the_application_s_body`
+//! - The walls-at-any-angle draw shows no `Uncrossed` on a cone face on fresh
+//!   seeds, and no draw regresses against `main` — no test: a campaign fails
+//!   on any finding, whatever its family, so the walls campaigns above are run
+//!   by hand on fresh seeds, on `main` and on the branch, and compared seed by
+//!   seed, the result recorded in `docs/archive/exact-kernel-failures.md`: none
+//!   regresses, and three draws still cross on a cone face, each beside a
+//!   cylinder a hair from it, on `main` as here: 352000000001075,
+//!   354000000001980 and 354000000005188, which are #1281's
 
 #[allow(dead_code, unused_imports)]
 mod random_solids;
@@ -2510,9 +2553,9 @@ fn seed_86751972230147_a_post_bored_square_then_by_its_radius_at_45_degrees_keep
     ));
 }
 
-/// Seeds of the walls-at-any-angle campaigns lane 3 leaves wrong, each
-/// replayed from its draw as the campaign drew it: the exact kernel's, or
-/// the application's body's.
+/// Seeds of the walls-at-any-angle campaigns lane 3 of #577 left wrong,
+/// each replayed from its draw as the campaign drew it: the exact kernel's,
+/// or the application's body's.
 fn walls_seed_on_the_exact_kernel(seed: u64) {
     random_solids::holds_exactly(&Case::drawn_walls_at_any_angle(seed));
 }
@@ -2522,133 +2565,111 @@ fn walls_seed_through_the_application(seed: u64) {
 }
 
 #[test]
-#[ignore = "triangles crossing on a cone face, #710"]
 fn seed_93075255850034_a_cone_face_is_drawn_uncrossed_on_the_exact_kernel() {
     walls_seed_on_the_exact_kernel(93075255850034);
 }
 
 #[test]
-#[ignore = "triangles crossing on a cone face, #710"]
 fn seed_93075255850115_a_cone_face_is_drawn_uncrossed_on_the_exact_kernel() {
     walls_seed_on_the_exact_kernel(93075255850115);
 }
 
 #[test]
-#[ignore = "triangles crossing on a cone face, #710"]
 fn seed_93075255850150_a_cone_face_is_drawn_uncrossed_on_the_exact_kernel() {
     walls_seed_on_the_exact_kernel(93075255850150);
 }
 
 #[test]
-#[ignore = "triangles crossing on a cone face, #710"]
 fn seed_93075255850326_a_cone_face_is_drawn_uncrossed_on_the_exact_kernel() {
     walls_seed_on_the_exact_kernel(93075255850326);
 }
 
 #[test]
-#[ignore = "triangles crossing on a cone face, #710"]
 fn seed_93075255850400_a_cone_face_is_drawn_uncrossed_on_the_exact_kernel() {
     walls_seed_on_the_exact_kernel(93075255850400);
 }
 
 #[test]
-#[ignore = "triangles crossing on a cone face, #710"]
 fn seed_93075255850402_a_cone_face_is_drawn_uncrossed_on_the_exact_kernel() {
     walls_seed_on_the_exact_kernel(93075255850402);
 }
 
 #[test]
-#[ignore = "triangles crossing on a cone face, #710"]
 fn seed_93075255850476_a_cone_face_is_drawn_uncrossed_on_the_exact_kernel() {
     walls_seed_on_the_exact_kernel(93075255850476);
 }
 
 #[test]
-#[ignore = "triangles crossing on a cone face, #710"]
 fn seed_93075255850694_a_cone_face_is_drawn_uncrossed_on_the_exact_kernel() {
     walls_seed_on_the_exact_kernel(93075255850694);
 }
 
 #[test]
-#[ignore = "triangles crossing on a cone face, #710"]
 fn seed_93075255850884_a_cone_face_is_drawn_uncrossed_on_the_exact_kernel() {
     walls_seed_on_the_exact_kernel(93075255850884);
 }
 
 #[test]
-#[ignore = "triangles crossing on a cone face, #710"]
 fn seed_25875769009446_a_cone_face_is_drawn_uncrossed_through_the_application_s_body() {
     walls_seed_through_the_application(25875769009446);
 }
 
 #[test]
-#[ignore = "triangles crossing on a cone face, #710"]
 fn seed_25875769009839_a_cone_face_is_drawn_uncrossed_through_the_application_s_body() {
     walls_seed_through_the_application(25875769009839);
 }
 
 #[test]
-#[ignore = "triangles crossing on a cone face, #710"]
 fn seed_25875769009854_a_cone_face_is_drawn_uncrossed_through_the_application_s_body() {
     walls_seed_through_the_application(25875769009854);
 }
 
 #[test]
-#[ignore = "triangles crossing on a cone face, #710"]
 fn seed_25875769009915_a_cone_face_is_drawn_uncrossed_through_the_application_s_body() {
     walls_seed_through_the_application(25875769009915);
 }
 
 #[test]
-#[ignore = "triangles crossing on a cone face, #710"]
 fn seed_25875769010058_a_cone_face_is_drawn_uncrossed_through_the_application_s_body() {
     walls_seed_through_the_application(25875769010058);
 }
 
 #[test]
-#[ignore = "triangles crossing on a cone face, #710"]
 fn seed_25875769010076_a_cone_face_is_drawn_uncrossed_through_the_application_s_body() {
     walls_seed_through_the_application(25875769010076);
 }
 
 #[test]
-#[ignore = "triangles crossing on a cone face, #710"]
 fn seed_25875769010112_a_cone_face_is_drawn_uncrossed_through_the_application_s_body() {
     walls_seed_through_the_application(25875769010112);
 }
 
 #[test]
-#[ignore = "triangles crossing on a cone face, #710"]
 fn seed_25875769010597_a_cone_face_is_drawn_uncrossed_through_the_application_s_body() {
     walls_seed_through_the_application(25875769010597);
 }
 
 #[test]
-#[ignore = "triangles crossing on a cone face, #710"]
 fn seed_25875769010603_a_cone_face_is_drawn_uncrossed_through_the_application_s_body() {
     walls_seed_through_the_application(25875769010603);
 }
 
 #[test]
-#[ignore = "triangles crossing on a cone face, #710"]
 fn seed_25875769010631_a_cone_face_is_drawn_uncrossed_through_the_application_s_body() {
     walls_seed_through_the_application(25875769010631);
 }
 
 #[test]
-#[ignore = "triangles crossing on a cone face, #710"]
 fn seed_25875769010654_a_cone_face_is_drawn_uncrossed_through_the_application_s_body() {
     walls_seed_through_the_application(25875769010654);
 }
 
 #[test]
-#[ignore = "triangles crossing on a cone face, #710"]
 fn seed_25875769010704_a_cone_face_is_drawn_uncrossed_through_the_application_s_body() {
     walls_seed_through_the_application(25875769010704);
 }
 
 #[test]
-#[ignore = "triangles crossing on a cone face, #710"]
 fn seed_25875769010757_a_cone_face_is_drawn_uncrossed_through_the_application_s_body() {
     walls_seed_through_the_application(25875769010757);
 }

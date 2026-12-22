@@ -102,16 +102,21 @@ Known and still open:
   walls closer than a chord's sag are declined until #706 samples them on
   one grid.
   `archive/exact-kernel-failures.md`, "#577: two walls at any angle";
-- a cone at a skew angle (#577, lane 3): about one walls case in a hundred
-  is drawn wrong where `main` declined it — triangles crossing on a cone
-  face away from its apex, whose `(θ, l)` chart bends chords (#710).
+- a cone at a skew angle (#577, lane 3): triangles crossing on a cone face
+  away from its apex, whose `(θ, l)` chart bends chords (#710), are cured:
+  twenty of its twenty-two seeds by work landed since #577, and the two
+  others by a body being cut again where its triangles cross, 93075255850400
+  finer (#786) and 93075255850694 with its touches joined (#872).
+  Three walls seeds still cross on one, each beside a cylinder a hair from it:
+  352000000001075, 354000000001980 and 354000000005188 (#1281).
   A bore whose floor touches a shaft of its radius leaning a hair is built
   at 0.001° (122431270514532), and the same part is refused a little past
   that (#1273): at every lean tried from 0.0016° to 0.004°, and built at those
   tried up to 0.0015° and from 0.0045° to 1°. What refuses it is the order of
   the arcs at the touch, whose bends grow as the square of the lean past what
   `overlay/star.rs` reads as faint.
-  `archive/exact-kernel-failures.md`, "#577: two walls at any angle";
+  `archive/exact-kernel-failures.md`, "#577: two walls at any angle" and
+  "#710: triangles crossing on a cone face away from its apex";
 - the elliptic walls (#571): a plane in the warning band through a wall's
   tangent line, the same ellipse turned a hair beside a block's planes, two
   touches at the ends of a half-axis beside a third wall, a third surface
