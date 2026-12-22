@@ -108,8 +108,8 @@ parent branch last.
 The ruleset of `main` asks for Formatting, Clippy and Tests; the Windows
 executable and the application builds run, and block nothing. A pull request
 whose checks are green joins the queue, which tests it on top of `main` and of
-those ahead of it, up to five on one run, then squash-merges; the one that
-breaks its group is taken out. No branch has to be up to date first (#1298).
+those ahead of it, one run each, up to five side by side, then squash-merges;
+the one that fails is taken out. No branch has to be up to date first (#1298).
 
 Once a human has said to merge, `gh pr merge <n>` puts the pull request in the
 queue. `--admin` is never reached for. A pull request that conflicts with
