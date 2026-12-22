@@ -48,13 +48,30 @@
 //! holds the outer equator and none of the cut. A lemon, the inner lobe of a
 //! spindle torus, holds none of the other lobe, which reaches past it along
 //! the axis and across it.
+//!
+//! Closes #705.
+//! - a point of a torus on its chart's cut is read within the chart's window,
+//!   and `locate` calls a point of a face that lies on that cut, inside the
+//!   face, `Inside` or `Boundary` — never `Outside`; held on seed 2722's face
+//!   at the top of its tube, read through `surface.parameters` alone —
+//!   `a_point_on_the_cut_of_a_torus_s_chart_inside_its_face_is_never_located_outside`;
+//!   the reading itself in `surface/torus/tests.rs`,
+//!   `a_point_on_the_cut_of_a_torus_s_chart_is_read_within_its_window`
+//! - `readings` in `topology/bulges.rs` is kept or removed on that evidence:
+//!   kept, for a face whose own rim lies along the cut, laid at one end of the
+//!   window while the chart may read a point of it at the other —
+//!   `a_face_s_bulges_reach_the_furthest_points_of_its_own_rim_on_the_cut_of_a_torus_s_chart`
+//! - the rounded campaigns break no seed `main` does not — no test: a campaign
+//!   is run by hand, on the branch and on `main`, and its seeds compared; the
+//!   three it gives back, both kernels, are pinned in
+//!   `tests/a_ring_combined_with_a_coaxial_body_on_the_cut_of_its_chart_is_built.rs`
 
-use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, PI, TAU};
+use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, FRAC_PI_3, PI, TAU};
 
 use glam::{DVec2, DVec3};
 
-use crate::brep::turned::tests::about_y;
 use crate::brep::turned::tests::round::{apple, ball, bent, cap, lemon, ring, turned};
+use crate::brep::turned::tests::{about_y, ground};
 use crate::brep::{Body, FaceId, Location, Surface};
 use crate::profile::{Contour, Frame, Run};
 use crate::turning::{Axis, ON_THE_AXIS, Straight, Turn};
@@ -485,6 +502,97 @@ fn slanted_rounds() -> Vec<Sampled> {
     ]
 }
 
+/// A band of a ring's tube with a rim along the circle its torus's chart is
+/// cut at.
+struct Rimmed {
+    what: String,
+    body: Body,
+    face: FaceId,
+    /// Points all round that rim, each with the direction the torus goes
+    /// furthest along there.
+    rim: Vec<[DVec3; 2]>,
+}
+
+/// Bands a sixth of a tube wide, on either side of the cut, laid at four
+/// places round tubes of three sizes about Y and about a slanted axis: a
+/// rounding decides which end of the chart's window a point of the rim is
+/// read at, the band's own or the other, and one band alone may show only
+/// its own.
+fn bands_with_a_rim_on_the_cut() -> Vec<Rimmed> {
+    let mut bands = Vec::new();
+    for (axis, frame) in [("Y", ground()), ("a slanted axis", slanted())] {
+        for (center, radius) in [([3.1, 6.3], 1.7), ([-4.3, 5.5], 5.0), ([0.7, 12.9], 0.3)] {
+            for cut in [0.0, 90.0, 180.0, 270.0] {
+                for band in [[cut, cut + 60.0], [cut - 60.0, cut]] {
+                    bands.push(rimmed(axis, frame, DVec2::from(center), radius, cut, band));
+                }
+            }
+        }
+    }
+    bands
+}
+
+/// The band between the angles of `band` along the meridian, one of them
+/// `cut`: the profile runs half round the circle of `radius` about `center`,
+/// which lays the torus with its chart cut across from that half's middle,
+/// then along a chord, a sixth of the way round the circle again, the band,
+/// and back along another chord.
+fn rimmed(
+    axis: &str,
+    frame: Frame,
+    center: DVec2,
+    radius: f64,
+    cut: f64,
+    band: [f64; 2],
+) -> Rimmed {
+    let [from, to] = band;
+    let what = format!(
+        "a ring about {axis}, its tube of radius {radius} about {center}, held from {from}° to {to}° and cut at {cut}°"
+    );
+    let at = |degrees: f64| {
+        let (sin, cos) = degrees.to_radians().sin_cos();
+        (center + DVec2::new(sin, cos) * radius).to_array()
+    };
+    let round = |turn: f64| Some((center.to_array(), turn));
+    let profile = bent(&[&[
+        (at(cut + 270.0), round(PI)),
+        (at(cut + 90.0), None),
+        (at(to), round(FRAC_PI_3)),
+        (at(from), None),
+    ]]);
+    let body = Body::turned(&profile, frame, &about_y(360.0)).expect("the profile turns");
+    let face = body
+        .face_ids()
+        .find(|&face| body.numbers(face) == [2])
+        .expect("the band is a face of its own");
+    let Surface::Torus(torus) = body.surface(body.face(face).surface) else {
+        panic!("{what}: the band lies on a torus");
+    };
+    let (sin, cos) = cut.to_radians().sin_cos();
+    let rim: Vec<[DVec3; 2]> = (0..STEPS)
+        .map(|step| {
+            let (across, along) = (TAU * f64::from(step) / f64::from(STEPS)).sin_cos();
+            let away = frame.u * along + frame.u.cross(frame.v) * across;
+            let outward = frame.v * sin + away * cos;
+            let middle = frame.origin + frame.v * center.x + away * center.y;
+            [middle + outward * radius, outward]
+        })
+        .collect();
+    for [point, _] in &rim {
+        let phi = torus.parameters(*point).y;
+        assert!(
+            ((phi - torus.seam).abs() - PI).abs() * radius <= body.scale().eps(),
+            "{what}: {point} of the band's rim, read at {phi}, lies on the cut"
+        );
+    }
+    Rimmed {
+        what,
+        body,
+        face,
+        rim,
+    }
+}
+
 /// The points where each coordinate is largest and smallest over the whole
 /// torus about the line through `origin` along the unit `axis`, its meridian
 /// circle of `radius` about `(h, ρ)`. A coordinate whose direction leans `k`
@@ -659,6 +767,87 @@ fn every_point_of_a_face_covering_part_of_its_sphere_or_torus_lies_in_its_box() 
             );
         }
     }
+}
+
+#[test]
+fn a_point_on_the_cut_of_a_torus_s_chart_inside_its_face_is_never_located_outside() {
+    let Sampled {
+        what,
+        body,
+        face,
+        mut named,
+    } = cut_along_its_outer_equator();
+    let surface = body.surface(body.face(face).surface);
+    let Surface::Torus(torus) = surface else {
+        panic!("{what}: the face lies on a torus");
+    };
+    named.extend((0..STEPS).map(|step| {
+        let (sin, cos) = (TAU * f64::from(step) / f64::from(STEPS)).sin_cos();
+        DVec3::new(2.0 + 5.5 * cos, 2.0 + 5.5 * sin, 0.0)
+    }));
+    let eps = body.scale().eps();
+    let read: Vec<DVec2> = named
+        .iter()
+        .map(|&point| surface.parameters(point))
+        .collect();
+    for (point, at) in named.iter().zip(&read) {
+        let off = (at.y - torus.seam).abs() - PI;
+        assert!(
+            off.abs() * torus.radius <= eps,
+            "{what}: {point}, read at {at}, lies on the cut"
+        );
+    }
+    let located = body
+        .locate_each(face, &read, eps)
+        .expect("the face's domain is read");
+    let outside: Vec<String> = named
+        .iter()
+        .zip(&read)
+        .zip(located)
+        .filter(|&((_, &at), found)| {
+            found == Location::Outside || body.locate(face, at, eps) == Ok(Location::Outside)
+        })
+        .map(|((point, at), _)| format!("{point}, read at ({}, {})", at.x, at.y))
+        .collect();
+    assert!(
+        outside.is_empty(),
+        "{what}: {} of {} points of the face on the cut at {} are located outside it, the first: {}",
+        outside.len(),
+        named.len(),
+        torus.seam + PI,
+        outside[0]
+    );
+}
+
+#[test]
+fn a_face_s_bulges_reach_the_furthest_points_of_its_own_rim_on_the_cut_of_a_torus_s_chart() {
+    let bands = bands_with_a_rim_on_the_cut();
+    let mut short = Vec::new();
+    for Rimmed {
+        what,
+        body,
+        face,
+        rim,
+    } in &bands
+    {
+        let eps = body.scale().eps();
+        for &[point, outward] in rim {
+            let reached = body
+                .bulges(*face, outward)
+                .into_iter()
+                .any(|bulge| (bulge - point).dot(outward).abs() <= eps);
+            if !reached {
+                short.push(format!("{what}: {point}, furthest along {outward}"));
+            }
+        }
+    }
+    assert!(
+        short.is_empty(),
+        "the bulges of a face stop short of {} of {} points of its own rim, each the furthest of its torus along a direction, the first on {}",
+        short.len(),
+        bands.iter().map(|band| band.rim.len()).sum::<usize>(),
+        short[0]
+    );
 }
 
 #[test]

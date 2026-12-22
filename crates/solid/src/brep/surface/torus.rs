@@ -91,14 +91,18 @@ impl Torus {
         DVec2::new(theta, self.windowed(round.phi(point)))
     }
 
-    /// An angle along the meridian moved by whole turns into the window.
+    /// An angle along the meridian moved by whole turns into the window, its
+    /// top where the rounding of the turns would leave it past it: the cut is
+    /// not counted there, and a place inside a face read outside it (#705).
     pub fn windowed(&self, phi: f64) -> f64 {
         let phi = phi + TAU * ((self.seam - phi) / TAU).round();
-        if phi <= self.seam - PI {
+        let top = self.seam + PI;
+        let phi = if phi <= self.seam - PI {
             phi + TAU
         } else {
             phi
-        }
+        };
+        if phi > top { top } else { phi }
     }
 
     /// The `(h, ρ)` of the point of the meridian circle the chart is

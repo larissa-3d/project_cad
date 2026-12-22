@@ -119,12 +119,12 @@ fn furthest(surface: &Surface, direction: DVec3) -> Vec<DVec3> {
 /// the chart reads it and, on a torus, where it stands within the tolerance
 /// of the cut its chart's window ends at, the tolerance inside each end of
 /// the window too. Both ends are one circle of the torus, which the face may
-/// hold from either side, and the chart's own reading of a point on it may
-/// land a rounding past the window's top, where the cut is not counted (seed
-/// 2722). The angle about the axis is read round, and a sphere's chart ends
-/// at its poles, which a face holds as vertices: neither needs another
-/// reading. A point dropped wrongly boxes the face short of it, one kept
-/// wrongly a tolerance too wide.
+/// hold from either side: where it ends on that circle, its edge is laid at
+/// one end of the window, a point of that edge may be read at the other, and
+/// no distance is measured across the cut (#705). The angle about the axis
+/// is read round, and a sphere's chart ends at its poles, which a face holds
+/// as vertices: neither needs another reading. A point dropped wrongly boxes
+/// the face short of it, one kept wrongly a tolerance too wide.
 fn readings(surface: &Surface, point: DVec3, eps: f64) -> Vec<DVec2> {
     let at = surface.parameters(point);
     let mut readings = vec![at];

@@ -4472,3 +4472,12 @@ first), keep every rule on the exact kernel.
 The curve two walls meet along has a scan of its own (`crossing/scan.rs`),
 which still reads each place near a surface between its own two neighbours
 (#1280).
+
+## #705: a point on the cut of a torus's chart
+
+`Torus::windowed` left an angle a rounding past the top of its window, where
+the cut is not counted, and `locate` read a point inside the face `Outside`.
+The rounded sets (12,000 draws each, seeds 956000000 on), `main` (7c7afc9f)
+against the branch: 129 failures against 126 on the exact kernel, 116 against
+113 through the body. No regression. **Gains**, both kernels, all `Refused`:
+956003139, 956005198, 956006163 — a ring combined with a coaxial body.
