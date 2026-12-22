@@ -9,16 +9,21 @@
 //! where one takes elsewhere a representation on a solid's way up, or one
 //! holding a mapped item of such a representation however far, or takes one
 //! into another where either is placed in a third, rather than read with that
-//! solid where it does not stand or missing where it does.
+//! solid where it does not stand or missing where it does. A mapped item's two
+//! frames are read as written, each in the units of its own representation,
+//! and a map of any other kind than a representation map is not read. A solid
+//! is read from the first representation listing it: one listed by another
+//! too, either placed, is declined as well.
 
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 
 use glam::{DAffine3, DMat3, DVec3};
 
+use super::Exchange;
 use super::occurring::backwards;
 use super::text::Value;
-use super::{Entity, Exchange};
+use super::units::Holders;
 use crate::step::Unread;
 
 /// The placements of a file, each representation going by one name with all
@@ -206,8 +211,7 @@ impl Exchange {
             return Ok(None);
         }
         let context = representation.reference(2)?;
-        self.read_in(context)?;
-        Ok(self.seat(item).map(|[origin, axis, across]| {
+        Ok(self.seat_in(context, item)?.map(|[origin, axis, across]| {
             let turned = DMat3::from_cols(across, axis.cross(across), axis);
             DAffine3::from_mat3_translation(turned, origin)
         }))
@@ -216,78 +220,76 @@ impl Exchange {
     /// Whether a mapped item of the file takes from its own placement onto
     /// one that stands elsewhere one of the representations `walked` names,
     /// or one holding a mapped item of those, however far, or takes one of
-    /// them into a representation where either is placed in another.
+    /// them into a representation where either is placed in another, the
+    /// representations holding each item being those `holders` lists.
     pub(super) fn maps_elsewhere(
-        &self,
+        &mut self,
         placements: &Placements,
+        holders: &Holders,
         walked: &BTreeSet<usize>,
     ) -> Result<bool, Unread> {
-        let mut mapping: BTreeMap<usize, Vec<(Entity<'_>, Entity<'_>)>> = BTreeMap::new();
+        let mut mapping: BTreeMap<usize, Vec<[usize; 3]>> = BTreeMap::new();
         for &number in self.instances.keys() {
             let Some(mapped) = self.part(number, "MAPPED_ITEM") else {
                 continue;
             };
-            let map = self.expect(mapped.reference(1)?, "REPRESENTATION_MAP")?;
-            let of = placements.name(map.reference(1)?);
-            mapping.entry(of).or_default().push((mapped, map));
+            let map = mapped.reference(1)?;
+            let of = placements.name(self.entity(map)?.reference(1)?);
+            let item = [number, map, mapped.reference(2)?];
+            mapping.entry(of).or_default().push(item);
         }
-        let mapped = (mapping.values().flatten())
-            .map(|(mapped, _)| mapped.number)
-            .collect();
-        let holders = self.holders(placements, &mapped);
-        let placed = |representation: &usize| placements.above.contains_key(representation);
         let mut counted = walked.clone();
         let mut counting: Vec<usize> = walked.iter().copied().collect();
         while let Some(representation) = counting.pop() {
-            for (mapped, map) in mapping.get(&representation).into_iter().flatten() {
-                let held = holders.get(&mapped.number).map_or(&[][..], Vec::as_slice);
+            for &[item, map, target] in mapping.get(&representation).into_iter().flatten() {
+                let held = holders.get(&item).map_or(&[][..], Vec::as_slice);
                 // Even in place, where either end is placed the holder stands
                 // the solid somewhere its own way up, the only one read, does
                 // not lead.
-                if !self.stands_as(map.reference(0)?, mapped.reference(2)?)
-                    || placed(&representation)
-                    || held.iter().any(placed)
+                if placements.placed(representation)
+                    || held.iter().any(|&(holder, _)| placements.placed(holder))
+                    || self.maps_away(map, target, held)?
                 {
                     return Ok(true);
                 }
-                counting.extend(held.iter().filter(|&&holder| counted.insert(holder)));
+                let names = held.iter().map(|&(holder, _)| placements.name(holder));
+                counting.extend(names.filter(|&holder| counted.insert(holder)));
             }
         }
         Ok(false)
     }
 
-    /// The representations, by name, holding each of the `mapped` items.
-    fn holders(
-        &self,
-        placements: &Placements,
-        mapped: &BTreeSet<usize>,
-    ) -> BTreeMap<usize, Vec<usize>> {
-        let mut holders: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
-        for (&number, records) in &self.instances {
-            for record in records {
-                let [_, Value::List(items), ..] = record.values.as_slice() else {
-                    continue;
-                };
-                for item in items {
-                    if let Value::Reference(item) = item
-                        && mapped.contains(item)
-                    {
-                        holders
-                            .entry(*item)
-                            .or_default()
-                            .push(placements.name(number));
-                    }
-                }
+    /// Whether the mapped item onto `target` by `map` takes what it maps from
+    /// its own frame onto one standing elsewhere in any of the representations
+    /// `held` lists with their contexts, each frame read in the units of the
+    /// representation it is in. A map of any other kind is not read, and does.
+    fn maps_away(
+        &mut self,
+        map: usize,
+        target: usize,
+        held: &[(usize, usize)],
+    ) -> Result<bool, Unread> {
+        let map = self.entity(map)?;
+        if map.keyword != "REPRESENTATION_MAP" {
+            return Ok(true);
+        }
+        let (origin, mapped) = (map.reference(0)?, map.reference(1)?);
+        let context = self.entity(mapped)?.reference(2)?;
+        let from = self.seat_in(context, origin)?;
+        for &(_, context) in held {
+            if from.is_none() || self.seat_in(context, target)? != from {
+                return Ok(true);
             }
         }
-        holders
+        Ok(false)
     }
 
-    /// Whether two items are one, or two placements standing alike. An item
-    /// that does not read as a placement stands as no other.
-    fn stands_as(&self, from: usize, to: usize) -> bool {
-        from == to
-            || matches!((self.seat(from), self.seat(to)), (Some(from), Some(to)) if from == to)
+    /// The seat of `item` in the units `context` assigns, where the file
+    /// writes it rather than where it places the solid read last.
+    fn seat_in(&mut self, context: usize, item: usize) -> Result<Option<[DVec3; 3]>, Unread> {
+        self.read_in(context)?;
+        self.placed = DAffine3::IDENTITY;
+        Ok(self.seat(item))
     }
 
     /// The origin of a placement, its axis, and its reference direction made
@@ -307,6 +309,18 @@ impl Exchange {
 }
 
 impl Placements {
+    /// The names of the representations `held` lists a solid in, with their
+    /// contexts: none where there are several, one of them placed in another,
+    /// for the solid is read from the first alone.
+    pub(super) fn listing(&self, held: &[(usize, usize)]) -> Option<BTreeSet<usize>> {
+        let names: BTreeSet<usize> = held.iter().map(|&(holder, _)| self.name(holder)).collect();
+        (names.len() == 1 || !names.iter().any(|&name| self.placed(name))).then_some(names)
+    }
+
+    fn placed(&self, representation: usize) -> bool {
+        self.above.contains_key(&self.name(representation))
+    }
+
     fn name(&self, representation: usize) -> usize {
         *self.names.get(&representation).unwrap_or(&representation)
     }

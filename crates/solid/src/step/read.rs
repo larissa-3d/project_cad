@@ -41,15 +41,16 @@ const GENERIC: [&str; 6] = [
     "SURFACE",
 ];
 
-/// The most instances of its solids a file is read as, past which what its
-/// assemblies expand to is declined.
+/// The most instances placements add to a file's solids past one of each,
+/// past which what its assemblies expand to is declined.
 const INSTANCES: usize = 10_000;
 
 /// The listing of each instance of each of the file's manifold solids, the
 /// solids in the order of their numbers, its lengths, read in the unit its own
 /// representation assigns, in units of `millimetres_per_unit`, and the number
 /// in the file of each face it lists, each instance standing where the file
-/// places it. A file placing a solid in a way not read, mapping elsewhere a
+/// places it. A file placing a solid in a way not read, listing it in
+/// representations of which one is placed apart, mapping elsewhere a
 /// representation on a solid's way up, or placing its solids more times than
 /// are read, is declined.
 pub fn listings(
@@ -74,22 +75,29 @@ pub fn listings(
         placed: DAffine3::IDENTITY,
     };
     let placements = exchange.placements()?;
+    let holders = units::holders(&exchange.instances);
     let mut listings = Vec::new();
     let mut walked = BTreeSet::new();
+    let mut spare = INSTANCES;
     for solid in solids {
-        let (representation, context) = units::holding(&exchange.instances, solid)?;
-        exchange.placed = DAffine3::IDENTITY;
-        let most = INSTANCES - listings.len();
+        let held = holders.get(&solid).map_or(&[][..], Vec::as_slice);
+        let &[(representation, context), ..] = held else {
+            return Err(Unread::Malformed {
+                entity: Some(solid),
+            });
+        };
+        walked.extend(placements.listing(held).ok_or(Unread::PlacedSolids)?);
         let placed = exchange
-            .placed_from(&placements, representation, most, &mut walked)?
+            .placed_from(&placements, representation, spare + 1, &mut walked)?
             .ok_or(Unread::PlacedSolids)?;
+        spare -= placed.len().saturating_sub(1);
         exchange.read_in(context)?;
         for placed in placed {
             exchange.placed = placed;
             listings.push(shell::listing(&exchange, solid)?);
         }
     }
-    if exchange.maps_elsewhere(&placements, &walked)? {
+    if exchange.maps_elsewhere(&placements, &holders, &walked)? {
         return Err(Unread::PlacedSolids);
     }
     Ok(listings)

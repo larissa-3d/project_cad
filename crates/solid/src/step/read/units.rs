@@ -36,30 +36,26 @@ pub(super) const PLANE_ANGLE: Quantity = Quantity {
     measure: "PLANE_ANGLE_MEASURE",
 };
 
-/// The representation that holds `solid` among its items, and its context:
-/// malformed where none does.
-pub(super) fn holding(
-    instances: &BTreeMap<usize, Vec<Record>>,
-    solid: usize,
-) -> Result<(usize, usize), Unread> {
-    let holds = |items: &[Value]| {
-        (items.iter()).any(|item| matches!(item, Value::Reference(number) if *number == solid))
-    };
-    (instances.iter())
-        .find_map(|(&number, records)| match records.as_slice() {
-            [record] if record.keyword.ends_with("REPRESENTATION") => {
-                match record.values.as_slice() {
-                    [_, Value::List(items), Value::Reference(context)] if holds(items) => {
-                        Some((number, *context))
+/// Each item a representation of the file lists, with the representations
+/// listing it and their contexts, in the order of their numbers.
+pub(super) type Holders = BTreeMap<usize, Vec<(usize, usize)>>;
+
+pub(super) fn holders(instances: &BTreeMap<usize, Vec<Record>>) -> Holders {
+    let mut holders = Holders::new();
+    for (&number, records) in instances {
+        for record in records {
+            if record.keyword.ends_with("REPRESENTATION")
+                && let [_, Value::List(items), Value::Reference(context)] = record.values.as_slice()
+            {
+                for item in items {
+                    if let Value::Reference(item) = item {
+                        holders.entry(*item).or_default().push((number, *context));
                     }
-                    _ => None,
                 }
             }
-            _ => None,
-        })
-        .ok_or(Unread::Malformed {
-            entity: Some(solid),
-        })
+        }
+    }
+    holders
 }
 
 impl Exchange {

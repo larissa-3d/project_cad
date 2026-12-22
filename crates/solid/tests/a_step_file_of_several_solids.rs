@@ -61,10 +61,29 @@
 //!   one-solid file too —
 //!   `a_placement_in_a_form_the_reader_cannot_read_is_declined`; and what
 //!   places nothing that holds a solid declines nothing —
-//!   `what_places_nothing_that_holds_a_solid_declines_nothing`
-//! - What must not break: fixtures in their own frame read as before; other
-//!   declined cases keep their names; STEP export and its round trip — no test:
-//!   the tests already reading and writing STEP hold it, unchanged
+//!   `what_places_nothing_that_holds_a_solid_declines_nothing`; found in
+//!   review: a mapped item is held to its frames as written, whatever places
+//!   the solid read last —
+//!   `a_mapped_item_that_turns_is_declined_though_the_solid_read_last_is_turned_back`,
+//!   `a_mapped_item_in_place_with_directions_left_unset_declines_nothing_beside_a_turned_solid`,
+//!   each frame of it in the units of its own representation —
+//!   `a_mapped_item_standing_in_place_across_two_units_declines_nothing`,
+//!   and a map of a kind the reader does not know declines on a solid's way up
+//!   only —
+//!   `a_map_of_an_unknown_kind_of_a_solid_s_representation_is_declined`
+//! - An `AXIS2_PLACEMENT_3D` at the solid's level is honoured as well as the
+//!   ones the reader already reads for surfaces and curves —
+//!   `a_solid_placed_by_an_item_defined_transformation_opens_where_the_file_places_it`,
+//!   which places the box from a frame its representation holds
+//! - The issue asks for these "with a fixture for an
+//!   `ITEM_DEFINED_TRANSFORMATION` and one for an assembly's
+//!   `REPRESENTATION_RELATIONSHIP`"; both are written by test code —
+//!   `a_solid_placed_by_an_item_defined_transformation_opens_where_the_file_places_it`,
+//!   `an_assembly_places_every_solid_once_for_each_of_its_instances`
+//! - What must not break: fixtures in their own frame read as before, volume
+//!   for volume; other declined cases keep their names; STEP export and its
+//!   round trip — no test: the tests already reading and writing STEP hold it,
+//!   unchanged
 
 mod step_reader;
 
@@ -632,6 +651,19 @@ fn frame(seat: Seat) -> DAffine3 {
     DAffine3::from_mat3_translation(DMat3::from_cols(x, z.cross(x), z), seat.origin)
 }
 
+/// A context whose lengths are metres under `prefix`, `$` for none.
+fn context_of_metres(added: &mut Added, prefix: &str) -> usize {
+    let length = added.add(format!(
+        "(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT({prefix},.METRE.))"
+    ));
+    let angle = added.add("(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.))".into());
+    added.add(format!(
+        "(GEOMETRIC_REPRESENTATION_CONTEXT(3)\
+         GLOBAL_UNIT_ASSIGNED_CONTEXT((#{length},#{angle}))\
+         REPRESENTATION_CONTEXT('',''))"
+    ))
+}
+
 /// `text` with the representation of its solid placed in one of millimetres,
 /// the frame `child` of the first taken onto the frame `parent` of the second,
 /// `child` written in units of `unit` millimetres as the solid's
@@ -646,13 +678,7 @@ fn stood(text: &str, unit: f64, child: Seat, parent: Seat) -> String {
         ..child
     });
     let target = added.seat(parent);
-    let length = added.add("(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.))".into());
-    let angle = added.add("(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.))".into());
-    let context = added.add(format!(
-        "(GEOMETRIC_REPRESENTATION_CONTEXT(3)\
-         GLOBAL_UNIT_ASSIGNED_CONTEXT((#{length},#{angle}))\
-         REPRESENTATION_CONTEXT('',''))"
-    ));
+    let context = context_of_metres(&mut added, ".MILLI.");
     let above = added.add(format!("SHAPE_REPRESENTATION('',(#{target}),#{context})"));
     let transformation = added.add(format!(
         "ITEM_DEFINED_TRANSFORMATION('','',#{own},#{target})"
@@ -1248,6 +1274,202 @@ fn placed_without_end() -> String {
     written.written()
 }
 
+/// The box with a hole listed by a second representation too, numbered past
+/// the first, that one placed elsewhere.
+fn listed_by_a_second_representation_placed_elsewhere() -> String {
+    let [(_, context)] = solid_representations(BOX_WITH_A_HOLE)[..] else {
+        panic!("a file of one solid");
+    };
+    assert!(
+        BOX_WITH_A_HOLE.contains("#15 = MANIFOLD_SOLID_BREP("),
+        "the box's solid is numbered #15"
+    );
+    let mut added = Added::new();
+    let own = added.seat(HOME);
+    let holding = added.add(format!("SHAPE_REPRESENTATION('',(#15,#{own}),#{context})"));
+    let target = added.seat(TAKEN_TO);
+    let above = added.add(format!("SHAPE_REPRESENTATION('',(#{target}),#{context})"));
+    let transformation = added.add(format!("ITEM_DEFINED_TRANSFORMATION($,$,#{own},#{target})"));
+    added.add(format!(
+        "(REPRESENTATION_RELATIONSHIP($,$,#{holding},#{above})\
+         REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION(#{transformation})\
+         SHAPE_REPRESENTATION_RELATIONSHIP())"
+    ));
+    with(BOX_WITH_A_HOLE, &added.data)
+}
+
+/// The directions a placement writes, its axis and its reference, or none
+/// where it leaves both unset.
+type Written = Option<[DVec3; 2]>;
+
+fn at_the_origin(added: &mut Added, directions: Written) -> usize {
+    let origin = added.point(DVec3::ZERO);
+    let directions = match directions {
+        Some([axis, reference]) => {
+            let axis = added.direction("axis", axis);
+            let reference = added.direction("refdir", reference);
+            format!("#{axis},#{reference}")
+        }
+        None => "$,$".into(),
+    };
+    added.add(format!("AXIS2_PLACEMENT_3D('',#{origin},{directions})"))
+}
+
+/// A quarter turn about the z axis, exact in floats.
+const A_QUARTER_TURN: Seat = Seat {
+    reference: DVec3::Y,
+    ..HOME
+};
+
+/// The two boxes, the second, read last, turned a quarter, and the first, placed
+/// nowhere, mapped from the frame `origin` onto the frame `target`.
+fn mapped_beside_a_turned_box(origin: Written, target: Written) -> String {
+    let two = two_boxes();
+    let [(first, first_context), (second, second_context)] = solid_representations(&two)[..] else {
+        panic!("a file of two solids");
+    };
+    let mut added = Added::new();
+
+    let own = added.seat(HOME);
+    let shape = added.add(format!(
+        "SHAPE_REPRESENTATION('',(#{own}),#{second_context})"
+    ));
+    added.add(format!(
+        "SHAPE_REPRESENTATION_RELATIONSHIP('SRR','None',#{shape},#{second})"
+    ));
+    let turned = added.seat(A_QUARTER_TURN);
+    let above = added.add(format!(
+        "SHAPE_REPRESENTATION('',(#{turned}),#{second_context})"
+    ));
+    let transformation = added.add(format!("ITEM_DEFINED_TRANSFORMATION($,$,#{own},#{turned})"));
+    added.add(format!(
+        "(REPRESENTATION_RELATIONSHIP($,$,#{shape},#{above})\
+         REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION(#{transformation})\
+         SHAPE_REPRESENTATION_RELATIONSHIP())"
+    ));
+
+    let origin = at_the_origin(&mut added, origin);
+    let map = added.add(format!("REPRESENTATION_MAP(#{origin},#{first})"));
+    let target = at_the_origin(&mut added, target);
+    let item = added.add(format!("MAPPED_ITEM('',#{map},#{target})"));
+    added.add(format!(
+        "SHAPE_REPRESENTATION('',(#{item}),#{first_context})"
+    ));
+    with(&two, &added.data)
+}
+
+#[test]
+fn a_mapped_item_that_turns_is_declined_though_the_solid_read_last_is_turned_back() {
+    let turned_back = Some([DVec3::Z, DVec3::NEG_Y]);
+    let mut read_anyway = Vec::new();
+    for (unset, origin, target) in [
+        ("its origin unset", None, turned_back),
+        ("its target unset", turned_back, None),
+    ] {
+        let read = step::read(&mapped_beside_a_turned_box(origin, target), 1.0);
+
+        if read.as_ref().err() != Some(&Unread::PlacedSolids) {
+            read_anyway.push(format!("{unset}: {:?}", read.map(|bodies| bodies.len())));
+        }
+    }
+
+    assert!(
+        read_anyway.is_empty(),
+        "a mapped item turning a solid a quarter is not declined as placed: {read_anyway:#?}"
+    );
+}
+
+#[test]
+fn a_mapped_item_in_place_with_directions_left_unset_declines_nothing_beside_a_turned_solid() {
+    let written_out = Some([DVec3::Z, DVec3::X]);
+    let holed = alone(BOX_WITH_A_HOLE);
+    let voided = alone(BOX_WITH_A_SPHERICAL_VOID);
+
+    for (scene, origin, target) in [
+        ("the origin of the map unset", None, written_out),
+        ("the target of the map unset", written_out, None),
+    ] {
+        let read = bodies(&mapped_beside_a_turned_box(origin, target), scene);
+
+        stand_in_order(
+            scene,
+            &read,
+            &[
+                (&holed, DAffine3::IDENTITY),
+                (&voided, frame(A_QUARTER_TURN)),
+            ],
+        );
+    }
+}
+
+/// `representation` mapped onto elsewhere by a camera usage, the kind of map a
+/// saved view writes, held by a representation of its own.
+fn view(added: &mut Added, context: usize, representation: usize) {
+    let origin = added.seat(HOME);
+    let map = added.add(format!("CAMERA_USAGE(#{origin},#{representation})"));
+    let target = added.seat(TAKEN_TO);
+    let item = added.add(format!("MAPPED_ITEM('',#{map},#{target})"));
+    added.add(format!("SHAPE_REPRESENTATION('',(#{item}),#{context})"));
+}
+
+#[test]
+fn a_map_of_an_unknown_kind_of_a_solid_s_representation_is_declined() {
+    let [(representation, context)] = solid_representations(BOX_WITH_A_HOLE)[..] else {
+        panic!("a file of one solid");
+    };
+    let mut added = Added::new();
+    view(&mut added, context, representation);
+
+    let read = step::read(&with(BOX_WITH_A_HOLE, &added.data), 1.0);
+
+    assert!(
+        read.is_err(),
+        "a solid mapped elsewhere by a map the reader does not know is read"
+    );
+}
+
+/// The box with a hole mapped from a frame `from` along x of its own
+/// representation, in millimetres, onto a frame `onto` along x of a
+/// representation in metres.
+fn mapped_into_a_representation_in_metres(from: f64, onto: f64) -> String {
+    let [(representation, _)] = solid_representations(BOX_WITH_A_HOLE)[..] else {
+        panic!("a file of one solid");
+    };
+    let mut added = Added::new();
+    let [origin, target] = [from, onto].map(|along| {
+        added.seat(Seat {
+            origin: DVec3::new(along, 0.0, 0.0),
+            ..HOME
+        })
+    });
+    let map = added.add(format!("REPRESENTATION_MAP(#{origin},#{representation})"));
+    let item = added.add(format!("MAPPED_ITEM('',#{map},#{target})"));
+    let metres = context_of_metres(&mut added, "$");
+    added.add(format!(
+        "SHAPE_REPRESENTATION('',(#{item},#{target}),#{metres})"
+    ));
+    with(BOX_WITH_A_HOLE, &added.data)
+}
+
+#[test]
+fn a_mapped_item_standing_in_place_across_two_units_declines_nothing() {
+    let read = step::read(&mapped_into_a_representation_in_metres(500.0, 0.5), 1.0);
+
+    let Ok([read]) = read.as_deref() else {
+        panic!(
+            "a box mapped from 500 mm onto 0.5 m is not read as one body: {:?}",
+            read.as_ref().map(Vec::len)
+        );
+    };
+    let expected = alone(BOX_WITH_A_HOLE);
+    assert!(
+        is_the_body(read, &expected),
+        "read as {}, not {}",
+        told(read),
+        told(&expected)
+    );
+}
+
 #[test]
 fn a_placement_in_a_form_the_reader_cannot_read_is_declined() {
     let mut files: Vec<(String, String)> = Vec::new();
@@ -1308,6 +1530,14 @@ fn a_placement_in_a_form_the_reader_cannot_read_is_declined() {
             placed_against_the_product_structure(),
         ),
         ("placed sixteen thousand times", placed_without_end()),
+        (
+            "listed by a second representation placed elsewhere",
+            listed_by_a_second_representation_placed_elsewhere(),
+        ),
+        (
+            "mapped from 10 mm onto 10 m",
+            mapped_into_a_representation_in_metres(10.0, 10.0),
+        ),
     ];
     files.extend(forms.map(|(form, text)| (form.to_owned(), text)));
 
@@ -1344,6 +1574,11 @@ fn maps_it(added: &mut Added, context: usize, [one, _]: [usize; 2]) {
     map_onto(added, context, one, target);
 }
 
+/// The first representation shown by a saved view.
+fn views_it(added: &mut Added, context: usize, [one, _]: [usize; 2]) {
+    view(added, context, one);
+}
+
 /// The first placed in the second by a Cartesian operator.
 fn operates_on_it(added: &mut Added, _: usize, [one, other]: [usize; 2]) {
     let origin = added.point(TAKEN_TO.origin);
@@ -1369,6 +1604,7 @@ fn what_places_nothing_that_holds_a_solid_declines_nothing() {
         for (what, text) in [
             ("a mapped item", beside(text, maps_it)),
             ("a Cartesian operator", beside(text, operates_on_it)),
+            ("a camera usage", beside(text, views_it)),
         ] {
             match step::read(&text, 1.0) {
                 Ok(read)

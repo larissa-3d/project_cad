@@ -44,9 +44,11 @@ Back to the [crate page](README.md).
   the entity it stops at — malformed, no solid, a surface, an instance or a unit it does not take,
   an edge standing off its faces, a trim off its vertex — or by the kernel building no body of what
   it holds, or by a placement not read — by another operator, between frames not held, against the
-  product structure, coming back on itself, or expanding to more instances than are read — or
-  because a mapped item takes elsewhere a representation on a solid's way up, which nothing applies
-  (#1185, #1198, #1216, #1215)
+  product structure, coming back on itself, or adding more instances than are read — by a solid
+  listed in two representations, either placed, or because a mapped item, which nothing applies,
+  takes elsewhere a representation on a solid's way up or one holding such a mapped item, its two
+  frames read as written in their own units, or takes it into one where either is placed, or maps
+  it by a map of another kind (#1185, #1198, #1216, #1215)
   File: `solid/src/step/read.rs`, `solid/src/step/read/text.rs`, `solid/src/step/read/units.rs`,
   `solid/src/step/read/geometry.rs`, `solid/src/step/read/shell.rs`,
   `solid/src/step/read/between.rs`, `solid/src/step/read/conic.rs`, `solid/src/step/read/fitted.rs`,
