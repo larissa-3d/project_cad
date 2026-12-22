@@ -5,9 +5,9 @@
 //! A solid stands once for each way up from its representation to one placed
 //! in nothing. A placement by any other operator, between frames the two do
 //! not hold, against what the product structure says, or coming back on itself
-//! is not read. Nothing applies a mapped item either, so a file of several
-//! solids mapping one elsewhere is declined rather than read with them where
-//! they do not stand.
+//! is not read. Nothing applies a mapped item either, so a file is declined
+//! where one takes elsewhere a representation on a solid's way up, rather than
+//! read with that solid where it does not stand.
 
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
@@ -55,12 +55,14 @@ impl Exchange {
     /// places them, one for each way up to a representation placed in nothing,
     /// those through an earlier relationship first. None where a placement on
     /// a way is not read or comes back on itself, or where there are more ways
-    /// than `most`.
+    /// than `most`. Each representation on a way is added to `walked`, by its
+    /// name.
     pub(super) fn placed_from(
         &mut self,
         placements: &Placements,
         representation: usize,
         most: usize,
+        walked: &mut BTreeSet<usize>,
     ) -> Result<Option<Vec<DAffine3>>, Unread> {
         let mut placed = Vec::new();
         let mut way = BTreeSet::new();
@@ -78,6 +80,7 @@ impl Exchange {
                 return Ok(None);
             }
             steps.push(Step::Back(representation));
+            walked.insert(representation);
             let Some(above) = placements.above.get(&representation) else {
                 if placed.len() == most {
                     return Ok(None);
@@ -208,15 +211,21 @@ impl Exchange {
         }))
     }
 
-    /// Whether a mapped item of the file takes a placement onto one that
-    /// stands elsewhere.
-    pub(super) fn maps_something(&self) -> Result<bool, Unread> {
+    /// Whether a mapped item of the file takes one of the representations
+    /// `walked` names from its own placement onto one that stands elsewhere.
+    pub(super) fn maps_elsewhere(
+        &self,
+        placements: &Placements,
+        walked: &BTreeSet<usize>,
+    ) -> Result<bool, Unread> {
         for &number in self.instances.keys() {
             let Some(mapped) = self.part(number, "MAPPED_ITEM") else {
                 continue;
             };
             let map = self.expect(mapped.reference(1)?, "REPRESENTATION_MAP")?;
-            if !self.stands_as(map.reference(0)?, mapped.reference(2)?) {
+            if walked.contains(&placements.name(map.reference(1)?))
+                && !self.stands_as(map.reference(0)?, mapped.reference(2)?)
+            {
                 return Ok(true);
             }
         }

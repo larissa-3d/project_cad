@@ -42,6 +42,13 @@
 //! - what must not break: a file of one solid opens as before, and a part
 //!   drawn here or new holds the one body it shows —
 //!   `a_part_of_one_solid_holds_one_body_the_one_it_shows`
+//!
+//! Closes #1215 — the part's half; the whole transcription is in
+//! `crates/solid/tests/a_step_file_of_several_solids.rs`.
+//! - A STEP whose solid is placed by an `ITEM_DEFINED_TRANSFORMATION` opens
+//!   where the file places it — each body of the reference part stands at its
+//!   place —
+//!   `a_step_file_that_places_a_solid_opens_with_each_body_at_its_place`
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -611,5 +618,57 @@ fn a_part_of_one_solid_holds_one_body_the_one_it_shows() {
         (from_stl.bodies()[0].volume() - 6000.0).abs() <= 1e-3,
         "the mesh of the bracket encloses {} mm³",
         from_stl.bodies()[0].volume()
+    );
+}
+
+/// The bracket and the spacer as one file, the spacer's representation placed
+/// in another: turned a quarter about Z, then moved by (0, 100, 25).
+fn bracket_and_spacer_moved() -> String {
+    let text = bracket_and_spacer();
+    let held = "ADVANCED_BREP_SHAPE_REPRESENTATION('',(";
+    let (before, after) = text.rsplit_once(held).expect("the spacer is held");
+    let (_, representation) = before.rsplit_once('#').expect("its number");
+    let representation = representation.trim_end_matches('=');
+    let (items, rest) = after.split_once("),#").expect("then its context");
+    let (context, rest) = rest.split_once(");").expect("it closes");
+    let text = format!("{before}{held}#900001,{items}),#{context});{rest}");
+    let (before, after) = text.rsplit_once("ENDSEC;").expect("the data closes");
+    format!(
+        "{before}\
+         #900001=AXIS2_PLACEMENT_3D('',#900002,$,$);\n\
+         #900002=CARTESIAN_POINT('',(0.,0.,0.));\n\
+         #900003=AXIS2_PLACEMENT_3D('',#900004,$,#900005);\n\
+         #900004=CARTESIAN_POINT('',(0.,100.,25.));\n\
+         #900005=DIRECTION('',(0.,1.,0.));\n\
+         #900006=SHAPE_REPRESENTATION('',(#900003),#{context});\n\
+         #900007=ITEM_DEFINED_TRANSFORMATION('','',#900001,#900003);\n\
+         #900008=(REPRESENTATION_RELATIONSHIP('','',#{representation},#900006)\
+         REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION(#900007)\
+         SHAPE_REPRESENTATION_RELATIONSHIP());\n\
+         ENDSEC;{after}"
+    )
+}
+
+#[test]
+fn a_step_file_that_places_a_solid_opens_with_each_body_at_its_place() {
+    let files = Memory::holding(Path::new(IMPORTED), &bracket_and_spacer_moved());
+
+    let imported = opened(&files);
+
+    let bodies = imported.bodies();
+    assert_eq!(bodies.len(), 2, "a file of two solids");
+    assert!(
+        is_the_body_of(&bodies[0], &bracket()),
+        "the bracket, which nothing places, has moved: {:?}",
+        bodies[0].bounds()
+    );
+    let (low, high) = bodies[1].bounds().expect("the spacer holds matter");
+    let within = EXACT * 150.0;
+    assert!(
+        (low - DVec3::new(-10.0, 140.0, 25.0)).abs().max_element() <= within
+            && (high - DVec3::new(0.0, 150.0, 30.0)).abs().max_element() <= within
+            && (bodies[1].volume() - 500.0).abs() <= EXACT * 500.0,
+        "the spacer stands from {low} to {high}, holding {} mm³",
+        bodies[1].volume()
     );
 }

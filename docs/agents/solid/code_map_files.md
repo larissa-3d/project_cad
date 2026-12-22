@@ -44,15 +44,15 @@ Back to the [crate page](README.md).
   the entity it stops at — malformed, no solid, a surface, an instance or a unit it does not take,
   an edge standing off its faces, a trim off its vertex — or by the kernel building no body of what
   it holds, or by a placement not read — by another operator, between frames not held, against the
-  product structure, coming back on itself, or expanding to more instances than are read — or,
-  holding several solids, because a mapped item of it moves a placement, which nothing applies
-  (#1185, #1198, #1216)
+  product structure, coming back on itself, or expanding to more instances than are read — or
+  because a mapped item takes elsewhere a representation on a solid's way up, which nothing applies
+  (#1185, #1198, #1216, #1215)
   File: `solid/src/step/read.rs`, `solid/src/step/read/text.rs`, `solid/src/step/read/units.rs`,
   `solid/src/step/read/geometry.rs`, `solid/src/step/read/shell.rs`,
   `solid/src/step/read/between.rs`, `solid/src/step/read/conic.rs`, `solid/src/step/read/fitted.rs`,
   `solid/src/step/read/laid_back.rs`, `solid/src/step/read/analytic.rs`,
   `solid/src/step/read/placing.rs`, `solid/src/step/read/occurring.rs`, `solid/src/step/facing.rs`
-  Way in: `step::read` → `Unread`, `listings`, `placements`, `placed_from`, `occurrences`, `maps_something`, `Unread::FaceInsideOut`, `inside_out`, `listing`, `Exchange`,
+  Way in: `step::read` → `Unread`, `listings`, `placements`, `placed_from`, `occurrences`, `maps_elsewhere`, `Unread::FaceInsideOut`, `inside_out`, `listing`, `Exchange`,
   `Entity`, `instances`, `Value`, `Record`, `shells`, `corners`, `Lying`, `Spline`, `rational`,
   `own`, `allowance`, `laid_back`, `Run`, `Analytic`, `analytic`, `parameter`, `Stretch`, `holds`,
   `reach`

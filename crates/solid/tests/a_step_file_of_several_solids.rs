@@ -19,9 +19,8 @@
 //! - one solid the reader declines declines the whole file, with that solid's
 //!   reason —
 //!   `one_solid_the_reader_declines_declines_the_whole_file_with_its_reason`
-//! - out of scope, placing bodies by a transformation (#1215): rather than
-//!   drawn on top of each other, the solids of a file that places one in a way
-//!   not read are declined, by how many the file holds —
+//! - rather than drawn on top of each other, the solids of a file that places
+//!   one in a way not read are declined —
 //!   `a_file_of_several_solids_that_maps_one_elsewhere_is_declined`;
 //!   found in review: and one that places its components by a Cartesian
 //!   operator rather than by an item-defined transformation, whatever the
@@ -57,7 +56,9 @@
 //! - A placement form the reader cannot read is declined
 //!   (`Unread::PlacedSolids`), never drawn at a wrong place; this holds for a
 //!   one-solid file too —
-//!   `a_placement_in_a_form_the_reader_cannot_read_is_declined`
+//!   `a_placement_in_a_form_the_reader_cannot_read_is_declined`; and what
+//!   places nothing that holds a solid declines nothing —
+//!   `what_places_nothing_that_holds_a_solid_declines_nothing`
 //! - What must not break: fixtures in their own frame read as before; other
 //!   declined cases keep their names; STEP export and its round trip — no test:
 //!   the tests already reading and writing STEP hold it, unchanged
@@ -541,7 +542,7 @@ fn reads_as_the_two_boxes(text: &str, written: &str) {
 }
 
 /// Asserts that the two boxes, with each of them in turn stood each way
-/// elsewhere by `set_out`, are declined by how many solids the file holds.
+/// elsewhere by `set_out`, are declined as placed.
 fn declines_either_box_stood_elsewhere(set_out: fn(&str, &[Seat]) -> String) {
     let mut read_anyway = Vec::new();
     for (way, elsewhere) in ELSEWHERE {
@@ -551,7 +552,7 @@ fn declines_either_box_stood_elsewhere(set_out: fn(&str, &[Seat]) -> String) {
         ] {
             let read = step::read(&set_out(&two_boxes(), &seats), 1.0);
 
-            if read.as_ref().err() != Some(&Unread::PlacedSolids { count: 2 }) {
+            if read.as_ref().err() != Some(&Unread::PlacedSolids) {
                 read_anyway.push(format!(
                     "{moved} box {way}: {:?}",
                     read.as_ref().map(Vec::len)
@@ -579,7 +580,7 @@ fn a_file_of_several_solids_placed_by_a_cartesian_operator_is_declined() {
 
     assert_eq!(
         read.map(|bodies| bodies.len()),
-        Err(Unread::PlacedSolids { count: 2 }),
+        Err(Unread::PlacedSolids),
         "two solids placed by operators that say to leave them where they are"
     );
 }
@@ -1042,5 +1043,236 @@ fn the_product_structure_says_which_way_a_relationship_is_written() {
         scene,
         &read,
         &[(&holed, frame(first)), (&voided, frame(second))],
+    );
+}
+
+/// A `MAPPED_ITEM` mapping `representation` from its origin onto `target`,
+/// held by a representation of its own.
+fn map_onto(added: &mut Added, context: usize, representation: usize, target: usize) {
+    let origin = added.seat(HOME);
+    let map = added.add(format!("REPRESENTATION_MAP(#{origin},#{representation})"));
+    let item = added.add(format!("MAPPED_ITEM('',#{map},#{target})"));
+    added.add(format!("SHAPE_REPRESENTATION('',(#{item}),#{context})"));
+}
+
+/// The box with a hole, a representation sharing the coordinates of its own
+/// mapped from its origin onto `seat`.
+fn mapped_through_a_shared_representation(seat: Seat) -> String {
+    let [(representation, context)] = solid_representations(BOX_WITH_A_HOLE)[..] else {
+        panic!("a file of one solid");
+    };
+    let mut added = Added::new();
+    let own = added.seat(HOME);
+    let shape = added.add(format!("SHAPE_REPRESENTATION('',(#{own}),#{context})"));
+    added.add(format!(
+        "SHAPE_REPRESENTATION_RELATIONSHIP('SRR','None',#{shape},#{representation})"
+    ));
+    let target = added.seat(seat);
+    map_onto(&mut added, context, shape, target);
+    with(BOX_WITH_A_HOLE, &added.data)
+}
+
+/// The box with a hole placed where it was drawn in an assembly, whose own
+/// representation is mapped from its origin onto `seat`.
+fn mapped_with_the_assembly_holding_it(seat: Seat) -> String {
+    let mut written = Assembly::of(&[BOX_WITH_A_HOLE]);
+    let root = written.assembly();
+    let holed = written.part(0);
+    written.place(holed, root, HOME);
+    let Product { shape, context, .. } = written.products[root];
+    let target = written.added.seat(seat);
+    map_onto(&mut written.added, context, shape, target);
+    written.written()
+}
+
+/// The box with a hole mapped by an operator rather than onto a placement.
+fn mapped_by_a_cartesian_operator(seat: Seat) -> String {
+    let [(representation, context)] = solid_representations(BOX_WITH_A_HOLE)[..] else {
+        panic!("a file of one solid");
+    };
+    let mut added = Added::new();
+    let origin = added.point(seat.origin);
+    let operator = added.add(format!(
+        "CARTESIAN_TRANSFORMATION_OPERATOR_3D('',$,$,#{origin},1.,$)"
+    ));
+    map_onto(&mut added, context, representation, operator);
+    with(BOX_WITH_A_HOLE, &added.data)
+}
+
+/// The box with a hole in an assembly whose transformation takes its frame
+/// onto one neither representation holds.
+fn placed_onto_a_frame_held_by_neither() -> String {
+    components(BOX_WITH_A_HOLE, &[HOME], |added, own, _, _| {
+        let stray = added.seat(TAKEN_TO);
+        added.add(format!("ITEM_DEFINED_TRANSFORMATION($,$,#{own},#{stray})"))
+    })
+}
+
+/// The box with a hole in a part placed in an assembly, itself placed in that
+/// part.
+fn placed_in_a_circle() -> String {
+    let mut written = Assembly::of(&[BOX_WITH_A_HOLE]);
+    let root = written.assembly();
+    let holed = written.part(0);
+    written.place(holed, root, TAKEN_TO);
+    written.place(root, holed, HOME);
+    written.written()
+}
+
+/// The box with a hole placed by a relationship whose occurrence is of another
+/// product than the one it places.
+fn placed_against_the_product_structure() -> String {
+    let mut written = Assembly::of(&[BOX_WITH_A_HOLE]);
+    let root = written.assembly();
+    let holed = written.part(0);
+    let other = written.assembly();
+    written.place(holed, root, TAKEN_TO);
+    let [root, holed, other] = [root, holed, other].map(|of| written.products[of].definition);
+    let text = written.written();
+    let named = format!("#{root},#{holed},$)");
+    let contradicted = text.replace(&named, &format!("#{root},#{other},$)"));
+    assert_ne!(contradicted, text, "the occurrence names the part");
+    contradicted
+}
+
+/// The box with a hole in an assembly of assemblies, each holding the one
+/// below twice: more instances than any part is made of.
+fn placed_without_end() -> String {
+    let mut written = Assembly::of(&[BOX_WITH_A_HOLE]);
+    let mut below = written.part(0);
+    for _ in 0..14 {
+        let above = written.assembly();
+        written.place(below, above, HOME);
+        written.place(below, above, TAKEN_TO);
+        below = above;
+    }
+    written.written()
+}
+
+#[test]
+fn a_placement_in_a_form_the_reader_cannot_read_is_declined() {
+    let mut files: Vec<(String, String)> = Vec::new();
+    for (way, elsewhere) in ELSEWHERE {
+        let forms = [
+            ("mapped", mapped(BOX_WITH_A_HOLE, &[elsewhere])),
+            (
+                "mapped through a shared representation",
+                mapped_through_a_shared_representation(elsewhere),
+            ),
+            (
+                "mapped with its assembly",
+                mapped_with_the_assembly_holding_it(elsewhere),
+            ),
+            (
+                "placed by a Cartesian operator",
+                operated(BOX_WITH_A_HOLE, &[elsewhere]),
+            ),
+        ];
+        files.extend(forms.map(|(form, text)| (format!("{form}, {way}"), text)));
+    }
+    let flat = Seat {
+        reference: DVec3::Z,
+        ..HOME
+    };
+    let forms = [
+        (
+            "mapped by a Cartesian operator",
+            mapped_by_a_cartesian_operator(ELSEWHERE[0].1),
+        ),
+        (
+            "placed by a Cartesian operator saying to leave it",
+            operated(BOX_WITH_A_HOLE, &[HOME]),
+        ),
+        (
+            "placed onto a frame neither representation holds",
+            placed_onto_a_frame_held_by_neither(),
+        ),
+        (
+            "placed onto a frame whose reference runs along its axis",
+            assembled(BOX_WITH_A_HOLE, &[flat]),
+        ),
+        ("placed in a circle", placed_in_a_circle()),
+        (
+            "placed against the product structure",
+            placed_against_the_product_structure(),
+        ),
+        ("placed sixteen thousand times", placed_without_end()),
+    ];
+    files.extend(forms.map(|(form, text)| (form.to_owned(), text)));
+
+    let read_anyway: Vec<String> = (files.iter())
+        .filter_map(|(form, text)| {
+            let read = step::read(text, 1.0);
+            (read.as_ref().err() != Some(&Unread::PlacedSolids))
+                .then(|| format!("{form}: {:?}", read.map(|bodies| bodies.len())))
+        })
+        .collect();
+
+    assert!(
+        read_anyway.is_empty(),
+        "one solid, placed in a way not read, is not declined as placed: {read_anyway:#?}"
+    );
+}
+
+/// `text` with two representations holding no solid added to it, on no
+/// solid's way: `place` sets the first out in the second, or elsewhere.
+fn beside(text: &str, place: fn(&mut Added, usize, [usize; 2])) -> String {
+    let context = solid_representations(text)[0].1;
+    let mut added = Added::new();
+    let ends = [HOME, TAKEN_TO].map(|seat| {
+        let frame = added.seat(seat);
+        added.add(format!("SHAPE_REPRESENTATION('',(#{frame}),#{context})"))
+    });
+    place(&mut added, context, ends);
+    with(text, &added.data)
+}
+
+/// The first representation mapped from its origin onto elsewhere.
+fn maps_it(added: &mut Added, context: usize, [one, _]: [usize; 2]) {
+    let target = added.seat(TAKEN_TO);
+    map_onto(added, context, one, target);
+}
+
+/// The first placed in the second by a Cartesian operator.
+fn operates_on_it(added: &mut Added, _: usize, [one, other]: [usize; 2]) {
+    let origin = added.point(TAKEN_TO.origin);
+    let operator = added.add(format!(
+        "CARTESIAN_TRANSFORMATION_OPERATOR_3D('',$,$,#{origin},1.,$)"
+    ));
+    added.add(format!(
+        "(REPRESENTATION_RELATIONSHIP($,$,#{one},#{other})\
+         REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION(#{operator})\
+         SHAPE_REPRESENTATION_RELATIONSHIP())"
+    ));
+}
+
+#[test]
+fn what_places_nothing_that_holds_a_solid_declines_nothing() {
+    let drawn = [alone(BOX_WITH_A_HOLE), alone(BOX_WITH_A_SPHERICAL_VOID)];
+    let two = two_boxes();
+    let mut not_read = Vec::new();
+    for (solids, text, expected) in [
+        ("one solid", BOX_WITH_A_HOLE, &drawn[..1]),
+        ("two solids", two.as_str(), &drawn[..]),
+    ] {
+        for (what, text) in [
+            ("a mapped item", beside(text, maps_it)),
+            ("a Cartesian operator", beside(text, operates_on_it)),
+        ] {
+            match step::read(&text, 1.0) {
+                Ok(read)
+                    if read.len() == expected.len()
+                        && read.iter().zip(expected).all(|(a, b)| is_the_body(a, b)) => {}
+                read => not_read.push(format!(
+                    "{solids} beside {what}: {:?}",
+                    read.map(|bodies| bodies.iter().map(told).collect::<Vec<_>>())
+                )),
+            }
+        }
+    }
+
+    assert!(
+        not_read.is_empty(),
+        "what places nothing holding a solid keeps the solids from being read: {not_read:#?}"
     );
 }

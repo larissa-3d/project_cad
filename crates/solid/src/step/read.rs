@@ -19,7 +19,7 @@ mod text;
 mod trimmed;
 mod units;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use glam::DAffine3;
 
@@ -49,9 +49,9 @@ const INSTANCES: usize = 10_000;
 /// solids in the order of their numbers, its lengths, read in the unit its own
 /// representation assigns, in units of `millimetres_per_unit`, and the number
 /// in the file of each face it lists, each instance standing where the file
-/// places it. A file placing a solid in a way not read, or of several mapping
-/// one elsewhere, or placing its solids more times than are read, is declined,
-/// by how many it holds.
+/// places it. A file placing a solid in a way not read, mapping elsewhere a
+/// representation on a solid's way up, or placing its solids more times than
+/// are read, is declined.
 pub fn listings(
     text: &str,
     millimetres_per_unit: f64,
@@ -73,23 +73,24 @@ pub fn listings(
         millimetres_per_unit,
         placed: DAffine3::IDENTITY,
     };
-    let count = solids.len();
-    if count > 1 && exchange.maps_something()? {
-        return Err(Unread::PlacedSolids { count });
-    }
     let placements = exchange.placements()?;
     let mut listings = Vec::new();
+    let mut walked = BTreeSet::new();
     for solid in solids {
         let (representation, context) = units::holding(&exchange.instances, solid)?;
         exchange.placed = DAffine3::IDENTITY;
+        let most = INSTANCES - listings.len();
         let placed = exchange
-            .placed_from(&placements, representation, INSTANCES - listings.len())?
-            .ok_or(Unread::PlacedSolids { count })?;
+            .placed_from(&placements, representation, most, &mut walked)?
+            .ok_or(Unread::PlacedSolids)?;
         exchange.read_in(context)?;
         for placed in placed {
             exchange.placed = placed;
             listings.push(shell::listing(&exchange, solid)?);
         }
+    }
+    if exchange.maps_elsewhere(&placements, &walked)? {
+        return Err(Unread::PlacedSolids);
     }
     Ok(listings)
 }
