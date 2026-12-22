@@ -1,11 +1,14 @@
 //! A body cut wrong is cut again finer (#786), and what decides whether the
 //! finer cut is drawn, held on cuts built by hand from a few boxes: a box is
 //! closed and clear of itself, a box with a triangle missing is open, and two
-//! boxes laid across each other are closed and cross.
+//! boxes laid across each other are closed and cross; and a curved body whose
+//! first cut is right is handed back as that cut, held on the stock and the
+//! block bored through.
 
 use glam::DVec3;
 
-use super::super::{Cut, WEIGHED, closed};
+use super::super::{Cut, FINER, WEIGHED, closed};
+use super::{DRAWN, fixtures};
 use crate::brep::crossing::whole::first_crossing;
 use crate::brep::topology::FaceId;
 use crate::soundness::tests::{cube, unit_cube};
@@ -152,4 +155,29 @@ fn a_cut_past_the_most_triangles_that_are_weighed_with_a_face_left_uncut_is_not_
         ..crossing_in(WEIGHED + 1)
     };
     assert!(!uncut.is_right());
+}
+
+#[test]
+fn a_curved_body_cut_right_the_first_time_is_drawn_as_that_cut_at_the_tolerance_asked() {
+    for body in [fixtures::stock(), fixtures::block_with_a_hole()] {
+        for tolerance in [DRAWN, 0.5] {
+            let first = body.cut_at(tolerance);
+            assert!(
+                first.is_right(),
+                "the first cut at {tolerance} is not right"
+            );
+            assert!(
+                FINER
+                    .into_iter()
+                    .any(|share| body.cut_at(share * tolerance).stands_in_for(&first)),
+                "no finer cut stands in for the first at {tolerance}",
+            );
+            let drawn = body.triangles_by_face(tolerance);
+            assert_eq!(drawn.tolerance, tolerance);
+            assert!(
+                drawn.triangles == first.triangles && drawn.faces == first.faces,
+                "the triangles drawn at {tolerance} are not the first cut's",
+            );
+        }
+    }
 }
