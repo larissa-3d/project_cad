@@ -139,8 +139,12 @@ pub(super) fn cut(
 /// Which corners are on such a line, however far from it, is what
 /// [`Planes::meet_at`] says at [`ON_BOTH`]. A line none of them stands off is
 /// left as it is: it ends on its corners already, and laid through two each
-/// within the tolerance of it, it would turn to where nothing puts it. So is a line lying on a third surface: that surface fixes
-/// it. So is one whose corners stand too near each other to give a direction.
+/// within the tolerance of it, it would turn to where nothing puts it. So is
+/// one whose corners beside it are far enough apart to carry an arc: laid
+/// through one that stands off, it would leave them, and a slot cut by a face
+/// leaning 1e-5 degrees was refused. So is a line lying on a third surface:
+/// that surface fixes it. So is one whose corners stand too near each other to
+/// give a direction.
 /// The line keeps its sense and the parameter of its first corner, so that the
 /// stretches the operands' edges hold of it are read where they were.
 ///
@@ -162,24 +166,32 @@ fn relaid(registry: &mut Registry, points: &[DVec3], corners: &[Vec<SurfaceId>],
             })
             .map(|(point, _)| (line.parameter(*point), *point))
             .collect();
-        if on.iter().all(|(_, point)| beside(*point)) {
+        if on.iter().all(|(_, point)| beside(*point))
+            || ends(on.iter().filter(|(_, point)| beside(*point)), eps).is_some()
+        {
             continue;
         }
-        let along = |a: &&(f64, DVec3), b: &&(f64, DVec3)| a.0.total_cmp(&b.0);
-        let (Some(&(from, first)), Some(&(to, last))) =
-            (on.iter().min_by(along), on.iter().max_by(along))
-        else {
+        let Some([(from, first), (_, last)]) = ends(on.iter(), eps) else {
             continue;
         };
-        if to - from <= eps * APART {
-            continue;
-        }
         let direction = (last - first).normalize();
         registered.curve = Curve::Line(Line {
             origin: first - direction * from,
             direction,
         });
     }
+}
+
+/// The first and the last of these corners along their line, where they stand
+/// far enough apart to give it a direction.
+fn ends<'a>(
+    on: impl Iterator<Item = &'a (f64, DVec3)> + Clone,
+    eps: f64,
+) -> Option<[(f64, DVec3); 2]> {
+    let along = |a: &&(f64, DVec3), b: &&(f64, DVec3)| a.0.total_cmp(&b.0);
+    let first = *on.clone().min_by(along)?;
+    let last = *on.max_by(along)?;
+    (last.0 - first.0 > eps * APART).then_some([first, last])
 }
 
 /// The share of the tolerance a corner may stand off two planes by for the

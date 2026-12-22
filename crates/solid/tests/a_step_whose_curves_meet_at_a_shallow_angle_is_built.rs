@@ -154,6 +154,30 @@ fn a_step_with_two_planes_a_hair_apart_in_angle_is_built() {
 }
 
 #[test]
+fn a_slot_beside_a_face_leaning_a_hair_is_still_built() {
+    let slot = |step: fn(Leaf) -> Step| {
+        Case::new(
+            Leaf::prism(
+                Plane::xy(4.0),
+                Outline::slot([8.0, 3.0], [8.0, 4.0], 0.5),
+                8.0,
+            ),
+            vec![step(Leaf::prism(
+                Plane::tilted([8.5, 3.0, 4.0], [0.0, 90.0 - 1e-5, 0.0]),
+                Outline::rectangle([-9.0, -5.0], [1.0, 6.0]),
+                1.5,
+            ))],
+        )
+    };
+    let cases = [(1, slot(Step::cut)), (2, slot(Step::add))];
+    for (_, case) in &cases {
+        let built = random_solids::held_to_arithmetic(case, &random_solids::Exact);
+        assert!(built.is_ok_and(|held| held.declined == 0), "{case}");
+    }
+    holds_on_both_kernels(&cases);
+}
+
+#[test]
 fn a_step_with_a_region_read_beside_another_wall_is_built() {
     holds_on_both_kernels(&[(
         354000000004266,
