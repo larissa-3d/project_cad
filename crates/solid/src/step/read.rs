@@ -1,8 +1,8 @@
 //! A file's text read back into the listing of each solid it holds: its
 //! instances parsed, then for each solid the unit its lengths are written in
-//! read and the solid walked from its shell down to its points, each surface
-//! and curve read onto the kernel's own, a cone's angle in the unit the
-//! file's angles are in.
+//! read and the solid walked, once for each instance of it, from its shell
+//! down to its points, each surface and curve read onto the kernel's own, a
+//! cone's angle in the unit the file's angles are in.
 
 mod analytic;
 mod between;
@@ -10,6 +10,7 @@ mod conic;
 mod fitted;
 mod geometry;
 mod laid_back;
+mod occurring;
 mod offset;
 mod placing;
 mod shell;
@@ -18,7 +19,9 @@ mod text;
 mod trimmed;
 mod units;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+
+use glam::DAffine3;
 
 use super::Unread;
 use crate::brep::Listing;
@@ -38,11 +41,18 @@ const GENERIC: [&str; 6] = [
     "SURFACE",
 ];
 
-/// The listing of each of the file's manifold solids, in the order of their
-/// numbers, its lengths, read in the unit its own representation assigns, in
-/// units of `millimetres_per_unit`, and the number in the file of each face it
-/// lists. A file of several that moves any of them is declined, by how many it
-/// holds.
+/// The most instances placements add to a file's solids past one of each,
+/// past which what its assemblies expand to is declined.
+const INSTANCES: usize = 10_000;
+
+/// The listing of each instance of each of the file's manifold solids, the
+/// solids in the order of their numbers, its lengths, read in the unit its own
+/// representation assigns, in units of `millimetres_per_unit`, and the number
+/// in the file of each face it lists, each instance standing where the file
+/// places it. A file placing a solid in a way not read, listing it in
+/// representations of which one is placed apart, mapping elsewhere a
+/// representation on a solid's way up, or placing its solids more times than
+/// are read, is declined.
 pub fn listings(
     text: &str,
     millimetres_per_unit: f64,
@@ -62,25 +72,47 @@ pub fn listings(
         context: 0,
         millimetres_per_file_unit: 1.0,
         millimetres_per_unit,
+        placed: DAffine3::IDENTITY,
     };
-    if solids.len() > 1 && exchange.moves_something()? {
-        return Err(Unread::PlacedSolids {
-            count: solids.len(),
-        });
+    let placements = exchange.placements()?;
+    let holders = units::holders(&exchange.instances);
+    let mut listings = Vec::new();
+    let mut walked = BTreeSet::new();
+    let mut spare = INSTANCES;
+    for solid in solids {
+        let held = holders.get(&solid).map_or(&[][..], Vec::as_slice);
+        let &[(representation, context), ..] = held else {
+            return Err(Unread::Malformed {
+                entity: Some(solid),
+            });
+        };
+        walked.extend(placements.listing(held).ok_or(Unread::PlacedSolids)?);
+        let placed = exchange
+            .placed_from(&placements, representation, spare + 1, &mut walked)?
+            .ok_or(Unread::PlacedSolids)?;
+        spare -= placed.len().saturating_sub(1);
+        exchange.read_in(context)?;
+        for placed in placed {
+            exchange.placed = placed;
+            listings.push(shell::listing(&exchange, solid)?);
+        }
     }
-    (solids.into_iter())
-        .map(|solid| exchange.listing_of(solid))
-        .collect()
+    if exchange.maps_elsewhere(&placements, &holders, &walked)? {
+        return Err(Unread::PlacedSolids);
+    }
+    Ok(listings)
 }
 
 /// The instances of a file, the context of the representation of the solid
-/// being read, the unit its lengths are written in, and the unit they are
-/// given back in.
+/// being read, the unit its lengths are written in, the unit they are given
+/// back in, and the rigid motion that takes each point and direction read to
+/// where the file places it.
 struct Exchange {
     instances: BTreeMap<usize, Vec<Record>>,
     context: usize,
     millimetres_per_file_unit: f64,
     millimetres_per_unit: f64,
+    placed: DAffine3,
 }
 
 /// An instance of one record, its values read as its keyword takes them.
@@ -91,10 +123,11 @@ struct Entity<'a> {
 }
 
 impl Exchange {
-    fn listing_of(&mut self, solid: usize) -> Result<(Listing, Vec<usize>), Unread> {
-        self.context = units::context_of(&self.instances, solid)?;
+    /// Reads what follows in the units `context` assigns.
+    fn read_in(&mut self, context: usize) -> Result<(), Unread> {
+        self.context = context;
         self.millimetres_per_file_unit = self.unit(&units::LENGTH)?;
-        shell::listing(self, solid)
+        Ok(())
     }
 
     /// The instance numbered `number`: malformed where there is none, and

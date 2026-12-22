@@ -57,10 +57,9 @@ pub fn of_bodies(bodies: &[Body], millimetres_per_unit: f64) -> Result<String, U
 
 /// Why a file is not read: it is not the clear text of an exchange file, or
 /// an instance in it does not hold what its keyword takes, by the instance
-/// when one is to blame; it holds no manifold solid, or several it moves by a
-/// transformation, which is not read, by how many it holds; or one of its
-/// solids gives a reason of its own: a face of it stands on a surface of a kind the reader does not
-/// take — the first the shell lists, by its number, its name and its
+/// when one is to blame; it holds no manifold solid, or it places one in a way
+/// not read; or one of its solids gives a reason of its own: a face of it stands on a surface of a kind the reader does not take —
+/// the first the shell lists, by its number, its name and its
 /// surface's keyword; another instance the solid is made of is of a kind the
 /// reader does not take where it stands, by its number and its keyword; its
 /// length unit, or the plane angle unit a cone of it is written in, is none
@@ -77,9 +76,7 @@ pub enum Unread {
         entity: Option<usize>,
     },
     NoSolid,
-    PlacedSolids {
-        count: usize,
-    },
+    PlacedSolids,
     UnheldSurface {
         face: usize,
         name: String,
@@ -104,8 +101,8 @@ pub enum Unread {
     Declined(Declined),
 }
 
-/// Each manifold solid of the file as an exact body, in the order of their
-/// numbers, its lengths read in millimetres and given back in units of
+/// Each instance of each manifold solid of the file as an exact body where the
+/// file places it, the solids in the order of their numbers, its lengths read in millimetres and given back in units of
 /// `millimetres_per_unit`, each face answering to its rank in the closed
 /// shells of its solid, the outer one first and then each void's. One solid
 /// declined declines the file.

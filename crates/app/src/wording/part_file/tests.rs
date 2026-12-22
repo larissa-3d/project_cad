@@ -30,6 +30,13 @@
 //!   the count, the line or the facet the reader names, and none is the
 //!   sentence of a part whose content could not be processed —
 //!   `every_way_an_stl_file_is_refused_is_told_apart_carrying_its_number`
+//!
+//! Closes #1215 — the whole transcription is in
+//! `crates/solid/tests/a_step_file_of_several_solids.rs`; this is the sentence
+//! the interface says for a STEP whose placement is not read.
+//! - A placement form the reader cannot read is declined, for a file of one
+//!   solid too, so the sentence counts no solids —
+//!   `a_step_of_solids_moved_into_place_is_told_it_is_the_placement_that_is_not_read`
 
 use std::collections::BTreeSet;
 
@@ -208,14 +215,12 @@ fn a_step_declined_at_a_face_of_no_name_is_told_by_its_number_and_surface() {
 
 #[test]
 fn a_step_of_solids_moved_into_place_is_told_it_is_the_placement_that_is_not_read() {
-    let said = declined(Unread::PlacedSolids { count: 12 });
+    let said = declined(Unread::PlacedSolids);
 
-    for told in ["12", "plac"] {
-        assert!(said.contains(told), "the reader is not told {told}: {said}");
-    }
-    assert!(
-        !said.contains("seul fichier") && !said.contains("seul un fichier"),
-        "the reader is told only a file of one solid opens: {said}"
+    assert_eq!(
+        said,
+        "Ce fichier STEP place un solide d'une façon qui n'est pas encore lue : \
+         il ne peut donc pas être ouvert."
     );
 }
 
@@ -225,7 +230,7 @@ fn every_other_way_a_step_file_is_declined_is_told_apart_naming_what_it_stops_at
         (Unread::Malformed { entity: Some(12) }, &["#12"]),
         (Unread::Malformed { entity: None }, &[]),
         (Unread::NoSolid, &[]),
-        (Unread::PlacedSolids { count: 3 }, &["3"]),
+        (Unread::PlacedSolids, &["place"]),
         (
             Unread::Unheld {
                 entity: 31,

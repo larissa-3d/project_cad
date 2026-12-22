@@ -85,6 +85,16 @@ impl Draft {
         self.add(format!("EDGE_CURVE('',#{start},#{start},#{circle},.T.)"))
     }
 
+    fn level_plane(&mut self, at: DVec3) -> usize {
+        let placement = self.placement(at, DVec3::Z, DVec3::X);
+        self.add(format!("PLANE('',#{placement})"))
+    }
+
+    fn upright_cylinder(&mut self, foot: DVec3, radius: f64) -> usize {
+        let placement = self.placement(foot, DVec3::Z, DVec3::X);
+        self.add(format!("CYLINDRICAL_SURFACE('',#{placement},{radius:?})"))
+    }
+
     fn file(mut self, faces: &[usize]) -> String {
         let length = self.add("(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.))".into());
         let angle = self.add("(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.))".into());
@@ -210,6 +220,46 @@ pub fn cylinder() -> String {
         draft.face(bottom, false, &[&[(low, false)]]),
         draft.face(top, true, &[&[(high, true)]]),
         draft.face(wall, true, &[&[(low, true)], &[(high, false)]]),
+    ];
+    draft.file(&faces)
+}
+
+/// A dumbbell along Z: a rod of radius 2.5 from height 0 to 5, a disc of
+/// radius 5 up to 10, and a rod of radius 2.5 up to 15 whose axis stands off
+/// that of the first by `off`.
+pub fn dumbbell(off: DVec3) -> String {
+    let mut draft = Draft::new();
+    let at = |height: f64| DVec3::Z * height;
+    let near = [
+        draft.circle(at(0.0), 2.5),
+        draft.circle(at(5.0), 2.5),
+        draft.level_plane(at(0.0)),
+        draft.upright_cylinder(at(0.0), 2.5),
+    ];
+    let disc = [
+        draft.circle(at(5.0), 5.0),
+        draft.circle(at(10.0), 5.0),
+        draft.level_plane(at(5.0)),
+        draft.upright_cylinder(at(5.0), 5.0),
+        draft.level_plane(at(10.0)),
+    ];
+    let far = [
+        draft.circle(off + at(10.0), 2.5),
+        draft.circle(off + at(15.0), 2.5),
+        draft.upright_cylinder(off + at(10.0), 2.5),
+        draft.level_plane(off + at(15.0)),
+    ];
+    let [a0, a5, foot, near_wall] = near;
+    let [d5, d10, under, rim, over] = disc;
+    let [b10, b15, far_wall, head] = far;
+    let faces = [
+        draft.face(foot, false, &[&[(a0, false)]]),
+        draft.face(near_wall, true, &[&[(a0, true)], &[(a5, false)]]),
+        draft.face(under, false, &[&[(d5, false)], &[(a5, true)]]),
+        draft.face(rim, true, &[&[(d5, true)], &[(d10, false)]]),
+        draft.face(over, true, &[&[(d10, true)], &[(b10, false)]]),
+        draft.face(far_wall, true, &[&[(b10, true)], &[(b15, false)]]),
+        draft.face(head, true, &[&[(b15, true)]]),
     ];
     draft.file(&faces)
 }
