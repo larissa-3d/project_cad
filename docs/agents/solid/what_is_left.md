@@ -26,13 +26,12 @@ Left, in the order #497 set:
   every face on the ring is one the drawing lays (see [`deciding_once_continued.md`](deciding_once_continued.md) and [`triangles_on_rounds.md`](triangles_on_rounds.md)) and declined
   `Undrawn` otherwise;
 - a few pairs of walls at any angle that the kernel still declines (see
-  "Two walls at any angle" in [`the_curve_two_walls_meet.md`](the_curve_two_walls_meet.md)): two walls nearly parallel, one of
-  them elliptic or a cone (#720), or two cylinders whose body is not drawn
-  whole, closed and uncrossed (#706), a cone whose
-  rulings run along the other wall's axis, a hole in the flank of a
-  pointed cone (#711), and a cone and a wall closer than a chord's sag
-  without meeting, at a place on both their faces (#720, #907). A plane
-  crossing a cylinder or a cone at a slant
+  "Two walls at any angle" in [`the_curve_two_walls_meet.md`](the_curve_two_walls_meet.md)): two walls nearly parallel, and a
+  cone and a wall closer than a chord's sag without meeting, at a place on
+  both their faces (#907), where the body they make is not drawn whole,
+  closed and uncrossed (#706, #720), a cone whose rulings run along the
+  other wall's axis, and a hole in the flank of a pointed cone (#711). A
+  plane crossing a cylinder or a cone at a slant
   is done (#552), the elliptic cylinder against planes and walls parallel
   or square to it (#571), and two cylinders, elliptic walls or cones at any
   angle (#577);
@@ -100,10 +99,10 @@ Known and still open:
   cross an elliptic bar, are cut again, #786 (20261306, 20261581). A tie
   where a skew wall passes a pair standing a few tolerances from a touch or
   a node, which decision 2 does not reach, stays a decline by the owner's
-  decision of 2026-11-06 (86751972220241). Two cylinders
-  nearly parallel and closer than a chord's sag are built where their drawing holds (#706); the
-  pairs it does not hold for are declined, and so is every such pair with an
-  elliptic wall or a cone, until #720 samples it on one grid.
+  decision of 2026-11-06 (86751972220241). Two walls
+  nearly parallel and closer than a chord's sag are built where their drawing
+  holds, two cylinders (#706), an elliptic wall or a cone (#720); the pairs it
+  does not hold for are declined.
   `archive/exact-kernel-failures.md`, "#577: two walls at any angle";
 - a bore a hair off another of its radius, both touching two faces of a block
   (353000000013233, shrunk): their two crossings of the line of touch and the

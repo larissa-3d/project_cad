@@ -1,6 +1,6 @@
 //! Two walls standing too near each other to build
 //! (`relation/nearly_parallel.rs`), let through once the boolean has declined
-//! them, and the body looked at before it is kept (#706).
+//! them, and the body looked at before it is kept (#706, #720).
 //!
 //! What goes wrong with such a pair is mostly its drawing, the triangles of
 //! the two walls crossing, and no cheap rule tells which pairs cross: that
@@ -18,23 +18,16 @@ use super::Declined;
 use crate::brep::closed;
 use crate::brep::crossing::whole::first_crossing;
 use crate::brep::relation::COARSEST_DRAWN;
-use crate::brep::surface::Surface;
 use crate::brep::topology::Body;
 
-/// What a boolean makes of two walls standing too near each other to build.
+/// What a boolean makes of two walls standing too near each other to build,
+/// whatever the two are, a cone grazing a wall without meeting it among them
+/// (`too_near_to_build`, `grazing`). A hole in a pointed cone's flank is
+/// declined whatever this says (#711).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::brep) enum Near {
     Declined,
     Built,
-}
-
-impl Near {
-    /// Whether a pair read too near is let through. Two cylinders alone: an
-    /// elliptic wall or a cone, whose rays the tessellation does not share
-    /// yet, is left to #720, and a hole in a pointed cone's flank to #711.
-    pub fn lets_through(self, one: &Surface, other: &Surface) -> bool {
-        self == Near::Built && matches!((one, other), (Surface::Cylinder(_), Surface::Cylinder(_)))
-    }
 }
 
 /// How finely the view draws a body, as a share of its own reach: `DRAWN` in

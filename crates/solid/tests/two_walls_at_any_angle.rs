@@ -35,9 +35,10 @@
 //!   `seed_187613593885498_a_pin_and_an_elliptic_boss_a_hair_off_square_are_laid_square_through_the_application_s_body`.
 //!   Decided on the issue: two walls of one size, or touching, leaning in
 //!   the band along a stretch are declined as unsupported, in the same file —
-//!   `seed_214398260937555_a_bar_touching_an_elliptic_shaft_inside_leaning_1e_5_degrees_is_declined`,
 //!   `seed_175696479588841_two_posts_of_one_radius_crossing_at_1e_5_degrees_are_declined_as_unsupported`;
-//!   but two cylinders whose drawing holds, built since #706 —
+//!   but those whose drawing holds, built since #720 where one is elliptic —
+//!   `seed_214398260937555_a_bar_touching_an_elliptic_shaft_inside_leaning_1e_5_degrees_is_built_uncrossed_and_noted_unstable`
+//!   — and since #706 where both are cylinders —
 //!   `two_shafts_of_one_radius_crossing_nearly_coaxially_at_1e_5_degrees_are_built_uncrossed_and_noted_unstable`,
 //!   and the same pair at 1e-4°, closer than a chord's sag, built too,
 //!   `the_same_shafts_crossing_at_1e_4_degrees_are_built_uncrossed_and_noted_unstable`.

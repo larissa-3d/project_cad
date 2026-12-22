@@ -133,7 +133,9 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// uncrossed two walls a hair apart that no nearer cut parts (#755).
 /// 50: a step on two cylinders a hair off parallel, closer than a chord's sag,
 /// is built where its drawing holds, where it was refused (#706).
-const REBUILT_BY: u32 = 50;
+/// 51: a step on an elliptic wall or a cone closer than a chord's sag to a wall
+/// is built where its drawing holds, where it was refused (#720).
+const REBUILT_BY: u32 = 51;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {
