@@ -25,10 +25,19 @@
 //! - The part's picture in the explorer — no test: in this file; held by
 //!   `a_part_that_has_been_extruded_shows_its_matter` in
 //!   `crates/app/src/picture/scene/tests.rs`
+//!
+//! Closes #1216 — the whole transcription is in
+//! `crates/app/tests/measuring_and_sectioning_an_imported_part.rs`; this is a
+//! bullet the review found.
+//! - found in review: every body of an imported part is drawn, the triangles
+//!   of each of them reaching the painter —
+//!   `every_body_of_an_imported_part_reaches_the_canvas_with_its_triangles`
+
+use std::path::Path;
 
 use chrono::Utc;
 use glam::{DVec2, Vec3};
-use larissa_part::{ExtrusionMode, Operation, PartDocument, PointRef};
+use larissa_part::{ExtrusionMode, Files as _, InMemoryFiles, Operation, PartDocument, PointRef};
 use larissa_prefs::config::ViewportConfig;
 use larissa_render::camera::{OrbitCamera, view_angles_towards};
 use larissa_render::{SceneFrame, Vertex};
@@ -188,6 +197,80 @@ fn a_block() -> PartDocument {
     document
 }
 
+/// Blocks as [`a_block`] makes one, at X from 0 and from 30, written to one
+/// STEP file and imported.
+fn two_blocks_imported() -> PartDocument {
+    let mut far = PartDocument::new("part", Utc::now());
+    far.apply(Operation::CreateSketch {
+        plane: WorkPlane::XY,
+        on: None,
+    });
+    far.apply(Operation::AddRectangle {
+        sketch: 0,
+        corner: PointRef::New(DVec2::new(30.0, 0.0)),
+        opposite: PointRef::New(DVec2::new(40.0, 10.0)),
+        construction: false,
+    });
+    far.apply(Operation::Extrude {
+        sketch: 0,
+        areas: far.areas_at(0, &[DVec2::new(35.0, 5.0)]),
+        distance: 4.0.into(),
+        mode: ExtrusionMode::Add,
+    });
+    let blocks = [a_block().body().clone(), far.body().clone()];
+    let text = larissa_solid::step::of_bodies(&blocks, 1.0).expect("the blocks are written");
+    let files = InMemoryFiles::default();
+    let path = Path::new("/imports/blocks.step");
+    files
+        .write(path, text.as_bytes())
+        .expect("the file is laid down");
+    PartDocument::imported(&files, path, Utc::now()).expect("the blocks open")
+}
+
+/// The triangles in one order, so that two lists of the same ones compare.
+fn in_order(mut triangles: Vec<[[f32; 3]; 3]>) -> Vec<[[f32; 3]; 3]> {
+    triangles.sort_by(|one, another| {
+        one.as_flattened()
+            .iter()
+            .zip(another.as_flattened())
+            .map(|(a, b)| a.total_cmp(b))
+            .find(|ordering| ordering.is_ne())
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    triangles
+}
+
+#[test]
+fn every_body_of_an_imported_part_reaches_the_canvas_with_its_triangles() {
+    let mut document = two_blocks_imported();
+    let held: Vec<(f64, f64)> = (document.bodies().iter())
+        .map(|body| {
+            let (low, high) = body.bounds().expect("the block holds matter");
+            (low.x, high.x)
+        })
+        .collect();
+    assert_eq!(
+        held,
+        [(0.0, 10.0), (30.0, 40.0)],
+        "the part holds a block at each place"
+    );
+    let made_of: Vec<[[f32; 3]; 3]> = (document.bodies().iter())
+        .flat_map(|body| body.triangles())
+        .map(|corners| corners.map(|corner| corner.as_vec3().to_array()))
+        .collect();
+
+    let frame = a_frame_of(&ViewportState::default(), &mut document);
+    let drawn = triangles(&frame.scene_solids)
+        .map(|corners| corners.map(|corner| corner.position))
+        .collect();
+
+    assert_eq!(
+        in_order(drawn),
+        in_order(made_of),
+        "the canvas is handed other triangles than the two blocks are made of"
+    );
+}
+
 /// The colour a corner facing `normal` was given before #343, the light
 /// following the camera of `state`.
 fn lit_as_before(state: &ViewportState, normal: Vec3) -> [f32; 4] {
@@ -320,16 +403,8 @@ fn the_part_is_drawn_with_the_very_triangles_it_is_made_of() {
         .map(|corners| corners.map(|corner| corner.position))
         .collect();
 
-    let order = |one: &[[f32; 3]; 3], another: &[[f32; 3]; 3]| {
-        one.as_flattened()
-            .iter()
-            .zip(another.as_flattened())
-            .map(|(a, b)| a.total_cmp(b))
-            .find(|ordering| ordering.is_ne())
-            .unwrap_or(std::cmp::Ordering::Equal)
-    };
-    made_of.sort_by(order);
-    drawn.sort_by(order);
+    made_of = in_order(made_of);
+    drawn = in_order(drawn);
     assert_eq!(
         drawn, made_of,
         "the part is drawn with other triangles than it is made of, or wound otherwise",

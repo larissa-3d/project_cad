@@ -47,7 +47,8 @@
 //! - what must not break: a part of one body is exported as before — no test:
 //!   `an_export_writes_the_bytes_where_the_user_chose_clears_the_last_message_and_says_where`
 //!   and `a_step_export_writes_the_exact_solid_where_the_user_chose_and_says_where`
-//!   already hold it byte for byte
+//!   only hold that the file holds what the writer writes of the body, byte for
+//!   byte, not that those bytes are the ones written before this change
 
 use std::cell::Cell;
 use std::path::{Path, PathBuf};

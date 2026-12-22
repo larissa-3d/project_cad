@@ -24,6 +24,10 @@
 //!   declined, by how many the file holds —
 //!   `a_file_of_several_solids_that_moves_one_by_a_transformation_is_declined`,
 //!   `a_file_of_several_solids_that_maps_one_elsewhere_is_declined`;
+//!   found in review: and one that places its components by a Cartesian
+//!   operator rather than by an item-defined transformation, whatever the
+//!   operator says —
+//!   `a_file_of_several_solids_placed_by_a_cartesian_operator_is_declined`;
 //!   a transformation that moves nothing declines nothing —
 //!   `solids_placed_by_transformations_that_move_nothing_are_read`,
 //!   `solids_mapped_onto_their_own_origins_are_read`
@@ -343,11 +347,24 @@ impl Added {
         self.next
     }
 
+    fn point(&mut self, at: DVec3) -> usize {
+        self.add(format!(
+            "CARTESIAN_POINT('',({:?},{:?},{:?}))",
+            at.x, at.y, at.z
+        ))
+    }
+
+    fn direction(&mut self, name: &str, along: DVec3) -> usize {
+        self.add(format!(
+            "DIRECTION('{name}',({:?},{:?},{:?}))",
+            along.x, along.y, along.z
+        ))
+    }
+
     fn seat(&mut self, seat: Seat) -> usize {
-        let three = |v: DVec3| format!("({:?},{:?},{:?})", v.x, v.y, v.z);
-        let origin = self.add(format!("CARTESIAN_POINT('',{})", three(seat.origin)));
-        let axis = self.add(format!("DIRECTION('axis',{})", three(seat.axis)));
-        let reference = self.add(format!("DIRECTION('refdir',{})", three(seat.reference)));
+        let origin = self.point(seat.origin);
+        let axis = self.direction("axis", seat.axis);
+        let reference = self.direction("refdir", seat.reference);
         self.add(format!(
             "AXIS2_PLACEMENT_3D('',#{origin},#{axis},#{reference})"
         ))
@@ -376,6 +393,31 @@ fn solid_representations(text: &str) -> Vec<(usize, usize)> {
 /// out as Fusion writes one: each component's frame transformed onto the seat
 /// `seats` gives it in the assembly.
 fn assembled(text: &str, seats: &[Seat]) -> String {
+    components(text, seats, |added, own, target, _| {
+        added.add(format!("ITEM_DEFINED_TRANSFORMATION($,$,#{own},#{target})"))
+    })
+}
+
+/// The same assembly, each component placed by a Cartesian operator that
+/// carries the seat itself, as the standard also lets one be.
+fn operated(text: &str, seats: &[Seat]) -> String {
+    components(text, seats, |added, _, _, seat| {
+        let origin = added.point(seat.origin);
+        let axis = added.direction("axis", seat.axis);
+        let reference = added.direction("refdir", seat.reference);
+        added.add(format!(
+            "CARTESIAN_TRANSFORMATION_OPERATOR_3D('',#{reference},$,#{origin},1.,#{axis})"
+        ))
+    })
+}
+
+/// An assembly of a component to each representation of `text`, `place` adding
+/// what takes a component's own frame to its seat and returning its number.
+fn components(
+    text: &str,
+    seats: &[Seat],
+    place: fn(&mut Added, usize, usize, Seat) -> usize,
+) -> String {
     let representations = solid_representations(text);
     assert_eq!(representations.len(), seats.len(), "a seat to each solid");
     let mut added = Added::new();
@@ -387,14 +429,16 @@ fn assembled(text: &str, seats: &[Seat]) -> String {
         representations[0].1
     ));
     let root = added.add("PRODUCT_DEFINITION('assembly','',$,$)".into());
-    for ((representation, context), target) in representations.into_iter().zip(targets) {
+    let placed = representations
+        .into_iter()
+        .zip(targets.into_iter().zip(seats));
+    for ((representation, context), (target, &seat)) in placed {
         let own = added.seat(HOME);
         let shape = added.add(format!("SHAPE_REPRESENTATION('',(#{own}),#{context})"));
         added.add(format!(
             "SHAPE_REPRESENTATION_RELATIONSHIP('SRR','None',#{shape},#{representation})"
         ));
-        let transformation =
-            added.add(format!("ITEM_DEFINED_TRANSFORMATION($,$,#{own},#{target})"));
+        let transformation = place(&mut added, own, target, seat);
         let relationship = added.add(format!(
             "(REPRESENTATION_RELATIONSHIP($,$,#{shape},#{assembly})\
              REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION(#{transformation})\
@@ -496,6 +540,19 @@ fn a_file_of_several_solids_that_maps_one_elsewhere_is_declined() {
 }
 
 #[test]
+fn a_file_of_several_solids_placed_by_a_cartesian_operator_is_declined() {
+    declines_either_box_stood_elsewhere(operated);
+
+    let read = step::read(&operated(&two_boxes(), &[HOME, HOME]), 1.0);
+
+    assert_eq!(
+        read.map(|bodies| bodies.len()),
+        Err(Unread::PlacedSolids { count: 2 }),
+        "two solids placed by operators that say to leave them where they are"
+    );
+}
+
+#[test]
 fn solids_placed_by_transformations_that_move_nothing_are_read() {
     reads_as_the_two_boxes(
         &assembled(&two_boxes(), &[HOME, HOME]),
@@ -519,6 +576,7 @@ fn a_file_of_one_solid_is_read_as_before_whatever_transformations_it_holds() {
         for (written, text) in [
             ("assembled", assembled(BOX_WITH_A_HOLE, &[elsewhere])),
             ("mapped", mapped(BOX_WITH_A_HOLE, &[elsewhere])),
+            ("operated", operated(BOX_WITH_A_HOLE, &[elsewhere])),
         ] {
             let read = alone(&text);
 

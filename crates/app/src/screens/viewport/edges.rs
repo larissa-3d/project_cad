@@ -24,7 +24,9 @@ pub(crate) struct DrawnEdges {
 
 /// How many bodies' edges are kept beside those of a body asked for alone:
 /// every body of an assembly of a few dozen, asked for one by one. Every body
-/// of the part asked for at once keeps theirs, and theirs alone.
+/// of the part asked for at once keeps theirs, and theirs alone, more than
+/// this as they may be: one asked for alone after them takes none of their room
+/// away.
 const KEPT: usize = 64;
 
 struct Drawn {
@@ -39,8 +41,9 @@ pub(crate) type EdgesAndVertices = (Rc<[DrawnEdge]>, Rc<[DrawnVertex]>);
 impl DrawnEdges {
     pub(crate) fn of(&self, body: &Body) -> Rc<[DrawnEdge]> {
         let mut kept = self.kept.borrow_mut();
+        let room = kept.len().max(KEPT);
         let (edges, _) = asked(&mut kept, body);
-        let stale = kept.len().saturating_sub(KEPT);
+        let stale = kept.len().saturating_sub(room);
         kept.drain(..stale);
         edges
     }

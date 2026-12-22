@@ -12,9 +12,20 @@ use crate::step::Unread;
 
 impl Exchange {
     /// Whether an item-defined transformation or a mapped item of the file
-    /// takes a placement onto one that stands elsewhere.
+    /// takes a placement onto one that stands elsewhere, or a representation
+    /// is placed by any other operator, which is never read.
     pub(super) fn moves_something(&self) -> Result<bool, Unread> {
         for &number in self.instances.keys() {
+            if let Some(related) =
+                self.part(number, "REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION")
+            {
+                // The operator comes last, whether the record is one of a
+                // complex instance or holds the inherited values too.
+                let operator = related.reference(related.values.len().saturating_sub(1))?;
+                if self.part(operator, "ITEM_DEFINED_TRANSFORMATION").is_none() {
+                    return Ok(true);
+                }
+            }
             let (from, to) = if let Some(between) = self.part(number, "ITEM_DEFINED_TRANSFORMATION")
             {
                 (between.reference(2)?, between.reference(3)?)

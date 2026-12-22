@@ -71,6 +71,15 @@
 //!   comes to a point, a cone's apex, which a measure may well start from,
 //!   though no edge ends there; never at a pole of a smooth surface —
 //!   `the_vertices_offered_are_where_edges_end_or_a_cone_comes_to_a_point_never_a_ball_s_poles`
+//!
+//! Closes #1216 — the whole transcription is in
+//! `crates/app/tests/measuring_and_sectioning_an_imported_part.rs`; this is a
+//! bullet the review found.
+//! - found in review: two identical bodies name their edges alike, and the
+//!   line of a distance between a vertex or edge of one and of the other ends
+//!   at the very same two points whichever of the two was picked first, its
+//!   ends changing places with them —
+//!   `between_two_identical_bodies_the_same_two_points_are_found_whichever_is_picked_first`
 
 use std::f64::consts::{PI, TAU};
 
@@ -662,4 +671,67 @@ fn the_nearest_points_of_two_vertices_or_edges_are_the_ends_of_their_shortest_di
         })
         .collect();
     assert!(misplaced.is_empty(), "{}", misplaced.join("; "));
+}
+
+/// A block 10 long, 4 wide and 3 high written and read back, its corner at
+/// `from`.
+fn a_block_read_from_step(from: DVec2) -> Body {
+    let ground = Frame {
+        origin: DVec3::ZERO,
+        u: DVec3::X,
+        v: DVec3::Y,
+    };
+    let profile = Profile {
+        exact: Some((
+            Contour::rectangle(from, from + DVec2::new(10.0, 4.0)),
+            Vec::new(),
+        )),
+        sampled: Loop::straight(&[]),
+        sampled_holes: Vec::new(),
+        triangles: &[],
+    };
+    let block = Body::default()
+        .tool_raised(&profile, ground, ground.normal() * 3.0)
+        .expect("the block is built");
+    let written = step::of(&block, 1.0).expect("the block is written");
+    read_solid(&written, 1.0).unwrap_or_else(|unread| panic!("the block: {unread:?}"))
+}
+
+fn every_element(body: &Body) -> Vec<Element> {
+    let vertices = body.drawn_vertices().into_iter();
+    let edges = body.drawn_edges().into_iter();
+    vertices
+        .map(|vertex| Element::Vertex(vertex.name))
+        .chain(edges.map(|edge| Element::Edge(edge.name)))
+        .collect()
+}
+
+#[test]
+fn between_two_identical_bodies_the_same_two_points_are_found_whichever_is_picked_first() {
+    let one = a_block_read_from_step(DVec2::ZERO);
+    let other = a_block_read_from_step(DVec2::new(5.0, 20.0));
+    assert_eq!(
+        every_element(&one),
+        every_element(&other),
+        "the two blocks are no longer named alike"
+    );
+
+    let mut told_apart = Vec::new();
+    for from in every_element(&one) {
+        for to in every_element(&other) {
+            let there = one.nearest_points_to(&from, &other, &to);
+            let back = other.nearest_points_to(&to, &one, &from);
+
+            if there.is_none() || there != back.map(|(far, near)| (near, far)) {
+                told_apart.push((there, back));
+            }
+        }
+    }
+
+    assert!(
+        told_apart.is_empty(),
+        "{} pairs end elsewhere when picked the other way round, the first: {:?}",
+        told_apart.len(),
+        told_apart.first()
+    );
 }

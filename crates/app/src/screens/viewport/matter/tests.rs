@@ -138,7 +138,10 @@
 //!   each once —
 //!   `a_section_over_many_imported_bodies_cuts_each_once_not_every_frame`
 //! - and so are their edges and vertices worked out once —
-//!   `the_edges_of_many_imported_bodies_are_worked_out_once_not_every_frame`
+//!   `the_edges_of_many_imported_bodies_are_worked_out_once_not_every_frame`;
+//!   found in review: of more bodies than are kept beside a body asked for
+//!   alone, lighting an edge of one of them drops none of the others' —
+//!   `lighting_an_edge_of_one_of_seventy_bodies_works_none_of_them_out_again`
 
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -154,7 +157,7 @@ use larissa_solid::profile::{Contour, Frame, Profile};
 use super::*;
 use crate::lang::Catalogue;
 use crate::screens::part_tree::state::StepReader;
-use crate::screens::viewport::edges::DrawnEdges;
+use crate::screens::viewport::edges::{DrawnEdges, EdgesAndVertices};
 use crate::screens::viewport::{ViewMode, ViewportState};
 
 const ABOVE: Vec3 = Vec3::new(0.0, 0.0, 10.0);
@@ -1341,13 +1344,13 @@ fn a_block_s_step(x: f64) -> String {
     larissa_solid::step::of(part.body(), 1.0).expect("the block is written")
 }
 
-/// An imported part of [`MANY`] blocks, 20 apart along X, read from one STEP
+/// An imported part of `count` blocks, 20 apart along X, read from one STEP
 /// file.
-fn many_blocks_imported() -> PartDocument {
+fn blocks_imported(count: usize) -> PartDocument {
     const APART: usize = 100_000;
     let mut data = String::new();
     let mut around = (String::new(), String::new());
-    for nth in 0..MANY {
+    for nth in 0..count {
         let written = a_block_s_step(20.0 * nth as f64);
         let (head, rest) = written.split_once("DATA;").expect("a data section");
         let (own, tail) = rest.rsplit_once("ENDSEC;").expect("the data closes");
@@ -1373,7 +1376,7 @@ fn many_blocks_imported() -> PartDocument {
 
 #[test]
 fn a_section_over_many_imported_bodies_cuts_each_once_not_every_frame() {
-    let document = many_blocks_imported();
+    let document = blocks_imported(MANY);
     let mut viewport = ViewportState::default();
     let mut halfway = Section::new(WorkPlane::XY);
     halfway.offset = 5.0;
@@ -1395,26 +1398,60 @@ fn a_section_over_many_imported_bodies_cuts_each_once_not_every_frame() {
     );
 }
 
+/// How many bodies of `first` have edges or vertices `second` does not hand
+/// out again: worked out a second time.
+fn worked_out_again(first: &[EdgesAndVertices], second: &[EdgesAndVertices]) -> usize {
+    (first.iter().zip(second))
+        .filter(|((edges, vertices), (edges_again, vertices_again))| {
+            !Rc::ptr_eq(edges, edges_again) || !Rc::ptr_eq(vertices, vertices_again)
+        })
+        .count()
+}
+
 #[test]
 fn the_edges_of_many_imported_bodies_are_worked_out_once_not_every_frame() {
-    let document = many_blocks_imported();
+    let document = blocks_imported(MANY);
     let edges = DrawnEdges::default();
-    let first_frame: Vec<_> = document
-        .bodies()
-        .iter()
-        .map(|body| edges.of(body))
-        .collect();
 
-    let worked_out_again = document
-        .bodies()
-        .iter()
-        .zip(&first_frame)
-        .filter(|(body, before)| !Rc::ptr_eq(&edges.of(body), before))
+    let first_frame = edges.of_each(document.bodies());
+    let second_frame = edges.of_each(document.bodies());
+    let lit_again = (document.bodies().iter().zip(&first_frame))
+        .filter(|(body, (before, _))| !Rc::ptr_eq(&edges.of(body), before))
         .count();
 
     assert_eq!(first_frame.len(), MANY, "the part holds its blocks");
+    assert!(
+        (first_frame.iter()).all(|(edges, vertices)| edges.len() == 12 && vertices.len() == 8),
+        "each block has its edges and vertices"
+    );
+    assert_eq!(second_frame.len(), MANY, "a second frame offers them all");
     assert_eq!(
-        worked_out_again, 0,
-        "a second frame works out the edges of {worked_out_again} of the {MANY} blocks again"
+        (worked_out_again(&first_frame, &second_frame), lit_again),
+        (0, 0),
+        "blocks of {MANY} worked out again by a second frame, and by lighting each of them"
+    );
+}
+
+#[test]
+fn lighting_an_edge_of_one_of_seventy_bodies_works_none_of_them_out_again() {
+    const BODIES: usize = 70;
+    let document = blocks_imported(BODIES);
+    let viewport = ViewportState::default();
+    let last = document.bodies().last().expect("the part holds its blocks");
+
+    let first_frame = viewport.edges.of_each(document.bodies());
+    let lit = first_frame.last().and_then(|(edges, _)| edges.first());
+    let lit = lit.expect("a block has edges");
+    assert!(
+        viewport.edge_points(last, &lit.name).is_some(),
+        "the edge lit is found on its body"
+    );
+    let second_frame = viewport.edges.of_each(document.bodies());
+
+    assert_eq!(second_frame.len(), BODIES, "the part holds its blocks");
+    assert_eq!(
+        worked_out_again(&first_frame, &second_frame),
+        0,
+        "blocks of {BODIES} worked out again by the frame after an edge of one was lit"
     );
 }

@@ -30,7 +30,8 @@ impl Body {
     /// The point of each of two vertices or edges nearest the other, `from`'s
     /// first: the two ends of the shortest distance between them, or `None`
     /// where [`Body::distance_between`] reads none. Two edges are searched
-    /// along in the order of their names, so that either order finds the very
+    /// along in the order of their names, then of where their middles stand,
+    /// two bodies naming theirs alike, so that either order finds the very
     /// same points.
     pub fn nearest_points_between(&self, from: &Element, to: &Element) -> Option<(DVec3, DVec3)> {
         self.nearest_points_to(from, self, to)
@@ -59,15 +60,17 @@ impl Body {
                 quietly(|| (stretch.nearest(point), point))
             }
             (Element::Edge(one), Element::Edge(another)) => {
-                let in_order = one <= another;
-                let (one, another) = (stretch(exact, one)?, stretch(others, another)?);
-                let (first, second) = if in_order {
-                    (one, another)
-                } else {
-                    (another, one)
-                };
-                let (near, far) = quietly(|| first.nearest_to(&second))?;
-                Some(if in_order { (near, far) } else { (far, near) })
+                let (first, second) = (stretch(exact, one)?, stretch(others, another)?);
+                quietly(|| {
+                    let in_order =
+                        (one, first.middle().to_array()) <= (another, second.middle().to_array());
+                    if in_order {
+                        first.nearest_to(&second)
+                    } else {
+                        let (far, near) = second.nearest_to(&first);
+                        (near, far)
+                    }
+                })
             }
         }
     }
