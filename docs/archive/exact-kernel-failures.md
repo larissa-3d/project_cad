@@ -4626,7 +4626,10 @@ kernel, against the same draws here, seed by seed. Walls from 352000000000000,
 353000000000000 and 354000000000000: 16, 7 and 14 on `main`, 14, 7 and 11
 here; 352000000004592, 352000000005195, 354000000002586, 354000000002982 and
 354000000003490 hold again and none is lost. Turned solids from 533300000: 20
-and 19, 533301820 holds again and none is lost.
+and 19, 533301820 holds again and none is lost. Through the application's body
+the first set alone was run: 40 on `main` and 36 here, 352000000001075,
+352000000012341, 352000000013348 and 352000000014760 hold again and none is
+lost.
 
 **Left.** A body no finer cut is right for is drawn as it was, crossed: a
 plane cap beside a third wall (#866), 354000000013724 (#872) and
