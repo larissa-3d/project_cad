@@ -4331,6 +4331,18 @@ each stands once run as far. The curve two walls meet along was read there by
 its share of its parameter, which does not run at one speed; it is now measured
 along its chords, as a conic is (`overlay/star.rs`).
 
+**What the split corners broke in the triangles.** A frustum's rim passing
+into a post of parallel axis by 1e-9 to 1e-8, under the body's tolerance of
+1.6e-8, was drawn while its two crossings were one touch, and was left open on
+the exact kernel and refused through the application's body once they were
+kept apart. The rim's arc and the curve the two walls meet along then bound a
+hole of two edges in the post's wall, at most 2.7e-4 long. The arc kept a step
+of its grid in its middle, the curve none, its own withheld as too close to a
+wall facing it: the hole touched itself in the middle of a segment, and the
+wall was left uncut. Of the edges between the same two vertices, where one is
+sampled at its ends alone, any other within `EPS` of its chord now is too
+(`tessellation/sampling/slit.rs`).
+
 **How it was measured.** Campaign against main: to be filled
 
 Exact touches were read apart, since rounding alone can put a rim a

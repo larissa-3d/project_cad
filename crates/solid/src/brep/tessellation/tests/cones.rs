@@ -6,7 +6,7 @@ use super::super::sampling::{Samples, divisions_in};
 use crate::brep::curve::Curve;
 use crate::brep::surface::Surface;
 use crate::brep::tessellation::Cut;
-use crate::brep::topology::Body;
+use crate::brep::topology::{Body, EdgeId};
 use crate::profile::{Contour, Frame, Run};
 use crate::soundness::{closed, enclosed, uncrossed};
 use crate::turning::{Axis, Corner, Straight, Turn};
@@ -14,6 +14,17 @@ use crate::turning::{Axis, Corner, Straight, Turn};
 /// A profile on XY, its corners `(h, r)` read along Y and away from it along
 /// X, turned about Y by `degrees`.
 fn turned(corners: &[[f64; 2]], degrees: f64) -> Body {
+    let frame = Frame {
+        origin: DVec3::ZERO,
+        u: DVec3::X,
+        v: DVec3::Y,
+    };
+    turned_in(frame, corners, degrees)
+}
+
+/// A profile of `frame`, its corners `(h, r)` read along its `v` and away
+/// from it along its `u`, turned about that `v` by `degrees`.
+fn turned_in(frame: Frame, corners: &[[f64; 2]], degrees: f64) -> Body {
     let count = corners.len() as u32;
     let straight = Straight {
         side: -1.0,
@@ -30,11 +41,6 @@ fn turned(corners: &[[f64; 2]], degrees: f64) -> Body {
         ],
         runs: count,
         last_off_the_axis: Some(count - 1),
-    };
-    let frame = Frame {
-        origin: DVec3::ZERO,
-        u: DVec3::X,
-        v: DVec3::Y,
     };
     let turn = Turn {
         axis: Axis {
@@ -450,4 +456,68 @@ fn a_frustum_s_cap_an_elliptic_shaft_of_its_radius_as_major_half_axis_stands_1e_
             }
         }
     }
+}
+
+/// A frustum of radius 2 at z -6 narrowing to 1 at z 16, its axis through
+/// (-2, 0), joined by a post of radius 1.5 of parallel axis whose wall its
+/// wide rim passes `inside` into.
+fn frustum_joined_by_a_post_its_rim_passes_into(inside: f64) -> Body {
+    let upright = Frame {
+        origin: DVec3::NEG_X * 2.0,
+        u: DVec3::Y,
+        v: DVec3::Z,
+    };
+    let frustum = turned_in(
+        upright,
+        &[[-6.0, 0.0], [16.0, 0.0], [16.0, 1.0], [-6.0, 2.0]],
+        360.0,
+    );
+    let circle = Contour {
+        corners: vec![DVec2::X * 1.5],
+        runs: vec![Run::Round {
+            center: DVec2::ZERO,
+            turn: TAU,
+        }],
+    };
+    let ground = Frame {
+        origin: DVec3::new(-2.0, -3.5 + inside, -8.0),
+        u: DVec3::X,
+        v: DVec3::Y,
+    };
+    let post = Body::raised(&circle, &[], ground, DVec3::Z * 22.0).expect("the post raises");
+    frustum
+        .joined(&post)
+        .expect("the post and the frustum join")
+}
+
+#[test]
+fn the_rim_s_arc_and_the_curve_a_frustum_meets_a_post_along_between_the_same_two_corners_are_sampled_alike()
+ {
+    let body = frustum_joined_by_a_post_its_rim_passes_into(3e-9);
+    let holes: Vec<[EdgeId; 2]> = body
+        .face_ids()
+        .map(|face| body.face(face))
+        .filter(|face| matches!(body.surface(face.surface), Surface::Cylinder(_)))
+        .flat_map(|face| &face.loops)
+        .filter_map(|around| match around[..] {
+            [one, other] => Some([one.edge, other.edge]),
+            _ => None,
+        })
+        .collect();
+    let [hole] = holes[..] else {
+        panic!("one hole of two edges in the post's wall, got {holes:?}");
+    };
+    let samples = Samples::of(&body, 1e-3 * body.scale().reach());
+    let [one, other] = hole.map(|edge| {
+        samples
+            .edge(edge)
+            .iter()
+            .map(|&id| samples.point(id))
+            .collect::<Vec<DVec3>>()
+    });
+    assert_eq!(
+        one.len(),
+        other.len(),
+        "the hole's two edges run through {one:?} and {other:?}"
+    );
 }

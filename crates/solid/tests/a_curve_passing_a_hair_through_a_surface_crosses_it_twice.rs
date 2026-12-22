@@ -29,6 +29,17 @@
 //! shrunk case it is a stretch of a rim, read on a cylinder whose axis leans
 //! 1.7e-9 off square to the rim's, just past what is taken for square.
 //!
+//! A rim passing into a post of parallel axis by less than the tolerance,
+//! 1.6e-8 there, crosses it twice too, and the body that makes has to be
+//! drawn. A frustum's rim passing 1e-9 to 1e-8 inside the post and the curve
+//! the frustum and the post meet along bound a hole of two edges in the
+//! post's wall, no more than 2.7e-4 long and 2.2e-7 wide. With a sample in
+//! the middle of the one and none on the other, the hole touches itself and
+//! the wall is left uncut. The rim touching the post, 1e-10 inside it and
+//! more than the tolerance inside it are held beside that. That the two edges
+//! are sampled alike is held in
+//! `crates/solid/src/brep/tessellation/tests/cones.rs`.
+//!
 //! The crossings themselves are held beside their code, in
 //! `crates/solid/src/brep/relation/tests/crossing/scan.rs` and, for a circle,
 //! `crates/solid/src/brep/relation/tests/crossing/circle.rs`; how a third wall
@@ -52,7 +63,9 @@
 #[allow(dead_code, unused_imports)]
 mod random_solids;
 
-use random_solids::{Axis, Case, Leaf, Outline, Plane, Section, Step};
+use random_solids::{
+    Application, Axis, Case, Exact, Leaf, Outline, Plane, Section, Step, held_to_arithmetic,
+};
 
 /// A box 8 long along X, a post of radius 2 along it standing 3.4e-6 under
 /// its top and its bottom, and a bore of radius 1 at 75° about Y through both
@@ -199,4 +212,64 @@ fn seed_352000000004120_an_elliptic_post_with_a_bar_bored_along_itself_then_at_1
     random_solids::holds_through_the_application(
         &an_elliptic_post_with_a_bar_bored_along_itself_then_at_19_degrees(),
     );
+}
+
+/// A frustum of radius 2 at its cap z = -6 narrowing to 1 at z = 16, joined
+/// by a post of radius 1.5 of parallel axis whose wall the cap's rim passes
+/// `inside` into.
+fn a_frustum_joined_by_a_post_its_rim_passes_into(inside: f64) -> Case {
+    Case::new(
+        Leaf::turned(
+            Plane::yz(-2.0),
+            Axis::second(0.0),
+            Section::bands(-6.0, &[[22.0, 0.0, 2.0]]).sloping_to(&[[0.0, 1.0]]),
+            360.0,
+        ),
+        vec![Step::add(Leaf::prism(
+            Plane::tilted([-2.0, 0.0, -8.0], [0.0, 0.0, 0.0]),
+            Outline::circle([0.0, -3.5 + inside], 1.5),
+            22.0,
+        ))],
+    )
+}
+
+/// What each kernel breaks or declines with the rim passing each of `inside`
+/// into the post, a line for each.
+fn broken_or_declined(inside: &[f64]) -> Vec<String> {
+    let mut told = Vec::new();
+    for inside in inside {
+        let case = a_frustum_joined_by_a_post_its_rim_passes_into(*inside);
+        for (kernel, answer) in [
+            ("the exact kernel", held_to_arithmetic(&case, &Exact)),
+            (
+                "the application's body",
+                held_to_arithmetic(&case, &Application),
+            ),
+        ] {
+            match answer {
+                Ok(measured)
+                    if measured.held > 0
+                        && (measured.declined, measured.thin, measured.bowed) == (0, 0, 0) => {}
+                Ok(measured) => told.push(format!(
+                    "{inside:e} inside, {kernel}: no answer, {measured:?}"
+                )),
+                Err(flaw) => told.push(format!("{inside:e} inside, {kernel}: {flaw:?}")),
+            }
+        }
+    }
+    told
+}
+
+#[test]
+fn a_frustum_s_rim_passing_into_a_post_by_less_than_the_tolerance_keeps_every_rule_on_both_kernels()
+{
+    let told = broken_or_declined(&[1e-9, 3e-9, 1e-8]);
+    assert!(told.is_empty(), "{}", told.join("\n"));
+}
+
+#[test]
+fn a_frustum_s_rim_touching_a_post_or_passing_into_it_by_a_hundredth_of_the_tolerance_or_by_more_than_all_of_it_keeps_every_rule_on_both_kernels()
+ {
+    let told = broken_or_declined(&[0.0, 1e-10, 2e-8, 1e-7, 1e-6]);
+    assert!(told.is_empty(), "{}", told.join("\n"));
 }

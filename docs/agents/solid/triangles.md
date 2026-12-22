@@ -31,7 +31,11 @@ Back to the [`larissa_solid` index](README.md).
   sampled at its ends alone, or a sample on each edge a rounding apart, the
   face holding both met its own loop in the middle of a segment, which no
   sweep cuts: the body was declined as undrawn (533647113, 533643649,
-  533786336, 533600448).
+  533786336, 533600448). Of the edges running between the same two
+  vertices, where one is sampled at its ends alone, any other within `EPS` of
+  the chord between its ends is too: the sliver between them is then a slit,
+  a side of the triangles on both its sides, where a sample on one alone had
+  the loop touch itself the same way (#853, `sampling/slit.rs`).
 - **Sampling.** A line at its ends. A curve on a cylinder at the cylinder's
   grid `θ_k = 2πk/N`, `N` a multiple of four chosen so a chord stands within
   the tolerance asked of the surface, anchored at the cylinder's `u`: the
