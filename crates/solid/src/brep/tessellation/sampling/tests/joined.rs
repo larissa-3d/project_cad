@@ -130,3 +130,33 @@ fn samples_no_two_of_which_stand_within_twice_the_tolerance_are_left_as_they_wer
         }
     }
 }
+
+#[test]
+fn a_ring_whose_two_ends_stand_by_one_sample_of_another_edge_holds_it_once() {
+    let near = 2.0 * DVec3::X;
+    let away = 50.0 * DVec3::X;
+    let mut samples = Samples {
+        points: vec![
+            -away,
+            DVec3::ZERO,
+            near,
+            away + near,
+            away - near,
+            -near,
+            DVec3::Y,
+            -DVec3::Y,
+        ],
+        edges: vec![vec![0, 1, 0], vec![2, 3, 4, 5], vec![6, 7]],
+        vertices: 1,
+        ..Samples::of(&fixtures::block(), 1.0)
+    };
+
+    assert!(samples.join_touches(1.0), "none is joined");
+
+    assert_eq!(
+        samples.edges,
+        [vec![0, 1, 0], vec![1, 3, 4], vec![1]],
+        "an edge closed on a vertex keeps it at both ends, a ring holds its \
+         place once, and one drawn whole within the tolerance is that place"
+    );
+}
