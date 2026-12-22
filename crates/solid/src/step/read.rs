@@ -1,8 +1,8 @@
 //! A file's text read back into the listing of each solid it holds: its
 //! instances parsed, then for each solid the unit its lengths are written in
-//! read and the solid walked from its shell down to its points, each surface
-//! and curve read onto the kernel's own, a cone's angle in the unit the
-//! file's angles are in.
+//! read and the solid walked, once for each instance of it, from its shell
+//! down to its points, each surface and curve read onto the kernel's own, a
+//! cone's angle in the unit the file's angles are in.
 
 mod analytic;
 mod between;
@@ -10,6 +10,7 @@ mod conic;
 mod fitted;
 mod geometry;
 mod laid_back;
+mod occurring;
 mod offset;
 mod placing;
 mod shell;
@@ -40,12 +41,17 @@ const GENERIC: [&str; 6] = [
     "SURFACE",
 ];
 
-/// The listing of each of the file's manifold solids, in the order of their
-/// numbers, its lengths, read in the unit its own representation assigns, in
-/// units of `millimetres_per_unit`, and the number in the file of each face it
-/// lists, each solid standing where the file places it. A file placing one in a
-/// way not read, or of several mapping one elsewhere, is declined, by how many
-/// it holds.
+/// The most instances of its solids a file is read as, past which what its
+/// assemblies expand to is declined.
+const INSTANCES: usize = 10_000;
+
+/// The listing of each instance of each of the file's manifold solids, the
+/// solids in the order of their numbers, its lengths, read in the unit its own
+/// representation assigns, in units of `millimetres_per_unit`, and the number
+/// in the file of each face it lists, each instance standing where the file
+/// places it. A file placing a solid in a way not read, or of several mapping
+/// one elsewhere, or placing its solids more times than are read, is declined,
+/// by how many it holds.
 pub fn listings(
     text: &str,
     millimetres_per_unit: f64,
@@ -71,9 +77,21 @@ pub fn listings(
     if count > 1 && exchange.maps_something()? {
         return Err(Unread::PlacedSolids { count });
     }
-    (solids.into_iter())
-        .map(|solid| exchange.listing_of(solid, count))
-        .collect()
+    let placements = exchange.placements()?;
+    let mut listings = Vec::new();
+    for solid in solids {
+        let (representation, context) = units::holding(&exchange.instances, solid)?;
+        exchange.placed = DAffine3::IDENTITY;
+        let placed = exchange
+            .placed_from(&placements, representation, INSTANCES - listings.len())?
+            .ok_or(Unread::PlacedSolids { count })?;
+        exchange.read_in(context)?;
+        for placed in placed {
+            exchange.placed = placed;
+            listings.push(shell::listing(&exchange, solid)?);
+        }
+    }
+    Ok(listings)
 }
 
 /// The instances of a file, the context of the representation of the solid
@@ -96,18 +114,6 @@ struct Entity<'a> {
 }
 
 impl Exchange {
-    /// The listing of `solid`, one of the `count` the file holds.
-    fn listing_of(&mut self, solid: usize, count: usize) -> Result<(Listing, Vec<usize>), Unread> {
-        let (representation, context) = units::holding(&self.instances, solid)?;
-        self.placed = DAffine3::IDENTITY;
-        let placed = self
-            .placed_from(representation)?
-            .ok_or(Unread::PlacedSolids { count })?;
-        self.read_in(context)?;
-        self.placed = placed;
-        shell::listing(self, solid)
-    }
-
     /// Reads what follows in the units `context` assigns.
     fn read_in(&mut self, context: usize) -> Result<(), Unread> {
         self.context = context;

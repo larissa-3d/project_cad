@@ -1,8 +1,8 @@
-//! A STEP file holding several solids, read into one body each: in file
-//! order, each in the units of the representation holding it, and declined as
-//! a whole rather than half read — by the reason of a solid the reader does
-//! not take, or because the file moves one of them by a transformation, which
-//! nothing reads yet (#1215).
+//! A STEP file holding several solids, read into one body to each instance of
+//! each: solids in file order, each in the units of the representation holding
+//! it and where the file places it, and declined as a whole rather than half
+//! read — by the reason of a solid the reader does not take, or because the
+//! file places one in a way not read.
 //!
 //! Closes #1216 — the reader's half of "A STEP of two solids opens as two
 //! reference bodies". The part's half is transcribed in
@@ -20,9 +20,8 @@
 //!   reason —
 //!   `one_solid_the_reader_declines_declines_the_whole_file_with_its_reason`
 //! - out of scope, placing bodies by a transformation (#1215): rather than
-//!   drawn on top of each other, the solids of a file that moves one are
-//!   declined, by how many the file holds —
-//!   `a_file_of_several_solids_that_moves_one_by_a_transformation_is_declined`,
+//!   drawn on top of each other, the solids of a file that places one in a way
+//!   not read are declined, by how many the file holds —
 //!   `a_file_of_several_solids_that_maps_one_elsewhere_is_declined`;
 //!   found in review: and one that places its components by a Cartesian
 //!   operator rather than by an item-defined transformation, whatever the
@@ -31,9 +30,9 @@
 //!   a transformation that moves nothing declines nothing —
 //!   `solids_placed_by_transformations_that_move_nothing_are_read`,
 //!   `solids_mapped_onto_their_own_origins_are_read`
-//! - what must not break: a file of one solid opens as before, whatever
-//!   transformations it holds —
-//!   `a_file_of_one_solid_is_read_as_before_whatever_transformations_it_holds`
+//! - what must not break: a file of one solid whose transformations move
+//!   nothing opens as before —
+//!   `a_file_of_one_solid_whose_placements_move_nothing_is_read_as_before`
 //!
 //! Closes #1215.
 //! - A STEP whose solid is placed by an `ITEM_DEFINED_TRANSFORMATION` opens
@@ -50,7 +49,11 @@
 //!   `CONTEXT_DEPENDENT_SHAPE_REPRESENTATION`); every solid of a multi-solid
 //!   file is placed, a solid instanced several times shows once per instance,
 //!   nested and reused sub-assemblies compose —
-//!   `an_assembly_places_every_solid_once_for_each_of_its_instances`
+//!   `an_assembly_places_every_solid_once_for_each_of_its_instances`,
+//!   `a_sub_assembly_used_twice_composes_the_placements_along_each_path`,
+//!   `a_solid_an_assembly_moves_is_read_where_it_is_placed`; the product
+//!   structure says which of two representations is placed in the other —
+//!   `the_product_structure_says_which_way_a_relationship_is_written`
 //! - A placement form the reader cannot read is declined
 //!   (`Unread::PlacedSolids`), never drawn at a wrong place; this holds for a
 //!   one-solid file too —
@@ -366,9 +369,19 @@ impl Added {
     }
 
     fn add(&mut self, record: String) -> usize {
+        let number = self.reserve();
+        self.write(number, record);
+        number
+    }
+
+    /// A number for an instance written later.
+    fn reserve(&mut self) -> usize {
         self.next += 1;
-        self.data += &format!("#{}={record};\n", self.next);
         self.next
+    }
+
+    fn write(&mut self, number: usize, record: String) {
+        self.data += &format!("#{number}={record};\n");
     }
 
     fn point(&mut self, at: DVec3) -> usize {
@@ -554,11 +567,6 @@ fn declines_either_box_stood_elsewhere(set_out: fn(&str, &[Seat]) -> String) {
 }
 
 #[test]
-fn a_file_of_several_solids_that_moves_one_by_a_transformation_is_declined() {
-    declines_either_box_stood_elsewhere(assembled);
-}
-
-#[test]
 fn a_file_of_several_solids_that_maps_one_elsewhere_is_declined() {
     declines_either_box_stood_elsewhere(mapped);
 }
@@ -593,24 +601,21 @@ fn solids_mapped_onto_their_own_origins_are_read() {
 }
 
 #[test]
-fn a_file_of_one_solid_is_read_as_before_whatever_transformations_it_holds() {
+fn a_file_of_one_solid_whose_placements_move_nothing_is_read_as_before() {
     let expected = alone(BOX_WITH_A_HOLE);
 
-    for (way, elsewhere) in ELSEWHERE {
-        for (written, text) in [
-            ("assembled", assembled(BOX_WITH_A_HOLE, &[elsewhere])),
-            ("mapped", mapped(BOX_WITH_A_HOLE, &[elsewhere])),
-            ("operated", operated(BOX_WITH_A_HOLE, &[elsewhere])),
-        ] {
-            let read = alone(&text);
+    for (written, text) in [
+        ("assembled", assembled(BOX_WITH_A_HOLE, &[HOME])),
+        ("mapped", mapped(BOX_WITH_A_HOLE, &[HOME])),
+    ] {
+        let read = alone(&text);
 
-            assert!(
-                is_the_body(&read, &expected),
-                "one solid {written}, {way}, is read as {}, not {}",
-                told(&read),
-                told(&expected)
-            );
-        }
+        assert!(
+            is_the_body(&read, &expected),
+            "one solid {written} where it was drawn is read as {}, not {}",
+            told(&read),
+            told(&expected)
+        );
     }
 }
 
@@ -672,10 +677,12 @@ const TAKEN_TO: Seat = Seat {
     reference: DVec3::X,
 };
 
-/// Asserts that `read` is `drawn`, taken from `HELD_BY` onto `TAKEN_TO`: its
-/// volume, its box, and what a ray aimed at it meets.
-fn stands_placed(read: &Body, drawn: &Body) {
-    let placement = frame(TAKEN_TO) * frame(HELD_BY).inverse();
+/// A ray: what it is aimed at, where from and along what.
+type Aim = (&'static str, DVec3, DVec3);
+
+/// Asserts that `read` is `drawn`, a box, moved by `placement`: its volume, its
+/// box, and what each ray of `aims`, moved alike, meets.
+fn stands_at(read: &Body, drawn: &Body, placement: DAffine3, aims: &[Aim], of: &str) {
     let (low, high) = drawn.bounds().expect("the box holds matter");
     let corners: Vec<DVec3> = (0..8)
         .map(|corner| {
@@ -695,29 +702,21 @@ fn stands_placed(read: &Body, drawn: &Body) {
     assert!(
         (read_low - expected_low).abs().max_element() <= 1e-6
             && (read_high - expected_high).abs().max_element() <= 1e-6,
-        "the box stands from {read_low} to {read_high}, the file places it from \
+        "{of} stands from {read_low} to {read_high}, the file places it from \
          {expected_low} to {expected_high}"
     );
-    assert!(read.is_exact());
-    assert_eq!(faces(read), faces(drawn));
+    assert!(read.is_exact(), "{of} is not exact");
+    assert_eq!(faces(read), faces(drawn), "{of}: its faces");
     assert!(
         (read.volume() - drawn.volume()).abs() <= 1e-9 * drawn.volume(),
-        "the placed box holds {} mm³, not {}",
+        "{of} holds {} mm³, not {}",
         read.volume(),
         drawn.volume()
     );
 
-    for (aim, from, along) in [
-        ("the top", DVec3::new(40.0, 25.0, 40.0), DVec3::NEG_Z),
-        ("the bottom", DVec3::new(40.0, 25.0, -30.0), DVec3::Z),
-        ("the left", DVec3::new(-20.0, 25.0, 6.0), DVec3::X),
-        ("the right", DVec3::new(80.0, 25.0, 6.0), DVec3::NEG_X),
-        ("the front", DVec3::new(40.0, -20.0, 6.0), DVec3::Y),
-        ("the back", DVec3::new(40.0, 60.0, 6.0), DVec3::NEG_Y),
-        ("down the hole", DVec3::new(17.9, 13.3, 40.0), DVec3::NEG_Z),
-    ] {
+    for &(aim, from, along) in aims {
         let expected = drawn.ray_hit(from, along);
-        assert_eq!(expected.is_none(), aim == "down the hole", "{aim}");
+        assert_eq!(expected.is_none(), aim == "down the hole", "{of}, {aim}");
 
         let met = read.ray_hit(
             placement.transform_point3(from),
@@ -732,11 +731,28 @@ fn stands_placed(read: &Body, drawn: &Body) {
                     && met
                         .normal
                         .abs_diff_eq(placement.transform_vector3(expected.normal), 1e-9),
-                "{aim}: the placed box is met as {met:?}, the box as drawn as {expected:?}"
+                "{of}, {aim}: met as {met:?}, the box as drawn as {expected:?}"
             ),
-            _ => panic!("{aim}: the placed box is met as {met:?}, not as {expected:?}"),
+            _ => panic!("{of}, {aim}: met as {met:?}, not as {expected:?}"),
         }
     }
+}
+
+/// Asserts that `read` is the box with a hole `drawn`, taken from `HELD_BY`
+/// onto `TAKEN_TO`.
+fn stands_placed(read: &Body, drawn: &Body) {
+    let aims = [
+        ("the top", DVec3::new(40.0, 25.0, 40.0), DVec3::NEG_Z),
+        ("the bottom", DVec3::new(40.0, 25.0, -30.0), DVec3::Z),
+        ("the left", DVec3::new(-20.0, 25.0, 6.0), DVec3::X),
+        ("the right", DVec3::new(80.0, 25.0, 6.0), DVec3::NEG_X),
+        ("the front", DVec3::new(40.0, -20.0, 6.0), DVec3::Y),
+        ("the back", DVec3::new(40.0, 60.0, 6.0), DVec3::NEG_Y),
+        ("down the hole", DVec3::new(17.9, 13.3, 40.0), DVec3::NEG_Z),
+    ];
+    let placement = frame(TAKEN_TO) * frame(HELD_BY).inverse();
+
+    stands_at(read, drawn, placement, &aims, "the box");
 }
 
 #[test]
@@ -751,4 +767,280 @@ fn each_frame_of_a_placement_is_read_in_the_units_of_the_representation_holding_
     let read = alone(&stood(BOX_WITH_A_HOLE_IN_INCHES, 25.4, HELD_BY, TAKEN_TO));
 
     stands_placed(&read, &alone(BOX_WITH_A_HOLE_IN_INCHES));
+}
+
+/// A ray onto each side of the box `drawn` fills, off its middle.
+fn around(drawn: &Body) -> [Aim; 6] {
+    let (low, high) = drawn.bounds().expect("the box holds matter");
+    let at = low + (high - low) * DVec3::new(0.77, 0.81, 0.45);
+    let (below, above) = (low - DVec3::splat(20.0), high + DVec3::splat(20.0));
+    [
+        ("the top", DVec3::new(at.x, at.y, above.z), DVec3::NEG_Z),
+        ("the bottom", DVec3::new(at.x, at.y, below.z), DVec3::Z),
+        ("the left", DVec3::new(below.x, at.y, at.z), DVec3::X),
+        ("the right", DVec3::new(above.x, at.y, at.z), DVec3::NEG_X),
+        ("the front", DVec3::new(at.x, below.y, at.z), DVec3::Y),
+        ("the back", DVec3::new(at.x, above.y, at.z), DVec3::NEG_Y),
+    ]
+}
+
+/// Asserts that `read` is each box of `expected`, in this order, moved by its
+/// placement.
+fn stand_in_order(scene: &str, read: &[Body], expected: &[(&Body, DAffine3)]) {
+    assert_eq!(
+        read.len(),
+        expected.len(),
+        "{scene}: a body to each instance of each solid"
+    );
+    for (rank, (body, &(drawn, placement))) in read.iter().zip(expected).enumerate() {
+        let of = format!("{scene}, body {rank}");
+        stands_at(body, drawn, placement, &around(drawn), &of);
+    }
+}
+
+/// A product of an assembly being written: its definition, the representation
+/// of its shape, written last, and the frames that one holds.
+struct Product {
+    definition: usize,
+    shape: usize,
+    context: usize,
+    own: usize,
+    frames: Vec<usize>,
+}
+
+/// The solids of several files as the products of one assembly, written the way
+/// CAD programs write one: the representation of a product's shape holds its
+/// own frame and one to each occurrence in it, and shares its coordinates with
+/// the representation of the solid the product holds, if it holds one.
+struct Assembly {
+    solids: String,
+    held: Vec<(usize, usize)>,
+    added: Added,
+    products: Vec<Product>,
+}
+
+impl Assembly {
+    fn of(files: &[&str]) -> Assembly {
+        let written = together(files);
+        let solids: String = (written.split_inclusive('\n'))
+            .filter(|line| !line.contains("SHAPE_DEFINITION_REPRESENTATION("))
+            .collect();
+        assert_ne!(solids, written, "the files describe their own products");
+        Assembly {
+            held: solid_representations(&solids),
+            solids,
+            added: Added::new(),
+            products: Vec::new(),
+        }
+    }
+
+    /// A product holding no solid of its own.
+    fn assembly(&mut self) -> usize {
+        let context = self.held[0].1;
+        self.product(context)
+    }
+
+    /// The product holding the solid of the file of this rank.
+    fn part(&mut self, rank: usize) -> usize {
+        let (representation, context) = self.held[rank];
+        let product = self.product(context);
+        let shape = self.products[product].shape;
+        self.added.add(format!(
+            "SHAPE_REPRESENTATION_RELATIONSHIP('SRR','None',#{shape},#{representation})"
+        ));
+        product
+    }
+
+    fn product(&mut self, context: usize) -> usize {
+        let added = &mut self.added;
+        let definition = added.add("PRODUCT_DEFINITION('','',$,$)".into());
+        let defined = added.add(format!("PRODUCT_DEFINITION_SHAPE($,$,#{definition})"));
+        let shape = added.reserve();
+        added.add(format!(
+            "SHAPE_DEFINITION_REPRESENTATION(#{defined},#{shape})"
+        ));
+        let own = added.seat(HOME);
+        self.products.push(Product {
+            definition,
+            shape,
+            context,
+            own,
+            frames: vec![own],
+        });
+        self.products.len() - 1
+    }
+
+    /// An occurrence of `child` in `parent`, standing at `seat` there.
+    fn place(&mut self, child: usize, parent: usize, seat: Seat) {
+        self.occurrence(child, parent, seat, false);
+    }
+
+    /// The same, its relationship written from the parent to the child.
+    fn place_written_backwards(&mut self, child: usize, parent: usize, seat: Seat) {
+        self.occurrence(child, parent, seat, true);
+    }
+
+    fn occurrence(&mut self, child: usize, parent: usize, seat: Seat, backwards: bool) {
+        let target = self.added.seat(seat);
+        self.products[parent].frames.push(target);
+        let (child, parent) = (&self.products[child], &self.products[parent]);
+        let mut ends = [(child.shape, child.own), (parent.shape, target)];
+        if backwards {
+            ends.reverse();
+        }
+        let [(first, first_frame), (second, second_frame)] = ends;
+        let added = &mut self.added;
+        let transformation = added.add(format!(
+            "ITEM_DEFINED_TRANSFORMATION($,$,#{first_frame},#{second_frame})"
+        ));
+        let relationship = added.add(format!(
+            "(REPRESENTATION_RELATIONSHIP($,$,#{first},#{second})\
+             REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION(#{transformation})\
+             SHAPE_REPRESENTATION_RELATIONSHIP())"
+        ));
+        let usage = added.add(format!(
+            "NEXT_ASSEMBLY_USAGE_OCCURRENCE('','','',#{},#{},$)",
+            parent.definition, child.definition
+        ));
+        let occurrence = added.add(format!("PRODUCT_DEFINITION_SHAPE($,$,#{usage})"));
+        added.add(format!(
+            "CONTEXT_DEPENDENT_SHAPE_REPRESENTATION(#{relationship},#{occurrence})"
+        ));
+    }
+
+    fn written(mut self) -> String {
+        for product in &self.products {
+            let frames: Vec<String> = (product.frames.iter())
+                .map(|frame| format!("#{frame}"))
+                .collect();
+            self.added.write(
+                product.shape,
+                format!(
+                    "SHAPE_REPRESENTATION('',({}),#{})",
+                    frames.join(","),
+                    product.context
+                ),
+            );
+        }
+        with(&self.solids, &self.added.data)
+    }
+}
+
+/// Where occurrences stand in their parents, none turned by right angles only
+/// and no two commuting.
+const PLACES: [Seat; 3] = [
+    TAKEN_TO,
+    Seat {
+        origin: DVec3::new(-90.0, 15.0, 60.0),
+        axis: DVec3::new(0.0, 1.0, 1.0),
+        reference: DVec3::new(1.0, 1.0, 0.0),
+    },
+    Seat {
+        origin: DVec3::new(10.0, -150.0, 30.0),
+        axis: DVec3::new(2.0, -1.0, 0.5),
+        reference: DVec3::Y,
+    },
+];
+
+#[test]
+fn a_solid_an_assembly_moves_is_read_where_it_is_placed() {
+    let drawn = [alone(BOX_WITH_A_HOLE), alone(BOX_WITH_A_SPHERICAL_VOID)];
+
+    for (way, elsewhere) in ELSEWHERE {
+        let read = bodies(&assembled(BOX_WITH_A_HOLE, &[elsewhere]), way);
+        stand_in_order(
+            &format!("the only box {way}"),
+            &read,
+            &[(&drawn[0], frame(elsewhere))],
+        );
+
+        for (moved, seats) in [
+            ("the first", [elsewhere, HOME]),
+            ("the second", [HOME, elsewhere]),
+        ] {
+            let read = bodies(&assembled(&two_boxes(), &seats), way);
+            stand_in_order(
+                &format!("{moved} of two boxes {way}"),
+                &read,
+                &[(&drawn[0], frame(seats[0])), (&drawn[1], frame(seats[1]))],
+            );
+        }
+    }
+}
+
+#[test]
+fn an_assembly_places_every_solid_once_for_each_of_its_instances() {
+    let [first, second, third] = PLACES;
+    let mut written = Assembly::of(&[BOX_WITH_A_HOLE, BOX_WITH_A_SPHERICAL_VOID]);
+    let root = written.assembly();
+    let holed = written.part(0);
+    let voided = written.part(1);
+    written.place(holed, root, first);
+    written.place(voided, root, second);
+    written.place(holed, root, third);
+    let scene = "two parts, one of them used twice";
+
+    let read = bodies(&written.written(), scene);
+
+    let holed = alone(BOX_WITH_A_HOLE);
+    let voided = alone(BOX_WITH_A_SPHERICAL_VOID);
+    stand_in_order(
+        scene,
+        &read,
+        &[
+            (&holed, frame(first)),
+            (&holed, frame(third)),
+            (&voided, frame(second)),
+        ],
+    );
+}
+
+#[test]
+fn a_sub_assembly_used_twice_composes_the_placements_along_each_path() {
+    let [first, second, third] = PLACES;
+    let mut written = Assembly::of(&[BOX_WITH_A_HOLE, BOX_WITH_A_SPHERICAL_VOID]);
+    let root = written.assembly();
+    let sub = written.part(1);
+    let holed = written.part(0);
+    written.place(holed, sub, second);
+    written.place(sub, root, first);
+    written.place(sub, root, third);
+    let scene = "a sub-assembly of a solid of its own and a part, used twice";
+
+    let read = bodies(&written.written(), scene);
+
+    let holed = alone(BOX_WITH_A_HOLE);
+    let voided = alone(BOX_WITH_A_SPHERICAL_VOID);
+    stand_in_order(
+        scene,
+        &read,
+        &[
+            (&holed, frame(first) * frame(second)),
+            (&holed, frame(third) * frame(second)),
+            (&voided, frame(first)),
+            (&voided, frame(third)),
+        ],
+    );
+}
+
+#[test]
+fn the_product_structure_says_which_way_a_relationship_is_written() {
+    let [first, second, _] = PLACES;
+    let mut written = Assembly::of(&[BOX_WITH_A_HOLE, BOX_WITH_A_SPHERICAL_VOID]);
+    let root = written.assembly();
+    let holed = written.part(0);
+    let voided = written.part(1);
+    written.place_written_backwards(holed, root, first);
+    written.place(voided, root, second);
+    let scene = "one relationship written from the parent to the child";
+
+    let read = bodies(&written.written(), scene);
+
+    let holed = alone(BOX_WITH_A_HOLE);
+    let voided = alone(BOX_WITH_A_SPHERICAL_VOID);
+    stand_in_order(
+        scene,
+        &read,
+        &[(&holed, frame(first)), (&voided, frame(second))],
+    );
 }

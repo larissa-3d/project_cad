@@ -23,8 +23,12 @@ Back to the [crate page](README.md).
   `solid/src/step/geometry/conic.rs`
   Way in: `step::of`, `step::of_bodies`, `Unwritten`, `Instances`, `surface`, `curve`, `written`, `context`,
   `shaped_by`
-- A STEP file read back into a body for each manifold solid it holds, in the order of their numbers
-  (#1216): its numbered instances parsed, then for each solid the length unit and the plane angle
+- A STEP file read back into a body for each instance of each manifold solid it holds, the solids
+  in the order of their numbers (#1216), each body where the file places it (#1215): a solid stands
+  once for each way up from its representation through the relationships carrying an
+  `ITEM_DEFINED_TRANSFORMATION`, the product structure saying which representation is placed in
+  which and the first standing for the placed one where it says nothing, the motion applied to each
+  point and direction as it is read; its numbered instances parsed, then for each solid the length unit and the plane angle
   unit a cone or a trimmed curve is written in, of its own representation, read, and the solid
   walked from its closed shells — the outer one, then each void of a solid with voids, an oriented
   shell turning its faces and their bounds inside out — to its faces' surfaces, its edges' curves
@@ -39,14 +43,16 @@ Back to the [crate page](README.md).
   volume, else declined by the face's number as a face turned into its solid; declined as a whole by
   the entity it stops at — malformed, no solid, a surface, an instance or a unit it does not take,
   an edge standing off its faces, a trim off its vertex — or by the kernel building no body of what
-  it holds, or, holding several solids, because a transformation or a mapped item of it moves a
-  placement, which nothing applies (#1185, #1198, #1216)
+  it holds, or by a placement not read — by another operator, between frames not held, against the
+  product structure, coming back on itself, or expanding to more instances than are read — or,
+  holding several solids, because a mapped item of it moves a placement, which nothing applies
+  (#1185, #1198, #1216)
   File: `solid/src/step/read.rs`, `solid/src/step/read/text.rs`, `solid/src/step/read/units.rs`,
   `solid/src/step/read/geometry.rs`, `solid/src/step/read/shell.rs`,
   `solid/src/step/read/between.rs`, `solid/src/step/read/conic.rs`, `solid/src/step/read/fitted.rs`,
   `solid/src/step/read/laid_back.rs`, `solid/src/step/read/analytic.rs`,
-  `solid/src/step/read/placing.rs`, `solid/src/step/facing.rs`
-  Way in: `step::read` → `Unread`, `listings`, `moves_something`, `Unread::FaceInsideOut`, `inside_out`, `listing`, `Exchange`,
+  `solid/src/step/read/placing.rs`, `solid/src/step/read/occurring.rs`, `solid/src/step/facing.rs`
+  Way in: `step::read` → `Unread`, `listings`, `placements`, `placed_from`, `occurrences`, `maps_something`, `Unread::FaceInsideOut`, `inside_out`, `listing`, `Exchange`,
   `Entity`, `instances`, `Value`, `Record`, `shells`, `corners`, `Lying`, `Spline`, `rational`,
   `own`, `allowance`, `laid_back`, `Run`, `Analytic`, `analytic`, `parameter`, `Stretch`, `holds`,
   `reach`

@@ -104,8 +104,8 @@ pub enum Unread {
     Declined(Declined),
 }
 
-/// Each manifold solid of the file as an exact body, in the order of their
-/// numbers, its lengths read in millimetres and given back in units of
+/// Each instance of each manifold solid of the file as an exact body where the
+/// file places it, the solids in the order of their numbers, its lengths read in millimetres and given back in units of
 /// `millimetres_per_unit`, each face answering to its rank in the closed
 /// shells of its solid, the outer one first and then each void's. One solid
 /// declined declines the file.

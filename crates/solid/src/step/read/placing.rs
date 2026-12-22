@@ -1,85 +1,112 @@
 //! Where a file places what it holds. A solid stands where its representation
 //! writes it, then is taken up by each item-defined transformation placing
 //! that representation, or one sharing its coordinates, in another: from the
-//! frame it names among the first's items onto the one among the second's. A
-//! placement by any other operator, between frames the two do not hold, or of
-//! one representation several times over is not read. Nothing applies a mapped
-//! item either, so a file of several solids mapping one elsewhere is declined
-//! rather than read with them where they do not stand.
+//! frame it names among the placed one's items onto the one among the other's.
+//! A solid stands once for each way up from its representation to one placed
+//! in nothing. A placement by any other operator, between frames the two do
+//! not hold, against what the product structure says, or coming back on itself
+//! is not read. Nothing applies a mapped item either, so a file of several
+//! solids mapping one elsewhere is declined rather than read with them where
+//! they do not stand.
 
-use std::collections::BTreeSet;
+use std::collections::btree_map::Entry;
+use std::collections::{BTreeMap, BTreeSet};
 
 use glam::{DAffine3, DMat3, DVec3};
 
 use super::Exchange;
+use super::occurring::backwards;
 use super::text::Value;
 use crate::step::Unread;
 
-/// A representation placed in another by the operator of their relationship.
+/// The placements of a file, each representation going by one name with all
+/// those sharing its coordinates.
+pub(super) struct Placements {
+    names: BTreeMap<usize, usize>,
+    /// Those placing each representation in another, in the order of their
+    /// relationships.
+    above: BTreeMap<usize, Vec<Placement>>,
+}
+
 struct Placement {
-    child: usize,
     parent: usize,
+    /// None where the product structure names neither end as the one placed.
+    written: Option<Written>,
+}
+
+/// What a relationship writes of a placement: its two representations, its
+/// operator, and whether it is the second that is placed.
+#[derive(Clone, Copy)]
+struct Written {
+    between: [usize; 2],
     operator: usize,
+    backwards: bool,
+}
+
+/// A step of the walk up the placements: onto a representation, moved there by
+/// what was walked, and back off it.
+enum Step {
+    Up(usize, DAffine3),
+    Back(usize),
 }
 
 impl Exchange {
-    /// The motion from the coordinates of `representation` to where the file
-    /// places them: none where a placement on the way up is not read, or comes
-    /// back on itself.
+    /// The motions from the coordinates of `representation` to where the file
+    /// places them, one for each way up to a representation placed in nothing,
+    /// those through an earlier relationship first. None where a placement on
+    /// a way is not read or comes back on itself, or where there are more ways
+    /// than `most`.
     pub(super) fn placed_from(
         &mut self,
-        mut representation: usize,
-    ) -> Result<Option<DAffine3>, Unread> {
-        let placements = self.placements()?;
-        let mut placed = DAffine3::IDENTITY;
-        let mut met = BTreeSet::new();
-        while !met.contains(&representation) {
-            let shared = self.sharing(representation);
-            let above: Vec<&Placement> = (placements.iter())
-                .filter(|placement| shared.contains(&placement.child))
-                .collect();
-            met.extend(shared);
-            let [placement] = above[..] else {
-                return Ok(above.is_empty().then_some(placed));
-            };
-            let Some(motion) = self.motion(placement)? else {
-                break;
-            };
-            placed = motion * placed;
-            representation = placement.parent;
-        }
-        Ok(None)
-    }
-
-    /// `representation` and every one sharing its coordinates: those a
-    /// relationship with no transformation links to it, however far.
-    fn sharing(&self, representation: usize) -> BTreeSet<usize> {
-        let mut shared = BTreeSet::from([representation]);
-        loop {
-            let before = shared.len();
-            for records in self.instances.values() {
-                if let [record] = records.as_slice()
-                    && matches!(
-                        record.keyword.as_str(),
-                        "SHAPE_REPRESENTATION_RELATIONSHIP" | "REPRESENTATION_RELATIONSHIP"
-                    )
-                    && let [_, _, Value::Reference(one), Value::Reference(other)] =
-                        record.values.as_slice()
-                    && (shared.contains(one) || shared.contains(other))
-                {
-                    shared.extend([one, other]);
+        placements: &Placements,
+        representation: usize,
+        most: usize,
+    ) -> Result<Option<Vec<DAffine3>>, Unread> {
+        let mut placed = Vec::new();
+        let mut way = BTreeSet::new();
+        let start = placements.name(representation);
+        let mut steps = vec![Step::Up(start, DAffine3::IDENTITY)];
+        while let Some(step) = steps.pop() {
+            let (representation, motion) = match step {
+                Step::Up(representation, motion) => (representation, motion),
+                Step::Back(representation) => {
+                    way.remove(&representation);
+                    continue;
                 }
+            };
+            if !way.insert(representation) {
+                return Ok(None);
             }
-            if shared.len() == before {
-                return shared;
+            steps.push(Step::Back(representation));
+            let Some(above) = placements.above.get(&representation) else {
+                if placed.len() == most {
+                    return Ok(None);
+                }
+                placed.push(motion);
+                continue;
+            };
+            for placement in above.iter().rev() {
+                let Some(written) = placement.written else {
+                    return Ok(None);
+                };
+                let Some(further) = self.motion(written)? else {
+                    return Ok(None);
+                };
+                steps.push(Step::Up(placement.parent, further * motion));
             }
         }
+        Ok(Some(placed))
     }
 
-    /// Each relationship of the file that carries a transformation, its first
-    /// representation placed in its second.
-    fn placements(&self) -> Result<Vec<Placement>, Unread> {
-        let mut placements = Vec::new();
+    /// Each relationship of the file that carries a transformation, as a
+    /// placement of one of its representations in the other.
+    pub(super) fn placements(&self) -> Result<Placements, Unread> {
+        let names = self.names();
+        let occurrences = self.occurrences(&names);
+        let mut placements = Placements {
+            names,
+            above: BTreeMap::new(),
+        };
         for &number in self.instances.keys() {
             let Some(related) =
                 self.part(number, "REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION")
@@ -90,28 +117,76 @@ impl Exchange {
             // record itself where the instance is not a complex one.
             let operator = related.reference(related.values.len().saturating_sub(1))?;
             let between = (self.part(number, "REPRESENTATION_RELATIONSHIP")).unwrap_or(related);
-            placements.push(Placement {
-                child: between.reference(2)?,
-                parent: between.reference(3)?,
-                operator,
-            });
+            let between = [between.reference(2)?, between.reference(3)?];
+            let ends = between.map(|end| placements.name(end));
+            let said = backwards(occurrences.get(&number), ends);
+            // Where neither way is the one, both ends are held to be placed.
+            for placed in [false, true] {
+                if said.is_some_and(|said| said != placed) {
+                    continue;
+                }
+                let [child, parent] = if placed { [ends[1], ends[0]] } else { ends };
+                let written = said.map(|backwards| Written {
+                    between,
+                    operator,
+                    backwards,
+                });
+                let above = placements.above.entry(child).or_default();
+                above.push(Placement { parent, written });
+            }
         }
         Ok(placements)
     }
 
-    /// The motion taking the child's frame onto the parent's, each read in the
+    /// The name of each representation sharing its coordinates with others:
+    /// those a relationship with no transformation links, however far, go by
+    /// one.
+    fn names(&self) -> BTreeMap<usize, usize> {
+        let mut linked: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+        for records in self.instances.values() {
+            if let [record] = records.as_slice()
+                && matches!(
+                    record.keyword.as_str(),
+                    "SHAPE_REPRESENTATION_RELATIONSHIP" | "REPRESENTATION_RELATIONSHIP"
+                )
+                && let [_, _, Value::Reference(one), Value::Reference(other)] =
+                    record.values.as_slice()
+            {
+                linked.entry(*one).or_default().push(*other);
+                linked.entry(*other).or_default().push(*one);
+            }
+        }
+        let mut names = BTreeMap::new();
+        for &name in linked.keys() {
+            let mut reached = vec![name];
+            while let Some(representation) = reached.pop() {
+                if let Entry::Vacant(unnamed) = names.entry(representation) {
+                    unnamed.insert(name);
+                    reached.extend(linked.get(&representation).into_iter().flatten());
+                }
+            }
+        }
+        names
+    }
+
+    /// The motion taking the placed frame onto the other, each read in the
     /// units of the representation holding it, whichever of the two the
     /// operator names first: none for an operator not read.
-    fn motion(&mut self, placement: &Placement) -> Result<Option<DAffine3>, Unread> {
-        let Some(operator) = self.part(placement.operator, "ITEM_DEFINED_TRANSFORMATION") else {
+    fn motion(&mut self, written: Written) -> Result<Option<DAffine3>, Unread> {
+        let Some(operator) = self.part(written.operator, "ITEM_DEFINED_TRANSFORMATION") else {
             return Ok(None);
         };
         let (first, second) = (operator.reference(2)?, operator.reference(3)?);
-        for (own, target) in [(first, second), (second, first)] {
-            if let (Some(from), Some(onto)) = (
-                self.frame(placement.child, own)?,
-                self.frame(placement.parent, target)?,
+        for (one, other) in [(first, second), (second, first)] {
+            if let (Some(one), Some(other)) = (
+                self.frame(written.between[0], one)?,
+                self.frame(written.between[1], other)?,
             ) {
+                let (from, onto) = if written.backwards {
+                    (other, one)
+                } else {
+                    (one, other)
+                };
                 return Ok(Some(onto * from.inverse()));
             }
         }
@@ -168,5 +243,11 @@ impl Exchange {
         let reference = along(3, DVec3::X)?;
         let across = (reference - axis * axis.dot(reference)).try_normalize()?;
         Some([origin, axis, across])
+    }
+}
+
+impl Placements {
+    fn name(&self, representation: usize) -> usize {
+        *self.names.get(&representation).unwrap_or(&representation)
     }
 }
