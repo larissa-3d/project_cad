@@ -42,7 +42,10 @@
 //!   `a_solid_placed_by_an_item_defined_transformation_opens_where_the_file_places_it`,
 //!   and each frame of the transformation read in the units of the
 //!   representation holding it —
-//!   `each_frame_of_a_placement_is_read_in_the_units_of_the_representation_holding_it`
+//!   `each_frame_of_a_placement_is_read_in_the_units_of_the_representation_holding_it`;
+//!   found in review: and a placed solid still opens, two of its round faces a
+//!   hair off one axis included —
+//!   `a_placed_solid_opens_though_two_of_its_round_faces_stand_a_hair_off_one_axis`
 //! - A part placed by an assembly's `REPRESENTATION_RELATIONSHIP` opens where
 //!   the file places it (`NEXT_ASSEMBLY_USAGE_OCCURRENCE` and
 //!   `CONTEXT_DEPENDENT_SHAPE_REPRESENTATION`); every solid of a multi-solid
@@ -62,6 +65,8 @@
 //! - What must not break: fixtures in their own frame read as before; other
 //!   declined cases keep their names; STEP export and its round trip — no test:
 //!   the tests already reading and writing STEP hold it, unchanged
+
+mod step_reader;
 
 use std::f64::consts::PI;
 
@@ -678,6 +683,45 @@ const TAKEN_TO: Seat = Seat {
     reference: DVec3::X,
 };
 
+#[test]
+fn a_placed_solid_opens_though_two_of_its_round_faces_stand_a_hair_off_one_axis() {
+    let drawn = step_reader::hand_written::dumbbell(DVec3::new(5e-8, 0.0, 0.0));
+    let volume = PI * 187.5;
+    let at_home = alone(&drawn);
+    assert!(
+        (at_home.volume() - volume).abs() <= 1e-6 * volume,
+        "where it was drawn, the dumbbell holds {} mm³, not {volume}",
+        at_home.volume()
+    );
+    let turn = 20f64.to_radians();
+    let seat = Seat {
+        origin: DVec3::new(100.0, 0.0, 0.0),
+        reference: DVec3::new(turn.cos(), turn.sin(), 0.0),
+        ..HOME
+    };
+
+    let read = step::read(&stood(&drawn, 1.0, HOME, seat), 1.0);
+
+    let Ok([placed]) = read.as_deref() else {
+        panic!(
+            "the dumbbell placed by the file is not read as one body: {:?}",
+            read.as_ref().map(Vec::len)
+        );
+    };
+    let (low, high) = placed.bounds().expect("the dumbbell holds matter");
+    assert!(
+        (low - DVec3::new(95.0, -5.0, 0.0)).abs().max_element() <= 1e-6
+            && (high - DVec3::new(105.0, 5.0, 15.0)).abs().max_element() <= 1e-6,
+        "the placed dumbbell stands from {low} to {high}"
+    );
+    assert!(placed.is_exact(), "the placed dumbbell is not exact");
+    assert!(
+        (placed.volume() - volume).abs() <= 1e-6 * volume,
+        "the placed dumbbell holds {} mm³, not {volume}",
+        placed.volume()
+    );
+}
+
 /// A ray: what it is aimed at, where from and along what.
 type Aim = (&'static str, DVec3, DVec3);
 
@@ -1047,12 +1091,26 @@ fn the_product_structure_says_which_way_a_relationship_is_written() {
 }
 
 /// A `MAPPED_ITEM` mapping `representation` from its origin onto `target`,
-/// held by a representation of its own.
-fn map_onto(added: &mut Added, context: usize, representation: usize, target: usize) {
+/// held by a representation of its own, whose number is returned.
+fn map_onto(added: &mut Added, context: usize, representation: usize, target: usize) -> usize {
     let origin = added.seat(HOME);
     let map = added.add(format!("REPRESENTATION_MAP(#{origin},#{representation})"));
     let item = added.add(format!("MAPPED_ITEM('',#{map},#{target})"));
-    added.add(format!("SHAPE_REPRESENTATION('',(#{item}),#{context})"));
+    added.add(format!("SHAPE_REPRESENTATION('',(#{item}),#{context})"))
+}
+
+/// The box with a hole mapped where it was drawn into one representation,
+/// itself mapped from its origin onto `seat`.
+fn mapped_through_a_mapped_item(seat: Seat) -> String {
+    let [(representation, context)] = solid_representations(BOX_WITH_A_HOLE)[..] else {
+        panic!("a file of one solid");
+    };
+    let mut added = Added::new();
+    let home = added.seat(HOME);
+    let holding = map_onto(&mut added, context, representation, home);
+    let target = added.seat(seat);
+    map_onto(&mut added, context, holding, target);
+    with(BOX_WITH_A_HOLE, &added.data)
 }
 
 /// The box with a hole, a representation sharing the coordinates of its own
@@ -1158,6 +1216,10 @@ fn a_placement_in_a_form_the_reader_cannot_read_is_declined() {
             (
                 "mapped through a shared representation",
                 mapped_through_a_shared_representation(elsewhere),
+            ),
+            (
+                "mapped through a mapped item",
+                mapped_through_a_mapped_item(elsewhere),
             ),
             (
                 "mapped with its assembly",

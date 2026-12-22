@@ -3,15 +3,18 @@
 
 use super::Declined;
 use super::assembly::tidied;
+use super::curve::Curve;
 use super::laying::Laying;
 use super::listing::Listing;
 use super::scale::Scale;
+use super::surface::{Cylinder, Surface};
 use super::topology::{Body, Coedge, CurveId, Edge, EdgeId, Face, SurfaceId, Vertex, VertexId};
 
 impl Body {
     /// The body `listing` describes, each face answering to its rank in it.
     /// Its surfaces are shared where a raise or a turn would share them, at
-    /// the tolerance of the body's reach, and each corner lies on the
+    /// the tolerance of the body's reach, the circles of a face shared onto
+    /// a cylinder put round its axis, and each corner lies on the
     /// surfaces of the faces round it; the sides of its edges and the poles
     /// of its faces are read again off the rest. Tidied and verified as an
     /// operation's result is: a listing that bounds no solid is declined.
@@ -62,7 +65,14 @@ impl Body {
                     [edge.from, middle, edge.to].map(|t| body.curve(edge.curve).point(t))
                 })
                 .collect();
-            face.surface = laying.surface(*body.surface(face.surface), &corners);
+            let own = *body.surface(face.surface);
+            face.surface = laying.surface(own, &corners);
+            let laid = *laying.body.surface(face.surface);
+            if let Surface::Cylinder(wall) = laid
+                && laid != own
+            {
+                centre_circles(&mut body, face, &wall);
+            }
             for coedge in face.loops.iter().flatten() {
                 for end in body.edge(coedge.edge).ends.into_iter().flatten() {
                     let on = &mut body.vertices[end.0 as usize].on;
@@ -79,5 +89,19 @@ impl Body {
         body.scale = body.scale.joined(Scale::of(body.reach()));
         body.arrivals = vec![body.scale; body.surfaces.len()];
         Ok(body)
+    }
+}
+
+/// Puts each circle of `face` round the axis of `wall` back on that axis, as
+/// an operation lays them: a face shared onto a wall a hair off its own axis
+/// would keep its circles off the wall, and no angle would then open its band.
+fn centre_circles(body: &mut Body, face: &Face, wall: &Cylinder) {
+    for coedge in face.loops.iter().flatten() {
+        let curve = body.edge(coedge.edge).curve;
+        if let Curve::Circle(circle) = &mut body.curves[curve.0 as usize]
+            && circle.axis.cross(wall.axis).length() <= Scale::RELATIVE
+        {
+            circle.center = wall.origin + wall.axis * wall.axis.dot(circle.center - wall.origin);
+        }
     }
 }

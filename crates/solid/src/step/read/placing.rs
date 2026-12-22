@@ -6,7 +6,8 @@
 //! in nothing. A placement by any other operator, between frames the two do
 //! not hold, against what the product structure says, or coming back on itself
 //! is not read. Nothing applies a mapped item either, so a file is declined
-//! where one takes elsewhere a representation on a solid's way up, rather than
+//! where one takes elsewhere a representation on a solid's way up, or one
+//! holding a mapped item of such a representation however far, rather than
 //! read with that solid where it does not stand.
 
 use std::collections::btree_map::Entry;
@@ -14,9 +15,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use glam::{DAffine3, DMat3, DVec3};
 
-use super::Exchange;
 use super::occurring::backwards;
 use super::text::Value;
+use super::{Entity, Exchange};
 use crate::step::Unread;
 
 /// The placements of a file, each representation going by one name with all
@@ -211,25 +212,69 @@ impl Exchange {
         }))
     }
 
-    /// Whether a mapped item of the file takes one of the representations
-    /// `walked` names from its own placement onto one that stands elsewhere.
+    /// Whether a mapped item of the file takes from its own placement onto
+    /// one that stands elsewhere one of the representations `walked` names,
+    /// or one holding a mapped item of those, however far.
     pub(super) fn maps_elsewhere(
         &self,
         placements: &Placements,
         walked: &BTreeSet<usize>,
     ) -> Result<bool, Unread> {
+        let mut mapping: BTreeMap<usize, Vec<(Entity<'_>, Entity<'_>)>> = BTreeMap::new();
         for &number in self.instances.keys() {
             let Some(mapped) = self.part(number, "MAPPED_ITEM") else {
                 continue;
             };
             let map = self.expect(mapped.reference(1)?, "REPRESENTATION_MAP")?;
-            if walked.contains(&placements.name(map.reference(1)?))
-                && !self.stands_as(map.reference(0)?, mapped.reference(2)?)
-            {
-                return Ok(true);
+            let of = placements.name(map.reference(1)?);
+            mapping.entry(of).or_default().push((mapped, map));
+        }
+        let mapped = (mapping.values().flatten())
+            .map(|(mapped, _)| mapped.number)
+            .collect();
+        let holders = self.holders(placements, &mapped);
+        let mut counted = walked.clone();
+        let mut counting: Vec<usize> = walked.iter().copied().collect();
+        while let Some(representation) = counting.pop() {
+            for (mapped, map) in mapping.get(&representation).into_iter().flatten() {
+                if !self.stands_as(map.reference(0)?, mapped.reference(2)?) {
+                    return Ok(true);
+                }
+                for &holder in holders.get(&mapped.number).into_iter().flatten() {
+                    if counted.insert(holder) {
+                        counting.push(holder);
+                    }
+                }
             }
         }
         Ok(false)
+    }
+
+    /// The representations, by name, holding each of the `mapped` items.
+    fn holders(
+        &self,
+        placements: &Placements,
+        mapped: &BTreeSet<usize>,
+    ) -> BTreeMap<usize, Vec<usize>> {
+        let mut holders: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+        for (&number, records) in &self.instances {
+            for record in records {
+                let [_, Value::List(items), ..] = record.values.as_slice() else {
+                    continue;
+                };
+                for item in items {
+                    if let Value::Reference(item) = item
+                        && mapped.contains(item)
+                    {
+                        holders
+                            .entry(*item)
+                            .or_default()
+                            .push(placements.name(number));
+                    }
+                }
+            }
+        }
+        holders
     }
 
     /// Whether two items are one, or two placements standing alike. An item
