@@ -102,6 +102,13 @@ Known and still open:
   walls closer than a chord's sag are declined until #706 samples them on
   one grid.
   `archive/exact-kernel-failures.md`, "#577: two walls at any angle";
+- a bore a hair off another of its radius, both touching two faces of a block
+  (353000000013233, shrunk): their two crossings of the line of touch and the
+  node the bores meet at are one point of three walls, read as three corners,
+  and the step is declined `Unverified` on both kernels, never drawn wrong
+  (#1272). It is the one left of #755's nineteen cases, two walls a hair apart
+  beside a third. `archive/exact-kernel-failures.md`, "#755: walls exactly
+  parallel, or a hair apart, beside a third";
 - a cone at a skew angle (#577, lane 3): triangles crossing on a cone face
   away from its apex, whose `(θ, l)` chart bends chords (#710), are cured:
   twenty of its twenty-two seeds by work landed since #577, and the two

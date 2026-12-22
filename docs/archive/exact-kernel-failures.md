@@ -4801,3 +4801,93 @@ the cone's own axis, 2e-8 aside, where the cone is as wide as the rod; and
 of the three is the bowed chord: the two walls stay within a chord's depth of
 each other around the place they meet or touch at. No way of cutting again
 parts them, and they are #1281's.
+
+## #755: walls exactly parallel, or a hair apart, beside a third
+
+Part of #497. The shrinker stopped #706's lift on nineteen cases that `main`
+failed on its own (4dc4f3b5): two cylinders exactly parallel, from a hair to a
+few tenths apart (twelve), box faces on a cylinder or a hair from it along its
+length (five), and a bore leaning 0.001° in a block whose faces it touches
+(two), each beside a third leaf. Eighteen now hold on both kernels, and one is
+declined.
+
+| Cases | Failed as | Cured by |
+| --- | --- | --- |
+| 353000000011653, 354000000006300, 354000000017912 | `Unverified` | #775 (#782) |
+| 352000000005489, 352000000009612, 352000000010441, 352000000012683, 352000000014009, 354000000007504 | `Unverified` | #776 (#789) |
+| 353000000008193, 354000000012842 | `Open`, `Undrawn` through the body | #810 |
+| 353000000005193, 353000000005461, 353000000014733, 354000000002444 | `Open`, `Undrawn` through the body but for 5193, which held there | #810, then #811 |
+| 354000000000132 | `Crossing` on both | #855 (#856) |
+| 352000000000074 | `Crossing` on both | not traced |
+| 352000000002266 | `Undrawn` through the body, held on the exact kernel | not traced |
+| 353000000013233 | `Unverified` on both | declined still, #1272 |
+
+- **#775**: a box face a hair from a bore is compared with it, and a face along
+  a meet curve is boxed by its true extremes.
+- **#776**: a meet curve was built on a moved copy of a wall. A wall touching a
+  shaft exactly, and a bore beside it only within the tolerance, is cut where
+  the three meet.
+- **#810**: a cone's face is cut between two edges a hair apart. That alone
+  held the two blocks; the four shafts and bores then crossed, and **#811**
+  finds the other wall of the pair where it stands.
+- **#855**: a meet's turn within a hair of its end is read as that end.
+- 352000000000074 holds at d18eaa82, most likely by the crossing work of #766
+  to #770, and 352000000002266 at f691751e. Neither was bisected.
+
+**The one declined.** 353000000013233, shrunk: a block bored at 45° by a
+cylinder of radius 22.5 touching two of its faces, then along its length by a
+bore of 22.49999995 leaning 0.001°. The kernel reads the second bore at the
+first's radius; at the drawn one it would stop some 4e-8 short of the faces.
+At each face it crosses the line the first touches it along twice, 1.6e-3
+apart, and stands about 7e-9 beyond the face between the two, several times
+under the part's tolerance (1.1e-7). The two bores meet at a node that stands
+on the face too within the tolerance, 8e-4 along it from the middle of the two
+crossings. One point of three walls is thus read as three corners, joined by
+runs with no room between their faces. The leaning bore's run between the two
+crossings bows 2.8e-4 from its chord on the first bore, past the tolerance, so
+that `domain/traced/taken.rs` cannot lay it there; the edge along it is run
+one way only, and `assembly.rs::verified` declines the step. It is refused, not
+drawn wrong. The campaigns' scope excuses a decline as `Unsupported` alone, so
+the draw still counts as a failure there. What is missing is one corner for a
+set of corners joined by runs that lie on all three walls within the
+tolerance.
+
+**The shrunk 353000000016959**, a twentieth of the same family, left by #811,
+#840 and #850: a shaft and a bore 6e-8 inside its wall, exactly parallel,
+joined to a cone leaning 45°. The two walls' triangles cross where the cone
+meets them. Through the body #786 cures it, at 0.9 of the tolerance. On the
+exact kernel it crosses at every cut #786 tries, and stands at a tenth of the
+tolerance, now the last way of cutting again.
+
+| Share of the tolerance | The shrunk 353000000016959, exact kernel |
+| --- | --- |
+| 0.9, 0.75, 0.6, 0.55, 0.5, 0.45, 0.4, 0.35, 0.3, 0.25, 0.2 | crosses |
+| 0.15, 0.12, 0.11, 0.1, 0.09, 0.08, 0.06, 0.05, 0.03, 0.02, 0.01 | stands |
+
+A tenth is past a threshold, then, and no lucky sampling. A body whose first
+cut is right is untouched, as before. One cut again down to the last way pays
+one cut more: here 1.9 s after 0.66, 0.74, 0.91 and 1.03 for the four before
+it, and 1856 triangles for 602. The shrunk 352000000000339 (#853), which no
+way makes right, pays 1.35 s after 1.28, 1.37, 1.39 and 1.62, for nothing: it
+crosses at 0.15, 0.1, 0.05 and 0.02 too. Both were read on an unoptimised
+build and a loaded machine. A sphere or a torus is cut in two directions where
+a cylinder is cut in one, and its triangles grow tenfold where a cylinder's
+grow threefold: on 43 random solids with rounded edges, none of them cut wrong,
+a cut at a tenth laid up to fifteen times the triangles and took 1.1 s at most,
+thirteen times the 86 ms of the first.
+
+**How it was measured.** Cutting once more, last, can change only a body that
+no earlier cut makes right, so the draws of #872's campaign that could move are
+those `main` fails. The fifty-seven of the walls sets 352, 353 and 354 and of
+the turned set, exact kernel, were replayed here one by one: seven hold, against
+six on #872. 352000000000585, left open there, is the one a tenth of the
+tolerance gains, and none is lost.
+
+The eighteen cases are pinned on both kernels, and the one declined is pinned
+as `Unverified` on both, in `random_walls_at_any_angle.rs`,
+`a_cone_between_two_walls_a_hair_apart.rs` and
+`a_block_face_a_leaning_bore_touches_is_drawn_without_a_fold.rs`; the shrunk
+353000000016959 in
+`no_two_faces_fold_through_each_other_at_a_vertex_where_three_walls_meet.rs`.
+
+**Left.** 353000000013233, to #1272.

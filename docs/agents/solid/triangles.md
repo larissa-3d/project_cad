@@ -111,9 +111,18 @@ Back to the [`larissa_solid` index](README.md).
   and where some do, or a face could not be cut, it is cut again in the ways
   of `AGAIN`, in order: at the tolerance asked, with the relays dropped, then
   with the touches joined, then with both; then, as the first cut was made, at
-  0.9, 0.75, 0.5 and 0.35 of it. A way that would make a cut over again is
-  skipped: dropping the relays of a body with none, joining touches where the
-  samples hold none apart. The first cut whole, closed and
+  0.9, 0.75, 0.5 and 0.35 of it, and last, after a gap, at 0.1 (#755). The
+  steps down to 0.35 catch a sampling that falls badly, which a neighbouring
+  one does not; the last is for two walls a hair apart that part so slowly,
+  beside a third, that no neighbouring cut tells them apart. Only far finer
+  triangles do: on the body that asked for it, every fraction tried down to a
+  fifth left it crossed, and every one tried from 0.15 down drew it whole. It
+  is tried last because it lays the most triangles and can take as long as two
+  of the others. A body that no way makes right pays for this cut, the finest,
+  on top of all the others, each time it is drawn, and is drawn as first cut
+  all the same. A way that would make a cut over again is skipped: dropping the
+  relays of a body with none, joining touches where the samples hold none
+  apart. The first cut whole, closed and
   uncrossed is drawn — capped only where the first was, an export refusing a
   capped cut — and the first of all when none is. A relay (#866) is a third
   wall crossing two walls that lean a hair off each other: it carries the

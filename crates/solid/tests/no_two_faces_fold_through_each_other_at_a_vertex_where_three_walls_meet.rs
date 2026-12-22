@@ -101,6 +101,7 @@
 //!   `a_wall_whose_face_is_parted_closer_than_its_grid_near_the_vertex_takes_a_ray_at_each_vertex_and_no_chord_of_the_meet_passes_through_its_triangles`
 //! - The two shrunk cases are each pinned as a test that holds, or named with
 //!   the family they belong to and the issue that carries it —
+//!   `seed_353000000016959_shrunk_a_shaft_bored_6e_8_inside_its_wall_and_joined_to_a_cone_leaning_45_degrees_keeps_every_rule`,
 //!   `seed_353000000016959_shrunk_a_shaft_bored_6e_8_inside_its_wall_and_joined_to_a_cone_leaning_45_degrees_keeps_every_rule_through_the_application_s_body`,
 //!   `seed_352000000000339_shrunk_an_elliptic_bar_joined_to_a_round_one_leaning_80_degrees_then_cut_by_a_round_one_at_30_degrees_keeps_every_rule`
 //! - No draw regresses against `main`, seed by seed, in the walls sets 352,
@@ -117,8 +118,9 @@
 //! Neither shrunk case is this pass's: with the pass taken out, each crossed
 //! with the same two triangles, bit for bit. 353000000016959's are the
 //! shaft's wall and the bore's, 6e-8 apart and exactly parallel, where the
-//! cone meets them: two walls a hair apart beside a third leaf, the family
-//! #755 carries, and it is kept ignored under that issue. 352000000000339's
+//! cone meets them: two walls a hair apart beside a third leaf, the family of
+//! #755. On the exact kernel they cross at every cut down to 0.35 of the
+//! tolerance, and come apart at a tenth of it. 352000000000339's
 //! were two of the elliptic bar's, near a point where the bar, the round bar
 //! and the bore are each tangent to the plane z = 45. Those tangencies were
 //! not the matter: the curve the two bars meet along passes a hair inside the
@@ -333,11 +335,8 @@ fn seed_354000000009148_an_elliptic_bar_cut_by_two_bores_crossing_square_one_6e_
     ));
 }
 
-#[test]
-#[ignore = "two walls exactly parallel a hair apart beside a third leaf, #755"]
-fn seed_353000000016959_shrunk_a_shaft_bored_6e_8_inside_its_wall_and_joined_to_a_cone_leaning_45_degrees_keeps_every_rule_through_the_application_s_body()
- {
-    random_solids::holds_through_the_application(&Case::new(
+fn a_shaft_bored_6e_8_inside_its_wall_and_joined_to_a_cone_leaning_45_degrees() -> Case {
+    Case::new(
         Leaf::prism(Plane::xy(0.0), Outline::circle([-2.0, 1.0], 4.5), 9.0),
         vec![
             Step::cut(Leaf::prism(
@@ -352,7 +351,23 @@ fn seed_353000000016959_shrunk_a_shaft_bored_6e_8_inside_its_wall_and_joined_to_
                 360.0,
             )),
         ],
-    ));
+    )
+}
+
+#[test]
+fn seed_353000000016959_shrunk_a_shaft_bored_6e_8_inside_its_wall_and_joined_to_a_cone_leaning_45_degrees_keeps_every_rule()
+ {
+    random_solids::holds_exactly(
+        &a_shaft_bored_6e_8_inside_its_wall_and_joined_to_a_cone_leaning_45_degrees(),
+    );
+}
+
+#[test]
+fn seed_353000000016959_shrunk_a_shaft_bored_6e_8_inside_its_wall_and_joined_to_a_cone_leaning_45_degrees_keeps_every_rule_through_the_application_s_body()
+ {
+    random_solids::holds_through_the_application(
+        &a_shaft_bored_6e_8_inside_its_wall_and_joined_to_a_cone_leaning_45_degrees(),
+    );
 }
 
 #[test]
