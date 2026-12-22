@@ -4592,3 +4592,43 @@ drawing's branches.
 - Three ellipses tilted, still red, carried by #1279 and pinned, ignored: 81295817222352
   left open and 81295817224067 listed backwards on the exact kernel,
   81295817223557 crossing through the application's body.
+
+## #786: a body whose triangles cross is cut again
+
+Part of #497. A cone bored at 47.4°, then a post added touching the bore from
+inside within 1e-8 at P, a point the cone's wall passes through exactly
+(353000000000880): the body is right to 1e-15 and two triangles cross beside
+P. The cone and the bore's meet stands outside the post there by a gap
+quadratic in the distance to P, its chords bend toward the bore's axis by as
+much, and the post's own chords stand in by as much again. The three scale
+alike, so no density of samples is right for every body, though one is for
+each.
+
+**Tried and set aside** (2026-11-08, c84a9e75, reported on the issue): the
+meet given places where it crosses the third wall's angles, in one pass after
+the walls' rays are settled. Three versions, 419 failures on `main` against
+414, 414 and 415, each trading one seed for another. The alternating rounds
+of `Samples::of` do not settle (#764), so a pass added after them moves
+another family: what #761's three rounds had met.
+
+**What is done instead.** Nothing cut right is touched. The body is cut as
+before; only where a face is left uncut or two triangles cross is it cut
+again, at 0.9, 0.75, 0.5 and 0.35 of the tolerance, and the first cut whole,
+closed and uncrossed is the one drawn. When none is, the first cut stands.
+
+The check weighs every two triangles near each other, faces of one surface
+included: weighing two faces only against each other was tried, being cheaper,
+and lost 352000000004592, 354000000002586 and 354000000003490, whose
+triangles cross inside one face.
+
+**How it was measured.** The draws `main` fails at 7c7afc9f, on the exact
+kernel, against the same draws here, seed by seed. Walls from 352000000000000,
+353000000000000 and 354000000000000: 16, 7 and 14 on `main`, 14, 7 and 11
+here; 352000000004592, 352000000005195, 354000000002586, 354000000002982 and
+354000000003490 hold again and none is lost. Turned solids from 533300000: 20
+and 19, 533301820 holds again and none is lost.
+
+**Left.** A body no finer cut is right for is drawn as it was, crossed: a
+plane cap beside a third wall (#866), 354000000013724 (#872) and
+353000000016959 on the exact kernel (#755). A cut of more than twenty thousand
+triangles is not read for a crossing.
