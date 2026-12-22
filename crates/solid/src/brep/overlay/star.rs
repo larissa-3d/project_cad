@@ -1,5 +1,8 @@
 //! The arcs leaving each vertex, in turn round it, and the cycles they bound:
-//! each keeps what it bounds on its left.
+//! each keeps what it bounds on its left. Two arcs setting off together are
+//! ordered by where each stands once both have run as far: a line or a round
+//! by its share of its length, a conic or the curve two walls meet along,
+//! whose parameter does not run at one speed, measured along its chords.
 
 use std::cmp::Ordering;
 use std::f64::consts::{PI, TAU};
@@ -230,10 +233,10 @@ fn sides(one: &Leaving, other: &Leaving) -> Option<[f64; 2]> {
 /// has run `run`, read with its angle as it is unwrapped.
 fn seen(leaving: &Leaving, run: f64) -> f64 {
     let share = match leaving.trace {
-        Trace::Conic { .. } | Trace::Tilted { .. } => along(&leaving.trace, leaving.forward, run),
-        Trace::Segment { .. } | Trace::Round { .. } | Trace::Graph { .. } => {
-            (run / leaving.length).min(1.0)
+        Trace::Graph { .. } | Trace::Conic { .. } | Trace::Tilted { .. } => {
+            along(&leaving.trace, leaving.forward, run)
         }
+        Trace::Segment { .. } | Trace::Round { .. } => (run / leaving.length).min(1.0),
     };
     let at = leaving
         .trace
@@ -242,21 +245,21 @@ fn seen(leaving: &Leaving, run: f64) -> f64 {
     leaving.angle + (chord.y.atan2(chord.x) - leaving.angle + PI).rem_euclid(TAU) - PI
 }
 
-/// How many chords a conic is measured along to find where it has run a
-/// given length.
+/// How many chords a trace whose parameter does not run at one speed is
+/// measured along to find where it has run a given length.
 const STEPS_ALONG: usize = 256;
 
-/// The share of a conic's trace, from the end a half leaves, at which it
-/// has run `run`: a conic's parameter does not run at one speed, and the
-/// share of its whole length read as a share of its parameter put an
-/// ellipse leaving the end of its major axis further along than its
-/// osculating circle, which bends more, and the two were ordered backwards
-/// (5585700934). A run ending in a chord longer than itself is measured
-/// again along that chord's own: a plane leaning a hair off a wall's tangent
-/// cuts it along a conic whose first chord runs along the rim it touches
-/// and then plunges, and read straight along that chord the conic had
-/// barely left its end, a hair above the rim, and was ordered above it
-/// (5585909807).
+/// The share of the trace of a conic, or of the curve two walls meet along
+/// (#853), from the end a half leaves, at which it has run `run`: neither's
+/// parameter runs at one speed, and the share of its whole length read as a
+/// share of its parameter put an ellipse leaving the end of its major axis
+/// further along than its osculating circle, which bends more, and the two
+/// were ordered backwards (5585700934). A run ending in a chord longer than
+/// itself is measured again along that chord's own: a plane leaning a hair
+/// off a wall's tangent cuts it along a conic whose first chord runs along
+/// the rim it touches and then plunges, and read straight along that chord
+/// the conic had barely left its end, a hair above the rim, and was ordered
+/// above it (5585909807).
 fn along(trace: &Trace, forward: bool, run: f64) -> f64 {
     let point = |share: f64| trace.at(if forward { share } else { 1.0 - share })[0];
     let [mut low, mut high, mut done] = [0.0, 1.0, 0.0];

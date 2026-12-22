@@ -19,9 +19,23 @@
 //! side: taken for one touch, it stood 8e-7 and 8e-6 off the curves the bore
 //! meets the two cones along, faces were left open and the step was declined.
 //!
+//! Two seeds hold on `main` and were declined by the first half of the fix
+//! alone, the two crossings kept apart. The stretch of a curve between two
+//! such crossings stands within the tolerance of a third wall and is read on
+//! it as an arc of its own (decision 6), and it bends off its chord by more
+//! than the tolerance. In 352000000004120, as drawn, it is a stretch of the
+//! curve two walls meet along, one of them an elliptic post and the third
+//! wall a bore of its half-width leaning 1e-4° beside it. In 533310728's
+//! shrunk case it is a stretch of a rim, read on a cylinder whose axis leans
+//! 1.7e-9 off square to the rim's, just past what is taken for square.
+//!
 //! The crossings themselves are held beside their code, in
 //! `crates/solid/src/brep/relation/tests/crossing/scan.rs` and, for a circle,
-//! `crates/solid/src/brep/relation/tests/crossing/circle.rs`.
+//! `crates/solid/src/brep/relation/tests/crossing/circle.rs`; how a third wall
+//! sees the stretch between them, in
+//! `crates/solid/src/brep/domain/tests/beside.rs`; and how the arcs leaving
+//! such a corner a hair apart are ordered, in
+//! `crates/solid/src/brep/overlay/tests/graph.rs`.
 //!
 //! Closes #853.
 //! - The shrunk case of 352000000000339 holds on the exact kernel; its ignore
@@ -122,5 +136,67 @@ fn seed_354000000000088_shrunk_a_turn_of_two_cones_bored_a_hair_under_the_rim_th
  {
     random_solids::holds_through_the_application(
         &a_turn_of_two_cones_bored_a_hair_under_the_rim_they_share(),
+    );
+}
+
+/// A round bar turned about an axis leaning 1e-7, joined to a block and to a
+/// turn about the axis square to it (seed 533310728, shrunk).
+fn a_bar_leaning_a_hair_joined_to_a_block_and_to_a_turn_across_it() -> Case {
+    Case::new(
+        Leaf::turned(
+            Plane::xy(0.0),
+            Axis::first(0.0).leaning(1e-7),
+            Section::bands(150.0, &[[90.0, 0.0, 75.0]]),
+            360.0,
+        ),
+        vec![
+            Step::add(Leaf::prism(
+                Plane::xy(-60.0),
+                Outline::rectangle([-30.0, 150.0], [225.0, 300.0]),
+                105.0,
+            )),
+            Step::add(Leaf::turned(
+                Plane::xy(0.0),
+                Axis::second(0.0),
+                Section::bands(30.0, &[[120.0, -240.0, 0.0]]),
+                360.0,
+            )),
+        ],
+    )
+}
+
+#[test]
+fn seed_533310728_shrunk_a_bar_leaning_a_hair_joined_to_a_block_and_to_a_turn_across_it_keeps_every_rule()
+ {
+    random_solids::holds_exactly(&a_bar_leaning_a_hair_joined_to_a_block_and_to_a_turn_across_it());
+}
+
+#[test]
+fn seed_533310728_shrunk_a_bar_leaning_a_hair_joined_to_a_block_and_to_a_turn_across_it_keeps_every_rule_through_the_application_s_body()
+ {
+    random_solids::holds_through_the_application(
+        &a_bar_leaning_a_hair_joined_to_a_block_and_to_a_turn_across_it(),
+    );
+}
+
+/// An elliptic post joined to an elliptic bar at 57°, cut by a bore of the
+/// post's half-width leaning 1e-4° off its axis, then by a small one at 19°.
+fn an_elliptic_post_with_a_bar_bored_along_itself_then_at_19_degrees() -> Case {
+    Case::drawn_walls_at_any_angle(352000000004120)
+}
+
+#[test]
+fn seed_352000000004120_an_elliptic_post_with_a_bar_bored_along_itself_then_at_19_degrees_keeps_every_rule()
+ {
+    random_solids::holds_exactly(
+        &an_elliptic_post_with_a_bar_bored_along_itself_then_at_19_degrees(),
+    );
+}
+
+#[test]
+fn seed_352000000004120_an_elliptic_post_with_a_bar_bored_along_itself_then_at_19_degrees_keeps_every_rule_through_the_application_s_body()
+ {
+    random_solids::holds_through_the_application(
+        &an_elliptic_post_with_a_bar_bored_along_itself_then_at_19_degrees(),
     );
 }

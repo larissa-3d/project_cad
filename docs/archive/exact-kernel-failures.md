@@ -4309,6 +4309,28 @@ to be decided by whether decision 2 should reach `G` for walls. It is no tie:
 its two crossings are told apart as they stand, and nothing is moved. The
 other, 86751972220241, is not this section's.
 
+**What the split corners asked for.** Two seeds that hold on `main` were
+declined once the crossings were kept apart, and are pinned with the others:
+
+| Seed | The curve | The third wall |
+| --- | --- | --- |
+| 533310728, shrunk | a rim | a cylinder leaning 1.7e-9 off square to the rim's axis |
+| 352000000004120, as drawn | an elliptic post and another wall's meet | a bore of the post's half-width, leaning 1e-4° beside it |
+
+Merged into one corner, the stretch between the two crossings had no arc. Kept
+apart, it is an arc of its own, within `EPS` of the third wall all along and so
+taken for that wall's (decision 6), and it bends off its chord by more than
+`EPS`. No reading saw it there: the rim leans past what is taken for square,
+and beside an elliptic wall only the chord was read. It is now seen as the
+curve the third wall meets one of the curve's own walls along
+(`domain/traced/taken.rs`, `abreast`), where its middle stands within `EPS` of
+it, and declined as before otherwise: no tolerance moved.
+
+The arcs leaving such a corner set off a hair apart, and are ordered by where
+each stands once run as far. The curve two walls meet along was read there by
+its share of its parameter, which does not run at one speed; it is now measured
+along its chords, as a conic is (`overlay/star.rs`).
+
 **How it was measured.** Campaign against main: to be filled
 
 Exact touches were read apart, since rounding alone can put a rim a
@@ -4317,9 +4339,9 @@ a post touching the widest rim of a cone, of two cones and of a shaft ending in
 one, from outside and from inside, all round it, joined and cut. `main` and the
 branch answer every one alike.
 
-**Left.** A circle against an elliptic wall of parallel axis is still read as
-its own cylinder against that wall, which `relation/walls/met.rs` has touch
-within `EPS`, inside or out: the same fault, read in the code, with no case
-found yet. And 52 of the exact touches above are refused or left open, on
-`main` as on the branch: a post touching from inside, at one point, the rim two
-cones share, or the one where a shaft gives way to a cone.
+**Left.** A circle against an elliptic wall of parallel axis (#871) is still
+read as its own cylinder against that wall, which `relation/walls/met.rs` has
+touch within `EPS`, inside or out: the same fault, read in the code, with no
+case found yet. And 52 of the exact touches above (#1268) are refused or left
+open, on `main` as on the branch: a post touching from inside, at one point,
+the rim two cones share, or the one where a shaft gives way to a cone.

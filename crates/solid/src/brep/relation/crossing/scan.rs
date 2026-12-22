@@ -60,8 +60,7 @@ pub(super) fn meet_and_surface(
         }
     }
 
-    let turns = extrema.len();
-    let crossed: Vec<Option<f64>> = (0..turns)
+    let crossed: Vec<Option<f64>> = (0..extrema.len())
         .map(|index| {
             let from = extrema[index];
             let to = match extrema.get(index + 1) {
@@ -71,35 +70,57 @@ pub(super) fn meet_and_surface(
             (distance(from) * distance(to) < 0.0).then(|| halved(&distance, from, to))
         })
         .collect();
-    let touched: Vec<bool> = (0..turns)
-        .map(|index| {
-            let point = meet.point(extrema[index]);
-            let half = match (crossed[(index + turns - 1) % turns], crossed[index]) {
-                (Some(before), Some(after)) => meet.point(before).distance(meet.point(after)) / 2.0,
-                _ => 0.0,
-            };
-            // The curve may come from inside the surface, so the sign of the
-            // distance does not say it passes through: `half` alone does.
-            let gap = -surface.distance(point).abs();
-            touches(gap, half, touching.here(point, scale), scale)
-        })
-        .collect();
+    let touch = |extremum: f64, either_side: [Option<f64>; 2]| {
+        let point = meet.point(extremum);
+        let half = match either_side {
+            [Some(before), Some(after)] => meet.point(before).distance(meet.point(after)) / 2.0,
+            _ => 0.0,
+        };
+        // The curve may come from inside the surface, so the sign of the
+        // distance does not say it passes through: `half` alone does.
+        let gap = -surface.distance(point).abs();
+        touches(gap, half, touching.here(point, scale), scale)
+    };
 
     let within = |t: f64| {
         let t = t.rem_euclid(period);
         if t < period { t } else { 0.0 }
     };
+    let found = touches_and_crossings(&extrema, &crossed, touch)
+        .into_iter()
+        .map(|(t, touch)| (within(t), touch))
+        .collect();
+    Solved::At(found)
+}
+
+/// Where a closed curve touches a surface and where it crosses it, in turn
+/// round it, each with whether it is a touch: `crossed[index]` is the
+/// crossing between the extremum `index` and the next, the first after the
+/// last. `touch` says whether an extremum is one, from the crossings either
+/// side of it; a crossing beside a touch is that touch.
+fn touches_and_crossings(
+    extrema: &[f64],
+    crossed: &[Option<f64>],
+    touch: impl Fn(f64, [Option<f64>; 2]) -> bool,
+) -> Vec<(f64, bool)> {
+    let turns = extrema.len();
+    let touched: Vec<bool> = (0..turns)
+        .map(|index| {
+            let either_side = [crossed[(index + turns - 1) % turns], crossed[index]];
+            touch(extrema[index], either_side)
+        })
+        .collect();
     let mut found = Vec::new();
     for index in 0..turns {
         if touched[index] {
-            found.push((within(extrema[index]), true));
+            found.push((extrema[index], true));
         } else if let Some(crossing) = crossed[index]
             && !touched[(index + 1) % turns]
         {
-            found.push((within(crossing), false));
+            found.push((crossing, false));
         }
     }
-    Solved::At(found)
+    found
 }
 
 /// Whether the surface is one of the two walls the curve runs on.

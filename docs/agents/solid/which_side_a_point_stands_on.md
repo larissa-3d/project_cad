@@ -84,9 +84,10 @@ Each sign decision the exact kernel takes on points is one of three kinds.
   corner, which weighs most of #574's crossed and tilted ellipse draws. The
   conic leaves the corner tangent to the line of touch, so the two set off
   together and are told apart by their bends: an order of curves, which no
-  sign of points settles. How far a conic has run is measured along its
-  chords, and again along the chord the run ends in where that chord is
-  longer than the run: a plane leaning a hair off an elliptic wall's
+  sign of points settles. How far a conic, or the curve two walls meet
+  along (#853), has run is measured along its chords, and again along the
+  chord the run ends in where that chord is longer than the run: a plane
+  leaning a hair off an elliptic wall's
   tangent cuts it along a conic whose first chord runs along the rim it
   touches and then plunges, and read straight along that chord the conic
   was ordered above the rim (5585909807). The sweep's own order of

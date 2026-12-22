@@ -1,0 +1,331 @@
+//! A curve two walls meet along, and a rim, seen on a third wall passing
+//! within the tolerance of a stretch of it (#853): a stretch bulging off its
+//! chord by more than the tolerance is seen where it runs, and one standing
+//! further than the tolerance from the wall is declined.
+//!
+//! Every place is written in closed form. The curve is the one an elliptic
+//! post, 150 along X and 60 along Y about the Z axis, and a bore of radius 15
+//! meet along where the bore's highest ruling comes out at the end of the
+//! post's major axis; a third wall is set so that both ends of the stretch
+//! stand on it, as the corners a curve passing a hair through it has.
+
+use glam::DVec3;
+
+use super::*;
+use crate::brep::curve::{Circle, Curve, Meet, Wall};
+use crate::brep::meet::Meeting;
+use crate::brep::scale::Scale;
+use crate::brep::surface::{Cylinder, EllipticCylinder, Surface};
+
+const REACH: f64 = 1000.0;
+const TOLERANCE: f64 = REACH * Scale::RELATIVE;
+
+/// Within rounding, a thousandth of the tolerance.
+const EXACT: f64 = 1e-3 * TOLERANCE;
+
+const SAMPLES: usize = 32;
+
+const HALF_LENGTH: f64 = 0.012;
+const TOO_LONG: f64 = 0.03;
+const TOO_FAR: f64 = 3.0 * TOLERANCE;
+
+const TIP: DVec3 = DVec3::new(150.0, 0.0, 0.0);
+const ACROSS: f64 = 60.0;
+const BORE: f64 = 15.0;
+const LEAN: f64 = 0.3;
+
+/// How far a third wall's axis leans off its neighbour's, in radians, the
+/// hair decision 6 meets and none at all.
+const HAIRS: [f64; 3] = [0.0, 1.7e-6, -1.7e-6];
+
+fn along_the_bore() -> DVec3 {
+    DVec3::new(LEAN.cos(), 0.0, -LEAN.sin())
+}
+
+fn out_of_the_bore() -> DVec3 {
+    DVec3::new(LEAN.sin(), 0.0, LEAN.cos())
+}
+
+/// How far a circle of radius `radius` falls below its highest point, `y`
+/// aside of it.
+fn fall(radius: f64, y: f64) -> f64 {
+    y * y / (radius + (radius * radius - y * y).sqrt())
+}
+
+/// Where the post and the bore meet, `y` aside of the end of the post's
+/// major axis.
+fn where_they_meet(y: f64) -> DVec3 {
+    let post = TIP.x * fall(1.0, y / ACROSS);
+    let bore = fall(BORE, y);
+    let run = (bore * LEAN.sin() - post) / LEAN.cos();
+    TIP + DVec3::Y * y - out_of_the_bore() * bore + along_the_bore() * run
+}
+
+struct Stretch {
+    curve: Curve,
+    range: [f64; 2],
+    ends: [DVec3; 2],
+    middle: DVec3,
+}
+
+impl Stretch {
+    fn of(curve: Curve, ends: [DVec3; 2], middle: DVec3) -> Stretch {
+        let [from, to] = ends.map(|end| match curve {
+            Curve::Meet(meet) => meet.parameter(end),
+            Curve::Circle(circle) => circle.parameter(end),
+            Curve::Line(_) | Curve::Conic(_) => unreachable!("no such curve here"),
+        });
+        let period = curve.period().expect("a loop closes");
+        let range = [from, to + period * ((from - to) / period).round()];
+        for (at, place) in [
+            (range[0], ends[0]),
+            (range[1], ends[1]),
+            ((range[0] + range[1]) / 2.0, middle),
+        ] {
+            let apart = curve.point(at).distance(place);
+            assert!(apart <= EXACT, "the curve stands {apart} off {place}");
+        }
+        Stretch {
+            curve,
+            range,
+            ends,
+            middle,
+        }
+    }
+
+    fn bulge(&self) -> f64 {
+        self.middle.distance((self.ends[0] + self.ends[1]) / 2.0)
+    }
+
+    fn backwards(&self) -> Stretch {
+        Stretch {
+            curve: self.curve,
+            range: [self.range[1], self.range[0]],
+            ends: [self.ends[1], self.ends[0]],
+            middle: self.middle,
+        }
+    }
+
+    fn seen_on(&self, wall: Cylinder) -> Result<Trace, Declined> {
+        let [from, to] = self.range;
+        traced(&self.curve, &Surface::Cylinder(wall), from, to, TOLERANCE)
+    }
+
+    /// The stretch bulges off its chord beyond the tolerance, its ends stand
+    /// on `wall` and its middle within the tolerance of it, and `wall` sees
+    /// it all along: `off` says how far a place stands from the curve.
+    fn is_seen_all_along(&self, wall: Cylinder, off: impl Fn(DVec3) -> f64) {
+        assert!(self.bulge() > 2.0 * TOLERANCE, "{}", self.bulge());
+        for end in self.ends {
+            assert!(wall.distance(end).abs() <= EXACT, "{}", wall.distance(end));
+        }
+        let gap = wall.distance(self.middle).abs();
+        assert!(gap <= 0.75 * TOLERANCE, "the wall passes {gap} off");
+        for stretch in [self, &self.backwards()] {
+            let trace = stretch.seen_on(wall).unwrap_or_else(|declined| {
+                panic!(
+                    "{declined:?}: a stretch {gap} off a wall along {}",
+                    wall.axis
+                )
+            });
+            let length = stretch.ends[0].distance(stretch.ends[1]);
+            let mut last = 0.0;
+            for sample in 0..=SAMPLES {
+                let share = sample as f64 / SAMPLES as f64;
+                let place = wall.point(trace.at(share)[0]);
+                assert!(
+                    off(place) <= TOLERANCE,
+                    "at {share}, {place} stands {} off the curve",
+                    off(place)
+                );
+                let run = (place - stretch.ends[0]).dot(stretch.ends[1] - stretch.ends[0]) / length;
+                assert!(
+                    (last - EXACT..=length + EXACT).contains(&run),
+                    "at {share}, the trace stands {run} along a stretch of {length}, after {last}"
+                );
+                last = run;
+            }
+            for (share, end) in [(0.0, stretch.ends[0]), (1.0, stretch.ends[1])] {
+                let apart = wall.point(trace.at(share)[0]).distance(end);
+                assert!(apart <= EXACT, "an end stands {apart} off the curve's");
+            }
+        }
+    }
+}
+
+/// The stretch of the curve the post and the bore meet along `half` either
+/// side of the end of the post's major axis.
+fn stretch_of_the_meet(half: f64) -> Stretch {
+    let post = EllipticCylinder::about(DVec3::ZERO, DVec3::Z, DVec3::X * TIP.x, ACROSS);
+    let bore = Cylinder::about(TIP - out_of_the_bore() * BORE, along_the_bore(), BORE);
+    let meeting = Meeting::of(&Wall::Elliptic(post), &bore.into(), Scale::of(REACH));
+    let through = |meet: &Meet| meet.point(meet.parameter(TIP)).distance(TIP) <= EXACT;
+    let meet = meeting
+        .components
+        .into_iter()
+        .find(through)
+        .expect("a loop through the end of the major axis");
+    Stretch::of(
+        Curve::Meet(meet),
+        [-half, half].map(where_they_meet),
+        where_they_meet(0.0),
+    )
+}
+
+fn off_the_meet(place: DVec3) -> f64 {
+    where_they_meet(place.y).distance(place)
+}
+
+/// A cylinder of radius 30 beside the post, through both ends of the stretch
+/// `half` either side, leaning by `lean`.
+fn beside_the_post(half: f64, lean: f64) -> Cylinder {
+    let radius = 30.0;
+    let end = where_they_meet(half);
+    let deep = radius - fall(radius, half);
+    Cylinder::about(
+        DVec3::new(end.x - deep, 0.0, end.z),
+        DVec3::new(0.0, lean.sin(), lean.cos()),
+        radius,
+    )
+}
+
+/// A cylinder of radius 14 beside the bore, through both ends of the stretch
+/// `half` either side, leaning by `lean`.
+fn beside_the_bore(half: f64, lean: f64) -> Cylinder {
+    let radius = 14.0;
+    let end = where_they_meet(half);
+    let deep = radius - fall(radius, half);
+    Cylinder::about(
+        DVec3::new(end.x, 0.0, end.z) - out_of_the_bore() * deep,
+        along_the_bore() * lean.cos() + DVec3::Y * lean.sin(),
+        radius,
+    )
+}
+
+#[test]
+fn a_stretch_of_the_curve_a_bore_and_an_elliptic_wall_meet_along_is_seen_on_a_cylinder_a_hair_beside_the_elliptic_wall()
+ {
+    let stretch = stretch_of_the_meet(HALF_LENGTH);
+    for lean in HAIRS {
+        stretch.is_seen_all_along(beside_the_post(HALF_LENGTH, lean), off_the_meet);
+    }
+}
+
+#[test]
+fn a_stretch_of_the_curve_a_bore_and_an_elliptic_wall_meet_along_is_seen_on_a_cylinder_a_hair_beside_the_bore()
+ {
+    let stretch = stretch_of_the_meet(HALF_LENGTH);
+    for lean in HAIRS {
+        stretch.is_seen_all_along(beside_the_bore(HALF_LENGTH, lean), off_the_meet);
+    }
+}
+
+/// How far a cylinder's axis leans off square to a circle's: past the
+/// billionth two directions are taken for square within.
+const OFF_SQUARE: [f64; 2] = [1.7e-9, -1.7e-9];
+
+/// The rim of radius 15 about X whose top crosses the furthest ruling of a
+/// cylinder of radius 240 about Y, in a plane that cuts the cylinder `half`
+/// either side of that ruling (seed 533310728).
+fn a_rim_across_a_ruling(half: f64) -> (Stretch, Circle) {
+    let radius = 15.0;
+    let along = 240.0 - fall(240.0, half);
+    let own = Cylinder::about(DVec3::ZERO, DVec3::X, radius);
+    let rim = Circle::on(&own, along);
+    let end = |z: f64| DVec3::new(along, radius - fall(radius, z), z);
+    let stretch = Stretch::of(Curve::Circle(rim), [end(-half), end(half)], end(0.0));
+    (stretch, rim)
+}
+
+fn wall_across_the_rim(lean: f64) -> Cylinder {
+    Cylinder::about(
+        DVec3::Y * 15.0,
+        DVec3::new(lean.sin(), lean.cos(), 0.0),
+        240.0,
+    )
+}
+
+/// The rim of radius 40 about Y, in the plane touching a cylinder of radius
+/// 30 about Z along its ruling at `x = 0`, which it crosses `half` either
+/// side of `z = 0`.
+fn a_rim_along_a_ruling(half: f64) -> (Stretch, Circle) {
+    let radius = 40.0;
+    let center = DVec3::X * (radius - fall(radius, half));
+    let own = Cylinder::about(center, DVec3::Y, radius);
+    let rim = Circle::on(&own, 30.0);
+    let end = |z: f64| DVec3::new(fall(radius, z) - fall(radius, half), 30.0, z);
+    let stretch = Stretch::of(Curve::Circle(rim), [end(-half), end(half)], end(0.0));
+    (stretch, rim)
+}
+
+fn wall_along_the_rim(lean: f64) -> Cylinder {
+    Cylinder::about(DVec3::ZERO, DVec3::new(0.0, lean.sin(), lean.cos()), 30.0)
+}
+
+fn off_the_rim(rim: Circle, place: DVec3) -> f64 {
+    let from = place - rim.center;
+    let along = from.dot(rim.axis);
+    along.hypot((from - rim.axis * along).length() - rim.radius)
+}
+
+#[test]
+fn a_stretch_of_a_rim_is_seen_on_a_cylinder_leaning_over_a_billionth_off_square_to_it() {
+    let across = a_rim_across_a_ruling(HALF_LENGTH);
+    let along = a_rim_along_a_ruling(2.0 * HALF_LENGTH);
+    for lean in OFF_SQUARE {
+        for ((stretch, rim), wall) in [
+            (&across, wall_across_the_rim(lean)),
+            (&along, wall_along_the_rim(lean)),
+        ] {
+            assert!(rim.axis.dot(wall.axis).abs() > Scale::RELATIVE);
+            stretch.is_seen_all_along(wall, |place| off_the_rim(*rim, place));
+        }
+    }
+}
+
+#[test]
+fn a_stretch_standing_further_than_the_tolerance_from_a_wall_beside_it_is_still_declined() {
+    let moved =
+        |wall: Cylinder, by: DVec3| Cylinder::about(wall.origin + by, wall.axis, wall.radius);
+    let short = stretch_of_the_meet(HALF_LENGTH);
+    let long = stretch_of_the_meet(TOO_LONG);
+    let across = a_rim_across_a_ruling(HALF_LENGTH).0;
+    let across_long = a_rim_across_a_ruling(TOO_LONG).0;
+    let along = a_rim_along_a_ruling(2.0 * HALF_LENGTH).0;
+    let hair = HAIRS[1];
+    let off_square = OFF_SQUARE[0];
+    let bored = beside_the_bore(HALF_LENGTH, hair);
+    for (stretch, wall) in [
+        (&long, beside_the_post(TOO_LONG, 0.0)),
+        (&long, beside_the_post(TOO_LONG, hair)),
+        (&long, beside_the_bore(TOO_LONG, hair)),
+        (
+            &short,
+            moved(beside_the_post(HALF_LENGTH, 0.0), DVec3::X * TOO_FAR),
+        ),
+        (
+            &short,
+            moved(beside_the_post(HALF_LENGTH, hair), DVec3::X * TOO_FAR),
+        ),
+        (&short, moved(bored, out_of_the_bore() * TOO_FAR)),
+        (&across_long, wall_across_the_rim(off_square)),
+        (
+            &across,
+            moved(wall_across_the_rim(off_square), DVec3::X * TOO_FAR),
+        ),
+        (
+            &along,
+            moved(wall_along_the_rim(off_square), DVec3::Y * TOO_FAR),
+        ),
+    ] {
+        let gap = wall.distance(stretch.middle).abs();
+        assert!(gap > 1.5 * TOLERANCE, "the wall passes {gap} off");
+        assert!(stretch.bulge() > 2.0 * TOLERANCE, "{}", stretch.bulge());
+        assert_eq!(
+            stretch.seen_on(wall),
+            Err(Declined::Unsupported),
+            "a stretch {gap} off a wall along {}",
+            wall.axis
+        );
+    }
+}

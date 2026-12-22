@@ -1,7 +1,8 @@
 //! A stretch of a curve a surface does not carry, seen as the curve it was
 //! taken for (decision 6): the curve the surface meets the curve's own wall
-//! along, the conic it meets the curve's own plane or wall along, or the
-//! chord between the stretch's corners.
+//! along — one wall square to it (`met`), or any of the curve's walls, at
+//! any angle (`abreast`, #853) — the conic it meets the curve's own plane or
+//! wall along, or the chord between the stretch's corners.
 
 use glam::DVec2;
 
@@ -9,36 +10,70 @@ use super::unwrapped;
 use crate::brep::Declined;
 use crate::brep::conic::{Conic, On, Round};
 use crate::brep::curve::{Curve, Meet, Wall};
+use crate::brep::relation::{Relation, relation};
 use crate::brep::scale::Scale;
 use crate::brep::surface::{Plane, Surface};
 use crate::brep::trace::Trace;
 
 /// A stretch of a curve lying on `own`, a wall square to `other`, seen on
-/// `other` as the curve the two meet along: the component and the stretch
-/// of it the curve's ends and middle stand on, when the middle stands
-/// within `eps` of it. None where `own` is a sphere: the curve a cylinder
+/// `other` as the curve the two meet along, by [`nearest`], the two walls
+/// taken as they stand. None where `own` is a sphere: the curve a cylinder
 /// meets it along is read with the sphere second alone (#805).
 pub(super) fn met(
     curve: &Curve,
     own: Wall,
     other: Wall,
-    [from, to]: [f64; 2],
+    stretch: [f64; 2],
     eps: f64,
 ) -> Option<Trace> {
     if matches!(own, Wall::Sphere(_)) {
         return None;
     }
+    let meets = (0..2).map(|component| Meet {
+        first: own,
+        second: other,
+        component,
+    });
+    nearest(curve, meets, &other, stretch, eps)
+}
+
+/// A stretch of a curve lying on each of the walls `own`, seen on a surface
+/// running a hair beside it as the curve that surface was decided to meet
+/// one of them along, by [`nearest`] (#853).
+pub(super) fn abreast(
+    curve: &Curve,
+    own: &[Wall],
+    surface: &Surface,
+    stretch: [f64; 2],
+    eps: f64,
+) -> Option<Trace> {
+    let seen = Wall::of(surface)?;
+    let scale = Scale::of(eps / Scale::RELATIVE);
+    let meets = own
+        .iter()
+        .filter_map(|own| match relation(&own.surface(), surface, scale) {
+            Relation::Meet(meeting) => Some(meeting.components),
+            _ => None,
+        })
+        .flatten();
+    nearest(curve, meets, &seen, stretch, eps)
+}
+
+/// The one of `meets` the middle of a stretch of a curve stands nearest,
+/// seen on `wall`, one of the two it runs on: the stretch of it the curve's
+/// ends and middle stand on, when the middle stands within `eps` of it.
+fn nearest(
+    curve: &Curve,
+    meets: impl IntoIterator<Item = Meet>,
+    wall: &Wall,
+    [from, to]: [f64; 2],
+    eps: f64,
+) -> Option<Trace> {
     let middle = curve.point((from + to) / 2.0);
     let off = |meet: &Meet, at: f64| meet.point(at).distance(middle);
-    let (meet, period, at) = (0..2)
-        .filter_map(|component| {
-            let meet = Meet {
-                first: own,
-                second: other,
-                component,
-            };
-            Some((meet, meet.period()?, meet.parameter(middle)))
-        })
+    let (meet, period, at) = meets
+        .into_iter()
+        .filter_map(|meet| Some((meet, meet.period()?, meet.parameter(middle))))
         .min_by(|(one, _, at), (other, _, then)| off(one, *at).total_cmp(&off(other, *then)))?;
     if off(&meet, at) > eps {
         return None;
@@ -49,7 +84,7 @@ pub(super) fn met(
     });
     ((start - at) * (end - at) < 0.0).then_some(Trace::Graph {
         meet,
-        on_first: false,
+        on_first: meet.first == *wall,
         beside: None,
         from: start,
         to: end,
