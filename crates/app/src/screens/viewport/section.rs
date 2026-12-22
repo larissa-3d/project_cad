@@ -6,7 +6,8 @@ use glam::DVec3;
 use larissa_part::history::FaceAnchor;
 use larissa_render::MatterInFront;
 use larissa_sketch::WorkPlane;
-use larissa_solid::Body;
+
+use super::boxed::Boxed;
 
 /// The plane tilted about its own `u` and `v` around its pivot, then moved
 /// `offset` along its tilted normal; behind is against that normal, in front
@@ -71,10 +72,10 @@ impl Section {
     }
 
     /// A section along `plane` through the middle of the part.
-    pub(crate) fn through_the_middle(plane: WorkPlane, body: &Body) -> Self {
+    pub(crate) fn through_the_middle(plane: WorkPlane, part: &(impl Boxed + ?Sized)) -> Self {
         let mut section = Self::new(plane);
-        section.offset = to_the_middle(plane, body);
-        section.middle = middle(body, plane);
+        section.offset = to_the_middle(plane, part);
+        section.middle = middle(part, plane);
         section.pivot = section.middle;
         section
     }
@@ -101,10 +102,10 @@ impl Section {
         self.waiting_for_a_face
     }
 
-    pub(crate) fn choose_origin_plane(&mut self, plane: WorkPlane, body: &Body) {
+    pub(crate) fn choose_origin_plane(&mut self, plane: WorkPlane, part: &(impl Boxed + ?Sized)) {
         self.plane = plane;
-        self.offset = to_the_middle(plane, body);
-        self.middle = middle(body, plane);
+        self.offset = to_the_middle(plane, part);
+        self.middle = middle(part, plane);
         self.pivot = self.middle;
         self.on = None;
         self.waiting_for_a_face = false;
@@ -158,7 +159,7 @@ impl Section {
 
     /// Where the handle stands: on the cutting plane, over the point it is
     /// tilted about.
-    pub(crate) fn handle(&self, _body: &Body) -> DVec3 {
+    pub(crate) fn handle(&self, _part: &(impl Boxed + ?Sized)) -> DVec3 {
         let cut = self.cutting_plane();
         let normal = cut.normal();
         self.pivot - normal * normal.dot(self.pivot - cut.origin)
@@ -168,12 +169,12 @@ impl Section {
     /// does not graze the normal.
     pub(crate) fn grab(
         &mut self,
-        body: &Body,
+        part: &(impl Boxed + ?Sized),
         origin: DVec3,
         direction: DVec3,
         reach: f64,
     ) -> bool {
-        let handle = self.handle(body);
+        let handle = self.handle(part);
         let direction = direction.normalize_or_zero();
         let tilted = self.tilted();
         let normal = tilted.normal();
@@ -185,7 +186,7 @@ impl Section {
             return false;
         }
         let line = (handle, normal);
-        let reach = extent(body, tilted);
+        let reach = extent(part, tilted);
         self.held = closest_along(line, (origin, direction)).map(|taken_at| Held {
             line,
             taken_at,
@@ -220,8 +221,8 @@ impl Section {
 }
 
 /// How far along its normal `plane` has to move to pass the middle of the part.
-pub(crate) fn to_the_middle(plane: WorkPlane, body: &Body) -> f64 {
-    plane.normal().dot(middle(body, plane) - plane.origin)
+pub(crate) fn to_the_middle(plane: WorkPlane, part: &(impl Boxed + ?Sized)) -> f64 {
+    plane.normal().dot(middle(part, plane) - plane.origin)
 }
 
 pub(crate) fn grazes(normal: DVec3, direction: DVec3) -> bool {
@@ -230,8 +231,8 @@ pub(crate) fn grazes(normal: DVec3, direction: DVec3) -> bool {
 
 /// How far the part reaches along the normal of `plane`, from it, nearest and
 /// furthest.
-fn extent(body: &Body, plane: WorkPlane) -> (f64, f64) {
-    let Some((low, high)) = body.bounds() else {
+fn extent(part: &(impl Boxed + ?Sized), plane: WorkPlane) -> (f64, f64) {
+    let Some((low, high)) = part.box_around() else {
         return (0.0, 0.0);
     };
     let normal = plane.normal();
@@ -246,8 +247,8 @@ fn extent(body: &Body, plane: WorkPlane) -> (f64, f64) {
 }
 
 /// The middle of the part's box, or the plane's own origin when it holds none.
-fn middle(body: &Body, plane: WorkPlane) -> DVec3 {
-    body.bounds()
+fn middle(part: &(impl Boxed + ?Sized), plane: WorkPlane) -> DVec3 {
+    part.box_around()
         .map_or(plane.origin, |(low, high)| (low + high) / 2.0)
 }
 

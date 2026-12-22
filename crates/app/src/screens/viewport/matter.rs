@@ -2,7 +2,7 @@
 //! on, and where a ray meets what it draws.
 
 use std::borrow::Cow;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 use glam::{DVec3, Vec3};
 use larissa_part::PartDocument;
@@ -10,6 +10,7 @@ use larissa_render::MatterInFront;
 use larissa_sketch::WorkPlane;
 use larissa_solid::{Body, FaceHit};
 
+use super::part_measure::measured;
 use super::section::Section;
 use super::{ViewMode, ViewportState, to_ndc};
 use crate::screens::sketch::SketchEditor;
@@ -31,18 +32,46 @@ use crate::screens::sketch::SketchEditor;
 ///
 /// A volume shown see-through is drawn as its raw block, its ghost, cut the
 /// same way and drawn see-through whatever side of the cut it stands on.
+///
+/// A part read with several bodies is drawn body by body, each as a part of
+/// one body is: the first here, the others beside it, in the order the part
+/// holds them.
 pub(crate) struct Drawn<'a> {
     pub(crate) opaque: Cow<'a, Body>,
     pub(crate) see_through: Option<Body>,
     pub(crate) ghosts: Vec<Body>,
+    pub(crate) beside: Vec<Drawn<'a>>,
 }
 
-impl Drawn<'_> {
-    /// Every piece drawn: opaque, see-through, then the ghosts.
+impl<'a> Drawn<'a> {
+    /// What is drawn of each body of the part, in the order it holds them.
+    pub(crate) fn of_each_body(&self) -> impl Iterator<Item = &Drawn<'a>> {
+        std::iter::once(self).chain(&self.beside)
+    }
+
+    /// Every piece drawn, body by body: opaque, see-through, then the ghosts.
+    #[cfg(test)]
     pub(crate) fn pieces(&self) -> impl Iterator<Item = &Body> {
-        std::iter::once(&*self.opaque)
-            .chain(self.see_through.as_ref())
-            .chain(&self.ghosts)
+        self.ranked_pieces().map(|(_, piece)| piece)
+    }
+
+    /// Every piece drawn, with the rank of the body it is drawn of.
+    pub(crate) fn ranked_pieces(&self) -> impl Iterator<Item = (usize, &Body)> {
+        self.of_each_body().enumerate().flat_map(|(rank, drawn)| {
+            std::iter::once(&*drawn.opaque)
+                .chain(drawn.see_through.as_ref())
+                .chain(&drawn.ghosts)
+                .map(move |piece| (rank, piece))
+        })
+    }
+
+    fn alone(opaque: Cow<'a, Body>, see_through: Option<Body>) -> Self {
+        Drawn {
+            opaque,
+            see_through,
+            ghosts: Vec::new(),
+            beside: Vec::new(),
+        }
     }
 }
 
@@ -53,17 +82,12 @@ pub(crate) fn drawn<'a>(
     eye: Vec3,
 ) -> Drawn<'a> {
     let Some((cut, see_through)) = Cut::asked(editor, mode, eye) else {
-        return Drawn {
-            opaque: Cow::Borrowed(body),
-            see_through: None,
-            ghosts: Vec::new(),
-        };
+        return Drawn::alone(Cow::Borrowed(body), None);
     };
-    Drawn {
-        opaque: Cow::Owned(body.behind(cut.towards, cut.offset)),
-        see_through: see_through.then(|| body.in_front(cut.towards, cut.offset)),
-        ghosts: Vec::new(),
-    }
+    Drawn::alone(
+        Cow::Owned(body.behind(cut.towards, cut.offset)),
+        see_through.then(|| body.in_front(cut.towards, cut.offset)),
+    )
 }
 
 /// What a frame draws of the part: the section's while one is on, with the
@@ -81,17 +105,27 @@ pub(crate) fn shown<'a>(state: &ViewportState, editor: &SketchEditor, body: &'a 
     }
 }
 
-/// The piece of what is drawn — opaque, see-through or a ghost — the ray
-/// meets first, and where.
+/// The piece of what is drawn — opaque, see-through or a ghost, of whichever
+/// body — the ray meets first, and where.
 pub(super) fn drawn_under<'a>(
     drawn: &'a Drawn<'_>,
     origin: DVec3,
     direction: DVec3,
 ) -> Option<(&'a Body, FaceHit)> {
+    let (_, piece, hit) = ranked_under(drawn, origin, direction)?;
+    Some((piece, hit))
+}
+
+/// The same, with the rank of the body the piece is drawn of.
+fn ranked_under<'a>(
+    drawn: &'a Drawn<'_>,
+    origin: DVec3,
+    direction: DVec3,
+) -> Option<(usize, &'a Body, FaceHit)> {
     drawn
-        .pieces()
-        .filter_map(|piece| Some((piece, piece.ray_hit(origin, direction)?)))
-        .min_by(|(_, a), (_, b)| a.distance.total_cmp(&b.distance))
+        .ranked_pieces()
+        .filter_map(|(rank, piece)| Some((rank, piece, piece.ray_hit(origin, direction)?)))
+        .min_by(|(_, _, a), (_, _, b)| a.distance.total_cmp(&b.distance))
 }
 
 /// What a frame draws of the part as its volumes' states show it, nothing
@@ -101,19 +135,26 @@ pub(super) fn drawn_under<'a>(
 /// Each call compares the whole body with the one the section's halves were
 /// cut from and copies those halves, and copies the part shown out of its
 /// cache while a volume is not opaque or the part is read to a step, but
-/// replays nothing.
+/// replays nothing. A part of several bodies, which has no volume nor step,
+/// is drawn body by body, in the order [`measured`] hands them.
 pub(crate) fn seen<'a>(
     state: &ViewportState,
     editor: &SketchEditor,
     document: &'a PartDocument,
 ) -> Option<Drawn<'a>> {
     let Some(part) = state.part_shown(document) else {
-        return Some(shown(state, editor, document.body()));
+        let bodies = measured(None, document);
+        state.sections.make_room_for(bodies.len());
+        let mut each = bodies.iter().map(|body| shown(state, editor, body));
+        let mut drawn = each.next()?;
+        drawn.beside = each.collect();
+        return Some(drawn);
     };
     let Drawn {
         opaque,
         see_through,
         ghosts: veiled,
+        ..
     } = shown(state, editor, &part.body);
     let ghosts = part
         .ghosts
@@ -129,9 +170,8 @@ pub(crate) fn seen<'a>(
         .filter(|piece| !piece.is_empty())
         .collect();
     let drawn = Drawn {
-        opaque: Cow::Owned(opaque.into_owned()),
-        see_through,
         ghosts,
+        ..Drawn::alone(Cow::Owned(opaque.into_owned()), see_through)
     };
     let empty = drawn.opaque.is_empty() && drawn.see_through.is_none() && drawn.ghosts.is_empty();
     (!empty).then_some(drawn)
@@ -160,6 +200,8 @@ impl ViewportState {
 #[derive(Default)]
 pub(crate) struct Sections {
     last: RefCell<Vec<Halves>>,
+    /// How many bodies the part drawn holds, which the halves kept grow with.
+    bodies: Cell<usize>,
     #[cfg(test)]
     behind_cuts: std::cell::Cell<usize>,
     #[cfg(test)]
@@ -174,6 +216,10 @@ pub(crate) struct Sections {
 /// section's handle pulled, fills them with its last places.
 const CUTS_KEPT: usize = 3 * 9;
 
+/// How many more a part of several bodies keeps for each body past the
+/// first: its three cuts, as the first's.
+const CUTS_KEPT_PER_BODY: usize = 3;
+
 struct Halves {
     cut: Cut,
     body: Body,
@@ -182,6 +228,12 @@ struct Halves {
 }
 
 impl Sections {
+    /// Keeps the halves of every body of a part of `bodies` cut, frame after
+    /// frame.
+    pub(crate) fn make_room_for(&self, bodies: usize) {
+        self.bodies.set(bodies);
+    }
+
     pub(crate) fn drawn<'a>(
         &self,
         editor: &SketchEditor,
@@ -193,11 +245,7 @@ impl Sections {
             return drawn(editor, mode, body, eye);
         };
         let (behind, in_front) = self.halves(cut, body, true, see_through);
-        Drawn {
-            opaque: Cow::Owned(behind.unwrap_or_default()),
-            see_through: in_front,
-            ghosts: Vec::new(),
-        }
+        Drawn::alone(Cow::Owned(behind.unwrap_or_default()), in_front)
     }
 
     /// Each side of the section drawn as it is set; both sides alike, the
@@ -220,11 +268,7 @@ impl Sections {
                 .filter_map(|(half, state)| Some((Cow::Owned(half?), state)))
                 .collect()
         };
-        let mut drawn = Drawn {
-            opaque: Cow::Owned(Body::default()),
-            see_through: None,
-            ghosts: Vec::new(),
-        };
+        let mut drawn = Drawn::alone(Cow::Owned(Body::default()), None);
         for (part, state) in parts {
             match state {
                 MatterInFront::Opaque => drawn.opaque = part,
@@ -246,10 +290,10 @@ impl Sections {
             false => self.halves(cut, &veiled, true, false).0.unwrap_or_default(),
         });
         let mut veiled = in_front.into_iter().chain(veiled);
+        let first = Drawn::alone(Cow::Owned(behind.unwrap_or_default()), veiled.next());
         Drawn {
-            opaque: Cow::Owned(behind.unwrap_or_default()),
-            see_through: veiled.next(),
             ghosts: veiled.collect(),
+            ..first
         }
     }
 
@@ -299,7 +343,8 @@ impl Sections {
                 .clone()
         });
         last.push(halves);
-        let stale = last.len().saturating_sub(CUTS_KEPT);
+        let more = CUTS_KEPT_PER_BODY * self.bodies.get().saturating_sub(1);
+        let stale = last.len().saturating_sub(CUTS_KEPT + more);
         last.drain(..stale);
         (behind, in_front)
     }

@@ -79,7 +79,7 @@ pub fn show(
         && (!handled_cube || state.extrusion_handle.is_held())
         && point_the_extrusion_arrow(ui, state, &response, (rect, scale), sketch);
     state.edge_under_the_hand = None;
-    state.part_measure.lit = None;
+    state.part_measure.light(None);
     state.edges_chosen.clone_from(&blend.edges);
     state.reopened = blend.reopened;
     let mut changed = match gesture_goes_to(handled_cube, sketch) {

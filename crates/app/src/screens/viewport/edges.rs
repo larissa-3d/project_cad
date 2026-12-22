@@ -12,14 +12,20 @@ use super::ViewportState;
 /// How far from an edge on screen, in points, the hand still takes it.
 pub const EDGE_REACH: f32 = 6.0;
 
-/// The edges and vertices of the last body asked for. The part's body changes
-/// only when it is rebuilt, and drawing its edges costs the kernel a sampling
-/// of each; its vertices, read with them, are not named again every frame the
-/// hand moves.
+/// The edges and vertices of the bodies last asked for, the least lately
+/// asked first. A part's body changes only when it is rebuilt, and drawing its
+/// edges costs the kernel a sampling of each; its vertices, read with them,
+/// are not named again every frame the hand moves, nor those of each body of
+/// a part read with several.
 #[derive(Default)]
 pub(crate) struct DrawnEdges {
-    last: RefCell<Option<Drawn>>,
+    kept: RefCell<Vec<Drawn>>,
 }
+
+/// How many bodies' edges are kept beside those of a body asked for alone:
+/// every body of an assembly of a few dozen, asked for one by one. Every body
+/// of the part asked for at once keeps theirs, and theirs alone.
+const KEPT: usize = 64;
 
 struct Drawn {
     body: Body,
@@ -27,27 +33,44 @@ struct Drawn {
     vertices: Rc<[DrawnVertex]>,
 }
 
+/// What is drawn of a body's edges and vertices, shared with the cache.
+pub(crate) type EdgesAndVertices = (Rc<[DrawnEdge]>, Rc<[DrawnVertex]>);
+
 impl DrawnEdges {
     pub(crate) fn of(&self, body: &Body) -> Rc<[DrawnEdge]> {
-        self.with_vertices(body).0
+        let mut kept = self.kept.borrow_mut();
+        let (edges, _) = asked(&mut kept, body);
+        let stale = kept.len().saturating_sub(KEPT);
+        kept.drain(..stale);
+        edges
     }
 
-    /// The edges and the vertices at once, for one comparison of the body
-    /// with the one kept.
-    pub(crate) fn with_vertices(&self, body: &Body) -> (Rc<[DrawnEdge]>, Rc<[DrawnVertex]>) {
-        let mut last = self.last.borrow_mut();
-        let drawn = match last.take() {
-            Some(kept) if kept.body == *body => kept,
-            _ => Drawn {
-                body: body.clone(),
-                edges: body.drawn_edges().into(),
-                vertices: body.drawn_vertices().into(),
-            },
-        };
-        let both = (Rc::clone(&drawn.edges), Rc::clone(&drawn.vertices));
-        *last = Some(drawn);
-        both
+    /// The edges and the vertices of each of `bodies`, in their order, for
+    /// one comparison of each body with the one kept: what is kept of any
+    /// other body is dropped.
+    pub(crate) fn of_each(&self, bodies: &[Body]) -> Vec<EdgesAndVertices> {
+        let mut kept = self.kept.borrow_mut();
+        let each = bodies.iter().map(|body| asked(&mut kept, body)).collect();
+        let stale = kept.len().saturating_sub(bodies.len());
+        kept.drain(..stale);
+        each
     }
+}
+
+/// The edges and vertices of `body`, worked out only when none are kept for
+/// it, and kept as the last asked for.
+fn asked(kept: &mut Vec<Drawn>, body: &Body) -> EdgesAndVertices {
+    let drawn = match kept.iter().position(|drawn| drawn.body == *body) {
+        Some(rank) => kept.remove(rank),
+        None => Drawn {
+            body: body.clone(),
+            edges: body.drawn_edges().into(),
+            vertices: body.drawn_vertices().into(),
+        },
+    };
+    let both = (Rc::clone(&drawn.edges), Rc::clone(&drawn.vertices));
+    kept.push(drawn);
+    both
 }
 
 impl ViewportState {

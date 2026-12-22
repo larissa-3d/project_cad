@@ -53,7 +53,7 @@ pub(super) fn steps(
 /// The three origin planes and « Face cliquée », the one cut along lit;
 /// « Face cliquée » is warned while the face is still to be clicked.
 fn face(ui: &mut egui::Ui, section: &mut Section, context: &SketchContext<'_>) {
-    let (lang, body) = (context.lang, context.document.body());
+    let (lang, bodies) = (context.lang, context.document.bodies());
     if title(ui, lang.t("section.face"), false) {
         section.activate(SectionStep::Face);
     }
@@ -65,7 +65,7 @@ fn face(ui: &mut egui::Ui, section: &mut Section, context: &SketchContext<'_>) {
             on_an_origin_plane |= chosen;
             let named = crate::wording::plane::label(lang, plane.kind());
             if panel_row(ui, named, chosen, false).clicked() {
-                section.choose_origin_plane(plane, body);
+                section.choose_origin_plane(plane, bodies);
             }
         }
         let clicked_face = lang.t("section.clicked_face");

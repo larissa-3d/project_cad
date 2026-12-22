@@ -10,10 +10,8 @@ use larissa_sketch::{CutCurve, Sketch, Stretches, sweep_of};
 /// of the one thing the picture exists to show, and a folder of them would
 /// read as a folder of grids.
 pub fn of(document: &PartDocument, side: u32) -> SceneFrame {
-    let matter: Vec<([Vec3; 3], [Vec3; 3])> = document
-        .body()
-        .triangles_with_normals()
-        .iter()
+    let matter: Vec<([Vec3; 3], [Vec3; 3])> = (document.bodies().iter())
+        .flat_map(|body| body.triangles_with_normals())
         .map(|(corners, normals)| (corners.map(DVec3::as_vec3), normals.map(DVec3::as_vec3)))
         .collect();
 

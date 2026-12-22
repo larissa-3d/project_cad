@@ -118,7 +118,7 @@ pub(crate) fn paint_section_handle(
     let Some(section) = state.section() else {
         return;
     };
-    let handle = section.handle(context.document.body());
+    let handle = section.handle(context.document.bodies());
     let view_projection = state.camera.view_projection(rect.width() / rect.height());
     if let Some(at) = to_screen(handle, view_projection, rect) {
         let color = tint_to_color(state.theme.highlight);
@@ -140,7 +140,7 @@ pub(super) fn push_section_plane(
         return;
     };
     let cut = section.cutting_plane();
-    let centre = section.handle(context.document.body());
+    let centre = section.handle(context.document.bodies());
     let (u, v) = (cut.u.as_vec3(), cut.v.as_vec3());
     let half_size = scale.world_size_of(SQUARE_PIXELS) as f32;
     let highlight = state.theme.highlight;

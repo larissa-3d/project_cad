@@ -70,9 +70,19 @@ impl CaoApp {
         self.open_imported(imported, path);
     }
 
+    /// A part of several bodies opens framed on all of them: another program
+    /// placed them, and one out of the view would read as missing.
     fn open_imported(&mut self, imported: Result<PartDocument, PartFileError>, path: PathBuf) {
         match imported {
-            Ok(doc) => self.open_unremembered(doc, path),
+            Ok(doc) => {
+                self.open_unremembered(doc, path);
+                if let Screen::PartOpened(part) = &mut self.screen {
+                    let OpenPart { doc, viewport, .. } = &mut **part;
+                    if doc.bodies().len() > 1 {
+                        viewport.frame_the_part(doc.bodies());
+                    }
+                }
+            }
             Err(err) => self.error = Some(wording::part_file::say(self.remembered.lang(), &err)),
         }
     }

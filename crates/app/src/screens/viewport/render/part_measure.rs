@@ -68,9 +68,10 @@ pub(super) fn push_part_measure(
         Some(Under::Vertex { at, .. }) => push_square(lines, state, *at, lit, scale),
         Some(Under::Edge(name)) => {
             let shown = state.part_shown(context.document);
-            if let Some(points) =
-                state.edge_points(measured(shown.as_deref(), context.document), name)
-            {
+            let body = state
+                .part_measure
+                .lit_body(measured(shown.as_deref(), context.document));
+            if let Some(points) = body.and_then(|body| state.edge_points(body, name)) {
                 push_pulled(lines, state, &points, lit, scale.height_px);
             }
         }

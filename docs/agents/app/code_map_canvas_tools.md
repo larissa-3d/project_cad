@@ -93,14 +93,18 @@ Back to the [crate page](README.md).
   prompt; the first pick, the pill and the reading held in the viewport, out of the sketch, dropped
   by a command that changes the tool or the part but not by one that only moves or shows the view;
   « Échap » drops a waiting first pick, then puts the tool down; « Chanfrein » or « Congé » taken
-  puts it down too. The section's panel says its step over nothing but its own word (#1197)
+  puts it down too. The section's panel says its step over nothing but its own word (#1197). Of a
+  part read with several bodies, what is under the hand is the nearest on any body, each body's
+  matter hiding the others', lit and measured on the body it is of, whose rank `lit_on` and the
+  first pick keep, a distance running from one body to another (#1216)
   File: `app/src/screens/viewport/part_measure.rs`, `input/reading/the_part.rs`,
   `input/reading/the_part/under_the_hand.rs`, `input/edges.rs`, `render/part_measure.rs`,
   `render/measure_palette.rs`, `render/edges.rs`, `render/section_panel.rs`,
   `app/src/ui/measure_row.rs`, `app/src/screens/settings/viewport.rs`, `app/src/wording/measure.rs`,
-  `solid/src/body.rs`
+  `solid/src/body.rs`, `solid/src/body/distance.rs`
   Way in: `PartMeasure`, `Under`, `Written`, `read_the_part`, `measured`, `under_the_hand`, `Sight`,
-  `edge_under`, `vertex_under`, `DrawnEdges::with_vertices`, `push_part_measure`,
+  `edge_under`, `vertex_under`, `DrawnEdges::of_each`, `PartMeasure::light`,
+  `PartMeasure::lit_body`, `Body::nearest_points_to`, `push_part_measure`,
   `paint_part_measure`, `paint_measure_palette`, `Reading`, `PartMeasure::rows`, `offered`,
   `Written::sides`, `Written::components`, `push_pulled`, `OfThePart`, `of_the_part`,
   `Body::is_mesh`

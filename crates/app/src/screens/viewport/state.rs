@@ -14,6 +14,7 @@ use larissa_solid::EdgeName;
 use crate::screens::SketchContext;
 use crate::ui::floating_bar::TOP_ABOVE_THE_EDGE as BAR_TOP;
 
+use super::boxed::Boxed;
 use super::edges::DrawnEdges;
 use super::extrusion_handle::ExtrusionHandle;
 use super::kept_sections::KeptSections;
@@ -137,10 +138,10 @@ impl ViewportState {
 
     /// Turns the section view on, along XY through the middle of the part, or
     /// off when it is on.
-    pub(crate) fn toggle_section(&mut self, body: &larissa_solid::Body) {
+    pub(crate) fn toggle_section(&mut self, part: &(impl Boxed + ?Sized)) {
         self.section = match self.section {
             Some(_) => None,
-            None => Some(Section::through_the_middle(WorkPlane::XY, body)),
+            None => Some(Section::through_the_middle(WorkPlane::XY, part)),
         };
     }
 
@@ -195,10 +196,10 @@ impl ViewportState {
 
     /// Frames the whole part from the direction it is seen from; with no
     /// volume to frame, turns back to the view a new part opens with.
-    pub(crate) fn frame_the_part(&mut self, body: &larissa_solid::Body) {
-        match body.bounds() {
+    pub(crate) fn frame_the_part(&mut self, part: &(impl Boxed + ?Sized)) {
+        match part.box_around() {
             Some(bounds) => self.fit(bounds),
-            None => self.turn_to_the_opening_view(body),
+            None => self.turn_to_the_opening_view(part),
         }
     }
 

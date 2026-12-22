@@ -65,7 +65,8 @@ impl CaoApp {
             Under::Vertex { at, .. } => MeasureLit::Vertex(*at),
             Under::Edge(name) => {
                 let shown = part.viewport.part_shown(&part.doc);
-                let body = measured(shown.as_deref(), &part.doc);
+                let measure = &part.viewport.part_measure;
+                let body = measure.lit_body(measured(shown.as_deref(), &part.doc))?;
                 MeasureLit::Edge(part.viewport.edge_points(body, name)?)
             }
             Under::Face { face, .. } => MeasureLit::Face(*face),

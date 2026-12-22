@@ -117,9 +117,11 @@ Back to the [crate page](README.md).
   nearest point costs most, two edges in their names' order so that either order reads the same; a
   face's perimeter, the length of every edge its loops use once, a seam or the edge between two of
   its pieces left out, none round a whole ball; none for a mesh, a drawing clipped behind a plane or
-  a name the body no longer finds (#1197)
+  a name the body no longer finds (#1197); the same between an element of one body and one of
+  another (#1216)
   File: `solid/src/body/distance.rs`, `solid/src/brep/stretch.rs`, `brep/volume.rs`
-  Way in: `Element`, `Body::distance_between`, `Body::nearest_points_between`, `Body::length_of`,
+  Way in: `Element`, `Body::distance_between`, `Body::nearest_points_between`,
+  `Body::nearest_points_to`, `Body::length_of`,
   `Body::middle_of`, `Body::perimeter_of`, `brep::Body::perimeter`, `brep::Body::stretch`,
   `Stretch::nearest`, `Stretch::nearest_to`, `Stretch::middle`, `Stretch::length`, `gauss`, `panels`
 

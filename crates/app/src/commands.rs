@@ -98,12 +98,12 @@ pub(crate) fn run(
                     let (center, radius) = sketch_framing(doc, editor.active_sketch(), plane);
                     viewport.look_at_plane(plane, center, radius);
                 }
-                None => viewport.frame_the_part(doc.body()),
+                None => viewport.frame_the_part(doc.bodies()),
             }
             false
         }
         Command::OriginView => {
-            viewport.turn_to_the_opening_view(doc.body());
+            viewport.turn_to_the_opening_view(doc.bodies());
             false
         }
         Command::NextMatterInFront => {
@@ -111,7 +111,7 @@ pub(crate) fn run(
             false
         }
         Command::SectionView => {
-            viewport.toggle_section(doc.body());
+            viewport.toggle_section(doc.bodies());
             false
         }
         Command::Undo | Command::Redo => {

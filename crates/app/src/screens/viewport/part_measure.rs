@@ -21,8 +21,12 @@ const NONE_ALONG: f64 = 1e-9;
 pub(crate) struct PartMeasure {
     /// What the hand is on this frame, lit.
     pub(crate) lit: Option<Under>,
-    /// The vertex or edge a distance started from, waiting for the second.
-    pub(crate) first: Option<Element>,
+    /// The rank among the bodies [`measured`] of the one what is lit is of:
+    /// two bodies number their vertices, edges and faces alike.
+    pub(crate) lit_on: usize,
+    /// The vertex or edge a distance started from, waiting for the second,
+    /// with the rank of its body among those [`measured`].
+    pub(crate) first: Option<(usize, Element)>,
     /// What the view writes of the last measure.
     pub(crate) written: Option<Written>,
     /// What the last measure read, which the palette shows.
@@ -47,7 +51,7 @@ pub(crate) struct Row {
     pub(crate) value: String,
 }
 
-/// What of the body lies under the hand: a vertex where it stands, an edge,
+/// What of a body lies under the hand: a vertex where it stands, an edge,
 /// or a face of the part, with where the ray met it and the triangles it is
 /// drawn with there.
 #[derive(Clone, Debug)]
@@ -90,19 +94,38 @@ pub(crate) struct Component {
     pub(crate) side: [DVec3; 2],
 }
 
-/// Whether « Mesurer » measures the part: in hand with no sketch open, on a
-/// body that is not a mesh, imported or of one's own.
+/// Whether « Mesurer » measures the part: in hand with no sketch open, on
+/// bodies that are not a mesh, imported or of one's own.
 pub(crate) fn offered(editor: &SketchEditor, document: &PartDocument) -> bool {
-    editor.tool == Tool::Measure && editor.active_sketch().is_none() && !document.body().is_mesh()
+    editor.tool == Tool::Measure && editor.active_sketch().is_none() && !of_a_mesh(document)
 }
 
-/// The body a measure reads: the one drawn, which the history read back to a
-/// step, a volume hidden or a step reopened makes other than the part's own.
-pub(crate) fn measured<'a>(shown: Option<&'a Shown>, document: &'a PartDocument) -> &'a Body {
-    shown.map_or(document.body(), |shown| &shown.body)
+/// Whether the part holds a mesh, which has no face to measure.
+pub(crate) fn of_a_mesh(document: &PartDocument) -> bool {
+    document.bodies().iter().any(Body::is_mesh)
+}
+
+/// The bodies a measure reads, in the order they are drawn: the one drawn,
+/// which the history read back to a step, a volume hidden or a step reopened
+/// makes other than the part's own; every body of a part read with several.
+pub(crate) fn measured<'a>(shown: Option<&'a Shown>, document: &'a PartDocument) -> &'a [Body] {
+    shown.map_or(document.bodies(), |shown| std::slice::from_ref(&shown.body))
 }
 
 impl PartMeasure {
+    /// Lights what the hand is on, on the body of that rank, or nothing.
+    pub(crate) fn light(&mut self, under: Option<(usize, Under)>) {
+        (self.lit_on, self.lit) = match under {
+            Some((body, under)) => (body, Some(under)),
+            None => (0, None),
+        };
+    }
+
+    /// The body what is lit is of, among `bodies`, those [`measured`].
+    pub(crate) fn lit_body<'a>(&self, bodies: &'a [Body]) -> Option<&'a Body> {
+        self.lit.as_ref().and(bodies.get(self.lit_on))
+    }
+
     /// The palette's rows for the reading made now: a length, or a distance,
     /// with its reaches along X, Y and Z, a reach of nothing written as none
     /// in the distance's own unit, « — » where nothing is read, and nothing read
