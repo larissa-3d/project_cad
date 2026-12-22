@@ -125,6 +125,21 @@
 //! bore there and crosses it twice, its crossings many tolerances apart, and
 //! it was taken to touch it once, which merged two corners into one (#853,
 //! `a_curve_passing_a_hair_through_a_surface_crosses_it_twice.rs`).
+//!
+//! Closes #786.
+//! - The shrunk case above and its 1e-4-inside variant are pinned and hold on
+//!   both kernels — the shrunk case, its bar 1e-8 inside the bore, by
+//!   `seed_353000000000880_a_cone_bored_at_47_degrees_then_joined_to_a_bar_at_31_degrees_keeps_every_rule`
+//!   and
+//!   `seed_353000000000880_a_cone_bored_at_47_degrees_then_joined_to_a_bar_at_31_degrees_keeps_every_rule_through_the_application_s_body`;
+//!   the variant by
+//!   `seed_353000000000880_with_its_bar_1e_4_inside_the_bore_keeps_every_rule`
+//!   and
+//!   `seed_353000000000880_with_its_bar_1e_4_inside_the_bore_keeps_every_rule_through_the_application_s_body`
+//! - No draw regresses against `main`, seed by seed, on the three sets, both
+//!   kernels — no test: a campaign measurement, the walls sets
+//!   352000000000000, 353000000000000 and 354000000000000 run on both kernels
+//!   on `main` and on the branch and compared seed by seed
 
 #[allow(dead_code, unused_imports)]
 mod random_solids;
@@ -197,10 +212,10 @@ fn seed_352000000000339_an_elliptic_bar_joined_to_a_round_one_leaning_80_degrees
     random_solids::holds_exactly(&Case::drawn_walls_at_any_angle(352000000000339));
 }
 
-#[test]
-fn seed_353000000000880_a_cone_bored_at_47_degrees_then_joined_to_a_bar_at_31_degrees_keeps_every_rule()
- {
-    random_solids::holds_exactly(&Case::new(
+/// Seed 353000000000880's shrunk case, its bar centred `across` its plane: at
+/// -1 the bar's wall touches the bore's from inside, on the cone's.
+fn a_cone_bored_at_47_degrees_then_joined_to_a_bar_at_31_degrees(across: f64) -> Case {
+    Case::new(
         Leaf::turned(
             Plane::xz(0.0),
             Axis::second(2.0),
@@ -221,11 +236,45 @@ fn seed_353000000000880_a_cone_bored_at_47_degrees_then_joined_to_a_bar_at_31_de
                     [2.0, -8.522844063778471, -10.93439450661942],
                     [-31.0, 0.0, 0.0],
                 ),
-                Outline::circle([-0.9999999899999998, -0.0], 1.5),
+                Outline::circle([across, -0.0], 1.5),
                 33.0,
             )),
         ],
-    ));
+    )
+}
+
+const BAR_1E_8_INSIDE_THE_BORE: f64 = -0.9999999899999998;
+const BAR_1E_4_INSIDE_THE_BORE: f64 = -0.9999;
+
+#[test]
+fn seed_353000000000880_a_cone_bored_at_47_degrees_then_joined_to_a_bar_at_31_degrees_keeps_every_rule()
+ {
+    random_solids::holds_exactly(
+        &a_cone_bored_at_47_degrees_then_joined_to_a_bar_at_31_degrees(BAR_1E_8_INSIDE_THE_BORE),
+    );
+}
+
+#[test]
+fn seed_353000000000880_a_cone_bored_at_47_degrees_then_joined_to_a_bar_at_31_degrees_keeps_every_rule_through_the_application_s_body()
+ {
+    random_solids::holds_through_the_application(
+        &a_cone_bored_at_47_degrees_then_joined_to_a_bar_at_31_degrees(BAR_1E_8_INSIDE_THE_BORE),
+    );
+}
+
+#[test]
+fn seed_353000000000880_with_its_bar_1e_4_inside_the_bore_keeps_every_rule() {
+    random_solids::holds_exactly(
+        &a_cone_bored_at_47_degrees_then_joined_to_a_bar_at_31_degrees(BAR_1E_4_INSIDE_THE_BORE),
+    );
+}
+
+#[test]
+fn seed_353000000000880_with_its_bar_1e_4_inside_the_bore_keeps_every_rule_through_the_application_s_body()
+ {
+    random_solids::holds_through_the_application(
+        &a_cone_bored_at_47_degrees_then_joined_to_a_bar_at_31_degrees(BAR_1E_4_INSIDE_THE_BORE),
+    );
 }
 
 #[test]

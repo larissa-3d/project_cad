@@ -1,15 +1,15 @@
 //! Whether triangles pass through each other or lie on each other, two at a
-//! time or around a line of edges: the one definition the tessellation's folds
-//! draw by, and the rules' check that no face of a solid crosses another
-//! weighs its faces with.
+//! time, around a line of edges or over a whole surface: the one definition
+//! the tessellation's folds draw by, a drawing is cut again by, and the rules'
+//! check that no face of a solid crosses another reads.
 
 use glam::DVec3;
 
 mod lines;
+pub(crate) mod whole;
 
-pub(crate) use lines::passes_along;
-#[cfg(any(test, feature = "test-support"))]
-pub(crate) use lines::{Lines, Pair};
+use lines::Lines;
+pub(crate) use lines::{Pair, passes_along};
 
 type Triangle = [DVec3; 3];
 

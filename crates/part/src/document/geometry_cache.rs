@@ -121,7 +121,9 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// 45: two planes a hair off parallel cross along the line their corners stand
 /// on, and curves meeting at a shallow angle are read where they run, so a step
 /// refused there is built (#707).
-const REBUILT_BY: u32 = 45;
+/// 46: a body whose triangles are missing, or cross, at its first cut is cut
+/// again finer, and one drawn crossed or not at all is drawn right (#786).
+const REBUILT_BY: u32 = 46;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {

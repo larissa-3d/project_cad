@@ -35,7 +35,18 @@
 //! of the kernel's tolerances, nor than a hundredth of the tolerance,
 //! between a sphere and a wall about an axis through its centre, its two
 //! faces bounded by the same circles, is not cut at all ([`skins`]).
+//!
+//! A body whose triangles cross, or a face of which cannot be cut, is cut
+//! again a little finer ([`FINER`]), and the first cut free of both, and
+//! closed besides, is drawn; when none is, the first one of all (#786). It is
+//! a second try rather than one more pass over the samples because the rays
+//! the walls give each other do not settle: every pass added after them cured
+//! one body and crossed another. A cut replaced only when it is wrong takes
+//! nothing from one that is right, which is handed back bit for bit. A cut of
+//! more than [`WEIGHED`] triangles is not looked at for a crossing, and
+//! stands as it is.
 
+mod closing;
 mod contact;
 mod folds;
 mod outline;
@@ -45,13 +56,25 @@ mod sweep;
 
 use glam::DVec3;
 
+use super::crossing::whole::first_crossing;
 use super::surface::Surface;
 use super::topology::{Body, FaceId};
+pub(crate) use closing::closed;
 use folds::Drawn;
 pub(in crate::brep) use outline::FRONT;
 use outline::Outline;
 use sampling::Samples;
 pub(in crate::brep) use sampling::divisions_in;
+
+/// The tolerances a body cut wrong is cut again at, each a share of the one
+/// asked, the nearest to it first.
+const FINER: [f64; 4] = [0.9, 0.75, 0.5, 0.35];
+
+/// The most triangles a cut is weighed for a crossing at. Weighing a larger one
+/// costs more than cutting it did, while the bodies found cut wrong are cut
+/// into a few thousand triangles at most: such a body is drawn as its first cut
+/// stands, crossed or not. A finer cut is weighed whatever its size.
+const WEIGHED: usize = 20_000;
 
 impl Body {
     /// Triangles standing within `tolerance` of the true surfaces, closed,
@@ -64,8 +87,24 @@ impl Body {
     /// The same triangles, and beside them the face each one belongs to. A
     /// face is never drawn alone: its edges are sampled with every face
     /// along them, so that the triangles of two faces close against each
-    /// other.
+    /// other. Cut again finer when they come out wrong, which no tolerance
+    /// changes for a body with no curved face.
     pub fn triangles_by_face(&self, tolerance: f64) -> Cut {
+        let first = self.cut_at(tolerance);
+        let curved = self
+            .face_ids()
+            .any(|id| !matches!(self.surface(self.face(id).surface), Surface::Plane(_)));
+        if !curved || first.is_right() {
+            return first;
+        }
+        FINER
+            .into_iter()
+            .map(|share| self.cut_at(share * tolerance))
+            .find(|finer| finer.stands_in_for(&first))
+            .unwrap_or(first)
+    }
+
+    fn cut_at(&self, tolerance: f64) -> Cut {
         let mut samples = Samples::of(self, tolerance);
         let capped = samples.capped(self, tolerance);
         let rings = skins::rings(self, tolerance);
@@ -123,14 +162,16 @@ impl Body {
             faces,
             uncut,
             capped,
+            tolerance,
         }
     }
 }
 
 impl Body {
-    /// Each edge's points, by the edge's rank, as the triangles stand on them
-    /// at `tolerance`: from its first vertex to its last, and a ring round to
-    /// where it started.
+    /// Each edge's points, by the edge's rank, as triangles cut at
+    /// `tolerance` stand on them — the [`Cut`]'s own, not the one it was asked
+    /// at: from its first vertex to its last, and a ring round to where it
+    /// started.
     pub(crate) fn edge_lines(&self, tolerance: f64) -> Vec<Vec<DVec3>> {
         let samples = Samples::of(self, tolerance);
         self.edge_ids()
@@ -152,8 +193,9 @@ impl Body {
 }
 
 /// The triangles of a body, the face each belongs to, the faces that could
-/// not be laid out or cut, left open, and whether some round was too wide to
-/// be held within the tolerance by the most steps a turn is cut into.
+/// not be laid out or cut, left open, whether some round was too wide to be
+/// held within the tolerance by the most steps a turn is cut into, and that
+/// tolerance: the one asked, or a finer one the body was cut again at.
 ///
 /// A face cut into nothing is not among them: one thinner than the
 /// tolerance — a sliver a hair wide between a bore and a wall — has its
@@ -165,6 +207,26 @@ pub struct Cut {
     pub faces: Vec<FaceId>,
     pub uncut: Vec<FaceId>,
     pub capped: bool,
+    pub tolerance: f64,
+}
+
+impl Cut {
+    /// Whether every face is cut and no two triangles cross, a cut of more
+    /// than [`WEIGHED`] of them being taken not to.
+    fn is_right(&self) -> bool {
+        self.uncut.is_empty()
+            && (self.triangles.len() > WEIGHED || first_crossing(&self.triangles).is_none())
+    }
+
+    /// Whether this finer cut may be drawn in place of `first`, which came out
+    /// wrong: with none of the faults looked for in that one, nor one it had
+    /// not — a skin left open, or a round capped, which an export refuses.
+    fn stands_in_for(&self, first: &Cut) -> bool {
+        self.uncut.is_empty()
+            && (first.capped || !self.capped)
+            && closed(&self.triangles)
+            && first_crossing(&self.triangles).is_none()
+    }
 }
 
 #[cfg(test)]

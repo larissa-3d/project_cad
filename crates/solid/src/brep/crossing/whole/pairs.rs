@@ -19,7 +19,7 @@ use boxes::Boxes;
 /// they spread along most — a bar pushed slantwise has every wall as long as
 /// it along each axis — and hands back that way. Which faces are near is asked
 /// of their boxes nested by halves rather than of every face the sweep passes.
-pub(super) fn for_each_pair_near(
+pub(crate) fn for_each_pair_near(
     faces: &[Face],
     room: f64,
     mut visit: impl FnMut(&Face, &Face),
@@ -71,7 +71,7 @@ const SCANNED: usize = 64;
 /// clear of the others: a fan, as the kernel cuts its faces into. No two cross,
 /// and weighing them pair by pair takes a cap of five thousand sides twelve
 /// million times. Hands back the neighbours, whose shared edges still count.
-pub(super) fn fans(faces: &mut [Face], room: f64) -> Vec<Pair> {
+pub(crate) fn fans(faces: &mut [Face], room: f64) -> Vec<Pair> {
     let mut corners = Vec::with_capacity(3 * faces.len());
     for (at, face) in faces.iter().enumerate() {
         let facing = (face.facet.normal * 1e3).round().as_i64vec3().to_array();
