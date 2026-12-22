@@ -7,7 +7,7 @@
 //! The part is the shaft, the post and the bore of
 //! `crates/solid/src/brep/combine/tests/doubt.rs`, whose drawing holds within
 //! a body reaching a block 200 away and crosses within one reaching a block
-//! 1000 away.
+//! 50000 away.
 
 use glam::DVec3;
 
@@ -108,10 +108,10 @@ fn a_part_opened_on_its_cache_still_refuses_the_step_its_two_walls_a_hair_apart_
         None,
         "a block 200 away leaves the walls drawn uncrossed",
     );
-    let far = block_step(&mut reopened, 1000.0);
+    let far = block_step(&mut reopened, 50_000.0);
     assert_eq!(
         reopened.declined_because(far),
         Some(larissa_solid::Declined::Unsupported),
-        "a block 1000 away has the walls drawn crossed",
+        "a block 50000 away has the walls drawn crossed",
     );
 }

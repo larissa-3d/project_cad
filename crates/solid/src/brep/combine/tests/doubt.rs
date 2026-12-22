@@ -6,10 +6,14 @@
 //! its axis. Bored square across by its radius as well, the shaft comes out
 //! drawn crossed at every length and lean tried, so the step is refused.
 //! With a post slanted through it, it is drawn uncrossed at its own size,
-//! and crossed within a body a hundred times as large: a block joined far
+//! and crossed within a body thousands of times as large: a block joined far
 //! enough away, clear of both walls, makes the body that large, and the step
 //! joining it answers for the pair although it touches neither of them. The
 //! same block joins the shaft and its post unbored, drawn uncrossed.
+//!
+//! How far is enough depends on the platform's arithmetic: a Mac still draws
+//! the pair uncrossed with the block 4000 away, where Linux crosses it at
+//! 1000. `FAR` is ten times the higher of the two.
 //!
 //! A body is also laid again without a boolean — its edges rejoined, a face
 //! replaced, a ball read about another axis — and what is laid stays in
@@ -53,6 +57,8 @@ fn posted_and_bored() -> Body {
         .expect("a pair whose drawing holds is let through")
 }
 
+const FAR: f64 = 50_000.0;
+
 /// A block of ten a side, `away` from the origin along X.
 fn away(away: f64) -> Body {
     block([away, 0.0, 0.0], [away + 10.0, 10.0, 10.0])
@@ -75,7 +81,7 @@ fn a_step_far_from_two_cylinders_let_through_is_built_where_their_drawing_still_
 
 #[test]
 fn a_step_far_from_two_cylinders_let_through_is_declined_where_their_drawing_no_longer_holds() {
-    let far = away(1000.0);
+    let far = away(FAR);
     let uncut = posted().joined(&far).expect("the block joins the shaft");
     let drawn = uncut.triangles(1e-3 * uncut.scale().reach());
     assert_eq!(soundness::uncrossed(&drawn), Ok(()), "without the bore");
@@ -88,7 +94,7 @@ fn a_body_in_doubt_with_its_edges_rejoined_is_still_refused_the_step_its_drawing
     let rejoined = posted_and_bored()
         .rejoined_at(&[])
         .expect("the body is laid again as it stands");
-    let declined = rejoined.joined(&away(1000.0)).err();
+    let declined = rejoined.joined(&away(FAR)).err();
     assert_eq!(declined, Some(Declined::Unsupported));
 }
 
