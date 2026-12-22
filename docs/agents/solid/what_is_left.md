@@ -105,8 +105,13 @@ Known and still open:
   decision of 2026-11-06 (86751972220241). Two walls
   nearly parallel and closer than a chord's sag are built where their drawing
   holds, two cylinders (#706), an elliptic wall or a cone (#720); the pairs it
-  does not hold for are declined.
-  `archive/exact-kernel-failures.md`, "#577: two walls at any angle";
+  does not hold for are declined. Of the twenty draws of #756, five are: two
+  whose body the boolean does not verify (352000000015043, 354000000005984),
+  three whose drawing leaves a face uncut (352000000005489, 354000000002444,
+  354000000006300); and a square bore across such a pair is a tie
+  (354000000011715, shrunk).
+  `archive/exact-kernel-failures.md`, "#577: two walls at any angle" and
+  "#756: two cylinders a hair from coincident, what each draw answers";
 - a bore a hair off another of its radius, both touching two faces of a block
   (353000000013233, shrunk): their two crossings of the line of touch and the
   node the bores meet at are one point of three walls, read as three corners,
