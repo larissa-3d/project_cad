@@ -178,3 +178,27 @@ fn a_meet_whose_two_crossings_stand_within_the_tolerance_of_each_other_touches_t
         }
     }
 }
+
+#[test]
+fn a_meet_whose_two_crossings_stand_within_twice_the_tolerance_of_each_other_touches_the_surface_once_and_beyond_it_crosses_it_twice()
+ {
+    let eps = wide().eps();
+    for place in PLACES.map(Passed::at) {
+        for (half, expected) in [
+            (0.6, vec![true]),
+            (0.9, vec![true]),
+            (1.1, vec![false, false]),
+            (1.5, vec![false, false]),
+        ] {
+            for surface in place.passed_through(half * eps, wide()) {
+                let crossed = place.crossed(&surface, wide(), &Touches::default());
+                assert_eq!(
+                    tangents(&crossed),
+                    expected,
+                    "{half} from {}, {surface:?}: {crossed:?}",
+                    place.point
+                );
+            }
+        }
+    }
+}

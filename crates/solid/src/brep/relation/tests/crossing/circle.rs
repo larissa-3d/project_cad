@@ -194,3 +194,38 @@ fn a_circle_whose_two_crossings_stand_within_the_tolerance_of_each_other_touches
         }
     }
 }
+
+#[test]
+fn a_circle_whose_axis_leans_a_hair_off_a_wall_s_touches_it_where_the_line_they_touch_along_passes_its_plane()
+ {
+    let scale = wide();
+    let eps = scale.eps();
+    let (radius, wall_radius, overlap) = (2.0, 3.0, 0.5 * eps);
+    let far = 8000.0;
+    let touch = far + overlap * wall_radius / (radius + wall_radius);
+    let wall = cylinder(
+        DVec3::new(far + wall_radius - overlap, 0.0, 0.0),
+        DVec3::Z,
+        wall_radius,
+    );
+    for lean in [4.5e-10, -4.5e-10] {
+        let axis = DVec3::new(lean, 0.0, 1.0).normalize();
+        assert!(axis.cross(DVec3::Z).length() * 2.0 * scale.reach() <= eps);
+        let centre = DVec3::new(far - radius, 0.0, 5.0);
+        let circle = Curve::Circle(Circle::about(centre, axis, radius));
+        let place = DVec3::new(touch, 0.0, centre.z - lean * (touch - centre.x));
+        for (off, expected) in [(0.8, vec![true]), (1.3, vec![false, false])] {
+            let touching = Touches {
+                along: false,
+                at: vec![place - DVec3::Z * (lean.signum() * off * eps)],
+            };
+            let Crossings::At(found) = crossings_given(&circle, &wall, scale, &touching) else {
+                panic!("points expected");
+            };
+            assert_eq!(tangents(&found), expected, "{lean} {off}: {found:?}");
+            if let [touched] = found.as_slice() {
+                assert!(touched.point.distance(place) <= eps, "{touched:?}");
+            }
+        }
+    }
+}
