@@ -4269,8 +4269,8 @@ caps open well beyond that family. **Gains**, body: 352000000001257, 35200000000
 
 **Left**, to #866: a plane cap beside a third wall (five seeds), a curved wall
 uncut beside an elliptic shaft a hair off parallel (nine), and a cone's cap
-beside an elliptic shaft 1e-4 off across its major axis, which still stays
-uncut (pinned, ignored).
+beside an elliptic shaft 1e-4 off across its major axis, which stayed uncut
+until #871, below.
 
 ## #853: a curve passing a hair through a surface crosses it twice
 
@@ -4364,9 +4364,111 @@ a post touching the widest rim of a cone, of two cones and of a shaft ending in
 one, from outside and from inside, all round it, joined and cut. `main` and the
 branch answer every one alike.
 
-**Left.** A circle against an elliptic wall of parallel axis (#871) is still
-read as its own cylinder against that wall, which `relation/walls/met.rs` has
-touch within `EPS`, inside or out: the same fault, read in the code, with no
-case found yet. And 52 of the exact touches above (#1268) are refused or left
+**Left.** A circle against an elliptic wall of parallel axis, read as its own
+cylinder against that wall, which `relation/walls/met.rs` has touch within
+`EPS`, inside or out: the same fault, and #871's, below. And 52 of the exact
+touches above (#1268) are refused or left
 open, on `main` as on the branch: a post touching from inside, at one point,
 the rim two cones share, or the one where a shaft gives way to a cone.
+
+## #871: a rim passing a hair beside an elliptic wall crosses it twice
+
+Part of #497. Split out of #866 on the frustum #861 left pinned: foot 1, cap
+2, height 5, joined to or cut by an elliptic shaft whose major half-axis is
+the cap's radius, its axis a hair off the cone's across that half-axis. A face
+stayed uncut, and the issue looked for the fault in the vertex or in the rule
+for a sample near a curve's end. It stood earlier: the curve the cone and the
+shaft meet along does cross the cap's plane twice, and the kernel laid one
+corner there.
+
+#853 left one curve out of decision 4: a circle against an elliptic wall of
+parallel axis, read through the rulings its own cylinder and that wall meet
+along (`relation/walls/met.rs`). A foot of a normal the two share within `EPS`
+was one touch, inside or out, though the circle crosses the wall on either
+side of it. With `k` the minor half-axis over the major one and `h` the hair,
+the rim crosses the shaft at `h / (1 + k)` and `h / (1 - k)` across, at either
+end of its length: apart by a length that goes with `h`, while the rim passes
+beyond the shaft by one that goes with `h²`. Under some hair the second is
+always within `EPS` and the first is not.
+
+A foot within `EPS` is now a touch for a circle only where a surface it lies
+on was decided to touch the wall there, where the circle crosses the wall on
+neither side of it, or where the two crossings on either side stand within
+twice `EPS` of each other. Each passage is read on its own: a rim decided to
+touch the shaft at one end of its length still crosses it twice at the other.
+The relation of two walls of a body is as it was: decision 2 still has them
+touch.
+
+A passage can hold more than one foot. A circle a hair from the ellipse's own
+circle of curvature has three within `EPS` near one vertex, and its two
+crossings, up to some hundredths apart, can both stand on one side of a foot,
+or on either side of all three. A first form of the rule read each foot between
+its own two neighbours and had it touch where there were not two crossings:
+the ones beside it were dropped. The sides are now read on over the next feet
+as long as they stand within `EPS`, and a crossing on one side alone is kept.
+Of 5 000 circles drawn so against an ellipse of half-axes 2 and 1, on the
+circle alone with no body, those missing a crossing that stands further than
+1e-4 from any answer:
+
+| | Miss a crossing |
+| --- | --- |
+| Before #871 | 2 954 |
+| Each foot between its neighbours | 1 591 |
+| The whole passage | none |
+
+**What it cures**, the faces left uncut by hair and minor half-axis, pinned:
+
+| Hair | Minor 1.5 | Minor 0.6 |
+| --- | --- | --- |
+| 3e-5 | none | none |
+| 1e-4 | the cone, and the shaft when it is cut | the cone, and the shaft when it is cut |
+| 3e-4 | none | the cone and the cap, and the shaft when it is cut |
+| 1e-3 | none | none |
+
+At 3e-5 the one corner drew all the same; the rim is crossed twice there now
+too.
+
+**How it was measured.** Campaign on the exact kernel, on this branch, against
+`main` on the same draws:
+
+| Draw | Cases | Fail on `main` | Fail here |
+| --- | --- | --- | --- |
+| Walls, 352000000000000 on | 5 887 | 16 | 16 |
+| Walls, 353000000000000 on | 5 887 | 7 | 7 |
+| Walls, 354000000000000 on | 5 887 | 14 | 13 |
+| Turned, 533300000 on | 20 000 | 20 | 20 |
+
+No draw that held fails. The one gained, 354000000000088, is #853's.
+
+Two sweeps on the exact kernel, with this change and without it, of an
+elliptic post joined to or cut from a frustum, two cones sharing their widest
+rim, and a shaft ending in a cone:
+
+| Post | Placements | Fail, before | Fail, #871 |
+| --- | --- | --- | --- |
+| as long as the rim is wide, 3e-6 to 3e-3 off across | 756 | 177 | 133 |
+| touching the rim exactly, by an end of either axis, from inside and outside, or by both ends of its length | 3 888 | 145 | 138 |
+
+No placement that held fails. **Gains:** every frustum holds, 20 of which
+failed, and 24 of the two cones with a post a hair off; 7 of the two cones
+with a post touching from inside.
+
+**Left.** The 133 placements a hair off that still fail are the two cones and
+the shaft ending in a cone (#1276), and the 138 exact touches are posts inside
+the rim two cones share (#1268). Thirteen of the two together fail another way
+than before, all of them two cones cut by the post: 6 refused and 7 left open,
+now drawn with triangles that cross.
+
+A circle that is the ellipse's circle of curvature to the last digit touches
+it once, and rounding decides what is read: a femtometre through, it crosses
+twice, up to some thousandths apart, since the two part by the fourth power of
+the distance along them. Of 4 000 such circles at an end of the major axis,
+2 688 are read as two crossings, where the rule before #871 has every one
+touch. The bodies hold all the same: 5 760 steps, a post standing on the circle
+of curvature of an elliptic wall (a rod, or a cone widening up or down; 24
+ellipses at 5 places and turns, 4 ranges of height, joined and cut, either one
+first), keep every rule on the exact kernel.
+
+The curve two walls meet along has a scan of its own (`crossing/scan.rs`),
+which still reads each place near a surface between its own two neighbours
+(#1280).

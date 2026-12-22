@@ -1,3 +1,26 @@
+//! A body holding faces on cones, drawn: closed, uncrossed, every triangle on
+//! its own surface within the tolerance.
+//!
+//! A cone's wall is met by an elliptic one whose major half-axis is the radius
+//! of the cone's cap, a hair off across it: the curve the two meet along rises
+//! through the cap's plane and comes back down a hair further, near each end
+//! of the major axis. Taken for one touch of the rim, it was drawn past the
+//! plane there, and the faces beside it were left uncut. The two crossings of
+//! the rim are held beside their code, in
+//! `crates/solid/src/brep/relation/tests/crossing/rim.rs`.
+//!
+//! Closes #871.
+//! - The pinned frustum case holds at 1e-4 and 3e-4 off, both half-axis
+//!   pairs, joined and cut; its ignore is lifted —
+//!   `a_frustum_s_wall_beside_an_elliptic_shaft_of_its_radius_as_major_half_axis_a_hair_off_across_is_cut_and_drawn_closed`,
+//!   3e-5 and 1e-3 off beside them
+//! - No draw regresses against `main`, seed by seed, in the walls sets 352,
+//!   353, 354 and the turned set; recorded in
+//!   `docs/archive/exact-kernel-failures.md` — no test: a campaign
+//!   measurement, the walls sets 352000000000000, 353000000000000 and
+//!   354000000000000 and the turned set run on `main` and on the branch and
+//!   compared seed by seed, recorded in a document
+
 use std::f64::consts::TAU;
 
 use glam::{DQuat, DVec2, DVec3};
@@ -435,24 +458,25 @@ fn a_frustum_s_cap_an_elliptic_shaft_of_its_radius_as_minor_half_axis_nearly_sha
 }
 
 #[test]
-#[ignore = "a cone's cap beside an elliptic shaft 1e-4 off across its major axis, #866"]
-fn a_frustum_s_cap_an_elliptic_shaft_of_its_radius_as_major_half_axis_stands_1e_4_off_across_is_cut_and_drawn_closed()
+fn a_frustum_s_wall_beside_an_elliptic_shaft_of_its_radius_as_major_half_axis_a_hair_off_across_is_cut_and_drawn_closed()
  {
-    for minor in [1.5, 0.6] {
-        let beside = Beside {
-            foot: 1.0,
-            cap: 2.0,
-            height: 5.0,
-            major: 2.0,
-            minor,
-            u: DVec3::X,
-            away: DVec3::Z,
-            hair: 1e-4,
-        };
-        for join in [true, false] {
-            let body = beside.frustum(join);
-            for share in [1e-3, 2e-4] {
-                held(&body, share * body.scale().reach(), body.volume());
+    for hair in [3e-5, 1e-4, 3e-4, 1e-3] {
+        for minor in [1.5, 0.6] {
+            let beside = Beside {
+                foot: 1.0,
+                cap: 2.0,
+                height: 5.0,
+                major: 2.0,
+                minor,
+                u: DVec3::X,
+                away: DVec3::Z,
+                hair,
+            };
+            for join in [true, false] {
+                let body = beside.frustum(join);
+                for share in [1e-3, 2e-4] {
+                    held(&body, share * body.scale().reach(), body.volume());
+                }
             }
         }
     }

@@ -270,3 +270,18 @@ fn a_long_ellipse_turned_a_tenth_past_the_hair_crosses_itself_four_times_though_
     let lean = 1.1 * Scale::HAIR * eps / (6.0 - 1.0);
     assert_eq!(counted(&long(0.0), &long(lean)), (4, 0));
 }
+
+#[test]
+fn a_circular_wall_as_wide_as_an_elliptic_one_is_long_a_hair_off_across_touches_it_along_two_rulings()
+ {
+    let post = Surface::Cylinder(round(DVec3::ZERO, 2.0));
+    for minor in [1.5, 0.6] {
+        let wall = Surface::Elliptic(EllipticCylinder::about(
+            DVec3::Y * 1e-4,
+            DVec3::Z,
+            DVec3::X * 2.0,
+            minor,
+        ));
+        assert_eq!(counted(&post, &wall), (0, 2), "{minor}");
+    }
+}

@@ -61,7 +61,21 @@ Back to the [`larissa_solid` index](README.md).
    cylinder: the rim two cones share passes 3e-7 into a bore, and crosses it
    3.7e-3 either side (354000000000088). The two cylinders, as surfaces of a
    body, are still decided to touch by decision 2, and a circle on one of
-   them then touches the other once. One more touch
+   them then touches the other once. A circle against an elliptic wall of
+   parallel axis is held to the same rule at each foot of a normal the two
+   share within `EPS`, up to four round the wall (`relation/walls/met.rs`,
+   #871): a touch where the surfaces were decided to touch there, where the
+   circle crosses the wall on neither side of it, or where its crossings on
+   either side stand within twice `EPS` of each other. Any other foot is no
+   touch, and the crossings beside it are kept, one on one side alone as
+   well as two. A side is read on over the next feet as long as they stand
+   within `EPS` too, the whole passage being one: a circle a hair from the
+   ellipse's own circle of curvature passes up to three feet within `EPS` at
+   that vertex, and its two crossings can stand on either side of all three,
+   or both on one side of one of them. A frustum's cap rim, beside an
+   elliptic shaft as long as the cap is wide and 1e-4 off across, passes
+   3e-9 to 6e-9 beyond the shaft at either end of its length and crosses it
+   twice there, 7e-5 to 3e-4 apart. One more touch
    (`relation/crossing/section.rs`): the
    line a plane square to a wall's axis shares with a plane crossing that
    axis steeply, at a cosine of a tenth or more, standing inside the wall's
