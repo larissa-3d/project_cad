@@ -4,7 +4,7 @@
 use glam::DVec3;
 
 use crate::brep::curve::{Circle, Curve, Line};
-use crate::brep::relation::cylinders::cylinders;
+use crate::brep::relation::cylinders::{crossed, cylinders};
 use crate::brep::relation::elliptic::plane_and_elliptic;
 use crate::brep::relation::planar::{plane_and_cylinder, planes};
 use crate::brep::relation::walls::round_and_elliptic;
@@ -18,7 +18,8 @@ use super::{Crossings, Solved, Touches, crossings_given, touches};
 /// A circle is its own plane cut by its own cylinder: what the surface makes
 /// with the one or the other — decided as the relation of that pair decides
 /// it — is lines, and those lines against the circle are the crossings. A
-/// line the surface only touches gives only touches.
+/// line the surface only touches gives only touches, but where a wall of
+/// parallel axis is a hair through the circle (`circle_and_parallel_wall`).
 pub(super) fn circle_and_surface(
     circle: &Circle,
     surface: &Surface,
@@ -33,7 +34,7 @@ pub(super) fn circle_and_surface(
         }
         Surface::Plane(plane) => (planes(&own_plane, plane, scale), true, None),
         Surface::Cylinder(cylinder) if parallel(circle.axis, cylinder.axis, scale) => {
-            (cylinders(&own_cylinder, cylinder, scale), false, None)
+            return circle_and_parallel_wall(circle, cylinder, scale, touching);
         }
         Surface::Cylinder(cylinder) if !square(circle.axis, cylinder.axis, scale) => {
             return through_the_meet(circle, &own_plane, own_cylinder, surface, scale, touching);
@@ -59,6 +60,37 @@ pub(super) fn circle_and_surface(
         Surface::Cone(_) => return Solved::Unsupported,
     };
     circle_through(circle, relation, (across, cut), scale, touching)
+}
+
+/// A circle against a wall about an axis parallel to its own: the rulings
+/// its own cylinder and the wall meet along, crossing its plane. The two are
+/// decided to touch within the tolerance inside or out, which does not hold
+/// for the circle: its own cylinder need be no surface of the body, as for
+/// the rim two cones share. A hair through the wall, the circle crosses it
+/// twice, by the rule of any curve (`touches`), unless a surface it does lie
+/// on was decided to touch the wall there (#853).
+pub(super) fn circle_and_parallel_wall(
+    circle: &Circle,
+    wall: &Cylinder,
+    scale: Scale,
+    touching: &Touches,
+) -> Solved {
+    let own = Cylinder::about(circle.center, circle.axis, circle.radius);
+    let mut relation = cylinders(&own, wall, scale);
+    if let Relation::Tangent(line) = &relation
+        && !touching.here(in_the_plane(circle, line), scale)
+    {
+        let (rulings, half) = crossed(&own, wall);
+        if half > scale.eps() {
+            relation = Relation::Lines(rulings);
+        }
+    }
+    circle_through(circle, relation, (false, None), scale, touching)
+}
+
+/// Where a line along the circle's axis passes the circle's plane.
+fn in_the_plane(circle: &Circle, line: &Line) -> DVec3 {
+    line.point((circle.center - line.origin).dot(circle.axis) / line.direction.dot(circle.axis))
 }
 
 /// A circle against a wall at a skew angle to its own cylinder: the curve
@@ -157,9 +189,7 @@ pub(super) fn circle_through(
                 scale,
             ));
         } else {
-            let height =
-                (circle.center - line.origin).dot(circle.axis) / line.direction.dot(circle.axis);
-            found.push((circle.parameter(line.point(height)), along_a_touch));
+            found.push((circle.parameter(in_the_plane(circle, &line)), along_a_touch));
         }
     }
     Solved::At(found)

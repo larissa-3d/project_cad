@@ -2398,9 +2398,10 @@ fn seed_86751972220241_a_post_a_square_bar_a_hair_from_its_touch_and_a_bar_at_15
 }
 
 /// A post of radius 2.5 bored square through by a bore a hair wider, then
-/// at 12° by a small one: declined (seed 86751972222643, shrunk).
+/// at 12° by a small one. The curve the post and the wider bore meet along
+/// passes a hair inside the small one, and crosses it twice (seed
+/// 86751972222643, shrunk).
 #[test]
-#[ignore = "an oblique family lane 2 leaves, #707"]
 fn seed_86751972222643_a_post_bored_square_by_a_hair_wider_bore_then_at_12_degrees_keeps_every_rule()
  {
     random_solids::holds_exactly(&Case::new(

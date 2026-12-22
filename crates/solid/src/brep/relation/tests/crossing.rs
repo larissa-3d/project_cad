@@ -4,13 +4,21 @@ use super::*;
 use crate::brep::curve::Meet;
 use crate::brep::meet::Meeting;
 
+mod circle;
 mod conic;
 mod elliptic;
 mod grazed;
 mod lying;
 mod pierced;
 mod round;
+mod scan;
 mod section;
+
+/// The scale of a part so wide that two crossings within its tolerance of
+/// each other still stand far above the rounding of the coordinates.
+fn wide() -> Scale {
+    Scale::of(1e4)
+}
 
 /// The crossings found, each checked to lie on the curve at its parameter and
 /// on the surface, and the list sorted.
@@ -176,10 +184,20 @@ fn a_circle_crosses_a_parallel_cylinder_as_two_circles_cross() {
         tangents(&found(&rim, &tool(20.0, 5.0), 1e-12 * REACH)),
         [false, false]
     );
-    for x in [15.0, 15.0 + eps / 2.0, 25.0, 25.0 - eps / 2.0, -15.0] {
-        let touch = found(&rim, &tool(x, 5.0), eps);
-        assert_eq!(tangents(&touch), [true], "{x}");
+    let at_the_touch = |x: f64, touch: &[Crossing]| {
+        assert_eq!(tangents(touch), [true], "{x}");
         assert!((touch[0].point - DVec3::new(20.0 * x.signum(), 0.0, 10.0)).length() <= eps);
+    };
+    for x in [15.0, 15.0 - eps / 2.0, 25.0, 25.0 + eps / 2.0, -15.0] {
+        at_the_touch(x, &found(&rim, &tool(x, 5.0), eps));
+    }
+    for x in [15.0 + eps / 2.0, 25.0 - eps / 2.0] {
+        assert_eq!(
+            tangents(&found(&rim, &tool(x, 5.0), 1e-12 * REACH)),
+            [false, false],
+            "{x}"
+        );
+        at_the_touch(x, &found_touching(&rim, &tool(x, 5.0), eps));
     }
     assert!(found(&rim, &tool(15.0 - 2.0 * eps, 5.0), 0.0).is_empty());
     assert!(found(&rim, &tool(8.0, 5.0), 0.0).is_empty());

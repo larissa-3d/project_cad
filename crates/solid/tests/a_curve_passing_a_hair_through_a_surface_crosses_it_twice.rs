@@ -1,0 +1,126 @@
+//! A curve passing a hair through a surface crosses it twice, unless a surface
+//! the curve lies on was decided to touch the other there: its two crossings
+//! can stand thousands of tolerances apart, and taken for one touch they merge
+//! two corners into one (#853, part of #755).
+//!
+//! In 352000000002599 the curve a post and a bore meet along passes 1.4e-8
+//! through a face's plane of the box the post is added to, its two crossings
+//! 2.4e-4 either side: taken for a touch, the conics that plane cuts the two
+//! walls along lost their corners there, and the step was declined. In
+//! 86751972222643, pinned in `random_walls_at_any_angle.rs`, the curve a post
+//! and a bore a hair wider meet along passes 3.7e-9 inside a third bore, its
+//! crossings 1.6e-4 apart. In 352000000000339's shrunk case the curve two bars
+//! meet along passes 7e-8 inside a bore, its crossings 8.5e-3 apart, and two
+//! triangles crossed at the merged corner.
+//!
+//! A circle against a cylinder or a cone of parallel axis is held to the same
+//! rule. In 354000000000088's shrunk case the rim two cones of a turned solid
+//! share passes 3e-7 into a bore of radius 45, its crossings 3.7e-3 either
+//! side: taken for one touch, it stood 8e-7 and 8e-6 off the curves the bore
+//! meets the two cones along, faces were left open and the step was declined.
+//!
+//! The crossings themselves are held beside their code, in
+//! `crates/solid/src/brep/relation/tests/crossing/scan.rs` and, for a circle,
+//! `crates/solid/src/brep/relation/tests/crossing/circle.rs`.
+//!
+//! Closes #853.
+//! - The shrunk case of 352000000000339 holds on the exact kernel; its ignore
+//!   is lifted — no test: in this file; held by
+//!   `seed_352000000000339_shrunk_an_elliptic_bar_joined_to_a_round_one_leaning_80_degrees_then_cut_by_a_round_one_at_30_degrees_keeps_every_rule`,
+//!   in `crates/solid/tests/no_two_faces_fold_through_each_other_at_a_vertex_where_three_walls_meet.rs`
+//! - No draw regresses against `main`, seed by seed, in the walls sets 352,
+//!   353, 354 and the turned set; the measurement is recorded in
+//!   `docs/archive/exact-kernel-failures.md` — no test: a campaign
+//!   measurement, the walls sets 352000000000000, 353000000000000 and
+//!   354000000000000 and the turned set run on `main` and on the branch and
+//!   compared seed by seed, recorded in a document
+
+#[allow(dead_code, unused_imports)]
+mod random_solids;
+
+use random_solids::{Axis, Case, Leaf, Outline, Plane, Section, Step};
+
+/// A box 8 long along X, a post of radius 2 along it standing 3.4e-6 under
+/// its top and its bottom, and a bore of radius 1 at 75° about Y through both
+/// (seed 352000000002599, shrunk).
+fn a_box_with_a_post_added_then_bored_at_75_degrees() -> Case {
+    Case::new(
+        Leaf::prism(
+            Plane::yz(-4.0),
+            Outline::rectangle([-5.0, -4.0], [5.0, 0.0]),
+            8.0,
+        ),
+        vec![
+            Step::add(Leaf::prism(
+                Plane::tilted(
+                    [-19.41640786499844, 0.0, -2.000003388802464],
+                    [0.0, 89.99999, 0.0],
+                ),
+                Outline::circle([0.0, 0.0], 2.0),
+                39.0,
+            )),
+            Step::cut(Leaf::prism(
+                Plane::tilted(
+                    [-22.273322027533823, 0.0, -7.025336142940047],
+                    [0.0, 75.0, 0.0],
+                ),
+                Outline::circle([-0.0, -0.0], 1.0),
+                39.0,
+            )),
+        ],
+    )
+}
+
+#[test]
+fn seed_352000000002599_shrunk_a_box_with_a_post_added_then_bored_at_75_degrees_keeps_every_rule() {
+    random_solids::holds_exactly(&a_box_with_a_post_added_then_bored_at_75_degrees());
+}
+
+#[test]
+fn seed_352000000002599_shrunk_a_box_with_a_post_added_then_bored_at_75_degrees_keeps_every_rule_through_the_application_s_body()
+ {
+    random_solids::holds_through_the_application(
+        &a_box_with_a_post_added_then_bored_at_75_degrees(),
+    );
+}
+
+/// A solid turned from two cones sharing the rim at x = 15, cut by a round
+/// bar of radius 45.00001 across its axis whose lowest ruling passes 3e-7
+/// under that rim (seed 354000000000088, shrunk).
+fn a_turn_of_two_cones_bored_a_hair_under_the_rim_they_share() -> Case {
+    Case::new(
+        Leaf::turned(
+            Plane::xz(-60.0),
+            Axis::first(30.0),
+            Section::bands(-90.0, &[[210.0, 0.0, 90.0]]).sloping_to(&[[0.0, 0.0]]),
+            360.0,
+        ),
+        vec![
+            Step::cut(Leaf::turned(
+                Plane::xz(-60.0),
+                Axis::first(30.0),
+                Section::bands(-390.0, &[[810.0, 0.0, 60.0]]).sloping_to(&[[0.0, 30.0]]),
+                360.0,
+            )),
+            Step::cut(Leaf::prism(
+                Plane::tilted([-390.0, -60.0, 30.0], [0.0, 90.0, 0.0]),
+                Outline::circle([0.0, 90.0000097], 45.00001),
+                810.0,
+            )),
+        ],
+    )
+}
+
+#[test]
+fn seed_354000000000088_shrunk_a_turn_of_two_cones_bored_a_hair_under_the_rim_they_share_keeps_every_rule()
+ {
+    random_solids::holds_exactly(&a_turn_of_two_cones_bored_a_hair_under_the_rim_they_share());
+}
+
+#[test]
+fn seed_354000000000088_shrunk_a_turn_of_two_cones_bored_a_hair_under_the_rim_they_share_keeps_every_rule_through_the_application_s_body()
+ {
+    random_solids::holds_through_the_application(
+        &a_turn_of_two_cones_bored_a_hair_under_the_rim_they_share(),
+    );
+}

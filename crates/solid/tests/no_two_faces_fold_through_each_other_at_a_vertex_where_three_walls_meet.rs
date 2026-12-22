@@ -51,8 +51,8 @@
 //!   the turned set run on `main` and on the branch and compared seed by
 //!   seed, recorded in `docs/archive/exact-kernel-failures.md`
 //!
-//! Seed 352000000000339 is pinned as drawn, not shrunk: its shrunk case
-//! crosses on `main` too, the same with the pass or without it.
+//! Seed 352000000000339 is pinned as drawn under #821: its shrunk case
+//! crossed the same with the pass or without it, until #853.
 //!
 //! Closes #840.
 //! - The two rules of `outside.rs` are one, and the five draws pinned under
@@ -114,14 +114,17 @@
 //! carry every vertex lying on the wall, so a face sampled closer than the
 //! grid near the vertex is sampled at angles the sag reads.
 //!
-//! Neither shrunk case is this pass's: with the pass taken out, each crosses
-//! on `main` with the same two triangles, bit for bit. 353000000016959's are
-//! the shaft's wall and the bore's, 6e-8 apart and exactly parallel, where the
+//! Neither shrunk case is this pass's: with the pass taken out, each crossed
+//! with the same two triangles, bit for bit. 353000000016959's are the
+//! shaft's wall and the bore's, 6e-8 apart and exactly parallel, where the
 //! cone meets them: two walls a hair apart beside a third leaf, the family
-//! #755 carries. 352000000000339's are two of the elliptic bar's, at a point
-//! where the bar, the round bar and the bore are each tangent to the plane
-//! z = 45: three walls tangent to one plane at a node, the family #853
-//! carries. Both are kept ignored under their issue.
+//! #755 carries, and it is kept ignored under that issue. 352000000000339's
+//! were two of the elliptic bar's, near a point where the bar, the round bar
+//! and the bore are each tangent to the plane z = 45. Those tangencies were
+//! not the matter: the curve the two bars meet along passes a hair inside the
+//! bore there and crosses it twice, its crossings many tolerances apart, and
+//! it was taken to touch it once, which merged two corners into one (#853,
+//! `a_curve_passing_a_hair_through_a_surface_crosses_it_twice.rs`).
 
 #[allow(dead_code, unused_imports)]
 mod random_solids;
@@ -304,7 +307,6 @@ fn seed_353000000016959_shrunk_a_shaft_bored_6e_8_inside_its_wall_and_joined_to_
 }
 
 #[test]
-#[ignore = "three walls tangent to one plane at a node, #853"]
 fn seed_352000000000339_shrunk_an_elliptic_bar_joined_to_a_round_one_leaning_80_degrees_then_cut_by_a_round_one_at_30_degrees_keeps_every_rule()
  {
     random_solids::holds_exactly(&Case::new(

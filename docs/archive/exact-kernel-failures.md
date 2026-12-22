@@ -4271,3 +4271,55 @@ caps open well beyond that family. **Gains**, body: 352000000001257, 35200000000
 uncut beside an elliptic shaft a hair off parallel (nine), and a cone's cap
 beside an elliptic shaft 1e-4 off across its major axis, which still stays
 uncut (pinned, ignored).
+
+## #853: a curve passing a hair through a surface crosses it twice
+
+Part of #755. Opened for three walls tangent to one plane at a node, on the
+shrunk case of 352000000000339; the tangencies were not the matter. Decision 4
+has a line a hair inside a wall cross it twice, its roots many tolerances
+apart however thin the hair, unless a surface it lies on was decided to touch
+the wall there. Two other curves were not held to it, and took any pass within
+`EPS`, inside or out, for one touch:
+
+- the curve two walls meet along, scanned against a third surface
+  (`crossing/scan.rs`);
+- a circle against a cylinder or a cone of parallel axis
+  (`crossing/circle.rs`, `crossing/cone.rs`), read as its own cylinder
+  against that wall, a pair decision 2 has touch within `EPS` — though the
+  circle's own cylinder need be no surface of the body.
+
+Two corners thousands of tolerances apart were merged into one between them,
+off the other curves through either. Both are now held to decision 4: outside
+within `EPS`, with roots within `EPS` of each other, or where a surface the
+curve lies on was decided to touch the other, one touch; a hair through
+otherwise, two crossings. The relation of two surfaces of a body is as it was:
+decision 2 still has them touch.
+
+**What it cures**, each in its shrunk case, pinned:
+
+| Seed | The curve | How far through | Its crossings | Before |
+| --- | --- | --- | --- | --- |
+| 352000000000339 | two bars' meet, a bore | 7e-8 | 8.5e-3 apart | two triangles crossed |
+| 352000000002599 | a post and a bore's meet, a box's face | 1.4e-8 | 2.4e-4 either side | declined |
+| 86751972222643 | a post and a bore's meet, a second bore | 3.7e-9 | 1.6e-4 apart | declined |
+| 354000000000088 | the rim two cones share, a bore | 3e-7 | 3.7e-3 either side | declined, `Unverified` |
+
+86751972222643 is one of the two #707's triage had classed a tie near a touch,
+to be decided by whether decision 2 should reach `G` for walls. It is no tie:
+its two crossings are told apart as they stand, and nothing is moved. The
+other, 86751972220241, is not this section's.
+
+**How it was measured.** Campaign against main: to be filled
+
+Exact touches were read apart, since rounding alone can put a rim a
+femtometre inside a wall, its roots then a few `EPS` apart: 3 024 placements of
+a post touching the widest rim of a cone, of two cones and of a shaft ending in
+one, from outside and from inside, all round it, joined and cut. `main` and the
+branch answer every one alike.
+
+**Left.** A circle against an elliptic wall of parallel axis is still read as
+its own cylinder against that wall, which `relation/walls/met.rs` has touch
+within `EPS`, inside or out: the same fault, read in the code, with no case
+found yet. And 52 of the exact touches above are refused or left open, on
+`main` as on the branch: a post touching from inside, at one point, the rim two
+cones share, or the one where a shaft gives way to a cone.

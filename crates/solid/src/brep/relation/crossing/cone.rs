@@ -15,11 +15,13 @@
 
 use glam::DVec3;
 
-use super::super::cylinders::cylinders;
 use super::super::revolved::in_the_box;
 use super::super::{Relation, parallel, relation, square};
 use super::section::ROUNDING;
-use super::{Solved, Touches, circle_through, line_and_cylinder, through_the_meet, touches};
+use super::{
+    Solved, Touches, circle_and_parallel_wall, circle_through, line_and_cylinder, through_the_meet,
+    touches,
+};
 use crate::brep::curve::{Circle, Line};
 use crate::brep::scale::Scale;
 use crate::brep::surface::{Cone, Cylinder, Plane, Surface};
@@ -132,11 +134,12 @@ fn closest(line: &Line, cone: &Cone) -> Option<(f64, f64)> {
 }
 
 /// A circle about an axis parallel to the cone's crosses it as it crosses
-/// the cylinder of the cone's section at its height, lies along it where the
-/// cone holds it, and touches the apex where it passes through it. One in a
-/// plane holding the axis crosses the rulings that plane cuts, on the cone's
-/// own nappe; at the apex, where it crosses both, it is a line through the
-/// apex along its tangent there that decides whether it only touches.
+/// the cylinder of the cone's section at its height, a hair through it
+/// included (#853), lies along it where the cone holds it, and touches the
+/// apex where it passes through it. One in a plane holding the axis crosses
+/// the rulings that plane cuts, on the cone's own nappe; at the apex, where
+/// it crosses both, it is a line through the apex along its tangent there
+/// that decides whether it only touches.
 pub(super) fn circle_and_cone(
     circle: &Circle,
     cone: &Cone,
@@ -150,15 +153,8 @@ pub(super) fn circle_and_cone(
         }
         let radius = cone.section((circle.center - cone.origin).dot(cone.axis));
         if radius > eps {
-            let own = Cylinder::about(circle.center, circle.axis, circle.radius);
             let section = Cylinder::about(cone.origin, cone.axis, radius);
-            return circle_through(
-                circle,
-                cylinders(&own, &section, scale),
-                (false, None),
-                scale,
-                touching,
-            );
+            return circle_and_parallel_wall(circle, &section, scale, touching);
         }
         let apex = cone.apex();
         let at = circle.parameter(apex);
