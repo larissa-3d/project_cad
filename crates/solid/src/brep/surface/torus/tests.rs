@@ -94,6 +94,57 @@ fn the_chart_is_centred_on_the_arc_s_middle() {
 }
 
 #[test]
+fn a_point_on_the_cut_of_a_torus_s_chart_is_read_within_its_window() {
+    let steps = 32;
+    let around = |step: u32| TAU * f64::from(step) / f64::from(steps);
+    let mut outside = Vec::new();
+    for (radius, across) in [(5.0, 5.5), (2.0, 5.0), (0.3, 40.0), (12.7, 13.1)] {
+        let center = DVec2::new(4.0, across);
+        for middle in (0..steps).map(around) {
+            let torus = Torus::through(
+                DVec3::new(1.0, -2.0, 3.0),
+                DVec3::new(0.0, 1.0, 1.0),
+                center,
+                radius,
+                center + DVec2::new(middle.sin(), middle.cos()) * radius,
+            );
+            let [bottom, top] = [torus.seam - PI, torus.seam + PI];
+            let mut read = Vec::new();
+            for theta in (0..steps).map(around) {
+                let point = torus.point(DVec2::new(theta, top));
+                let at = torus.parameters(point);
+                assert!(
+                    torus.point(at).distance(point) < CLOSE * (across + radius),
+                    "{point} of the cut came back as {at}"
+                );
+                read.push(at.y);
+            }
+            for turns in -2..=2 {
+                let phi = torus.windowed(top + TAU * f64::from(turns));
+                assert!(
+                    (phi - top).abs().min((phi - bottom).abs()) < CLOSE,
+                    "the cut, {turns} turns on, is moved to {phi}, off both ends of the window"
+                );
+                read.push(phi);
+            }
+            outside.extend(
+                read.into_iter()
+                    .filter(|phi| *phi <= bottom || *phi > top)
+                    .map(|phi| {
+                        format!("{phi} outside ({bottom}, {top}] on a tube of radius {radius} at {across}")
+                    }),
+            );
+        }
+    }
+    assert!(
+        outside.is_empty(),
+        "{} readings of a cut fall outside their window, the first: {}",
+        outside.len(),
+        outside[0]
+    );
+}
+
+#[test]
 fn a_point_of_a_torus_reads_back_its_parameters() {
     for torus in [ring(), apple(), lemon()] {
         for at in [
