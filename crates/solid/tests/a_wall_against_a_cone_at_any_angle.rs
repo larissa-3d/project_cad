@@ -50,7 +50,10 @@
 //!   `a_radial_hole_through_a_point_still_declines` and
 //!   `a_radial_hole_through_a_point_s_side_still_declines_as_unsupported`;
 //!   two cones each within the other's slope,
-//!   `a_cone_within_another_s_slope_either_way_still_declines`; a cone and a
+//!   `a_cone_within_another_s_slope_either_way_still_declines`; an apex on
+//!   the other wall, where it stands within the box,
+//!   `an_apex_in_the_box_on_the_other_wall_is_unsupported`
+//!   (`relation/tests/conical.rs`); a cone and a
 //!   wall grazing closer than a chord's sag,
 //!   `a_cylinder_closer_to_a_cone_than_a_chord_s_sag_but_apart_grazes_it` in
 //!   `relation/tests/conical.rs`, of the relation alone: on bodies the pair
@@ -58,15 +61,25 @@
 //! - #448's harness draws walls at any angle before the kernel code.
 //!   Campaigns end under one failure in a thousand on fresh seeds, with no
 //!   regression. A family that does not move in two rounds is reported and
-//!   set aside — no test: the bar is not met. The walls draws end around one
-//!   failure in a hundred, the rate and the families set aside recorded in
-//!   `docs/archive/exact-kernel-failures.md`, and their seeds kept as reds ignored
-//!   on #706, #707, #710 and #711 in `random_walls_at_any_angle.rs` and
-//!   `random_turned_solids.rs` — #706's and #710's hold there since. What a
-//!   test holds is the harness alone:
-//!   `the_draw_of_walls_at_any_angle_draws_every_pair_the_issue_names`
-//!   checks that the draw draws every pair the issue names, and the scope
-//!   rule excuses only the declines the kernel still makes.
+//!   set aside — no test: a campaign fails on any finding, so the rate is
+//!   measured by hand, on fresh seeds and against `main` seed by seed. The
+//!   walls draws end at 11 cases in 17,661 on the draws followed from `main`,
+//!   0.6 in a thousand, and at 19 in 17,661 on draws never used before, 1.08,
+//!   where `main` fails 37 and 61, recorded with the families set aside in
+//!   `docs/archive/exact-kernel-failures.md`. Two of the nineteen are cured
+//!   by #1301. The seeds left stand in five issues: an edge whose curve ends
+//!   off its vertex where two walls lie almost along each other (#1278), two
+//!   round walls touching along a stretch, their triangles crossing there
+//!   (#1281), a cut between two walls of nearly one radius a hair off
+//!   parallel (#1282), a bore whose wall passes through the point of a cone
+//!   (#1283), and a bore a few millionths beside an elliptic post, across two
+//!   posts laid almost on each other (#1275). Each seed is pinned as an
+//!   ignored red naming the issue it waits on, in
+//!   `the_walls_seeds_the_kernel_still_gets_wrong.rs`. What a test holds is
+//!   the harness alone:
+//!   `the_draw_of_walls_at_any_angle_draws_every_pair_the_issue_names` checks
+//!   that the draw draws every pair the issue names, and the scope rule
+//!   excuses only the declines the kernel still makes.
 //! - `REBUILT_BY` moves, and `docs/exact-kernel.md` says what is built and
 //!   what still declines — no test: the number is a constant a test would
 //!   only restate, and the document is prose

@@ -76,8 +76,8 @@ pub enum Declined {
     /// that sag without meeting, only where the body they make is not drawn
     /// whole, closed and uncrossed (#706, #720); or a cone against a wall off
     /// its axis whose ruling runs along that wall's axis, a hair off coaxial,
-    /// with an apex on the other wall, or with a hole in the flank of a face
-    /// holding its apex (#711). A plane meets a cylinder, a cone or an
+    /// with an apex within the box on the other wall, or with a hole in the
+    /// flank of a face holding its apex (#711). A plane meets a cylinder, a cone or an
     /// elliptic wall at any other angle along a conic, a parallel round or
     /// elliptic wall meets an elliptic one along rulings, and any other
     /// round, elliptic or conical wall along the curve the two meet along,

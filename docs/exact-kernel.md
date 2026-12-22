@@ -30,7 +30,8 @@ This page is an index. The design and the state of the exact kernel are now page
 - [`a_round_or_an_edge_a_hair_away.md`](agents/solid/a_round_or_an_edge_a_hair_away.md): A coaxial surface or a plane a hair from touching, and what else is derived. Sections: Deciding once (decisions 12 and 13; what is derived).
 - [`the_boolean.md`](agents/solid/the_boolean.md): The boolean. Sections: The boolean.
 - [`the_conic_a_plane_cuts.md`](agents/solid/the_conic_a_plane_cuts.md): The conic a plane cuts a wall along. Sections: The conic a plane cuts a wall along; What #552 ends with.
-- [`the_curve_two_walls_meet.md`](agents/solid/the_curve_two_walls_meet.md): The curve two walls meet along. Sections: The curve two perpendicular walls meet; Two walls at any angle (#577); A cone against another wall.
+- [`the_curve_two_walls_meet.md`](agents/solid/the_curve_two_walls_meet.md): The curve two walls meet along. Sections: The curve two perpendicular walls meet; Two walls at any angle (#577).
+- [`a_cone_against_another_wall.md`](agents/solid/a_cone_against_another_wall.md): A cone against another wall. Sections: A cone against another wall.
 - [`triangles.md`](agents/solid/triangles.md): The triangles, sampling and strips. Sections: Triangles (opening; watertight by construction; sampling; faces; cones; conics; elliptic walls).
 - [`triangles_on_rounds.md`](agents/solid/triangles_on_rounds.md): The triangles of a sphere or a torus. Sections: Triangles (rounds).
 - [`triangles_on_spheres.md`](agents/solid/triangles_on_spheres.md): The triangles of a sphere cut by another axis or another wall. Sections: Triangles (a circle of another axis on a sphere; the curve a cylinder meets a sphere along; a wall touching a sphere along its equator).

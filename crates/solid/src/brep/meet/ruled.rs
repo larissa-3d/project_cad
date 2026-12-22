@@ -26,7 +26,7 @@ mod seen;
 #[cfg(test)]
 mod tests;
 
-use std::f64::consts::{PI, TAU};
+use std::f64::consts::TAU;
 
 use glam::{DVec2, DVec3};
 
@@ -38,7 +38,9 @@ pub(super) use quadric::Quadric;
 
 /// Below this, relative to the size of the terms, `D` is rounding.
 const ROUNDING: f64 = 1024.0 * f64::EPSILON;
-/// How many angles `D` is sampled at round the cone to find its zeros.
+/// How many angles `D` is sampled at round the cone to find its zeros: where
+/// it changes sign from one to the next, and either side of a turn between
+/// two that stands on the other side of nought from both.
 const SAMPLES: usize = 720;
 /// Enough halvings to bring a bracket down to the rounding of an angle.
 const HALVINGS: usize = 80;
@@ -230,16 +232,19 @@ impl Ruled {
             let (here, [d, slope], _) = samples[step];
             let (_, [next_d, next_slope], _) = samples[(step + 1) % SAMPLES];
             let there = here + TAU / SAMPLES as f64;
+            let one_sided = d.signum() == next_d.signum();
             if slope.signum() != next_slope.signum() {
                 let turn = halved(|theta| self.discriminant(theta)[1], here, there);
+                let turned = self.discriminant(turn)[0];
                 turning.push(turn.rem_euclid(TAU));
-                if self.discriminant(turn)[0].abs() <= rounding {
+                if turned.abs() <= rounding {
                     doubles.push(turn.rem_euclid(TAU));
+                } else if one_sided && turned.signum() != d.signum() {
+                    zeros.extend([self.zero(here, turn), self.zero(turn, there)]);
                 }
             }
-            if d.signum() != next_d.signum() {
-                zeros
-                    .push(halved(|theta| self.discriminant(theta)[0], here, there).rem_euclid(TAU));
+            if !one_sided {
+                zeros.push(self.zero(here, there));
             }
         }
         zeros.retain(|zero| {
@@ -260,16 +265,9 @@ impl Ruled {
         }
     }
 
-    /// An angle where `D` stands clear of its zeros, to read a root at.
-    fn probe(&self) -> f64 {
-        (0..8)
-            .map(|step| PI / 4.0 * step as f64 + 0.1)
-            .find(|theta| {
-                self.doubles
-                    .iter()
-                    .all(|double| angle_between(*theta, *double) > 0.05)
-            })
-            .unwrap_or(0.1)
+    /// Where `D` changes sign between `from` and `to`.
+    fn zero(&self, from: f64, to: f64) -> f64 {
+        halved(|theta| self.discriminant(theta)[0], from, to).rem_euclid(TAU)
     }
 
     /// The root on the side `sign` of the ruling at `θ`, read off `D`.

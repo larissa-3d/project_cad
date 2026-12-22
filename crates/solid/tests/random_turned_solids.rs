@@ -1306,8 +1306,13 @@ fn a_case_asking_beyond_the_conics_is_told_from_one_that_does_not() {
         ("a cone about its axis", about(Axis::first(0.0)), false),
         (
             "a cylinder parallel to its axis and off it, its wall through the cone's apex at six",
-            Leaf::prism(Plane::yz(1.0), Outline::circle([1.0, 0.0], 1.0), 2.0),
+            Leaf::prism(Plane::yz(1.0), Outline::circle([1.0, 0.0], 1.0), 6.0),
             true,
+        ),
+        (
+            "the same cylinder stopping at three, the apex out of the box, built since #577",
+            Leaf::prism(Plane::yz(1.0), Outline::circle([1.0, 0.0], 1.0), 2.0),
+            false,
         ),
         (
             "a cylinder parallel to its axis and off it, clear of its apex, built since #577",

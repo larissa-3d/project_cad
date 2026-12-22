@@ -4,8 +4,9 @@
 //! two rulings it cuts, and any other plane as the conic it cuts or the
 //! rulings through the apex (#552, `sliced.rs`). A cylinder, an elliptic
 //! wall or a cone off its axis meets it along the curve read along the
-//! rulings of one cone (#577, `meet/ruled.rs`), unless that reading fails,
-//! which declines a boolean unless the two faces stand clear of each other.
+//! rulings of one cone (#577, `meet/ruled.rs`), unless that reading fails —
+//! an apex within the box on the other wall among the ways it does — which
+//! declines a boolean unless the two faces stand clear of each other.
 
 use glam::DVec3;
 
@@ -22,7 +23,7 @@ use crate::brep::surface::{Cone, Plane, Surface};
 /// the cone's own slope to its axis, where the curve runs off to infinity —
 /// within a hair of coaxial, where the curve is all but a circle of each
 /// and the boolean reads the two faces as too near to part (seed
-/// 5361127255), and where an apex stands on the other wall.
+/// 5361127255), and where an apex within the box stands on the other wall.
 fn ruled(cone: &Cone, wall: &Wall, scale: Scale) -> Relation {
     let hair = Scale::of(scale.reach() * Scale::HAIR);
     if !steady(cone, wall)
@@ -39,13 +40,18 @@ fn ruled(cone: &Cone, wall: &Wall, scale: Scale) -> Relation {
     }
 }
 
-/// Whether the apex of either cone of the pair stands on the other wall,
-/// where every ruling of that cone meets it at once and the curve has a
-/// point no ruling crosses alone.
+/// Whether the apex of either cone of the pair stands within the box on the
+/// other wall, where every ruling of that cone meets it at once and the
+/// curve has a point no ruling crosses alone. Out of the box no ruling the
+/// bodies hold reaches that point, and the curve they hold is met as any
+/// other: a rim read as its own cylinder passed through an apex far past
+/// the shaft it bounds (seed 352000000000590).
 fn on_the_apex(cone: &Cone, wall: &Wall, scale: Scale) -> bool {
-    let eps = scale.eps();
-    wall.surface().distance(cone.apex()).abs() <= eps
-        || matches!(wall, Wall::Cone(other) if cone.distance(other.apex()).abs() <= eps)
+    let stands = |apex: DVec3, surface: &Surface| {
+        in_the_box(apex, scale) && surface.distance(apex).abs() <= scale.eps()
+    };
+    stands(cone.apex(), &wall.surface())
+        || matches!(wall, Wall::Cone(other) if stands(other.apex(), &Surface::Cone(*cone)))
 }
 
 pub(super) fn relation(cone: &Cone, other: &Surface, scale: Scale) -> Relation {

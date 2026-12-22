@@ -2,8 +2,13 @@
 //! one axis read as two lines of the meridian half-plane, a plane holding the
 //! axis as the two rulings it cuts, a plane at a slant as the conic it cuts
 //! (#552, `sliced.rs`), a wall or a cone off its axis as the curve read along
-//! the rulings (#577); declined, a wall a hair off coaxial and two cones each
-//! with rulings within the other's slope.
+//! the rulings (#577); declined, a wall a hair off coaxial, two cones each
+//! with rulings within the other's slope and an apex within the box on the
+//! other wall.
+//!
+//! Where an apex out of the box stands on the other wall the pair is met all
+//! the same, and read within the box alone: past the apex the curve runs on
+//! along the nappe the cone does not have.
 
 use glam::DVec2;
 
@@ -262,6 +267,133 @@ fn a_cylinder_along_one_of_the_cone_s_rulings_is_unsupported() {
         relation(&Surface::Cone(point()), &along, scale()),
         Relation::Unsupported
     );
+}
+
+fn closing_past_the_box() -> Cone {
+    cone(DVec3::ZERO, DVec3::Z, [0.0, 5.0], [10.0, 4.0])
+}
+
+fn through_the_far_apex() -> [Surface; 2] {
+    let apex = DVec3::new(0.0, 0.0, 50.0);
+    [
+        cylinder(apex + 2.0 * DVec3::X, DVec3::Z, 2.0),
+        cylinder(apex + 2.0 * DVec3::Y, DVec3::new(0.05, 0.0, 1.0), 2.0),
+    ]
+}
+
+fn a_shaft_from_the_point_s_wall() -> Cone {
+    cone(
+        DVec3::new(25.5, 0.0, -41.0),
+        DVec3::new(-1.0, 0.0, 1.0),
+        [0.0, 0.0],
+        [10.0, 10.0 * 5f64.to_radians().tan()],
+    )
+}
+
+fn within_the_box_every_point_lies_on_both_walls_and_the_cone_s_own_nappe(
+    found: &Relation,
+    cone: &Cone,
+    wall: &Surface,
+) {
+    let eps = scale().eps();
+    let taper = Surface::Cone(*cone);
+    let mut within = 0;
+    for curve in found.curves() {
+        let period = curve.period().expect("a closed curve");
+        for step in 0..4096 {
+            let point = curve.point(period * f64::from(step) / 4096.0);
+            if point.abs().max_element() > REACH + eps {
+                continue;
+            }
+            within += 1;
+            for surface in [&taper, wall] {
+                assert!(
+                    surface.distance(point).abs() <= 1e-9,
+                    "{point} is {} off {surface:?}",
+                    surface.distance(point)
+                );
+            }
+            assert!(
+                cone.parameters(point).y >= cone.apex_at() - eps,
+                "{point} stands on the nappe the cone does not have"
+            );
+        }
+    }
+    assert!(within > 0, "no point of {found:?} stands within the box");
+}
+
+#[test]
+fn a_cylinder_through_a_cone_s_apex_out_of_the_box_meets_it_along_their_curve() {
+    let taper = Surface::Cone(closing_past_the_box());
+    for wall in through_the_far_apex() {
+        let found = relation(&taper, &wall, scale());
+        let Relation::Meet(meeting) = &found else {
+            panic!("a meeting expected with {wall:?}, got {found:?}");
+        };
+        assert_eq!(meeting.configuration, Configuration::OneLoop);
+        assert_eq!(found.curves().len(), 1);
+        assert_eq!(relation(&wall, &taper, scale()), found);
+        within_the_box_every_point_lies_on_both_walls_and_the_cone_s_own_nappe(
+            &found,
+            &closing_past_the_box(),
+            &wall,
+        );
+        for height in [15.0, 20.0, 30.0] {
+            let level = plane(DVec3::new(0.0, 0.0, height), DVec3::Z);
+            let points: Vec<DVec3> = found
+                .curves()
+                .iter()
+                .flat_map(|curve| match crossings(curve, &level, scale()) {
+                    Crossings::At(found) => found,
+                    other => panic!("crossings expected at {height}, got {other:?}"),
+                })
+                .map(|crossing| crossing.point)
+                .collect();
+            assert_eq!(points.len(), 2, "at {height}: {points:?}");
+            assert!(points[0].distance(points[1]) > 1.0, "{height}: {points:?}");
+            for point in points {
+                for surface in [&taper, &wall, &level] {
+                    assert!(
+                        surface.distance(point).abs() <= 1e-9,
+                        "{point} is {} off {surface:?}",
+                        surface.distance(point)
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_cone_whose_own_apex_stands_on_another_out_of_the_box_meets_it_along_their_curve() {
+    let (tip, shaft) = (point(), a_shaft_from_the_point_s_wall());
+    let found = between(&tip, &shaft);
+    assert!(
+        matches!(found, Relation::Meet(_)),
+        "a meeting expected, got {found:?}"
+    );
+    assert_on_both(&found, &Surface::Cone(tip), &Surface::Cone(shaft), 1e-9);
+}
+
+#[test]
+fn an_apex_in_the_box_on_the_other_wall_is_unsupported() {
+    let taper = Surface::Cone(closing_past_the_box());
+    let [along, leaning] = through_the_far_apex();
+    let (tip, shaft) = (
+        Surface::Cone(point()),
+        Surface::Cone(a_shaft_from_the_point_s_wall()),
+    );
+    for reach in [50.0, 60.0] {
+        for (one, other) in [(&taper, &along), (&taper, &leaning), (&tip, &shaft)] {
+            for [first, second] in [[one, other], [other, one]] {
+                assert_eq!(
+                    relation(first, second, Scale::of(reach)),
+                    Relation::Unsupported,
+                    "{first:?} and {second:?} within {reach}"
+                );
+            }
+        }
+    }
 }
 
 /// A point whose axis leans 11° off the first's, both of half-angle
