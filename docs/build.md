@@ -66,11 +66,16 @@ terminal when there is one.
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on **every push, on any branch** — pull request
-or not. Four jobs in parallel: formatting (`cargo fmt --all --check`), Clippy
+or not. Jobs in parallel: formatting (`cargo fmt --all --check`), Clippy
 (`--workspace --all-targets`, `-D warnings`), the tests
 (`cargo nextest run --workspace`, then `cargo test --doc --workspace` for the
 doc tests, which nextest does not run), and the cross-compilation to Windows
 through the very same `scripts/build-windows.sh` as above.
+
+**The tests are split across runners.** Each part builds the suite and runs its
+slice of it (`--partition`); the doc tests run in the first. The job named
+`Tests` only folds their results, and is the one the ruleset asks for. When the
+slowest part passes 15 minutes, add a number to the matrix in `ci.yml` (#1298).
 
 **Why the tests run under nextest, and without debug info.** The job is
 CPU-bound on the four cores of the runner: the time of the test run is the sum

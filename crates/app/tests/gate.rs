@@ -8,6 +8,11 @@
 //!
 //! The deliberate differences are named below. An intended gap stays visible;
 //! an accidental one does not survive.
+//!
+//! Closes #1298.
+//! - the test parts add up to the suite and `Tests` ends in under 15 minutes —
+//!   no test: read on the CI run
+//! - the merge queue takes a pull request — no test: a setting of the repository
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -21,13 +26,16 @@ const CI_STEPS_THAT_ONLY_PREPARE_THE_RUNNER: [&str; 3] = [
     "rustup target add x86_64-pc-windows-gnu",
 ];
 
+/// Folds the results of the test parts into the one check `main` asks for.
+const CI_STEPS_THAT_ONLY_REPORT: [&str; 1] = [r#"test "${{ needs.test-part.result }}" = success"#];
+
 /// What the CI checks and the local gate deliberately does not. Cross-compiling
 /// for Windows wants `mingw-w64` and the target installed, which is more than a
 /// push should ask of every machine; the whole test suite takes minutes, which
 /// is more than a push should wait for.
 const CHECKS_THE_LOCAL_GATE_LEAVES_TO_THE_CI: [&str; 3] = [
     "./scripts/build-windows.sh",
-    "cargo nextest run --workspace",
+    "cargo nextest run --workspace --partition slice:${{ matrix.part }}/${{ strategy.job-total }}",
     "cargo test --doc --workspace",
 ];
 
@@ -36,13 +44,14 @@ fn the_local_gate_and_the_ci_check_the_same_things() {
     let ci = commands_the_ci_runs();
     let preparation: BTreeSet<String> = CI_STEPS_THAT_ONLY_PREPARE_THE_RUNNER
         .iter()
+        .chain(CI_STEPS_THAT_ONLY_REPORT.iter())
         .map(|step| step.to_string())
         .collect();
 
     let stale: Vec<&String> = preparation.difference(&ci).collect();
     assert!(
         stale.is_empty(),
-        "CI_STEPS_THAT_ONLY_PREPARE_THE_RUNNER names steps the workflow no longer runs: {stale:?}",
+        "a list of steps that check nothing names some the workflow no longer runs: {stale:?}",
     );
 
     let checked_by_the_ci: BTreeSet<String> = ci.difference(&preparation).cloned().collect();

@@ -6,7 +6,7 @@ name: Release
 # needed.
 on:
   push:
-    branches: ['**']
+    branches: ['**', '!gh-readonly-queue/**']
     tags: ['v*']
 
 permissions:

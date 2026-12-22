@@ -103,31 +103,17 @@ status goes to `blocked` while the CI the force-push started runs; wait for it
 with `gh pr checks <n> --watch`, then merge. One more reason to delete the
 parent branch last.
 
-## `main` wants the tip green, and up to date
+## `main` takes pull requests through a merge queue
 
-The protection of `main` refuses `gh pr merge` ("the base branch policy
-prohibits the merge") until the four checks (Formatting, Clippy, Tests, Windows
-executable) have passed **on the tip as pushed**, and until the branch is up to
-date with `main`. Auto-merge is disabled on the repository, so `--auto` is not
-an option, and `--admin` is never reached for. After a rebase and a push, the
-checks took about six minutes, Tests being the longest (#572, 2026-10-14); by
-the chain of 2026-11-26, below, a pull request's CI took about half an hour.
-Time the one in front of you rather than trust either figure.
+The ruleset of `main` asks for Formatting, Clippy and Tests; the Windows
+executable and the application builds run, and block nothing. A pull request
+whose checks are green joins the queue, which tests it on top of `main` and of
+those ahead of it, one run each, up to five side by side, then squash-merges;
+the one that fails is taken out. No branch has to be up to date first (#1298).
 
-Once a human has said to merge:
-
-1. Update the branch if `mergeStateStatus` reads `BEHIND`.
-2. Wait in the background for the checks to end, with a command that announces
-   its own end (`gh pr checks <n> --watch`, or the pattern of
-   [`long_commands_and_worktrees.md`](agents/long_commands_and_worktrees.md), *Waiting for a long command*).
-3. Merge once the state reads `CLEAN`, with `gh pr merge <n> --squash
-   --match-head-commit <sha>`, so that a tip which moved meanwhile is not
-   merged unchecked.
-
-When `main` moves again while the checks run — several people merge in the
-afternoon, and #645 was overtaken twice on 2026-11-03 — `gh pr update-branch
-<n> --rebase` rebases on GitHub's side. It costs no local clippy and no push
-hook, and the CI replays all four checks anyway.
+Once a human has said to merge, `gh pr merge <n>` puts the pull request in the
+queue. `--admin` is never reached for. A pull request that conflicts with
+another of the batch is not taken: rebase it once the other has landed.
 
 ## After the word: `cargo clean` in the background
 
@@ -145,12 +131,8 @@ Whoever merges also takes `in-progress` off each issue the merge closes;
 ## Merging many pull requests in one go
 
 A lesson of 2026-11-26, when seven pull requests of the kernel (#1131 to
-#1145, one of them a stack on #1139) were merged on one word:
+#1145, one of them a stack on #1139) were merged one at a time:
 
-- **Each merge puts every other pull request behind.** With `main` asking for an
-  up-to-date branch, that is one CI of about half an hour per pull request, one
-  at a time. Updating them all at once buys nothing. Say the cost, about half
-  an hour times the number of pull requests, before starting.
 - **Two pull requests that are each under the file-size budget can be over it
   together.** `sampling/axis.rs` reached 417 lines by merging #1132 and #1139, and
   `cargo test --workspace` stops at the first failing binary, the architecture
@@ -160,12 +142,5 @@ A lesson of 2026-11-26, when seven pull requests of the kernel (#1131 to
   --test architecture --test language`: a minute when warm. After code has been
   moved, tests that say `use super::*` lose the imports of their parent;
   clippy with `--all-targets` sees it, a plain build does not.
-- **A throwaway chain script** is worth writing: update with `gh pr
-  update-branch --rebase`; wait until the head has changed **and** `compare
-  main...head` says `behind_by` 0, since an `update-branch` sent right after a
-  merge rebases on the old `main`; wait until every check is over and
-  `mergeStateStatus` is out of `UNKNOWN`; merge with `--squash
-  --match-head-commit <sha>` and no `--delete-branch`; stop at the first
-  failure. The conflicts met were mostly rows of the table of
-  `docs/code-map.md` and a paragraph of `docs/exact-kernel.md` rewritten by
-  every commit.
+
+The merge queue now catches the second kind before it reaches `main`.
