@@ -62,7 +62,9 @@
 //!   window while the chart may read a point of it at the other —
 //!   `a_face_s_bulges_reach_the_furthest_points_of_its_own_rim_on_the_cut_of_a_torus_s_chart`
 //! - the rounded campaigns break no seed `main` does not — no test: a campaign
-//!   is run by hand, on the branch and on `main`, and its seeds compared
+//!   is run by hand, on the branch and on `main`, and its seeds compared; the
+//!   three it gives back, both kernels, are pinned in
+//!   `tests/a_ring_combined_with_a_coaxial_body_on_the_cut_of_its_chart_is_built.rs`
 
 use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, FRAC_PI_3, PI, TAU};
 

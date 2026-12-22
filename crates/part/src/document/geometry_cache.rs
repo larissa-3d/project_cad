@@ -116,7 +116,9 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// to touch it, so a step refused or built crossed there is built (#853).
 /// 43: a rim passing a hair beside an elliptic wall is crossed twice rather
 /// than taken to touch it, so a step refused there is built (#871).
-const REBUILT_BY: u32 = 43;
+/// 44: a ring cut or joined by a coaxial body where its chart is cut is built,
+/// where the step was refused (#705).
+const REBUILT_BY: u32 = 44;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {
