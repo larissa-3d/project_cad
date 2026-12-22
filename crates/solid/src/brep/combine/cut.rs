@@ -118,6 +118,7 @@ pub(super) fn cut(
         scale: operands.scale,
         arrivals: operands.arrivals(),
         unstable: None,
+        doubt: false,
     };
     Ok(Arena { body, supports })
 }

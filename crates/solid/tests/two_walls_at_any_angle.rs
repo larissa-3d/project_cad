@@ -35,24 +35,27 @@
 //!   `seed_187613593885498_a_pin_and_an_elliptic_boss_a_hair_off_square_are_laid_square_through_the_application_s_body`.
 //!   Decided on the issue: two walls of one size, or touching, leaning in
 //!   the band along a stretch are declined as unsupported, in the same file —
-//!   `two_shafts_of_one_radius_crossing_nearly_coaxially_at_1e_5_degrees_are_declined_as_unsupported`,
 //!   `seed_214398260937555_a_bar_touching_an_elliptic_shaft_inside_leaning_1e_5_degrees_is_declined`,
-//!   `seed_175696479588841_two_posts_of_one_radius_crossing_at_1e_5_degrees_are_declined_as_unsupported`,
-//!   and the same pair at 1e-4°, closer than a chord's sag, declined too,
-//!   `the_same_shafts_crossing_at_1e_4_degrees_are_declined_closer_than_a_sag`.
+//!   `seed_175696479588841_two_posts_of_one_radius_crossing_at_1e_5_degrees_are_declined_as_unsupported`;
+//!   but two cylinders whose drawing holds, built since #706 —
+//!   `two_shafts_of_one_radius_crossing_nearly_coaxially_at_1e_5_degrees_are_built_uncrossed_and_noted_unstable`,
+//!   and the same pair at 1e-4°, closer than a chord's sag, built too,
+//!   `the_same_shafts_crossing_at_1e_4_degrees_are_built_uncrossed_and_noted_unstable`.
 //!   Decided in lane 2's rounds: two walls leaning a sliver past decision
-//!   11, under a sine of 2e-7, are declined where they meet —
-//!   `two_shafts_crossing_at_1e_5_degrees_a_sliver_past_decision_11_are_declined_as_unsupported`,
-//!   `seed_12099367009951_a_bore_crossing_a_post_s_wall_at_1e_5_degrees_is_declined_as_unsupported`,
-//!   the same at 3e-5° still built,
+//!   11, under a sine of 2e-7, were declined where they meet; the boolean
+//!   verifies their body since #707, and #706 lets the two cylinders through
+//!   and keeps it —
+//!   `two_shafts_crossing_at_1e_5_degrees_a_sliver_past_decision_11_are_built_uncrossed_and_noted_unstable`,
+//!   `seed_12099367009951_a_bore_crossing_a_post_s_wall_at_1e_5_degrees_is_built_uncrossed_and_noted_unstable`,
+//!   the same at 3e-5° built before either,
 //!   `the_same_shafts_crossing_at_3e_5_degrees_are_built_and_keep_every_rule`;
-//!   two walls in the band closer than a chord's sag of their grids are
-//!   declined; #706 lays them on one shared order in the tessellation, and
-//!   building them waits on lifting the decline —
-//!   `two_posts_of_one_radius_crossing_nearly_coaxially_at_1e_3_degrees_are_declined_as_unsupported`,
-//!   `seed_224442167739556_two_shafts_of_radius_150_crossing_at_1e_4_degrees_are_declined_as_unsupported`,
-//!   `seed_224442167740434_two_posts_of_radius_22_5_crossing_at_1e_4_degrees_are_declined_as_unsupported`,
-//!   `the_same_posts_crossing_at_3e_4_or_1e_4_degrees_are_declined_closer_than_a_sag`.
+//!   two walls in the band closer than a chord's sag of their grids were
+//!   declined; #706 lays two cylinders on one shared order in the
+//!   tessellation, and builds them where their drawing holds —
+//!   `two_posts_of_one_radius_crossing_nearly_coaxially_at_1e_3_degrees_are_built_uncrossed_and_noted_unstable`,
+//!   `seed_224442167739556_two_shafts_of_radius_150_crossing_at_1e_4_degrees_are_built_uncrossed_and_noted_unstable`,
+//!   `seed_224442167740434_two_posts_of_radius_22_5_crossing_at_1e_4_degrees_are_built_uncrossed_and_noted_unstable`,
+//!   `the_same_posts_crossing_at_3e_4_or_1e_4_degrees_are_built_uncrossed_and_noted_unstable`.
 //!   A lean in the band built and noted unstable stays answered, off square
 //!   by `a_bore_leaning_in_the_band_off_square_is_noted_unstable` and off
 //!   parallel by `a_bore_leaning_in_the_band_off_parallel_is_built_and_noted_unstable`.

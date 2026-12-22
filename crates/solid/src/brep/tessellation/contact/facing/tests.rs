@@ -1,8 +1,8 @@
 //! Two walls leaning a hair off parallel, face to face, on one set of rays,
 //! cut alike beside the line they cross along and met alike by a third wall:
-//! the first four steps of the shared order #706 lays them on. The fifth,
-//! which would build them by lifting the decline, is set aside; the cases
-//! it would build wait under `#[ignore]` in
+//! the first four steps of the shared order #706 lays them on. The fifth
+//! lets two such cylinders through the boolean and builds them where their
+//! drawing holds: its cases are in
 //! `crates/solid/tests/random_walls_at_any_angle.rs`, with the issue's Done
 //! when.
 //!

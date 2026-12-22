@@ -63,7 +63,7 @@
 //!   failure in a hundred, the rate and the families set aside recorded in
 //!   `docs/archive/exact-kernel-failures.md`, and their seeds kept as reds ignored
 //!   on #706, #707, #710 and #711 in `random_walls_at_any_angle.rs` and
-//!   `random_turned_solids.rs` — #710's hold there since. What a
+//!   `random_turned_solids.rs` — #706's and #710's hold there since. What a
 //!   test holds is the harness alone:
 //!   `the_draw_of_walls_at_any_angle_draws_every_pair_the_issue_names`
 //!   checks that the draw draws every pair the issue names, and the scope

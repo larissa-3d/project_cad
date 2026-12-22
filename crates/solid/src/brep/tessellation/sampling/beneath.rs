@@ -24,7 +24,7 @@ use super::super::contact::{self, Wall, lies_on};
 use super::{Samples, divisions_in};
 use crate::brep::conic::Round;
 use crate::brep::curve::{self, Curve, Line};
-use crate::brep::domain::Location;
+use crate::brep::domain::{Domain, Location};
 use crate::brep::scale::Scale;
 use crate::brep::surface::Cylinder;
 use crate::brep::topology::{Body, Edge, SurfaceId};
@@ -55,6 +55,11 @@ pub(super) fn walls(
             })
             .collect();
         let held = (id.0 as usize) < body.surfaces.len();
+        let domains: Vec<Domain> = body
+            .face_ids()
+            .filter(|face| body.face(*face).surface == *id)
+            .map(|face| body.domain(face))
+            .collect();
         let holds = |point: DVec3| {
             if !held {
                 return rims
@@ -62,10 +67,9 @@ pub(super) fn walls(
                     .any(|centre| (point - *centre).dot(cylinder.axis).abs() <= eps);
             }
             let at = cylinder.parameters(point);
-            body.face_ids().any(|face| {
-                body.face(face).surface == *id
-                    && !matches!(body.locate(face, at, eps), Ok(Location::Outside))
-            })
+            domains
+                .iter()
+                .any(|domain| !matches!(domain.locate(at, eps), Ok(Location::Outside)))
         };
         for edge in body.edge_ids() {
             if let Curve::Line(line) = body.curve(body.edge(edge).curve) {

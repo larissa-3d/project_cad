@@ -26,10 +26,10 @@ use super::super::chords::{PROBES, halved_until};
 use super::super::{divisions_in, taken};
 use super::Around;
 use crate::brep::curve::{Meet, Wall};
-use crate::brep::domain::Location;
+use crate::brep::domain::{Domain, Location};
 use crate::brep::surface::Cylinder;
 use crate::brep::tessellation::contact;
-use crate::brep::topology::{Body, EdgeId, FaceId, SurfaceId};
+use crate::brep::topology::{Body, EdgeId, SurfaceId};
 
 /// The walls of `around` other than the meet's own, an end of the edge `id`
 /// lying on each, that a chord between two of its `points` — its ends either
@@ -53,32 +53,32 @@ pub(super) fn pierced(
         .into_iter()
         .filter(|seen| {
             run.windows(2)
-                .any(|pair| dips(body, seen, eps, pair[0], pair[1]).next().is_some())
+                .any(|pair| dips(seen, eps, pair[0], pair[1], |_| true))
         })
         .map(|seen| (seen.surface, seen.wall))
         .collect()
 }
 
 /// The wall on `surface` as its triangles stand: sampled round its axis at
-/// the ordered `angles`, and holding `faces`.
-struct Seen {
+/// the ordered `angles`, and holding the faces of `domains`.
+struct Seen<'a> {
     surface: SurfaceId,
     wall: Cylinder,
     angles: Vec<f64>,
-    faces: Vec<FaceId>,
+    domains: Vec<Domain<'a>>,
 }
 
 /// The edge `id`'s ends, and the walls of `walls` other than `meet`'s own
 /// that one of them lies on, each seen at its grid cut for `fineness` and
 /// the rays it takes in `around`: none for an edge without ends.
-fn beside(
-    body: &Body,
+fn beside<'a>(
+    body: &'a Body,
     id: EdgeId,
     meet: &Meet,
     walls: &[contact::Wall],
     (all, _, contacts): Around,
     (tolerance, span): (f64, f64),
-) -> Option<([DVec3; 2], Vec<Seen>)> {
+) -> Option<([DVec3; 2], Vec<Seen<'a>>)> {
     let eps = body.scale().eps();
     let ends = body.edge(id).ends?.map(|end| body.vertex(end).point);
     let beside = walls
@@ -93,9 +93,10 @@ fn beside(
                 surface,
                 wall,
                 angles: sampled_angles(steps, taken(&Wall::Cylinder(wall), &wall, all, contacts)),
-                faces: body
+                domains: body
                     .face_ids()
                     .filter(|face| body.face(*face).surface == surface)
+                    .map(|face| body.domain(face))
                     .collect(),
             }
         })
@@ -103,29 +104,23 @@ fn beside(
     Some((ends, beside))
 }
 
-/// The places along the chord from `start` to `end`, as shares of it, where
-/// it dips into the wall `seen` deeper than `eps` and deeper than the wall's
-/// triangles sag there, at a place one of its faces holds.
-fn dips<'a>(
-    body: &'a Body,
-    seen: &'a Seen,
-    eps: f64,
-    start: DVec3,
-    end: DVec3,
-) -> impl Iterator<Item = f64> + 'a {
+/// Whether the chord from `start` to `end` dips into the wall `seen` deeper
+/// than `eps` and deeper than the wall's triangles sag there, at a share of
+/// it `asked` says yes to and a place one of the wall's faces holds.
+fn dips(seen: &Seen, eps: f64, start: DVec3, end: DVec3, asked: impl Fn(f64) -> bool) -> bool {
     let wall = &seen.wall;
-    (1..PROBES).filter_map(move |part| {
+    (1..PROBES).any(|part| {
         let share = part as f64 / PROBES as f64;
         let chord = start.lerp(end, share);
         let at = wall.parameters(chord);
         let depth = -wall.distance(chord);
-        (depth > eps
+        depth > eps
             && depth > sag_at(&seen.angles, wall.radius, at.x.rem_euclid(TAU))
+            && asked(share)
             && seen
-                .faces
+                .domains
                 .iter()
-                .any(|face| !matches!(body.locate(*face, at, eps), Ok(Location::Outside))))
-        .then_some(share)
+                .any(|domain| !matches!(domain.locate(at, eps), Ok(Location::Outside)))
     })
 }
 
@@ -185,8 +180,9 @@ pub(super) fn kept_outside(
     let dipping = |left: &[&Seen], from: f64, to: f64| {
         let (start, end) = (meet.point(from), meet.point(to));
         left.iter().any(|seen| {
-            dips(body, seen, eps, start, end)
-                .any(|share| seen.wall.distance(meet.point(from + (to - from) * share)) > eps)
+            dips(seen, eps, start, end, |share| {
+                seen.wall.distance(meet.point(from + (to - from) * share)) > eps
+            })
         })
     };
     let run: Vec<Option<f64>> = std::iter::once(Some(edge.from))

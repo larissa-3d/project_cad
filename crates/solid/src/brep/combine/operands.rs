@@ -9,6 +9,7 @@ use glam::DVec3;
 
 use crate::brep::Declined;
 use crate::brep::canonical::Surfaces;
+use crate::brep::combine::doubt::Near;
 use crate::brep::domain::Location;
 use crate::brep::scale::Scale;
 use crate::brep::surface::Surface;
@@ -26,6 +27,8 @@ pub(in crate::brep) struct Operands<'a> {
     /// The pairs of a wall and a plane decided at the finer tolerance an
     /// operand told the plane from another the wall stands as near.
     parted: BTreeMap<[SurfaceId; 2], Scale>,
+    /// What becomes of two walls standing too near each other to build.
+    pub too_near: Near,
 }
 
 impl<'a> Operands<'a> {
@@ -94,9 +97,16 @@ impl<'a> Operands<'a> {
             boxes,
             moved,
             parted: BTreeMap::new(),
+            too_near: Near::Declined,
         };
         operands.parted = operands.parted();
         operands
+    }
+
+    /// The same operands, two walls standing too near each other to build
+    /// declined or built as `too_near` says: declined unless it is said.
+    pub fn with_walls_too_near(self, too_near: Near) -> Operands<'a> {
+        Operands { too_near, ..self }
     }
 
     pub fn eps(&self) -> f64 {

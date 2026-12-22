@@ -1,6 +1,6 @@
 # The exact kernel: the boolean
 
-Read this page when the work touches the boolean of two bodies in the exact kernel: the overlay of faces on one surface, the regions kept, the numbered steps of the combine, the lean read unstably.
+Read this page when the work touches the boolean of two bodies in the exact kernel: the overlay of faces on one surface, the regions kept, the numbered steps of the combine, the lean read unstably, the body kept only where its drawing holds.
 
 It holds the section "The boolean".
 
@@ -26,7 +26,10 @@ covered once from each side.
    about one (#956, `combine/charted.rs`). A boolean
    declined unsupported is asked once more with either operand's sphere
    that a plane of the other cuts through a pole of its chart read about
-   that circle's axis (#938, `combine/charted.rs`).
+   that circle's axis (#938, `combine/charted.rs`). Declined unsupported
+   still, it is asked a last time with two cylinders too near each other
+   to build let through, and answers only where the body's drawing holds
+   (11).
 2. **Relations** of pairs whose faces' boxes overlap (2, 3).
 3. **Corners.** Every edge curve of one operand against every surface of the
    other, and the special points of the relations (4, 5). A curve can only
@@ -169,3 +172,26 @@ covered once from each side.
     failed at 1.4 %, against 0.18 % for the others; a bound of 1e-4 would
     miss the wedges of a hundredth of a degree, which are among the
     failures. A draft drawn under 0.057° gets the notice, and nothing else.
+11. **A body in doubt** (#706, `combine/doubt.rs`). Two walls nearly
+    parallel and too near each other to build (`too_near_to_build`) are
+    declined where they are related, as `Near::Declined` says. Where the
+    whole boolean is declined unsupported so, it is asked again with
+    `Near::Built`, which lets such a pair of cylinders through
+    (`Near::lets_through`); a boolean with no such pair stops there, at the
+    end of its relations, since it would answer as before. No other decline
+    is lifted: not a relation the kernel does not build, not a hole in a
+    pointed cone (#711), not a cone grazing a wall (#720).
+
+    The body made that way is drawn at the coarsest tolerance a consumer is
+    expected to draw at and at the view's, and is kept only where every face
+    is cut, and the triangles are closed and do not cross, at both. It then
+    carries `Body::doubt`, which is saved with it and stays with it when a
+    step lays it again without a boolean (`Body::told_as`). Any later boolean
+    with an operand in doubt is looked at the same way, whether or not it
+    lets a pair through: a step reaching further is drawn coarser, and may
+    cross the pair without touching it. What is not kept is declined
+    unsupported, whatever the boolean said, since the pair let through is why.
+
+    It is looked at rather than predicted because no cheap rule tells which
+    pairs cross. The price is paid by those steps alone: a boolean that
+    answers at the first asking, on operands not in doubt, is never drawn.

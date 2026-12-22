@@ -4,12 +4,12 @@
 //! cylinders only touch, or where a cone's apex stands on the other surface.
 //! A pair whose curve the kernel does not build, or two walls within the
 //! tolerance of each other along a stretch where their faces may meet
-//! (#577), declines the operation unless its faces stand clear of each
-//! other, or, a band of a torus against a plane or a cylinder along its
-//! axis, only touch where a circle of the band meets the other (#700); a
-//! plane at a slant to a wall whose faces stand clear is passed by
-//! first, whatever its pair makes, so that the conic it cuts is registered
-//! only where two faces may meet along it.
+//! (#577) and not let through (#706, `doubt.rs`), declines the operation
+//! unless its faces stand clear of each other, or, a band of a torus against
+//! a plane or a cylinder along its axis, only touch where a circle of the
+//! band meets the other (#700); a plane at a slant to a wall whose faces
+//! stand clear is passed by first, whatever its pair makes, so that the conic
+//! it cuts is registered only where two faces may meet along it.
 //!
 //! The boxes only spare the pairs that cannot meet; they decide nothing
 //! else. A box round a face at a slant is loose, which costs a pair related
@@ -21,6 +21,7 @@ use std::collections::BTreeSet;
 use glam::DVec3;
 
 use super::clear::{clear, touching};
+use super::doubt::Near;
 use super::operands::Operands;
 use crate::brep::Declined;
 use crate::brep::canonical::Registry;
@@ -39,7 +40,9 @@ pub(super) struct Special {
     pub curves: Vec<usize>,
 }
 
-/// The special points, and the pairs related.
+/// The special points, and the pairs related. Asked to let two walls too near
+/// each other through, a boolean that finds none to let through is declined
+/// here: it would answer as it did when they were declined.
 pub(super) fn related(
     operands: &Operands,
     registry: &mut Registry,
@@ -47,6 +50,7 @@ pub(super) fn related(
     let list = &operands.surfaces.list;
     let mut special = Vec::new();
     let mut done = BTreeSet::new();
+    let mut let_through = false;
     for one in 0..list.len() {
         for other in one + 1..list.len() {
             let pair = [SurfaceId(one as u32), SurfaceId(other as u32)];
@@ -60,17 +64,19 @@ pub(super) fn related(
             }
             let found = relation(&list[one], &list[other], scale);
             let within = operands.meeting(pair);
-            let too_near = matches!(found, Relation::Meet(_))
-                && (too_near_to_build(&list[one], &list[other], &within, scale)
-                    || on_a_pointed_face(operands, pair, &found))
-                || matches!(found, Relation::Meet(_) | Relation::Apart)
-                    && grazing(operands, pair, &within);
-            if found == Relation::Unsupported || too_near {
+            let meets = matches!(found, Relation::Meet(_));
+            let refused = found == Relation::Unsupported
+                || meets && on_a_pointed_face(operands, pair, &found)
+                || (meets || found == Relation::Apart) && grazing(operands, pair, &within);
+            if refused || meets && too_near_to_build(&list[one], &list[other], &within, scale) {
                 let touches = found == Relation::Unsupported && touching(operands, pair);
                 if touches || clear(operands, pair) {
                     continue;
                 }
-                return Err(Declined::Unsupported);
+                if refused || !operands.too_near.lets_through(&list[one], &list[other]) {
+                    return Err(Declined::Unsupported);
+                }
+                let_through = true;
             }
             let ranks: Vec<usize> = found
                 .curves()
@@ -136,6 +142,9 @@ pub(super) fn related(
                 | Relation::Unsupported => {}
             }
         }
+    }
+    if operands.too_near == Near::Built && !let_through {
+        return Err(Declined::Unsupported);
     }
     Ok((special, done))
 }

@@ -4891,3 +4891,81 @@ as `Unverified` on both, in `random_walls_at_any_angle.rs`,
 `no_two_faces_fold_through_each_other_at_a_vertex_where_three_walls_meet.rs`.
 
 **Left.** 353000000013233, to #1272.
+
+## #706: two cylinders a hair off parallel, built and looked at
+
+Part of #497. Two walls nearly parallel and closer than a chord's sag were
+declined since #577. The tessellation has laid two such cylinders on one shared
+order since the first four steps of #706; the fifth, lifting the decline, was
+set aside twice ("#706: two cylinders closer than a sag, an attempt set aside"
+and "#706's fifth step", above), each time because some of the declines that
+became builds came out wrong.
+
+**Cause.** Two walls that close are nearly one surface over the stretch where
+they stand so. Each face's triangles stand inside its wall by up to a chord's
+sag, which is more than the gap, so that they cross wherever the two faces are
+not cut alike there. The shared order cuts them alike where nothing else
+passes; a third wall, a cone, a cap or a box face crossing the close stretch
+brings its own samples to one face and not to the other.
+
+**Why the check replaces the prediction.** The owner looked for a rule telling
+the pairs that cross from those that do not, and found none that is cheap and
+right. The lean says nothing by itself: posts of radius 4 held at 3e-4 degrees,
+crossed at 1e-3 and held again at 3e-3. The two targeted declines that were
+tried, a third curved wall in the close stretch and a wall running through a
+cap, left out bodies that hold and let through some that do not. What is wanted
+of the body is known, though, and `tessellation/closing.rs` and
+`crossing/whole.rs` (#786) already read it. So the boolean answers as before,
+and only where the whole of it is declined unsupported is it asked again with
+the pair let through; the body is drawn at the campaigns' tolerance and at the
+view's, and is kept only if every face is cut and the triangles are closed and
+uncrossed at both. Otherwise the step is declined, as it was. A step that `main`
+builds is not touched, unless an operand is in doubt.
+
+**In doubt.** One check at the step that makes the pair is not enough: a step
+joined far away widens the part, the pair is drawn coarser with it, and
+crosses without having been touched. A block joined to a posted and bored shaft
+200 away is built and holds; the same block 1000 away crosses, and is declined.
+The body therefore remembers (`Body::doubt`), in the geometry cache too, and
+each later boolean on it is looked at.
+
+**What it costs.** A step kept or refused by the check is drawn twice more, and
+its triangles are compared once per drawing. Where they cross, the body is
+first cut again in every way #786 tries, so a refusal is the slow answer. A step
+that is built at the first asking pays nothing.
+A step declined for another reason is asked twice, the second time no further
+than the pair that stopped the first.
+What was slow in a drawing was finding where a place stands against a face's
+trim, every trace read again with its derivatives for each place asked: the cut
+of seed 352000000002266 at 2e-4 of its reach takes 2.0 s instead of 6.7 s
+(processor time, on a loaded machine), to the same bits.
+
+**What it does not hold.** The body is drawn at the two tolerances the campaigns
+and the view use, and a pair that holds at those may cross at another: a mesh
+file is cut at a gap the user picks, and is written with what #786's ways make
+of it. And a step that `main` built can now be the one declined: `main` declined
+the pair, left the step out, and went on without it; here the pair is in the
+body, and the step that makes its drawing cross is refused although it touches
+neither wall.
+
+**How it was measured.** Seed by seed against `main` at 7c7afc9f. On the exact
+kernel the walls draw goes from 37 cases that broke a rule to 32, of 17,661, and
+the turned draw from 20 to 19, of 20,000. Through the application's body the
+walls draw goes from 129 to 111, of 54,045, and nothing that held breaks. One
+seed of the walls draw, 353000000005016, breaks a rule on the exact kernel that
+held on `main`: its bore leans a hair off another and was refused, and the body
+built now is closed, uncrossed and of the right volume, but one of its faces
+lists two outlines (`Listed`), the two pieces of a wall being joined through a
+gap thinner than the tolerance. The case shrunk lists the same on `main`
+(#1292).
+
+**Held by.** `combine/tests/doubt.rs` for the check and for the doubt a later
+step inherits; the seeds in `random_walls_at_any_angle.rs` and
+`a_groove_turned_about_a_leaning_axis.rs`.
+
+**Left.** A pair with an elliptic wall, or a cone, and a cone grazing a wall, to
+#720: the tessellation does not sample them in common yet. A hole in the flank
+of a pointed cone, to #711. `Near::lets_through` is the one place that says
+which pairs may be let through; a decline of another kind (`on_a_pointed_face`,
+`grazing`) has to be let through in `combine/related.rs` as well. The pairs of
+cylinders whose drawing does not hold stay declined.

@@ -20,31 +20,47 @@ pub(super) struct Stretch {
 
 impl Stretch {
     pub(super) fn start(&self) -> f64 {
-        self.trace.at(self.from)[0].x
+        self.trace.place(self.from).x
     }
 
     pub(super) fn end(&self) -> f64 {
-        self.trace.at(self.to)[0].x
+        self.trace.place(self.to).x
     }
 }
 
+/// A loop cut into the stretches a ray up the second parameter is counted
+/// on, each with the abscissa it starts at.
+pub(super) type Lap = Vec<(Stretch, f64)>;
+
+/// The loops cut into stretches, for every abscissa [`crossed`] is asked at.
+pub(super) fn laps(loops: &[Vec<Trace>], periodic: bool) -> Vec<Lap> {
+    loops
+        .iter()
+        .map(|lap| {
+            lap.iter()
+                .flat_map(|trace| stretches(trace, periodic))
+                .map(|stretch| (stretch, stretch.start()))
+                .collect()
+        })
+        .collect()
+}
+
 /// The heights at which the loops cross the line through `abscissa`, sorted.
+pub(super) fn heights(loops: &[Vec<Trace>], abscissa: f64, periodic: bool) -> Vec<f64> {
+    crossed(&laps(loops, periodic), abscissa, periodic)
+}
+
+/// [`heights`], of loops already cut into stretches.
 ///
 /// Each stretch ends exactly where the next one starts, the same number read
 /// once, so a ray through a vertex is counted by one stretch and not by the
 /// other, whatever the rounding of either trace.
-pub(super) fn heights(loops: &[Vec<Trace>], abscissa: f64, periodic: bool) -> Vec<f64> {
+pub(super) fn crossed(laps: &[Lap], abscissa: f64, periodic: bool) -> Vec<f64> {
     let mut found = Vec::new();
-    for lap in loops {
-        let stretches: Vec<Stretch> = lap
-            .iter()
-            .flat_map(|trace| stretches(trace, periodic))
-            .collect();
-        let starts: Vec<f64> = stretches.iter().map(Stretch::start).collect();
-        for (index, stretch) in stretches.iter().enumerate() {
-            let start = starts[index];
-            let end = starts[(index + 1) % starts.len()];
-            let [before, after] = [start, end].map(|x| offset(x - abscissa, periodic));
+    for lap in laps {
+        for (index, (stretch, start)) in lap.iter().enumerate() {
+            let end = lap[(index + 1) % lap.len()].1;
+            let [before, after] = [*start, end].map(|x| offset(x - abscissa, periodic));
             if periodic && (after - before).abs() > PI {
                 continue;
             }
@@ -116,7 +132,7 @@ pub(super) fn stretches(trace: &Trace, periodic: bool) -> Vec<Stretch> {
 pub(super) fn sampled(trace: &Trace, periodic: bool) -> Vec<f64> {
     const SAMPLES: usize = 64;
     let pace = |u: f64| trace.at(u)[1].x;
-    let place = |u: f64| trace.at(u)[0].x;
+    let place = |u: f64| trace.place(u).x;
     let mut turns = Vec::new();
     let mut last: Option<(f64, f64)> = None;
     for sample in 0..=SAMPLES {
@@ -185,8 +201,11 @@ fn height(stretch: &Stretch, target: f64) -> f64 {
 /// The height of any stretch where its first parameter is `target`, found by
 /// halving the stretch, along which that parameter is monotone.
 pub(super) fn bisected(stretch: &Stretch, target: f64) -> f64 {
-    let place = |u: f64| stretch.trace.at(u)[0].x - target;
-    stretch.trace.at(bisect(place, stretch.from, stretch.to))[0].y
+    let place = |u: f64| stretch.trace.place(u).x - target;
+    stretch
+        .trace
+        .place(bisect(place, stretch.from, stretch.to))
+        .y
 }
 
 /// Where `f` changes sign between `low` and `high`, to the last bit.

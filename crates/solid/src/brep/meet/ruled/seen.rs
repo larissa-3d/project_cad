@@ -115,6 +115,16 @@ impl Ruled {
         ]
     }
 
+    /// The point alone that [`Ruled::seen_on`] gives with its derivatives,
+    /// to the bit: those take readings of the lap beside `t`.
+    pub fn place_on(&self, lap: &Lap, on_cone: bool, t: f64) -> DVec2 {
+        if on_cone {
+            return self.local(lap, t)[0];
+        }
+        let [rise, _] = self.other.rise(self.point(lap, t), DVec3::ZERO);
+        DVec2::new(self.facing(lap, t), rise)
+    }
+
     fn flat(&self, v: DVec3) -> DVec2 {
         self.other.flat(v)
     }

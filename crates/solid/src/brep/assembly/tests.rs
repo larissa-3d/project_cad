@@ -183,6 +183,7 @@ fn ball(poles: Vec<VertexId>) -> Body {
         scale: Scale::of(7.0),
         arrivals: vec![Scale::of(7.0)],
         unstable: None,
+        doubt: false,
     }
 }
 

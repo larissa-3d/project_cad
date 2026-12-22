@@ -43,25 +43,24 @@ const SLIVER: f64 = 2.0 * Scale::RELATIVE / STRETCH;
 /// from a part under a hundred units, or a part a later step makes wider,
 /// samples coarser and may still cross. Two cylinders that close are laid
 /// on one shared order by the tessellation (#706), which reads it too
-/// (`within_two_sags`); a cone or an elliptic wall is not yet (#720).
-const COARSEST_DRAWN: f64 = 1e-3;
+/// (`within_two_sags`), and the body they make is drawn at it before it is
+/// kept (`combine/doubt.rs`); a cone or an elliptic wall is not yet (#720).
+pub(in crate::brep) const COARSEST_DRAWN: f64 = 1e-3;
 
 /// How many heights across a box two walls are compared at for a sag.
 const HEIGHTS: usize = 9;
 
 /// Whether two walls not parallel, leaning off it by less than a
-/// thousandth, are declined in one of the boxes `within` where their faces
-/// may meet: leaning under `SLIVER`, their sections meet there at all; or
-/// they stand within the tolerance of each other along a stretch of a
-/// hundredth of the reach or more; or closer than a chord's sag — two
-/// cylinders that close the tessellation lays on one shared order
-/// (`tessellation/contact`, #706), should the decline be lifted for them.
-/// Square to
-/// the first wall's axis, the second's stands at an offset affine in the
-/// height; the walls are one, or touch inside or outside, within the
-/// tolerance where that offset's length is within it of the difference or
-/// the sum of their reaches along it, a quadratic in the height solved for
-/// the stretch.
+/// thousandth, are too near to build unless what they make is looked at
+/// (`combine/doubt.rs`, for two cylinders) in one of the boxes `within`
+/// where their faces may meet: leaning under `SLIVER`, their sections
+/// meet there at all; or they stand within the tolerance of each other
+/// along a stretch of a hundredth of the reach or more; or closer than a
+/// chord's sag. Square to the first wall's axis, the second's stands at
+/// an offset affine in the height; the walls are one, or touch inside or
+/// outside, within the tolerance where that offset's length is within it
+/// of the difference or the sum of their reaches along it, a quadratic in
+/// the height solved for the stretch.
 pub(in crate::brep) fn too_near_to_build(
     one: &Surface,
     other: &Surface,
@@ -180,7 +179,7 @@ pub(in crate::brep) fn grazing(
 /// cut into `divisions_in(size, COARSEST_DRAWN · reach, reach)` steps. Each
 /// place comes with that sag. Their triangles would have to be sampled in
 /// common there, as `tessellation/contact` does for two cylinders and not
-/// yet for a cone (#706).
+/// yet for a cone (#720).
 pub(in crate::brep) fn grazed(
     one: &Surface,
     other: &Surface,

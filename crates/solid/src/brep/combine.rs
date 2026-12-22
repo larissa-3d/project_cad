@@ -9,6 +9,7 @@ mod charted;
 mod clear;
 mod crossed;
 mod cut;
+mod doubt;
 mod held;
 mod identified;
 mod operands;
@@ -29,6 +30,8 @@ use super::scale::Scale;
 use super::selection::selected;
 use super::topology::{Body, SurfaceId};
 use charted::{aligned, charted};
+pub(crate) use doubt::VIEWED;
+use doubt::{Near, kept_where_drawn};
 pub(super) use operands::Operands;
 use related::Special;
 use seamed::{reseamed, seamed};
@@ -79,7 +82,12 @@ impl Body {
 /// with every sphere a plane of the other cuts through a pole of its chart
 /// read about that circle's axis (#938, `charted.rs`), so that a step that
 /// builds is never read so; where no sphere is read so, it stays declined.
+/// Still declined `Unsupported`, the whole is asked once more with two walls
+/// standing too near each other let through (#706, `doubt.rs`): the body is
+/// kept, in doubt, only where its drawing holds, as is any made of an operand
+/// in doubt.
 pub(super) fn combine(first: &Body, second: &Body, operation: Operation) -> Result<Body, Declined> {
+    let doubted = first.doubt || second.doubt;
     let scale = first.scale().joined(second.scale());
     let [first_aligned, second_aligned] = aligned(first, second, scale);
     let first = first_aligned.as_ref().unwrap_or(first);
@@ -96,7 +104,25 @@ pub(super) fn combine(first: &Body, second: &Body, operation: Operation) -> Resu
     let second = edged.as_ref().unwrap_or(second);
     let slid = slid(first, second, scale);
     let second = slid.as_ref().unwrap_or(second);
-    match combined(first, second, scale, operation) {
+    match asked(first, second, scale, operation, Near::Declined) {
+        Err(Declined::Unsupported) => {
+            kept_where_drawn(asked(first, second, scale, operation, Near::Built))
+        }
+        answered if doubted => kept_where_drawn(answered),
+        answered => answered,
+    }
+}
+
+/// The boolean of the two operands as they are laid and, that declined
+/// `Unsupported`, with their spheres read about another axis.
+fn asked(
+    first: &Body,
+    second: &Body,
+    scale: Scale,
+    operation: Operation,
+    near: Near,
+) -> Result<Body, Declined> {
+    match combined(first, second, scale, operation, near) {
         Err(Declined::Unsupported) => {}
         answered => return answered,
     }
@@ -107,6 +133,7 @@ pub(super) fn combine(first: &Body, second: &Body, operation: Operation) -> Resu
             second_charted.as_ref().unwrap_or(second),
             scale,
             operation,
+            near,
         ),
     }
 }
@@ -117,8 +144,9 @@ fn combined(
     second: &Body,
     scale: Scale,
     operation: Operation,
+    near: Near,
 ) -> Result<Body, Declined> {
-    let operands = Operands::of(first, second, scale);
+    let operands = Operands::of(first, second, scale).with_walls_too_near(near);
     let unstable = unstable(&operands);
     let mut arena = laid(&operands)?;
     seamed(&mut arena, &operands, operation);

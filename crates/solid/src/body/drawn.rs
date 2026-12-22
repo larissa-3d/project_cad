@@ -8,7 +8,7 @@ pub(super) mod corner_normals;
 use glam::DVec3;
 
 use super::FaceHit;
-use crate::brep::{self, Cutting, FaceId, Scale};
+use crate::brep::{self, Cutting, FaceId};
 use corner_normals::CornerNormals;
 
 /// How far the triangles may stand from the exact surfaces, as a share of the
@@ -21,25 +21,12 @@ use corner_normals::CornerNormals;
 /// drawn coarser than the flats drew it; a smaller one, which the view shows
 /// small, may be. The eighteen cases of `a_bored_cylinder_on_two_kernels`
 /// are drawn this fine closed and uncrossed, each in a millisecond or two.
-pub(super) const DRAWN: f64 = 2e-4;
+pub(super) const DRAWN: f64 = brep::VIEWED;
 
 /// How far the triangles of `body` may stand from its exact surfaces: what
 /// they are asked at, and [`Drawn::cutting`] how they were cut.
 pub(super) fn tolerance(body: &brep::Body) -> f64 {
-    DRAWN * reach(body)
-}
-
-/// How far `body` itself reaches from the origin, as [`Scale`] reads a reach,
-/// and never further than its scale's: what its triangles' tolerance is a
-/// share of. The scale of a body cut by a tool wider than itself carries the
-/// tool's reach, so that a later operation never decides finer than that
-/// cut did (#824); the tool is gone, and the part is drawn at its own size.
-fn reach(body: &brep::Body) -> f64 {
-    let scale = body.scale().reach();
-    body.bounds().map_or(scale, |(low, high)| {
-        let own = Scale::of(low.abs().max(high.abs()).max_element());
-        own.reach().min(scale)
-    })
+    DRAWN * body.reach_of_its_own()
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]

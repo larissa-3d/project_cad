@@ -15,7 +15,8 @@
 //! skew angle are built since #577; the scope rule excuses a decline as
 //! unsupported where a cone meets a wall off its axis, until the kernel
 //! builds it, and where two walls lean in the band along a stretch, which it
-//! declines (`Case::asks_beyond_the_conics`).
+//! declines unless they are two cylinders whose drawing holds
+//! (`Case::asks_beyond_the_conics`).
 //!
 //! Done when, the part of #577 this file holds (the whole list is at the
 //! head of `two_walls_at_any_angle.rs`; the cones' criteria are lane 3's,
@@ -39,16 +40,19 @@
 //! in `CAO_TRIAGE_SEEDS`, with `CAO_TRIAGE_KERNEL=application` for the
 //! campaign through the application's body.
 //!
-//! Two cylinders nearly parallel and closer than a chord's sag stay
-//! declined (#706). The first four steps of #706 lay two such walls on one
-//! shared order in the tessellation, held beside the code they change from
-//! `crates/solid/src/brep/tessellation/contact/facing/tests.rs`, each with
-//! every campaign identical to `main` seed by seed. Building them — lifting
-//! the decline — is set aside: against `main`, the campaigns found bodies
-//! `main` declines built wrong, a third wall crossing the close stretch
-//! among them. The cases it would build are kept under `#[ignore]`, to run
-//! once it lands; the cases the decline answers run, and hold it
-//! (`docs/archive/exact-kernel-failures.md`).
+//! Two cylinders nearly parallel and closer than a chord's sag are built
+//! where their drawing holds (#706). The boolean answers first as it did
+//! before; where it declines a pair of cylinders for standing too near and
+//! nothing else, it is asked again with that pair let through, and the body
+//! is kept only if its drawing, at a thousandth and at two ten-thousandths
+//! of its reach, is whole, closed and uncrossed. Otherwise the step stays
+//! declined as unsupported, and the scope rule excuses it: a pin below
+//! asserts its body is answered before holding it to the rules, so that none
+//! passes by being excused. A body built so is checked again at every later
+//! step, held beside the boolean in
+//! `crates/solid/src/brep/combine/tests/doubt.rs`; the order the two walls
+//! share in the tessellation is held in
+//! `crates/solid/src/brep/tessellation/contact/facing/tests.rs`.
 //!
 //! The reds #707 names and that run here are listed, each with what became of
 //! it, at the head of
@@ -62,31 +66,67 @@
 //! it cross at a sine of 1.7e-7, which fixes their line to further than the
 //! tolerance from the corners on both.
 //!
-//! Part of #706; both criteria of its Done when wait on the lift.
-//! - the B reds of #577 (the nearly coaxial posts at 1e-3°, seeds
+//! What the pins of #706 are, each shrunk from the draw that named it:
+//! 224442167739556, 318277455102885, 331906274213776 and 331906274218763 are
+//! a shaft cut by one of its own radius and no other wall, the last two,
+//! their axes crossing below the top cap, drawn crossed by the first attempt;
+//! 224442167740434, 318277455101196, 318277455100734 and 352000000002028
+//! add a third wall meeting the pair where the two stand closer than a sag;
+//! in 318277455103234 a bar runs through the faces the bore it fills ends
+//! on, and its twin ends flush on them. The narrower bore off the axis
+//! crosses the shaft's wall along two lines sixty degrees either side of its
+//! shift; the tube's own bore is no third wall meeting the pair, nor are the
+//! caps the added post runs past a third leaf's. Three were found by the
+//! draws of leaning planes and turned parts: 12099367023529, a bore inside a
+//! rounded rectangle's corner; 252118752294648, a slot's end crossing the
+//! groove a turned section's hole leaves; 3408641411362, a thin rounded
+//! rectangle's corner crossing a ring's wall.
+//!
+//! What stays declined, and why:
+//! `seed_175696479588841_two_posts_of_one_radius_crossing_at_1e_5_degrees_are_declined_as_unsupported`:
+//! the pair let through, the body comes out unverified, so the first answer
+//! stands. Two more were declined for that reason until #707, which makes the
+//! body verify, and are built since:
+//! `seed_12099367009951_a_bore_crossing_a_post_s_wall_at_1e_5_degrees_is_built_uncrossed_and_noted_unstable`
+//! and
+//! `two_shafts_crossing_at_1e_5_degrees_a_sliver_past_decision_11_are_built_uncrossed_and_noted_unstable`.
+//! `seed_12099367018660_a_bore_drifting_across_its_line_of_touch_is_declined_and_excused`:
+//! the gap between the two walls grows as the square of the height, and the
+//! pair let through, a stretch of the curve they meet along is still read on
+//! no curve of the other wall.
+//! `seed_214398260937555_a_bar_touching_an_elliptic_shaft_inside_leaning_1e_5_degrees_is_declined`
+//! and
+//! `an_elliptic_shaft_bored_round_closer_than_a_sag_at_1e_4_degrees_is_declined_as_unsupported`:
+//! an elliptic wall is not let through, only two cylinders are; #720 carries
+//! it, with the cones.
+//!
+//! Closes #706.
+//! - The B reds of #577 (the nearly coaxial posts at 1e-3°, seeds
 //!   224442167739556 and 224442167740434) are built, uncrossed and noted
-//!   unstable, not declined — waits on the lift: the cases are
-//!   `two_posts_of_one_radius_crossing_nearly_coaxially_at_1e_3_degrees_are_built_uncrossed_and_noted_unstable`
-//!   and
+//!   unstable, not declined —
+//!   `two_posts_of_one_radius_crossing_nearly_coaxially_at_1e_3_degrees_are_built_uncrossed_and_noted_unstable`,
 //!   `seed_224442167739556_two_shafts_of_radius_150_crossing_at_1e_4_degrees_are_built_uncrossed_and_noted_unstable`,
-//!   ignored; 224442167740434, which the owner wants built too, is held
-//!   declined meanwhile by
-//!   `seed_224442167740434_two_posts_of_radius_22_5_crossing_at_1e_4_degrees_are_declined_as_unsupported`
-//! - the walls-at-any-angle draw keeps its rate or improves, with no
-//!   regression against `main` — waits on the lift; no test: a campaign
-//!   fails on any finding, so the rate is measured by hand, the campaigns
-//!   above run on `main` and on the branch over the same seeds and compared
-//!   seed by seed, and the comparison is reported on the issue
+//!   `seed_224442167740434_two_posts_of_radius_22_5_crossing_at_1e_4_degrees_are_built_uncrossed_and_noted_unstable`;
+//!   the owner's later decisions, a third wall built right rather than
+//!   declined —
+//!   `seed_318277455101196_two_shafts_of_one_radius_at_1e_4_degrees_bored_at_30_degrees_are_built_uncrossed_and_noted_unstable`,
+//!   its lean noted by the step that makes it, a body noting its last step
+//!   alone; and the two seeds with no third wall the first attempts crossed —
+//!   `seed_331906274213776_a_shaft_cut_by_a_bore_of_its_radius_at_0_01_degrees_is_built_uncrossed_and_noted_unstable`,
+//!   `seed_331906274218763_a_shaft_cut_by_a_bore_of_its_radius_at_1e_4_degrees_is_built_uncrossed_and_noted_unstable`
+//! - The walls-at-any-angle draw keeps its rate or improves, with no
+//!   regression against `main` — no test: a campaign fails on any finding,
+//!   so the rate is measured by hand, the campaigns above run on `main` and
+//!   on the branch over the same seeds and compared seed by seed, the counts
+//!   on the pull request
 //!
 //! Closes #754.
 //! - The case 352000000000597 above is pinned and holds on both kernels —
 //!   `seed_352000000000597_a_shaft_bored_by_its_radius_two_thousandths_off_its_axis_then_twice_more_keeps_every_rule`,
 //!   `seed_352000000000597_the_same_bores_keep_every_rule_through_the_application_s_body`;
-//!   the case 352000000002028 holds with the decline lifted — waits on
-//!   #706's lift:
-//!   `seed_352000000002028_a_shaft_bored_at_15_degrees_then_by_its_radius_at_1e_4_degrees_is_built_uncrossed_and_noted_unstable`,
-//!   ignored, the case held declined meanwhile by
-//!   `seed_352000000002028_a_shaft_bored_at_15_degrees_then_by_its_radius_at_1e_4_degrees_is_declined_as_unsupported`
+//!   the case 352000000002028 holds with the decline lifted, on both kernels
+//!   since #706 —
+//!   `seed_352000000002028_a_shaft_bored_at_15_degrees_then_by_its_radius_at_1e_4_degrees_is_built_uncrossed_and_noted_unstable`
 //! - No draw regresses against `main`, seed by seed — the walls campaigns
 //!   above, on both kernels, run on `main` and on the branch over the same
 //!   seeds and compared seed by seed, reported on the pull request; the
@@ -747,9 +787,28 @@ fn declined_along_a_stretch_on_both_kernels(case: &Case) {
 }
 
 /// Two walls nearly parallel, leaning `degrees` off each other at the last
-/// step, built on both kernels, their triangles uncrossed and every other
-/// rule kept, and the lean noted unstable.
+/// step, built on both kernels rather than excused, their triangles
+/// uncrossed and every other rule kept, and the lean noted unstable.
 fn built_uncrossed_and_noted_unstable(case: &Case, degrees: f64) {
+    noted_unstable(case, degrees);
+    random_solids::holds_exactly(case);
+    random_solids::holds_through_the_application(case);
+}
+
+/// The same, the two walls leaning at the step counted `step` from one and
+/// others following: a body notes its own last step's lean alone.
+fn built_uncrossed_and_noted_unstable_at_step(case: &Case, step: usize, degrees: f64) {
+    let mut leaning = case.clone();
+    leaning.steps.truncate(step);
+    noted_unstable(&leaning, degrees);
+    assert_eq!(answered(case, &Exact).err(), None, "{case}");
+    assert_eq!(answered(case, &Application).err(), None, "{case}");
+    random_solids::holds_exactly(case);
+    random_solids::holds_through_the_application(case);
+}
+
+/// A case both kernels answer, its last step noted as leaning `degrees`.
+fn noted_unstable(case: &Case, degrees: f64) {
     let body = answered(case, &Exact).unwrap_or_else(|declined| panic!("{declined:?}\n{case}"));
     let unstable = body.unstable().expect("a lean in the band is noted");
     assert!(
@@ -766,7 +825,6 @@ fn built_uncrossed_and_noted_unstable(case: &Case, degrees: f64) {
         "noted {} degrees off, drawn {degrees}",
         unstable.degrees
     );
-    random_solids::holds_exactly(case);
     let applied = answered(case, &Application).unwrap_or_else(|declined| {
         panic!("declined through the application: {declined:?}\n{case}")
     });
@@ -774,26 +832,14 @@ fn built_uncrossed_and_noted_unstable(case: &Case, degrees: f64) {
         Application.unstable(&applied),
         "the application's body notes the lean too\n{case}"
     );
-    random_solids::holds_through_the_application(case);
 }
 
 #[test]
-fn two_shafts_of_one_radius_crossing_nearly_coaxially_at_1e_5_degrees_are_declined_as_unsupported()
-{
-    declined_along_a_stretch(&nearly_coaxial(1e-5));
+fn two_shafts_of_one_radius_crossing_nearly_coaxially_at_1e_5_degrees_are_built_uncrossed_and_noted_unstable()
+ {
+    built_uncrossed_and_noted_unstable(&nearly_coaxial(1e-5), 1e-5);
 }
 
-/// At 1e-4° the same shafts stand closer than a chord's sag of their grids
-/// over two steps: declined too, by the second decision of lane 2's rounds.
-#[test]
-fn the_same_shafts_crossing_at_1e_4_degrees_are_declined_closer_than_a_sag() {
-    declined_along_a_stretch(&nearly_coaxial(1e-4));
-}
-
-/// An elliptic shaft along X and a round bar of radius 2 leaning 1e-5° off
-/// parallel to it, touching its wall from inside: held by the exact kernel
-/// on the walls draw's seed 214398260937555 before the decision of #577,
-/// which declines it.
 #[test]
 fn seed_214398260937555_a_bar_touching_an_elliptic_shaft_inside_leaning_1e_5_degrees_is_declined() {
     declined_along_a_stretch(&Case::new(
@@ -813,8 +859,6 @@ fn seed_214398260937555_a_bar_touching_an_elliptic_shaft_inside_leaning_1e_5_deg
     ));
 }
 
-/// Two posts of radius 4 whose axes cross leaning 1e-5°: declined as
-/// unverified on the walls draw's seed 175696479588841.
 #[test]
 fn seed_175696479588841_two_posts_of_one_radius_crossing_at_1e_5_degrees_are_declined_as_unsupported()
  {
@@ -855,60 +899,32 @@ fn posts_from(outline: Outline, step: fn(Leaf) -> Step, degrees: f64) -> Case {
 }
 
 #[test]
-fn two_posts_of_one_radius_crossing_nearly_coaxially_at_1e_3_degrees_are_declined_as_unsupported() {
-    declined_along_a_stretch(&posts_crossing_at(1e-3));
-}
-
-/// Two shafts of radius 150 whose axes cross leaning 1e-4°, closer than a
-/// chord's sag along a stretch: built with crossed triangles on the walls
-/// draw's seed 224442167739556, shrunk.
-#[test]
-fn seed_224442167739556_two_shafts_of_radius_150_crossing_at_1e_4_degrees_are_declined_as_unsupported()
+fn seed_224442167740434_two_posts_of_radius_22_5_crossing_at_1e_4_degrees_are_built_uncrossed_and_noted_unstable()
  {
-    declined_along_a_stretch(&Case::new(
-        Leaf::prism(
-            Plane::xz(-60.0),
-            Outline::circle([0.0, 30.0], 150.0),
-            -300.0,
+    built_uncrossed_and_noted_unstable(
+        &Case::new(
+            Leaf::prism(Plane::xy(-15.0), Outline::circle([-5.0, 5.0], 22.5), 40.0),
+            vec![
+                Step::cut(Leaf::prism(
+                    Plane::tilted(
+                        [-5.0, -46.33324094593226, -83.91178143552975],
+                        [-30.0, 0.0, 0.0],
+                    ),
+                    Outline::circle([-0.0, -0.0], 10.0),
+                    205.0,
+                )),
+                Step::cut(Leaf::prism(
+                    Plane::tilted(
+                        [-4.999820813185955, 5.0, -97.66648189170816],
+                        [0.0, -0.0001, 0.0],
+                    ),
+                    Outline::circle([0.0, 0.0], 22.5),
+                    205.0,
+                )),
+            ],
         ),
-        vec![Step::cut(Leaf::prism(
-            Plane::tilted(
-                [0.0, 753.7553595345719, 29.99877894105255],
-                [89.9999, 0.0, 0.0],
-            ),
-            Outline::circle([-0.0, -0.0], 150.0),
-            1399.0,
-        ))],
-    ));
-}
-
-/// A post of radius 22.5 bored at 30°, then cut by another of its radius
-/// whose axis crosses its own leaning 1e-4°: built with crossed triangles on
-/// the walls draw's seed 224442167740434, shrunk.
-#[test]
-fn seed_224442167740434_two_posts_of_radius_22_5_crossing_at_1e_4_degrees_are_declined_as_unsupported()
- {
-    declined_along_a_stretch(&Case::new(
-        Leaf::prism(Plane::xy(-15.0), Outline::circle([-5.0, 5.0], 22.5), 40.0),
-        vec![
-            Step::cut(Leaf::prism(
-                Plane::tilted(
-                    [-5.0, -46.33324094593226, -83.91178143552975],
-                    [-30.0, 0.0, 0.0],
-                ),
-                Outline::circle([-0.0, -0.0], 10.0),
-                205.0,
-            )),
-            Step::cut(Leaf::prism(
-                Plane::tilted(
-                    [-4.999820813185955, 5.0, -97.66648189170816],
-                    [0.0, -0.0001, 0.0],
-                ),
-                Outline::circle([0.0, 0.0], 22.5),
-                205.0,
-            )),
-        ],
-    ));
+        1e-4,
+    );
 }
 
 /// A shaft of radius 4 turned about Y, cut by one of radius 6 turned about
@@ -934,8 +950,9 @@ fn crossing_a_sliver_past_decision_11(degrees: f64) -> Case {
 }
 
 #[test]
-fn two_shafts_crossing_at_1e_5_degrees_a_sliver_past_decision_11_are_declined_as_unsupported() {
-    declined_along_a_stretch(&crossing_a_sliver_past_decision_11(1e-5));
+fn two_shafts_crossing_at_1e_5_degrees_a_sliver_past_decision_11_are_built_uncrossed_and_noted_unstable()
+ {
+    built_uncrossed_and_noted_unstable(&crossing_a_sliver_past_decision_11(1e-5), 1e-5);
 }
 
 #[test]
@@ -960,12 +977,10 @@ fn the_same_shafts_crossing_at_3e_5_degrees_are_built_and_keep_every_rule() {
     random_solids::holds_exactly(&case);
 }
 
-/// A post of radius 5 and a bore of radius 1.5 crossing its wall, leaning
-/// 1e-5°: declined as unverified at the bore's caps on the tilted draw's
-/// seed 12099367009951, shrunk.
 #[test]
-fn seed_12099367009951_a_bore_crossing_a_post_s_wall_at_1e_5_degrees_is_declined_as_unsupported() {
-    declined_along_a_stretch(&Case::new(
+fn seed_12099367009951_a_bore_crossing_a_post_s_wall_at_1e_5_degrees_is_built_uncrossed_and_noted_unstable()
+ {
+    let case = Case::new(
         Leaf::prism(Plane::xy(0.0), Outline::circle([3.0, 10.0], 5.0), 9.0),
         vec![Step::cut(Leaf::prism(
             Plane::tilted(
@@ -975,14 +990,10 @@ fn seed_12099367009951_a_bore_crossing_a_post_s_wall_at_1e_5_degrees_is_declined
             Outline::circle([4.5, 0.0], 1.5),
             6.0,
         ))],
-    ));
+    );
+    built_uncrossed_and_noted_unstable(&case, 1e-5);
 }
 
-/// A post of radius 10 and a bore of radius 7.5 inside it leaning 1e-3°,
-/// its axis drifting across the line their walls would touch along, the
-/// gap growing as the square of the height: declined by the kernel on the
-/// tilted draw's seed 12099367018660, reduced, and excused by the scope rule
-/// only once it read that bound.
 #[test]
 fn seed_12099367018660_a_bore_drifting_across_its_line_of_touch_is_declined_and_excused() {
     declined_along_a_stretch(&Case::new(
@@ -998,24 +1009,24 @@ fn seed_12099367018660_a_bore_drifting_across_its_line_of_touch_is_declined_and_
     ));
 }
 
-/// A rounded rectangle's corner of radius 1 and a bore of radius 0.5 inside
-/// it leaning 1e-5°: declined by the kernel on the tilted draw's seed
-/// 12099367023529, reduced, and excused by the scope rule only once it read
-/// the arcs of a rounded outline.
 #[test]
-fn seed_12099367023529_a_bore_in_a_rounded_corner_leaning_1e_5_degrees_is_declined_and_excused() {
-    declined_along_a_stretch(&Case::new(
-        Leaf::prism(
-            Plane::xy(-1.0),
-            Outline::rounded([7.0, 8.0], [9.0, 12.0], 1.0),
-            9.0,
+fn seed_12099367023529_a_bore_in_a_rounded_corner_leaning_1e_5_degrees_is_built_uncrossed_and_noted_unstable()
+ {
+    built_uncrossed_and_noted_unstable(
+        &Case::new(
+            Leaf::prism(
+                Plane::xy(-1.0),
+                Outline::rounded([7.0, 8.0], [9.0, 12.0], 1.0),
+                9.0,
+            ),
+            vec![Step::cut(Leaf::prism(
+                Plane::tilted([8.0, 10.0, -2.0], [0.0, -1e-5, 0.0]),
+                Outline::circle([0.0, 0.5], 0.5),
+                11.0,
+            ))],
         ),
-        vec![Step::cut(Leaf::prism(
-            Plane::tilted([8.0, 10.0, -2.0], [0.0, -1e-5, 0.0]),
-            Outline::circle([0.0, 0.5], 0.5),
-            11.0,
-        ))],
-    ));
+        1e-5,
+    );
 }
 
 #[test]
@@ -1045,12 +1056,6 @@ fn seed_106731298824406_a_bore_at_75_degrees_through_a_pocket_s_wall_keeps_every
     assert!(!case.asks_beyond_the_conics(), "{case}");
     assert!(answered(&case, &Exact).is_ok(), "{case}");
     random_solids::holds_exactly(&case);
-}
-
-#[test]
-fn the_same_posts_crossing_at_3e_4_or_1e_4_degrees_are_declined_closer_than_a_sag() {
-    declined_along_a_stretch(&posts_crossing_at(3e-4));
-    declined_along_a_stretch(&posts_crossing_at(1e-4));
 }
 
 /// The shaft of `nearly_coaxial`, cut by a bore of `radius` drawn with
@@ -1096,33 +1101,24 @@ fn block_bored_and_refilled(from: f64, length: f64) -> Case {
     )
 }
 
-/// At 1e-4° the shafts of `nearly_coaxial` stand closer than a chord's sag
-/// of their grids over two steps.
 #[test]
-#[ignore = "#706: built uncrossed only once the two walls share one order beside the crossing line"]
 fn the_same_shafts_crossing_at_1e_4_degrees_are_built_uncrossed_and_noted_unstable() {
     built_uncrossed_and_noted_unstable(&nearly_coaxial(1e-4), 1e-4);
 }
 
 #[test]
-#[ignore = "#706: built uncrossed only once the two walls share one order beside the crossing line"]
 fn the_same_posts_crossing_at_3e_4_or_1e_4_degrees_are_built_uncrossed_and_noted_unstable() {
     built_uncrossed_and_noted_unstable(&posts_crossing_at(3e-4), 3e-4);
     built_uncrossed_and_noted_unstable(&posts_crossing_at(1e-4), 1e-4);
 }
 
 #[test]
-#[ignore = "#706: built uncrossed only once the two walls share one order beside the crossing line"]
 fn two_posts_of_one_radius_crossing_nearly_coaxially_at_1e_3_degrees_are_built_uncrossed_and_noted_unstable()
  {
     built_uncrossed_and_noted_unstable(&posts_crossing_at(1e-3), 1e-3);
 }
 
-/// The shafts of
-/// `seed_224442167739556_two_shafts_of_radius_150_crossing_at_1e_4_degrees_are_declined_as_unsupported`,
-/// built.
 #[test]
-#[ignore = "#706: built uncrossed only once the two walls share one order beside the crossing line"]
 fn seed_224442167739556_two_shafts_of_radius_150_crossing_at_1e_4_degrees_are_built_uncrossed_and_noted_unstable()
  {
     built_uncrossed_and_noted_unstable(
@@ -1145,12 +1141,7 @@ fn seed_224442167739556_two_shafts_of_radius_150_crossing_at_1e_4_degrees_are_bu
     );
 }
 
-/// A shaft of radius 15 about Z cut by a bore of its radius leaning 0.001°
-/// off it, no other wall: drawn with crossed triangles through the
-/// application's body by #706's attempt, on the walls draw's seed
-/// 318277455102885, shrunk.
 #[test]
-#[ignore = "#706: built uncrossed only once the two walls share one order beside the crossing line"]
 fn seed_318277455102885_a_shaft_cut_by_a_bore_of_its_radius_at_0_001_degrees_is_built_uncrossed_and_noted_unstable()
  {
     built_uncrossed_and_noted_unstable(
@@ -1169,12 +1160,7 @@ fn seed_318277455102885_a_shaft_cut_by_a_bore_of_its_radius_at_0_001_degrees_is_
     );
 }
 
-/// A shaft of radius 17.5 about Z cut by a bore of its radius leaning 0.01°,
-/// their axes crossing six and a half below the top cap: drawn with crossed
-/// triangles on both kernels by #706's attempt, on the walls draw's seed
-/// 331906274213776, shrunk.
 #[test]
-#[ignore = "#706: built uncrossed only once the two walls share one order beside the crossing line"]
 fn seed_331906274213776_a_shaft_cut_by_a_bore_of_its_radius_at_0_01_degrees_is_built_uncrossed_and_noted_unstable()
  {
     built_uncrossed_and_noted_unstable(
@@ -1193,12 +1179,7 @@ fn seed_331906274213776_a_shaft_cut_by_a_bore_of_its_radius_at_0_01_degrees_is_b
     );
 }
 
-/// A shaft of radius 5 about Z cut by a bore of its radius leaning 1e-4°,
-/// their axes crossing a quarter below the top cap: drawn with crossed
-/// triangles through the application's body by #706's attempt, on the walls
-/// draw's seed 331906274218763, shrunk.
 #[test]
-#[ignore = "#706: built uncrossed only once the two walls share one order beside the crossing line"]
 fn seed_331906274218763_a_shaft_cut_by_a_bore_of_its_radius_at_1e_4_degrees_is_built_uncrossed_and_noted_unstable()
  {
     built_uncrossed_and_noted_unstable(
@@ -1218,7 +1199,6 @@ fn seed_331906274218763_a_shaft_cut_by_a_bore_of_its_radius_at_1e_4_degrees_is_b
 }
 
 #[test]
-#[ignore = "#706: built uncrossed only once the two walls share one order beside the crossing line"]
 fn a_bore_a_hundredth_inside_a_shaft_s_wall_leaning_1e_4_degrees_never_meeting_it_is_built_uncrossed_and_noted_unstable()
  {
     built_uncrossed_and_noted_unstable(
@@ -1227,11 +1207,7 @@ fn a_bore_a_hundredth_inside_a_shaft_s_wall_leaning_1e_4_degrees_never_meeting_i
     );
 }
 
-/// A bore a hundredth narrower than the shaft, shifted two hundredths off
-/// its axis: their walls cross along two lines sixty degrees either side of
-/// the shift, within a chord's sag of each other all round.
 #[test]
-#[ignore = "#706: built uncrossed only once the two walls share one order beside the crossing line"]
 fn a_narrower_bore_off_the_axis_crossing_a_shaft_s_wall_at_1e_4_degrees_is_built_uncrossed_and_noted_unstable()
  {
     built_uncrossed_and_noted_unstable(
@@ -1240,10 +1216,7 @@ fn a_narrower_bore_off_the_axis_crossing_a_shaft_s_wall_at_1e_4_degrees_is_built
     );
 }
 
-/// A tube of radius 4 bored 2, cut by a post of its outer radius leaning
-/// 1e-3°: the tube's own bore is no third wall meeting the pair.
 #[test]
-#[ignore = "#706: built uncrossed only once the two walls share one order beside the crossing line"]
 fn a_tube_cut_by_a_post_of_its_outer_radius_at_1e_3_degrees_is_built_uncrossed_and_noted_unstable()
 {
     built_uncrossed_and_noted_unstable(
@@ -1252,10 +1225,7 @@ fn a_tube_cut_by_a_post_of_its_outer_radius_at_1e_3_degrees_is_built_uncrossed_a
     );
 }
 
-/// The posts at 1e-3°, the second added rather than cut, running past the
-/// first's caps: those caps are the pair's own, no third leaf's.
 #[test]
-#[ignore = "#706: built uncrossed only once the two walls share one order beside the crossing line"]
 fn a_post_added_to_one_of_its_radius_at_1e_3_degrees_past_its_caps_is_built_uncrossed_and_noted_unstable()
  {
     built_uncrossed_and_noted_unstable(
@@ -1264,17 +1234,13 @@ fn a_post_added_to_one_of_its_radius_at_1e_3_degrees_past_its_caps_is_built_uncr
     );
 }
 
-/// The same block and bore, the bar ending flush on both of the block's
-/// faces: both walls end on each face, and nothing passes through it.
 #[test]
-#[ignore = "#706: built uncrossed only once the two walls share one order beside the crossing line"]
 fn the_same_bore_refilled_by_a_bar_ending_flush_on_both_faces_is_built_uncrossed_and_noted_unstable()
  {
     built_uncrossed_and_noted_unstable(&block_bored_and_refilled(-1.0, 10.0), 1e-2);
 }
 
 #[test]
-#[ignore = "#706: built uncrossed only once the two walls share one order beside the crossing line"]
 fn two_walls_closer_than_a_sag_are_drawn_uncrossed_and_closed_three_and_ten_times_coarser_than_the_campaigns()
  {
     for case in [
@@ -1312,9 +1278,6 @@ fn two_walls_closer_than_a_sag_are_drawn_uncrossed_and_closed_three_and_ten_time
     }
 }
 
-/// An elliptic shaft of half-axes 10 and 9.995 bored round by 9.99 leaning
-/// 1e-4°: their walls never meet, within a chord's sag of each other all
-/// round, and #706's attempt kept the decline for an elliptic wall.
 #[test]
 fn an_elliptic_shaft_bored_round_closer_than_a_sag_at_1e_4_degrees_is_declined_as_unsupported() {
     declined_along_a_stretch_on_both_kernels(&a_shaft_bored_nearly_coaxially(
@@ -1325,140 +1288,132 @@ fn an_elliptic_shaft_bored_round_closer_than_a_sag_at_1e_4_degrees_is_declined_a
     ));
 }
 
-/// A shaft of radius 60 cut by another of its radius leaning 1e-4°, then
-/// bored at 30° by one of radius 45 whose wall meets both where they stand
-/// closer than a chord's sag: drawn with crossed triangles by #706's attempt
-/// on the walls draw's seed 318277455101196, shrunk, which then declined it.
 #[test]
-fn seed_318277455101196_two_shafts_of_one_radius_at_1e_4_degrees_bored_at_30_degrees_are_declined_as_unsupported()
+fn seed_318277455101196_two_shafts_of_one_radius_at_1e_4_degrees_bored_at_30_degrees_are_built_uncrossed_and_noted_unstable()
  {
-    declined_along_a_stretch_on_both_kernels(&Case::new(
-        Leaf::prism(
-            Plane::xz(-30.0),
-            Outline::circle([-60.0, 30.0], 60.0),
-            -135.0,
+    built_uncrossed_and_noted_unstable_at_step(
+        &Case::new(
+            Leaf::prism(
+                Plane::xz(-30.0),
+                Outline::circle([-60.0, 30.0], 60.0),
+                -135.0,
+            ),
+            vec![
+                Step::cut(Leaf::prism(
+                    Plane::tilted([-60.0, 381.0, 30.0], [90.0, -0.0001, 0.0]),
+                    Outline::circle([0.0, 0.0], 60.0),
+                    614.0,
+                )),
+                Step::cut(Leaf::prism(
+                    Plane::tilted([-60.0, 161.0, -241.0], [30.0, 0.0, 0.0]),
+                    Outline::circle([15.0, 0.0], 45.0),
+                    614.0,
+                )),
+            ],
         ),
-        vec![
-            Step::cut(Leaf::prism(
-                Plane::tilted([-60.0, 381.0, 30.0], [90.0, -0.0001, 0.0]),
-                Outline::circle([0.0, 0.0], 60.0),
-                614.0,
-            )),
-            Step::cut(Leaf::prism(
-                Plane::tilted([-60.0, 161.0, -241.0], [30.0, 0.0, 0.0]),
-                Outline::circle([15.0, 0.0], 45.0),
-                614.0,
-            )),
-        ],
-    ));
+        1,
+        1e-4,
+    );
 }
 
-/// A shaft of radius 25 cut at 44.9° by one of its radius, then by another
-/// of its radius leaning 0.05° off it, whose wall the first cut meets where
-/// the two stand closer than a chord's sag: drawn with crossed triangles by
-/// #706's attempt on the walls draw's seed 318277455100734, shrunk, which
-/// then declined it.
 #[test]
-fn seed_318277455100734_two_shafts_of_one_radius_at_0_05_degrees_beside_a_cut_at_45_degrees_are_declined_as_unsupported()
+fn seed_318277455100734_two_shafts_of_one_radius_at_0_05_degrees_beside_a_cut_at_45_degrees_are_built_uncrossed_and_noted_unstable()
  {
-    declined_along_a_stretch_on_both_kernels(&Case::new(
-        Leaf::prism(
-            Plane::xz(-10.0),
-            Outline::circle([10.0, -10.0], 25.0),
-            -25.0,
+    built_uncrossed_and_noted_unstable(
+        &Case::new(
+            Leaf::prism(
+                Plane::xz(-10.0),
+                Outline::circle([10.0, -10.0], 25.0),
+                -25.0,
+            ),
+            vec![
+                Step::cut(Leaf::prism(
+                    Plane::tilted(
+                        [84.10773177279917, 76.88443447046465, -10.000000000000016],
+                        [90.0, -44.89323424388429, 0.0],
+                    ),
+                    Outline::circle([0.0, 0.0], 25.0),
+                    210.0,
+                )),
+                Step::cut(Leaf::prism(
+                    Plane::tilted(
+                        [10.09162977409969, 112.16576409920087, -10.000000000000023],
+                        [90.0, -0.05, 0.0],
+                    ),
+                    Outline::circle([-0.0, -0.0], 25.0),
+                    210.0,
+                )),
+            ],
         ),
-        vec![
-            Step::cut(Leaf::prism(
-                Plane::tilted(
-                    [84.10773177279917, 76.88443447046465, -10.000000000000016],
-                    [90.0, -44.89323424388429, 0.0],
-                ),
-                Outline::circle([0.0, 0.0], 25.0),
-                210.0,
-            )),
-            Step::cut(Leaf::prism(
-                Plane::tilted(
-                    [10.09162977409969, 112.16576409920087, -10.000000000000023],
-                    [90.0, -0.05, 0.0],
-                ),
-                Outline::circle([-0.0, -0.0], 25.0),
-                210.0,
-            )),
-        ],
-    ));
+        0.05,
+    );
 }
 
-/// A block bored by a pin of radius 0.5 leaning 0.01°, the bore then filled
-/// by a bar of its radius square to the block, running out through both of
-/// its faces: one wall passes through a face where the other ends on it.
-/// Drawn with crossed triangles on that face through the application's body
-/// by #706's attempt on the walls draw's seed 318277455103234, shrunk, which
-/// then declined it.
 #[test]
-fn seed_318277455103234_a_bore_of_radius_0_5_at_0_01_degrees_refilled_by_a_bar_running_through_the_block_is_declined_as_unsupported()
+fn seed_318277455103234_a_bore_of_radius_0_5_at_0_01_degrees_refilled_by_a_bar_running_through_the_block_is_built_uncrossed_and_noted_unstable()
  {
-    declined_along_a_stretch_on_both_kernels(&block_bored_and_refilled(23.0, 39.0));
+    built_uncrossed_and_noted_unstable(&block_bored_and_refilled(23.0, 39.0), 1e-2);
 }
 
-/// A turned part about Z leaning 1e-5°, the hole of its section turning a
-/// groove whose wall the end of a slot crosses: declined by the kernel on
-/// the slanted draw's seed 252118752294648, and excused by the scope rule
-/// only once it read a turned section's holes.
 #[test]
-fn seed_252118752294648_a_slot_s_end_crossing_a_turned_groove_at_1e_5_degrees_is_declined_and_excused()
+fn seed_252118752294648_a_slot_s_end_crossing_a_turned_groove_at_1e_5_degrees_is_built_uncrossed_and_noted_unstable()
  {
-    declined_along_a_stretch(&Case::new(
-        Leaf::prism(
-            Plane::xy(8.0),
-            Outline::slot([1.5, 1.0], [1.5, -4.5], 1.0),
-            -8.5,
+    built_uncrossed_and_noted_unstable(
+        &Case::new(
+            Leaf::prism(
+                Plane::xy(8.0),
+                Outline::slot([1.5, 1.0], [1.5, -4.5], 1.0),
+                -8.5,
+            ),
+            vec![
+                Step::cut(Leaf::prism(
+                    Plane::xy(7.9999999),
+                    Outline::circle([1.0, 4.0], 4.0),
+                    1.0,
+                )),
+                Step::cut(Leaf::turned(
+                    Plane::xz(0.0),
+                    Axis::second(0.0).leaning(-1e-5),
+                    Section::bands(-3.0, &[[6.0, 3.0, 7.5]])
+                        .with_holes(&[([-1.0, 5.5], [0.0, 7.0])]),
+                    360.0,
+                )),
+            ],
         ),
-        vec![
-            Step::cut(Leaf::prism(
-                Plane::xy(7.9999999),
-                Outline::circle([1.0, 4.0], 4.0),
-                1.0,
-            )),
-            Step::cut(Leaf::turned(
-                Plane::xz(0.0),
-                Axis::second(0.0).leaning(-1e-5),
-                Section::bands(-3.0, &[[6.0, 3.0, 7.5]]).with_holes(&[([-1.0, 5.5], [0.0, 7.0])]),
-                360.0,
-            )),
-        ],
-    ));
+        1e-5,
+    );
 }
 
-/// A ring of radius 5.5, a thin rounded rectangle leaning 1e-5° added on it,
-/// one of its corners crossing the ring's wall: declined by the kernel on
-/// the tilted draw's seed 3408641411362, and excused by the scope rule only
-/// once it measured the tolerance by the reach of the step it is read at.
 #[test]
-fn seed_3408641411362_a_rounded_corner_crossing_a_ring_s_wall_at_1e_5_degrees_is_declined_and_excused()
+fn seed_3408641411362_a_rounded_corner_crossing_a_ring_s_wall_at_1e_5_degrees_is_built_uncrossed_and_noted_unstable()
  {
-    declined_along_a_stretch(&Case::new(
-        Leaf::prism(Plane::xy(7.0), Outline::ring([6.0, 6.0], 5.5, 2.0), 8.5),
-        vec![
-            Step::cut(Leaf::prism(
-                Plane::tilted([6.0, 0.4999999999999651, 15.5000002], [1e-5, 0.0, 0.0]),
-                Outline::rectangle([-6.0, -1.0], [6.0, 11.5]),
-                0.5,
-            )),
-            Step::add(Leaf::prism(
-                Plane::tilted(
-                    [6.0, 0.5000001745328903, 14.500000200000017],
-                    [1e-5, 0.0, 0.0],
-                ),
-                Outline::rounded([3.0, 1.0], [4.0, 5.5], 0.5),
-                0.4999999,
-            )),
-            Step::cut(Leaf::prism(
-                Plane::tilted([6.0, 6.0, 16.0], [30.0, 45.0, 0.0]),
-                Outline::rectangle([-7.5, -6.5], [7.5, 6.0]),
-                -7.5,
-            )),
-        ],
-    ));
+    built_uncrossed_and_noted_unstable_at_step(
+        &Case::new(
+            Leaf::prism(Plane::xy(7.0), Outline::ring([6.0, 6.0], 5.5, 2.0), 8.5),
+            vec![
+                Step::cut(Leaf::prism(
+                    Plane::tilted([6.0, 0.4999999999999651, 15.5000002], [1e-5, 0.0, 0.0]),
+                    Outline::rectangle([-6.0, -1.0], [6.0, 11.5]),
+                    0.5,
+                )),
+                Step::add(Leaf::prism(
+                    Plane::tilted(
+                        [6.0, 0.5000001745328903, 14.500000200000017],
+                        [1e-5, 0.0, 0.0],
+                    ),
+                    Outline::rounded([3.0, 1.0], [4.0, 5.5], 0.5),
+                    0.4999999,
+                )),
+                Step::cut(Leaf::prism(
+                    Plane::tilted([6.0, 6.0, 16.0], [30.0, 45.0, 0.0]),
+                    Outline::rectangle([-7.5, -6.5], [7.5, 6.0]),
+                    -7.5,
+                )),
+            ],
+        ),
+        2,
+        1e-5,
+    );
 }
 
 /// A block, a bore at 84°, and a bore 1.8e-8 off square to it: declined on
@@ -1638,15 +1593,6 @@ fn a_shaft_bored_at_15_degrees_then_by_its_radius_at_1e_4_degrees() -> Case {
 }
 
 #[test]
-fn seed_352000000002028_a_shaft_bored_at_15_degrees_then_by_its_radius_at_1e_4_degrees_is_declined_as_unsupported()
- {
-    declined_along_a_stretch_on_both_kernels(
-        &a_shaft_bored_at_15_degrees_then_by_its_radius_at_1e_4_degrees(),
-    );
-}
-
-#[test]
-#[ignore = "#706: built uncrossed only once the two walls share one order beside the crossing line"]
 fn seed_352000000002028_a_shaft_bored_at_15_degrees_then_by_its_radius_at_1e_4_degrees_is_built_uncrossed_and_noted_unstable()
  {
     built_uncrossed_and_noted_unstable(
