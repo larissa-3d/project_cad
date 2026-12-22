@@ -157,7 +157,14 @@ hair apart, a crescent: it is seen as the curve that wall meets the other
 cylinder along, where its middle stands within `EPS` of it, and in that
 wall's own angles otherwise — never in its own wall's, which part from them
 by the angle the two axes part by. Which wall is beside is read once, off
-the curve's own two cylinders (`Meet::own`). A corner whose support holds three planes spanning space, and no
+the curve's own two cylinders (`Meet::own`). Any other stretch of a circle,
+or of the curve two walls meet along, that bulges off its chord on a wall
+carrying neither — between the two corners where it passes a hair through
+that wall, whatever the angle between them — is seen as the curve that wall
+was decided to meet one of the curve's own walls along, a circle's being the
+cylinder about its axis, where its middle stands within `EPS` of it: of
+several such curves, the one it stands nearest (#853).
+A corner whose support holds three planes spanning space, and no
 cylinder but one decided to touch one of its surfaces, stands where the
 planes meet — each plane taken for another within `EPS`, the place they fix
 moves by more, and the line a cylinder touches a plane along, taken for

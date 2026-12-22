@@ -53,6 +53,7 @@ Back to the [crate page](README.md).
 | --- | --- | --- |
 | Where a conic crosses a third surface, by the call the other curve of the corner makes | `solid/src/brep/relation/crossing/conic.rs` | `conic_and_surface`, reached from `crossings_given` |
 | An edge along a conic sampled for the triangles | `solid/src/brep/tessellation/sampling/conic.rs` | `on_conic` |
+| Two edges between the same two vertices, a hair apart, sampled alike (#853) | `solid/src/brep/tessellation/sampling/slit.rs` | `slit::closed` |
 
 - A plane a hair from a straight edge of the other operand it runs along, moved onto the edge with
   its operand (decision 13, #644), but where a wall it carries would part from a wall of the other

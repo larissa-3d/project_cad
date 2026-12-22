@@ -112,7 +112,9 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// dropped it and the rule was refused or laid the wrong way round (#1076).
 /// 41: a tangency to a circle a trait's end is held on brings the two together
 /// at that end before it lands, where it was refused (#1179).
-const REBUILT_BY: u32 = 41;
+/// 42: a wall passing a hair through a curve is crossed twice rather than taken
+/// to touch it, so a step refused or built crossed there is built (#853).
+const REBUILT_BY: u32 = 42;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {

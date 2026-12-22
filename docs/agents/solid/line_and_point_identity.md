@@ -53,7 +53,16 @@ Back to the [`larissa_solid` index](README.md).
    other curve through either; a ruling through a node only touches the
    other cylinder, whatever rounding leaves of the touch. A circle against a
    plane or a perpendicular wall is read the same way, through the lines
-   their planes share. One more touch (`relation/crossing/section.rs`): the
+   their planes share. So are the curve two walls meet along, crossed with a
+   third surface (`relation/crossing/scan.rs`), and a circle against a
+   cylinder or a cone of parallel axis (`relation/crossing/circle.rs`)
+   (#853). That the circle's own cylinder stands within `EPS` of touching
+   the other decides nothing where no surface the circle lies on is that
+   cylinder: the rim two cones share passes 3e-7 into a bore, and crosses it
+   3.7e-3 either side (354000000000088). The two cylinders, as surfaces of a
+   body, are still decided to touch by decision 2, and a circle on one of
+   them then touches the other once. One more touch
+   (`relation/crossing/section.rs`): the
    line a plane square to a wall's axis shares with a plane crossing that
    axis steeply, at a cosine of a tenth or more, standing inside the wall's
    section by rounding alone, a millionth of `EPS`, only touches the wall,

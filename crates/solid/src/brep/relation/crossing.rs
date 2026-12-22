@@ -10,7 +10,11 @@
 //! curve through either. The curve two perpendicular walls, circular or
 //! elliptic, meet along is solved through the lines the surface makes with
 //! one of its two walls where it makes any, and numerically otherwise, in
-//! `scan.rs`.
+//! `scan.rs`, a hair through the surface being one touch or two crossings by
+//! the same rule. So it is for a circle against a cylinder or a cone about an
+//! axis parallel to its own (`circle.rs`): its own cylinder and the other are
+//! decided to touch within the tolerance inside or out, as two surfaces of a
+//! body are (decision 2), but the circle need lie on neither.
 //! A line a plane cuts a cylinder along, crossed with a circle or a cylinder
 //! square to it, is measured from the radii (`cut.rs`). A line or a circle
 //! against a cone is solved in `cone.rs`, a line against an elliptic wall in
@@ -43,7 +47,7 @@ use super::{parallel, square};
 use crate::brep::curve::{Curve, Line};
 use crate::brep::scale::Scale;
 use crate::brep::surface::{Cylinder, Plane, Surface};
-use circle::{circle_and_surface, circle_through, through_the_meet};
+use circle::{circle_and_parallel_wall, circle_and_surface, circle_through, through_the_meet};
 use cut::Cut;
 pub use lying::{Lying, crossings_lying};
 
@@ -133,7 +137,7 @@ pub fn crossings_given(
         }
         (Curve::Circle(circle), surface) => circle_and_surface(circle, surface, scale, touching),
         (Curve::Meet(meet), surface) => meet::through_lines(meet, surface, scale, touching)
-            .unwrap_or_else(|| scan::meet_and_surface(meet, surface, scale)),
+            .unwrap_or_else(|| scan::meet_and_surface(meet, surface, scale, touching)),
     };
     match solved {
         Solved::At(found) => at(curve, found),

@@ -24,7 +24,9 @@
 //! sampled where either cylinder all but lies on a wall facing it, as a
 //! circle is not at the steps it withholds, nor on a plane touching either
 //! off the line they touch along. Two edges touching between their vertices
-//! share the place they touch at ([`touches`]). A circle lying on a cone is
+//! share the place they touch at ([`touches`]), and two between the same two
+//! vertices with a sliver a hair wide between them are sampled alike
+//! ([`slit`]). A circle lying on a cone is
 //! also sampled on the cone's grid, the same for all its rims ([`cone`]), and
 //! where the cone stands close to another wall, on every ray the walls
 //! standing with it take ([`axis`]). The conic a plane cuts a wall along at
@@ -54,6 +56,7 @@ mod meet;
 mod planes;
 mod round;
 mod rulings;
+mod slit;
 mod steps;
 mod touches;
 mod wedge;
@@ -282,6 +285,7 @@ impl Samples {
                 samples.edges[id.0 as usize].splice(1..1, on);
             }
         }
+        slit::closed(body, &mut samples, eps);
         let lines = std::mem::take(&mut samples.lines);
         wedge::cleared(body, &mut samples, &lines, eps);
         samples.lines = lines;

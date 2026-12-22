@@ -4271,3 +4271,102 @@ caps open well beyond that family. **Gains**, body: 352000000001257, 35200000000
 uncut beside an elliptic shaft a hair off parallel (nine), and a cone's cap
 beside an elliptic shaft 1e-4 off across its major axis, which still stays
 uncut (pinned, ignored).
+
+## #853: a curve passing a hair through a surface crosses it twice
+
+Part of #755. Opened for three walls tangent to one plane at a node, on the
+shrunk case of 352000000000339; the tangencies were not the matter. Decision 4
+has a line a hair inside a wall cross it twice, its roots many tolerances
+apart however thin the hair, unless a surface it lies on was decided to touch
+the wall there. Two other curves were not held to it, and took any pass within
+`EPS`, inside or out, for one touch:
+
+- the curve two walls meet along, scanned against a third surface
+  (`crossing/scan.rs`);
+- a circle against a cylinder or a cone of parallel axis
+  (`crossing/circle.rs`, `crossing/cone.rs`), read as its own cylinder
+  against that wall, a pair decision 2 has touch within `EPS` — though the
+  circle's own cylinder need be no surface of the body.
+
+Two corners thousands of tolerances apart were merged into one between them,
+off the other curves through either. Both are now held to decision 4: outside
+within `EPS`, with roots within `EPS` of each other, or where a surface the
+curve lies on was decided to touch the other, one touch; a hair through
+otherwise, two crossings. The relation of two surfaces of a body is as it was:
+decision 2 still has them touch.
+
+**What it cures**, each in its shrunk case, pinned:
+
+| Seed | The curve | How far through | Its crossings | Before |
+| --- | --- | --- | --- | --- |
+| 352000000000339 | two bars' meet, a bore | 7e-8 | 8.5e-3 apart | two triangles crossed |
+| 352000000002599, shrunk | a post and a bore's meet, a box's face | 1.4e-8 | 2.4e-4 either side | declined |
+| 86751972222643 | a post and a bore's meet, a second bore | 3.7e-9 | 1.6e-4 apart | declined |
+| 354000000000088 | the rim two cones share, a bore | 3e-7 | 3.7e-3 either side | declined, `Unverified` |
+
+86751972222643 is one of the two #707's triage had classed a tie near a touch,
+to be decided by whether decision 2 should reach `G` for walls. It is no tie:
+its two crossings are told apart as they stand, and nothing is moved. The
+other, 86751972220241, is not this section's.
+
+**What the split corners asked for.** Two seeds that hold on `main` were
+declined once the crossings were kept apart, and are pinned with the others:
+
+| Seed | The curve | The third wall |
+| --- | --- | --- |
+| 533310728, shrunk | a rim | a cylinder leaning 1.7e-9 off square to the rim's axis |
+| 352000000004120, as drawn | an elliptic post and another wall's meet | a bore of the post's half-width, leaning 1e-4° beside it |
+
+Merged into one corner, the stretch between the two crossings had no arc. Kept
+apart, it is an arc of its own, within `EPS` of the third wall all along and so
+taken for that wall's (decision 6), and it bends off its chord by more than
+`EPS`. No reading saw it there: the rim leans past what is taken for square,
+and beside an elliptic wall only the chord was read. It is now seen as the
+curve the third wall meets one of the curve's own walls along
+(`domain/traced/taken.rs`, `abreast`), where its middle stands within `EPS` of
+it, and declined as before otherwise: no tolerance moved.
+
+The arcs leaving such a corner set off a hair apart, and are ordered by where
+each stands once run as far. The curve two walls meet along was read there by
+its share of its parameter, which does not run at one speed; it is now measured
+along its chords, as a conic is (`overlay/star.rs`).
+
+**What the split corners broke in the triangles.** A frustum's rim passing
+into a post of parallel axis by 1e-9 to 1e-8, under the body's tolerance of
+1.6e-8, was drawn while its two crossings were one touch, and was left open on
+the exact kernel and refused through the application's body once they were
+kept apart. The rim's arc and the curve the two walls meet along then bound a
+hole of two edges in the post's wall, at most 2.7e-4 long. The arc kept a step
+of its grid in its middle, the curve none, its own withheld as too close to a
+wall facing it: the hole touched itself in the middle of a segment, and the
+wall was left uncut. Of the edges between the same two vertices, where one is
+sampled at its ends alone, any other within `EPS` of its chord now is too
+(`tessellation/sampling/slit.rs`).
+
+**How it was measured.** The walls sets 352, 353 and 354 and the turned set on
+the exact kernel, 37,661 draws, `main` (7c7afc9f) against this branch, seed by
+seed.
+
+| Set | Fail on `main` | Fail here | Gained | Broken |
+| --- | --- | --- | --- | --- |
+| walls 352 | 16 | 16 | none | none |
+| walls 353 | 7 | 7 | none | none |
+| walls 354 | 14 | 13 | 354000000000088 | none |
+| turned | 20 | 20 | none | none |
+
+The other cases of the first table are shrunk ones, or hold as drawn on `main`.
+352000000002599 as drawn is still declined, on both kernels, for another reason
+(#1282). Through the application's body no campaign was run on this branch.
+
+Exact touches were read apart, since rounding alone can put a rim a
+femtometre inside a wall, its roots then a few `EPS` apart: 3 024 placements of
+a post touching the widest rim of a cone, of two cones and of a shaft ending in
+one, from outside and from inside, all round it, joined and cut. `main` and the
+branch answer every one alike.
+
+**Left.** A circle against an elliptic wall of parallel axis (#871) is still
+read as its own cylinder against that wall, which `relation/walls/met.rs` has
+touch within `EPS`, inside or out: the same fault, read in the code, with no
+case found yet. And 52 of the exact touches above (#1268) are refused or left
+open, on `main` as on the branch: a post touching from inside, at one point,
+the rim two cones share, or the one where a shaft gives way to a cone.

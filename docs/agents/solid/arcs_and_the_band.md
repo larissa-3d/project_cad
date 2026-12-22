@@ -48,7 +48,10 @@ Back to the [`larissa_solid` index](README.md).
    A conic on a plane or a wall that is not its own, and a circle leaning
    on a plane by less than the tolerance across its rim, are seen there as
    the conic that surface meets the curve's other own surface along,
-   between where the curve's ends stand on it (`domain/traced.rs`).
+   between where the curve's ends stand on it (`domain/traced.rs`). So is a
+   stretch of a circle or of the curve two walls meet along, bulging off its
+   chord on a third wall it passes a hair through: seen there as the curve
+   that wall meets one of the curve's own walls along (#853).
 
    A plane decided tangent to a cylinder thus keeps its tangent line, and a
    circle that runs within `EPS` of a side between two corners becomes that

@@ -14,7 +14,7 @@ use crate::brep::curve::{Circle, Curve, Wall};
 use crate::brep::scale::Scale;
 use crate::brep::surface::{Cylinder, Plane, Surface};
 use crate::brep::trace::Trace;
-use taken::{beside, chord, met};
+use taken::{abreast, beside, chord, met};
 
 /// The stretch of `curve` from parameter `from` to `to`, seen in the
 /// parameters of `surface`: declined where the surface would see a curve it
@@ -52,7 +52,11 @@ use taken::{beside, chord, met};
 /// circle whose axis runs along an elliptic wall's, bulging off its chord — a
 /// rim in the band where a circular wall touches an ellipse a hair from
 /// round — is seen as the wall's own rim at its height, as a cylinder sees a
-/// circle off its axis. Anything else is declined.
+/// circle off its axis. Any other stretch of a circle, or of the curve two
+/// walls meet along, bulging off its chord on a wall that carries neither —
+/// between two corners where it passes a hair through that wall — is seen as
+/// the curve the wall meets one of the curve's own walls along, a circle's
+/// the cylinder about its axis (#853). Anything else is declined.
 pub(in crate::brep) fn traced(
     curve: &Curve,
     surface: &Surface,
@@ -185,7 +189,9 @@ pub(in crate::brep) fn traced(
             };
             let beside = meet.own(&Wall::Cylinder(*cylinder), eps).is_none();
             if beside && matches!(own, Wall::Elliptic(_)) {
-                return chord(curve, surface, from, to, eps);
+                return chord(curve, surface, from, to, eps).or_else(|declined| {
+                    abreast(curve, &[own, other], surface, [from, to], eps).ok_or(declined)
+                });
             }
             let graph = Trace::Graph {
                 meet: *meet,
@@ -289,7 +295,19 @@ pub(in crate::brep) fn traced(
                     .ok_or(declined)
             })
         }
-        (Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_), _) => {
+        (Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_), Curve::Meet(meet)) => {
+            chord(curve, surface, from, to, eps).or_else(|declined| {
+                let own = [meet.first, meet.second];
+                abreast(curve, &own, surface, [from, to], eps).ok_or(declined)
+            })
+        }
+        (Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_), Curve::Circle(circle)) => {
+            chord(curve, surface, from, to, eps).or_else(|declined| {
+                let own = Cylinder::about(circle.center, circle.axis, circle.radius);
+                abreast(curve, &[own.into()], surface, [from, to], eps).ok_or(declined)
+            })
+        }
+        (Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_), Curve::Line(_)) => {
             chord(curve, surface, from, to, eps)
         }
     }
