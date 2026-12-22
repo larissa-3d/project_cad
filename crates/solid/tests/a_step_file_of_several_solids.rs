@@ -1090,12 +1090,16 @@ fn the_product_structure_says_which_way_a_relationship_is_written() {
     );
 }
 
-/// A `MAPPED_ITEM` mapping `representation` from its origin onto `target`,
-/// held by a representation of its own, whose number is returned.
-fn map_onto(added: &mut Added, context: usize, representation: usize, target: usize) -> usize {
+/// A `MAPPED_ITEM` mapping `representation` from its origin onto `target`.
+fn mapped_item(added: &mut Added, representation: usize, target: usize) -> usize {
     let origin = added.seat(HOME);
     let map = added.add(format!("REPRESENTATION_MAP(#{origin},#{representation})"));
-    let item = added.add(format!("MAPPED_ITEM('',#{map},#{target})"));
+    added.add(format!("MAPPED_ITEM('',#{map},#{target})"))
+}
+
+/// The same, held by a representation of its own, whose number is returned.
+fn map_onto(added: &mut Added, context: usize, representation: usize, target: usize) -> usize {
+    let item = mapped_item(added, representation, target);
     added.add(format!("SHAPE_REPRESENTATION('',(#{item}),#{context})"))
 }
 
@@ -1127,6 +1131,43 @@ fn mapped_through_a_shared_representation(seat: Seat) -> String {
     ));
     let target = added.seat(seat);
     map_onto(&mut added, context, shape, target);
+    with(BOX_WITH_A_HOLE, &added.data)
+}
+
+/// The box with a hole mapped where it was drawn into one representation,
+/// itself placed in another by a relationship taking its own frame onto
+/// `seat`: the data added, the number of that other and of the context.
+fn mapped_where_drawn_then_placed(seat: Seat) -> (Added, usize, usize) {
+    let [(representation, context)] = solid_representations(BOX_WITH_A_HOLE)[..] else {
+        panic!("a file of one solid");
+    };
+    let mut added = Added::new();
+    let home = added.seat(HOME);
+    let item = mapped_item(&mut added, representation, home);
+    let own = added.seat(HOME);
+    let holding = added.add(format!(
+        "SHAPE_REPRESENTATION('',(#{item},#{own}),#{context})"
+    ));
+    let target = added.seat(seat);
+    let above = added.add(format!("SHAPE_REPRESENTATION('',(#{target}),#{context})"));
+    let transformation = added.add(format!("ITEM_DEFINED_TRANSFORMATION($,$,#{own},#{target})"));
+    added.add(format!(
+        "(REPRESENTATION_RELATIONSHIP($,$,#{holding},#{above})\
+         REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION(#{transformation})\
+         SHAPE_REPRESENTATION_RELATIONSHIP())"
+    ));
+    (added, above, context)
+}
+
+fn mapped_into_a_representation_placed_elsewhere(seat: Seat) -> String {
+    let (added, _, _) = mapped_where_drawn_then_placed(seat);
+    with(BOX_WITH_A_HOLE, &added.data)
+}
+
+fn mapped_into_a_representation_mapped_with_the_one_holding_it(seat: Seat) -> String {
+    let (mut added, above, context) = mapped_where_drawn_then_placed(HOME);
+    let target = added.seat(seat);
+    map_onto(&mut added, context, above, target);
     with(BOX_WITH_A_HOLE, &added.data)
 }
 
@@ -1220,6 +1261,14 @@ fn a_placement_in_a_form_the_reader_cannot_read_is_declined() {
             (
                 "mapped through a mapped item",
                 mapped_through_a_mapped_item(elsewhere),
+            ),
+            (
+                "mapped into a representation placed elsewhere",
+                mapped_into_a_representation_placed_elsewhere(elsewhere),
+            ),
+            (
+                "mapped into a representation mapped with the one holding it",
+                mapped_into_a_representation_mapped_with_the_one_holding_it(elsewhere),
             ),
             (
                 "mapped with its assembly",

@@ -7,8 +7,9 @@
 //! not hold, against what the product structure says, or coming back on itself
 //! is not read. Nothing applies a mapped item either, so a file is declined
 //! where one takes elsewhere a representation on a solid's way up, or one
-//! holding a mapped item of such a representation however far, rather than
-//! read with that solid where it does not stand.
+//! holding a mapped item of such a representation however far, or takes one
+//! into another where either is placed in a third, rather than read with that
+//! solid where it does not stand or missing where it does.
 
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
@@ -214,7 +215,8 @@ impl Exchange {
 
     /// Whether a mapped item of the file takes from its own placement onto
     /// one that stands elsewhere one of the representations `walked` names,
-    /// or one holding a mapped item of those, however far.
+    /// or one holding a mapped item of those, however far, or takes one of
+    /// them into a representation where either is placed in another.
     pub(super) fn maps_elsewhere(
         &self,
         placements: &Placements,
@@ -233,18 +235,22 @@ impl Exchange {
             .map(|(mapped, _)| mapped.number)
             .collect();
         let holders = self.holders(placements, &mapped);
+        let placed = |representation: &usize| placements.above.contains_key(representation);
         let mut counted = walked.clone();
         let mut counting: Vec<usize> = walked.iter().copied().collect();
         while let Some(representation) = counting.pop() {
             for (mapped, map) in mapping.get(&representation).into_iter().flatten() {
-                if !self.stands_as(map.reference(0)?, mapped.reference(2)?) {
+                let held = holders.get(&mapped.number).map_or(&[][..], Vec::as_slice);
+                // Even in place, where either end is placed the holder stands
+                // the solid somewhere its own way up, the only one read, does
+                // not lead.
+                if !self.stands_as(map.reference(0)?, mapped.reference(2)?)
+                    || placed(&representation)
+                    || held.iter().any(placed)
+                {
                     return Ok(true);
                 }
-                for &holder in holders.get(&mapped.number).into_iter().flatten() {
-                    if counted.insert(holder) {
-                        counting.push(holder);
-                    }
-                }
+                counting.extend(held.iter().filter(|&&holder| counted.insert(holder)));
             }
         }
         Ok(false)
