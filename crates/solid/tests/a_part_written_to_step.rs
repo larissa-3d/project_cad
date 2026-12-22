@@ -77,6 +77,17 @@
 //! - to try it: each of those parts opens in FreeCAD as one valid solid, and
 //!   FreeCAD's volume matches the application's — no test: a human opens the
 //!   files in FreeCAD, which nothing in this workspace runs
+//!
+//! Closes #1216 — the export's half of "A STEP of two solids opens as two
+//! reference bodies": what is written of a part of several bodies.
+//! - STEP export of such a part writes every body — no test: not yet written,
+//!   the issue's third slice writes it
+//! - STL export of such a part writes every body — no test: not yet written,
+//!   the third slice
+//! - the STEP written reads back as the same bodies — no test: not yet
+//!   written, the third slice
+//! - what must not break: STEP export (#581) and its round trip — no test: the
+//!   tests of #581 above are the net, and they hold as they were
 
 mod step_reader;
 

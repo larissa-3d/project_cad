@@ -26,18 +26,34 @@
 //!   `nothing_done_to_a_reference_part_changes_its_history_its_variables_or_its_body`;
 //!   laying a rule in a dimension's place needs a sketch, which a reference
 //!   part never has
+//!
+//! Closes #1216 — the part's half of the first slice; the reader's half is
+//! transcribed in `crates/solid/tests/a_step_file_of_several_solids.rs`, what
+//! is drawn, picked, measured, sectioned and framed in
+//! `crates/app/tests/measuring_and_sectioning_an_imported_part.rs`, and the
+//! export in `crates/solid/tests/a_part_written_to_step.rs`.
+//! - A STEP of two solids opens as two reference bodies — the document holds
+//!   one body for each, in the file's order, has no history and is a
+//!   reference —
+//!   `a_step_file_of_two_solids_opens_as_a_reference_part_of_two_bodies`
+//! - what must not break, #1185: an imported part is never written —
+//!   `a_reference_part_of_two_bodies_is_never_written`; and no change reaches
+//!   its bodies — `nothing_done_to_a_reference_part_of_two_bodies_changes_them`
+//! - what must not break: a file of one solid opens as before, and a part
+//!   drawn here or new holds the one body it shows —
+//!   `a_part_of_one_solid_holds_one_body_the_one_it_shows`
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Utc};
-use glam::DVec2;
+use glam::{DVec2, DVec3};
 use larissa_part::history::{ExtrusionMode, Operation, PointRef};
 use larissa_part::{FileError, Files, Formula, PartDocument, PartFileError, VariableChange};
 use larissa_sketch::WorkPlane;
-use larissa_solid::Body;
 use larissa_solid::step::{self, Unread};
+use larissa_solid::{Body, stl};
 
 /// Files that never leave the process, and every path anything was written
 /// to, in order.
@@ -112,6 +128,82 @@ fn bracket() -> PartDocument {
         mode: ExtrusionMode::Add,
     });
     document
+}
+
+/// A part of one block of 10 by 10 raised 5, standing apart from the bracket.
+fn spacer() -> PartDocument {
+    let mut document = PartDocument::new("Spacer", at("2026-12-09T09:00:00Z"));
+    document.apply(Operation::CreateSketch {
+        plane: WorkPlane::XY,
+        on: None,
+    });
+    document.apply(Operation::AddRectangle {
+        sketch: 0,
+        corner: PointRef::New(DVec2::new(40.0, 0.0)),
+        opposite: PointRef::New(DVec2::new(50.0, 10.0)),
+        construction: false,
+    });
+    let areas = document.areas_at(0, &[DVec2::new(45.0, 5.0)]);
+    document.apply(Operation::Extrude {
+        sketch: 0,
+        areas,
+        distance: 5.0.into(),
+        mode: ExtrusionMode::Add,
+    });
+    document
+}
+
+/// The STEP of the bracket and that of the spacer written as one file, the
+/// spacer's instances numbered past the bracket's, each solid in a
+/// representation of its own.
+fn bracket_and_spacer() -> String {
+    const APART: usize = 100_000;
+    let written = |part: &PartDocument| step::of(part.body(), 1.0).expect("the part is written");
+    let (first, second) = (written(&bracket()), written(&spacer()));
+    let (_, data) = second.split_once("DATA;").expect("a data section");
+    let (data, _) = data.rsplit_once("ENDSEC;").expect("it closes");
+    let mut pieces = data.split('#');
+    let mut renumbered = pieces.next().unwrap_or_default().to_owned();
+    for piece in pieces {
+        let end = piece
+            .find(|character: char| !character.is_ascii_digit())
+            .expect("a number is followed by something");
+        let number: usize = piece[..end].parse().expect("an instance number");
+        renumbered += &format!("#{}{}", number + APART, &piece[end..]);
+    }
+    let (before, after) = first.rsplit_once("ENDSEC;").expect("the data closes");
+    format!("{before}{renumbered}ENDSEC;{after}")
+}
+
+fn opened(files: &Memory) -> PartDocument {
+    PartDocument::imported(files, Path::new(IMPORTED), at("2026-12-09T10:00:00Z"))
+        .unwrap_or_else(|error| panic!("the STEP does not open: {error:?}"))
+}
+
+/// A body's volume, its faces and its box.
+type Measured = (f64, usize, Option<(DVec3, DVec3)>);
+
+/// What tells each body of a part apart.
+fn measured(part: &PartDocument) -> Vec<Measured> {
+    (part.bodies().iter())
+        .map(|body| (body.volume(), faces(body), body.bounds()))
+        .collect()
+}
+
+/// Whether a body is the one a drawn part holds: its faces, and its volume
+/// and box within what rounding stays under.
+fn is_the_body_of(body: &Body, drawn: &PartDocument) -> bool {
+    let expected = drawn.body();
+    let (Some((low, high)), Some((expected_low, expected_high))) =
+        (body.bounds(), expected.bounds())
+    else {
+        return false;
+    };
+    let reach = expected_low.abs().max(expected_high.abs()).max_element();
+    faces(body) == faces(expected)
+        && (body.volume() - expected.volume()).abs() <= EXACT * expected.volume()
+        && (low - expected_low).abs().max_element() <= EXACT * reach
+        && (high - expected_high).abs().max_element() <= EXACT * reach
 }
 
 /// How far apart two measures of one exact body may stand, relative to their
@@ -308,19 +400,9 @@ fn a_sketch() -> Operation {
     }
 }
 
-#[test]
-fn nothing_done_to_a_reference_part_changes_its_history_its_variables_or_its_body() {
-    let text = step::of(bracket().body(), 1.0).expect("the bracket is written to STEP");
-    let files = Memory::holding(Path::new(IMPORTED), &text);
-    let imported = || {
-        PartDocument::imported(&files, Path::new(IMPORTED), at("2026-12-09T10:00:00Z"))
-            .unwrap_or_else(|error| panic!("the bracket's STEP does not open: {error:?}"))
-    };
-    let (volume, faces_read) = {
-        let reference = imported();
-        (reference.body().volume(), faces(reference.body()))
-    };
-    let attempts: [Attempt; 8] = [
+/// Everything that changes a part of one's own through the document.
+fn attempts() -> [Attempt; 8] {
+    [
         ("apply", |part| {
             part.apply(a_sketch());
         }),
@@ -347,10 +429,23 @@ fn nothing_done_to_a_reference_part_changes_its_history_its_variables_or_its_bod
         }),
         ("rewind_to", |part| part.rewind_to(0)),
         ("compact_history", |part| part.compact_history()),
-    ];
+    ]
+}
 
+#[test]
+fn nothing_done_to_a_reference_part_changes_its_history_its_variables_or_its_body() {
+    let text = step::of(bracket().body(), 1.0).expect("the bracket is written to STEP");
+    let files = Memory::holding(Path::new(IMPORTED), &text);
+    let imported = || {
+        PartDocument::imported(&files, Path::new(IMPORTED), at("2026-12-09T10:00:00Z"))
+            .unwrap_or_else(|error| panic!("the bracket's STEP does not open: {error:?}"))
+    };
+    let (volume, faces_read) = {
+        let reference = imported();
+        (reference.body().volume(), faces(reference.body()))
+    };
     let mut changed = Vec::new();
-    for (attempt, done) in attempts {
+    for (attempt, done) in attempts() {
         let mut part = imported();
         done(&mut part);
         part.undo();
@@ -374,5 +469,147 @@ fn nothing_done_to_a_reference_part_changes_its_history_its_variables_or_its_bod
     assert!(
         changed.is_empty(),
         "a reference part of {volume} mm³ is changed by {changed:#?}"
+    );
+}
+
+#[test]
+fn a_step_file_of_two_solids_opens_as_a_reference_part_of_two_bodies() {
+    let files = Memory::holding(Path::new(IMPORTED), &bracket_and_spacer());
+
+    let imported = opened(&files);
+
+    assert_eq!(
+        imported.name(),
+        "bracket",
+        "the part is named after the file"
+    );
+    assert!(
+        imported.history.is_empty(),
+        "an imported part has no history"
+    );
+    assert!(
+        imported.is_reference(),
+        "an imported part is not a reference"
+    );
+    assert_eq!(imported.bodies().len(), 2, "a file of two solids");
+    for (body, drawn) in imported.bodies().iter().zip([bracket(), spacer()]) {
+        assert!(
+            body.is_exact() && is_the_body_of(body, &drawn),
+            "the body of {} is read as {} mm³ spanning {:?}, not {} mm³ spanning {:?}",
+            drawn.name(),
+            body.volume(),
+            body.bounds(),
+            drawn.body().volume(),
+            drawn.body().bounds()
+        );
+    }
+}
+
+#[test]
+fn a_reference_part_of_two_bodies_is_never_written() {
+    let files = Memory::holding(Path::new(IMPORTED), &bracket_and_spacer());
+    let imported = opened(&files);
+    assert_eq!(imported.bodies().len(), 2, "a file of two solids");
+    let before = files.contents();
+    let later = at("2026-12-09T11:00:00Z");
+
+    for path in [Path::new(IMPORTED), Path::new("/imports/bracket.lpart")] {
+        assert!(
+            imported.save(&files, path, later).is_ok(),
+            "saving a reference part to {} is an error",
+            path.display()
+        );
+        assert!(
+            imported.put_away(&files, path, later).is_ok(),
+            "putting a reference part away to {} is an error",
+            path.display()
+        );
+    }
+
+    assert_eq!(
+        files.written.borrow().as_slice(),
+        &[] as &[PathBuf],
+        "a reference part of two bodies was written"
+    );
+    assert!(
+        files.contents() == before,
+        "the files changed under a reference part"
+    );
+}
+
+#[test]
+fn nothing_done_to_a_reference_part_of_two_bodies_changes_them() {
+    let files = Memory::holding(Path::new(IMPORTED), &bracket_and_spacer());
+    let read = measured(&opened(&files));
+    assert_eq!(read.len(), 2, "a file of two solids");
+
+    let mut changed = Vec::new();
+    for (attempt, done) in attempts() {
+        let mut part = opened(&files);
+        done(&mut part);
+        part.undo();
+        let kept = part.history.is_empty()
+            && part.variables().live().next().is_none()
+            && part.sketches().is_empty()
+            && measured(&part) == read;
+        if !kept {
+            changed.push(format!(
+                "{attempt}: {} steps, bodies {:?}",
+                part.history.operations().len(),
+                measured(&part)
+            ));
+        }
+    }
+
+    assert!(
+        changed.is_empty(),
+        "a reference part of bodies {read:?} is changed by {changed:#?}"
+    );
+}
+
+#[test]
+fn a_part_of_one_solid_holds_one_body_the_one_it_shows() {
+    let new = PartDocument::new("New", at("2026-12-09T09:00:00Z"));
+    assert_eq!(new.bodies().len(), 1, "a new part");
+    assert!(
+        new.bodies()[0].bounds().is_none(),
+        "a new part holds matter"
+    );
+
+    let mut drawn = bracket();
+    assert_eq!(drawn.bodies().len(), 1, "a part drawn here");
+    assert!(
+        is_the_body_of(&drawn.bodies()[0], &bracket()),
+        "the body of a part drawn here is not the one it shows"
+    );
+    drawn.undo();
+    assert_eq!(drawn.bodies().len(), 1, "a part drawn here, undone");
+    assert!(
+        drawn.bodies()[0].bounds().is_none(),
+        "the body of a part whose extrusion is undone still holds matter"
+    );
+
+    let text = step::of(bracket().body(), 1.0).expect("the bracket is written to STEP");
+    let step_file = Memory::holding(Path::new(IMPORTED), &text);
+    let from_step = opened(&step_file);
+    let mesh = stl::of(bracket().body(), 0.02, 1.0).expect("the bracket is written to STL");
+    let stl_path = Path::new("/imports/bracket.stl");
+    let stl_file = Memory::default();
+    stl_file
+        .write(stl_path, &mesh)
+        .expect("the mesh is laid down");
+    let from_stl = PartDocument::imported_stl(&stl_file, stl_path, 1.0, at("2026-12-09T10:00:00Z"))
+        .unwrap_or_else(|error| panic!("the bracket's STL does not open: {error:?}"));
+
+    assert_eq!(from_step.bodies().len(), 1, "a STEP of one solid");
+    assert!(
+        is_the_body_of(&from_step.bodies()[0], &bracket()),
+        "a STEP of one solid opens as another body than it was written from"
+    );
+    assert_eq!(from_stl.bodies().len(), 1, "an STL file");
+    assert!(
+        (from_stl.bodies()[0].volume() - 6000.0).abs() <= 1e-3,
+        "the mesh of the bracket encloses {} mm³",
+        from_stl.bodies()[0].volume()
     );
 }

@@ -82,8 +82,8 @@ fn step(lang: &Catalogue, unread: &Unread) -> String {
         ),
         Unread::Malformed { entity: None } => lang.t("part_file.step_malformed"),
         Unread::NoSolid => lang.t("part_file.step_no_solid"),
-        Unread::SeveralSolids { count } => lang.t_with(
-            "part_file.step_several_solids",
+        Unread::PlacedSolids { count } => lang.t_with(
+            "part_file.step_placed_solids",
             &[("count", &count.to_string())],
         ),
         Unread::UnheldSurface {

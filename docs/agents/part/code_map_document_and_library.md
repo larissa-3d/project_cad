@@ -9,13 +9,13 @@ Back to the [crate page](README.md).
 | The variables through a compaction | `part/src/compaction/variables.rs` | `compact_variables`, `Renumbered` |
 | The `.lpart` file (zip) | `part/src/document.rs` | `PartDocument`, `SCHEMA_VERSION = 1` |
 
-- A part read from a STEP file: a body another program drew, named after the file and held as it was
-  read, with no history to replay and never written back over the file nor beside it; nothing that
-  would change it is recorded — a stroke, a blend, a rule, a variable — and every change refused
-  (#1185)
+- A part read from a STEP file: the bodies another program drew, one for each solid, named after the
+  file and held as they were read, with no history to replay and never written back over the file nor
+  beside it; nothing that would change it is recorded — a stroke, a blend, a rule, a variable — and
+  every change refused (#1185, #1216)
   File: `part/src/document/reference.rs`, `part/src/document.rs`, `part/src/document/insertion.rs`,
   `part/src/document/variables.rs`
-  Way in: `PartDocument::imported`, `is_reference`, `Refused::Reference`
+  Way in: `PartDocument::imported`, `is_reference`, `bodies`, `Refused::Reference`
 
 | What one is after | File | Way in |
 | --- | --- | --- |

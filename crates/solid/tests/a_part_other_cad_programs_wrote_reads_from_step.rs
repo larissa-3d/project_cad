@@ -364,6 +364,14 @@ use larissa_solid::step::Unread;
 use larissa_solid::turning::{Axis, Turn};
 use larissa_solid::{Body, Loop, step};
 
+/// Reads a file of one solid.
+fn read_solid(text: &str, millimetres_per_unit: f64) -> Result<Body, step::Unread> {
+    step::read(text, millimetres_per_unit).map(|mut bodies| {
+        assert_eq!(bodies.len(), 1, "a file of one solid is read as several");
+        bodies.remove(0)
+    })
+}
+
 const GROUND: Frame = Frame {
     origin: DVec3::ZERO,
     u: DVec3::X,
@@ -512,7 +520,7 @@ impl Expected {
 /// tolerance.
 fn opens_exact(text: &str, part: &str, expected: Expected) -> Body {
     let read =
-        step::read(text, 1.0).unwrap_or_else(|unread| panic!("{part} does not open: {unread:?}"));
+        read_solid(text, 1.0).unwrap_or_else(|unread| panic!("{part} does not open: {unread:?}"));
 
     assert!(read.is_exact(), "{part} opens on the flats, not exact");
     assert_eq!(
@@ -1018,7 +1026,7 @@ fn the_washer() -> Expected {
 #[test]
 fn the_part_nist_published_as_ctc_03_opens_exact() {
     const INCH: f64 = 25.4;
-    let read = step::read(include_str!("fixtures/nist_ctc_03_asme1_rc.stp"), 1.0)
+    let read = read_solid(include_str!("fixtures/nist_ctc_03_asme1_rc.stp"), 1.0)
         .unwrap_or_else(|unread| panic!("CTC-03, as NIST publishes it, does not open: {unread:?}"));
 
     assert!(read.is_exact(), "CTC-03 opens on the flats, not exact");
@@ -2406,7 +2414,7 @@ fn a_face_whose_surface_stands_a_millimetre_off_its_edges_is_declined_by_one_of_
     );
     let top = edges_of_face(freecad_box, 88);
 
-    let unread = step::read(&text, 1.0);
+    let unread = read_solid(&text, 1.0);
 
     assert!(
         matches!(&unread, Err(Unread::EdgeOffItsFaces { edge }) if top.contains(edge)),
@@ -2432,7 +2440,7 @@ fn a_polyline_whose_end_stands_a_millimetre_off_its_vertex_is_declined_by_its_ed
         )],
     );
 
-    let unread = step::read(&text, 1.0);
+    let unread = read_solid(&text, 1.0);
 
     assert_eq!(
         unread.as_ref().err(),
@@ -3391,7 +3399,7 @@ fn a_face_written_facing_into_its_solid_is_declined_rather_than_read() {
     for (text, face, part) in turned_over {
         let text = rewritten(text, &[(face, &face.replace(".T.);", ".F.);"))]);
 
-        let read = step::read(&text, 1.0);
+        let read = read_solid(&text, 1.0);
 
         assert_eq!(
             read.as_ref().err(),
@@ -3450,7 +3458,7 @@ fn a_flat_face_turned_over_on_its_own_loops_is_declined() {
         )],
     );
 
-    let read = step::read(&text, 1.0);
+    let read = read_solid(&text, 1.0);
 
     assert!(
         read.is_err(),

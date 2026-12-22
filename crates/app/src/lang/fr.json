@@ -285,7 +285,7 @@
   "part_file.step_malformed_at": "Ce fichier STEP est mal formé à l'entité {entity}.",
   "part_file.step_malformed": "Ce fichier n'a pas la forme d'un fichier STEP.",
   "part_file.step_no_solid": "Ce fichier STEP ne contient aucun solide.",
-  "part_file.step_several_solids": "Ce fichier STEP contient {count} solides : seul un fichier d'un seul solide peut être ouvert.",
+  "part_file.step_placed_solids": "Ce fichier STEP contient {count} solides qu'il place les uns par rapport aux autres : ce placement n'est pas encore lu, il ne peut donc pas être ouvert.",
   "part_file.step_unheld_surface_named": "La face {face} « {name} » repose sur une surface {keyword}, que le noyau ne lit pas : il ne lit que les plans, cylindres, cônes, sphères et tores.",
   "part_file.step_unheld_surface": "La face {face} repose sur une surface {keyword}, que le noyau ne lit pas : il ne lit que les plans, cylindres, cônes, sphères et tores.",
   "part_file.step_unheld": "L'entité {entity} de ce fichier STEP est un {keyword}, que le logiciel ne lit pas.",

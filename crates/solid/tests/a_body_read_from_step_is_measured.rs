@@ -86,6 +86,14 @@ use measuring::{
     a_tetrahedron, edge_through, reads, the_box_with_a_hole, vertex_at,
 };
 
+/// Reads a file of one solid.
+fn read_solid(text: &str, millimetres_per_unit: f64) -> Result<Body, step::Unread> {
+    step::read(text, millimetres_per_unit).map(|mut bodies| {
+        assert_eq!(bodies.len(), 1, "a file of one solid is read as several");
+        bodies.remove(0)
+    })
+}
+
 const BOX_WITH_A_SPHERICAL_VOID: &str =
     include_str!("fixtures/a_box_with_a_spherical_void_exported_by_freecad.step");
 
@@ -108,7 +116,7 @@ fn rim_at(body: &Body, height: f64) -> DrawnEdge {
 /// flat.
 #[test]
 fn the_ball_of_a_void_read_from_step_has_the_area_of_a_sphere() {
-    let body = step::read(BOX_WITH_A_SPHERICAL_VOID, 1.0)
+    let body = read_solid(BOX_WITH_A_SPHERICAL_VOID, 1.0)
         .unwrap_or_else(|unread| panic!("the box with a spherical void does not open: {unread:?}"));
     let ball = body
         .ray_hit(DVec3::splat(20.0), DVec3::X)
@@ -210,7 +218,7 @@ fn two_corners_of_a_box_read_from_step_are_its_diagonal_apart() {
 #[test]
 fn two_edges_read_from_step_are_their_shortest_distance_apart() {
     let bored = the_box_with_a_hole();
-    let tetrahedron = step::read(
+    let tetrahedron = read_solid(
         &a_tetrahedron([
             DVec3::new(0.0, 15.0, 0.0),
             DVec3::new(40.0, 15.0, 0.0),
@@ -220,7 +228,7 @@ fn two_edges_read_from_step_are_their_shortest_distance_apart() {
         1.0,
     )
     .unwrap_or_else(|unread| panic!("the tetrahedron written by hand does not open: {unread:?}"));
-    let drilled = step::read(
+    let drilled = read_solid(
         include_str!("fixtures/a_shaft_drilled_beside_its_axis_exported_by_freecad.step"),
         1.0,
     )
@@ -275,7 +283,7 @@ fn two_edges_read_from_step_are_their_shortest_distance_apart() {
 #[test]
 fn an_edge_read_from_step_has_the_length_of_its_curve() {
     let bored = the_box_with_a_hole();
-    let rounded = step::read(
+    let rounded = read_solid(
         include_str!("fixtures/a_box_with_rounded_upright_edges_exported_by_freecad.step"),
         1.0,
     )
@@ -363,7 +371,7 @@ fn a_mesh_read_from_stl_gives_no_face_an_area_and_no_edge_a_length() {
 /// where a face filled across the void would stop it on the plane.
 #[test]
 fn a_box_read_from_step_cut_through_its_void_is_closed_by_a_face_holed_by_the_void() {
-    let part = step::read(BOX_WITH_A_SPHERICAL_VOID, 1.0)
+    let part = read_solid(BOX_WITH_A_SPHERICAL_VOID, 1.0)
         .unwrap_or_else(|unread| panic!("the box with a spherical void does not open: {unread:?}"));
 
     let cut = part.behind(DVec3::Z, 20.0);
@@ -459,7 +467,7 @@ fn a_block_leaning_beside_a_hole(lean: f64) -> Body {
         .and_then(|block| block.difference(&raised(hole, below, 22.0)))
         .expect("the exact kernel bores the leaning block");
     let written = step::of(&built, 1.0).expect("an exact body is written");
-    step::read(&written, 1.0).unwrap_or_else(|unread| {
+    read_solid(&written, 1.0).unwrap_or_else(|unread| {
         panic!("the leaning block Larissa wrote does not open: {unread:?}")
     })
 }
@@ -524,7 +532,7 @@ fn same_places(offered: &[DVec3], expected: &[DVec3]) -> bool {
 /// rim of its base.
 #[test]
 fn the_vertices_offered_are_where_edges_end_or_a_cone_comes_to_a_point_never_a_ball_s_poles() {
-    let read = |text: &str| step::read(text, 1.0).expect("the part opens");
+    let read = |text: &str| read_solid(text, 1.0).expect("the part opens");
     let corners: Vec<DVec3> = (0..8)
         .map(|corner| {
             DVec3::new(
@@ -587,7 +595,7 @@ const WHERE_THE_LINE_ENDS: f64 = 1e-4;
 #[test]
 fn the_nearest_points_of_two_vertices_or_edges_are_the_ends_of_their_shortest_distance() {
     let bored = the_box_with_a_hole();
-    let tetrahedron = step::read(
+    let tetrahedron = read_solid(
         &a_tetrahedron([
             DVec3::new(0.0, 15.0, 0.0),
             DVec3::new(40.0, 15.0, 0.0),

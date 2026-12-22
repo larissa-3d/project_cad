@@ -207,12 +207,25 @@ fn a_step_declined_at_a_face_of_no_name_is_told_by_its_number_and_surface() {
 }
 
 #[test]
+fn a_step_of_solids_moved_into_place_is_told_it_is_the_placement_that_is_not_read() {
+    let said = declined(Unread::PlacedSolids { count: 12 });
+
+    for told in ["12", "plac"] {
+        assert!(said.contains(told), "the reader is not told {told}: {said}");
+    }
+    assert!(
+        !said.contains("seul fichier") && !said.contains("seul un fichier"),
+        "the reader is told only a file of one solid opens: {said}"
+    );
+}
+
+#[test]
 fn every_other_way_a_step_file_is_declined_is_told_apart_naming_what_it_stops_at() {
     let ways: [(Unread, &[&str]); 10] = [
         (Unread::Malformed { entity: Some(12) }, &["#12"]),
         (Unread::Malformed { entity: None }, &[]),
         (Unread::NoSolid, &[]),
-        (Unread::SeveralSolids { count: 3 }, &["3"]),
+        (Unread::PlacedSolids { count: 3 }, &["3"]),
         (
             Unread::Unheld {
                 entity: 31,

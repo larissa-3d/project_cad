@@ -187,6 +187,17 @@
 //!   no test: `crates/solid/tests/a_part_read_from_step.rs` and
 //!   `a_part_written_to_step.rs` are the net, and this issue changes none of
 //!   their tests
+//!
+//! Closes #1216 — the screen's half of "A STEP of two solids opens as two
+//! reference bodies"; the reader's half is transcribed in
+//! `crates/solid/tests/a_step_file_of_several_solids.rs` and the part's in
+//! `crates/part/tests/a_step_file_opens_as_a_reference_part.rs`.
+//! - both bodies are drawn — no test: not yet written, the issue's second
+//!   slice writes it here, once the part holds both
+//! - both bodies are picked and measured, the distance between the two
+//!   included — no test: not yet written, the second slice
+//! - both bodies are sectioned — no test: not yet written, the second slice
+//! - both bodies are framed — no test: not yet written, the second slice
 
 mod driver;
 
@@ -198,6 +209,17 @@ use larissa_app::app::on_screen::{Along, MeasureLit, MeasureWritten};
 use larissa_part::PartDocument;
 use larissa_part::history::{ExtrusionMode, Operation, PointRef};
 use larissa_sketch::WorkPlane;
+
+/// Reads a file of one solid.
+fn read_solid(
+    text: &str,
+    millimetres_per_unit: f64,
+) -> Result<larissa_solid::Body, larissa_solid::step::Unread> {
+    larissa_solid::step::read(text, millimetres_per_unit).map(|mut bodies| {
+        assert_eq!(bodies.len(), 1, "a file of one solid is read as several");
+        bodies.remove(0)
+    })
+}
 
 /// The start screen's one import, as the user reads it.
 const IMPORT: &str = "Importer un STEP ou un STL…";
@@ -426,7 +448,7 @@ fn writes(written: &[MeasureWritten], text: &str, at: DVec3, between: Option<[DV
 /// The numbers of the faces of the part `text` holds whose area the kernel
 /// reads as `area`, and which face `facing` when they are flat.
 fn faces_of_area(text: &str, area: f64, facing: Option<DVec3>) -> Vec<usize> {
-    let body = larissa_solid::step::read(text, 1.0).expect("the part opens");
+    let body = read_solid(text, 1.0).expect("the part opens");
     (0..body.faces_end())
         .filter(|&face| {
             body.area_of(face)
@@ -604,7 +626,7 @@ const A_MESH_HAS_NO_FACES: &str = "Un maillage n'a pas de faces à mesurer.";
 #[test]
 fn the_measure_tool_on_an_imported_stl_writes_nothing_and_says_a_mesh_has_no_faces() {
     let test = "the_measure_tool_on_an_imported_stl_writes_nothing";
-    let exact = larissa_solid::step::read(BOX_WITH_A_HOLE, 1.0).expect("the box opens");
+    let exact = read_solid(BOX_WITH_A_HOLE, 1.0).expect("the box opens");
     let mesh = larissa_solid::stl::of(&exact, 0.02, 1.0).expect("the box is written to STL");
     let mut app = imported(test, "box.stl", mesh);
     driver::click_in_the_ribbon(&mut app, "Mesurer");
@@ -1192,7 +1214,7 @@ fn the_measure_tool_s_palette_floats_with_the_tool_in_hand_on_an_exact_body_and_
     driver::click_in_the_ribbon(&mut exact, "Mesurer");
     let in_hand = exact.state().the_measure_palette().is_some() && a_panel_titled(&exact, "Mesure");
 
-    let body = larissa_solid::step::read(BOX_WITH_A_HOLE, 1.0).expect("the box opens");
+    let body = read_solid(BOX_WITH_A_HOLE, 1.0).expect("the box opens");
     let mesh = larissa_solid::stl::of(&body, 0.02, 1.0).expect("the box is written to STL");
     let mut stl = imported(&format!("{test}_stl"), "box.stl", mesh);
     driver::click_in_the_ribbon(&mut stl, "Mesurer");
@@ -1689,7 +1711,7 @@ fn the_section_s_step_stands_in_the_bar_only_over_its_own_word() {
         the_bar_says(&app, "Vue en coupe — étape"),
     );
 
-    let body = larissa_solid::step::read(BOX_WITH_A_HOLE, 1.0).expect("the box opens");
+    let body = read_solid(BOX_WITH_A_HOLE, 1.0).expect("the box opens");
     let mesh = larissa_solid::stl::of(&body, 0.02, 1.0).expect("the box is written to STL");
     let mut stl = imported(&format!("{test}_stl"), "box.stl", mesh);
     driver::click_in_the_bar(&mut stl, "Vue en coupe");

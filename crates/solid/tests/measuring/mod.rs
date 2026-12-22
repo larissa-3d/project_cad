@@ -13,6 +13,14 @@ use glam::{DVec2, DVec3};
 use larissa_solid::profile::{Contour, Frame, Profile, Run};
 use larissa_solid::{Body, DrawnEdge, DrawnVertex, Loop, step};
 
+/// Reads a file of one solid.
+fn read_solid(text: &str, millimetres_per_unit: f64) -> Result<Body, step::Unread> {
+    step::read(text, millimetres_per_unit).map(|mut bodies| {
+        assert_eq!(bodies.len(), 1, "a file of one solid is read as several");
+        bodies.remove(0)
+    })
+}
+
 /// Six significant figures are the most the top bar reads a measure to
 /// (`larissa_prefs::config::ALL_FIGURES`). A ten-millionth of a value is a
 /// tenth of what its sixth figure weighs at the least, so a figure held within
@@ -32,7 +40,7 @@ pub const BOX_WITH_A_HOLE: &str =
 /// The block 40 by 30 by 20 FreeCAD bored through its height by a hole of
 /// radius 6 about `(20, 15)`, read in millimetres.
 pub fn the_box_with_a_hole() -> Body {
-    step::read(BOX_WITH_A_HOLE, 1.0)
+    read_solid(BOX_WITH_A_HOLE, 1.0)
         .unwrap_or_else(|unread| panic!("the box with a hole does not open: {unread:?}"))
 }
 
@@ -119,7 +127,7 @@ pub fn a_slanted_block_with_a_hole() -> Body {
         .and_then(|block| block.difference(&raised(hole, below, 22.0)))
         .expect("the exact kernel bores the slanted block");
     let written = step::of(&built, 1.0).expect("an exact body is written");
-    step::read(&written, 1.0).unwrap_or_else(|unread| {
+    read_solid(&written, 1.0).unwrap_or_else(|unread| {
         panic!("the slanted block Larissa wrote does not open: {unread:?}")
     })
 }

@@ -63,9 +63,9 @@
 //!   and a plane angle unit the reader cannot make sense of is declined by its
 //!   number, never taken for radians —
 //!   `a_plane_angle_unit_the_reader_cannot_make_sense_of_is_declined_by_its_number`
-//! - set aside for a follow-up issue, several bodies in one file: a file
-//!   holding two solids is declined by a case of its own rather than read as
-//!   its first — `a_file_holding_two_solids_is_declined_rather_than_read_as_its_first`
+//! - set aside then, several bodies in one file, and answered by #1216: a file
+//!   holding two solids reads as both rather than as its first —
+//!   `a_file_holding_two_solids_reads_as_both_of_them`
 //! - A STEP with a B-spline face is declined, and the message names the face —
 //!   the decline names the first such face the file lists, by its number in
 //!   the file, its name and its surface's keyword, rather than the surface's
@@ -203,6 +203,14 @@ use larissa_solid::brep::Scale;
 use larissa_solid::profile::{Contour, Frame, Profile, Run};
 use larissa_solid::turning::{Axis, Turn};
 use larissa_solid::{Body, Loop, step};
+
+/// Reads a file of one solid.
+fn read_solid(text: &str, millimetres_per_unit: f64) -> Result<Body, step::Unread> {
+    step::read(text, millimetres_per_unit).map(|mut bodies| {
+        assert_eq!(bodies.len(), 1, "a file of one solid is read as several");
+        bodies.remove(0)
+    })
+}
 
 const GROUND: Frame = Frame {
     origin: DVec3::ZERO,
@@ -509,7 +517,7 @@ fn area(body: &Body) -> f64 {
 fn reads_back_as_written(body: &Body, millimetres_per_unit: f64) -> Body {
     let text = step::of(body, millimetres_per_unit).expect("an exact body is written");
 
-    let read = step::read(&text, millimetres_per_unit)
+    let read = read_solid(&text, millimetres_per_unit)
         .unwrap_or_else(|unread| panic!("a file Larissa wrote is not read: {unread:?}"));
 
     assert!(read.is_exact(), "the body read is on the flats, not exact");
@@ -963,7 +971,7 @@ fn a_box_with_a_hole_written_the_way_open_cascade_writes_it_reads_back_exact() {
     let (width, depth, height) = (52.4, 31.7, 12.3);
     let (center, radius) = (DVec2::new(17.9, 13.3), 4.35);
 
-    let read = step::read(BOX_WITH_A_HOLE_BY_OPEN_CASCADE, 1.0)
+    let read = read_solid(BOX_WITH_A_HOLE_BY_OPEN_CASCADE, 1.0)
         .unwrap_or_else(|unread| panic!("the box OpenCascade wrote is not read: {unread:?}"));
 
     assert!(read.is_exact(), "the box read is on the flats, not exact");
@@ -1014,7 +1022,7 @@ const BOX_WITH_A_HOLE_IN_METRES: &str = include_str!(
 
 #[test]
 fn a_box_with_a_hole_written_in_inches_or_in_metres_reads_at_its_true_size() {
-    let in_millimetres = step::read(BOX_WITH_A_HOLE_BY_OPEN_CASCADE, 1.0)
+    let in_millimetres = read_solid(BOX_WITH_A_HOLE_BY_OPEN_CASCADE, 1.0)
         .unwrap_or_else(|unread| panic!("the box in millimetres is not read: {unread:?}"));
     let tolerance = kernel_tolerance(&in_millimetres);
     let allowed = tolerance * area(&in_millimetres);
@@ -1024,7 +1032,7 @@ fn a_box_with_a_hole_written_in_inches_or_in_metres_reads_at_its_true_size() {
         ("inches", BOX_WITH_A_HOLE_IN_INCHES),
         ("metres", BOX_WITH_A_HOLE_IN_METRES),
     ] {
-        let read = step::read(text, 1.0)
+        let read = read_solid(text, 1.0)
             .unwrap_or_else(|unread| panic!("the box in {unit} is not read: {unread:?}"));
 
         assert!(
@@ -1104,7 +1112,7 @@ fn a_countersunk_hole_written_in_degrees_reads_to_the_same_body_as_in_radians() 
     let volume = width * depth * height
         - PI * radius * radius * floor
         - PI * sink * (radius * radius + radius * brim + brim * brim) / 3.0;
-    let in_radians = step::read(BOX_WITH_A_COUNTERSUNK_HOLE_IN_RADIANS, 1.0)
+    let in_radians = read_solid(BOX_WITH_A_COUNTERSUNK_HOLE_IN_RADIANS, 1.0)
         .unwrap_or_else(|unread| panic!("the box in radians is not read: {unread:?}"));
     let tolerance = kernel_tolerance(&in_radians);
     let allowed = tolerance * area(&in_radians);
@@ -1114,7 +1122,7 @@ fn a_countersunk_hole_written_in_degrees_reads_to_the_same_body_as_in_radians() 
         in_radians.volume()
     );
 
-    let read = step::read(BOX_WITH_A_COUNTERSUNK_HOLE_IN_DEGREES, 1.0)
+    let read = read_solid(BOX_WITH_A_COUNTERSUNK_HOLE_IN_DEGREES, 1.0)
         .unwrap_or_else(|unread| panic!("the box in degrees is not read: {unread:?}"));
 
     assert!(
@@ -1229,23 +1237,32 @@ fn plain_box(draft: &mut Draft, low: DVec3, high: DVec3) -> Vec<usize> {
 }
 
 #[test]
-fn a_file_holding_two_solids_is_declined_rather_than_read_as_its_first() {
+fn a_file_holding_two_solids_reads_as_both_of_them() {
     let mut draft = Draft::default();
-    let first = plain_box(&mut draft, DVec3::ZERO, DVec3::new(30.0, 20.0, 10.0));
-    let second = plain_box(
-        &mut draft,
-        DVec3::new(40.0, 0.0, 0.0),
-        DVec3::new(50.0, 10.0, 10.0),
-    );
+    let spans = [
+        (DVec3::ZERO, DVec3::new(30.0, 20.0, 10.0)),
+        (DVec3::new(40.0, 0.0, 0.0), DVec3::new(50.0, 10.0, 10.0)),
+    ];
+    let [first, second] = spans.map(|(low, high)| plain_box(&mut draft, low, high));
     let text = draft.file(&[&first, &second]);
 
-    let declined = step::read(&text, 1.0).err();
+    let read = step::read(&text, 1.0)
+        .unwrap_or_else(|unread| panic!("a file of two boxes is not read: {unread:?}"));
 
-    assert_eq!(
-        declined,
-        Some(step::Unread::SeveralSolids { count: 2 }),
-        "a file of two boxes is not declined as holding two solids"
-    );
+    assert_eq!(read.len(), 2, "a file of two boxes");
+    for (body, (low, high)) in read.iter().zip(spans) {
+        let volume = (high - low).element_product();
+        let (read_low, read_high) = body.bounds().expect("the box read holds matter");
+        assert!(
+            body.is_exact()
+                && faces(body) == 6
+                && (body.volume() - volume).abs() <= kernel_tolerance(body) * area(body)
+                && (read_low - low).abs().max_element() <= kernel_tolerance(body)
+                && (read_high - high).abs().max_element() <= kernel_tolerance(body),
+            "the box from {low} to {high} is read as {} mm³ from {read_low} to {read_high}",
+            body.volume()
+        );
+    }
 }
 
 /// Two pipes of radius 5 meeting in a mitre: one along X from x = -30, one
@@ -1368,7 +1385,7 @@ fn a_conic_edge_whose_end_stands_a_few_declared_uncertainties_off_its_cut_reads(
     );
     let (text, _) = the_slanted_shaft_with_its_ellipse_s_end_moved(off, Some("1.E-3"));
 
-    let read = step::read(&text, 1.0).unwrap_or_else(|unread| {
+    let read = read_solid(&text, 1.0).unwrap_or_else(|unread| {
         panic!(
             "an ellipse edge whose end stands five of the file's declared uncertainties off its \
              plane is not read: {unread:?}"
@@ -1416,11 +1433,11 @@ fn a_box_whose_every_edge_runs_against_its_curve_reads_to_the_same_body() {
             BOX_WITH_A_COUNTERSUNK_HOLE_EVERY_EDGE_AGAINST_ITS_CURVE,
         ),
     ] {
-        let as_written = step::read(along, 1.0)
+        let as_written = read_solid(along, 1.0)
             .unwrap_or_else(|unread| panic!("the {shape} is not read: {unread:?}"));
         let tolerance = kernel_tolerance(&as_written);
 
-        let reversed = step::read(against, 1.0).unwrap_or_else(|unread| {
+        let reversed = read_solid(against, 1.0).unwrap_or_else(|unread| {
             panic!("the {shape} with every edge against its curve is not read: {unread:?}")
         });
 
@@ -1761,7 +1778,7 @@ fn a_meet_written_as_eight_coarse_cubic_arcs_reads_back_on_the_kernel_s_meet() {
     let shaft = shaft_drilled_from_the_side(0.0);
     let text = the_drilled_shaft_with_its_first_meet_in_eight_arcs();
 
-    let read = step::read(&text, 1.0).unwrap_or_else(|unread| {
+    let read = read_solid(&text, 1.0).unwrap_or_else(|unread| {
         panic!("a meet written as eight cubic arcs within the file's uncertainty is not read: {unread:?}")
     });
 
@@ -1943,7 +1960,7 @@ fn a_parabola_written_as_a_coarse_b_spline_on_uneven_simple_knots_reads_back_exa
         "the parabola is still written as one"
     );
 
-    let read = step::read(&text, 1.0).unwrap_or_else(|unread| {
+    let read = read_solid(&text, 1.0).unwrap_or_else(|unread| {
         panic!("a parabola written as an exact B-spline is not read: {unread:?}")
     });
 
@@ -1983,11 +2000,11 @@ const BOX_WITH_A_HOLE_ITS_STRAIGHT_EDGES_AS_B_SPLINES: &str =
 /// lines reads to: exact, of its volume within the kernel's tolerance, its
 /// faces and its bounds.
 fn reads_to_the_box_with_a_hole(text: &str, written: &str) {
-    let as_written = step::read(BOX_WITH_A_HOLE_BY_OPEN_CASCADE, 1.0)
+    let as_written = read_solid(BOX_WITH_A_HOLE_BY_OPEN_CASCADE, 1.0)
         .unwrap_or_else(|unread| panic!("the box with a hole is not read: {unread:?}"));
     let tolerance = kernel_tolerance(&as_written);
 
-    let read = step::read(text, 1.0).unwrap_or_else(|unread| {
+    let read = read_solid(text, 1.0).unwrap_or_else(|unread| {
         panic!("the box with a hole whose {written} is not read: {unread:?}")
     });
 
@@ -2093,7 +2110,7 @@ fn a_block_written_in_every_prefix_of_the_metre_reads_at_its_true_size() {
         let text = in_units_of(&in_millimetres, 1000.0 * 10f64.powi(power))
             .replace(unit, &format!("SI_UNIT({prefix},.METRE.)"));
 
-        let read = step::read(&text, 1.0).unwrap_or_else(|unread| {
+        let read = read_solid(&text, 1.0).unwrap_or_else(|unread| {
             panic!("the block in {prefix} metres is not read: {unread:?}")
         });
 
@@ -2134,7 +2151,7 @@ fn the_uncertainty_a_file_declares_is_read_in_its_own_unit_and_given_back_in_the
     let declared_in_metres =
         format!("{head}UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-6),#9000,{after_unit}");
 
-    let read = step::read(&declared_in_metres, 1.0).unwrap_or_else(|unread| {
+    let read = read_solid(&declared_in_metres, 1.0).unwrap_or_else(|unread| {
         panic!(
             "an ellipse end five thousandths of a millimetre off, in a file declaring a \
              micrometre, is not read: {unread:?}"
@@ -2185,7 +2202,7 @@ fn the_box_with_a_decoy(decoy: &str) -> String {
 
 #[test]
 fn the_units_are_those_of_the_representation_holding_the_solid() {
-    let as_written = step::read(BOX_WITH_A_HOLE_BY_OPEN_CASCADE, 1.0)
+    let as_written = read_solid(BOX_WITH_A_HOLE_BY_OPEN_CASCADE, 1.0)
         .unwrap_or_else(|unread| panic!("the box with a hole is not read: {unread:?}"));
     assert!(
         BOX_WITH_A_HOLE_BY_OPEN_CASCADE.contains("#9 = PRODUCT_DEFINITION_CONTEXT(")
@@ -2206,7 +2223,7 @@ fn the_units_are_those_of_the_representation_holding_the_solid() {
             "an instance in inches shaped as a representation of the solid",
         ),
     ] {
-        let read = step::read(&the_box_with_a_decoy(decoy), 1.0)
+        let read = read_solid(&the_box_with_a_decoy(decoy), 1.0)
             .unwrap_or_else(|unread| panic!("the box beside {what} is not read: {unread:?}"));
 
         assert!(
@@ -2264,7 +2281,7 @@ fn a_name_holding_a_semicolon_the_marks_of_a_comment_and_a_doubled_quote_is_read
 
 #[test]
 fn comments_between_and_within_instances_are_passed_over() {
-    let as_written = step::read(BOX_WITH_A_HOLE_BY_OPEN_CASCADE, 1.0)
+    let as_written = read_solid(BOX_WITH_A_HOLE_BY_OPEN_CASCADE, 1.0)
         .unwrap_or_else(|unread| panic!("the box with a hole is not read: {unread:?}"));
     let shell = "#16 = CLOSED_SHELL('',(";
     assert!(
@@ -2278,7 +2295,7 @@ fn comments_between_and_within_instances_are_passed_over() {
         )
         .replace(shell, "#16 = CLOSED_SHELL('',/* its faces, a/b * c */(");
 
-    let read = step::read(&commented, 1.0)
+    let read = read_solid(&commented, 1.0)
         .unwrap_or_else(|unread| panic!("the box with comments is not read: {unread:?}"));
 
     assert!(
@@ -2438,7 +2455,7 @@ fn an_ellipse_placed_with_a_reference_leaning_on_its_axis_reads_as_its_projectio
         real(leaning.z)
     );
 
-    let read = step::read(&(lines.join("\n") + "\n"), 1.0).unwrap_or_else(|unread| {
+    let read = read_solid(&(lines.join("\n") + "\n"), 1.0).unwrap_or_else(|unread| {
         panic!("an ellipse whose reference leans on its axis is not read: {unread:?}")
     });
 
