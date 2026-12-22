@@ -29,6 +29,26 @@
 //! - found in review: a mesh opened from an STL file is exported as its own
 //!   triangles, where the message said they did not cover the part at any
 //!   level — `an_opened_mesh_is_exported_as_its_own_triangles`
+//!
+//! Closes #1216 — the application's half of the export of a part of several
+//! bodies; the writer's half is transcribed in
+//! `crates/solid/tests/a_part_written_to_step.rs`.
+//! - STEP export of such a part writes every body, and the file reads back as
+//!   the same bodies, in the same order —
+//!   `a_step_export_of_an_imported_part_of_two_bodies_writes_both_as_they_were_read`
+//! - STL export of such a part writes every body —
+//!   `an_stl_export_of_an_imported_part_of_two_bodies_writes_the_triangles_of_both`
+//! - a body the triangles cannot cover declines the whole export rather than
+//!   writing the others, and no level is suggested that does not write them
+//!   all — `a_body_of_an_imported_part_no_level_covers_declines_the_whole_export`;
+//!   a STEP body the writer declines — no test: every body a STEP file is read
+//!   into is exact, so no imported part holds one; the writer's own refusal is
+//!   held in `crates/solid/tests/a_part_written_to_step.rs`
+//! - what must not break: a part of one body is exported as before — no test:
+//!   `an_export_writes_the_bytes_where_the_user_chose_clears_the_last_message_and_says_where`
+//!   and `a_step_export_writes_the_exact_solid_where_the_user_chose_and_says_where`
+//!   only hold that the file holds what the writer writes of the body, byte for
+//!   byte, not that those bytes are the ones written before this change
 
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
@@ -67,6 +87,10 @@ fn a_block() -> PartDocument {
 /// A disc of `radius` millimetres, 10 high: past a radius of 1062 mm the 1024
 /// chords a turn holds leave « Fine » behind, past 21 m « Grossière » too.
 fn a_disc(radius: f64) -> PartDocument {
+    a_disc_about(DVec2::ZERO, radius)
+}
+
+fn a_disc_about(center: DVec2, radius: f64) -> PartDocument {
     let mut document = PartDocument::new("Disque", Utc::now());
     document.apply(Operation::CreateSketch {
         plane: WorkPlane::XY,
@@ -74,12 +98,12 @@ fn a_disc(radius: f64) -> PartDocument {
     });
     document.apply(Operation::AddCircle {
         sketch: 0,
-        center: PointRef::New(DVec2::ZERO),
+        center: PointRef::New(center),
         radius,
         rim: Vec::new(),
         construction: false,
     });
-    raised(document, DVec2::ZERO)
+    raised(document, center)
 }
 
 fn raised(mut document: PartDocument, inside: DVec2) -> PartDocument {
@@ -448,4 +472,150 @@ fn an_opened_mesh_is_exported_as_its_own_triangles() {
         "the opened mesh is written as other triangles than its own"
     );
     assert_eq!(said.error, None);
+}
+
+/// The part opened from a STEP file holding the solid of `first` and then the
+/// solid of `second`, each in a representation of its own, the second's
+/// instances numbered past the first's.
+fn imported_of(first: &PartDocument, second: &PartDocument) -> PartDocument {
+    const APART: usize = 100_000;
+    let written = |part: &PartDocument| {
+        larissa_solid::step::of(part.body(), 1.0).expect("the part is written")
+    };
+    let (first, second) = (written(first), written(second));
+    let (_, data) = second.split_once("DATA;").expect("a data section");
+    let (data, _) = data.rsplit_once("ENDSEC;").expect("it closes");
+    let mut pieces = data.split('#');
+    let mut renumbered = pieces.next().unwrap_or_default().to_owned();
+    for piece in pieces {
+        let end = piece
+            .find(|character: char| !character.is_ascii_digit())
+            .expect("a number is followed by something");
+        let number: usize = piece[..end].parse().expect("an instance number");
+        renumbered += &format!("#{}{}", number + APART, &piece[end..]);
+    }
+    let (before, after) = first.rsplit_once("ENDSEC;").expect("the data closes");
+    let text = format!("{before}{renumbered}ENDSEC;{after}");
+    let files = InMemoryFiles::default();
+    let path = PathBuf::from("/imports/assembly.step");
+    files
+        .write(&path, text.as_bytes())
+        .expect("the file is laid");
+    let document = PartDocument::imported(&files, &path, Utc::now()).expect("the STEP opens");
+    assert_eq!(document.bodies().len(), 2, "the part holds both solids");
+    document
+}
+
+fn a_block_and_a_post() -> PartDocument {
+    imported_of(&a_block(), &a_disc_about(DVec2::new(60.0, 10.0), 5.0))
+}
+
+#[test]
+fn a_step_export_of_an_imported_part_of_two_bodies_writes_both_as_they_were_read() {
+    let mut document = a_block_and_a_post();
+    let files = InMemoryFiles::default();
+    let path = PathBuf::from("/exports/assembly.step");
+
+    let said = exported_to_step(&mut document, &files, |_| Some(path.clone()));
+
+    let written = files.read(&path).expect("the file is written");
+    let read = larissa_solid::step::read(&String::from_utf8_lossy(&written), 1.0)
+        .expect("the file written is read");
+    assert_eq!(
+        read.len(),
+        2,
+        "the file written holds another number of bodies than the part"
+    );
+    for (rank, (read, held)) in read.iter().zip(document.bodies()).enumerate() {
+        let (low, high) = held.bounds().expect("the body holds matter");
+        let (read_low, read_high) = read.bounds().expect("the body read holds matter");
+        assert_eq!(
+            read.faces_end(),
+            held.faces_end(),
+            "the faces of body {rank}"
+        );
+        assert!(
+            (read.volume() - held.volume()).abs() <= 1e-9 * held.volume(),
+            "body {rank} is written holding {}, not {}",
+            read.volume(),
+            held.volume()
+        );
+        assert!(
+            (read_low - low).abs().max_element() <= 1e-6
+                && (read_high - high).abs().max_element() <= 1e-6,
+            "body {rank} is written from {read_low} to {read_high}, it stands from {low} to {high}"
+        );
+    }
+    assert_eq!(said.error, None);
+}
+
+/// Each triangle of the STL file, told apart, in no particular order.
+fn triangles_of(bytes: &[u8]) -> Vec<String> {
+    let mut triangles: Vec<String> = larissa_solid::stl::read(bytes, 1.0)
+        .expect("the file is read")
+        .triangles()
+        .iter()
+        .map(|triangle| format!("{triangle:?}"))
+        .collect();
+    triangles.sort_unstable();
+    triangles
+}
+
+#[test]
+fn an_stl_export_of_an_imported_part_of_two_bodies_writes_the_triangles_of_both() {
+    let mut document = a_block_and_a_post();
+    let files = InMemoryFiles::default();
+    let path = PathBuf::from("/exports/assembly.stl");
+
+    let said = exported(&mut document, Command::ExportStlNormal, &files, |_| {
+        Some(path.clone())
+    });
+
+    let request = export_request(Command::ExportStlNormal, &document).expect("an export");
+    let mut expected: Vec<String> = (document.bodies().iter())
+        .flat_map(|body| {
+            let alone = larissa_solid::stl::of(body, request.gap, request.millimetres_per_unit)
+                .expect("each body is covered");
+            triangles_of(&alone)
+        })
+        .collect();
+    expected.sort_unstable();
+    let written = triangles_of(&files.read(&path).expect("the file is written"));
+    assert_eq!(
+        written.len(),
+        expected.len(),
+        "the file holds another number of triangles than the two bodies take"
+    );
+    assert!(
+        written == expected,
+        "the file holds other triangles than the two bodies'"
+    );
+    assert_eq!(said.error, None);
+}
+
+#[test]
+fn a_body_of_an_imported_part_no_level_covers_declines_the_whole_export() {
+    let lang = Catalogue::french();
+    let (small, wide) = (a_block(), a_disc(25_000.0));
+
+    for (first, second) in [(&small, &wide), (&wide, &small)] {
+        let mut document = imported_of(first, second);
+
+        let said = exported(
+            &mut document,
+            Command::ExportStlFine,
+            &InMemoryFiles::default(),
+            never_asked,
+        );
+
+        assert_eq!(
+            said.message,
+            Some(wording::export::uncovered(
+                &lang,
+                Command::ExportStlFine,
+                None
+            )),
+            "no level writes both bodies, so none is suggested"
+        );
+    }
 }

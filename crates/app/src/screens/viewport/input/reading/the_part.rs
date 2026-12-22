@@ -7,9 +7,11 @@
 //! waits for a second, an edge writing its length at its middle at once; the
 //! second, vertex or edge, writes the shortest distance between the two at the
 //! middle of the line joining their nearest points, and ends the measure, the
-//! next click starting another; what each read the tool's palette shows. A mesh
-//! has nothing to measure, and says so. Like a sketch's reading, it writes
-//! nothing in the part, and hands back `false` on every path.
+//! next click starting another; what each read the tool's palette shows. Of a
+//! part of several bodies, each pick is read on its own body, and a distance
+//! may run from one body to another. A mesh has nothing to measure, and says
+//! so. Like a sketch's reading, it writes nothing in the part, and hands back
+//! `false` on every path.
 
 mod under_the_hand;
 
@@ -19,7 +21,7 @@ use larissa_solid::Element;
 use crate::screens::SketchContext;
 use crate::screens::sketch::Tool;
 use crate::screens::viewport::ViewportState;
-use crate::screens::viewport::part_measure::{Reading, Under, Written, measured};
+use crate::screens::viewport::part_measure::{Reading, Under, Written, measured, of_a_mesh};
 use crate::wording::measure::{OfThePart, of_the_part};
 use under_the_hand::under_the_hand;
 
@@ -33,23 +35,28 @@ pub(in crate::screens::viewport::input) fn read_the_part(
     if context.editor.tool != Tool::Measure {
         return false;
     }
-    if document.body().is_mesh() {
+    if of_a_mesh(document) {
         if clicked {
             context.editor.message = Some(context.lang.t("measure.mesh_has_no_faces"));
         }
         return false;
     }
     let shown = state.part_shown(document);
-    let body = measured(shown.as_deref(), document);
+    let bodies = measured(shown.as_deref(), document);
     let drawn = (&*context.editor, document);
-    state.part_measure.lit = under_the_hand(state, drawn, body, (pointer, rect));
+    let under = under_the_hand(state, drawn, bodies, (pointer, rect));
+    state.part_measure.light(under);
     let (Some(picked), true) = (state.part_measure.lit.as_ref(), clicked) else {
         return false;
     };
+    let rank = state.part_measure.lit_on;
     let element = match picked {
         Under::Face { face, at, .. } => Err((*face, *at)),
         Under::Vertex { name, .. } => Ok(Element::Vertex(name.clone())),
         Under::Edge(name) => Ok(Element::Edge(name.clone())),
+    };
+    let Some(body) = bodies.get(rank) else {
+        return false;
     };
     let measure = &mut state.part_measure;
     let read = match (element, measure.first.take()) {
@@ -57,15 +64,15 @@ pub(in crate::screens::viewport::input) fn read_the_part(
             let perimeter = body.perimeter_of(face);
             (Reading::Face { area, perimeter }, at)
         }),
-        (Ok(element), Some(first)) => body
-            .nearest_points_between(&first, &element)
+        (Ok(element), Some((first_s, first))) => (bodies.get(first_s))
+            .and_then(|first_s| first_s.nearest_points_to(&first, body, &element))
             .map(|(one, other)| (Reading::Distance([one, other]), (one + other) / 2.0)),
         (Ok(element), None) => {
             let length = match &element {
                 Element::Edge(edge) => body.length_of(edge).zip(body.middle_of(edge)),
                 Element::Vertex(_) => None,
             };
-            measure.first = Some(element);
+            measure.first = Some((rank, element));
             length.map(|(length, middle)| (Reading::Length(length), middle))
         }
     };

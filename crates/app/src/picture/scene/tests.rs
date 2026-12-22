@@ -4,10 +4,15 @@
 //! `crates/part/tests/a_fillet_rounds_a_corner_with_a_curve.rs`: a curve
 //! rounded at its end is drawn from its far end to the fillet only, as a trait
 //! side is — `a_curve_rounded_at_its_end_reaches_the_picture_from_its_far_end_to_the_fillet`.
+//!
+//! The picture's share of #1216, whose criteria live in
+//! `crates/app/tests/measuring_and_sectioning_an_imported_part.rs`: both bodies
+//! of an imported part are drawn —
+//! `the_picture_of_an_imported_part_of_two_bodies_shows_both_inside_it`.
 
 use super::*;
 
-use larissa_part::{Operation, PointRef};
+use larissa_part::{ExtrusionMode, Files as _, InMemoryFiles, Operation, PointRef};
 use larissa_sketch::{Corner, WorkPlane};
 
 fn at(text: &str) -> chrono::DateTime<chrono::Utc> {
@@ -398,4 +403,78 @@ fn a_curve_rounded_at_its_end_reaches_the_picture_from_its_far_end_to_the_fillet
             "{what}: drawn up to its far end, {far} round, not {highest}",
         );
     }
+}
+
+/// A block of 10 standing on XY from `x`, as a STEP file of it alone writes it.
+fn a_block_s_step(x: f64) -> String {
+    let mut drawn = vec![Operation::CreateSketch {
+        plane: WorkPlane::XY,
+        on: None,
+    }];
+    drawn.push(Operation::AddRectangle {
+        sketch: 0,
+        corner: PointRef::New(DVec2::new(x, 0.0)),
+        opposite: PointRef::New(DVec2::new(x + 10.0, 10.0)),
+        construction: false,
+    });
+    let mut part = part_with(drawn);
+    let areas = part.areas_at(0, &[DVec2::new(x + 5.0, 5.0)]);
+    part.apply(Operation::Extrude {
+        sketch: 0,
+        areas,
+        distance: 10.0.into(),
+        mode: ExtrusionMode::Add,
+    });
+    larissa_solid::step::of(part.body(), 1.0).expect("the block is written")
+}
+
+/// An imported part of two blocks, from `x = 0` and from `x = 40`, the second's
+/// instances numbered clear of the first's in the one file.
+fn two_blocks_imported() -> PartDocument {
+    const APART: usize = 100_000;
+    let (first, second) = (a_block_s_step(0.0), a_block_s_step(40.0));
+    let (_, data) = second.split_once("DATA;").expect("a data section");
+    let (data, _) = data.rsplit_once("ENDSEC;").expect("the data closes");
+    let mut pieces = data.split('#');
+    let mut renumbered = pieces.next().unwrap_or_default().to_owned();
+    for piece in pieces {
+        let end = piece
+            .find(|c: char| !c.is_ascii_digit())
+            .expect("a number is followed by something");
+        let number: usize = piece[..end].parse().expect("an instance number");
+        renumbered += &format!("#{}{}", number + APART, &piece[end..]);
+    }
+    let (before, after) = first.rsplit_once("ENDSEC;").expect("the data closes");
+    let files = InMemoryFiles::default();
+    let path = std::path::Path::new("/imports/blocks.step");
+    files
+        .write(
+            path,
+            format!("{before}{renumbered}ENDSEC;{after}").as_bytes(),
+        )
+        .expect("the file is laid down");
+    PartDocument::imported(&files, path, at("2026-01-02T09:00:00Z")).expect("the blocks open")
+}
+
+#[test]
+fn the_picture_of_an_imported_part_of_two_bodies_shows_both_inside_it() {
+    let frame = of(&two_blocks_imported(), 128);
+
+    let drawn: Vec<Vec3> = frame
+        .scene_solids
+        .iter()
+        .map(|vertex| Vec3::from(vertex.position))
+        .collect();
+    let from_the_first = drawn.iter().filter(|point| point.x <= 10.5).count();
+    let from_the_second = drawn.iter().filter(|point| point.x >= 39.5).count();
+    let outside = drawn
+        .iter()
+        .filter(|point| on_screen(&frame, **point).abs().max_element() > 1.0)
+        .count();
+
+    assert!(
+        from_the_first > 0 && from_the_second > 0 && outside == 0,
+        "the picture draws {from_the_first} corners of the first block and {from_the_second} of \
+         the second, {outside} of them outside it"
+    );
 }

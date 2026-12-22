@@ -55,11 +55,11 @@ pub(crate) fn stl(
     destination: impl FnOnce(&str) -> Option<PathBuf>,
     error: &mut Option<String>,
 ) {
-    let body = part.document.body();
+    let bodies = part.document.bodies();
     let scale = request.millimetres_per_unit;
-    let Ok(bytes) = larissa_solid::stl::of(body, request.gap, scale) else {
+    let Ok(bytes) = larissa_solid::stl::of_bodies(bodies, request.gap, scale) else {
         let fits = in_place_of(asked).into_iter().find(|level| {
-            gap(*level).is_some_and(|gap| larissa_solid::stl::of(body, gap, scale).is_ok())
+            gap(*level).is_some_and(|gap| larissa_solid::stl::of_bodies(bodies, gap, scale).is_ok())
         });
         part.editor.message = Some(wording::export::uncovered(part.lang, asked, fits));
         return;
@@ -74,7 +74,7 @@ pub(crate) fn stl(
     );
 }
 
-/// The part's exact solid written as a STEP file where `destination` says,
+/// The part's exact solids written as a STEP file where `destination` says,
 /// in millimetres. A part the writer refuses asks for no place: the status
 /// line says why.
 pub(crate) fn step(
@@ -83,7 +83,8 @@ pub(crate) fn step(
     destination: impl FnOnce(&str) -> Option<PathBuf>,
     error: &mut Option<String>,
 ) {
-    let text = match larissa_solid::step::of(part.document.body(), part.document.scale()) {
+    let bodies = part.document.bodies();
+    let text = match larissa_solid::step::of_bodies(bodies, part.document.scale()) {
         Ok(text) => text,
         Err(refused) => {
             part.editor.message = Some(wording::export::unwritten(part.lang, refused));

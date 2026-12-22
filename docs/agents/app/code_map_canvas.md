@@ -6,8 +6,9 @@ Back to the [crate page](README.md).
 | What one is after | File | Way in |
 | --- | --- | --- |
 | Canvas: what it knows between frames, and who a gesture is for | `app/src/screens/viewport/state.rs` | `ViewportState`, `ViewMode`, `ViewScale`, `gesture_goes_to` |
-| « Recadrer » (F): in a sketch, square onto its plane around its drawing; anywhere else, the whole part framed from the angle it is seen at, or the view a new part opens with when there is no volume | `app/src/commands.rs`, `app/src/screens/viewport/state.rs` | `Command::Reframe`, `sketch_framing`; `look_at_plane`, `ViewportState::frame_the_part` |
+| « Recadrer » (F): in a sketch, square onto its plane around its drawing; anywhere else, the whole part framed from the angle it is seen at, every body of a part of several, or the view a new part opens with when there is no volume | `app/src/commands.rs`, `app/src/screens/viewport/state.rs`, `app/src/screens/viewport/boxed.rs` | `Command::Reframe`, `sketch_framing`; `look_at_plane`, `ViewportState::frame_the_part`, `Boxed` |
 | « Vue d'origine »: the angles a part opens with, the whole part framed, the view left on no plane; with no volume, the camera a new part opens with | `app/src/commands.rs`, `app/src/screens/viewport/opening_view.rs` | `Command::OriginView`; `ViewportState::turn_to_the_opening_view` |
+| A part imported from a STEP or an STL file opens framed on every body it holds (#1216) | `app/src/app/opening.rs` | `open_imported` |
 
 - Undo and redo of a sketch started on a face: the view turned back to the one `Nouvelle esquisse`
   was pressed in, then swung onto its plane again, unless another sketch stays open; any other
@@ -27,7 +28,7 @@ Back to the [crate page](README.md).
 | Canvas: the frame loop and the entry point | `app/src/screens/viewport/view.rs` | `show(...)` |
 | Canvas: gestures turned into calls on `larissa_sketch` | `app/src/screens/viewport/input/mod.rs` | `pick`, `drag_point`, `constrain`, `aim`, `measure` |
 | Canvas: gathering one frame of everything drawn | `app/src/screens/viewport/render.rs` | `frame_of` |
-| Canvas: the matter a frame draws, worked out once a frame for the painting and for the point of the part under the pointer, which the view bar reads | `app/src/screens/viewport/matter.rs`, `app/src/screens/viewport/view.rs` | `shown`, `seen`, `drawn_under`, `ViewportState::point_of_the_part_at`; `Shown::on_the_part`, `Shown::unit` |
+| Canvas: the matter a frame draws, worked out once a frame for the painting and for the point of the part under the pointer, which the view bar reads; a part of several bodies drawn body by body, the section cutting each once (#1216) | `app/src/screens/viewport/matter.rs`, `app/src/screens/viewport/view.rs` | `shown`, `seen`, `Drawn::of_each_body`, `Drawn::beside`, `drawn_under`, `Sections::make_room_for`, `ViewportState::point_of_the_part_at`; `Shown::on_the_part`, `Shown::unit` |
 | Canvas: the grid and the drawing's axes, on the plane a sketch is open on | `app/src/screens/viewport/render/grid.rs` | `push` |
 | Canvas: the drawing itself — contour, areas, points — whole, or only what the tree lit when its eye is out | `app/src/screens/viewport/render/drawing.rs` | `Seen::draw`, `what_would_be_laid` |
 | Canvas: the fillets and chamfers of the drawing — what is left of each side, the stretch hidden up to the sharp corner, the curve of every cut and its value | `app/src/screens/viewport/render/cuts.rs` | `CutCanvas`, `CutCanvas::push_side`, `CutCanvas::push_cuts`, `lit_corners`, `paint_cut_labels`, `cut_label_under` |
@@ -60,10 +61,11 @@ Back to the [crate page](README.md).
 
 - Canvas: the edge of the part under the hand while the edge panel is open — the nearest in sight
   within `EDGE_REACH` points of the cursor, lit along the points the kernel draws it through, taken
-  by a click — and the part's edges kept for each body (#920)
+  by a click — and the part's edges kept for each body (#920), every body of a part of several
+  asked for at once (#1216)
   File: `app/src/screens/viewport/edges.rs`, `app/src/screens/viewport/input/edges.rs`,
   `app/src/screens/viewport/render/edges.rs`
-  Way in: `EDGE_REACH`, `DrawnEdges`, `ViewportState::edge_under_the_hand`, `edge_points`,
+  Way in: `EDGE_REACH`, `DrawnEdges`, `DrawnEdges::of_each`, `ViewportState::edge_under_the_hand`, `edge_points`,
   `pick_an_edge`, `push_edge_under_the_hand`
 
 | What one is after | File | Way in |

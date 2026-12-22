@@ -2,7 +2,7 @@
 //! of the part shown, drawn opaque, and of the ghosts of the volumes shown
 //! see-through, drawn see-through; the raw block of the volume marked, in
 //! the tree's light; and the volume the extrusion being set previews, in the
-//! colour of its mode.
+//! colour of its mode. Each body of a part read with several is drawn so.
 
 use glam::{DVec3, Vec3};
 use larissa_part::{ExtrusionMode, PartDocument};
@@ -27,15 +27,17 @@ pub(super) fn push_matter(
         return;
     };
     let solid = tint(theme.solid);
-    push_body(
-        solids,
-        drawn.opaque.triangles_with_normals(),
-        solid,
-        camera.forward(),
-    );
-    for veiled in drawn.see_through.iter().chain(&drawn.ghosts) {
-        let color = tint_at(theme.solid, SEE_THROUGH_OPACITY);
-        push_facing(surfaces, veiled, color, state);
+    for drawn in drawn.of_each_body() {
+        push_body(
+            solids,
+            drawn.opaque.triangles_with_normals(),
+            solid,
+            camera.forward(),
+        );
+        for veiled in drawn.see_through.iter().chain(&drawn.ghosts) {
+            let color = tint_at(theme.solid, SEE_THROUGH_OPACITY);
+            push_facing(surfaces, veiled, color, state);
+        }
     }
 }
 

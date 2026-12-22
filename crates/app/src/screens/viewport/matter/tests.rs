@@ -130,12 +130,25 @@
 //!   draws the part read through its own step, the part's own reading
 //!   counting the same boxes —
 //!   `a_deleted_section_is_no_box_and_each_box_after_it_draws_the_part_read_through_it`
+//!
+//! Closes #1216 — the whole transcription is in
+//! `crates/app/tests/measuring_and_sectioning_an_imported_part.rs`; these are
+//! the bullets of what is worked out once and not every frame.
+//! - the section of an imported part of many bodies draws them all and cuts
+//!   each once —
+//!   `a_section_over_many_imported_bodies_cuts_each_once_not_every_frame`
+//! - and so are their edges and vertices worked out once —
+//!   `the_edges_of_many_imported_bodies_are_worked_out_once_not_every_frame`;
+//!   found in review: of more bodies than are kept beside a body asked for
+//!   alone, lighting an edge of one of them drops none of the others' —
+//!   `lighting_an_edge_of_one_of_seventy_bodies_works_none_of_them_out_again`
 
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
 use glam::{DVec2, DVec3, Vec2};
 use larissa_part::history::{SectionAsked, SideDrawing};
-use larissa_part::{ExtrusionMode, Operation, PointRef};
+use larissa_part::{ExtrusionMode, Files as _, InMemoryFiles, Operation, PointRef};
 use larissa_render::CubeFace;
 use larissa_render::camera::CubeZone;
 use larissa_sketch::WorkPlane;
@@ -144,6 +157,7 @@ use larissa_solid::profile::{Contour, Frame, Profile};
 use super::*;
 use crate::lang::Catalogue;
 use crate::screens::part_tree::state::StepReader;
+use crate::screens::viewport::edges::{DrawnEdges, EdgesAndVertices};
 use crate::screens::viewport::{ViewMode, ViewportState};
 
 const ABOVE: Vec3 = Vec3::new(0.0, 0.0, 10.0);
@@ -1300,5 +1314,144 @@ fn a_face_on_sketch_over_a_section_cuts_the_part_and_eight_see_through_volumes_o
         after_the_first_frame,
         "the part and eight see-through volumes under a section and a face-on sketch: the \
          second frame, with nothing changed, cut again",
+    );
+}
+
+/// The bodies of the fixture that holds many: more than the section keeps
+/// cuts for, one body to a cut.
+const MANY: usize = 30;
+
+/// A block of 10 standing on XY from `x`, as a STEP file of it alone writes it.
+fn a_block_s_step(x: f64) -> String {
+    let mut part = PartDocument::new("Block", chrono::Utc::now());
+    part.apply(Operation::CreateSketch {
+        plane: WorkPlane::XY,
+        on: None,
+    });
+    part.apply(Operation::AddRectangle {
+        sketch: 0,
+        corner: PointRef::New(DVec2::new(x, 0.0)),
+        opposite: PointRef::New(DVec2::new(x + 10.0, 10.0)),
+        construction: false,
+    });
+    let areas = part.areas_at(0, &[DVec2::new(x + 5.0, 5.0)]);
+    part.apply(Operation::Extrude {
+        sketch: 0,
+        areas,
+        distance: 10.0.into(),
+        mode: ExtrusionMode::Add,
+    });
+    larissa_solid::step::of(part.body(), 1.0).expect("the block is written")
+}
+
+/// An imported part of `count` blocks, 20 apart along X, read from one STEP
+/// file.
+fn blocks_imported(count: usize) -> PartDocument {
+    const APART: usize = 100_000;
+    let mut data = String::new();
+    let mut around = (String::new(), String::new());
+    for nth in 0..count {
+        let written = a_block_s_step(20.0 * nth as f64);
+        let (head, rest) = written.split_once("DATA;").expect("a data section");
+        let (own, tail) = rest.rsplit_once("ENDSEC;").expect("the data closes");
+        let mut pieces = own.split('#');
+        data += pieces.next().unwrap_or_default();
+        for piece in pieces {
+            let end = piece
+                .find(|c: char| !c.is_ascii_digit())
+                .expect("a number is followed by something");
+            let number: usize = piece[..end].parse().expect("an instance number");
+            data += &format!("#{}{}", number + nth * APART, &piece[end..]);
+        }
+        around = (head.to_owned(), tail.to_owned());
+    }
+    let (head, tail) = around;
+    let files = InMemoryFiles::default();
+    let path = std::path::Path::new("/imports/blocks.step");
+    files
+        .write(path, format!("{head}DATA;{data}ENDSEC;{tail}").as_bytes())
+        .expect("the file is laid down");
+    PartDocument::imported(&files, path, chrono::Utc::now()).expect("the blocks open")
+}
+
+#[test]
+fn a_section_over_many_imported_bodies_cuts_each_once_not_every_frame() {
+    let document = blocks_imported(MANY);
+    let mut viewport = ViewportState::default();
+    let mut halfway = Section::new(WorkPlane::XY);
+    halfway.offset = 5.0;
+    viewport.section = Some(halfway);
+
+    let first = matter_drawn(&viewport, &document);
+    let cut_once = cuts(&viewport);
+    let second = matter_drawn(&viewport, &document);
+    let cut_again = cuts(&viewport) - cut_once;
+
+    let half_of_them_all = MANY as f64 * 500.0;
+    let all_halved = |drawn: Option<f64>| {
+        drawn.is_some_and(|volume| (volume - half_of_them_all).abs() <= 1e-6 * half_of_them_all)
+    };
+    assert!(
+        all_halved(first) && all_halved(second) && cut_again == 0,
+        "two frames of {MANY} blocks cut halfway draw {first:?} and {second:?}, not \
+         {half_of_them_all} each, and the second makes {cut_again} cuts again"
+    );
+}
+
+/// How many bodies of `first` have edges or vertices `second` does not hand
+/// out again: worked out a second time.
+fn worked_out_again(first: &[EdgesAndVertices], second: &[EdgesAndVertices]) -> usize {
+    (first.iter().zip(second))
+        .filter(|((edges, vertices), (edges_again, vertices_again))| {
+            !Rc::ptr_eq(edges, edges_again) || !Rc::ptr_eq(vertices, vertices_again)
+        })
+        .count()
+}
+
+#[test]
+fn the_edges_of_many_imported_bodies_are_worked_out_once_not_every_frame() {
+    let document = blocks_imported(MANY);
+    let edges = DrawnEdges::default();
+
+    let first_frame = edges.of_each(document.bodies());
+    let second_frame = edges.of_each(document.bodies());
+    let lit_again = (document.bodies().iter().zip(&first_frame))
+        .filter(|(body, (before, _))| !Rc::ptr_eq(&edges.of(body), before))
+        .count();
+
+    assert_eq!(first_frame.len(), MANY, "the part holds its blocks");
+    assert!(
+        (first_frame.iter()).all(|(edges, vertices)| edges.len() == 12 && vertices.len() == 8),
+        "each block has its edges and vertices"
+    );
+    assert_eq!(second_frame.len(), MANY, "a second frame offers them all");
+    assert_eq!(
+        (worked_out_again(&first_frame, &second_frame), lit_again),
+        (0, 0),
+        "blocks of {MANY} worked out again by a second frame, and by lighting each of them"
+    );
+}
+
+#[test]
+fn lighting_an_edge_of_one_of_seventy_bodies_works_none_of_them_out_again() {
+    const BODIES: usize = 70;
+    let document = blocks_imported(BODIES);
+    let viewport = ViewportState::default();
+    let last = document.bodies().last().expect("the part holds its blocks");
+
+    let first_frame = viewport.edges.of_each(document.bodies());
+    let lit = first_frame.last().and_then(|(edges, _)| edges.first());
+    let lit = lit.expect("a block has edges");
+    assert!(
+        viewport.edge_points(last, &lit.name).is_some(),
+        "the edge lit is found on its body"
+    );
+    let second_frame = viewport.edges.of_each(document.bodies());
+
+    assert_eq!(second_frame.len(), BODIES, "the part holds its blocks");
+    assert_eq!(
+        worked_out_again(&first_frame, &second_frame),
+        0,
+        "blocks of {BODIES} worked out again by the frame after an edge of one was lit"
     );
 }

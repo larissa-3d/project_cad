@@ -58,7 +58,8 @@ Back to the [crate page](README.md).
 | Files panel: the drawing of it | `app/src/screens/explorer/view.rs` | `panel(...)` → `ExplorerAction` |
 
 - Exporting the part: STL at the gap each level asks for, the level suggested when one is refused,
-  or its exact solid as a STEP file; the file written where the save dialog says (#580, #688)
+  or its exact solids as a STEP file, every body of the part in either (#1216); the file written
+  where the save dialog says (#580, #688)
   File: `app/src/export.rs`, `app/src/adapters/save_dialog.rs`, `app/src/wording/export.rs`
   Way in: `gap`, `export_request`, `stl`, `step`; `stl_destination`, `step_destination`,
   `with_stl_extension`, `with_step_extension`; `uncovered`, `written`, `unwritten`, `step_written`

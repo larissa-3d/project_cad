@@ -203,7 +203,8 @@ fn alerts_of(document: &PartDocument, lang: &Catalogue) -> Vec<Alert> {
 /// A warning, since the part opens all the same: the volume of a mesh with
 /// a hole in it is not to be trusted.
 fn open_mesh(document: &PartDocument, lang: &Catalogue) -> Option<Alert> {
-    (document.is_reference() && !document.body().is_closed()).then(|| {
+    let open = document.bodies().iter().any(|body| !body.is_closed());
+    (document.is_reference() && open).then(|| {
         let (title, sentence) = alerts::open_mesh(lang, document.name());
         Alert {
             about: About::Body,

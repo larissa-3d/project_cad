@@ -2,6 +2,8 @@
 //! what the pointer does to the section view: a face clicked to cut along,
 //! the handle pulled along the normal.
 
+use std::slice::from_ref;
+
 use glam::{DVec2, DVec3};
 use larissa_part::history::{FaceAnchor, Operation};
 use larissa_render::camera::view_angles_towards;
@@ -130,7 +132,7 @@ pub(crate) fn point_the_section(
         let (origin, direction) = camera.ray(to_ndc(at, rect), rect.width() / rect.height());
         (origin.as_dvec3(), direction.as_dvec3())
     };
-    let body = context.document.body();
+    let bodies = context.document.bodies();
     if state.section().is_some_and(Section::is_waiting_for_a_face) {
         let Some(at) = response
             .interact_pointer_pos()
@@ -144,15 +146,21 @@ pub(crate) fn point_the_section(
         };
         let on_the_cut = |at, normal| lies_on_the_cut(state, at, normal);
         let side = SeeThroughSide::TakesThePick;
+        // A face's number names a face of the part only while the part holds
+        // one body: a section of a part of several follows none.
+        let anchored = bodies.len() == 1;
         let (piece, hit, own) =
-            match met_on_the_part(&drawn, body, (origin, direction), on_the_cut, side) {
-                Some(Met::Part { own, .. }) => (body, own, true),
-                Some(Met::Drawn(piece, hit) | Met::Curved(piece, hit)) => (piece, hit, false),
+            match met_on_the_part(&drawn, bodies, (origin, direction), on_the_cut, side) {
+                Some(Met::Part { body, own, .. }) => match bodies.get(body) {
+                    Some(part) => (part, own, anchored),
+                    None => return true,
+                },
+                Some(Met::Drawn(piece, hit) | Met::Curved(_, piece, hit)) => (piece, hit, false),
                 Some(Met::Nothing) | None => return true,
             };
         // From a hair short of where the face was met, so that the ray meets
         // it first, whatever of the piece stands before it.
-        let from = origin + direction * (hit.distance - nearness(body));
+        let from = origin + direction * (hit.distance - nearness(bodies));
         if choose_a_cutting_face(state, piece, true, from, direction) {
             // Kept on the part's own face it was laid on, to follow it; on
             // none when the part has nothing there.
@@ -172,7 +180,7 @@ pub(crate) fn point_the_section(
         && let Some(at) = ui.input(|input| input.pointer.press_origin())
     {
         let (origin, direction) = ray(at);
-        section.grab(body, origin, direction, scale.world_size_of(PICK_PIXELS));
+        section.grab(bodies, origin, direction, scale.world_size_of(PICK_PIXELS));
     }
     if !section.is_held() {
         return false;
@@ -241,12 +249,20 @@ fn what_is_drawn_offers(
     let up = |normal| once_facing(state, normal);
     let side = SeeThroughSide::LetsThePickThrough;
     Some(
-        match met_on_the_part(&drawn, part, (origin, direction), on_the_cut, side)? {
-            Met::Part { own, piece, drawn } => (
+        match met_on_the_part(
+            &drawn,
+            from_ref(part),
+            (origin, direction),
+            on_the_cut,
+            side,
+        )? {
+            Met::Part {
+                own, piece, drawn, ..
+            } => (
                 offered_by(part, own.face, own.normal, up),
                 piece.triangles_of(drawn.face).collect(),
             ),
-            Met::Curved(piece, hit) => (
+            Met::Curved(_, piece, hit) => (
                 Some(PlaneChoice::Curved(hit.face)),
                 piece.triangles_of(hit.face).collect(),
             ),

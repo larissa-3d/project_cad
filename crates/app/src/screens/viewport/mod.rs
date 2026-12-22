@@ -5,6 +5,7 @@
 //! lives in [`render`]. What the canvas knows is in [`state`], what it draws
 //! is in [`view`].
 
+mod boxed;
 mod cube_labels;
 mod edges;
 mod extrusion_handle;

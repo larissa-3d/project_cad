@@ -1,7 +1,8 @@
-//! A body as the clear text of an ISO 10303-21 file under AP214, the exchange
-//! other CAD programs read: one manifold solid, each face on its exact
-//! surface and each edge on its exact curve, in millimetres — and such a file
-//! read back into a body, exactly or not at all.
+//! The bodies of a part as the clear text of an ISO 10303-21 file under AP214,
+//! the exchange other CAD programs read: a manifold solid for each, each face
+//! on its exact surface and each edge on its exact curve, in millimetres — and
+//! such a file read back into a body for each solid it holds, exactly or not
+//! at all.
 
 mod facing;
 mod geometry;
@@ -12,7 +13,7 @@ mod shell;
 
 use crate::Body;
 use crate::body::caught::quietly;
-use crate::brep::{Declined, Scale};
+use crate::brep::{Declined, Listing, Scale};
 use instances::Instances;
 
 /// Why a body is not written: it is a drawing clipped behind a plane, or a
@@ -27,15 +28,28 @@ pub enum Unwritten {
 
 pub use Unwritten::{Faceted, Unfitted};
 
-/// The body's exact solid in millimetres, declaring the widest the kernel
-/// moves a surface by at the body's reach.
+/// The body's exact solid, as [`of_bodies`] writes a part of one.
 pub fn of(body: &Body, millimetres_per_unit: f64) -> Result<String, Unwritten> {
-    let brep = body.brep().ok_or(Faceted)?;
+    of_bodies(std::slice::from_ref(body), millimetres_per_unit)
+}
+
+/// The exact solid of each body of one part, in their order and in
+/// millimetres, declaring the widest the kernel moves a surface by at the
+/// furthest of their reaches. One body refused refuses them all.
+pub fn of_bodies(bodies: &[Body], millimetres_per_unit: f64) -> Result<String, Unwritten> {
     let mut instances = Instances::new(millimetres_per_unit);
-    let solid = shell::written(&mut instances, &brep.listing())?;
-    let context = product::context(&mut instances, Scale::HAIR * Scale::of(brep.reach()).eps());
+    let mut solids = Vec::new();
+    let mut reach: f64 = 0.0;
+    for body in bodies {
+        let brep = body.brep().ok_or(Faceted)?;
+        let solid = shell::written(&mut instances, &brep.listing())?;
+        solids.push(format!("#{solid}"));
+        reach = reach.max(brep.reach());
+    }
+    let context = product::context(&mut instances, Scale::HAIR * Scale::of(reach).eps());
     let representation = instances.add(format!(
-        "ADVANCED_BREP_SHAPE_REPRESENTATION('',(#{solid}),#{context})"
+        "ADVANCED_BREP_SHAPE_REPRESENTATION('',({}),#{context})",
+        solids.join(",")
     ));
     product::shaped_by(&mut instances, representation);
     Ok(instances.file())
@@ -43,8 +57,9 @@ pub fn of(body: &Body, millimetres_per_unit: f64) -> Result<String, Unwritten> {
 
 /// Why a file is not read: it is not the clear text of an exchange file, or
 /// an instance in it does not hold what its keyword takes, by the instance
-/// when one is to blame; it holds no manifold solid, or several, by how many;
-/// a face of the solid stands on a surface of a kind the reader does not
+/// when one is to blame; it holds no manifold solid, or several it moves by a
+/// transformation, which is not read, by how many it holds; or one of its
+/// solids gives a reason of its own: a face of it stands on a surface of a kind the reader does not
 /// take — the first the shell lists, by its number, its name and its
 /// surface's keyword; another instance the solid is made of is of a kind the
 /// reader does not take where it stands, by its number and its keyword; its
@@ -62,7 +77,7 @@ pub enum Unread {
         entity: Option<usize>,
     },
     NoSolid,
-    SeveralSolids {
+    PlacedSolids {
         count: usize,
     },
     UnheldSurface {
@@ -89,14 +104,23 @@ pub enum Unread {
     Declined(Declined),
 }
 
-/// The file's first manifold solid as an exact body, its lengths read in
-/// millimetres and given back in units of `millimetres_per_unit`, each face
-/// answering to its rank in the file's closed shells, the outer one first
-/// and then each void's.
-pub fn read(text: &str, millimetres_per_unit: f64) -> Result<Body, Unread> {
-    let (listing, faces) = quietly(|| read::listing(text, millimetres_per_unit))
+/// Each manifold solid of the file as an exact body, in the order of their
+/// numbers, its lengths read in millimetres and given back in units of
+/// `millimetres_per_unit`, each face answering to its rank in the closed
+/// shells of its solid, the outer one first and then each void's. One solid
+/// declined declines the file.
+pub fn read(text: &str, millimetres_per_unit: f64) -> Result<Vec<Body>, Unread> {
+    let listings = quietly(|| read::listings(text, millimetres_per_unit))
         .unwrap_or(Err(Unread::Declined(Declined::Panicked)))?;
-    let body = Body::listed(&listing).map_err(Unread::Declined)?;
+    (listings.into_iter())
+        .map(|(listing, faces)| built(&listing, &faces))
+        .collect()
+}
+
+/// The body of a solid's listing, held to the way its faces face, each face
+/// named by its number in the file.
+fn built(listing: &Listing, faces: &[usize]) -> Result<Body, Unread> {
+    let body = Body::listed(listing).map_err(Unread::Declined)?;
     let inside_out = match body.brep() {
         Some(brep) => {
             quietly(|| facing::inside_out(brep)).ok_or(Unread::Declined(Declined::Panicked))?

@@ -1,6 +1,6 @@
-//! The shortest distance between two vertices or edges of a body, and the
-//! length of an edge, as a measure reads them: on the exact body's true
-//! points and curves, never on the points they are drawn through.
+//! The shortest distance between two vertices or edges of a body, or of two
+//! bodies, and the length of an edge, as a measure reads them: on the exact
+//! bodies' true points and curves, never on the points they are drawn through.
 
 use glam::DVec3;
 
@@ -30,28 +30,47 @@ impl Body {
     /// The point of each of two vertices or edges nearest the other, `from`'s
     /// first: the two ends of the shortest distance between them, or `None`
     /// where [`Body::distance_between`] reads none. Two edges are searched
-    /// along in the order of their names, so that either order finds the very
+    /// along in the order of their names, then of where their middles stand,
+    /// two bodies naming theirs alike, so that either order finds the very
     /// same points.
     pub fn nearest_points_between(&self, from: &Element, to: &Element) -> Option<(DVec3, DVec3)> {
-        let exact = self.exact()?;
+        self.nearest_points_to(from, self, to)
+    }
+
+    /// The same between a vertex or edge of this body and one of `other`,
+    /// which may be this body itself: `from`'s point first, `None` where
+    /// either body reads none.
+    pub fn nearest_points_to(
+        &self,
+        from: &Element,
+        other: &Body,
+        to: &Element,
+    ) -> Option<(DVec3, DVec3)> {
+        let (exact, others) = (self.exact()?, other.exact()?);
         match (from, to) {
-            (Element::Vertex(one), Element::Vertex(other)) => {
-                Some((point(exact, one)?, point(exact, other)?))
+            (Element::Vertex(one), Element::Vertex(another)) => {
+                Some((point(exact, one)?, point(others, another)?))
             }
             (Element::Vertex(vertex), Element::Edge(edge)) => {
-                let (point, stretch) = (point(exact, vertex)?, stretch(exact, edge)?);
+                let (point, stretch) = (point(exact, vertex)?, stretch(others, edge)?);
                 quietly(|| (point, stretch.nearest(point)))
             }
             (Element::Edge(edge), Element::Vertex(vertex)) => {
-                let (point, stretch) = (point(exact, vertex)?, stretch(exact, edge)?);
+                let (point, stretch) = (point(others, vertex)?, stretch(exact, edge)?);
                 quietly(|| (stretch.nearest(point), point))
             }
-            (Element::Edge(one), Element::Edge(other)) => {
-                let in_order = one <= other;
-                let (first, second) = if in_order { (one, other) } else { (other, one) };
-                let (first, second) = (stretch(exact, first)?, stretch(exact, second)?);
-                let (near, far) = quietly(|| first.nearest_to(&second))?;
-                Some(if in_order { (near, far) } else { (far, near) })
+            (Element::Edge(one), Element::Edge(another)) => {
+                let (first, second) = (stretch(exact, one)?, stretch(others, another)?);
+                quietly(|| {
+                    let in_order =
+                        (one, first.middle().to_array()) <= (another, second.middle().to_array());
+                    if in_order {
+                        first.nearest_to(&second)
+                    } else {
+                        let (far, near) = second.nearest_to(&first);
+                        (near, far)
+                    }
+                })
             }
         }
     }

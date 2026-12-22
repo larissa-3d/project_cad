@@ -73,9 +73,10 @@ pub struct PartDocument {
     /// Whether each kept section's eye was opened or shut by hand, by section.
     /// No step of the history: undo leaves it alone.
     section_choices: SectionChoices,
-    /// A body another program drew, with no history to replay it from, and
-    /// never written: not over the file it was read from, nor beside it.
-    reference: bool,
+    /// The bodies another program drew, with no history to replay them from,
+    /// and never written: not over the file they were read from, nor beside
+    /// it. Nothing changes them once read. None for a part of one's own.
+    reference: Option<Vec<larissa_solid::Body>>,
 }
 
 impl PartDocument {
@@ -92,7 +93,7 @@ impl PartDocument {
             state: PartState::default(),
             picture: None,
             section_choices: SectionChoices::new(),
-            reference: false,
+            reference: None,
         }
     }
 
@@ -118,11 +119,6 @@ impl PartDocument {
     /// The number a sketch bears, the « n » it is named by.
     pub fn sketch_number(&self, sketch: usize) -> Option<u32> {
         self.history.sketch_number(sketch)
-    }
-
-    /// The matter of the part, as one surface.
-    pub fn body(&self) -> &larissa_solid::Body {
-        &self.state.body
     }
 
     /// The areas of a drawing these places fall in, each named by the curves
@@ -184,7 +180,7 @@ impl PartDocument {
     /// Nor is anything done to a reference, which has no history to record it
     /// in.
     pub fn apply(&mut self, operation: Operation) -> Option<Outcome> {
-        if self.reference {
+        if self.is_reference() {
             return None;
         }
         if matches!(operation, Operation::EditMatter { .. }) {
@@ -237,9 +233,9 @@ impl PartDocument {
     }
 
     /// Builds the part again from its history — all but a reference, whose
-    /// body was read rather than built, and which no history gives back.
+    /// scale was read with its bodies, and which no history gives back.
     fn rebuild(&mut self) -> bool {
-        if !self.reference {
+        if !self.is_reference() {
             self.state = PartState::rebuild(&self.history);
         }
         true
@@ -293,7 +289,7 @@ impl PartDocument {
         now: DateTime<Utc>,
         writing: Writing,
     ) -> Result<(), PartFileError> {
-        if self.reference {
+        if self.is_reference() {
             return Ok(());
         }
         let metadata = PartMetadata {
@@ -360,7 +356,7 @@ impl PartDocument {
             state,
             picture: picture_entries::read(&mut archive),
             section_choices,
-            reference: false,
+            reference: None,
         })
     }
 }

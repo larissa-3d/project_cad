@@ -265,11 +265,16 @@ pub fn is_enabled(
         Command::ExportStlCoarse
         | Command::ExportStlNormal
         | Command::ExportStlFine
-        | Command::ExportStep => !document.body().is_empty(),
-        Command::SectionView => !drawing && !document.body().is_empty(),
+        | Command::ExportStep => holds_matter(document),
+        Command::SectionView => !drawing && holds_matter(document),
         Command::OriginView => !drawing,
         _ => true,
     }
+}
+
+/// Whether any body of the part holds matter.
+fn holds_matter(document: &PartDocument) -> bool {
+    document.bodies().iter().any(|body| !body.is_empty())
 }
 
 /// Whether a command, carried out, changes the part — draws in it, raises or

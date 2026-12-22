@@ -8,12 +8,15 @@
 //! opaque one stops it on nothing. Where the part has a face, the side a
 //! sketch or a section draws see-through either takes the pick or lets it go
 //! on to what is behind it, as the caller asks. A curved face stops the ray
-//! where it is met.
+//! where it is met. A part of several bodies is gone through as one, the
+//! nearest of its bodies hiding the others, each face met read on the body it
+//! is drawn of.
 
 use glam::DVec3;
 use larissa_solid::{Body, FaceHit};
 
-use super::{Drawn, drawn_under};
+use super::{Drawn, ranked_under};
+use crate::screens::viewport::boxed::Boxed;
 
 /// How many faces a ray goes through before it gives up looking.
 const FACES_GONE_THROUGH: usize = 64;
@@ -24,26 +27,29 @@ const FACES_GONE_THROUGH: usize = 64;
 /// or an opaque face the part has nothing of, which hides what is behind it
 /// and offers nothing.
 pub(crate) enum Met<'a> {
-    /// The part's own face, and the piece and face drawn on it.
+    /// The part's own face, the rank of its body among those of the part,
+    /// and the piece and face drawn on it.
     Part {
+        body: usize,
         own: FaceHit,
         piece: &'a Body,
         drawn: FaceHit,
     },
     Drawn(&'a Body, FaceHit),
-    /// A curved face drawn, where the ray stops whatever the part has there:
-    /// its triangles stand wherever its piece's cutting put them, so where it
-    /// is met says nothing of the part's own face.
-    Curved(&'a Body, FaceHit),
+    /// A curved face drawn, of the body of that rank, where the ray stops
+    /// whatever the part has there: its triangles stand wherever its piece's
+    /// cutting put them, so where it is met says nothing of the part's own
+    /// face.
+    Curved(usize, &'a Body, FaceHit),
     Nothing,
 }
 
 /// How far apart two places may stand and still be one place on the part,
 /// for a part of its size: well past the hundred-thousandth a ray travels
 /// before it may meet a triangle, and well short of any face's width.
-pub(crate) fn nearness(part: &Body) -> f64 {
+pub(crate) fn nearness(part: &(impl Boxed + ?Sized)) -> f64 {
     let reach = part
-        .bounds()
+        .box_around()
         .map_or(1.0, |(low, high)| (high - low).length());
     reach.max(10.0) * 1e-5
 }
@@ -63,38 +69,41 @@ pub(crate) enum SeeThroughSide {
 /// part, or where `stops`, told where and facing which way, says the ray
 /// stops on a drawn face the part has nothing of, or where an opaque face
 /// the part has nothing of hides the rest. The see-through side, where the
-/// part has a face, does as `side` says.
+/// part has a face, does as `side` says. `parts` are the bodies `drawn` is
+/// drawn of, in its order.
 pub(crate) fn met_on_the_part<'a>(
     drawn: &'a Drawn<'_>,
-    part: &Body,
+    parts: &[Body],
     (origin, direction): (DVec3, DVec3),
     stops: impl Fn(DVec3, DVec3) -> bool,
     side: SeeThroughSide,
 ) -> Option<Met<'a>> {
-    let near = nearness(part);
+    let near = nearness(parts);
     let mut veiled = None;
     let mut travelled = 0.0;
     for _ in 0..FACES_GONE_THROUGH {
         let from = origin + direction * travelled;
-        let Some((piece, mut hit)) = drawn_under(drawn, from, direction) else {
+        let Some((body, piece, mut hit)) = ranked_under(drawn, from, direction) else {
             break;
         };
         hit.distance += travelled;
         if !piece.is_flat(hit.face) {
-            return Some(Met::Curved(piece, hit));
+            return Some(Met::Curved(body, piece, hit));
         }
         let at = origin + direction * hit.distance;
-        if let Some(mut own) = the_part_s_face_at(part, at, hit.normal, near) {
+        let own = parts.get(body);
+        if let Some(mut own) = own.and_then(|part| the_part_s_face_at(part, at, hit.normal, near)) {
             own.distance = hit.distance;
             let met = Met::Part {
+                body,
                 own,
                 piece,
                 drawn: hit,
             };
-            let see_through = drawn
-                .see_through
-                .as_ref()
-                .is_some_and(|see_through| std::ptr::eq(piece, see_through));
+            let see_through = drawn.of_each_body().any(|each| {
+                (each.see_through.as_ref())
+                    .is_some_and(|see_through| std::ptr::eq(piece, see_through))
+            });
             if !see_through || side == SeeThroughSide::TakesThePick {
                 return Some(met);
             }
@@ -103,7 +112,10 @@ pub(crate) fn met_on_the_part<'a>(
         if stops(at, hit.normal) {
             return Some(Met::Drawn(piece, hit));
         }
-        if std::ptr::eq(piece, &*drawn.opaque) {
+        if drawn
+            .of_each_body()
+            .any(|each| std::ptr::eq(piece, &*each.opaque))
+        {
             return Some(Met::Nothing);
         }
         travelled = hit.distance + 10.0 * near;

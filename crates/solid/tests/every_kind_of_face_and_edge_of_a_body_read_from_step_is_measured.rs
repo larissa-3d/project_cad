@@ -67,13 +67,21 @@ use measuring::{
     a_tetrahedron_written_through, edge_through, reads, the_box_with_a_hole, vertex_at,
 };
 
+/// Reads a file of one solid.
+fn read_solid(text: &str, millimetres_per_unit: f64) -> Result<Body, step::Unread> {
+    step::read(text, millimetres_per_unit).map(|mut bodies| {
+        assert_eq!(bodies.len(), 1, "a file of one solid is read as several");
+        bodies.remove(0)
+    })
+}
+
 /// Where two points read as one, for the ends of a shortest distance worked
 /// out in closed form, and for the same figure read either way round.
 const AS_ONE: f64 = 1e-9;
 
 /// The body a STEP text opens as, in millimetres.
 fn opened(text: &str, part: &str) -> Body {
-    step::read(text, 1.0).unwrap_or_else(|unread| panic!("{part} does not open: {unread:?}"))
+    read_solid(text, 1.0).unwrap_or_else(|unread| panic!("{part} does not open: {unread:?}"))
 }
 
 /// The tetrahedron of corners `(0, 15, 0)`, `(40, 15, 0)`, `(10, 0, 20)` and

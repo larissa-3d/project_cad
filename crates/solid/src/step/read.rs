@@ -1,7 +1,8 @@
-//! A file's text read back into the listing of the one solid it holds: its
-//! instances parsed, the unit its lengths are written in read, then the solid
-//! walked from its shell down to its points, each surface and curve read onto
-//! the kernel's own, a cone's angle in the unit the file's angles are in.
+//! A file's text read back into the listing of each solid it holds: its
+//! instances parsed, then for each solid the unit its lengths are written in
+//! read and the solid walked from its shell down to its points, each surface
+//! and curve read onto the kernel's own, a cone's angle in the unit the
+//! file's angles are in.
 
 mod analytic;
 mod between;
@@ -10,6 +11,7 @@ mod fitted;
 mod geometry;
 mod laid_back;
 mod offset;
+mod placing;
 mod shell;
 mod swept;
 mod text;
@@ -36,11 +38,15 @@ const GENERIC: [&str; 6] = [
     "SURFACE",
 ];
 
-/// The listing of the file's manifold solid, its lengths, read in the unit
-/// its representation assigns, in units of `millimetres_per_unit`, and the
-/// number in the file of each face it lists. A file holding several is
-/// declined, by how many it holds.
-pub fn listing(text: &str, millimetres_per_unit: f64) -> Result<(Listing, Vec<usize>), Unread> {
+/// The listing of each of the file's manifold solids, in the order of their
+/// numbers, its lengths, read in the unit its own representation assigns, in
+/// units of `millimetres_per_unit`, and the number in the file of each face it
+/// lists. A file of several that moves any of them is declined, by how many it
+/// holds.
+pub fn listings(
+    text: &str,
+    millimetres_per_unit: f64,
+) -> Result<Vec<(Listing, Vec<usize>)>, Unread> {
     let instances = text::instances(text)?;
     let solids: Vec<usize> = (instances.iter())
         .filter(|(_, records)| {
@@ -48,28 +54,28 @@ pub fn listing(text: &str, millimetres_per_unit: f64) -> Result<(Listing, Vec<us
         })
         .map(|(&number, _)| number)
         .collect();
-    let solid = match solids[..] {
-        [] => return Err(Unread::NoSolid),
-        [solid] => solid,
-        _ => {
-            return Err(Unread::SeveralSolids {
-                count: solids.len(),
-            });
-        }
-    };
-    let context = units::context_of(&instances, solid)?;
+    if solids.is_empty() {
+        return Err(Unread::NoSolid);
+    }
     let mut exchange = Exchange {
         instances,
-        context,
+        context: 0,
         millimetres_per_file_unit: 1.0,
         millimetres_per_unit,
     };
-    exchange.millimetres_per_file_unit = exchange.unit(&units::LENGTH)?;
-    shell::listing(&exchange, solid)
+    if solids.len() > 1 && exchange.moves_something()? {
+        return Err(Unread::PlacedSolids {
+            count: solids.len(),
+        });
+    }
+    (solids.into_iter())
+        .map(|solid| exchange.listing_of(solid))
+        .collect()
 }
 
-/// The instances of a file, the context of its solid's representation, the
-/// unit its lengths are written in, and the unit they are given back in.
+/// The instances of a file, the context of the representation of the solid
+/// being read, the unit its lengths are written in, and the unit they are
+/// given back in.
 struct Exchange {
     instances: BTreeMap<usize, Vec<Record>>,
     context: usize,
@@ -85,6 +91,12 @@ struct Entity<'a> {
 }
 
 impl Exchange {
+    fn listing_of(&mut self, solid: usize) -> Result<(Listing, Vec<usize>), Unread> {
+        self.context = units::context_of(&self.instances, solid)?;
+        self.millimetres_per_file_unit = self.unit(&units::LENGTH)?;
+        shell::listing(self, solid)
+    }
+
     /// The instance numbered `number`: malformed where there is none, and
     /// unheld where it is complex, several records the reader takes none of,
     /// named by the first that says more than what every geometric item is.

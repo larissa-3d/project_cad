@@ -187,6 +187,38 @@
 //!   no test: `crates/solid/tests/a_part_read_from_step.rs` and
 //!   `a_part_written_to_step.rs` are the net, and this issue changes none of
 //!   their tests
+//!
+//! Closes #1216 — the screen's half of "A STEP of two solids opens as two
+//! reference bodies"; the reader's half is transcribed in
+//! `crates/solid/tests/a_step_file_of_several_solids.rs` and the part's in
+//! `crates/part/tests/a_step_file_opens_as_a_reference_part.rs`.
+//! - both bodies are drawn —
+//!   `both_bodies_of_an_imported_step_of_two_are_drawn`; in the part's picture —
+//!   no test: here; `picture` is private to the crate, so it is held in
+//!   `crates/app/src/picture/scene/tests.rs`
+//! - both bodies are picked and measured, the distance between the two
+//!   included —
+//!   `the_second_body_s_vertex_edge_and_face_are_lit_and_measured_as_the_first_s_are`,
+//!   `a_distance_is_measured_between_an_element_of_one_body_and_an_element_of_the_other`,
+//!   `a_body_in_front_hides_the_corner_of_the_other_from_the_hand`; that the
+//!   face lit is that body's and not the one of the same number on the other —
+//!   no test: the harness reads a lit face as its number alone, so only the
+//!   area measured on it tells which body it is of
+//! - both bodies are sectioned —
+//!   `the_section_view_cuts_both_bodies_of_an_imported_step_of_two`,
+//!   `the_section_s_handle_lies_over_the_middle_of_both_bodies_and_is_pulled_past_the_shorter`;
+//!   and cut once, not every frame — no test: here; the cuts are counted in
+//!   `crates/app/src/screens/viewport/matter/tests.rs`
+//! - both bodies are framed —
+//!   `an_imported_step_of_two_bodies_far_apart_opens_framed_on_both_and_recadrer_frames_both`
+//! - from the issue, a file of one solid opens as before: the part is framed on
+//!   opening only when the file holds several bodies, one solid placed far from
+//!   the origin opening on the camera it opened on, « Recadrer » still bringing
+//!   it into view —
+//!   `an_imported_step_of_one_body_opens_on_the_camera_it_opened_on_before_and_recadrer_frames_it`
+//! - the part is not refused what one body is offered, the open-mesh notice
+//!   and the STEP export — no test: a body read from a STEP is exact, so it is
+//!   always closed and never empty, and the first body answers as both would
 
 mod driver;
 
@@ -198,6 +230,17 @@ use larissa_app::app::on_screen::{Along, MeasureLit, MeasureWritten};
 use larissa_part::PartDocument;
 use larissa_part::history::{ExtrusionMode, Operation, PointRef};
 use larissa_sketch::WorkPlane;
+
+/// Reads a file of one solid.
+fn read_solid(
+    text: &str,
+    millimetres_per_unit: f64,
+) -> Result<larissa_solid::Body, larissa_solid::step::Unread> {
+    larissa_solid::step::read(text, millimetres_per_unit).map(|mut bodies| {
+        assert_eq!(bodies.len(), 1, "a file of one solid is read as several");
+        bodies.remove(0)
+    })
+}
 
 /// The start screen's one import, as the user reads it.
 const IMPORT: &str = "Importer un STEP ou un STL…";
@@ -426,7 +469,7 @@ fn writes(written: &[MeasureWritten], text: &str, at: DVec3, between: Option<[DV
 /// The numbers of the faces of the part `text` holds whose area the kernel
 /// reads as `area`, and which face `facing` when they are flat.
 fn faces_of_area(text: &str, area: f64, facing: Option<DVec3>) -> Vec<usize> {
-    let body = larissa_solid::step::read(text, 1.0).expect("the part opens");
+    let body = read_solid(text, 1.0).expect("the part opens");
     (0..body.faces_end())
         .filter(|&face| {
             body.area_of(face)
@@ -604,7 +647,7 @@ const A_MESH_HAS_NO_FACES: &str = "Un maillage n'a pas de faces à mesurer.";
 #[test]
 fn the_measure_tool_on_an_imported_stl_writes_nothing_and_says_a_mesh_has_no_faces() {
     let test = "the_measure_tool_on_an_imported_stl_writes_nothing";
-    let exact = larissa_solid::step::read(BOX_WITH_A_HOLE, 1.0).expect("the box opens");
+    let exact = read_solid(BOX_WITH_A_HOLE, 1.0).expect("the box opens");
     let mesh = larissa_solid::stl::of(&exact, 0.02, 1.0).expect("the box is written to STL");
     let mut app = imported(test, "box.stl", mesh);
     driver::click_in_the_ribbon(&mut app, "Mesurer");
@@ -1192,7 +1235,7 @@ fn the_measure_tool_s_palette_floats_with_the_tool_in_hand_on_an_exact_body_and_
     driver::click_in_the_ribbon(&mut exact, "Mesurer");
     let in_hand = exact.state().the_measure_palette().is_some() && a_panel_titled(&exact, "Mesure");
 
-    let body = larissa_solid::step::read(BOX_WITH_A_HOLE, 1.0).expect("the box opens");
+    let body = read_solid(BOX_WITH_A_HOLE, 1.0).expect("the box opens");
     let mesh = larissa_solid::stl::of(&body, 0.02, 1.0).expect("the box is written to STL");
     let mut stl = imported(&format!("{test}_stl"), "box.stl", mesh);
     driver::click_in_the_ribbon(&mut stl, "Mesurer");
@@ -1689,7 +1732,7 @@ fn the_section_s_step_stands_in_the_bar_only_over_its_own_word() {
         the_bar_says(&app, "Vue en coupe — étape"),
     );
 
-    let body = larissa_solid::step::read(BOX_WITH_A_HOLE, 1.0).expect("the box opens");
+    let body = read_solid(BOX_WITH_A_HOLE, 1.0).expect("the box opens");
     let mesh = larissa_solid::stl::of(&body, 0.02, 1.0).expect("the box is written to STL");
     let mut stl = imported(&format!("{test}_stl"), "box.stl", mesh);
     driver::click_in_the_bar(&mut stl, "Vue en coupe");
@@ -2086,5 +2129,323 @@ fn on_a_part_of_one_s_own_another_tool_taken_drops_the_measure_and_empties_the_p
             ),
         "« Chanfrein » taken leaves the palette as {left:?}; « Mesurer » taken again lists \
          {taken_again:?}, then a corner writes {started:?} and the next {ended:?}"
+    );
+}
+
+/// A block standing on XY from `low` to `high` across, raised `height`, as a
+/// STEP file of it alone writes it.
+fn a_block_s_step(low: DVec2, high: DVec2, height: f64) -> String {
+    let mut part = PartDocument::new("Bloc", "2026-12-22T09:00:00Z".parse().expect("a date"));
+    part.apply(Operation::CreateSketch {
+        plane: WorkPlane::XY,
+        on: None,
+    });
+    part.apply(Operation::AddRectangle {
+        sketch: 0,
+        corner: PointRef::New(low),
+        opposite: PointRef::New(high),
+        construction: false,
+    });
+    let areas = part.areas_at(0, &[(low + high) / 2.0]);
+    part.apply(Operation::Extrude {
+        sketch: 0,
+        areas,
+        distance: height.into(),
+        mode: ExtrusionMode::Add,
+    });
+    larissa_solid::step::of(part.body(), 1.0).expect("the block is written")
+}
+
+/// The solids of two STEP files in one, the second's instances numbered clear
+/// of the first's.
+fn in_one_file(first: &str, second: &str) -> String {
+    const APART: usize = 100_000;
+    let (_, data) = second.split_once("DATA;").expect("a data section");
+    let (data, _) = data.rsplit_once("ENDSEC;").expect("the data closes");
+    let mut pieces = data.split('#');
+    let mut renumbered = pieces.next().unwrap_or_default().to_owned();
+    for piece in pieces {
+        let end = piece
+            .find(|c: char| !c.is_ascii_digit())
+            .expect("a number is followed by something");
+        let number: usize = piece[..end].parse().expect("an instance number");
+        renumbered += &format!("#{}{}", number + APART, &piece[end..]);
+    }
+    let (before, after) = first.rsplit_once("ENDSEC;").expect("the data closes");
+    format!("{before}{renumbered}ENDSEC;{after}")
+}
+
+/// Two blocks in one STEP file: one of 40 by 30 by 20 at the origin, and one
+/// of 12 by 8 by 30 from `x = 50`, its top of 96 mm².
+fn two_blocks() -> String {
+    in_one_file(
+        &a_block_s_step(DVec2::ZERO, DVec2::new(40.0, 30.0), 20.0),
+        &a_block_s_step(DVec2::new(50.0, 0.0), DVec2::new(62.0, 8.0), 30.0),
+    )
+}
+
+/// The two blocks imported for `test`, « Mesurer » in hand.
+fn measuring_two_blocks(test: &str) -> driver::App {
+    let mut app = imported(test, "two.step", two_blocks());
+    driver::click_in_the_ribbon(&mut app, "Mesurer");
+    app
+}
+
+/// The middle of the second block's top, and of its top edge along `y = 0`.
+const ON_THE_SECOND_S_TOP: DVec3 = DVec3::new(56.0, 4.0, 30.0);
+const ON_THE_SECOND_S_EDGE: DVec3 = DVec3::new(56.0, 0.0, 30.0);
+
+#[test]
+fn both_bodies_of_an_imported_step_of_two_are_drawn() {
+    let test = "both_bodies_of_an_imported_step_of_two_are_drawn";
+    let mut app = imported(test, "two.step", two_blocks());
+
+    let first = pointed_at(&mut app, ON_THE_TOP);
+    let second = pointed_at(&mut app, ON_THE_SECOND_S_TOP);
+
+    assert!(
+        is_near(first, ON_THE_TOP) && is_near(second, ON_THE_SECOND_S_TOP),
+        "the pointer on the two tops meets {first:?} and {second:?}, not {ON_THE_TOP} and \
+         {ON_THE_SECOND_S_TOP}"
+    );
+}
+
+#[test]
+fn the_second_body_s_vertex_edge_and_face_are_lit_and_measured_as_the_first_s_are() {
+    let mut app = measuring_two_blocks("the_second_body_s_vertex_edge_and_face_are_lit");
+    let corner = DVec3::new(62.0, 0.0, 30.0);
+
+    let lit_corner = lit_at(&mut app, corner);
+    let lit_edge = lit_at(&mut app, ON_THE_SECOND_S_EDGE);
+    let lit_face = lit_at(&mut app, ON_THE_SECOND_S_TOP);
+    let face = measured_at(&mut app, ON_THE_SECOND_S_TOP);
+    let edge = measured_at(&mut app, ON_THE_SECOND_S_EDGE);
+    let first_s_face = measured_at(&mut app, ON_THE_TOP);
+
+    assert!(
+        matches!(lit_corner, Some(MeasureLit::Vertex(at)) if at.distance(corner) <= DRAWN_WITHIN),
+        "the pointer on the second block's corner {corner} lights {lit_corner:?}"
+    );
+    let the_second_s_edge = |points: &[DVec3]| {
+        let on_it = points.iter().all(|point| {
+            point.y.abs() <= DRAWN_WITHIN
+                && (point.z - 30.0).abs() <= DRAWN_WITHIN
+                && (50.0 - DRAWN_WITHIN..=62.0 + DRAWN_WITHIN).contains(&point.x)
+        });
+        on_it && points.len() > 1
+    };
+    assert!(
+        matches!(&lit_edge, Some(MeasureLit::Edge(points)) if the_second_s_edge(points)),
+        "the pointer on the second block's top edge lights {lit_edge:?}"
+    );
+    assert!(
+        matches!(lit_face, Some(MeasureLit::Face(_))),
+        "the pointer on the second block's top lights {lit_face:?}"
+    );
+    assert!(
+        writes(
+            &face,
+            "Aire 96 mm²\nPérimètre 40 mm",
+            ON_THE_SECOND_S_TOP,
+            None
+        ) && writes(&edge, "Longueur 12 mm", ON_THE_SECOND_S_EDGE, None)
+            && writes(&first_s_face, THE_WHOLE_TOP, ON_THE_TOP, None),
+        "the second block's top writes {face:?}, its edge {edge:?}, and then the first block's \
+         top {first_s_face:?}"
+    );
+}
+
+#[test]
+fn a_distance_is_measured_between_an_element_of_one_body_and_an_element_of_the_other() {
+    let mut app = measuring_two_blocks("a_distance_is_measured_between_an_element_of_one_body");
+    let first_s = DVec3::new(40.0, 0.0, 20.0);
+    let second_s = DVec3::new(50.0, 0.0, 30.0);
+    let between = (first_s + second_s) / 2.0;
+
+    measured_at(&mut app, first_s);
+    let corners = measured_at(&mut app, second_s);
+    let edge = measured_at(&mut app, ON_THE_SECOND_S_EDGE);
+    let edge_to_corner = measured_at(&mut app, first_s);
+
+    assert!(
+        writes(
+            &corners,
+            "Distance 14.1421 mm",
+            between,
+            Some([first_s, second_s])
+        ),
+        "a corner of each block picked writes {corners:?}"
+    );
+    assert!(
+        writes(&edge, "Longueur 12 mm", ON_THE_SECOND_S_EDGE, None)
+            && writes(
+                &edge_to_corner,
+                "Distance 14.1421 mm",
+                between,
+                Some([second_s, first_s])
+            ),
+        "the second block's top edge writes {edge:?}, and the first block's corner after it \
+         {edge_to_corner:?}"
+    );
+}
+
+/// The block of 40 by 30 by 20, and one of 14 by 28 by 70 standing between its
+/// corner `(40, 0, 20)` and the eye: its faces are of 1960, 980 and 392 mm²,
+/// none of which the first block has.
+#[test]
+fn a_body_in_front_hides_the_corner_of_the_other_from_the_hand() {
+    let test = "a_body_in_front_hides_the_corner_of_the_other_from_the_hand";
+    let file = in_one_file(
+        &a_block_s_step(DVec2::ZERO, DVec2::new(40.0, 30.0), 20.0),
+        &a_block_s_step(DVec2::new(52.0, -40.0), DVec2::new(66.0, -12.0), 70.0),
+    );
+    let mut app = imported(test, "two.step", file);
+    driver::click_in_the_ribbon(&mut app, "Mesurer");
+    let hidden = DVec3::new(40.0, 0.0, 20.0);
+
+    let lit = lit_at(&mut app, hidden);
+    let written = measured_at(&mut app, hidden);
+
+    let of_the_block_in_front = [
+        "Aire 1960 mm²\nPérimètre 196 mm",
+        "Aire 980 mm²\nPérimètre 168 mm",
+        "Aire 392 mm²\nPérimètre 84 mm",
+    ];
+    assert!(
+        matches!(lit, Some(MeasureLit::Face(_)))
+            && matches!(texts(&written)[..], [text] if of_the_block_in_front.contains(&text)),
+        "the pointer on a corner the second block hides lights {lit:?} and writes {written:?}, \
+         not a face of that block"
+    );
+}
+
+#[test]
+fn the_section_view_cuts_both_bodies_of_an_imported_step_of_two() {
+    let test = "the_section_view_cuts_both_bodies_of_an_imported_step_of_two";
+    let mut app = imported(test, "two.step", two_blocks());
+
+    driver::click_in_the_bar(&mut app, "Vue en coupe");
+    driver::click(&mut app, "Plan XY");
+    let distance = driver::field_beside(&app, "Distance");
+    let (first_s, second_s) = (DVec3::new(10.0, 5.0, 15.0), DVec3::new(56.0, 4.0, 15.0));
+    let first = pointed_at(&mut app, first_s);
+    let second = pointed_at(&mut app, second_s);
+
+    assert!(
+        distance.parse::<f64>().ok() == Some(15.0)
+            && is_near(first, first_s)
+            && is_near(second, second_s),
+        "the section on « Plan XY » reads « {distance} », and the pointer on the two cuts meets \
+         {first:?} and {second:?}, not 15, {first_s} and {second_s}"
+    );
+}
+
+/// The two blocks span `x` 0 to 62, `y` 0 to 30 and `z` 0 to 30: the handle
+/// stands at `(31, 15, 15)`, and is pulled up to 25, above the first block,
+/// whose top is then met whole and the second block cut at 25. The cut is
+/// read off the pointer, the panel's focused field keeping what it showed.
+#[test]
+fn the_section_s_handle_lies_over_the_middle_of_both_bodies_and_is_pulled_past_the_shorter() {
+    let test = "the_section_s_handle_lies_over_the_middle_of_both_bodies";
+    let mut app = imported(test, "two.step", two_blocks());
+    driver::click_in_the_bar(&mut app, "Vue en coupe");
+    driver::click(&mut app, "Plan XY");
+    driver::hold_the_canvas(&mut app);
+    let from = driver::world_point_on_screen(&app, DVec3::new(31.0, 15.0, 15.0));
+    let to = driver::world_point_on_screen(&app, DVec3::new(31.0, 15.0, 25.0));
+
+    driver::drag_and_drop(&mut app, from, to);
+    let pulled_to = DVec3::new(56.0, 4.0, 25.0);
+    let first = pointed_at(&mut app, ON_THE_TOP);
+    let second = pointed_at(&mut app, pulled_to);
+
+    assert!(
+        is_near(first, ON_THE_TOP) && is_near(second, pulled_to),
+        "the handle taken over the middle of the two blocks and pulled up to 25, the pointer on \
+         the first block's top and on the second's cut meets {first:?} and {second:?}, not \
+         {ON_THE_TOP} and {pulled_to}"
+    );
+}
+
+/// The eight corners of the box from `low` to `high`.
+fn corners_of(low: DVec3, high: DVec3) -> [DVec3; 8] {
+    std::array::from_fn(|n| {
+        DVec3::new(
+            if n & 1 == 0 { low.x } else { high.x },
+            if n & 2 == 0 { low.y } else { high.y },
+            if n & 4 == 0 { low.z } else { high.z },
+        )
+    })
+}
+
+/// Those of `points` of the world the view does not show.
+fn out_of_the_view(app: &mut driver::App, points: &[DVec3]) -> Vec<DVec3> {
+    driver::hold_the_canvas(app);
+    points
+        .iter()
+        .copied()
+        .filter(|&point| {
+            !app.state().where_the_view_shows(point).is_some_and(|at| {
+                let dot = egui::Rect::from_center_size(at, egui::Vec2::ZERO);
+                driver::stands_inside_the_view(app, dot)
+            })
+        })
+        .collect()
+}
+
+#[test]
+fn an_imported_step_of_two_bodies_far_apart_opens_framed_on_both_and_recadrer_frames_both() {
+    let test = "an_imported_step_of_two_bodies_far_apart_opens_framed_on_both";
+    let blocks = [
+        (DVec3::ZERO, DVec3::new(40.0, 30.0, 20.0)),
+        (DVec3::new(300.0, 0.0, 0.0), DVec3::new(320.0, 20.0, 10.0)),
+    ];
+    let [first, second] =
+        blocks.map(|(low, high)| a_block_s_step(low.truncate(), high.truncate(), high.z));
+    let mut app = imported(test, "apart.step", in_one_file(&first, &second));
+    let corners: Vec<DVec3> = blocks
+        .iter()
+        .flat_map(|&(low, high)| corners_of(low, high))
+        .collect();
+
+    let on_opening = out_of_the_view(&mut app, &corners);
+    driver::click_in_the_bar(&mut app, "Recadrer");
+    let reframed = out_of_the_view(&mut app, &corners);
+
+    assert!(
+        on_opening.is_empty() && reframed.is_empty(),
+        "these corners of the two blocks are out of the view, on opening {on_opening:?}, and \
+         after « Recadrer » {reframed:?}"
+    );
+}
+
+/// The camera is told by where it shows two points of the world: a file of one
+/// block at the origin and one of the same block 300 along `x` show them on the
+/// same pixels, neither having moved it.
+#[test]
+fn an_imported_step_of_one_body_opens_on_the_camera_it_opened_on_before_and_recadrer_frames_it() {
+    let test = "an_imported_step_of_one_body_opens_on_the_camera_it_opened_on_before";
+    let size = DVec3::new(40.0, 30.0, 20.0);
+    let far = DVec3::new(300.0, 0.0, 0.0);
+    let at_the_origin = a_block_s_step(DVec2::ZERO, size.truncate(), size.z);
+    let far_away = a_block_s_step(far.truncate(), (far + size).truncate(), size.z);
+    let mut near_app = imported(&format!("{test}_near"), "near.step", at_the_origin);
+    let mut far_app = imported(&format!("{test}_far"), "far.step", far_away);
+    let corners = corners_of(far, far + size);
+    let shown = |app: &mut driver::App| {
+        driver::hold_the_canvas(app);
+        [DVec3::ZERO, size].map(|point| app.state().where_the_view_shows(point))
+    };
+
+    let (near_camera, far_camera) = (shown(&mut near_app), shown(&mut far_app));
+    let on_opening = out_of_the_view(&mut far_app, &corners);
+    driver::click_in_the_bar(&mut far_app, "Recadrer");
+    let reframed = out_of_the_view(&mut far_app, &corners);
+
+    assert!(
+        far_camera == near_camera && on_opening.len() == corners.len() && reframed.is_empty(),
+        "the far block opens showing {far_camera:?} where the block at the origin opens showing \
+         {near_camera:?}, with these of its corners out of the view {on_opening:?}, and after \
+         « Recadrer » {reframed:?}"
     );
 }

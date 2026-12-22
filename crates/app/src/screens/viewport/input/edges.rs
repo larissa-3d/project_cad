@@ -1,10 +1,10 @@
 //! The edge of the part under the hand while the edge panel is open: lit as
 //! the hand passes, taken by a click; and the edge or the vertex under it for
-//! a measure.
+//! a measure, on whichever body of a part of several it is, with that body's
+//! rank.
 
 use std::borrow::Cow;
 use std::cell::OnceCell;
-use std::rc::Rc;
 
 use glam::DVec3;
 use larissa_render::MatterInFront;
@@ -12,6 +12,7 @@ use larissa_solid::{Body, DrawnEdge, DrawnVertex, EdgeName};
 
 use crate::screens::blend::BlendState;
 
+use super::super::edges::EdgesAndVertices;
 use super::super::render::to_screen;
 use super::super::section::Section;
 use super::super::{EDGE_REACH, ViewportState, to_ndc};
@@ -33,8 +34,8 @@ pub(crate) fn pick_an_edge(
     blend: &mut BlendState,
 ) {
     let under = response.hover_pos().and_then(|at| {
-        let sight = Sight::of(state, body)?;
-        edge_under(&sight, at, rect)
+        let sight = Sight::of(state, std::slice::from_ref(body))?;
+        edge_under(&sight, at, rect).map(|(_, name)| name)
     });
     if response.clicked()
         && let Some(name) = &under
@@ -50,94 +51,115 @@ pub(crate) fn pick_an_edge(
     state.edge_under_the_hand = under;
 }
 
-/// What of the part the hand is offered, and the matter that may hide it
-/// from the eye: worked out once for every picker of a frame, and the matter
-/// only once one of them has something within reach, since under a section it
-/// is a copy of the side drawn opaque.
+/// What of the part the hand is offered, body by body, and the matter that
+/// may hide it from the eye: worked out once for every picker of a frame, and
+/// the matter only once one of them has something within reach, since under
+/// a section it is a copy of the side drawn opaque.
 pub(super) struct Sight<'a> {
     state: &'a ViewportState,
-    body: &'a Body,
-    offered: Offered,
-    edges: Rc<[DrawnEdge]>,
-    vertices: Rc<[DrawnVertex]>,
-    hiding: OnceCell<Cow<'a, Body>>,
+    bodies: &'a [Body],
+    offered: Vec<Offered>,
+    drawn: Vec<EdgesAndVertices>,
+    hiding: OnceCell<Vec<Cow<'a, Body>>>,
 }
 
 impl<'a> Sight<'a> {
     /// All of the part while no section is shown; under one, the side of it
     /// drawn opaque, and nothing when no side is.
-    pub(super) fn of(state: &'a ViewportState, body: &'a Body) -> Option<Sight<'a>> {
+    pub(super) fn of(state: &'a ViewportState, bodies: &'a [Body]) -> Option<Sight<'a>> {
         let offered = match state.section_shown() {
-            None => Offered::Everywhere,
-            Some(section) => Offered::by(section, body)?,
+            None => bodies.iter().map(|_| Offered::Everywhere).collect(),
+            Some(section) => (bodies.iter())
+                .map(|body| Offered::by(section, body))
+                .collect::<Option<_>>()?,
         };
-        let (edges, vertices) = state.edges.with_vertices(body);
+        state.sections.make_room_for(bodies.len());
         Some(Sight {
             state,
-            body,
+            bodies,
             offered,
-            edges,
-            vertices,
+            drawn: state.edges.of_each(bodies),
             hiding: OnceCell::new(),
         })
     }
 
     /// Whether nothing of the part stands between the eye and `point`, seen
-    /// at `on_screen`: the body, or the side of the section shown drawn
-    /// opaque.
+    /// at `on_screen`: its bodies, or the side of each the section shown
+    /// draws opaque.
     fn sees(&self, on_screen: Option<egui::Pos2>, point: DVec3, rect: egui::Rect) -> bool {
-        let hiding = self
-            .hiding
-            .get_or_init(|| match self.state.section_shown() {
-                None => Cow::Borrowed(self.body),
-                Some(section) => self.state.sections.sectioned(section, self.body).opaque,
-            });
+        let hiding = self.hiding.get_or_init(|| {
+            let sectioned = |body| match self.state.section_shown() {
+                None => Cow::Borrowed(body),
+                Some(section) => self.state.sections.sectioned(section, body).opaque,
+            };
+            self.bodies.iter().map(sectioned).collect()
+        });
         in_sight(self.state, hiding, on_screen, point, rect)
+    }
+
+    /// Each body's rank, where its points are offered, and its edges and
+    /// vertices as drawn.
+    fn each_body(&self) -> impl Iterator<Item = (usize, &Offered, &[DrawnEdge], &[DrawnVertex])> {
+        (self.offered.iter().zip(&self.drawn))
+            .enumerate()
+            .map(|(rank, (offered, (edges, vertices)))| (rank, offered, &**edges, &**vertices))
     }
 }
 
-pub(super) fn edge_under(sight: &Sight<'_>, at: egui::Pos2, rect: egui::Rect) -> Option<EdgeName> {
+/// The edge nearest the hand on screen, within reach, that nothing of the
+/// part hides, and the rank of its body.
+pub(super) fn edge_under(
+    sight: &Sight<'_>,
+    at: egui::Pos2,
+    rect: egui::Rect,
+) -> Option<(usize, EdgeName)> {
     let view_projection = sight.state.camera.view_projection(rect.aspect_ratio());
     let seen = |point: DVec3| to_screen(point, view_projection, rect);
-    let mut within: Vec<(f32, &DrawnEdge, DVec3)> = (sight.edges.iter())
-        .filter_map(|edge| {
+    let mut within: Vec<(f32, usize, &DrawnEdge, DVec3)> = (sight.each_body())
+        .flat_map(|(rank, offered, edges, _)| edges.iter().map(move |edge| (rank, offered, edge)))
+        .filter_map(|(rank, offered, edge)| {
             let segments = edge
                 .points
                 .windows(2)
-                .filter_map(|pair| sight.offered.part_of(pair[0], pair[1]));
+                .filter_map(|pair| offered.part_of(pair[0], pair[1]));
             let (distance, point) = nearest_on_screen(seen, segments, at)?;
-            (distance <= EDGE_REACH).then_some((distance, edge, point))
+            (distance <= EDGE_REACH).then_some((distance, rank, edge, point))
         })
         .collect();
     within.sort_by(|one, other| one.0.total_cmp(&other.0));
     within
         .into_iter()
-        .find(|(_, _, point)| sight.sees(seen(*point), *point, rect))
-        .map(|(_, edge, _)| edge.name.clone())
+        .find(|(.., point)| sight.sees(seen(*point), *point, rect))
+        .map(|(_, rank, edge, _)| (rank, edge.name.clone()))
 }
 
 /// The vertex nearest the hand on screen, within the reach an edge is taken
-/// at, offered as an edge is, and that nothing of the part hides: read off the
-/// vertices kept with the edges, the winner's alone copied.
+/// at, offered as an edge is, and that nothing of the part hides, and the
+/// rank of its body: read off the vertices kept with the edges, the winner's
+/// alone copied.
 pub(super) fn vertex_under(
     sight: &Sight<'_>,
     at: egui::Pos2,
     rect: egui::Rect,
-) -> Option<DrawnVertex> {
+) -> Option<(usize, DrawnVertex)> {
     let view_projection = sight.state.camera.view_projection(rect.aspect_ratio());
-    let mut within: Vec<(f32, &DrawnVertex, egui::Pos2)> = (sight.vertices.iter())
-        .filter(|vertex| sight.offered.holds(vertex.point))
-        .filter_map(|vertex| {
+    let mut within: Vec<(f32, usize, &DrawnVertex, egui::Pos2)> = (sight.each_body())
+        .flat_map(|(rank, offered, _, vertices)| {
+            (vertices.iter())
+                .filter(move |vertex| offered.holds(vertex.point))
+                .map(move |vertex| (rank, vertex))
+        })
+        .filter_map(|(rank, vertex)| {
             let seen = to_screen(vertex.point, view_projection, rect)?;
             let distance = seen.distance(at);
-            (distance <= EDGE_REACH).then_some((distance, vertex, seen))
+            (distance <= EDGE_REACH).then_some((distance, rank, vertex, seen))
         })
         .collect();
     within.sort_by(|one, other| one.0.total_cmp(&other.0));
     within
         .into_iter()
-        .find(|(_, vertex, seen)| sight.sees(Some(*seen), vertex.point, rect))
-        .map(|(_, vertex, _)| vertex.clone())
+        .find(|(_, _, vertex, seen)| sight.sees(Some(*seen), vertex.point, rect))
+        .map(|(_, rank, vertex, _)| (rank, vertex.clone()))
 }
 
 /// Where the points of an edge are offered to the hand: on a side of the
@@ -215,7 +237,7 @@ fn nearest_on_screen(
 /// Whether nothing of `matter` stands between the eye and this point.
 fn in_sight(
     state: &ViewportState,
-    matter: &Body,
+    matter: &[Cow<'_, Body>],
     on_screen: Option<egui::Pos2>,
     point: DVec3,
     rect: egui::Rect,
@@ -228,7 +250,8 @@ fn in_sight(
         .ray(to_ndc(on_screen, rect), rect.aspect_ratio());
     let (origin, direction) = (origin.as_dvec3(), direction.as_dvec3().normalize());
     let along = (point - origin).dot(direction);
-    matter
-        .ray_hit(origin, direction)
-        .is_none_or(|hit| hit.distance >= along - IN_FRONT * along.abs().max(1.0))
+    matter.iter().all(|body| {
+        body.ray_hit(origin, direction)
+            .is_none_or(|hit| hit.distance >= along - IN_FRONT * along.abs().max(1.0))
+    })
 }

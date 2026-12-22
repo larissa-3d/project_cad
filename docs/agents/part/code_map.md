@@ -85,12 +85,12 @@ Back to the [crate page](README.md).
 | A part turned from straight runs by the exact kernel, chamfers, points and countersinks included, held to the arithmetic; an area across its axis, hairs off it, a turn declined, a cone met off its axis | `part/tests/the_exact_kernel_turns_the_part.rs` | |
 | A revolution the exact kernel cannot make — an ellipse, a profile the reading cannot lay — refused as a broken step, never another kernel's answer (#632) | `part/tests/a_revolution_the_exact_kernel_cannot_make_is_refused.rs` | |
 
-- A STEP file opened as a reference part: named after the file with its body and the faces it
-  answers to, a decline carried back as a part file error naming its case, nothing done to it
-  changing its history, its variables or its body, and neither a save nor a put-away writing it
-  (#1185)
+- A STEP file opened as a reference part: named after the file with a body for each solid it holds
+  and the faces each answers to, a decline carried back as a part file error naming its case,
+  nothing done to it changing its history, its variables or its bodies, and neither a save nor a
+  put-away writing it (#1185, #1216)
   File: `part/tests/a_step_file_opens_as_a_reference_part.rs`
-  Way in: `PartDocument::imported`, `is_reference`
+  Way in: `PartDocument::imported`, `is_reference`, `bodies`
 
 | What one is after | File | Way in |
 | --- | --- | --- |
