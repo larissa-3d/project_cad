@@ -1,7 +1,8 @@
-//! A body as the clear text of an ISO 10303-21 file under AP214, the exchange
-//! other CAD programs read: one manifold solid, each face on its exact
-//! surface and each edge on its exact curve, in millimetres — and such a file
-//! read back into a body for each solid it holds, exactly or not at all.
+//! The bodies of a part as the clear text of an ISO 10303-21 file under AP214,
+//! the exchange other CAD programs read: a manifold solid for each, each face
+//! on its exact surface and each edge on its exact curve, in millimetres — and
+//! such a file read back into a body for each solid it holds, exactly or not
+//! at all.
 
 mod facing;
 mod geometry;
@@ -27,15 +28,28 @@ pub enum Unwritten {
 
 pub use Unwritten::{Faceted, Unfitted};
 
-/// The body's exact solid in millimetres, declaring the widest the kernel
-/// moves a surface by at the body's reach.
+/// The body's exact solid, as [`of_bodies`] writes a part of one.
 pub fn of(body: &Body, millimetres_per_unit: f64) -> Result<String, Unwritten> {
-    let brep = body.brep().ok_or(Faceted)?;
+    of_bodies(std::slice::from_ref(body), millimetres_per_unit)
+}
+
+/// The exact solid of each body of one part, in their order and in
+/// millimetres, declaring the widest the kernel moves a surface by at the
+/// furthest of their reaches. One body refused refuses them all.
+pub fn of_bodies(bodies: &[Body], millimetres_per_unit: f64) -> Result<String, Unwritten> {
     let mut instances = Instances::new(millimetres_per_unit);
-    let solid = shell::written(&mut instances, &brep.listing())?;
-    let context = product::context(&mut instances, Scale::HAIR * Scale::of(brep.reach()).eps());
+    let mut solids = Vec::new();
+    let mut reach: f64 = 0.0;
+    for body in bodies {
+        let brep = body.brep().ok_or(Faceted)?;
+        let solid = shell::written(&mut instances, &brep.listing())?;
+        solids.push(format!("#{solid}"));
+        reach = reach.max(brep.reach());
+    }
+    let context = product::context(&mut instances, Scale::HAIR * Scale::of(reach).eps());
     let representation = instances.add(format!(
-        "ADVANCED_BREP_SHAPE_REPRESENTATION('',(#{solid}),#{context})"
+        "ADVANCED_BREP_SHAPE_REPRESENTATION('',({}),#{context})",
+        solids.join(",")
     ));
     product::shaped_by(&mut instances, representation);
     Ok(instances.file())

@@ -80,14 +80,27 @@
 //!
 //! Closes #1216 — the export's half of "A STEP of two solids opens as two
 //! reference bodies": what is written of a part of several bodies.
-//! - STEP export of such a part writes every body — no test: not yet written,
-//!   the issue's third slice writes it
-//! - STL export of such a part writes every body — no test: not yet written,
-//!   the third slice
-//! - the STEP written reads back as the same bodies — no test: not yet
-//!   written, the third slice
+//! - STEP export of such a part writes every body — as the solids of one
+//!   part, in one representation —
+//!   `two_bodies_are_written_as_two_solids_of_one_part_in_one_representation`;
+//!   one body that cannot be written declines the whole file rather than
+//!   leaving it out —
+//!   `one_body_that_cannot_be_written_declines_the_file_of_them_all`; that
+//!   the application hands the writer every body — no test: here; it is held
+//!   in `crates/app/src/export/tests.rs`
+//! - STL export of such a part writes every body — no test: here; the export
+//!   is held in `crates/app/src/export/tests.rs`, the whole part declined when
+//!   one body is not covered included
+//! - the STEP written reads back as the same bodies — the same matter, faces,
+//!   area and place, in the order they were handed over —
+//!   `two_bodies_written_to_one_step_read_back_as_the_same_two_bodies_in_order`;
+//!   two bodies of different kinds, drawn in units other than millimetres,
+//!   read back in millimetres —
+//!   `a_block_and_a_cylinder_written_at_a_scale_read_back_as_both_in_millimetres`
 //! - what must not break: STEP export (#581) and its round trip — no test: the
-//!   tests of #581 above are the net, and they hold as they were
+//!   tests of #581 above are the net, and they hold as they were; that a part
+//!   of one body is exported byte for byte as before is held in
+//!   `crates/app/src/export/tests.rs`
 
 mod step_reader;
 
@@ -770,20 +783,24 @@ fn a_spindle_is_written_as_the_outer_part_of_a_degenerate_torus() {
     );
 }
 
-/// A ring of radius 2 about a circle of radius 6, turned whole about Y,
-/// which the kernel declines to cut along a plane at a slant to its axis:
-/// behind that plane it is a drawing, its triangles clipped there.
-#[test]
-fn a_drawing_clipped_behind_a_plane_is_not_written() {
+/// A ring of radius 2 about a circle of radius 6, turned whole about Y.
+fn whole_ring() -> Body {
     let center = DVec2::new(6.0, 0.0);
     let sampled = (0..32)
         .map(|step| center + DVec2::from_angle(TAU * f64::from(step) / 32.0) * 2.0)
         .collect();
-    let ring = turned(
+    turned(
         vec![center + DVec2::X * 2.0],
         vec![Run::Round { center, turn: TAU }],
         sampled,
-    );
+    )
+}
+
+/// The kernel declines to cut the ring along a plane at a slant to its axis:
+/// behind that plane it is a drawing, its triangles clipped there.
+#[test]
+fn a_drawing_clipped_behind_a_plane_is_not_written() {
+    let ring = whole_ring();
     assert!(step::of(&ring, 1.0).is_ok(), "the whole ring is written");
 
     let clipped = ring.behind(DVec3::new(1.0, 1.0, 0.0).normalize(), 1.0);
@@ -969,4 +986,130 @@ fn the_reader_finds_a_loop_standing_off_its_face() {
         "the top loop stands {} off its plane, not 0.001",
         solid.worst
     );
+}
+
+/// A block of 10 by 10 by 5 standing apart from `block`.
+fn spacer() -> Body {
+    on_a_part(raised(
+        Contour::rectangle(DVec2::new(40.0, 0.0), DVec2::new(50.0, 10.0)),
+        GROUND,
+        5.0,
+    ))
+}
+
+/// A cylinder of radius 5 and height 8 standing apart from `block`.
+fn post() -> Body {
+    on_a_part(raised(disc(DVec2::new(60.0, 10.0), 5.0), GROUND, 8.0))
+}
+
+fn faces_of(body: &Body) -> usize {
+    let numbered = (0..body.faces_end())
+        .filter(|&face| body.has_face(face))
+        .count();
+    numbered + body.pieces().len()
+}
+
+fn area_of(body: &Body) -> f64 {
+    (0..body.faces_end())
+        .filter_map(|face| body.area_of(face))
+        .sum()
+}
+
+/// `bodies` written into one file read back as as many exact bodies, in the
+/// order they were handed over, each with the faces of its own, and its
+/// matter, area and box in millimetres.
+fn read_back_in_order(bodies: &[Body], millimetres_per_unit: f64) {
+    let text = step::of_bodies(bodies, millimetres_per_unit).expect("exact bodies are written");
+
+    let read = step::read(&text, 1.0)
+        .unwrap_or_else(|unread| panic!("the file does not read back: {unread:?}"));
+
+    assert_eq!(read.len(), bodies.len(), "a body of the file is missing");
+    for (rank, (read, written)) in read.iter().zip(bodies).enumerate() {
+        let (low, high) = written.bounds().expect("the body holds matter");
+        let (read_low, read_high) = read.bounds().expect("the body read holds matter");
+        let within = kernel_tolerance(written, millimetres_per_unit);
+        let volume = written.volume() * millimetres_per_unit.powi(3);
+        let area = area_of(written) * millimetres_per_unit.powi(2);
+        assert!(read.is_exact(), "body {rank} reads back as a drawing");
+        assert_eq!(
+            faces_of(read),
+            faces_of(written),
+            "the faces of body {rank}"
+        );
+        assert!(
+            (read.volume() - volume).abs() <= 1e-9 * volume,
+            "body {rank} reads back holding {} mm³, not {volume}",
+            read.volume()
+        );
+        assert!(
+            (area_of(read) - area).abs() <= 1e-9 * area,
+            "body {rank} reads back with {} mm² of faces, not {area}",
+            area_of(read)
+        );
+        assert!(
+            (read_low - low * millimetres_per_unit).abs().max_element() <= within
+                && (read_high - high * millimetres_per_unit)
+                    .abs()
+                    .max_element()
+                    <= within,
+            "body {rank} reads back from {read_low} to {read_high}, written from {low} to {high} \
+             at {millimetres_per_unit} mm a unit"
+        );
+    }
+}
+
+#[test]
+fn two_bodies_written_to_one_step_read_back_as_the_same_two_bodies_in_order() {
+    read_back_in_order(&[block(), spacer()], 1.0);
+    read_back_in_order(&[spacer(), block()], 1.0);
+}
+
+#[test]
+fn a_block_and_a_cylinder_written_at_a_scale_read_back_as_both_in_millimetres() {
+    read_back_in_order(&[block(), post()], 2.5);
+    read_back_in_order(&[post(), block()], 2.5);
+}
+
+#[test]
+fn two_bodies_are_written_as_two_solids_of_one_part_in_one_representation() {
+    let text = step::of_bodies(&[block(), post()], 1.0).expect("exact bodies are written");
+
+    let instances_of = |keyword: &str| -> Vec<(&str, &str)> {
+        (text.lines())
+            .filter_map(|line| line.split_once('='))
+            .filter(|(_, held)| held.starts_with(keyword))
+            .collect()
+    };
+    let solids: Vec<&str> = instances_of("MANIFOLD_SOLID_BREP(")
+        .into_iter()
+        .map(|(number, _)| number)
+        .collect();
+    assert_eq!(solids.len(), 2, "a solid for each body");
+    let representations = instances_of("ADVANCED_BREP_SHAPE_REPRESENTATION(");
+    let [(_, representation)] = representations[..] else {
+        panic!("one representation holds the solids, the file holds {representations:?}");
+    };
+    let (_, items) = representation.split_once(",(").expect("it lists its items");
+    let (items, _) = items.split_once("),").expect("the list closes");
+    let mut items: Vec<&str> = items.split(',').collect();
+    items.sort_unstable();
+    let mut expected = solids.clone();
+    expected.sort_unstable();
+    assert_eq!(items, expected, "the representation holds both solids");
+    assert_eq!(
+        instances_of("PRODUCT(").len(),
+        1,
+        "the two solids are one part's, not two parts"
+    );
+}
+
+#[test]
+fn one_body_that_cannot_be_written_declines_the_file_of_them_all() {
+    let clipped = whole_ring().behind(DVec3::new(1.0, 1.0, 0.0).normalize(), 1.0);
+    assert!(!clipped.is_exact(), "the clipped ring is a drawing");
+
+    for bodies in [[block(), clipped.clone()], [clipped, block()]] {
+        assert_eq!(step::of_bodies(&bodies, 1.0), Err(step::Faceted));
+    }
 }
