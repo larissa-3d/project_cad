@@ -58,10 +58,11 @@
 //! and
 //! `seed_352000000015008_the_same_shaft_hole_and_wall_keep_every_rule_through_the_application_s_body`.
 //!
-//! Nine leave a curved wall uncut rather than a cap, to #872, and are not
-//! pinned: 352000000007451 and 353000000004193 (#858's pair with a
-//! third wall), 354000000007244, 353000000003675, 352000000016386,
-//! 353000000017533, 354000000009673, 354000000013646 and 354000000013724.
+//! Nine leave a curved wall uncut rather than a cap, to #872: 354000000013724,
+//! pinned in `a_cone_s_wall_two_of_whose_edges_pass_a_tolerance_apart_is_cut.rs`,
+//! and eight not pinned, 352000000007451 and 353000000004193 (#858's pair with
+//! a third wall), 354000000007244, 353000000003675, 352000000016386,
+//! 353000000017533, 354000000009673 and 354000000013646.
 
 // The drawing, the promise and the checks are the campaigns'; this file
 // only builds cases and holds them.

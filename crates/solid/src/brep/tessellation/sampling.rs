@@ -66,7 +66,7 @@ use std::collections::BTreeMap;
 use glam::DVec3;
 
 use super::contact::{self, Contact, Zones};
-use super::{Cutting, Relays};
+use super::{Cutting, Relays, Touches};
 use crate::brep::curve::{Circle, Curve, Wall};
 use crate::brep::surface::Cylinder;
 use crate::brep::topology::{Body, EdgeId, SurfaceId};
@@ -91,7 +91,22 @@ use touches::{Places, on_the_line};
 /// crossing a hair apart stand within the rounding of each other a long way
 /// round from the vertex they cross at, and a place there on each, not on a
 /// ray the two share, has the arcs cross back and forth between them.
+///
+/// So too how far apart two edges' samples are one place on every body. That
+/// share cannot be widened to [`TOUCHING`] there: two edges that only pass near
+/// each other would be pinched together where they stand apart. Widened on every
+/// body, it cured one draw and broke eighty-two, the turned solids most of all
+/// (#872).
 const TOLD: f64 = 1e-3;
+
+/// How far apart, as a share of the kernel's tolerance, the samples of two
+/// edges it takes to touch may stand and be made one place, on a body found cut
+/// wrong with them as two (#872). Two walls it takes to touch stand within its
+/// tolerance of each other, square to them, but a third crosses them at a
+/// slant, and on one of its rays their two samples stand further: 1.17
+/// tolerances on a leaning cone (354000000013724). Twice the tolerance reaches
+/// both on any ray leaning 30° or more off the two walls.
+const TOUCHING: f64 = 2.0;
 
 /// Every edge's points, in the way the edge runs: its first vertex, the points
 /// between, its last vertex. A ring's points go round from its start and do
@@ -105,6 +120,7 @@ const TOLD: f64 = 1e-3;
 /// of a curve beside it, it keeps the two in order.
 ///
 /// Points are numbered: the vertices first, by rank, then the rest.
+#[derive(Clone)]
 pub(super) struct Samples {
     points: Vec<DVec3>,
     edges: Vec<Vec<usize>>,
@@ -118,9 +134,15 @@ pub(super) struct Samples {
 
 impl Samples {
     /// Sampled twice where a curve's samples stand just inside a wall they
-    /// do not lie on, the second time on the rays through them.
+    /// do not lie on, the second time on the rays through them. Touches
+    /// are joined last, so that the samples of a cut that left them apart give
+    /// those of the cut that joins them without sampling the body over.
     pub(super) fn of(body: &Body, cutting: impl Into<Cutting>) -> Samples {
-        let Cutting { tolerance, relays } = cutting.into();
+        let Cutting {
+            tolerance,
+            relays,
+            touches,
+        } = cutting.into();
         let walls = contact::walls(body);
         let mut zones = Zones::of(body, &walls);
         if relays == Relays::Dropped {
@@ -138,6 +160,9 @@ impl Samples {
         };
         samples.on_common_rulings(body, tolerance);
         samples.grids = grids;
+        if touches == Touches::Joined {
+            samples.join_touches(body.scale().eps());
+        }
         samples
     }
 

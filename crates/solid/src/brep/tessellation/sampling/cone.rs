@@ -103,6 +103,7 @@ impl Spun {
 /// rows a turn of the meridian for a round (none for a cone), and the angles
 /// of the vertices lying on it but at its apex or poles, where the angle is
 /// rounding.
+#[derive(Clone)]
 pub(super) struct Grid {
     pub(super) spun: Spun,
     pub(super) steps: usize,

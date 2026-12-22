@@ -4676,3 +4676,73 @@ kernel and through the body
 **Left.** A cone's cap beside an elliptic shaft 1e-4 off across its major
 axis, a meet crossing the cap's plane twice, to #871; the nine curved walls
 uncut beside an elliptic shaft a hair off parallel, to #872.
+
+## #872: a cone's wall two of whose edges pass a tolerance apart
+
+Nine of the 26 seeds #858 left leave a curved wall uncut. One is the
+tessellation's, 354000000013724: a post's wall runs 1e-8 inside a box's side,
+which the kernel takes as touching, and a leaning cone crosses both. The conic
+the side cuts on the cone and the cone's meet with the post touch on the grid
+angle 3π/2, with no vertex there, and their samples on that ray stand 1.64e-8
+apart, 1.17 of the kernel's tolerance: past the rounding `Places` shares within
+(`TOLD`, `sampling.rs`). The meet's stands past the conic's along the cone, the
+chords either side of the ray cross, and the cone's wall is left uncut at every
+tolerance, so that #786's finer cuts did not reach it.
+
+**Tried and set aside** (`fix/872-naive-merge-set-aside`): the samples shared
+within twice the tolerance on every body. One gain and 82 regressions, the
+turned solids most of all: edges that only pass near each other are pinched
+together.
+
+**What is done instead.** It is two more ways of cutting again, tried only when
+the first cut is wrong: the touches joined (`TOUCHING`), then joined with
+#866's relays dropped, both at the tolerance asked and before the four finer
+ones. A body whose first cut is right is not touched. The samples are joined
+once all are placed (`Samples::join_touches`), where the attempt set aside
+shared them as they were placed, so that the way starts from the samples of the
+cut it joins them in, and is skipped where they hold no two so close: sampling
+is most of what a cut costs, 208 ms of 239 on the bored cone of
+353000000000880, whose samples hold none. Both forms were cut side by side
+wherever a first cut came out wrong, on the seeds of the walls campaigns known
+to fail and on short campaigns of the walls and turned sets, on a loaded
+machine: they repaired the same bodies, into the same triangles.
+
+**How it was measured.** The walls sets 352, 353 and 354 and the turned set on
+the exact kernel, 37,661 draws, `main` (7c7afc9f) against this branch, seed by
+seed.
+
+| Set | Fail on `main` | Fail here | Gained | Broken |
+| --- | --- | --- | --- | --- |
+| walls 352 | 16 | 14 | 352000000004592, 352000000005195 | none |
+| walls 353 | 7 | 7 | none | none |
+| walls 354 | 14 | 11 | 354000000002586, 354000000002982, 354000000003490 | none |
+| turned | 20 | 19 | 533301820 | none |
+
+The six gained are the ones cutting again finer gains alone (#786): this set
+holds no body that only joining the touches, or dropping the relays (#866),
+makes right. It was run on the form that shared the samples as they were
+placed. A body whose first cut is right is out of reach of both forms, so only
+the fifty-seven seeds `main` fails could tell them apart.
+
+The shrunk case of 354000000013724 holds on the exact kernel and through the
+body
+(`solid/tests/a_cone_s_wall_two_of_whose_edges_pass_a_tolerance_apart_is_cut.rs`).
+
+**The five unread seeds.** None is the tessellation's: no way of cutting again
+changes one of them, and each is refused by the verification before anything is
+drawn.
+
+- 354000000007244, 352000000016386 and 354000000009673: two crossings of a curve
+  and a surface merged into one touch. Cured by #853 alone.
+- 352000000007451: the same, and a curve read back in the pair's own frame where
+  it is asked in space. Cured by #853 and #707 together, by neither alone.
+- 353000000017533: an elliptic post and a bore of its major half-axis as radius
+  stand 1.8e-6 apart; two stretches of their meets, 1e-7 apart at the middle,
+  are read as one edge run three times. Left, #1275.
+
+353000000003675, the ninth of the list in #866's text, no longer fails on
+`main`, on either kernel.
+
+**Left.** 354000000013646 and 353000000004193 are the kernel's, not the
+tessellation's: two vertices left 3.2e-7 apart at one node (#720), and two edges
+of one loop crossing on a bore with no vertex between them (#1282).

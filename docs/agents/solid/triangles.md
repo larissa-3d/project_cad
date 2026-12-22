@@ -109,16 +109,25 @@ Back to the [`larissa_solid` index](README.md).
 - **Cut again where triangles cross** (#786). Once cut, a body with a curved
   face is read whole for two triangles crossing (`brep/crossing/whole.rs`),
   and where some do, or a face could not be cut, it is cut again in the ways
-  of `AGAIN`, in order: with the relays dropped, at the tolerance asked, where
-  it has any — with none that is the first cut over again — then with them
-  kept, at 0.9, 0.75, 0.5 and 0.35 of it. The first cut whole, closed and
+  of `AGAIN`, in order: at the tolerance asked, with the relays dropped, then
+  with the touches joined, then with both; then, as the first cut was made, at
+  0.9, 0.75, 0.5 and 0.35 of it. A way that would make a cut over again is
+  skipped: dropping the relays of a body with none, joining touches where the
+  samples hold none apart. The first cut whole, closed and
   uncrossed is drawn — capped only where the first was, an export refusing a
   capped cut — and the first of all when none is. A relay (#866) is a third
   wall crossing two walls that lean a hair off each other: it carries the
   angles of its meet with one across to its meet with the other, a drift
   further off the tip of a cap the two leave each time the meets are sampled,
   until the cap's rims cross, at any tolerance. Dropped on every body it broke as
-  many draws as it cured. Where three walls pass through one point, the chords
+  many draws as it cured. A touch left apart (#872) is two samples of two edges
+  the kernel takes to touch, further apart than the rounding they are one place
+  within: two walls within `EPS` of each other, crossed at a slant by a third,
+  leave them further apart than that on one of its rays, out of order, and the
+  chords either side of the ray cross. Those within twice `EPS` (`TOUCHING`)
+  are joined. Joined on every body, it broke eighty-two draws for one cured. The samples are joined once all are
+  placed (`Samples::join_touches`), so that such a way starts from those of the
+  cut it joins them in: sampling is most of what a cut costs. Where three walls pass through one point, the chords
   either side of it stand in the third wall by as much as the wall's own sag,
   whatever the tolerance, so that no density is right for every body; and the
   rays the walls give each other do not settle, so that a pass added after
