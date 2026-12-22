@@ -92,20 +92,25 @@ Known and still open:
   cylinder at a skew angle to it: a boss raised, or a hole cut, square to
   the elliptic face a slanted cut leaves on a shaft declines, though the
   tool never reaches the shaft's wall;
-- two walls at a skew angle (#577, lane 2): three families set aside on
-  #707, under the bar on the walls draw but above it against `main` on the
-  tilted and slanted draws — a body drawn wrong (triangles crossing or
-  open, a volume short) at a skew pair beside a third wall; a triple
-  contact, a bore reaching the very line a pocket touches a block's side
-  along; a tie where a skew wall passes a pair standing a few tolerances
-  from a touch or a node, which decision 2 does not reach (whether it
-  should reach `G` is open). Nearly parallel walls closer than a chord's
-  sag are declined until #706 samples them on one grid.
+- two walls at a skew angle (#577, lane 2): a body is still drawn with its
+  triangles crossing where a bore a hair wider than two crossing posts cuts
+  them (20261498, #1274); the two drawn open, one of them where two bores
+  cross an elliptic bar, are cut again, #786 (20261306, 20261581). A tie
+  where a skew wall passes a pair standing a few tolerances from a touch or
+  a node, which decision 2 does not reach, stays a decline by the owner's
+  decision of 2026-11-06 (86751972220241). Nearly parallel
+  walls closer than a chord's sag are declined until #706 samples them on
+  one grid.
   `archive/exact-kernel-failures.md`, "#577: two walls at any angle";
 - a cone at a skew angle (#577, lane 3): about one walls case in a hundred
   is drawn wrong where `main` declined it — triangles crossing on a cone
-  face away from its apex, whose `(θ, l)` chart bends chords (#710), and a
-  few closed, refused or undrawn bodies beside a tangent or a hair (#707).
+  face away from its apex, whose `(θ, l)` chart bends chords (#710).
+  A bore whose floor touches a shaft of its radius leaning a hair is built
+  at 0.001° (122431270514532), and the same part is refused a little past
+  that (#1273): at every lean tried from 0.0016° to 0.004°, and built at those
+  tried up to 0.0015° and from 0.0045° to 1°. What refuses it is the order of
+  the arcs at the touch, whose bends grow as the square of the lean past what
+  `overlay/star.rs` reads as faint.
   `archive/exact-kernel-failures.md`, "#577: two walls at any angle";
 - the elliptic walls (#571): a plane in the warning band through a wall's
   tangent line, the same ellipse turned a hair beside a block's planes, two

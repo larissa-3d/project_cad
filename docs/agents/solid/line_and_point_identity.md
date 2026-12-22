@@ -135,7 +135,9 @@ Back to the [`larissa_solid` index](README.md).
    So a line or a circle lying on two surfaces, one of them so decided to
    cut or touch the other along lines — a plane and a wall, two walls read
    parallel — crosses it where those lines cross the curve's other plane,
-   by the call those lines make themselves (`relation/crossing/lying.rs`),
+   by the call those lines make themselves (`relation/crossing/lying.rs`) —
+   a circle lying on no plane, the rim a cone and a cylinder of one axis
+   share, by the plane it is drawn in (28743870518015, #707) —
    and a conic crosses such a plane the same way, on an elliptic wall too
    (#571): an elliptic hole reaching a hair past a cut laid along it
    (5571636439). Only where the lines

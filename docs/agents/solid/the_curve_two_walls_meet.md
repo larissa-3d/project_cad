@@ -84,6 +84,13 @@ included, and only the map to the world changes:
 
     z = (ζ + x cos φ) / sin φ.
 
+`ζ` is no length along an axis square to `x` and `y`, so a point off the
+curve is read back onto it (`Meet::parameter`) by distances and Newton's
+steps taken through that map, in space. Taken in the pair's frame, the
+place found stood off the nearest by up to the point's own hair times the
+cotangent of `φ`, an arc could end past the tolerance from the corner it
+was cut at, and at 15° the step was refused (352000000005562, #707).
+
 Each point is closed form on both walls to rounding. A pair square to
 within rounding — the cosine under half `RELATIVE` — keeps the square
 pair's own expressions, bit for bit. Nearly parallel, the direction
@@ -166,10 +173,13 @@ one closed loop, its two roots joining at the span's ends, run as
 a hundred-millionth of a radian of a simple zero; a double zero of `D`
 inside a span is a node, one alone a contact; `D` positive all round makes
 two loops winding round the cone, or one where the other wall holds the
-apex. The angle on the other wall is unwrapped along each loop from a
-table of its values, halved where it leaps — near the other wall's axis a
-small step sweeps a wide angle — and capped, since a loop all but a point
-leaps everywhere.
+apex. A root `l` is read in the form free of cancellation, except by the
+cone's foot, where `l`, `B` and `C` are all nought: there it is always
+`(−B ± √D) / 2A`, the other form being one rounding over another (#707).
+The angle on the other wall is unwrapped along each loop from a table of
+its values, halved where it leaps — near the other wall's axis a small step
+sweeps a wide angle — and capped, since a loop all but a point leaps
+everywhere.
 
 A cylinder or an elliptic wall grows away from its axis, so `A ≥ 0`. A
 cone's quadric does not: two cones are read along the rulings of the one

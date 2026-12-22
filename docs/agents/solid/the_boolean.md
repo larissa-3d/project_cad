@@ -33,7 +33,9 @@ covered once from each side.
    leave a face through the other operand's edge, and two crossings can only
    meet where the other operand's faces do, so these are all the corners —
    but for those each band laid out adds, with its lines (9).
-4. **Arcs.** Every curve is cut at the corners lying on it, by support. An arc
+4. **Arcs.** Every curve is cut at the corners lying on it, by support, a
+   line two planes too near parallel to fix it share laid through its corners
+   first ([what is derived](a_round_or_an_edge_a_hair_away.md), #707). An arc
    is kept if it is part of an input edge, or lies inside a face of each
    operand on two of its surfaces, or inside faces of either on two surfaces
    decided to touch (9); kept arcs that are one are one (6).
@@ -45,7 +47,11 @@ covered once from each side.
    tenth along stood 8e-10 off the rim's (5543224272); two such curves of
    different lengths, a tenth along each, were read at places at different
    distances, the shorter one's below the longer though it runs above
-   (5544515442) — a last tie declines. Where each stands is read once it
+   (5544515442) — a last tie declines. Where each stands comes before the
+   curvatures where these turn the two apart by no more than a billionth of
+   a radian over that way: the curve two walls meet along bends 3e-10
+   towards a rim at a corner between two places it touches it at, and runs
+   away from it (122431270514532, #707). Where each stands is read once it
    has run the same length: along a conic, whose parameter does not run at
    one speed, by measuring it, for read as a share of the parameter an
    ellipse leaving the end of its major axis stood further along than its
@@ -69,7 +75,11 @@ covered once from each side.
    A region is read at another point of its chord where
    its own stands on a corner of its surface: a corner inside a region is
    where another surface touches it at a point, and a ray from there is
-   taken on whichever side of that surface rounding leaves it.
+   taken on whichever side of that surface rounding leaves it. The points
+   within `EPS` of a surface that is neither the region's nor one it stands
+   beside are read last (#707): a post dips 7e-10 into a bore's wall at the
+   very point the wall was read at, and the join lost the whole wall
+   (354000000004266).
 7. **Selection.** A region is kept when the operation — or, or and-not — says
    something different on its two sides; its outside is the side where the
    operation is false. One rule gives coincident faces once, drops a shared

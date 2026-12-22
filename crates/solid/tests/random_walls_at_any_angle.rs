@@ -50,6 +50,18 @@
 //! once it lands; the cases the decline answers run, and hold it
 //! (`docs/archive/exact-kernel-failures.md`).
 //!
+//! The reds #707 names and that run here are listed, each with what became of
+//! it, at the head of
+//! `a_step_whose_curves_meet_at_a_shallow_angle_is_built.rs`. Three of them
+//! are built by a crossing read twice, or a line laid where its corners are:
+//! in 86751972222643 the curve a post and a hair wider bore meet along passes a
+//! hair inside a small bore, and crosses it twice; in 106731298824406 a bore
+//! touches the line a pocket touches a block's side along, and crosses a line
+//! of their band beside it twice, a fortieth apart, a corner put at both
+//! crossings; in 93075255850138 the caps of a shaft and of the cone bored down
+//! it cross at a sine of 1.7e-7, which fixes their line to further than the
+//! tolerance from the corners on both.
+//!
 //! Part of #706; both criteria of its Done when wait on the lift.
 //! - the B reds of #577 (the nearly coaxial posts at 1e-3°, seeds
 //!   224442167739556 and 224442167740434) are built, uncrossed and noted
@@ -883,13 +895,7 @@ fn seed_12099367023529_a_bore_in_a_rounded_corner_leaning_1e_5_degrees_is_declin
     ));
 }
 
-/// A block with a round pocket in its top, bored at 75° through the
-/// pocket's wall and floor: two walls at a skew angle, far from parallel,
-/// declined as unsupported on the tilted ellipses draw's seed
-/// 106731298824406, shrunk. Nothing here leans in the band, and the scope
-/// rule rightly excuses nothing.
 #[test]
-#[ignore = "an oblique family lane 2 leaves, #707"]
 fn seed_106731298824406_a_bore_at_75_degrees_through_a_pocket_s_wall_keeps_every_rule() {
     let case = Case::new(
         Leaf::prism(
@@ -2340,10 +2346,7 @@ fn the_same_elliptic_hole_a_hair_past_touching_the_elliptic_bore_inside_keeps_ev
     random_solids::holds_through_the_application(&within(elliptic_bore(), -1e-8));
 }
 
-/// An elliptic shaft cut by a bore at a skew angle and joined to a post at
-/// another: built with crossed triangles (seed 86751972219231, shrunk).
 #[test]
-#[ignore = "an oblique family lane 2 leaves, #707"]
 fn seed_86751972219231_an_elliptic_shaft_with_a_skew_bore_and_a_skew_post_keeps_every_rule() {
     random_solids::holds_exactly(&Case::new(
         Leaf::prism(
@@ -2370,11 +2373,8 @@ fn seed_86751972219231_an_elliptic_shaft_with_a_skew_bore_and_a_skew_post_keeps_
     ));
 }
 
-/// A post of radius 4, a bar of its radius square to it a hair inside its
-/// touch, and a third of its radius at 15°: declined (seed 86751972220241,
-/// shrunk).
 #[test]
-#[ignore = "an oblique family lane 2 leaves, #707"]
+#[ignore = "declined as a tie, the square bar standing a hair inside its touch: the owner keeps this decline, decision of 2026-11-06 written on #707"]
 fn seed_86751972220241_a_post_a_square_bar_a_hair_from_its_touch_and_a_bar_at_15_degrees_keep_every_rule()
  {
     random_solids::holds_exactly(&Case::new(
@@ -2397,10 +2397,6 @@ fn seed_86751972220241_a_post_a_square_bar_a_hair_from_its_touch_and_a_bar_at_15
     ));
 }
 
-/// A post of radius 2.5 bored square through by a bore a hair wider, then
-/// at 12° by a small one. The curve the post and the wider bore meet along
-/// passes a hair inside the small one, and crosses it twice (seed
-/// 86751972222643, shrunk).
 #[test]
 fn seed_86751972222643_a_post_bored_square_by_a_hair_wider_bore_then_at_12_degrees_keeps_every_rule()
  {
@@ -2427,10 +2423,7 @@ fn seed_86751972222643_a_post_bored_square_by_a_hair_wider_bore_then_at_12_degre
     ));
 }
 
-/// A post of radius 60 cut by an elliptic bore at 30° and a turned bore
-/// leaning 32°: built with crossed triangles (seed 86751972224624, shrunk).
 #[test]
-#[ignore = "an oblique family lane 2 leaves, #707"]
 fn seed_86751972224624_a_post_cut_by_an_elliptic_bore_and_a_turned_one_at_skew_angles_keeps_every_rule()
  {
     random_solids::holds_exactly(&Case::new(
@@ -2671,13 +2664,11 @@ fn seed_93075255850420_the_same_cone_face_is_drawn_closed_through_the_applicatio
 }
 
 #[test]
-#[ignore = "a decline nothing excuses, a family lane 3 leaves, #707"]
 fn seed_25875769010357_is_answered_through_the_application_s_body() {
     walls_seed_through_the_application(25875769010357);
 }
 
 #[test]
-#[ignore = "a box floor against a cylinder cap leaning a hair, failing on main too, #707"]
 fn seed_93075255850138_a_floor_against_a_cap_leaning_a_hair_keeps_every_rule() {
     walls_seed_on_the_exact_kernel(93075255850138);
 }

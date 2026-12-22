@@ -135,6 +135,20 @@
 //! `tilted` or `rounded` for a campaign of slanted, tilted or rounded
 //! solids.
 //!
+//! Four of the seeds held here are built since #707. In 122431270514532 a curve
+//! two walls meet along touches a rim to the fourth order, its corner standing
+//! between the two touches: it bends 3e-10 to one side of the rim there and
+//! runs off to the other, and the two are ordered by where they run. In
+//! 28743870518015 a section stepping its radius by 1e-8 turns a cone and a
+//! cylinder of one axis that share a rim no flat face carries: a plane decided
+//! through the cone's apex crosses that rim on the two rulings it cuts the cone
+//! along, and nowhere aside of them. 28743870519280 holds how near is on both
+//! of two planes 1e-5° apart: a corner three millionths of the tolerance off
+//! one of them is not on the line they share. 533308976 holds the same two
+//! planes from the other side: two corners near that line, a few millionths of
+//! the tolerance off one of the planes and tens of tolerances from the line,
+//! are one at a thousandth of the tolerance off both.
+//!
 //! Closes #541.
 //! - the fingerprint of the draws passes on macOS and on the CI's Linux —
 //!   `the_draws_before_turns_still_give_each_seed_its_case`
@@ -5989,13 +6003,16 @@ fn tilted_seed_on_the_exact_kernel(seed: u64) {
     random_solids::holds_exactly(&Case::drawn_tilted_off_the_lattice(seed));
 }
 
+fn turned_seed_on_the_exact_kernel(seed: u64) {
+    random_solids::holds_exactly(&Case::drawn_turned_off_the_lattice(seed));
+}
+
 #[test]
 fn seed_122431270514586_a_slanted_case_is_drawn_closed() {
     slanted_seed_on_the_exact_kernel(122431270514586);
 }
 
 #[test]
-#[ignore = "a box floor against a cylinder cap leaning a hair, failing on main too, #707"]
 fn seed_122431270514532_a_floor_against_a_cap_leaning_a_hair_keeps_every_rule() {
     slanted_seed_on_the_exact_kernel(122431270514532);
 }
@@ -6006,15 +6023,42 @@ fn seed_28743870519278_a_tilted_case_is_drawn_closed() {
 }
 
 #[test]
-#[ignore = "an open cone face, a family lane 3 leaves, #707"]
+fn seed_28743870519280_a_block_joined_by_a_sleeve_leaning_a_hair_is_drawn_closed() {
+    tilted_seed_on_the_exact_kernel(28743870519280);
+}
+
+#[test]
 fn seed_28743870520828_a_tilted_case_is_drawn_closed() {
     tilted_seed_on_the_exact_kernel(28743870520828);
 }
 
 #[test]
-#[ignore = "a decline nothing excuses, a family lane 3 leaves, #707"]
 fn seed_28743870518015_a_tilted_case_is_answered() {
     tilted_seed_on_the_exact_kernel(28743870518015);
+}
+
+#[test]
+fn seed_533308976_a_step_whose_corners_stand_a_hair_off_two_planes_a_hair_apart_is_built_not_refused()
+ {
+    turned_seed_on_the_exact_kernel(533308976);
+}
+
+#[test]
+fn a_quarter_turn_cut_by_a_tube_about_an_axis_leaning_a_hair_is_built_not_refused() {
+    random_solids::holds_exactly(&Case::new(
+        Leaf::turned(
+            Plane::yz(30.0),
+            Axis::second(30.0),
+            Section::bands(0.0, &[[15.0, -60.0, 0.0]]),
+            90.0,
+        ),
+        vec![Step::cut(Leaf::turned(
+            Plane::xy(-30.0),
+            Axis::second(0.0).leaning(-1e-5),
+            Section::bands(30.0, &[[135.0, 30.0, 105.0]]),
+            360.0,
+        ))],
+    ));
 }
 
 /// The campaigns, compiled only when asked for — `--features campaigns` —

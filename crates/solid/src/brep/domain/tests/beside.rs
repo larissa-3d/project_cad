@@ -10,6 +10,15 @@
 //! meet along where the bore's highest ruling comes out at the end of the
 //! post's major axis; a third wall is set so that both ends of the stretch
 //! stand on it, as the corners a curve passing a hair through it has.
+//!
+//! The rim is the bore's own, about X, and the stretch of it runs either side
+//! of its top, against walls all but coaxial with it: a cylinder of its radius
+//! leaning about its centre, which meets the bore, `y` aside of the top,
+//! `y tan(lean / 2)` off the rim; an elliptic wall a ten-millionth wider; and
+//! a cone opening at 45°. The last two pass through both ends of the short
+//! stretch, which stands on the curve such a wall meets the bore along. The
+//! others are too long for it, the longest nearly a whole turn, whose ends
+//! stand back on that curve and its quarters off it.
 
 use glam::DVec3;
 
@@ -335,21 +344,12 @@ fn a_stretch_standing_further_than_the_tolerance_from_a_wall_beside_it_is_still_
     }
 }
 
-/// How far either side of its top a stretch of a rim runs, in radians: short
-/// enough to stand on the curve a wall leaning a hair meets the rim's own
-/// along, or too long for it, the last nearly a whole turn, whose ends stand
-/// back on that curve and its quarters off it.
 const SHORT: f64 = 8e-4;
 const TOO_LONG_ROUND: [f64; 3] = [0.3, 2.01, 3.1];
 
-/// How far a cylinder of the rim's radius leans off its axis, in radians.
 const SLIVERS: [f64; 3] = [2e-6, -2e-6, 1e-5];
-
-/// How far an elliptic wall or a cone leans off the rim's axis, in radians.
 const TILTS: [f64; 2] = [1e-4, -1e-4];
 
-/// The stretch of the rim of radius 15 about X running `half` radians either
-/// side of its top.
 fn a_rim_over_its_top(half: f64) -> (Stretch, Circle) {
     let rim = Circle::on(&Cylinder::about(DVec3::ZERO, DVec3::X, BORE), 0.0);
     let top = rim.parameter(DVec3::Z);
@@ -363,14 +363,10 @@ fn a_rim_over_its_top(half: f64) -> (Stretch, Circle) {
     (stretch, rim)
 }
 
-/// The cylinder of the rim's radius leaning about its centre: `y` aside of
-/// the top, it meets the rim's own `y tan(lean / 2)` off the rim.
 fn a_cylinder_about_the_rim(lean: f64) -> Cylinder {
     Cylinder::about(DVec3::ZERO, DVec3::new(lean.cos(), lean.sin(), 0.0), BORE)
 }
 
-/// The elliptic wall a ten-millionth wider than the rim, leaning about its
-/// centre, through both ends of the rim's short stretch.
 fn an_oval_about_the_rim(lean: f64) -> EllipticCylinder {
     let across = BORE + 1e-7;
     let up = BORE * SHORT.cos() * lean.cos();
@@ -382,8 +378,6 @@ fn an_oval_about_the_rim(lean: f64) -> EllipticCylinder {
     )
 }
 
-/// The cone opening at 45° leaning about the rim's centre, through both ends
-/// of the rim's short stretch.
 fn a_cone_through_the_rim(lean: f64) -> Cone {
     let along = BORE * SHORT.cos() * lean.sin();
     let foot = DVec2::new(along, (BORE * BORE - along * along).sqrt());

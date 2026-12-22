@@ -36,7 +36,9 @@
 //! span and everything hanging on it are the square pair's, and the height
 //! along the first's axis is `z = (ζ + x cos φ) / sin φ`, `ζ` the second's
 //! coordinate across its chords (`pair.rs`). A pair square to within
-//! rounding is read as square, bit for bit.
+//! rounding is read as square, bit for bit: `Meet::parameter` maps the height
+//! alone to space, since turning onto the three axes (`Pair::direction`) moves
+//! a square pair's parameters by a last bit.
 //!
 //! A cylinder and a sphere whose centre its axis does not hold (#805) are a
 //! pair too, the sphere's root vanishing at the low end alone (`pierced.rs`).
@@ -156,6 +158,14 @@ impl Meet {
     /// the arc it lies on, then brought to the point by Newton from each arc,
     /// the nearest kept: near an end of the span the height says little, and
     /// near a node two branches pass the same height.
+    ///
+    /// Both the nearest and each step of Newton are measured in space: where
+    /// the walls lean, the pair's third coordinate is no length along an
+    /// axis square to the two others, and the place nearest in its frame is
+    /// not the nearest. A point a hair off the curve was read back along it by
+    /// up to that hair times the cotangent of the walls' angle, so that an arc
+    /// could end past the tolerance from the corner it was cut at: at 15°,
+    /// the step was refused (352000000005562).
     pub fn parameter(&self, point: DVec3) -> f64 {
         if let Some(reading) = self.reading() {
             return reading.parameter(point);
@@ -173,11 +183,13 @@ impl Meet {
             .max(0.0)
             .sqrt()
             .atan2((pair.high - local.y).max(0.0).sqrt());
-        let away = |t: f64| (pair.local(signs, t)[0] - local).length_squared();
+        let in_space = |v: DVec3| v.with_z(pair.rise(v));
+        let away = |t: f64| in_space(pair.local(signs, t)[0] - local).length_squared();
         let refined = |mut t: f64| {
             for _ in 0..NEWTON_STEPS {
                 let [at, speed, _] = pair.local(signs, t);
-                let step = (at - local).dot(speed) / speed.length_squared();
+                let speed = in_space(speed);
+                let step = in_space(at - local).dot(speed) / speed.length_squared();
                 t -= step;
                 if step.abs() <= f64::EPSILON * period {
                     break;

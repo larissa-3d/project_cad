@@ -23,6 +23,8 @@ mod local;
 mod met;
 mod quadric;
 mod seen;
+#[cfg(test)]
+mod tests;
 
 use std::f64::consts::{PI, TAU};
 
@@ -53,6 +55,13 @@ pub(super) const NEAR: f64 = 1e-8;
 /// nought there.
 const NEAR_A_NODE: f64 = 1e-6;
 pub(super) const ACROSS_A_NODE: f64 = 1e-4;
+/// Under this share of the greatest size of `D`'s terms, `(B + √D)²` puts a
+/// root by the ruling's foot, where `B`, `C` and `√D` are all nought and
+/// `2C / (−B − √D)` is one rounding over another. The root is
+/// `(−B + √D) / 2A` there, off by the rounding of `B` over `A` alone. A
+/// wider share would take it along the rulings nearly parallel to the other
+/// wall too, where `A` all but vanishes and that rounding shows.
+const AT_THE_FOOT: f64 = 1e-10;
 
 /// One closed component: a span of `θ` its two roots run over and join at
 /// the ends of, or a whole turn round the cone on one root.
@@ -81,7 +90,8 @@ pub(super) struct Ruled {
     pub doubles: Vec<f64>,
     /// Every angle where `D` turns, a touch within reach or not.
     pub turning: Vec<f64>,
-    pub rounding: f64,
+    /// The greatest size of `D`'s terms round the cone.
+    size: f64,
 }
 
 /// `A`, `B`, `C` and their first derivatives in `θ`.
@@ -129,7 +139,7 @@ impl Ruled {
             zeros: Vec::new(),
             doubles: Vec::new(),
             turning: Vec::new(),
-            rounding: 0.0,
+            size: 0.0,
         }
     }
 
@@ -211,8 +221,8 @@ impl Ruled {
                 (at(step), terms.discriminant(), terms.size())
             })
             .collect();
-        self.rounding = ROUNDING * samples.iter().map(|s| s.2).fold(0.0, f64::max);
-        let rounding = self.rounding;
+        self.size = samples.iter().map(|s| s.2).fold(0.0, f64::max);
+        let rounding = ROUNDING * self.size;
         let mut doubles = Vec::new();
         let mut zeros = Vec::new();
         let mut turning = Vec::new();
@@ -266,7 +276,19 @@ impl Ruled {
     fn root(&self, theta: f64, sign: f64) -> f64 {
         let terms = self.terms(theta);
         let [discriminant, _] = terms.discriminant();
-        solved(&terms, sign * discriminant.max(0.0).sqrt())
+        self.solved(&terms, sign * discriminant.max(0.0).sqrt())
+    }
+
+    /// The root `l` of `A l² + B l + C` given `√D` signed, the form free of
+    /// cancellation, or by the ruling's foot the one free of `C`.
+    fn solved(&self, terms: &Terms, root: f64) -> f64 {
+        let (a, b, c) = (terms.a[0], terms.b[0], terms.c[0]);
+        let at_the_foot = (b + root).powi(2) <= AT_THE_FOOT * self.size;
+        if a != 0.0 && (at_the_foot || (-b) * root >= 0.0) {
+            (-b + root) / (2.0 * a)
+        } else {
+            2.0 * c / (-b - root)
+        }
     }
 
     /// `√D` at `θ` signed `sign`, read off the Taylor term of a zero of `D`
@@ -342,19 +364,6 @@ impl Ruled {
             }
             None => vec![(node - lap.start).rem_euclid(TAU)],
         }
-    }
-}
-
-/// The root `l` of `A l² + B l + C` given `√D` signed, the form free of
-/// cancellation.
-pub(super) fn solved(terms: &Terms, root: f64) -> f64 {
-    let (a, b, c) = (terms.a[0], terms.b[0], terms.c[0]);
-    if (-b) * root >= 0.0 && a != 0.0 {
-        (-b + root) / (2.0 * a)
-    } else if -b - root != 0.0 {
-        2.0 * c / (-b - root)
-    } else {
-        -b / (2.0 * a)
     }
 }
 

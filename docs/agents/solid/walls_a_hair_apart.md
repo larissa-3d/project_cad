@@ -145,7 +145,11 @@ Back to the [`larissa_solid` index](README.md).
      continues, which crosses a line of the band a hair either side of
      where it stands — puts a corner on both surfaces and on itself
      wherever it crosses one of the band's lines, between the band's
-     farthest corners along it;
+     farthest corners along it — at every place it crosses the line, not
+     the nearest alone: a bore at 75° touching the line of touch crosses a
+     line beside it twice, a fortieth apart, and with one corner the line
+     ran on through the bore's wall and the step was refused
+     (106731298824406, #707);
    - along that stretch, a corner within `EPS` of the other surface, where
      faces of both surfaces stand, lies on it too, and so does an arc whose
      two corners do, standing within `EPS` of it all along, seen by it as

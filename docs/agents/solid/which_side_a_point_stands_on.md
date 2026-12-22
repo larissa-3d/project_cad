@@ -79,9 +79,11 @@ Each sign decision the exact kernel takes on points is one of three kinds.
   `atan2`; those setting off together, within `ANGLE_TIE` and the blur
   rounding gives each over its lever, by their bend, where each stands
   halfway along the shorter, and the chord a tenth along, each with a tie of
-  its own. This is the first candidate #585 named: #552's family, a plane in
-  the warning band through a wall's tangent line, its arcs misordered at a
-  corner, which weighs most of #574's crossed and tilted ellipse draws. The
+  its own; bends turning the two apart by no more than a chord's tie over
+  that way are read after where each stands (#707). This is the first
+  candidate #585 named: #552's family, a plane in the warning band through a
+  wall's tangent line, its arcs misordered at a corner, which weighs most of
+  #574's crossed and tilted ellipse draws. The
   conic leaves the corner tangent to the line of touch, so the two set off
   together and are told apart by their bends: an order of curves, which no
   sign of points settles. How far a conic, or the curve two walls meet

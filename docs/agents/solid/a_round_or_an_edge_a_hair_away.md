@@ -178,7 +178,17 @@ the strip of the wall beside an edge leaning between them was drawn
 through the plane (8010303); an operand's corner on its own plane, taken
 for the body's a hair off by decision 1, stayed a hair off the plane it
 lies on, and three samples of that plane's face in a row but for rounding
-made a triangle standing upright on the hair (8531226, 80511824). A triple
+made a triangle standing upright on the hair (8531226, 80511824). The line
+itself is laid by its corners where the two planes are too near parallel to
+fix it, under a sine of a thousandth (#707, `combine/cut.rs`, `relaid`):
+computed off the planes, it stands off by rounding over that sine, past
+`EPS` between two caps 1e-5 degrees apart, and no arc was cut between the
+corners on both (352000000003714, 93075255850138). Before any arc is cut it
+is laid again through the two corners furthest apart on both planes, where
+one of them stands further than `EPS` from it — unless a third surface
+carries it, or they stand under a thousand `EPS` apart. A corner that far off
+is on the line where both planes pass within a millionth of `EPS` of it
+(`Planes::meet_at`), the rule by which two corners on them are one. A triple
 of surfaces is
 solved from the most degenerate of its three pairs: a tangent line first, then
 any line against the third surface, then a circle, then the perpendicular

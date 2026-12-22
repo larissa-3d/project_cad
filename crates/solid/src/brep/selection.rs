@@ -149,6 +149,24 @@ struct Member<'a> {
     beside: Vec<SurfaceId>,
 }
 
+impl Member<'_> {
+    /// The point of the region it is read at the `read`-th time: its own,
+    /// then along its chord, then either side of it.
+    fn read_at(&self, read: usize) -> DVec3 {
+        let Region {
+            inside,
+            chord: [low, high],
+            aside,
+            ..
+        } = self.region;
+        self.geometry.point(match read {
+            0 => *inside,
+            1 | 2 => DVec2::new(inside.x, low + (high - low) * [0.25, 0.75][read - 1]),
+            _ => aside[read - 3],
+        })
+    }
+}
+
 /// A point of a region an operand is asked about, with the region's
 /// surface, whether its normal points the other way from the first's, and
 /// the surfaces the region stands within the tolerance of all across.
@@ -184,42 +202,66 @@ impl Place<'_> {
 /// side of the chord: a region thinner than the tolerance may have an
 /// operand's own edge, which stands within the tolerance of the arc it was
 /// laid on, all along its chord (5365202020).
+///
+/// The points standing within the tolerance of no surface but the members'
+/// own and those they stand beside are read first, in that order. On a third
+/// surface, a point may be answered for rather than tied, and wrongly: a post
+/// dips 7e-10 into a bore's wall at the very point the wall is read at, the
+/// whole wall was taken for lying inside the post, and the join lost it
+/// (354000000004266).
 fn wraps(operands: &Operands, members: &[Member]) -> Result<Option<[Wrapped; 2]>, Declined> {
     let on_a_corner = members.iter().any(|member| {
-        let point = member.geometry.point(member.region.inside);
+        let point = member.read_at(0);
         member
             .corners
             .iter()
             .any(|corner| corner.distance(point) <= operands.eps())
     });
-    for read in usize::from(on_a_corner)..5 {
+    let answered = |read: usize| {
         let places: Vec<Place> = members
             .iter()
-            .map(|member| {
-                let region = member.region;
-                let [low, high] = region.chord;
-                let at = match read {
-                    0 => region.inside,
-                    1 | 2 => {
-                        DVec2::new(region.inside.x, low + (high - low) * [0.25, 0.75][read - 1])
-                    }
-                    _ => region.aside[read - 3],
-                };
-                Place {
-                    surface: member.surface,
-                    geometry: member.geometry,
-                    point: member.geometry.point(at),
-                    turned: member.turned,
-                    beside: &member.beside,
-                }
+            .map(|member| Place {
+                surface: member.surface,
+                geometry: member.geometry,
+                point: member.read_at(read),
+                turned: member.turned,
+                beside: &member.beside,
             })
             .collect();
         match wrapped_at(operands, &places) {
-            Err(Declined::Tie) => continue,
-            answer => return answer,
+            Err(Declined::Tie) => None,
+            answer => Some(answer),
+        }
+    };
+    let mut held_back = Vec::new();
+    for read in usize::from(on_a_corner)..5 {
+        if on_a_third(operands, members, read) {
+            held_back.push(read);
+        } else if let Some(answer) = answered(read) {
+            return answer;
         }
     }
-    Err(Declined::Tie)
+    held_back
+        .into_iter()
+        .find_map(answered)
+        .unwrap_or(Err(Declined::Tie))
+}
+
+/// Whether one of the members is read, at `read`, within the tolerance of a
+/// surface none of them lies on nor stands beside.
+fn on_a_third(operands: &Operands, members: &[Member], read: usize) -> bool {
+    let known = |surface: SurfaceId| {
+        members
+            .iter()
+            .any(|member| member.surface == surface || member.beside.contains(&surface))
+    };
+    members.iter().any(|member| {
+        let point = member.read_at(read);
+        (0..)
+            .map(SurfaceId)
+            .zip(&operands.surfaces.list)
+            .any(|(id, surface)| surface.distance(point).abs() <= operands.eps() && !known(id))
+    })
 }
 
 /// An operand covering two twins at once lies back to back with itself

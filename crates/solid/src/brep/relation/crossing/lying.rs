@@ -19,6 +19,13 @@
 //! hair past the apex was decided to touch along crosses the plane twice
 //! that far apart (5541100672).
 //!
+//! The rim's plane is a plane the rim lies on or, where it lies on none, the
+//! one it is drawn in. A turned section stepping its radius by 1e-8 leaves a
+//! cone and a cylinder of one axis sharing a rim between them: a plane 9e-9
+//! off the cone's apex crossed that rim, on its own, 1.3e-8 aside of the
+//! rulings it was decided to cut the cone along, and the step was refused
+//! (28743870518015, #707).
+//!
 //! A line or a circle of a triple of two planes and a wall, where the line
 //! the planes share grazes the wall, is crossed as `grazed.rs` decides; a
 //! line square to the wall's axis inside its section by rounding alone, as
@@ -143,7 +150,7 @@ const ROUNDING: f64 = 1e-3;
 /// along a line that runs along them do not. Of the curve's other planes,
 /// the lines cross the one they cross most steeply: a line may lie on a
 /// plane leaning a hair off them too, which they cross a billion reaches
-/// away (5524005772).
+/// away (5524005772). A circle lying on no plane is crossed by its own.
 fn through_lines(
     curve: &Curve,
     lying: &[Lying],
@@ -153,6 +160,7 @@ fn through_lines(
     if !matches!(curve, Curve::Line(_) | Curve::Circle(_)) {
         return None;
     }
+    let own = own_plane(curve, lying);
     lying.iter().enumerate().find_map(|(index, one)| {
         let (lines, touch): (Vec<Line>, bool) = match &one.with {
             Relation::Lines(lines) | Relation::Rulings { lines, .. } => (lines.to_vec(), false),
@@ -166,10 +174,11 @@ fn through_lines(
         let across = lying
             .iter()
             .enumerate()
-            .filter_map(|(other, own)| match own.surface {
+            .filter_map(|(other, held)| match held.surface {
                 Surface::Plane(plane) if other != index => Some(plane),
                 _ => None,
             })
+            .chain(&own)
             .max_by(|one, other| steepness(one).total_cmp(&steepness(other)))
             .filter(|plane| steepness(plane) >= STEEP)?;
         let mut kept = Vec::new();
@@ -192,4 +201,16 @@ fn through_lines(
         kept.sort_by(|one, other| one.parameter.total_cmp(&other.parameter));
         Some(Crossings::At(kept))
     })
+}
+
+/// The plane a circle is drawn in, where it lies on none: a rim between two
+/// surfaces of one axis.
+fn own_plane(curve: &Curve, lying: &[Lying]) -> Option<Plane> {
+    let flat = lying
+        .iter()
+        .any(|one| matches!(one.surface, Surface::Plane(_)));
+    match curve {
+        Curve::Circle(circle) if !flat => Some(Plane::through(circle.center, circle.axis).0),
+        _ => None,
+    }
 }

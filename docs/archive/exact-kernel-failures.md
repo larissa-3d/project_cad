@@ -4481,3 +4481,114 @@ The rounded sets (12,000 draws each, seeds 956000000 on), `main` (7c7afc9f)
 against the branch: 129 failures against 126 on the exact kernel, 116 against
 113 through the body. No regression. **Gains**, both kernels, all `Refused`:
 956003139, 956005198, 956006163 — a ring combined with a coaxial body.
+
+## #707: steps refused at a shallow corner
+
+Part of #497. The reds #577's lanes 2 and 3 left, and those the walls
+campaigns named after them: a step the kernel declined where two curves or two
+planes meet at a shallow angle, or where a wall stands within `EPS` of what is
+read. No family of them was one fault. Seven were found, each a place read too
+far off, or once where it stands twice:
+
+- the line two planes 1e-5° apart share was computed off the two, which fix it
+  only to rounding over the sine of their angle: it ran further than `EPS`
+  from the corners on both, and no arc was cut between them. It is laid
+  through those corners first (`combine/cut.rs`, `relaid`);
+- a region was read, against the other operand, at a point where a third
+  surface stands within `EPS`: a post dips 7e-10 into a bore's wall there, and
+  the join lost the whole wall. Such points are read last (`selection.rs`);
+- a point was read back onto the curve two leaning walls meet along in the
+  pair's own frame, whose third coordinate is no length there: an arc ended
+  past `EPS` from the corner it was cut at. It is read back in space
+  (`meet.rs`, `Meet::parameter`);
+- a wall was taken to cross a line of a band once, at the nearest place: a
+  bore at 75° crosses it twice, a fortieth apart, and the line ran on through
+  the bore's wall. A corner is put at every crossing (`combine/band.rs`);
+- the curve two walls meet along touches a rim twice, 7e-5 apart, a corner
+  halfway: it bends 3e-10 towards the rim there and runs away from it, and the
+  two were ordered by that bend. Bends that faint are read after where each
+  stands as it runs (`overlay/star.rs`);
+- a rim a cone and a cylinder of one axis share, on no flat face, was crossed
+  aside of the rulings a plane decided through the cone's apex cuts it along.
+  It is crossed on them, by the plane it is drawn in
+  (`relation/crossing/lying.rs`);
+- a curve read along a cone's rulings turned back on the cone's foot, and its
+  ends were read anywhere (`meet/ruled.rs`, `solved`).
+
+The seventh is 122431270514586, shrunk and turned half a turn about Y: a pin
+opening to its rim beside a disc its rulings touch there. The length along a
+ruling is counted from the cone's foot, so that `B`, `C` and `√D` are all
+nought at the turn, and the root was the rounding of one over the rounding of
+another. The step was built as drawn and refused once turned: a rigid motion
+changed the answer because it moved which rounding the two noughts held. By
+the foot, the root is read as `(−B + √D) / 2A`, off by the rounding of `B`
+over `A` alone; further out no bit of a curve moves. How near is by the foot
+is a hundred-thousandth of the curve's size: a thousandth takes in rulings
+nearly parallel to the other wall, where that form is the worse of the two.
+
+**What it cures**, each pinned:
+
+| Seed | The step | Cause |
+| --- | --- | --- |
+| 352000000003714, 353000000004533 | a bar joined to one leaning 1e-5° | the line two planes share |
+| 93075255850138 | a box's floor against a cap leaning 1e-5° | the line two planes share |
+| 354000000004266 | a post lying a hair off a bore | the point a region is read at |
+| 352000000000003, 352000000005562, 353000000001642, 354000000003077, 354000000004136 | walls crossed at 15°, or a hair off square or parallel | the point read back onto a meet |
+| 106731298824406 | a bore at 75° beside a pocket's touch | the line crossed twice |
+| 122431270514532 | a floor against a cap leaning 0.001° | the faint bends |
+| 28743870518015 | a section stepping its radius by 1e-8 | the rim on no flat face |
+| 122431270514586, turned half a turn | a pin beside a disc its rulings touch on its rim | the turn on a cone's foot |
+
+86751972222643, set aside by the owner as a tie, is no tie and is built since
+#853. The other reds the issue names, 86751972219231, 86751972224624,
+86751972230062, 86751972230147, 86751972229989, 93075255850420,
+25875769010357, 122431270514586, 28743870519278 and 28743870520828, hold as
+well, and none is ignored any more; which change cured each was not looked
+for.
+
+**Two shares, not one, for the line two planes share.** A corner is on it
+where both planes pass within rounding of it (`Planes::meet_at`), and two
+readers ask: whether two corners are one (`corners/lying.rs`), at a thousandth
+of `EPS` as on `main`, and which corners the line is laid through
+(`combine/cut.rs`), at a millionth. One share for both was tried, and each
+fails one seed. From a hundred-thousandth up, 28743870519280 is refused: a
+corner seventeen `EPS` off the line, and three millionths of `EPS` off one
+plane, is taken for the line's, which is laid through it and off the others.
+At a millionth, 533308976 is refused: two corners fifteen `EPS` off the line,
+and a few millionths of `EPS` off one plane, stay two. No pin showed the
+second; the first campaign of the branch did. At a tenth of a millionth for
+the line, the three seeds of the first cause are refused again.
+
+**How it was measured.** Campaign on the exact kernel, on this branch, which
+stands on #853's and #871's, against `main` on the same draws:
+
+| Draw | Cases | Fail on `main` | Fail here | Without an answer on `main` | Here |
+| --- | --- | --- | --- | --- | --- |
+| Walls, 352000000000000 on | 5 887 | 16 | 14 | 11 | 8 |
+| Walls, 353000000000000 on | 5 887 | 7 | 5 | 5 | 1 |
+| Walls, 354000000000000 on | 5 887 | 14 | 10 | 9 | 5 |
+| Turned, 533300000 on | 20 000 | 20 | 17 | 14 | 11 |
+
+No draw that held on `main` fails here. Three that were refused are built and
+fail another rule: 353000000003710 has triangles crossing and 353000000005169
+is left open, both drawn whole by the second cut of #786's branch, and
+352000000000003 is listed backwards (#1278). The walls stand at 1.6 failures in
+a thousand, against 2.1 on `main`; what brings them under one is #577's and the
+drawing's branches.
+
+**Left.**
+
+- The cap of 122431270514532 leaning a little more (#1273): refused at every
+  lean tried from 0.0016° to 0.004°, built up to 0.0015° and from 0.0045° to
+  1°. The bends at the touch grow as the square of the lean, past what is read
+  as faint: a bound ten times as wide builds the leans tried, and was not taken,
+  for want of a campaign on what else it would reorder.
+- 20261498, a bore a hair wider than two crossing posts, its triangles
+  crossing (#1274).
+- 20261306 and 20261581, their triangles left open: answered by #786's branch,
+  not by this one.
+- 86751972220241, a tie, stays a decline by the owner's decision of
+  2026-11-06.
+- Three ellipses tilted, still red, carried by #1279 and pinned, ignored: 81295817222352
+  left open and 81295817224067 listed backwards on the exact kernel,
+  81295817223557 crossing through the application's body.

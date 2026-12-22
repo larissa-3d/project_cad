@@ -18,7 +18,9 @@
 //! Two too near parallel to fix their line, not grazing, still cross along
 //! it, fixed across only to rounding over the sine of their angle: a place
 //! within rounding of both is on it, however far from it the line was
-//! computed ([`Planes::meet_at`]).
+//! computed ([`Planes::meet_at`]). How near is rounding is the caller's to
+//! say: more is allowed two corners to be one (`corners/lying.rs`) than one
+//! corner to have the line laid again through it (`combine/cut.rs`).
 
 use std::collections::BTreeSet;
 
