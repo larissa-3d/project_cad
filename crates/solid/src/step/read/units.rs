@@ -36,21 +36,21 @@ pub(super) const PLANE_ANGLE: Quantity = Quantity {
     measure: "PLANE_ANGLE_MEASURE",
 };
 
-/// The context of the representation that holds `solid` among its items:
+/// The representation that holds `solid` among its items, and its context:
 /// malformed where none does.
-pub(super) fn context_of(
+pub(super) fn holding(
     instances: &BTreeMap<usize, Vec<Record>>,
     solid: usize,
-) -> Result<usize, Unread> {
+) -> Result<(usize, usize), Unread> {
     let holds = |items: &[Value]| {
         (items.iter()).any(|item| matches!(item, Value::Reference(number) if *number == solid))
     };
-    (instances.values())
-        .find_map(|records| match records.as_slice() {
+    (instances.iter())
+        .find_map(|(&number, records)| match records.as_slice() {
             [record] if record.keyword.ends_with("REPRESENTATION") => {
                 match record.values.as_slice() {
                     [_, Value::List(items), Value::Reference(context)] if holds(items) => {
-                        Some(*context)
+                        Some((number, *context))
                     }
                     _ => None,
                 }

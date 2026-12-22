@@ -34,10 +34,34 @@
 //! - what must not break: a file of one solid opens as before, whatever
 //!   transformations it holds —
 //!   `a_file_of_one_solid_is_read_as_before_whatever_transformations_it_holds`
+//!
+//! Closes #1215.
+//! - A STEP whose solid is placed by an `ITEM_DEFINED_TRANSFORMATION` opens
+//!   where the file places it: translation and rotation, one solid or several,
+//!   no product structure needed (a
+//!   `REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION` between two shape
+//!   representations) —
+//!   `a_solid_placed_by_an_item_defined_transformation_opens_where_the_file_places_it`,
+//!   and each frame of the transformation read in the units of the
+//!   representation holding it —
+//!   `each_frame_of_a_placement_is_read_in_the_units_of_the_representation_holding_it`
+//! - A part placed by an assembly's `REPRESENTATION_RELATIONSHIP` opens where
+//!   the file places it (`NEXT_ASSEMBLY_USAGE_OCCURRENCE` and
+//!   `CONTEXT_DEPENDENT_SHAPE_REPRESENTATION`); every solid of a multi-solid
+//!   file is placed, a solid instanced several times shows once per instance,
+//!   nested and reused sub-assemblies compose —
+//!   `an_assembly_places_every_solid_once_for_each_of_its_instances`
+//! - A placement form the reader cannot read is declined
+//!   (`Unread::PlacedSolids`), never drawn at a wrong place; this holds for a
+//!   one-solid file too —
+//!   `a_placement_in_a_form_the_reader_cannot_read_is_declined`
+//! - What must not break: fixtures in their own frame read as before; other
+//!   declined cases keep their names; STEP export and its round trip — no test:
+//!   the tests already reading and writing STEP hold it, unchanged
 
 use std::f64::consts::PI;
 
-use glam::DVec3;
+use glam::{DAffine3, DMat3, DVec3};
 use larissa_solid::Body;
 use larissa_solid::brep::Scale;
 use larissa_solid::step::{self, Unread};
@@ -588,4 +612,143 @@ fn a_file_of_one_solid_is_read_as_before_whatever_transformations_it_holds() {
             );
         }
     }
+}
+
+/// The frame `seat` sets, as the transformation from its own coordinates.
+fn frame(seat: Seat) -> DAffine3 {
+    let z = seat.axis.normalize();
+    let x = (seat.reference - z * z.dot(seat.reference)).normalize();
+    DAffine3::from_mat3_translation(DMat3::from_cols(x, z.cross(x), z), seat.origin)
+}
+
+/// `text` with the representation of its solid placed in one of millimetres,
+/// the frame `child` of the first taken onto the frame `parent` of the second,
+/// `child` written in units of `unit` millimetres as the solid's
+/// representation is.
+fn stood(text: &str, unit: f64, child: Seat, parent: Seat) -> String {
+    let [(representation, _)] = solid_representations(text)[..] else {
+        panic!("a file of one solid");
+    };
+    let mut added = Added::new();
+    let own = added.seat(Seat {
+        origin: child.origin / unit,
+        ..child
+    });
+    let target = added.seat(parent);
+    let length = added.add("(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.))".into());
+    let angle = added.add("(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.))".into());
+    let context = added.add(format!(
+        "(GEOMETRIC_REPRESENTATION_CONTEXT(3)\
+         GLOBAL_UNIT_ASSIGNED_CONTEXT((#{length},#{angle}))\
+         REPRESENTATION_CONTEXT('',''))"
+    ));
+    let above = added.add(format!("SHAPE_REPRESENTATION('',(#{target}),#{context})"));
+    let transformation = added.add(format!(
+        "ITEM_DEFINED_TRANSFORMATION('','',#{own},#{target})"
+    ));
+    added.add(format!(
+        "(REPRESENTATION_RELATIONSHIP('','',#{representation},#{above})\
+         REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION(#{transformation})\
+         SHAPE_REPRESENTATION_RELATIONSHIP())"
+    ));
+    let held = "ADVANCED_BREP_SHAPE_REPRESENTATION('',(";
+    let holding = text.replacen(held, &format!("{held}#{own},"), 1);
+    assert_ne!(holding, text, "the representation holds the child frame");
+    with(&holding, &added.data)
+}
+
+/// A frame of the solid's representation that is not its origin.
+const HELD_BY: Seat = Seat {
+    origin: DVec3::new(11.0, -7.0, 4.0),
+    axis: DVec3::Y,
+    reference: DVec3::Z,
+};
+
+/// Where that frame is taken: moved, and turned by no multiple of a right
+/// angle.
+const TAKEN_TO: Seat = Seat {
+    origin: DVec3::new(120.0, 40.0, -25.0),
+    axis: DVec3::new(1.0, 1.0, 1.0),
+    reference: DVec3::X,
+};
+
+/// Asserts that `read` is `drawn`, taken from `HELD_BY` onto `TAKEN_TO`: its
+/// volume, its box, and what a ray aimed at it meets.
+fn stands_placed(read: &Body, drawn: &Body) {
+    let placement = frame(TAKEN_TO) * frame(HELD_BY).inverse();
+    let (low, high) = drawn.bounds().expect("the box holds matter");
+    let corners: Vec<DVec3> = (0..8)
+        .map(|corner| {
+            let pick = |bit: usize, low: f64, high: f64| {
+                if corner & bit == 0 { low } else { high }
+            };
+            placement.transform_point3(DVec3::new(
+                pick(1, low.x, high.x),
+                pick(2, low.y, high.y),
+                pick(4, low.z, high.z),
+            ))
+        })
+        .collect();
+    let expected_low = corners.iter().copied().reduce(DVec3::min).unwrap();
+    let expected_high = corners.iter().copied().reduce(DVec3::max).unwrap();
+    let (read_low, read_high) = read.bounds().expect("the placed box holds matter");
+    assert!(
+        (read_low - expected_low).abs().max_element() <= 1e-6
+            && (read_high - expected_high).abs().max_element() <= 1e-6,
+        "the box stands from {read_low} to {read_high}, the file places it from \
+         {expected_low} to {expected_high}"
+    );
+    assert!(read.is_exact());
+    assert_eq!(faces(read), faces(drawn));
+    assert!(
+        (read.volume() - drawn.volume()).abs() <= 1e-9 * drawn.volume(),
+        "the placed box holds {} mm³, not {}",
+        read.volume(),
+        drawn.volume()
+    );
+
+    for (aim, from, along) in [
+        ("the top", DVec3::new(40.0, 25.0, 40.0), DVec3::NEG_Z),
+        ("the bottom", DVec3::new(40.0, 25.0, -30.0), DVec3::Z),
+        ("the left", DVec3::new(-20.0, 25.0, 6.0), DVec3::X),
+        ("the right", DVec3::new(80.0, 25.0, 6.0), DVec3::NEG_X),
+        ("the front", DVec3::new(40.0, -20.0, 6.0), DVec3::Y),
+        ("the back", DVec3::new(40.0, 60.0, 6.0), DVec3::NEG_Y),
+        ("down the hole", DVec3::new(17.9, 13.3, 40.0), DVec3::NEG_Z),
+    ] {
+        let expected = drawn.ray_hit(from, along);
+        assert_eq!(expected.is_none(), aim == "down the hole", "{aim}");
+
+        let met = read.ray_hit(
+            placement.transform_point3(from),
+            placement.transform_vector3(along),
+        );
+
+        match (met, expected) {
+            (None, None) => {}
+            (Some(met), Some(expected)) => assert!(
+                met.face == expected.face
+                    && (met.distance - expected.distance).abs() <= 1e-6
+                    && met
+                        .normal
+                        .abs_diff_eq(placement.transform_vector3(expected.normal), 1e-9),
+                "{aim}: the placed box is met as {met:?}, the box as drawn as {expected:?}"
+            ),
+            _ => panic!("{aim}: the placed box is met as {met:?}, not as {expected:?}"),
+        }
+    }
+}
+
+#[test]
+fn a_solid_placed_by_an_item_defined_transformation_opens_where_the_file_places_it() {
+    let read = alone(&stood(BOX_WITH_A_HOLE, 1.0, HELD_BY, TAKEN_TO));
+
+    stands_placed(&read, &alone(BOX_WITH_A_HOLE));
+}
+
+#[test]
+fn each_frame_of_a_placement_is_read_in_the_units_of_the_representation_holding_it() {
+    let read = alone(&stood(BOX_WITH_A_HOLE_IN_INCHES, 25.4, HELD_BY, TAKEN_TO));
+
+    stands_placed(&read, &alone(BOX_WITH_A_HOLE_IN_INCHES));
 }

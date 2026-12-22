@@ -20,6 +20,8 @@ mod units;
 
 use std::collections::BTreeMap;
 
+use glam::DAffine3;
+
 use super::Unread;
 use crate::brep::Listing;
 use text::{Record, Value};
@@ -41,8 +43,9 @@ const GENERIC: [&str; 6] = [
 /// The listing of each of the file's manifold solids, in the order of their
 /// numbers, its lengths, read in the unit its own representation assigns, in
 /// units of `millimetres_per_unit`, and the number in the file of each face it
-/// lists. A file of several that moves any of them is declined, by how many it
-/// holds.
+/// lists, each solid standing where the file places it. A file placing one in a
+/// way not read, or of several mapping one elsewhere, is declined, by how many
+/// it holds.
 pub fn listings(
     text: &str,
     millimetres_per_unit: f64,
@@ -62,25 +65,27 @@ pub fn listings(
         context: 0,
         millimetres_per_file_unit: 1.0,
         millimetres_per_unit,
+        placed: DAffine3::IDENTITY,
     };
-    if solids.len() > 1 && exchange.moves_something()? {
-        return Err(Unread::PlacedSolids {
-            count: solids.len(),
-        });
+    let count = solids.len();
+    if count > 1 && exchange.maps_something()? {
+        return Err(Unread::PlacedSolids { count });
     }
     (solids.into_iter())
-        .map(|solid| exchange.listing_of(solid))
+        .map(|solid| exchange.listing_of(solid, count))
         .collect()
 }
 
 /// The instances of a file, the context of the representation of the solid
-/// being read, the unit its lengths are written in, and the unit they are
-/// given back in.
+/// being read, the unit its lengths are written in, the unit they are given
+/// back in, and the rigid motion that takes each point and direction read to
+/// where the file places it.
 struct Exchange {
     instances: BTreeMap<usize, Vec<Record>>,
     context: usize,
     millimetres_per_file_unit: f64,
     millimetres_per_unit: f64,
+    placed: DAffine3,
 }
 
 /// An instance of one record, its values read as its keyword takes them.
@@ -91,10 +96,23 @@ struct Entity<'a> {
 }
 
 impl Exchange {
-    fn listing_of(&mut self, solid: usize) -> Result<(Listing, Vec<usize>), Unread> {
-        self.context = units::context_of(&self.instances, solid)?;
-        self.millimetres_per_file_unit = self.unit(&units::LENGTH)?;
+    /// The listing of `solid`, one of the `count` the file holds.
+    fn listing_of(&mut self, solid: usize, count: usize) -> Result<(Listing, Vec<usize>), Unread> {
+        let (representation, context) = units::holding(&self.instances, solid)?;
+        self.placed = DAffine3::IDENTITY;
+        let placed = self
+            .placed_from(representation)?
+            .ok_or(Unread::PlacedSolids { count })?;
+        self.read_in(context)?;
+        self.placed = placed;
         shell::listing(self, solid)
+    }
+
+    /// Reads what follows in the units `context` assigns.
+    fn read_in(&mut self, context: usize) -> Result<(), Unread> {
+        self.context = context;
+        self.millimetres_per_file_unit = self.unit(&units::LENGTH)?;
+        Ok(())
     }
 
     /// The instance numbered `number`: malformed where there is none, and

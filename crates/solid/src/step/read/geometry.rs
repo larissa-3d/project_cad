@@ -132,13 +132,14 @@ impl Exchange {
     pub(super) fn point(&self, number: usize) -> Result<DVec3, Unread> {
         let point = self.expect(number, "CARTESIAN_POINT")?;
         let at = point.triple()?.map(|coordinate| self.length(coordinate));
-        Ok(DVec3::from_array(at))
+        Ok(self.placed.transform_point3(DVec3::from_array(at)))
     }
 
     pub(super) fn direction(&self, number: usize) -> Result<DVec3, Unread> {
         let direction = self.expect(number, "DIRECTION")?;
         DVec3::from_array(direction.triple()?)
             .try_normalize()
+            .map(|along| self.placed.transform_vector3(along))
             .ok_or_else(|| direction.malformed())
     }
 
