@@ -130,6 +130,26 @@ fn a_circle_touching_an_ellipse_at_a_vertex_touches_along_one_ruling_and_may_cro
 }
 
 #[test]
+fn a_circle_within_the_tolerance_at_three_feet_touches_where_it_stands_nearest() {
+    let wall = Surface::Elliptic(oval());
+    let half = scale().eps() / 2.0;
+    let square = 1.0 - (3.0f64 / 7.0).powi(2);
+    let short = (half * 2.0 * (9.0 / 7.0) / square).sqrt();
+    let center = square * (7.0 - short);
+    let aside = 3.0 * (1.0 - ((7.0 - short) / 7.0).powi(2)).sqrt();
+    let at_the_vertex = 7.0 - center;
+    for (radius, off) in [(at_the_vertex, 0.0), (at_the_vertex - half, aside)] {
+        let circle = Surface::Cylinder(round(within(&oval(), center, 0.0), radius));
+        assert_eq!(counted(&wall, &circle), (0, 1), "{radius}");
+        let [(line, _)] = rulings(&super::super::relation(&wall, &circle, scale()))[..] else {
+            panic!("one touch");
+        };
+        let across = (line.origin - oval().origin).dot(oval().v).abs();
+        assert!((across - off).abs() < 1e-3 * aside, "{across}, not {off}");
+    }
+}
+
+#[test]
 fn a_circle_a_hair_from_touching_an_ellipse_outside_touches_it_within_the_tolerance() {
     let wall = Surface::Elliptic(oval());
     let eps = scale().eps();
@@ -269,4 +289,19 @@ fn a_long_ellipse_turned_a_tenth_past_the_hair_crosses_itself_four_times_though_
     };
     let lean = 1.1 * Scale::HAIR * eps / (6.0 - 1.0);
     assert_eq!(counted(&long(0.0), &long(lean)), (4, 0));
+}
+
+#[test]
+fn a_circular_wall_as_wide_as_an_elliptic_one_is_long_a_hair_off_across_touches_it_along_two_rulings()
+ {
+    let post = Surface::Cylinder(round(DVec3::ZERO, 2.0));
+    for minor in [1.5, 0.6] {
+        let wall = Surface::Elliptic(EllipticCylinder::about(
+            DVec3::Y * 1e-4,
+            DVec3::Z,
+            DVec3::X * 2.0,
+            minor,
+        ));
+        assert_eq!(counted(&post, &wall), (0, 2), "{minor}");
+    }
 }

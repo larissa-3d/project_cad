@@ -14,6 +14,12 @@
 //! at the foot where the walls stand nearest. Four crossings at most, or
 //! touches among them.
 //!
+//! That is how two walls of a body are decided (decision 2). A circle's own
+//! cylinder need be no surface of the body, and the circle only touches the
+//! ellipse where the rule of any curve has it touch (decision 4): a foot
+//! within the tolerance is left out otherwise, the crossings beside it kept
+//! (`round_beside_elliptic`, #871).
+//!
 //! Two elliptic walls are read through the affine frame taking the section
 //! of one of them, the rounder, to the unit circle: the other's becomes an
 //! ellipse, read in its own principal frame, and the pair a circle against
@@ -40,7 +46,7 @@ use super::{Relation, parallel, sorted};
 use crate::brep::curve::Line;
 use crate::brep::scale::Scale;
 use crate::brep::surface::{Cylinder, EllipticCylinder, Surface};
-use met::{Met, Other, met};
+use met::{Met, Other, Touching, met};
 
 /// A ruling two parallel walls meet along, and whether they only touch
 /// along it rather than cross.
@@ -59,7 +65,22 @@ pub(super) fn round_and_elliptic(
     if !parallel(round.axis, wall.axis, scale) {
         return Relation::Unsupported;
     }
-    met_round(round, wall, scale).map_or(Relation::Unsupported, |met| ruled(met.rulings))
+    met_round(round, wall, scale, Touching::Everywhere)
+        .map_or(Relation::Unsupported, |met| ruled(met.rulings))
+}
+
+/// The rulings a circle's own cylinder and an elliptic wall about a parallel
+/// axis meet along, touching only where the circle does: where `decided` says
+/// a surface it lies on was decided to touch the wall along a line, and where
+/// it does not cross it.
+pub(super) fn round_beside_elliptic(
+    round: &Cylinder,
+    wall: &EllipticCylinder,
+    scale: Scale,
+    decided: &dyn Fn(&Line) -> bool,
+) -> Relation {
+    met_round(round, wall, scale, Touching::OfACircle(decided))
+        .map_or(Relation::Unsupported, |met| ruled(met.rulings))
 }
 
 /// Two elliptic walls about parallel axes, neither the other within the
@@ -122,12 +143,12 @@ fn read(one: &Surface, other: &Surface, scale: Scale) -> Option<(Met, bool)> {
         (Surface::Cylinder(round), Surface::Elliptic(wall))
             if parallel(round.axis, wall.axis, scale) =>
         {
-            Some((met_round(round, wall, scale)?, true))
+            Some((met_round(round, wall, scale, Touching::Everywhere)?, true))
         }
         (Surface::Elliptic(wall), Surface::Cylinder(round))
             if parallel(round.axis, wall.axis, scale) =>
         {
-            Some((met_round(round, wall, scale)?, false))
+            Some((met_round(round, wall, scale, Touching::Everywhere)?, false))
         }
         (Surface::Elliptic(first), Surface::Elliptic(second))
             if parallel(first.axis, second.axis, scale) =>
@@ -141,7 +162,12 @@ fn read(one: &Surface, other: &Surface, scale: Scale) -> Option<(Met, bool)> {
 
 /// The rulings a circular wall and an elliptic one meet along, read round
 /// the elliptic one.
-fn met_round(round: &Cylinder, wall: &EllipticCylinder, scale: Scale) -> Option<Met> {
+fn met_round(
+    round: &Cylinder,
+    wall: &EllipticCylinder,
+    scale: Scale,
+    touching: Touching,
+) -> Option<Met> {
     let from = round.origin - wall.origin;
     let q = DVec2::new(from.dot(wall.u), from.dot(wall.v));
     met(
@@ -149,6 +175,7 @@ fn met_round(round: &Cylinder, wall: &EllipticCylinder, scale: Scale) -> Option<
         Other::Round(round),
         normals::feet(wall.major, wall.minor, q),
         scale,
+        touching,
     )
 }
 
@@ -185,7 +212,14 @@ fn met_ovals(
         .into_iter()
         .map(|phi| tilt + phi)
         .collect();
-    met(walked, Other::Oval(rounder), angles, scale).map(|met| (met, walked_first))
+    met(
+        walked,
+        Other::Oval(rounder),
+        angles,
+        scale,
+        Touching::Everywhere,
+    )
+    .map(|met| (met, walked_first))
 }
 
 /// Whether the first of two elliptic walls is the rounder, its half-axes

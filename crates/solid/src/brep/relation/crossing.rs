@@ -11,10 +11,11 @@
 //! elliptic, meet along is solved through the lines the surface makes with
 //! one of its two walls where it makes any, and numerically otherwise, in
 //! `scan.rs`, a hair through the surface being one touch or two crossings by
-//! the same rule. So it is for a circle against a cylinder or a cone about an
-//! axis parallel to its own (`circle.rs`): its own cylinder and the other are
-//! decided to touch within the tolerance inside or out, as two surfaces of a
-//! body are (decision 2), but the circle need lie on neither.
+//! the same rule. So it is for a circle against a cylinder, a cone or an
+//! elliptic wall about an axis parallel to its own (`circle.rs`): its own
+//! cylinder and the other are decided to touch within the tolerance inside or
+//! out, as two surfaces of a body are (decision 2), but the circle need lie on
+//! neither.
 //! A line a plane cuts a cylinder along, crossed with a circle or a cylinder
 //! square to it, is measured from the radii (`cut.rs`). A line or a circle
 //! against a cone is solved in `cone.rs`, a line against an elliptic wall in

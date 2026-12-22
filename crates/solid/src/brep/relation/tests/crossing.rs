@@ -6,10 +6,12 @@ use crate::brep::meet::Meeting;
 
 mod circle;
 mod conic;
+mod curved;
 mod elliptic;
 mod grazed;
 mod lying;
 mod pierced;
+mod rim;
 mod round;
 mod scan;
 mod section;

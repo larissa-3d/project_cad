@@ -1,7 +1,8 @@
 //! The rulings two parallel walls meet along, read round an elliptic one:
 //! from the angles of it at which their distance turns, a touch where a
-//! foot stands within the tolerance of the other wall, a crossing halved for
-//! between two feet whose gaps part in sign.
+//! foot stands within the tolerance of the other wall and the two are taken
+//! to touch there, a crossing halved for between two feet whose gaps part in
+//! sign.
 
 use std::f64::consts::TAU;
 
@@ -72,67 +73,165 @@ pub(super) struct Met {
     pub(super) nearest: f64,
 }
 
+/// Which of the feet standing within the tolerance two walls touch at.
+#[derive(Clone, Copy)]
+pub(super) enum Touching<'a> {
+    /// Every one, as two walls of a body do (decision 2).
+    Everywhere,
+    /// Those a circle on the wall read against touches the other at
+    /// (decision 4): where a surface the circle lies on was decided to touch
+    /// that wall, which this says of the line halfway between the two, and
+    /// elsewhere where the circle does not cross it (`Walk::crosses`).
+    OfACircle(&'a dyn Fn(&Line) -> bool),
+}
+
+/// The walk round `walked`: the angles of it at which its distance to `other`
+/// turns, in order, and how far outside `other` it stands at each. The feet
+/// are counted on past the last, round the wall again.
+struct Walk<'a> {
+    walked: &'a EllipticCylinder,
+    other: Other<'a>,
+    angles: Vec<f64>,
+    gaps: Vec<f64>,
+    eps: f64,
+}
+
+impl Walk<'_> {
+    fn point(&self, theta: f64) -> DVec3 {
+        self.walked.point(DVec2::new(theta, 0.0))
+    }
+
+    fn turned(&self, index: usize) -> (usize, f64) {
+        let count = self.angles.len();
+        let at = index % count;
+        (at, self.angles[at] + TAU * (index / count) as f64)
+    }
+
+    fn within(&self, index: usize) -> bool {
+        self.gaps[self.turned(index).0].abs() <= self.eps
+    }
+
+    /// The crossing between the foot `index` and the next.
+    fn crossed_after(&self, index: usize) -> Option<Line> {
+        let [(at, from), (next, to)] = [self.turned(index), self.turned(index + 1)];
+        let outside = self.gaps[at] > 0.0;
+        (outside != (self.gaps[next] > 0.0)).then(|| {
+            let theta = crossing([from, to], outside, |theta| {
+                self.other.side(self.point(theta))
+            });
+            Line::through(self.point(theta), self.walked.axis)
+        })
+    }
+
+    /// The feet of the normal the two walls share at the foot `at`.
+    fn feet(&self, at: usize) -> [DVec3; 2] {
+        let here = self.point(self.angles[at]);
+        [here, self.other.nearest(here)]
+    }
+
+    /// The line halfway between the two walls there.
+    fn between(&self, [here, there]: [DVec3; 2]) -> Line {
+        Line::through((here + there) / 2.0, self.walked.axis)
+    }
+
+    /// Whether a circle on `other` crosses `walked` where it passes the foot
+    /// `at` within the tolerance. That passage is read whole, over the feet
+    /// next to this one that stand within the tolerance too: beside the
+    /// ellipse's own circle of curvature it holds up to three, and the
+    /// crossings may stand past the others. The circle only touches where
+    /// there is none on either side, or one on each within twice the
+    /// tolerance of the other. One alone is a crossing a touch would hide.
+    fn crosses(&self, at: usize) -> bool {
+        let count = self.angles.len();
+        let foot = at + count;
+        let before = (at..foot)
+            .rev()
+            .take_while(|&index| self.within(index + 1))
+            .find_map(|index| self.crossed_after(index));
+        let after = (foot..foot + count)
+            .take_while(|&index| self.within(index))
+            .find_map(|index| self.crossed_after(index));
+        match (before, after) {
+            (None, None) => false,
+            (Some(one), Some(next)) => one.origin.distance(next.origin) / 2.0 > self.eps,
+            _ => true,
+        }
+    }
+
+    fn touches(&self, at: usize, touching: Touching) -> bool {
+        self.within(at)
+            && match touching {
+                Touching::Everywhere => true,
+                Touching::OfACircle(decided) => {
+                    decided(&self.between(self.feet(at))) || !self.crosses(at)
+                }
+            }
+    }
+}
+
 /// The rulings `walked` meets `other` along, from the angles of `walked`
-/// at which their distance turns, in order round it; none where the two
-/// stand within decision 8's hair of each other at every one of those
-/// angles.
+/// at which their distance turns, in order round it, touching at the feet
+/// `touching` says; none where the two stand within decision 8's hair of
+/// each other at every one of those angles.
 pub(super) fn met(
     walked: &EllipticCylinder,
     other: Other,
     angles: Vec<f64>,
     scale: Scale,
+    touching: Touching,
 ) -> Option<Met> {
     let eps = scale.eps();
-    let point = |theta: f64| walked.point(DVec2::new(theta, 0.0));
     let gaps: Vec<f64> = angles
         .iter()
-        .map(|&theta| other.gap(point(theta)))
+        .map(|&theta| other.gap(walked.point(DVec2::new(theta, 0.0))))
         .collect();
     if widest(walked, other, &angles, &gaps) <= Scale::HAIR * eps {
         return None;
     }
-    let touching: Vec<bool> = gaps.iter().map(|gap| gap.abs() <= eps).collect();
-    let start = touching.iter().position(|touch| !touch)?;
-    let count = angles.len();
-    let turned = |index: usize| {
-        let at = (start + index) % count;
-        let turns = ((start + index) / count) as f64;
-        (at, angles[at] + TAU * turns)
+    let walk = Walk {
+        walked,
+        other,
+        angles,
+        gaps,
+        eps,
     };
+    let count = walk.angles.len();
+    let touched: Vec<bool> = (0..count).map(|at| walk.touches(at, touching)).collect();
+    let start = touched.iter().position(|touches| !touches)?;
     let mut found = Met {
         rulings: Vec::new(),
         feet: Vec::new(),
-        nearest: gaps
+        nearest: walk
+            .gaps
             .iter()
             .map(|gap| gap.abs())
             .fold(f64::INFINITY, f64::min),
     };
-    let mut index = 0;
-    while index < count {
-        let (at, from) = turned(index);
-        if touching[at] {
+    let mut index = start;
+    while index < start + count {
+        let (at, _) = walk.turned(index);
+        if touched[at] {
             let mut nearest = at;
-            while index < count && touching[turned(index).0] {
-                let (run, _) = turned(index);
-                if gaps[run].abs() < gaps[nearest].abs() {
+            while index < start + count && touched[walk.turned(index).0] {
+                let (run, _) = walk.turned(index);
+                if walk.gaps[run].abs() < walk.gaps[nearest].abs() {
                     nearest = run;
                 }
                 index += 1;
             }
-            let here = point(angles[nearest]);
-            let there = other.nearest(here);
+            let feet = walk.feet(nearest);
             found.rulings.push(Ruled {
-                line: Line::through((here + there) / 2.0, walked.axis),
+                line: walk.between(feet),
                 touching: true,
             });
-            found.feet.push([here, there]);
+            found.feet.push(feet);
             continue;
         }
-        let (next, to) = turned(index + 1);
-        if !touching[next] && (gaps[at] > 0.0) != (gaps[next] > 0.0) {
-            let theta = crossing([from, to], gaps[at] > 0.0, |theta| other.side(point(theta)));
+        if !touched[walk.turned(index + 1).0]
+            && let Some(line) = walk.crossed_after(index)
+        {
             found.rulings.push(Ruled {
-                line: Line::through(point(theta), walked.axis),
+                line,
                 touching: false,
             });
         }

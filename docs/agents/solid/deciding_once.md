@@ -160,7 +160,8 @@ The decisions, in the order taken, once per operation:
    and for two ellipses with the rounder one mapped onto a circle. A
    crossing is halved for between two such feet whose gaps part in sign; a
    foot within `EPS` of the other wall is a touch, its ruling laid halfway
-   between the two walls. Two crossings are `Lines` and one touch
+   between the two walls; a circle's own cylinder read this way is held to
+   decision 4 instead (#871). Two crossings are `Lines` and one touch
    `Tangent`, as for two circular walls, which keep their bits; four
    crossings, two touches, or a touch beside crossings are `Parallel`, each
    ruling with whether the walls only touch along it, and every reader of a

@@ -7,10 +7,10 @@ use crate::brep::curve::{Circle, Curve, Line};
 use crate::brep::relation::cylinders::{crossed, cylinders};
 use crate::brep::relation::elliptic::plane_and_elliptic;
 use crate::brep::relation::planar::{plane_and_cylinder, planes};
-use crate::brep::relation::walls::round_and_elliptic;
+use crate::brep::relation::walls::round_beside_elliptic;
 use crate::brep::relation::{Relation, parallel, relation, square};
 use crate::brep::scale::Scale;
-use crate::brep::surface::{Cylinder, Plane, Surface};
+use crate::brep::surface::{Cylinder, EllipticCylinder, Plane, Surface};
 
 use super::cut::Cut;
 use super::{Crossings, Solved, Touches, crossings_given, touches};
@@ -19,7 +19,8 @@ use super::{Crossings, Solved, Touches, crossings_given, touches};
 /// with the one or the other — decided as the relation of that pair decides
 /// it — is lines, and those lines against the circle are the crossings. A
 /// line the surface only touches gives only touches, but where a wall of
-/// parallel axis is a hair through the circle (`circle_and_parallel_wall`).
+/// parallel axis is a hair through the circle (`circle_and_parallel_wall`,
+/// `circle_and_parallel_oval`).
 pub(super) fn circle_and_surface(
     circle: &Circle,
     surface: &Surface,
@@ -50,7 +51,9 @@ pub(super) fn circle_and_surface(
                 plane: &own_plane,
             }),
         ),
-        Surface::Elliptic(wall) => (round_and_elliptic(&own_cylinder, wall, scale), false, None),
+        Surface::Elliptic(wall) => {
+            return circle_and_parallel_oval(circle, wall, scale, touching);
+        }
         Surface::Sphere(sphere) => {
             return super::round::circle_and_sphere(circle, sphere, scale, touching);
         }
@@ -85,6 +88,21 @@ pub(super) fn circle_and_parallel_wall(
             relation = Relation::Lines(rulings);
         }
     }
+    circle_through(circle, relation, (false, None), scale, touching)
+}
+
+/// A circle against an elliptic wall about an axis parallel to its own, by
+/// the same rule: the two pass within the tolerance of each other at up to
+/// four places, each a touch or the crossings beside it on its own (#871).
+fn circle_and_parallel_oval(
+    circle: &Circle,
+    wall: &EllipticCylinder,
+    scale: Scale,
+    touching: &Touches,
+) -> Solved {
+    let own = Cylinder::about(circle.center, circle.axis, circle.radius);
+    let decided = |line: &Line| touching.here(in_the_plane(circle, line), scale);
+    let relation = round_beside_elliptic(&own, wall, scale, &decided);
     circle_through(circle, relation, (false, None), scale, touching)
 }
 

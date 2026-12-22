@@ -46,8 +46,8 @@ Back to the [crate page](README.md).
   `brep/relation/walls/normals.rs`, `brep/selection/wrapped/above/walls.rs`,
   `brep/canonical/touches/walls.rs`, `brep/tessellation/sampling/abreast.rs`,
   `sampling/abreast/groups.rs`
-  Way in: `round_and_elliptic`, `elliptic_pair`, `Relation::Parallel`, `Ruled`, `feet_of_touches`,
-  `standing_above`, `onto_a_touch`, `Abreast::of`
+  Way in: `round_and_elliptic`, `round_beside_elliptic`, `elliptic_pair`, `Relation::Parallel`,
+  `Ruled`, `feet_of_touches`, `standing_above`, `onto_a_touch`, `Abreast::of`
 
 | What one is after | File | Way in |
 | --- | --- | --- |
