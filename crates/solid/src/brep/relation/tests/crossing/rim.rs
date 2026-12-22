@@ -178,13 +178,16 @@ fn a_rim_beside_an_elliptic_wall_of_its_radius_a_hair_off_across_only_touches_it
 }
 
 #[test]
-fn a_rim_whose_crossings_stand_within_the_tolerance_of_each_other_touches_an_elliptic_wall_once_at_either_end()
+fn a_rim_whose_crossings_stand_within_twice_the_tolerance_of_each_other_touches_an_elliptic_wall_once_at_either_end()
  {
     let scale = wide();
-    for rimmed in Rimmed::everywhere(|flat| 0.4 * scale.eps() * (1.0 - flat * flat) / flat) {
-        let touched = rimmed.crossed(&rimmed.wall(0.0), scale, &Touches::default());
-        for end in ENDS {
-            rimmed.assert_touched_once_at(end, &touched, scale);
+    for apart in [0.8, 1.6] {
+        let hair = |flat: f64| apart / 2.0 * scale.eps() * (1.0 - flat * flat) / flat;
+        for rimmed in Rimmed::everywhere(hair) {
+            let touched = rimmed.crossed(&rimmed.wall(0.0), scale, &Touches::default());
+            for end in ENDS {
+                rimmed.assert_touched_once_at(end, &touched, scale);
+            }
         }
     }
 }

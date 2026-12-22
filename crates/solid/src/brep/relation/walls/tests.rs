@@ -130,6 +130,26 @@ fn a_circle_touching_an_ellipse_at_a_vertex_touches_along_one_ruling_and_may_cro
 }
 
 #[test]
+fn a_circle_within_the_tolerance_at_three_feet_touches_where_it_stands_nearest() {
+    let wall = Surface::Elliptic(oval());
+    let half = scale().eps() / 2.0;
+    let square = 1.0 - (3.0f64 / 7.0).powi(2);
+    let short = (half * 2.0 * (9.0 / 7.0) / square).sqrt();
+    let center = square * (7.0 - short);
+    let aside = 3.0 * (1.0 - ((7.0 - short) / 7.0).powi(2)).sqrt();
+    let at_the_vertex = 7.0 - center;
+    for (radius, off) in [(at_the_vertex, 0.0), (at_the_vertex - half, aside)] {
+        let circle = Surface::Cylinder(round(within(&oval(), center, 0.0), radius));
+        assert_eq!(counted(&wall, &circle), (0, 1), "{radius}");
+        let [(line, _)] = rulings(&super::super::relation(&wall, &circle, scale()))[..] else {
+            panic!("one touch");
+        };
+        let across = (line.origin - oval().origin).dot(oval().v).abs();
+        assert!((across - off).abs() < 1e-3 * aside, "{across}, not {off}");
+    }
+}
+
+#[test]
 fn a_circle_a_hair_from_touching_an_ellipse_outside_touches_it_within_the_tolerance() {
     let wall = Surface::Elliptic(oval());
     let eps = scale().eps();
