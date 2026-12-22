@@ -28,7 +28,8 @@ covered once from each side.
    that a plane of the other cuts through a pole of its chart read about
    that circle's axis (#938, `combine/charted.rs`). Declined unsupported
    still, it is asked a last time with two walls too near each other to
-   build let through, and answers only where the body's drawing holds (11).
+   build, or a hole in the flank of a pointed cone, let through, and answers
+   only where the body's drawing holds (11).
 2. **Relations** of pairs whose faces' boxes overlap (2, 3).
 3. **Corners.** Every edge curve of one operand against every surface of the
    other, and the special points of the relations (4, 5). A curve can only
@@ -171,16 +172,16 @@ covered once from each side.
     failed at 1.4 %, against 0.18 % for the others; a bound of 1e-4 would
     miss the wedges of a hundredth of a degree, which are among the
     failures. A draft drawn under 0.057° gets the notice, and nothing else.
-11. **A body in doubt** (#706, #720, `combine/doubt.rs`). Two walls nearly
-    parallel and too near each other to build (`too_near_to_build`), or a
-    cone grazing a wall without meeting it (`grazing`), are declined where
-    they are related, as `Near::Declined` says. Where the whole boolean is
-    declined unsupported so, it is asked again with `Near::Built`, which
-    lets such a pair through, two cylinders or one with an elliptic wall or
-    a cone in it; a boolean with no such pair stops there, at the end of its
-    relations, since it would answer as before. No other decline is lifted:
-    not a relation the kernel does not build, not a hole in a pointed cone
-    (#711).
+11. **A body in doubt** (#706, #720, #711, `combine/doubt.rs`). Two walls
+    nearly parallel and too near each other to build (`too_near_to_build`),
+    a cone grazing a wall without meeting it (`grazing`), or a hole in the
+    flank of a pointed cone, at whatever angle (`on_a_pointed_face`), are
+    declined where they are related, as `Near::Declined` says. Where the
+    whole boolean is declined unsupported so, it is asked again with
+    `Near::Built`, which lets such a pair through, two cylinders or one with
+    an elliptic wall or a cone in it; a boolean with no such pair stops
+    there, at the end of its relations, since it would answer as before. No
+    other decline is lifted: not a relation the kernel does not build.
 
     The body made that way is drawn at the coarsest tolerance a consumer is
     expected to draw at and at the view's, and is kept only where every face

@@ -2989,6 +2989,36 @@ fn seed_354000000003214_the_same_cone_as_drawn_keeps_every_rule_through_the_appl
     walls_seed_through_the_application(354000000003214);
 }
 
+/// Its bore, a cone too, leaves through the point's flank beside the apex: the
+/// step was declined for that until #711, and is built right only with the
+/// narrow stretches of #577 read.
+fn a_point_bored_by_a_slender_cone_beside_its_apex() -> Case {
+    Case::new(
+        Leaf::turned(
+            Plane::xy(-1.0),
+            Axis::first(-1.5),
+            Section::bands(0.0, &[[7.5, 0.0, 0.0]]).sloping_to(&[[0.0, 5.0]]),
+            360.0,
+        ),
+        vec![Step::cut(Leaf::turned(
+            Plane::xy(-2.2526553977427977),
+            Axis::second(0.003983067137794782),
+            Section::bands(-18.5, &[[34.0, 0.0, 1.0]]).sloping_to(&[[0.0, 1.5]]),
+            360.0,
+        ))],
+    )
+}
+
+#[test]
+fn seed_354000000017056_a_point_bored_by_a_slender_cone_beside_its_apex_is_built_and_keeps_every_rule()
+ {
+    let case = a_point_bored_by_a_slender_cone_beside_its_apex();
+    assert_eq!(answered(&case, &Exact).err(), None, "{case}");
+    assert_eq!(answered(&case, &Application).err(), None, "{case}");
+    random_solids::holds_exactly(&case);
+    random_solids::holds_through_the_application(&case);
+}
+
 fn a_shaft_pointed_out_of_the_box_bored_by_a_taper_through_its_point() -> Case {
     Case::new(
         Leaf::turned(

@@ -9,7 +9,7 @@
 // Every test file that says `mod posts;` compiles this module afresh, and
 // reads what it needs of it. What another file relies on is dead code here,
 // which is a fact about the compilation unit rather than about the repository.
-#![allow(dead_code)]
+#![allow(dead_code, unused_imports)]
 
 mod holding;
 mod quadrature;
@@ -22,7 +22,7 @@ use larissa_solid::profile::{Contour, Frame, Run};
 use larissa_solid::turning::{Axis, Corner, Straight, Turn};
 
 pub use holding::joined_and_cut;
-pub use quadrature::Meeting;
+pub use quadrature::{Meeting, gauss};
 
 /// How tall the shaft and the cones stand, about Z from XY.
 pub const HEIGHT: f64 = 20.0;

@@ -4,9 +4,9 @@
 //! body keeps, and what the same profile cut into annular slabs, each raised
 //! from a sector of a disc and joined by the boolean, holds along a grid of
 //! lines. A cone meets what shares its axis along circles, what holds its
-//! axis along rulings, and a plane at a slant along the conic it cuts (#552);
-//! a cylinder or a cone off its axis is declined as unsupported, unless the
-//! two stand clear of each other.
+//! axis along rulings, a plane at a slant along the conic it cuts (#552), and
+//! a cylinder or a cone off its axis along the curve the two cross by (#577),
+//! on a face holding its apex too (#711).
 //!
 //! The profiles are handed to `larissa_solid::brep::Body::turned` already laid
 //! square to their axis, as `larissa_solid::turning::Straight` literals: what
@@ -1264,17 +1264,45 @@ fn two_points_of_another_axis_across_a_cone_s_slope_hold_their_volume() {
     );
 }
 
-/// A hole along Z through the side of a point about Y, its apex outside the
-/// hole: the curve does not go round the point's axis, and lies on a face
-/// holding its apex — still declined until the cone's development is built.
-#[test]
-fn a_radial_hole_through_a_point_s_side_still_declines_as_unsupported() {
-    let point = turned(&point(), about_y(), TAU).expect("the point turns");
-    assert_eq!(
-        point.cut_by(&post(0.0, 3.0, 1.0, -20.0, 20.0)),
-        Err(Declined::Unsupported)
-    );
+/// What a hole of radius one along Z, across the axis of the point about Y
+/// at three, takes from it: each of its lines, `x` aside and at `y` along the
+/// axis, runs `2√(r(y)² − x²)` inside, `r(y) = 5 − y/2`, over the hole's
+/// disc. The disc stands between two and four, under the apex at ten and
+/// where the point is wider than the hole, so that every line crosses it.
+fn taken_by_the_hole_through_the_point() -> f64 {
+    let turns = 64;
+    gauss(16)
+        .into_iter()
+        .map(|(share, weight)| {
+            let round: f64 = (0..turns)
+                .map(|step| {
+                    let (sin, cos) = (TAU * step as f64 / turns as f64).sin_cos();
+                    let (x, y) = (share * cos, 3.0 + share * sin);
+                    let radius = 5.0 - y / 2.0;
+                    2.0 * (radius * radius - x * x).sqrt()
+                })
+                .sum();
+            weight * share * round * TAU / turns as f64
+        })
+        .sum()
 }
+
+#[test]
+fn a_radial_hole_through_a_point_s_side_holds_its_volume() {
+    let point = turned(&point(), about_y(), TAU).expect("the point turns");
+    let bored = point
+        .cut_by(&post(0.0, 3.0, 1.0, -20.0, 20.0))
+        .expect("the kernel answers");
+    holds(
+        &bored,
+        250.0 * PI / 3.0 - taken_by_the_hole_through_the_point(),
+    );
+    let viewed = bored.triangles(2e-4 * bored.scale().reach());
+    assert_eq!(closed(&viewed), Ok(()));
+    assert_eq!(uncrossed(&viewed), Ok(()));
+    assert_eq!(bored.unstable(), None);
+}
+
 #[test]
 fn a_point_resting_on_a_plate_by_its_tip_a_hair_into_it_keeps_every_rule() {
     let tip_down = laid(1.0, &[&[[0.0, 0.0], [10.0, 5.0], [10.0, 0.0]]]);

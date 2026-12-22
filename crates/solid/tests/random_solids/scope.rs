@@ -18,9 +18,9 @@
 //! asks nothing either since #577, but where the kernel still declines it:
 //! within a hair of coaxial, an elliptic wall about its axis, a ruling along
 //! the other's axis or two cones each within the other's slope, an apex in
-//! the box on the other wall, a curve on a cone face holding its apex, and, unless the
-//! drawing holds (#720), closer than a chord's sag or grazing without
-//! meeting (`Case::asks_of_a_cone_off_its_axis`). A sphere or a
+//! the box on the other wall, and, unless the drawing holds (#711, #720), a curve on a
+//! cone face holding its apex, or a cone closer than a chord's sag to a wall
+//! or grazing it without meeting (`Case::asks_of_a_cone_off_its_axis`). A sphere or a
 //! torus against a cone off its axis still asks.
 //!
 //! A sphere or a torus (#576) is built along circles alone: against a plane
@@ -913,8 +913,9 @@ fn cones(leaf: &Leaf) -> Vec<(Cone, bool)> {
 /// round the cone's axis (`goes_round`), as `combine/related.rs`'s
 /// `on_a_pointed_face` reads it; two walls in #552's band closer than a
 /// chord's sag in the box `[low, high]`; and a cone and a wall grazing each
-/// other closer than a sag without meeting. As `relation/conical.rs` and
-/// `relation/nearly_parallel.rs` read it.
+/// other closer than a sag without meeting, the last three only where the
+/// body they make is not drawn right (#706, #711, #720). As
+/// `relation/conical.rs` and `relation/nearly_parallel.rs` read it.
 fn declines(
     cone: &Cone,
     pointed: bool,
