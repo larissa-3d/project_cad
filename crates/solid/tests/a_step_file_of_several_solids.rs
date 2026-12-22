@@ -721,7 +721,7 @@ fn a_placed_solid_opens_though_two_of_its_round_faces_stand_a_hair_off_one_axis(
     );
     let turn = 20f64.to_radians();
     let seat = Seat {
-        origin: DVec3::new(100.0, 0.0, 0.0),
+        origin: DVec3::new(100.0, 0.0, 7.0),
         reference: DVec3::new(turn.cos(), turn.sin(), 0.0),
         ..HOME
     };
@@ -736,8 +736,8 @@ fn a_placed_solid_opens_though_two_of_its_round_faces_stand_a_hair_off_one_axis(
     };
     let (low, high) = placed.bounds().expect("the dumbbell holds matter");
     assert!(
-        (low - DVec3::new(95.0, -5.0, 0.0)).abs().max_element() <= 1e-6
-            && (high - DVec3::new(105.0, 5.0, 15.0)).abs().max_element() <= 1e-6,
+        (low - DVec3::new(95.0, -5.0, 7.0)).abs().max_element() <= 1e-6
+            && (high - DVec3::new(105.0, 5.0, 22.0)).abs().max_element() <= 1e-6,
         "the placed dumbbell stands from {low} to {high}"
     );
     assert!(placed.is_exact(), "the placed dumbbell is not exact");
@@ -1274,6 +1274,24 @@ fn placed_without_end() -> String {
     written.written()
 }
 
+/// Two parts in an assembly of assemblies, each holding the one below twice:
+/// neither is instanced more times than are read, the two together are.
+fn two_parts_placed_too_often_together() -> String {
+    let mut written = Assembly::of(&[BOX_WITH_A_HOLE, BOX_WITH_A_SPHERICAL_VOID]);
+    let mut below = written.assembly();
+    for rank in 0..2 {
+        let part = written.part(rank);
+        written.place(part, below, HOME);
+    }
+    for _ in 0..13 {
+        let above = written.assembly();
+        written.place(below, above, HOME);
+        written.place(below, above, TAKEN_TO);
+        below = above;
+    }
+    written.written()
+}
+
 /// The box with a hole listed by a second representation too, numbered past
 /// the first, that one placed elsewhere.
 fn listed_by_a_second_representation_placed_elsewhere() -> String {
@@ -1530,6 +1548,10 @@ fn a_placement_in_a_form_the_reader_cannot_read_is_declined() {
             placed_against_the_product_structure(),
         ),
         ("placed sixteen thousand times", placed_without_end()),
+        (
+            "two solids placed eight thousand times each",
+            two_parts_placed_too_often_together(),
+        ),
         (
             "listed by a second representation placed elsewhere",
             listed_by_a_second_representation_placed_elsewhere(),
