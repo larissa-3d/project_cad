@@ -11,7 +11,8 @@
 //! into another where either is placed in a third, rather than read with that
 //! solid where it does not stand or missing where it does. A mapped item's two
 //! frames are read as written, each in the units of its own representation,
-//! and a map of any other kind than a representation map is not read. A solid
+//! and a map of any other kind than a representation map is not read. One whose
+//! map starts from a camera is a saved view, which places nothing. A solid
 //! is read from the first representation listing it: one listed by another
 //! too, either placed, is declined as well.
 
@@ -234,6 +235,9 @@ impl Exchange {
                 continue;
             };
             let map = mapped.reference(1)?;
+            if self.starts_from_a_camera(map) {
+                continue;
+            }
             let of = placements.name(self.entity(map)?.reference(1)?);
             let item = [number, map, mapped.reference(2)?];
             mapping.entry(of).or_default().push(item);
@@ -257,6 +261,12 @@ impl Exchange {
             }
         }
         Ok(false)
+    }
+
+    fn starts_from_a_camera(&self, map: usize) -> bool {
+        (self.entity(map))
+            .and_then(|map| self.entity(map.reference(0)?))
+            .is_ok_and(|origin| origin.keyword.starts_with("CAMERA_MODEL"))
     }
 
     /// Whether the mapped item onto `target` by `map` takes what it maps from

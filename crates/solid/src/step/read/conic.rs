@@ -8,9 +8,8 @@ use std::f64::consts::TAU;
 
 use glam::DVec3;
 
-use super::geometry::Bounding;
+use super::geometry::{Bounding, Followed};
 use super::{Entity, Exchange};
-use crate::brep::Curve;
 use crate::step::Unread;
 
 /// How many pieces the edge's stretch of the file's conic is sampled in.
@@ -53,9 +52,8 @@ impl Written {
 }
 
 impl Exchange {
-    /// The kernel's conic or meet the edge runs along, and whether its
-    /// parameter grows the way the file's conic does.
-    pub(super) fn conic(&self, curve: &Entity, along: &Bounding) -> Result<(Curve, bool), Unread> {
+    /// The kernel's conic or meet the edge runs along.
+    pub(super) fn conic(&self, curve: &Entity, along: &Bounding) -> Result<Followed, Unread> {
         let (center, axis, first) = self.axes(curve.reference(1)?)?;
         let kind = match curve.keyword {
             "ELLIPSE" => Kind::Ellipse {
@@ -88,6 +86,6 @@ impl Exchange {
         let samples: Vec<DVec3> = (1..PIECES)
             .map(|piece| written.point(low + (high - low) * piece as f64 / PIECES as f64))
             .collect();
-        self.between(curve, along, &samples)
+        self.between(curve, along, samples)
     }
 }

@@ -9,7 +9,7 @@
 
 use glam::DVec3;
 
-use super::geometry::Bounding;
+use super::geometry::{Bounding, Followed};
 use super::{Entity, Exchange};
 use crate::brep::{Curve, Plane, Relation, Scale, Surface, relation};
 use crate::step::Unread;
@@ -28,9 +28,8 @@ impl Exchange {
     }
 
     /// The kernel's curve of the edge's two surfaces through `samples`,
-    /// points of the file's curve in the order its parameter runs, and
-    /// whether the kernel's parameter grows that way too. An edge whose ends
-    /// or samples stand further off either surface than the file's
+    /// points of the file's curve in the order its parameter runs. An edge
+    /// whose ends or samples stand further off either surface than the file's
     /// uncertainty allows is declined by its number; one between surfaces
     /// that meet along no such curve, or along none it follows, is no curve
     /// the kernel holds.
@@ -38,13 +37,13 @@ impl Exchange {
         &self,
         curve: &Entity,
         along: &Bounding,
-        samples: &[DVec3],
-    ) -> Result<(Curve, bool), Unread> {
+        samples: Vec<DVec3>,
+    ) -> Result<Followed, Unread> {
         let &[one, other] = along.on else {
             return Err(curve.unheld());
         };
         let allowed = self.allowance(along.scale);
-        let points: Vec<DVec3> = along.through.iter().chain(samples).copied().collect();
+        let points: Vec<DVec3> = along.through.iter().chain(&samples).copied().collect();
         let off = |point: &DVec3| one.distance(*point).abs().max(other.distance(*point).abs());
         if (points.iter().map(off)).any(|gap| gap.is_nan() || gap > allowed) {
             return Err(Unread::EdgeOffItsFaces { edge: along.edge });
@@ -69,7 +68,11 @@ impl Exchange {
             return Err(curve.malformed());
         };
         let agrees = found.derivative(found.parameter(first)).dot(second - first) > 0.0;
-        Ok((found, agrees))
+        Ok(Followed {
+            curve: found,
+            agrees,
+            points: samples,
+        })
     }
 }
 

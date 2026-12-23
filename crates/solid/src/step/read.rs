@@ -12,6 +12,7 @@ mod geometry;
 mod laid_back;
 mod occurring;
 mod offset;
+mod passages;
 mod placing;
 mod shell;
 mod swept;
