@@ -205,7 +205,14 @@ impl Feature {
         let made = (self.made)(thin).unwrap_or_else(|declined| {
             panic!("no block with {} {thin:e} thin: {declined:?}", self.what)
         });
-        let drawn = step::of(&made, 1.0).expect("a body of ours is written");
+        Written::of(&made, off)
+    }
+}
+
+impl Written {
+    /// `made` is the block with whatever was made of it away from its corner.
+    pub fn of(made: &Body, off: f64) -> Written {
+        let drawn = step::of(made, 1.0).expect("a body of ours is written");
         let (point, edge) = corner(&drawn);
         let [mut placed, mut declared] = [false; 2];
         let moved: Vec<String> = drawn
@@ -289,11 +296,11 @@ fn reference(exchange: &Exchange, number: usize, rank: usize) -> usize {
     }
 }
 
-fn block() -> Body {
+pub fn block() -> Body {
     cuboid([0.0; 3], CORNER.to_array())
 }
 
-fn cuboid(low: [f64; 3], high: [f64; 3]) -> Body {
+pub fn cuboid(low: [f64; 3], high: [f64; 3]) -> Body {
     let (low, high) = (DVec3::from(low), DVec3::from(high));
     let outline = Contour::rectangle(low.truncate(), high.truncate());
     raised(outline, level(low.z), high.z - low.z)

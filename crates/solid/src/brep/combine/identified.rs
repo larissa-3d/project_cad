@@ -95,8 +95,9 @@ fn root(group: &[usize], mut rank: usize) -> usize {
 /// decided to touch are where a third surface crosses their band, the
 /// curve it cuts on each: each stands within the tolerance of both, and
 /// they part by as much as the tolerance over the sine of the angle the
-/// third crosses at, up to the hair — a cone's wall crossing a wedge's
-/// wall a hair inside a block's side, at 45° (5550223366).
+/// third crosses at, up to [`Scale::HAIR`] of it, a file's slack counted as
+/// often: it is that parting which grows with the tolerance — a cone's wall
+/// crossing a wedge's wall a hair inside a block's side, at 45° (5550223366).
 fn one_arc(
     [(one, on_one), (other, on_other)]: [(&Edge, &[SurfaceId]); 2],
     curves: &[Curve],

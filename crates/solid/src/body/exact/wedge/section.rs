@@ -22,8 +22,19 @@ use crate::profile::{Contour, Frame, Run};
 /// own plane — `tan γ` taken at most one, as at a square edge or a sharper
 /// one: at three, nine times what the raise needs. There it stands past the
 /// part's box by some 1e-4 of its reach, and more as the edge flattens; the
-/// step reads it at the part's scale, and it widens no tolerance (#1023).
+/// step reads it at the part's scale, and it widens no tolerance (#1023). On
+/// a part read with a slack that is not enough, and [`clear`] is the least.
 const SECTION: f64 = 3.0;
+
+/// The nearest a wall of the prism stands to a face it runs along: twice the
+/// hair, within which the kernel lays one operand on the other and the wall
+/// would be laid on the face. It is thousands of times less than [`SECTION`]
+/// asks for, but on a part whose corners stand off its edges, where the hair
+/// is the slack (#1290): there it takes in no other place of the part, which
+/// is refused on opening where two stand nearer than two slacks.
+pub(in crate::body::exact) fn clear(scale: Scale) -> f64 {
+    2.0 * scale.hair()
+}
 
 /// A line of the section, `a·w + b·h = offset`: `w` across the edge, from
 /// the second face's side to the first's, `h` up from the edge along the way
@@ -67,13 +78,14 @@ impl Wedge {
     /// How far the prism stands off the edge's faces, `across` and `facing`
     /// the section's two ways: the least the raise takes, [`SECTION`] square
     /// roots of the kernel's relative tolerance over the edge's slant, times
-    /// the part's reach, and the wedge's dip past that, so that a cut carried
-    /// on over a round leaving a face outwards takes all of the round past
-    /// the face.
+    /// the part's reach, and never less than [`clear`], and the wedge's dip
+    /// past that, so that a cut carried on over a round leaving a face
+    /// outwards takes all of the round past the face.
     pub(in crate::body::exact) fn margin(&self, across: DVec3, facing: DVec3, scale: Scale) -> f64 {
         let first = self.outward[0];
         let slant = (first.dot(across) / first.dot(facing)).abs().min(1.0);
-        SECTION * (Scale::RELATIVE / slant).sqrt() * scale.reach() + self.dip
+        let raised = SECTION * (Scale::RELATIVE / slant).sqrt() * scale.reach();
+        raised.max(clear(scale)) + self.dip
     }
 
     /// Which way the prism's sides stand off the edge's faces, along the

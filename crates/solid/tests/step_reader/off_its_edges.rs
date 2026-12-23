@@ -85,6 +85,12 @@ impl Part {
             tool.volume()
         );
     }
+
+    /// Whether `left` is what the part encloses once `takes` is taken out of
+    /// it away from its rounds.
+    pub fn encloses_less(&self, takes: f64, left: f64) -> bool {
+        (left - (self.volume - takes)).abs() <= self.loose
+    }
 }
 
 /// The x each of the four boxes writes its corner at, and how far that is off
@@ -265,16 +271,18 @@ pub fn plates_cut_at_an_edge_and_at_a_corner() -> Vec<(Part, Vec<Step>)> {
         .collect()
 }
 
-/// The bar of [`bar_with_a_round`], its round of radius 2.5, then of the
-/// radius a program that keeps its numbers in single precision writes for it,
-/// 3.7e-8 more, which its four corners stand 4.3e-4 past its upright edges
-/// for: its end, 5 by 10, may be taken at either. With each, a post through
-/// it, a block astride a flank's edge and one over a corner the round begins
-/// at.
+/// The radius of the bar's round, then the one a program that keeps its
+/// numbers in single precision writes for it, 3.7e-8 more.
+const BAR_ROUNDS: [f64; 2] = [2.5, 2.50000003725292];
+
+/// The bar of [`bar_with_a_round`], its round of each of [`BAR_ROUNDS`]: for
+/// the second its four corners stand 4.3e-4 past its upright edges, and its
+/// end, 5 by 10, may be taken at either. With each, a post through it, a block
+/// astride a flank's edge and one over a corner the round begins at.
 pub fn bars_cut() -> Vec<(Part, Vec<Step>)> {
-    [2.5, 2.50000003725292]
+    BAR_ROUNDS
         .into_iter()
-        .map(|radius: f64| {
+        .map(|radius| {
             let part = Part {
                 what: format!("the bar whose round is written {radius} in radius"),
                 text: bar_with_a_round(radius),
@@ -312,6 +320,46 @@ pub fn bars_cut() -> Vec<(Part, Vec<Step>)> {
             (part, steps)
         })
         .collect()
+}
+
+/// A plate or a bar, and its square end, whose four edges run into none of its
+/// rounds.
+pub struct SquareEnd {
+    pub part: Part,
+    /// The two faces each edge of the end is between, and how long it is.
+    pub edges: [([u32; 2], f64); 4],
+    /// How close two places of the part are taken for one: a fifty-millionth
+    /// of its reach, or a hundredth more than its corners stand off the edges
+    /// that end there and than twice what they stand off the faces round them.
+    pub hair: f64,
+}
+
+/// The four plates, whose end is 20 by 10, and the two bars, whose end is 5
+/// by 10. The tip of a plate stands off one of its two rounds, by all or by
+/// half of what their centres are apart; the corners of a bar stand off its
+/// upright edges.
+pub fn square_ends() -> Vec<SquareEnd> {
+    let plates = plates()
+        .zip([0.0, 4e-6, 2e-6, 4e-6])
+        .map(|(part, off)| SquareEnd {
+            part,
+            edges: [
+                ([0, 6], 20.0),
+                ([1, 6], 20.0),
+                ([2, 6], 10.0),
+                ([5, 6], 10.0),
+            ],
+            hair: (2e-8 * 40.0_f64).max(2.02 * off),
+        });
+    let bars = bars_cut()
+        .into_iter()
+        .zip(BAR_ROUNDS)
+        .map(|((part, _), radius)| SquareEnd {
+            part,
+            edges: [([0, 5], 5.0), ([1, 5], 5.0), ([2, 5], 10.0), ([4, 5], 10.0)],
+            hair: (2e-8 * 32.5_f64).max(1.01 * past_the_flanks(radius)),
+        });
+    plates.chain(bars).collect()
 }
 
 /// The area between a circle of `radius` about the origin and the axis, from

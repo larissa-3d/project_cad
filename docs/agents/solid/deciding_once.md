@@ -74,6 +74,24 @@ say how far matter is moved, and twenty slacks would move it by a depth the
 part may have been drawn with. A body of our own has no slack, and is written
 and read without one.
 
+So a length taken from the tolerance covers the slack once: `scale.hair()`,
+never `Scale::HAIR * eps`, which the two are to the bit where there is no
+slack. That holds for the room the drawing leaves round an end of the curve
+two walls meet along, round a corner a ruling comes near and between the
+samples of two loops a hair apart — at twenty slacks it took every sample of a
+small bore's rim for its end, and the body was not drawn — and for how near its
+seam a torus is cut again. The prism of a chamfer or a fillet stands off the
+faces of its edge by twice the hair at least (`clear`, in
+`body/exact/wedge/section.rs`): nearer, its walls would be laid on them.
+
+One allowance follows the tolerance twenty times over, slack or none: how far
+two arcs lying on two surfaces decided to touch may part and still be one
+(decision 6). It moves no matter — both arcs stand within `EPS` of both
+surfaces already — and what they part by is `EPS` over the sine of the angle a
+third surface crosses at, which grows with whatever `EPS` is. A tool, raised or
+turned from its drawing, is read at its own reach, without the slack of the
+part it is laid on: twenty of its `EPS` are its hair.
+
 The decisions, in the order taken, once per operation:
 
 1. **Surface identity.** Each surface of the second operand is compared with

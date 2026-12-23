@@ -44,7 +44,8 @@
 //! - A file whose corners are past the cap is refused on opening, with a
 //!   reason of its own: it names the corner by an edge that ends there —
 //!   `a_step_refused_for_a_corner_is_told_which_edge_the_corner_ends`; told
-//!   apart from an edge off its faces and from a trim off its corner —
+//!   apart, the three naming one edge, from an edge off its faces and from a
+//!   trim off its corner —
 //!   `every_other_way_a_step_file_is_declined_is_told_apart_naming_what_it_stops_at`
 
 use std::collections::BTreeSet;
@@ -244,8 +245,6 @@ fn a_step_refused_for_a_corner_is_told_which_edge_the_corner_ends() {
     );
 }
 
-/// The three told by an edge name the same one, so that their words alone tell
-/// them apart.
 #[test]
 fn every_other_way_a_step_file_is_declined_is_told_apart_naming_what_it_stops_at() {
     let ways: [(Unread, &[&str]); 11] = [
