@@ -23,7 +23,6 @@ use glam::DVec2;
 
 use super::{Arena, Operands, Operation};
 use crate::brep::curve::{Circle, Curve, Wall};
-use crate::brep::scale::Scale;
 use crate::brep::surface::{Surface, Torus};
 use crate::brep::topology::{Edge, EdgeId, SurfaceId};
 
@@ -119,7 +118,7 @@ pub(super) fn reseamed(arena: &mut Arena, operands: &Operands) {
             )
             .map(|angle| angle.rem_euclid(TAU))
             .collect();
-        let room = Scale::HAIR * eps / torus.radius;
+        let room = operands.scale.hair() / torus.radius;
         let cut = torus.seam + PI;
         let on_the_cut = |angle: &f64| ((angle - cut + PI).rem_euclid(TAU) - PI).abs() <= room;
         let across = |span: &Vec<f64>| {

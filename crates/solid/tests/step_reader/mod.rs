@@ -15,6 +15,7 @@ mod measure;
 pub mod off_its_edges;
 mod text;
 pub mod thin_features;
+pub mod turned_features;
 
 mod geometry;
 

@@ -11,6 +11,7 @@ use crate::step;
 #[allow(dead_code)]
 #[path = "../../../tests/step_reader/hand_written.rs"]
 mod hand_written;
+#[allow(dead_code)]
 #[path = "../../../tests/step_reader/off_its_edges.rs"]
 mod off_its_edges;
 

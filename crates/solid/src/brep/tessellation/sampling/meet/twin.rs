@@ -23,7 +23,6 @@ use glam::{DQuat, DVec3};
 
 use super::{Around, alone};
 use crate::brep::curve::{Curve, Meet, Wall};
-use crate::brep::scale::Scale;
 use crate::brep::surface::Cylinder;
 use crate::brep::tessellation::contact;
 use crate::brep::tessellation::sampling::cone::Grid;
@@ -51,7 +50,7 @@ pub(super) fn shared(
     for (pair, drift) in around.1.sharing() {
         let radius = pair[0].radius.min(pair[1].radius);
         let apart = drift.min(tolerance / radius);
-        let hair = Scale::HAIR * eps / radius;
+        let hair = body.scale().hair() / radius;
         let Some(side) = (0..2).find(|side| held.contains(&Wall::Cylinder(pair[*side]))) else {
             continue;
         };

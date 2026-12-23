@@ -21,7 +21,15 @@
 //!   slack, and nothing is lost of either;
 //! - one edge or one face across itself, a hole narrower than the slack;
 //! - two places far apart whose surfaces are nearly one, as two pads of which
-//!   one stands higher by less than the slack: they are laid on one surface.
+//!   one stands higher by less than the slack: they are laid on one surface;
+//! - a feature thinner than the hair, twenty billionths of the reach, by
+//!   design: two walls that near one another are laid as one on a part whose
+//!   corners are right too. The file opens with the feature on it, or is
+//!   refused for a face it turns inside out, and a step on the body takes the
+//!   feature's two sides for one: a ledge is gone from what is made, by no more
+//!   matter than the hair over it, a slit or a wall declines the step, and a
+//!   wall between two hollows may be left with no thickness, its two faces one
+//!   on the other.
 
 use std::collections::BTreeSet;
 

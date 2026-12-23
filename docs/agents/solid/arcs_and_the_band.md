@@ -34,8 +34,8 @@ Back to the [`larissa_solid` index](README.md).
    of one radius a hair beside one of them: there it lies over its stretch
    alone, and is seen there as in [`a_round_or_an_edge_a_hair_away.md`](a_round_or_an_edge_a_hair_away.md), under "Everything else is derived".
    Two arcs between the same corners that both lie on two surfaces decided
-   to touch are one when they part by no more than the hair, `HAIR`
-   tolerances: they are where a third surface crosses the band, each the
+   to touch are one when they part by no more than `HAIR` tolerances, the
+   slack of a file read counted as often: they are where a third surface crosses the band, each the
    curve it cuts on one of the two, standing within `EPS` of both, and they
    part by `EPS` over the sine of the angle the third crosses at — a cone's
    wall crossing a wedge's wall a hair inside a block's side at 45°, 1.08e-8
