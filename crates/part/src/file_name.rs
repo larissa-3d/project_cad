@@ -1,13 +1,15 @@
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use crate::PartFileError;
 use crate::ports::Files;
 
-const PART_EXTENSION: &str = "lpart";
+/// What a part file is named with.
+pub const PART_EXTENSION: &str = "lpart";
 const STEP_EXTENSIONS: [&str; 2] = ["step", "stp"];
 
 /// Whether `path` names a part file, whatever the case of its extension.
-pub fn is_a_part(path: &Path) -> bool {
+pub(crate) fn is_a_part(path: &Path) -> bool {
     is_named_with(path, &[PART_EXTENSION])
 }
 
@@ -28,6 +30,24 @@ fn is_named_with(path: &Path, extensions: &[&str]) -> bool {
             .iter()
             .any(|known| found.eq_ignore_ascii_case(known))
     })
+}
+
+/// What a path is called: a part without its extension, a STEP with it, which
+/// tells it from a part of the same name, a folder without the road that leads
+/// to it. The one place that decides, so the panel and a message about a name
+/// taken agree.
+pub fn name_of(path: &Path) -> String {
+    let stem = if is_a_part(path) {
+        path.file_stem()
+    } else {
+        path.file_name()
+    };
+    said(stem, path)
+}
+
+pub(crate) fn said(name: Option<&OsStr>, path: &Path) -> String {
+    name.map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| path.display().to_string())
 }
 
 /// The name a new part takes in `dir`, and where it lands.

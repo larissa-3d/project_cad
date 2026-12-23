@@ -48,8 +48,10 @@ Back to the [crate page](README.md).
   when a drawing stands on it; a circular pattern listed once, its copies under it, a double-click
   reopening its panel (entering its sketch first)
   File: `app/src/screens/part_tree/state/clicks.rs`, `app/src/screens/part_tree/view.rs`,
-  `app/src/screens/part_tree/view/pattern.rs`, `app/src/panels.rs`
-  Way in: `TreeAction`, `clicked`, `clickable`, `marked`, `take`, `section_delete_confirm`
+  `app/src/screens/part_tree/view/pattern.rs`, `app/src/screens/part_tree/view/section.rs` for a
+  kept section's row and the question, `app/src/panels.rs`
+  Way in: `TreeAction`, `clicked`, `clickable`, `marked`, `take`; `section`,
+  `section_delete_confirm`
 - The history folded at the bottom of the Part panel: one flat line per action, numbered with
   sections left out, a sketch and a volume named as their rows are, an edge chamfered or rounded
   reading its value, or the value asked and the value taken when the faces gave less, undone lines

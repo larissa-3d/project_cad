@@ -1,13 +1,14 @@
 //! A part read from a STEP or an STL file: the bodies another program drew,
 //! held as they were read.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Utc};
 use larissa_solid::{Body, stl};
 
 use super::PartDocument;
 use crate::errors::PartFileError;
+use crate::file_name::{is_a_part, name_of};
 use crate::history::{Import, Operation};
 use crate::ports::Files;
 
@@ -44,6 +45,18 @@ pub enum NotEditable {
     TooLong,
     /// Its STEP file holds that many bodies, and a part stands on one.
     SeveralBodies(usize),
+}
+
+/// Why a reference is not made a part of its own in the file asked for.
+#[derive(Debug)]
+pub enum NotMade {
+    /// The file is not named as a part's.
+    NotAPart(PathBuf),
+    /// Something is already there, which is never written over.
+    Taken(PathBuf),
+    NotEditable(NotEditable),
+    /// The part could not be written.
+    File(PartFileError),
 }
 
 impl PartDocument {
@@ -96,6 +109,26 @@ impl PartDocument {
         let (source, body) = reference.stood_on()?;
         let mut part = Self::new(self.name(), now);
         part.apply(Operation::Import(source.clone().read_as(body.clone())));
+        Ok(part)
+    }
+
+    /// The part `made_editable` gives, named after the file at `path` and
+    /// written there with the geometry it shows, or why it is not.
+    pub fn made_editable_in(
+        &self,
+        files: &impl Files,
+        path: &Path,
+        now: DateTime<Utc>,
+    ) -> Result<Self, NotMade> {
+        if !is_a_part(path) {
+            return Err(NotMade::NotAPart(path.to_path_buf()));
+        }
+        if files.exists(path) {
+            return Err(NotMade::Taken(path.to_path_buf()));
+        }
+        let mut part = self.made_editable(now).map_err(NotMade::NotEditable)?;
+        part.metadata.name = name_of(path);
+        part.put_away(files, path, now).map_err(NotMade::File)?;
         Ok(part)
     }
 

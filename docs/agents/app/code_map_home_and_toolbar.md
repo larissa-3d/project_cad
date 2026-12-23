@@ -92,14 +92,14 @@ Back to the [crate page](README.md).
   `app/tests/importing_a_step_file.rs`, `app/tests/importing_an_stl_file.rs`,
   `app/tests/opening_a_step_file_from_anywhere.rs`
 - An import made editable, from the button beside the notice that it cannot be modified: the save
-  dialog on its name, the path checked — a `.lpart`, and none already there —, the part written, and
-  only then opened in the import's place, seen from where the import was; a refusal or a failed
-  write leaves the import open and takes the pill; greyed with its reason on an STL, on several
-  bodies and on a file too long (#1196)
+  dialog on its name, the part written there by `larissa_part`, which checks the path, and only then
+  opened in the import's place, seen from where the import was; a refusal or a failed write leaves
+  the import open and takes the pill; greyed with its reason on an STL, on several bodies and on a
+  file too long (#1196)
   File: `app/src/app/opening.rs`, `app/src/screens/title_bar/`,
   `app/src/screens/viewport/opening_view.rs`, `app/src/wording/making_editable.rs`
-  Way in: `CaoApp::make_editable`, `written_editable`; `TitleBar::make_editable`, `Asked`;
-  `ViewportState::stand_as`; `why_not`, `not_a_part_s_path`;
+  Way in: `CaoApp::make_editable`, `PartDocument::made_editable_in`; `TitleBar::make_editable`,
+  `Asked`; `ViewportState::stand_as`; `why_not`, `not_made`;
   `app/tests/making_an_import_editable.rs`
 - A reference part changes under no command and takes no new sketch: every command that would draw
   in it, raise or cut matter, blend an edge, move through its history or rewrite it is neither

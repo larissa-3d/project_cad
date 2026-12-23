@@ -29,8 +29,8 @@ mod step_counts;
 mod variables;
 
 pub use glance::Glance;
-pub use reference::NotEditable;
 use reference::Reference;
+pub use reference::{NotEditable, NotMade};
 use sections::SectionChoices;
 pub use step_counts::StepCounts;
 pub use variables::{Refused, Use};

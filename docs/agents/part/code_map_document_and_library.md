@@ -28,6 +28,11 @@ Back to the [crate page](README.md).
   `Import`, `Operation::Import`, `StepKind::Import`, `History::import`, `History::floor`,
   `History::can_compact`;
   `part/tests/an_import_is_made_a_part_of_its_own.rs`
+- That part written in the file asked for and named after it: refused at a path that is not a
+  `.lpart` and where a file already is, and nothing written when the reference is not made editable
+  (#1196)
+  File: `part/src/document/reference.rs`
+  Way in: `PartDocument::made_editable_in`, `NotMade`; `part/src/document/tests/made_editable_in.rs`
 
 | What one is after | File | Way in |
 | --- | --- | --- |
@@ -61,8 +66,8 @@ Back to the [crate page](README.md).
 | What fails when opening a part, a STEP file the reader declines among them | `part/src/errors.rs` | `PartFileError`, `PartFileError::Unread` |
 | What a part asks of a filesystem | `part/src/ports/files.rs` | `Files`, `FileError` |
 | What browsing a folder of parts asks of it | `part/src/ports/folders.rs` | `Folders`, `Entry` |
-| Which files the library lists — a part, and a `.step` or a `.stp` in any case, not an `.stl` — and what tells one from the other (#1214) | `part/src/file_name.rs` | `is_listed`, `is_a_part`, `is_a_step` |
-| The tree of folders and parts under a root, a STEP file among the parts under its name with its extension (#1214) | `part/src/library/mod.rs` | `read`, `Folder`, `Part`, `name_of`, `name_to_retype` |
+| Which files the library lists — a part, and a `.step` or a `.stp` in any case, not an `.stl` — and what tells one from the other (#1214) | `part/src/file_name.rs` | `is_listed`, `is_a_part`, `is_a_step`, `PART_EXTENSION` |
+| The tree of folders and parts under a root, a STEP file among the parts under its name with its extension (#1214) | `part/src/library/mod.rs` | `read`, `Folder`, `Part`, `name_to_retype`, `name_of` (written in `file_name.rs`) |
 | Making a folder, renaming, moving, throwing away; a STEP renamed keeps its extension as it is written, its file moved and never written (#1214) | `part/src/library/tidying.rs` | `create_folder`, `rename_folder`, `rename_part`, `move_part`, `discard`, `file_name::asked_for` |
 | A filesystem for tests | `part/src/adapters/in_memory_files.rs` | `InMemoryFiles`, behind `test-support` |
 | The real filesystem, atomic writes | `app/src/adapters/files.rs` | `DiskFiles` |

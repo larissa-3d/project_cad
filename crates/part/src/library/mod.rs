@@ -1,11 +1,11 @@
-use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 mod tidying;
 
 pub use tidying::{create_folder, discard, move_part, rename_folder, rename_part};
 
-use crate::file_name::{is_a_part, is_listed};
+pub use crate::file_name::name_of;
+use crate::file_name::{is_listed, said};
 use crate::ports::{FileError, Folders};
 
 /// A folder of the library, and everything under it.
@@ -102,28 +102,10 @@ fn keep_matching(folder: &Folder, query: &str) -> Folder {
     }
 }
 
-/// What a path is called: a part without its extension, a STEP with it, which
-/// tells it from a part of the same name, a folder without the road that leads
-/// to it. The one place that decides, so the panel and a message about a name
-/// taken agree.
-pub fn name_of(path: &Path) -> String {
-    let stem = if is_a_part(path) {
-        path.file_stem()
-    } else {
-        path.file_name()
-    };
-    said(stem, path)
-}
-
 /// What the field a listed file is renamed in starts from: its name without its
 /// extension, which `rename_part` puts back.
 pub fn name_to_retype(file: &Path) -> String {
     said(file.file_stem(), file)
-}
-
-fn said(name: Option<&OsStr>, path: &Path) -> String {
-    name.map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_else(|| path.display().to_string())
 }
 
 fn in_reading_order(one: &str, other: &str) -> std::cmp::Ordering {

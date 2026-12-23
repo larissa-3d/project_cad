@@ -1104,16 +1104,35 @@ fn inside_the_canvas(app: &App, at: egui::Pos2, what: &str) -> egui::Pos2 {
 pub fn click_at(app: &mut App, pos: egui::Pos2) {
     app.hover_at(pos);
     app.run();
-    for pressed in [true, false] {
-        app.event(egui::Event::PointerButton {
-            pos,
-            button: egui::PointerButton::Primary,
-            pressed,
-            modifiers: egui::Modifiers::NONE,
-        });
-        app.run();
-    }
+    press_and_let_go(
+        app,
+        pos,
+        egui::PointerButton::Primary,
+        egui::Modifiers::NONE,
+    );
     hold_the_canvas(app);
+}
+
+/// A press, and its release at the very next frame. The screen is not left to
+/// settle in between: each frame it asks for would hold the press a quarter of
+/// a second more, a thread may ask for one at any moment, and past 0.8 s
+/// `egui` takes no press for a click.
+fn press_and_let_go(
+    app: &mut App,
+    pos: egui::Pos2,
+    button: egui::PointerButton,
+    modifiers: egui::Modifiers,
+) {
+    let event = |pressed: bool| egui::Event::PointerButton {
+        pos,
+        button,
+        pressed,
+        modifiers,
+    };
+    app.event(event(true));
+    app.step();
+    app.event(event(false));
+    app.run();
 }
 
 pub fn type_into_the_only_field(app: &mut App, text: &str) {
@@ -1498,15 +1517,7 @@ pub fn click_with(app: &mut App, at: egui::Pos2, modifiers: egui::Modifiers) {
     app.hover_at(at);
     app.event(egui::Event::ModifiersChanged(modifiers));
     app.run();
-    for pressed in [true, false] {
-        app.event(egui::Event::PointerButton {
-            pos: at,
-            button: egui::PointerButton::Primary,
-            pressed,
-            modifiers,
-        });
-        app.run();
-    }
+    press_and_let_go(app, at, egui::PointerButton::Primary, modifiers);
     app.event(egui::Event::ModifiersChanged(egui::Modifiers::NONE));
     app.run();
     hold_the_canvas(app);
@@ -1925,15 +1936,12 @@ pub fn right_click(app: &mut App, label: &str) {
         .center();
     app.hover_at(at);
     app.run();
-    for pressed in [true, false] {
-        app.event(egui::Event::PointerButton {
-            pos: at,
-            button: egui::PointerButton::Secondary,
-            pressed,
-            modifiers: egui::Modifiers::NONE,
-        });
-        app.run();
-    }
+    press_and_let_go(
+        app,
+        at,
+        egui::PointerButton::Secondary,
+        egui::Modifiers::NONE,
+    );
     hold_the_canvas(app);
 }
 

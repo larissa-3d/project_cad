@@ -96,6 +96,12 @@
 //! - a file of several bodies, out of the issue's scope, and a mesh, which is
 //!   no STEP file, are not made editable, and the answer says which it is —
 //!   `an_import_of_two_bodies_or_a_mesh_says_why_it_is_not_made_editable`
+//! - the part is written at the path chosen, under the name of its file; a path
+//!   that is no `.lpart`'s, a file already there, an import that cannot be made
+//!   editable and a write that fails are each told apart, and none of them
+//!   writes a part — no test: here; held in
+//!   `crates/part/src/document/tests/made_editable_in.rs`, over files kept in
+//!   memory
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;

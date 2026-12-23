@@ -123,8 +123,6 @@ fn the_step_reader_of_a_part_on_an_import_has_a_box_for_each_key_step_the_import
     );
 }
 
-/// The reading point is a rank among the history's key steps, and the reader
-/// hands over the rank of the box clicked: the two have to count alike.
 #[test]
 fn each_box_of_a_part_on_an_import_reads_it_through_the_step_it_names() {
     let document = an_import_with_steps_on_it();
