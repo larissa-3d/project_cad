@@ -129,7 +129,9 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// 48: such a body is then cut again with the samples two touching edges leave
 /// about a tolerance apart made one place, which draws whole a wall no finer
 /// cut lays out (#872).
-const REBUILT_BY: u32 = 48;
+/// 49: such a body is cut again last at a tenth of the tolerance, which draws
+/// uncrossed two walls a hair apart that no nearer cut parts (#755).
+const REBUILT_BY: u32 = 49;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {

@@ -344,6 +344,74 @@
 //!   regresses, and three draws still cross on a cone face, each beside a
 //!   cylinder a hair from it, on `main` as here: 352000000001075,
 //!   354000000001980 and 354000000005188, which are #1281's
+//!
+//! Seed 353000000013233, shrunk, is refused rather than drawn wrong. The bore
+//! leaning 0.001°, which the kernel reads at the other's radius of 22.5,
+//! crosses the line the 45° bore touches a face along twice, 1.6e-3 apart, and
+//! stands 7e-9 beyond the face between the two, several times under the part's
+//! tolerance; the two bores meet at a node on that face too within the
+//! tolerance, 8e-4 along the face from the middle of the two crossings. One
+//! point of three walls is read as three corners joined by runs with no room
+//! between their faces: the leaning bore's run between the two crossings
+//! cannot be laid on the other bore (`brep/domain/traced/taken.rs`), and
+//! `brep/assembly.rs` refuses the step. Making the three corners one is
+//! #1272's.
+//!
+//! Closes #755.
+//! - Each of the nineteen cases above is pinned and holds on both kernels, or
+//!   is declined for a reason recorded here — eighteen hold, ten of them held
+//!   in this file, by
+//!   `seed_352000000000074_a_shaft_and_a_bore_of_its_radius_2e_5_apart_bored_again_at_30_degrees_keeps_every_rule`,
+//!   `seed_352000000000074_the_same_bores_keep_every_rule_through_the_application_s_body`,
+//!   `seed_352000000005489_a_shaft_and_a_bore_of_its_radius_two_hundredths_apart_bored_again_at_51_degrees_keeps_every_rule`,
+//!   `seed_352000000005489_the_same_bores_keep_every_rule_through_the_application_s_body`,
+//!   `seed_352000000009612_a_shaft_and_a_bore_of_its_radius_two_hundredths_apart_joined_to_a_post_at_60_degrees_keeps_every_rule`,
+//!   `seed_352000000009612_the_same_bore_and_post_keep_every_rule_through_the_application_s_body`,
+//!   `seed_352000000010441_a_shaft_and_a_bore_of_its_radius_8e_4_apart_bored_again_at_45_degrees_keeps_every_rule`,
+//!   `seed_352000000010441_the_same_bores_keep_every_rule_through_the_application_s_body`,
+//!   `seed_352000000012683_a_shaft_and_a_bore_of_its_radius_4e_3_apart_joined_to_a_post_of_its_radius_square_to_both_keeps_every_rule`,
+//!   `seed_352000000012683_the_same_bore_and_post_keep_every_rule_through_the_application_s_body`,
+//!   `seed_352000000014009_a_shaft_and_a_bore_of_its_radius_0_35_apart_bored_square_by_a_quarter_of_its_radius_keeps_every_rule`,
+//!   `seed_352000000014009_the_same_bores_keep_every_rule_through_the_application_s_body`,
+//!   `seed_354000000007504_a_shaft_and_a_bore_of_its_radius_a_tenth_apart_bored_again_at_75_degrees_keeps_every_rule`,
+//!   `seed_354000000007504_the_same_bores_keep_every_rule_through_the_application_s_body`,
+//!   `seed_353000000011653_a_shaft_bored_at_75_degrees_then_by_a_square_a_hair_inside_its_wall_keeps_every_rule`,
+//!   `seed_353000000011653_the_same_bores_keep_every_rule_through_the_application_s_body`,
+//!   `seed_354000000006300_a_shaft_cut_by_a_cone_then_joined_to_a_square_a_hair_inside_its_wall_keeps_every_rule`,
+//!   `seed_354000000006300_the_same_shaft_and_square_keep_every_rule_through_the_application_s_body`,
+//!   `seed_354000000017912_a_shaft_bored_at_45_degrees_then_by_a_square_a_hair_from_its_wall_keeps_every_rule`,
+//!   `seed_354000000017912_the_same_bores_keep_every_rule_through_the_application_s_body`;
+//!   six in `crates/solid/tests/a_cone_between_two_walls_a_hair_apart.rs`, by
+//!   `seed_353000000005193_a_shaft_and_a_bore_of_its_radius_3e_4_apart_joined_to_a_cone_across_them_keeps_every_rule`,
+//!   `seed_353000000005193_the_same_bore_and_cone_keep_every_rule_through_the_application_s_body`,
+//!   `seed_353000000005461_a_shaft_cut_by_a_cone_across_then_bored_by_its_radius_6e_3_off_its_axis_keeps_every_rule`,
+//!   `seed_353000000005461_the_same_cone_and_bore_keep_every_rule_through_the_application_s_body`,
+//!   `seed_353000000014733_a_shaft_and_a_bore_of_its_radius_9e_5_apart_cut_by_a_cone_leaning_30_degrees_keeps_every_rule`,
+//!   `seed_353000000014733_the_same_bore_and_cone_keep_every_rule_through_the_application_s_body`,
+//!   `seed_354000000002444_a_shaft_cut_by_a_cone_across_then_bored_a_hair_inside_its_wall_2e_7_off_its_axis_keeps_every_rule`,
+//!   `seed_354000000002444_the_same_cone_and_bore_keep_every_rule_through_the_application_s_body`,
+//!   `seed_353000000008193_a_block_bored_along_its_length_tangent_to_two_faces_then_cut_by_a_cone_leaning_18_degrees_keeps_every_rule`,
+//!   `seed_353000000008193_the_same_bore_and_cone_keep_every_rule_through_the_application_s_body`,
+//!   `seed_354000000012842_a_block_cut_by_a_cone_leaning_45_degrees_then_bored_along_its_length_tangent_to_two_faces_keeps_every_rule`,
+//!   `seed_354000000012842_the_same_cone_and_bore_keep_every_rule_through_the_application_s_body`;
+//!   two in
+//!   `crates/solid/tests/a_block_face_a_leaning_bore_touches_is_drawn_without_a_fold.rs`,
+//!   by
+//!   `seed_354000000000132_a_block_bored_by_a_cylinder_leaning_1e_3_degrees_tangent_to_two_faces_then_joined_to_a_post_keeps_every_rule`,
+//!   `seed_354000000000132_the_same_bore_and_post_keep_every_rule_through_the_application_s_body`,
+//!   `seed_352000000002266_a_shaft_cut_by_a_cone_across_then_bored_by_its_radius_1e_5_off_its_axis_keeps_every_rule`,
+//!   `seed_352000000002266_the_same_cone_and_bore_keep_every_rule_through_the_application_s_body`;
+//!   and 353000000013233 is declined, for the reason above —
+//!   `seed_353000000013233_a_block_bored_at_45_degrees_tangent_to_two_faces_then_along_its_length_grazing_both_is_declined_as_unverified`,
+//!   `seed_353000000013233_the_same_bores_are_declined_as_unverified_through_the_application_s_body`
+//! - No draw regresses against `main`, seed by seed — no test: a campaign
+//!   measurement, the walls sets 352000000000000, 353000000000000 and
+//!   354000000000000 run on both kernels on `main` and on the branch and
+//!   compared seed by seed, recorded in `docs/archive/exact-kernel-failures.md`
+//!
+//! The shrunk case of 353000000016959, two walls 6e-8 apart where a cone meets
+//! them, is of the same family and is pinned under #755 in
+//! `no_two_faces_fold_through_each_other_at_a_vertex_where_three_walls_meet.rs`.
 
 #[allow(dead_code, unused_imports)]
 mod random_solids;
@@ -644,6 +712,18 @@ fn answered<K: Kernel>(case: &Case, kernel: &K) -> Result<K::Body, Declined> {
         body = kernel.combined(&body, &tool, step.mode)?;
     }
     Ok(body)
+}
+
+/// A case built up to its last step, and that step refused as unverified.
+fn declined_as_unverified_at_its_last_step<K: Kernel>(case: &Case, kernel: &K) {
+    let mut before = case.clone();
+    before.steps.pop();
+    assert_eq!(answered(&before, kernel).err(), None, "{before}");
+    assert_eq!(
+        answered(case, kernel).err(),
+        Some(Declined::Unverified),
+        "once this case is built, pin it as holding every rule\n{case}"
+    );
 }
 
 /// A decline the scope rule excuses, and only as unsupported.
@@ -2240,6 +2320,87 @@ fn seed_354000000007504_a_shaft_and_a_bore_of_its_radius_a_tenth_apart_bored_aga
 fn seed_354000000007504_the_same_bores_keep_every_rule_through_the_application_s_body() {
     random_solids::holds_through_the_application(
         &a_shaft_and_a_bore_of_its_radius_a_tenth_apart_bored_again_at_75_degrees(),
+    );
+}
+
+fn a_shaft_and_a_bore_of_its_radius_2e_5_apart_bored_again_at_30_degrees() -> Case {
+    Case::new(
+        Leaf::prism(Plane::xy(0.0), Outline::circle([2.0, -2.0], 2.0), 7.0),
+        vec![
+            Step::cut(Leaf::prism(
+                Plane::tilted(
+                    [1.999979056048976, -2.0, -8.499999999981723],
+                    [0.0, 0.0, 0.0],
+                ),
+                Outline::circle([0.0, 6e-8], 2.0),
+                24.0,
+            )),
+            Step::cut(Leaf::prism(
+                Plane::tilted([-4.0, -2.0, -4.0], [0.0, 30.0, 0.0]),
+                Outline::circle([-0.0, -0.0], 2.0),
+                24.0,
+            )),
+        ],
+    )
+}
+
+#[test]
+fn seed_352000000000074_a_shaft_and_a_bore_of_its_radius_2e_5_apart_bored_again_at_30_degrees_keeps_every_rule()
+ {
+    random_solids::holds_exactly(
+        &a_shaft_and_a_bore_of_its_radius_2e_5_apart_bored_again_at_30_degrees(),
+    );
+}
+
+#[test]
+fn seed_352000000000074_the_same_bores_keep_every_rule_through_the_application_s_body() {
+    random_solids::holds_through_the_application(
+        &a_shaft_and_a_bore_of_its_radius_2e_5_apart_bored_again_at_30_degrees(),
+    );
+}
+
+fn a_block_bored_at_45_degrees_tangent_to_two_faces_then_along_its_length_grazing_both() -> Case {
+    Case::new(
+        Leaf::prism(
+            Plane::xy(-20.0),
+            Outline::rectangle([-28.0, -25.0], [18.0, 20.0]),
+            48.0,
+        ),
+        vec![
+            Step::cut(Leaf::prism(
+                Plane::tilted(
+                    [-80.59813009567057, -2.5, -71.84813009567056],
+                    [0.0, 45.0, 0.0],
+                ),
+                Outline::circle([0.0, 0.0], 22.5),
+                214.0,
+            )),
+            Step::cut(Leaf::prism(
+                Plane::tilted(
+                    [-5.0, -2.498134035320324, -103.16190085505933],
+                    [0.001, 0.0, 0.0],
+                ),
+                Outline::circle([-0.0, -0.0], 22.49999995),
+                214.0,
+            )),
+        ],
+    )
+}
+
+#[test]
+fn seed_353000000013233_a_block_bored_at_45_degrees_tangent_to_two_faces_then_along_its_length_grazing_both_is_declined_as_unverified()
+ {
+    declined_as_unverified_at_its_last_step(
+        &a_block_bored_at_45_degrees_tangent_to_two_faces_then_along_its_length_grazing_both(),
+        &Exact,
+    );
+}
+
+#[test]
+fn seed_353000000013233_the_same_bores_are_declined_as_unverified_through_the_application_s_body() {
+    declined_as_unverified_at_its_last_step(
+        &a_block_bored_at_45_degrees_tangent_to_two_faces_then_along_its_length_grazing_both(),
+        &Application,
     );
 }
 

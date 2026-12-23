@@ -57,6 +57,16 @@
 //! cut it joins them in, sampling being most of what a cut costs, and is
 //! skipped where those hold no such pair: it would make that cut over. The rest
 //! cut finer, the relays kept and the samples left apart.
+//!
+//! The finer cuts go down by steps to about a third of the tolerance, then
+//! straight to a tenth (#755). The steps catch a sampling that falls badly,
+//! which a neighbouring one does not. The last is for two walls a hair apart
+//! that part so slowly, beside a third, that no neighbouring cut tells them
+//! apart: only far finer triangles do. On the body that asked for it, the shrunk
+//! 353000000016959, every fraction tried down to a fifth left them crossed, and
+//! every one from 0.15 down parted them. It comes last because it lays the most
+//! triangles and can take as long as two of the others. A body no way makes
+//! right pays for it on top of all the others, each time it is cut.
 
 mod closing;
 mod contact;
@@ -121,7 +131,7 @@ impl From<f64> for Cutting {
 /// tolerance of each a share of the one asked. A way joining touches takes the
 /// samples of the cut that left them apart, its relays the same, and so comes
 /// after it, once.
-const AGAIN: [Cutting; 7] = [
+const AGAIN: [Cutting; 8] = [
     as_asked(Relays::Dropped, Touches::Apart),
     as_asked(Relays::Kept, Touches::Joined),
     as_asked(Relays::Dropped, Touches::Joined),
@@ -129,6 +139,7 @@ const AGAIN: [Cutting; 7] = [
     finer(0.75),
     finer(0.5),
     finer(0.35),
+    finer(0.1),
 ];
 
 const fn as_asked(relays: Relays, touches: Touches) -> Cutting {

@@ -87,8 +87,9 @@
 //!   a document
 //!
 //! Seed 353000000016959 is pinned as drawn, not shrunk: once the meet finds
-//! the other wall where it stands the draw holds, and its shrunk case still
-//! crosses, elsewhere.
+//! the other wall where it stands the draw holds, and its shrunk case crossed
+//! elsewhere, pinned under #755 in
+//! `no_two_faces_fold_through_each_other_at_a_vertex_where_three_walls_meet.rs`.
 
 // The drawing, the promise and the checks are the campaigns'; this file
 // only builds cases and holds them.
