@@ -104,7 +104,7 @@ impl Straight {
             .filter(|&(from, _)| !bent[from])
             .collect();
         let scale = scale(&contours, frame, &read, part_reach);
-        let tolerance = turn.resolution.max(Scale::HAIR * scale.eps());
+        let tolerance = turn.resolution.max(scale.hair());
         let mut laid = levels::laid(&read, &straight_runs, tolerance)?;
         slivers::cut_short(&mut laid, &rings, tolerance, &bent);
         let bends = bends::laid(&mut laid, &raw, &arcs, &runs, turn.on_the_axis, tolerance)?;

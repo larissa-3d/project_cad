@@ -20,8 +20,12 @@ const BEHIND: f64 = 1e4;
 /// is never stepped across, wherever it stands; where the kernel cannot
 /// follow that line, at the step alone, and a face whose winding there ties
 /// is left untold.
+///
+/// The tolerance is that of the body's reach, whatever slack its corners ask
+/// for (#1290): so many slacks behind a face would step out through the far
+/// side of the part.
 pub(super) fn inside_out(body: &Body) -> Option<usize> {
-    let eps = body.scale.eps();
+    let eps = Scale::of(body.scale.reach()).eps();
     for face in body.face_ids() {
         let lying = body.face(face);
         let Ok(Some(at)) = body.point_inside(face) else {

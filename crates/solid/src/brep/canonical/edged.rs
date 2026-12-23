@@ -84,7 +84,7 @@ fn offset(first: &Body, second: &Body, rank: usize, plane: &Plane, scale: Scale)
     let over_a_face = |point: DVec3| {
         faces.iter().any(|face| {
             matches!(
-                second.locate(*face, own.parameters(point), Scale::HAIR * eps),
+                second.locate(*face, own.parameters(point), scale.hair()),
                 Ok(Location::Inside | Location::Boundary)
             )
         })
@@ -113,10 +113,10 @@ fn offset(first: &Body, second: &Body, rank: usize, plane: &Plane, scale: Scale)
         let gap = (from + to) / 2.0;
         let crossed_far = along.iter().any(|surface| {
             matches!(surface, Surface::Plane(known)
-                if gap.abs() > Scale::HAIR * eps * known.normal.cross(plane.normal).length())
+                if gap.abs() > scale.hair() * known.normal.cross(plane.normal).length())
         });
         if (from - to).abs() > ROUNDING * eps
-            || gap.abs() > Scale::HAIR * eps
+            || gap.abs() > scale.hair()
             || crossed_far
             || ![ends[0], middle, ends[1]].into_iter().any(over_a_face)
         {

@@ -55,6 +55,16 @@ It can:
   an axis with a fixed sign, and a reference direction `u` read off the axis
   alone, so that parallel cylinders share where their angles start. The face
   carries which side the matter is on, not the surface.
+- **A tolerance of its own.** A body carries the scale its places are told
+  apart at: its reach, and, read from a STEP file whose corners stand off their
+  edges, the slack they ask for (#1290, `brep/scale.rs`);
+  [`deciding_once.md`](deciding_once.md#deciding-once) says how that is taken.
+  The file such a body is written to declares the slack as its uncertainty
+  where it is the wider of the two.
+  A slack past 5e-3 mm, or one that would take two places of the body for one —
+  two of them nearer one another than twice the slack — is refused, naming the
+  edge that stands furthest off its corners (`brep/listed/room.rs`, which says
+  what it does not see).
 - **Parameters.** A plane is read in `(s, t)` along its `u` and `v`; a cylinder
   in `(θ, h)`, the angle from `u` and the height along the axis; a sphere or a
   torus in `(θ, φ)`, the angle about the axis and the angle along the meridian

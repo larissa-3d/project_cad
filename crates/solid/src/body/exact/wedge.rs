@@ -373,7 +373,7 @@ const SHORTEST: f64 = 4.0;
 /// of the part: not a number, or shorter than [`SHORTEST`] `Scale::HAIR`
 /// tolerances.
 pub(super) fn too_short(length: f64, scale: Scale) -> bool {
-    length.is_nan() || length < SHORTEST * Scale::HAIR * scale.eps()
+    length.is_nan() || length < SHORTEST * scale.hair()
 }
 
 /// What an edge a step lays meets.

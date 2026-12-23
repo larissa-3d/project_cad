@@ -15,9 +15,10 @@ Back to the [crate page](README.md).
   `Cut::capped`
 - The bodies of a part written as the clear text of an ISO 10303-21 file under AP214, a manifold
   solid for each in millimetres, all in one representation of one product, each face on its exact
-  surface and each edge on its exact curve; declined as a whole when one body is on the flats, or
-  when a curve no STEP entity holds would take a B-spline of more pieces than the tolerance allows
-  (#688, #1216)
+  surface and each edge on its exact curve, the uncertainty declared that of the furthest reach, or
+  the widest slack of a body itself read from a file (#1290); declined as a whole when one body is
+  on the flats, or when a curve no STEP entity holds would take a B-spline of more pieces than the
+  tolerance allows (#688, #1216)
   File: `solid/src/step.rs`, `solid/src/step/instances.rs`, `solid/src/step/product.rs`,
   `solid/src/step/shell.rs`, `solid/src/step/geometry.rs`, `solid/src/step/geometry/spline.rs`,
   `solid/src/step/geometry/conic.rs`
@@ -40,7 +41,9 @@ Back to the [crate page](README.md).
   body built from the listing then held to the way its faces face, `inside_out` stepping behind
   every face from its point inside along its inward normal no further than the next crossing the
   line meets and finding the kernel's winding must hold matter there, and the body enclosing some
-  volume, else declined by the face's number as a face turned into its solid; declined as a whole by
+  volume, else declined by the face's number as a face turned into its solid; declined by the number
+  of the edge its corners stand furthest off where they ask for a slack past 5e-3 mm or for one as
+  wide as half the room between two places of the body (#1290); declined as a whole by
   the entity it stops at — malformed, no solid, a surface, an instance or a unit it does not take,
   an edge standing off its faces, a trim off its vertex — or by the kernel building no body of what
   it holds, or by a placement not read — by another operator, between frames not held, against the
@@ -54,7 +57,7 @@ Back to the [crate page](README.md).
   `solid/src/step/read/between.rs`, `solid/src/step/read/conic.rs`, `solid/src/step/read/fitted.rs`,
   `solid/src/step/read/laid_back.rs`, `solid/src/step/read/analytic.rs`,
   `solid/src/step/read/placing.rs`, `solid/src/step/read/occurring.rs`, `solid/src/step/facing.rs`
-  Way in: `step::read` → `Unread`, `listings`, `placements`, `placed_from`, `occurrences`, `maps_elsewhere`, `Unread::FaceInsideOut`, `inside_out`, `listing`, `Exchange`,
+  Way in: `step::read` → `Unread`, `listings`, `placements`, `placed_from`, `occurrences`, `maps_elsewhere`, `Unread::FaceInsideOut`, `Unread::CornerOffItsEdges`, `WIDEST_SLACK`, `inside_out`, `listing`, `Numbers`, `Exchange`,
   `Entity`, `instances`, `Value`, `Record`, `shells`, `corners`, `Lying`, `Spline`, `rational`,
   `own`, `allowance`, `laid_back`, `Run`, `Analytic`, `analytic`, `parameter`, `Stretch`, `holds`,
   `reach`
@@ -108,3 +111,14 @@ Back to the [crate page](README.md).
   of the curve or surface naming itself round, rather than crashing the reader (#1185, #1198)
   File: `solid/tests/a_broken_step_file_is_declined_rather_than_crashing.rs`
   Way in: `Unread::Malformed`
+- A STEP file whose corners stand a hair off its edges — FreeCAD's box with one corner moved, a plate
+  whose two rounds are centred 4e-6 apart, a bar whose round is written in single precision — bored,
+  notched and joined, written to STEP and read back; refused by the edge its corner stands furthest
+  off past the cap, or where a step or a wall as thin as that would be lost; and every fixture that
+  opens held to the faces, edges, corners and volume it opens with, a new one to be listed in
+  `step_reader/fixtures.rs` (#1290)
+  File: `solid/tests/a_step_part_whose_corners_stand_off_its_edges.rs`,
+  `solid/tests/step_reader/off_its_edges.rs`, `solid/tests/step_reader/thin_features.rs`,
+  `solid/tests/step_reader/fixtures.rs`, `solid/src/body/tests/corners_off_their_edges.rs`,
+  `solid/src/step/tests.rs`
+  Way in: `step::read`, `Unread::CornerOffItsEdges`

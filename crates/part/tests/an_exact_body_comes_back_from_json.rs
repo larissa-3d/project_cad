@@ -1,6 +1,16 @@
 //! The geometry cache writes the part's body as JSON. An exact body read back
 //! must be the very body written, so that the next step cut into it gives what
 //! a replay would.
+//!
+//! Closes #1290 — the whole transcription is in
+//! `crates/solid/tests/a_step_part_whose_corners_stand_off_its_edges.rs`; this
+//! is a body read from a file, its corners off its edges or not, in the cache.
+//! - Every fixture that opens today opens as the same body — one whose corners
+//!   lie where its edges end is written as it always was, with no word of a
+//!   slack — `a_body_whose_corners_lie_on_its_edges_is_written_with_no_slack`
+//! - A box whose corner stands off its edges is bored — read back from the
+//!   cache as well, being the very body written, slack included —
+//!   `a_body_whose_corner_stands_off_its_edges_comes_back_from_json_and_is_bored_as_before`
 
 use std::f64::consts::TAU;
 use std::sync::mpsc;
@@ -99,6 +109,43 @@ fn a_body_cut_at_a_slant_comes_back_from_json_and_cuts_as_before() {
     assert_eq!(read.difference(&bore), part.difference(&bore));
     assert_eq!(read.triangles(), part.triangles());
     assert!(part.is_exact(), "the post stays exact");
+}
+
+/// FreeCAD's box with a hole, its corner at (40, 30, 20) written at `x`.
+fn box_with_its_corner_at(x: &str) -> Body {
+    let file =
+        include_str!("../../solid/tests/fixtures/a_box_with_a_hole_exported_by_freecad.step");
+    let corner = "#96 = CARTESIAN_POINT('',(40.,30.,20.));";
+    assert!(file.contains(corner), "the box no longer writes {corner}");
+    let moved = file.replace(corner, &format!("#96 = CARTESIAN_POINT('',({x},30.,20.));"));
+    larissa_solid::step::read(&moved, 1.0)
+        .expect("the box opens")
+        .remove(0)
+}
+
+#[test]
+fn a_body_whose_corners_lie_on_its_edges_is_written_with_no_slack() {
+    let written = serde_json::to_string(&box_with_its_corner_at("40.")).expect("a body writes");
+
+    assert!(!written.contains("slack"), "{written}");
+}
+
+#[test]
+fn a_body_whose_corner_stands_off_its_edges_comes_back_from_json_and_is_bored_as_before() {
+    let part = box_with_its_corner_at("40.0000001");
+
+    let written = serde_json::to_string(&part).expect("a body writes");
+    let read: Body = serde_json::from_str(&written).expect("and reads back");
+
+    assert!(
+        written.contains("slack"),
+        "the box is written with no slack, so this holds nothing: {written}"
+    );
+    assert_eq!(read, part);
+    let bore = raised_on(&part, disc(DVec2::splat(8.0), 3.0), ground(), 20.0);
+    let bored = part.difference(&bore).expect("the kernel bores the box");
+    assert_eq!(read.difference(&bore), Ok(bored));
+    assert_eq!(read.triangles(), part.triangles());
 }
 
 /// The plane of the ground, which the slotted block is drawn on.

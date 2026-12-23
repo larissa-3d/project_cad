@@ -185,7 +185,7 @@ pub(super) fn met(
         .iter()
         .map(|&theta| other.gap(walked.point(DVec2::new(theta, 0.0))))
         .collect();
-    if widest(walked, other, &angles, &gaps) <= Scale::HAIR * eps {
+    if widest(walked, other, &angles, &gaps) <= scale.hair() {
         return None;
     }
     let walk = Walk {

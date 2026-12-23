@@ -31,6 +31,11 @@ const SAMPLES: usize = 512;
 /// the parameter.
 const SECTIONS: usize = 60;
 
+/// How many equal pieces a stretch is walked in for the places it comes low
+/// at one after the other, each closed in on: a kernel curve bends towards
+/// another and away again over far more than one of them.
+const STEPS: usize = 32;
+
 /// `(√5 − 1) / 2`, the share of its bracket a golden section keeps.
 const GOLDEN: f64 = 0.618_033_988_749_894_8;
 
@@ -115,12 +120,7 @@ impl Stretch {
         if let (Curve::Line(one), Curve::Line(two)) = (&self.curve, &other.curve) {
             return self.lines(one, other, two);
         }
-        let swapped = other.cost() > self.cost();
-        let (along, read) = if swapped {
-            (other, self)
-        } else {
-            (self, other)
-        };
+        let (along, read, swapped) = self.dearer_first(other);
         let apart = |t: f64| {
             let point = along.curve.point(t);
             point.distance_squared(read.nearest(point))
@@ -134,10 +134,57 @@ impl Stretch {
         }
     }
 
+    /// How far apart the two stretches are at each place they come nearer one
+    /// another than a step away along the dearer of them either way: every
+    /// place they touch or pass close by, where [`Stretch::nearest_to`] reads
+    /// the closest alone.
+    pub(in crate::brep) fn approaches<'a>(
+        &'a self,
+        other: &'a Stretch,
+    ) -> impl Iterator<Item = f64> + 'a {
+        let (along, read, _) = self.dearer_first(other);
+        along.lows(|point| point.distance(read.nearest(point)))
+    }
+
+    /// The least `f` reads about each place along the stretch it reads no
+    /// higher at than a step away either way.
+    pub(in crate::brep) fn lows<'a>(
+        &'a self,
+        f: impl Fn(DVec3) -> f64 + 'a,
+    ) -> impl Iterator<Item = f64> + 'a {
+        let width = (self.to - self.from) / STEPS as f64;
+        let f = move |t: f64| f(self.curve.point(t));
+        let read: Vec<f64> = (0..=STEPS)
+            .map(|step| f(self.from + width * step as f64))
+            .collect();
+        let low = move |step: usize| {
+            let before = match step.checked_sub(1) {
+                Some(before) => read[before],
+                None if self.whole => read[STEPS - 1],
+                None => f64::INFINITY,
+            };
+            let after = read.get(step + 1).copied().unwrap_or(f64::INFINITY);
+            read[step].is_finite() && read[step] <= before && read[step] <= after
+        };
+        (0..=STEPS)
+            .filter(move |&step| low(step))
+            .map(move |step| f(self.closed_in(self.from + width * step as f64, width, &f)))
+    }
+
     /// The point halfway along the stretch's parameter: halfway along a line
     /// or round a circle.
     pub fn middle(&self) -> DVec3 {
         self.curve.point((self.from + self.to) / 2.0)
+    }
+
+    /// The two stretches, the one to search along first, whose point nearest
+    /// a point is the dearer to read, and whether that is `other`.
+    fn dearer_first<'a>(&'a self, other: &'a Stretch) -> (&'a Stretch, &'a Stretch, bool) {
+        if other.cost() > self.cost() {
+            (other, self, true)
+        } else {
+            (self, other, false)
+        }
     }
 
     /// How dear the point nearest a point is to read: a line's and a
@@ -197,19 +244,19 @@ impl Stretch {
 
     /// The parameter at which `f` is least: of the stretch's samples, and
     /// the golden sections about the least of them if they come lower still.
-    /// Round a whole closed curve the bracket may cross where it starts, and
-    /// every place is read a turn back into the stretch.
     fn least(&self, f: impl Fn(f64) -> f64) -> f64 {
         let width = (self.to - self.from) / SAMPLES as f64;
-        let into = |t: f64| match self.whole {
-            true => self.from + (t - self.from).rem_euclid(self.to - self.from),
-            false => t,
-        };
-        let f = |t: f64| f(into(t));
         let sampled = lowest(
             (0..=SAMPLES).map(|sample| self.from + width * sample as f64),
-            f,
+            |t| f(self.into(t)),
         );
+        self.closed_in(sampled, width, &f)
+    }
+
+    /// The parameter at which `f` is least within `width` of `sampled`, by
+    /// golden sections: `sampled` itself where they come no lower.
+    fn closed_in(&self, sampled: f64, width: f64, f: impl Fn(f64) -> f64) -> f64 {
+        let f = |t: f64| f(self.into(t));
         let (mut low, mut high) = match self.whole {
             true => (sampled - width, sampled + width),
             false => (
@@ -230,7 +277,17 @@ impl Stretch {
                 at_right = f(right);
             }
         }
-        into(lowest([sampled, (low + high) / 2.0], f))
+        self.into(lowest([sampled, (low + high) / 2.0], f))
+    }
+
+    /// The parameter read within the stretch: round a whole closed curve a
+    /// bracket may cross where it starts, and every place is read a turn back
+    /// into it.
+    fn into(&self, t: f64) -> f64 {
+        match self.whole {
+            true => self.from + (t - self.from).rem_euclid(self.to - self.from),
+            false => t,
+        }
     }
 }
 

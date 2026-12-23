@@ -92,7 +92,7 @@ fn offset(first: &Body, surface: &Surface, scale: Scale) -> Option<DVec3> {
         let between = known_origin - origin;
         let across = between - known_axis * known_axis.dot(between);
         let distance = across.length();
-        if distance <= Scale::HAIR * eps && nearest.is_none_or(|(least, _)| distance < least) {
+        if distance <= scale.hair() && nearest.is_none_or(|(least, _)| distance < least) {
             nearest = Some((distance, across));
         }
     }

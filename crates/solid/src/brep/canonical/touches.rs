@@ -239,7 +239,7 @@ impl Surfaces {
                     if plane.normal.dot(cylinder.axis).abs() * 2.0 * scale.reach()
                         <= scale.eps()
                         && (plane.distance(cylinder.origin).abs() - cylinder.radius).abs()
-                            <= Scale::HAIR * scale.eps() =>
+                            <= scale.hair() =>
                 {
                     let touches = matches!(
                         relation(&self.list[other], &self.list[rank], scale),

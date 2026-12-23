@@ -37,6 +37,7 @@ pub(crate) use combine::VIEWED;
 pub use conic::{Arm, Conic, On, Round};
 pub use curve::{Circle, Curve, Line, Meet, Wall};
 pub use domain::Location;
+pub(crate) use listed::Unlaid;
 pub use listing::{ListedEdge, ListedFace, Listing};
 pub use meet::{Configuration, Meeting, Node};
 pub use names::{EdgeName, Lost, VertexName};

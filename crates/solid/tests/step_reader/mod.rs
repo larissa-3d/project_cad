@@ -9,9 +9,12 @@
 // repository.
 #![allow(dead_code)]
 
+pub mod fixtures;
 pub mod hand_written;
 mod measure;
+pub mod off_its_edges;
 mod text;
+pub mod thin_features;
 
 mod geometry;
 

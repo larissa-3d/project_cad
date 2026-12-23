@@ -34,7 +34,7 @@ impl Wedge {
         let across = (on_first - on_second).normalize();
         let height = -facing.dot(on_first);
         let margin = self.margin(across, facing, scale);
-        let flush = 2.0 * Scale::HAIR * scale.eps();
+        let flush = 2.0 * scale.hair();
         let side = |normal: DVec3| {
             let (a, b) = (normal.dot(across), normal.dot(facing));
             let offset = margin.min(distance.max(margin) * a.abs());
