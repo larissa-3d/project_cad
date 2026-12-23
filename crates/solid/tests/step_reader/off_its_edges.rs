@@ -86,10 +86,11 @@ impl Part {
         );
     }
 
-    /// Whether `left` is what the part encloses once `takes` is taken out of
+    /// The least and the most the part may enclose once `takes` is taken out of
     /// it away from its rounds.
-    pub fn encloses_less(&self, takes: f64, left: f64) -> bool {
-        (left - (self.volume - takes)).abs() <= self.loose
+    pub fn left_by(&self, takes: f64) -> [f64; 2] {
+        let left = self.volume - takes;
+        [left - self.loose, left + self.loose]
     }
 }
 
@@ -197,14 +198,15 @@ pub fn boxes_with_the_corner_cut_off() -> Vec<(Part, Vec<Step>)> {
 
 /// The plate of [`plate_with_two_rounds`], its rounds about one centre, then
 /// 4e-6 apart with the tip they share on the first, halfway and on the
-/// second. Taken as one round, about either centre, or as two, it gains or
-/// loses the strip between them on the half of the plate the second bounds.
-fn plates() -> impl Iterator<Item = Part> {
+/// second, each with how far that tip stands off the round further from it.
+/// Taken as one round, about either centre, or as two, a plate gains or loses
+/// the strip between them on the half of it the second bounds.
+fn plates() -> impl Iterator<Item = (Part, f64)> {
     [(0.0, 0.0), (4e-6, 0.0), (4e-6, 0.5), (4e-6, 1.0)]
         .into_iter()
         .map(|(apart, share)| {
             let strip = apart * 10.0 * 10.0;
-            Part {
+            let part = Part {
                 what: format!(
                     "the plate whose rounds are centred {apart:e} apart, its tip {share} of the \
                      way between them,"
@@ -212,14 +214,15 @@ fn plates() -> impl Iterator<Item = Part> {
                 text: plate_with_two_rounds(apart, share),
                 volume: (30.0 * 20.0 + PI * 100.0 / 2.0) * 10.0,
                 loose: strip + WITHIN,
-            }
+            };
+            (part, apart * share.max(1.0 - share))
         })
 }
 
 /// The four plates, each with a post through it far from its rounds.
 pub fn plates_bored() -> Vec<(Part, Vec<Step>)> {
     plates()
-        .map(|part| {
+        .map(|(part, _)| {
             let bore = Step {
                 what: "a post of radius 3 through it",
                 tool: Tool::Post {
@@ -239,7 +242,7 @@ pub fn plates_bored() -> Vec<(Part, Vec<Step>)> {
 /// round runs into, one over the corner where it does and one over the tip.
 pub fn plates_cut_at_an_edge_and_at_a_corner() -> Vec<(Part, Vec<Step>)> {
     plates()
-        .map(|part| {
+        .map(|(part, _)| {
             let steps = vec![
                 Step {
                     what: "a block astride a straight edge",
@@ -275,20 +278,27 @@ pub fn plates_cut_at_an_edge_and_at_a_corner() -> Vec<(Part, Vec<Step>)> {
 /// numbers in single precision writes for it, 3.7e-8 more.
 const BAR_ROUNDS: [f64; 2] = [2.5, 2.50000003725292];
 
-/// The bar of [`bar_with_a_round`], its round of each of [`BAR_ROUNDS`]: for
-/// the second its four corners stand 4.3e-4 past its upright edges, and its
-/// end, 5 by 10, may be taken at either. With each, a post through it, a block
-/// astride a flank's edge and one over a corner the round begins at.
+/// The bar of [`bar_with_a_round`], its round of each of [`BAR_ROUNDS`], each
+/// with how far its corners stand past its upright edges: 4.3e-4 for the
+/// second, whose end, 5 by 10, may be taken at either.
+fn bars() -> impl Iterator<Item = (Part, f64)> {
+    BAR_ROUNDS.into_iter().map(|radius| {
+        let past = past_the_flanks(radius);
+        let part = Part {
+            what: format!("the bar whose round is written {radius} in radius"),
+            text: bar_with_a_round(radius),
+            volume: (30.0 * 5.0 + PI * radius * radius / 2.0) * 10.0,
+            loose: past * 5.0 * 10.0 + WITHIN,
+        };
+        (part, past)
+    })
+}
+
+/// The two bars, each with a post through it, a block astride a flank's edge
+/// and one over a corner the round begins at.
 pub fn bars_cut() -> Vec<(Part, Vec<Step>)> {
-    BAR_ROUNDS
-        .into_iter()
-        .map(|radius| {
-            let part = Part {
-                what: format!("the bar whose round is written {radius} in radius"),
-                text: bar_with_a_round(radius),
-                volume: (30.0 * 5.0 + PI * radius * radius / 2.0) * 10.0,
-                loose: past_the_flanks(radius) * 5.0 * 10.0 + WITHIN,
-            };
+    bars()
+        .map(|(part, _)| {
             let steps = vec![
                 Step {
                     what: "a post of radius 1 through it",
@@ -326,8 +336,15 @@ pub fn bars_cut() -> Vec<(Part, Vec<Step>)> {
 /// rounds.
 pub struct SquareEnd {
     pub part: Part,
+    /// The number of the end's own face.
+    pub face: u32,
     /// The two faces each edge of the end is between, and how long it is.
     pub edges: [([u32; 2], f64); 4],
+    /// The two faces of the third edge at each corner of the end, the one that
+    /// runs along a flank and tangent into a round: no chamfer nor fillet is
+    /// asked of these, which the kernel declines on a part whose corners are
+    /// right too.
+    pub into_a_round: [[u32; 2]; 4],
     /// How close two places of the part are taken for one: a fifty-millionth
     /// of its reach, or a hundredth more than its corners stand off the edges
     /// that end there and than twice what they stand off the faces round them.
@@ -335,30 +352,28 @@ pub struct SquareEnd {
 }
 
 /// The four plates, whose end is 20 by 10, and the two bars, whose end is 5
-/// by 10. The tip of a plate stands off one of its two rounds, by all or by
-/// half of what their centres are apart; the corners of a bar stand off its
-/// upright edges.
+/// by 10. The tip of a plate stands off one of its two rounds; the corners of a
+/// bar stand off its upright edges.
 pub fn square_ends() -> Vec<SquareEnd> {
-    let plates = plates()
-        .zip([0.0, 4e-6, 2e-6, 4e-6])
-        .map(|(part, off)| SquareEnd {
-            part,
-            edges: [
-                ([0, 6], 20.0),
-                ([1, 6], 20.0),
-                ([2, 6], 10.0),
-                ([5, 6], 10.0),
-            ],
-            hair: (2e-8 * 40.0_f64).max(2.02 * off),
-        });
-    let bars = bars_cut()
-        .into_iter()
-        .zip(BAR_ROUNDS)
-        .map(|((part, _), radius)| SquareEnd {
-            part,
-            edges: [([0, 5], 5.0), ([1, 5], 5.0), ([2, 5], 10.0), ([4, 5], 10.0)],
-            hair: (2e-8 * 32.5_f64).max(1.01 * past_the_flanks(radius)),
-        });
+    let plates = plates().map(|(part, off)| SquareEnd {
+        part,
+        face: 6,
+        edges: [
+            ([0, 6], 20.0),
+            ([1, 6], 20.0),
+            ([2, 6], 10.0),
+            ([5, 6], 10.0),
+        ],
+        into_a_round: [[0, 2], [0, 5], [1, 2], [1, 5]],
+        hair: (2e-8 * 40.0_f64).max(2.02 * off),
+    });
+    let bars = bars().map(|(part, off)| SquareEnd {
+        part,
+        face: 5,
+        edges: [([0, 5], 5.0), ([1, 5], 5.0), ([2, 5], 10.0), ([4, 5], 10.0)],
+        into_a_round: [[0, 2], [0, 4], [1, 2], [1, 4]],
+        hair: (2e-8 * 32.5_f64).max(1.01 * off),
+    });
     plates.chain(bars).collect()
 }
 

@@ -42,7 +42,7 @@ use flush::{Flush, Stop};
 pub(super) use odd::Around;
 use overlap::OVERLAPS;
 pub(super) use pairs::{Together, together};
-pub(super) use section::{Side, clear};
+pub(super) use section::{Side, least_standoff};
 pub(super) use sphere::{cell, hollowed_across, rounded_across, sphere_across};
 use step::Kind;
 pub(super) use triangle::{cut_across, joined_across, polygon_across, tip};

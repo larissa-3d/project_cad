@@ -49,7 +49,8 @@ use super::Wedge;
 use super::pairs::Pair;
 use super::step::{Kind, Step};
 use crate::body::exact::Exact;
-use crate::brep::{self, Curve, Declined, EdgeId, EdgeName};
+use crate::brep::crossing::NEAR;
+use crate::brep::{self, Curve, Declined, EdgeName, Scale};
 
 /// A corner of mixed sense: where it stands, its edges' ranks in the list,
 /// from the lowest — the third [`NONE`] where one of its edges is left out —
@@ -89,6 +90,32 @@ pub(in crate::body::exact) enum Around {
     Torus,
 }
 
+/// Where the three edges `wedges` reads meet, the corner between them written
+/// at `at`: `at` itself or, where it stands off their lines (#1290), where the
+/// two furthest from parallel cross. The odd edge's round is laid along its
+/// line, and the piece of torus that goes round it, about an axis placed from
+/// the corner, would not meet it from a corner off that line.
+fn met(at: DVec3, wedges: [&Wedge; 3], scale: Scale) -> DVec3 {
+    let [one, other] = [[0, 1], [1, 2], [2, 0]]
+        .map(|pair| pair.map(|edge| wedges[edge]))
+        .into_iter()
+        .max_by(|one, other| across(*one).total_cmp(&across(*other)))
+        .unwrap_or([wedges[0], wedges[1]]);
+    let square = one.along.cross(other.along);
+    let run = (other.point - one.point).cross(other.along).dot(square) / square.length_squared();
+    let met = one.point + one.along * run;
+    if met.distance(at) > scale.reach() * NEAR {
+        met
+    } else {
+        at
+    }
+}
+
+/// The sine of the angle between two edges.
+fn across([one, other]: [&Wedge; 2]) -> f64 {
+    one.along.cross(other.along).length()
+}
+
 /// The corners of mixed sense among those three of a step's edges meet at,
 /// on `body`, in the order [`super::corners::closed`] reads them. Declined
 /// `Unsupported` where the two others at such a corner share no face, an
@@ -117,7 +144,7 @@ pub(super) fn corners(body: &brep::Body, step: &Step) -> Result<Vec<Odd>, Declin
             .find(|&side| other.faces.contains(&one.faces[side]))
             .ok_or(Declined::Unsupported)?;
         odd.push(Odd {
-            at: *at,
+            at: met(*at, ranks.map(|rank| &step.wedges[rank]), body.scale()),
             ranks,
             lone: ranks[lone],
             up: along[lone],
@@ -132,19 +159,13 @@ pub(super) fn corners(body: &brep::Body, step: &Step) -> Result<Vec<Odd>, Declin
         } else {
             [pair[1], pair[0]]
         };
-        let away = |edge: EdgeId| {
-            let ends = body.edge(edge).ends.into_iter().flatten();
-            let far = ends.map(|end| body.vertex(end).point);
-            far.max_by(|one, other| one.distance(at).total_cmp(&other.distance(at)))
-                .map(|point| (point - at).normalize())
-                .ok_or(Declined::Unsupported)
-        };
+        let away = |edge| super::corners::away(body, edge, at).ok_or(Declined::Unsupported);
         let foot = &step.wedges[named];
         let shared = (0..2)
             .find(|&side| left.faces.contains(&foot.faces[side]))
             .ok_or(Declined::Unsupported)?;
         odd.push(Odd {
-            at,
+            at: met(at, [foot, &step.wedges[lone], &left], body.scale()),
             ranks: [pair[0], pair[1], NONE],
             lone,
             up: away(step.edges[lone])?,

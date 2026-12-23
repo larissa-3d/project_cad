@@ -1,6 +1,6 @@
 //! What the ends of an edge lie on besides its curve: for a circle, read
 //! once for its sampling; for any curve, to tell a place grazing such a
-//! surface a step from an end.
+//! surface a step from an end; and how near an end a place is that end.
 
 use glam::DVec3;
 
@@ -12,6 +12,32 @@ use crate::brep::tessellation::contact;
 use crate::brep::topology::{Body, Edge, VertexId};
 
 use super::TOLD;
+
+/// How near one another two places of an edge are one: within `eps`, the
+/// kernel's tolerance, or, where one of them is an end, within `hair`.
+#[derive(Clone, Copy)]
+pub(super) struct Near {
+    pub(super) eps: f64,
+    pub(super) hair: f64,
+}
+
+impl Near {
+    pub(super) fn of(scale: Scale) -> Near {
+        Near {
+            eps: scale.eps(),
+            hair: scale.hair(),
+        }
+    }
+
+    /// What [`Near::of`] reads on a body of no slack, from its tolerance.
+    #[cfg(test)]
+    pub(super) fn unslackened(eps: f64) -> Near {
+        Near {
+            eps,
+            hair: eps * Scale::HAIR,
+        }
+    }
+}
 
 /// What the ends of a circle's edge, its start then its end, lie on besides
 /// the circle: whether a plane touching the circle's wall there, and every

@@ -4,7 +4,7 @@
 
 use glam::{DVec2, DVec3};
 
-use crate::body::exact::wedge::{Prism, Side, Wedge, clear};
+use crate::body::exact::wedge::{Prism, Side, Wedge, least_standoff};
 use crate::brep::Scale;
 use crate::profile::Contour;
 
@@ -19,8 +19,9 @@ impl Wedge {
     /// runs on the chamfer's plane from set-back to set-back and no further,
     /// as [`Wedge::squared_off`] draws it: carried into the matter past a
     /// set-back, its run would come out past a face whose far end stands
-    /// within the margin of it. None where a face lies within [`clear`] of
-    /// flush with the chamfer's plane, too near to cut or fill honestly.
+    /// within the margin of it. None where a face lies within
+    /// [`least_standoff`] of flush with the chamfer's plane, too near to cut or
+    /// fill honestly.
     pub(super) fn prism(
         &self,
         distance: f64,
@@ -33,7 +34,7 @@ impl Wedge {
         let across = (on_first - on_second).normalize();
         let height = -facing.dot(on_first);
         let margin = self.margin(across, facing, scale);
-        let flush = clear(scale);
+        let flush = least_standoff(scale);
         let side = |normal: DVec3| {
             let (a, b) = (normal.dot(across), normal.dot(facing));
             let offset = margin.min(distance.max(margin) * a.abs());
