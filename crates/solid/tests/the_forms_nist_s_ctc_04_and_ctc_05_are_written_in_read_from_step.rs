@@ -47,7 +47,8 @@
 //! - if those faces meet along no curve the edge follows, it is declined under
 //!   the name of what is missing —
 //!   `a_b_spline_straying_off_the_rim_two_faces_touch_along_is_declined_by_its_number`,
-//!   `a_b_spline_between_a_wall_and_a_ball_too_narrow_to_touch_it_is_declined_by_its_number`
+//!   `a_b_spline_between_a_wall_and_a_ball_too_narrow_to_touch_it_is_declined_by_its_number`,
+//!   `a_b_spline_between_a_wall_and_a_ball_touching_it_at_one_point_is_declined_by_its_number`
 //! - CTC-05 AP242 gets past the reader's units, and is declined by its face
 //!   `#1404`, on a B-spline surface; CTC-04 AP242 gets past the edge `#8527`,
 //!   and is declined by the kernel, which #1209 follows up —
@@ -430,6 +431,25 @@ fn a_b_spline_between_a_wall_and_a_ball_too_narrow_to_touch_it_is_declined_by_it
     is_declined_by_its_b_spline(
         &one_quarter_a_b_spline(5.0 - 1e-4, 0.0),
         "a rim between faces that do not touch",
+    );
+}
+
+/// A ball a ten-thousandth of a millimetre narrower than the wall, and moved
+/// that much along X, touches it at one point of the rim alone: across from
+/// there it stands twice as far inside, still well within what CTC-04
+/// declares.
+#[test]
+fn a_b_spline_between_a_wall_and_a_ball_touching_it_at_one_point_is_declined_by_its_number() {
+    let short = 1e-4;
+    let rim = [ON_THE_RIM, Arc::Circle, Arc::Circle, Arc::Circle];
+    let text = hand_written::domed_pin(5.0 - short, DVec3::X, rim);
+    let centre = number_of(&text, "SPHERICAL_SURFACE") - 4;
+    let at = |x: f64| format!("#{centre}=CARTESIAN_POINT('',({x:?},0.0,10.0));");
+    let moved = rewritten(&text, &at(0.0), &at(short));
+
+    is_declined_by_its_b_spline(
+        &declaring(&moved, LOOSE),
+        "a rim between faces that touch at one point",
     );
 }
 
