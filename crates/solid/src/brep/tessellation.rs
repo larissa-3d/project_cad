@@ -50,7 +50,13 @@
 //! relay a wall crossing two others a hair off parallel makes between them
 //! ([`contact`]), which leaves a cap of theirs uncut at every tolerance
 //! (#866). A body with no relay skips it: it would make the first cut over.
-//! The rest cut finer, the relays kept.
+//! The next makes one place of two edges' samples a tolerance or so apart
+//! ([`Samples::join_touches`]), and the one after does both: two walls the
+//! kernel takes to touch leave such a pair on one ray of a third, out of order,
+//! and the third is left uncut (#872). Either starts from the samples of the
+//! cut it joins them in, sampling being most of what a cut costs, and is
+//! skipped where those hold no such pair: it would make that cut over. The rest
+//! cut finer, the relays kept and the samples left apart.
 
 mod closing;
 mod contact;
@@ -73,12 +79,14 @@ use sampling::Samples;
 pub(in crate::brep) use sampling::divisions_in;
 
 /// A way of cutting a body into triangles: how far they may stand from its
-/// surfaces, and what becomes of its relays. A tolerance alone is the way a
-/// body is first cut, its relays kept.
+/// surfaces, and what becomes of its relays and of the places its edges touch
+/// at. A tolerance alone is the way a body is first cut, its relays kept and
+/// its touches left apart.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Cutting {
     tolerance: f64,
     relays: Relays,
+    touches: Touches,
 }
 
 /// What a wall crossing two others a hair off parallel does with the rays of
@@ -90,32 +98,52 @@ pub(crate) enum Relays {
     Dropped,
 }
 
+/// What the samples of two edges are, where the kernel takes the edges to touch
+/// and leaves no vertex, but they stand further apart than rounding: two places,
+/// or one ([`Samples::join_touches`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Touches {
+    Apart,
+    Joined,
+}
+
 impl From<f64> for Cutting {
     fn from(tolerance: f64) -> Cutting {
         Cutting {
             tolerance,
             relays: Relays::Kept,
+            touches: Touches::Apart,
         }
     }
 }
 
 /// The ways a body cut wrong is cut again, in the order they are tried, the
-/// tolerance of each a share of the one asked.
-const AGAIN: [Cutting; 5] = [
-    Cutting {
-        tolerance: 1.0,
-        relays: Relays::Dropped,
-    },
+/// tolerance of each a share of the one asked. A way joining touches takes the
+/// samples of the cut that left them apart, its relays the same, and so comes
+/// after it, once.
+const AGAIN: [Cutting; 7] = [
+    as_asked(Relays::Dropped, Touches::Apart),
+    as_asked(Relays::Kept, Touches::Joined),
+    as_asked(Relays::Dropped, Touches::Joined),
     finer(0.9),
     finer(0.75),
     finer(0.5),
     finer(0.35),
 ];
 
+const fn as_asked(relays: Relays, touches: Touches) -> Cutting {
+    Cutting {
+        tolerance: 1.0,
+        relays,
+        touches,
+    }
+}
+
 const fn finer(tolerance: f64) -> Cutting {
     Cutting {
         tolerance,
         relays: Relays::Kept,
+        touches: Touches::Apart,
     }
 }
 
@@ -138,32 +166,58 @@ impl Body {
     /// along them, so that the triangles of two faces close against each
     /// other. Cut again when they come out wrong, which no way of cutting
     /// changes for a body with no curved face, nor dropping the relays of a
-    /// body with none.
+    /// body with none, nor joining the places its edges touch at where the
+    /// samples hold none apart.
     pub fn triangles_by_face(&self, tolerance: f64) -> Cut {
-        let first = self.cut_at(tolerance);
+        let asked = Cutting::from(tolerance);
+        let samples = Samples::of(self, asked);
+        let first = self.cut_on(samples.clone(), asked);
         let curved = self
             .face_ids()
             .any(|id| !matches!(self.surface(self.face(id).surface), Surface::Plane(_)));
         if !curved || first.is_right() {
             return first;
         }
-        AGAIN
-            .into_iter()
-            .filter(|way| way.relays == Relays::Kept || !contact::relays(self).is_empty())
-            .map(|way| {
-                self.cut_at(Cutting {
-                    tolerance: way.tolerance * tolerance,
-                    ..way
-                })
-            })
-            .find(|again| again.stands_in_for(&first))
-            .unwrap_or(first)
+        let mut kept = Some(samples);
+        let mut dropped = None;
+        for way in AGAIN {
+            let way = Cutting {
+                tolerance: way.tolerance * tolerance,
+                ..way
+            };
+            let samples = match (way.relays, way.touches) {
+                (Relays::Kept, Touches::Apart) => Some(Samples::of(self, way)),
+                (Relays::Kept, Touches::Joined) => kept.take(),
+                (Relays::Dropped, Touches::Apart) => {
+                    let relayed = !contact::relays(self).is_empty();
+                    dropped = relayed.then(|| Samples::of(self, way));
+                    dropped.clone()
+                }
+                (Relays::Dropped, Touches::Joined) => dropped.take(),
+            };
+            let Some(mut samples) = samples else {
+                continue;
+            };
+            if way.touches == Touches::Joined && !samples.join_touches(self.scale().eps()) {
+                continue;
+            }
+            let again = self.cut_on(samples, way);
+            if again.stands_in_for(&first) {
+                return again;
+            }
+        }
+        first
     }
 
+    #[cfg(test)]
     fn cut_at(&self, cutting: impl Into<Cutting>) -> Cut {
         let cutting = cutting.into();
+        self.cut_on(Samples::of(self, cutting), cutting)
+    }
+
+    /// The triangles standing on `samples`, which are those of `cutting`.
+    fn cut_on(&self, mut samples: Samples, cutting: Cutting) -> Cut {
         let tolerance = cutting.tolerance;
-        let mut samples = Samples::of(self, cutting);
         let capped = samples.capped(self, tolerance);
         let rings = skins::rings(self, tolerance);
         let mut drawn = Vec::new();

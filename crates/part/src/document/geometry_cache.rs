@@ -126,7 +126,10 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// 47: such a body is first cut again without the rays a third wall carries
 /// between two walls a hair off parallel, which draws whole a body with a cap
 /// that no finer cut lays out (#866).
-const REBUILT_BY: u32 = 47;
+/// 48: such a body is then cut again with the samples two touching edges leave
+/// about a tolerance apart made one place, which draws whole a wall no finer
+/// cut lays out (#872).
+const REBUILT_BY: u32 = 48;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {

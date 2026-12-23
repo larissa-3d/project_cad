@@ -12,6 +12,7 @@ use crate::brep::topology::{Body, EdgeId};
 
 mod conic;
 pub(super) mod crossed;
+mod joined;
 mod rows;
 mod touching;
 

@@ -5,10 +5,17 @@
 //! samples stand within rounding of each other — or of the line — and the
 //! faces holding both cross themselves there unless that place is one
 //! sample of both.
+//!
+//! Two walls the kernel takes to touch may leave the two samples further apart
+//! than rounding, on a third wall crossing both (#872). They are made one only
+//! on a body found cut wrong: joined on every body, edges that pass near each
+//! other and do not touch were too.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use glam::DVec3;
+
+use super::{Samples, TOUCHING};
 
 /// The samples placed so far, found by where they stand.
 pub(super) struct Places {
@@ -44,6 +51,42 @@ impl Places {
     pub(super) fn place(&mut self, point: DVec3, id: usize, edge: usize) {
         let cell = self.cell(point);
         self.cells.entry(cell).or_default().push((id, edge));
+    }
+}
+
+impl Samples {
+    /// Every sample standing within [`TOUCHING`] of `eps` of one of another
+    /// edge made that one, on every edge holding it, a vertex's own point
+    /// aside; whether any was.
+    pub(in crate::brep::tessellation) fn join_touches(&mut self, eps: f64) -> bool {
+        let mut places = Places::new(eps * TOUCHING);
+        let mut met = BTreeSet::new();
+        let mut joined = BTreeMap::new();
+        for (edge, run) in self.edges.iter().enumerate() {
+            for &id in run {
+                if self.is_vertex(id) || !met.insert(id) {
+                    continue;
+                }
+                let point = self.points[id];
+                match places.found(&self.points, point, edge) {
+                    Some(shared) => {
+                        joined.insert(id, shared);
+                    }
+                    None => places.place(point, id, edge),
+                }
+            }
+        }
+        for run in &mut self.edges {
+            for id in run.iter_mut() {
+                *id = *joined.get(id).unwrap_or(id);
+            }
+            run.dedup();
+            let ring = run.first().is_some_and(|&start| start >= self.vertices);
+            if ring && run.len() > 1 && run.first() == run.last() {
+                run.pop();
+            }
+        }
+        !joined.is_empty()
     }
 }
 

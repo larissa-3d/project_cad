@@ -1,11 +1,13 @@
-//! A body cut wrong is cut again in other ways, finer or with its relays
-//! dropped (#786, #866), and what decides whether the cut again is drawn, held
-//! on cuts built by hand from a few boxes: a box is closed and clear of itself,
-//! a box with a triangle missing is open, and two boxes laid across each other
-//! are closed and cross. The rest are bodies the kernel builds: the stock and
-//! the block bored through, whose first cut is right and kept; which have
-//! relays, one whose cap no finer cut lays out either (#866), and the edges of
-//! that one, drawn the way the cut kept was made.
+//! A body cut wrong is cut again in other ways, finer, with its relays dropped
+//! or with the places its edges touch at joined (#786, #866, #872), and what
+//! decides whether the cut again is drawn, held on cuts built by hand from a
+//! few boxes: a box is closed and clear of itself, a box with a triangle
+//! missing is open, and two boxes laid across each other are closed and cross.
+//! The rest are bodies the kernel builds: the stock and the block bored
+//! through, whose first cut is right and kept; which have relays, one whose cap
+//! no finer cut lays out either (#866); one two of whose edges pass a tolerance
+//! or so apart, cut again with the two joined there (#872); and the edges of
+//! those last two, drawn the way the cut kept was made.
 
 use std::collections::HashSet;
 use std::f64::consts::{FRAC_PI_4, TAU};
@@ -13,7 +15,7 @@ use std::f64::consts::{FRAC_PI_4, TAU};
 use glam::{DQuat, DVec2, DVec3};
 
 use super::super::contact::relays;
-use super::super::{AGAIN, Cut, Cutting, Relays, WEIGHED, closed};
+use super::super::{AGAIN, Cut, Cutting, Relays, Touches, WEIGHED, closed};
 use super::conics::{elliptic_shaft_bored_by_its_minor_radius_leaning, held};
 use super::{DRAWN, fixtures};
 use crate::brep::crossing::whole::first_crossing;
@@ -21,6 +23,7 @@ use crate::brep::surface::Surface;
 use crate::brep::topology::{Body, FaceId};
 use crate::profile::{Contour, Frame, Run};
 use crate::soundness::tests::{cube, unit_cube};
+use crate::turning::{Axis, Straight, Turn};
 
 type Triangle = [DVec3; 3];
 
@@ -178,7 +181,7 @@ fn a_curved_body_cut_right_the_first_time_is_drawn_as_that_cut_at_the_tolerance_
             assert!(
                 AGAIN
                     .into_iter()
-                    .filter(|way| way.relays == Relays::Kept)
+                    .filter(|way| way.relays == Relays::Kept && way.touches == Touches::Apart)
                     .map(|way| Cutting {
                         tolerance: way.tolerance * tolerance,
                         ..way
@@ -281,37 +284,108 @@ fn a_shaft_whose_first_cut_leaves_a_cap_uncut_beside_a_third_wall_comes_out_whol
     }
 }
 
+/// Every point the edges of `body` are drawn through, cut the way `cut` was, is
+/// a corner of the triangles of `cut`, bit for bit.
+fn edges_stand_on_the_corners_of(body: &Body, cut: &Cut, share: f64) {
+    let bits = |point: DVec3| point.to_array().map(f64::to_bits);
+    let corners: HashSet<[u64; 3]> = cut.triangles.iter().flatten().copied().map(bits).collect();
+    let lines = body.edge_lines(cut.cutting);
+    assert!(
+        lines.iter().all(|line| line.len() >= 2),
+        "at {share} of the reach an edge is drawn as no line",
+    );
+    let astray: Vec<DVec3> = lines
+        .into_iter()
+        .flatten()
+        .filter(|&point| !corners.contains(&bits(point)))
+        .collect();
+    assert!(
+        astray.is_empty(),
+        "at {share} of the reach {} points of the edges stand on no corner of the triangles: \
+         {astray:?}",
+        astray.len(),
+    );
+}
+
 #[test]
 fn every_edge_of_a_shaft_cut_again_without_its_relays_is_drawn_on_the_corners_of_its_triangles_bit_for_bit()
  {
     let body = an_elliptic_shaft_a_hole_leaning_a_hair_and_a_bore_across_them();
-    let bits = |point: DVec3| point.to_array().map(f64::to_bits);
     for share in [1e-3, 2e-4] {
-        let tolerance = share * body.scale().reach();
-        let cut = body.triangles_by_face(tolerance);
+        let cut = body.triangles_by_face(share * body.scale().reach());
         assert_eq!(
             cut.cutting.relays,
             Relays::Dropped,
             "at {share} of the reach the cut kept is not the one with its relays dropped, so \
              its edges say nothing of it",
         );
-        let corners: HashSet<[u64; 3]> =
-            cut.triangles.iter().flatten().copied().map(bits).collect();
-        let lines = body.edge_lines(cut.cutting);
-        assert!(
-            lines.iter().all(|line| line.len() >= 2),
-            "at {share} of the reach an edge is drawn as no line",
+        edges_stand_on_the_corners_of(&body, &cut, share);
+    }
+}
+
+/// A box from x -4 to 0, y -2 to 2 and z -1 to 5, a cone joined through it
+/// whose axis, in the plane x -2, leans 35 degrees off Z towards Y, and a
+/// round post of radius 1.5 along Z beside it, whose wall runs 1e-8 inside
+/// the box's side at y -2 (354000000013724, shrunk): on the cone, the conic
+/// that side cuts and the post's meet pass 1.17 tolerances apart, with no
+/// vertex between them.
+fn a_box_a_leaning_cone_and_a_post_a_hair_inside_its_side() -> Body {
+    let upright = |z: f64| Frame {
+        origin: DVec3::Z * z,
+        u: DVec3::X,
+        v: DVec3::Y,
+    };
+    let stock = Contour::rectangle(DVec2::new(-4.0, -2.0), DVec2::new(0.0, 2.0));
+    let stock = Body::raised(&stock, &[], upright(-1.0), DVec3::Z * 6.0).expect("the box raises");
+    let along = DVec2::from_angle((-35f64).to_radians()).rotate(DVec2::Y);
+    let section = Contour::straight(
+        [[-6.0, 0.0], [16.0, 0.0], [16.0, 1.0], [-6.0, 2.0]]
+            .map(|[a, s]: [f64; 2]| along * a + along.perp() * s)
+            .to_vec(),
+    );
+    let side = Frame {
+        origin: DVec3::X * -2.0,
+        u: DVec3::Y,
+        v: DVec3::Z,
+    };
+    let turn = Turn {
+        axis: Axis {
+            origin: DVec2::ZERO,
+            direction: along,
+        },
+        angle: TAU,
+        resolution: 0.0,
+        on_the_axis: 1e-9,
+    };
+    let section = Straight::of(&section, &[], side, &turn, 0.0).expect("the section is straight");
+    let cone = Body::turned(&section, side, &turn).expect("the cone turns");
+    let post = Contour {
+        corners: vec![DVec2::new(-0.5, -3.49999999)],
+        runs: vec![Run::Round {
+            center: DVec2::new(-2.0, -3.49999999),
+            turn: TAU,
+        }],
+    };
+    let post = Body::raised(&post, &[], upright(-8.0), DVec3::Z * 22.0).expect("the post raises");
+    stock
+        .joined(&cone)
+        .expect("the cone is joined")
+        .joined(&post)
+        .expect("the post is joined")
+}
+
+#[test]
+fn every_edge_of_a_body_cut_again_with_its_touches_joined_is_drawn_on_the_corners_of_its_triangles_bit_for_bit()
+ {
+    let body = a_box_a_leaning_cone_and_a_post_a_hair_inside_its_side();
+    for share in [1e-3, 2e-4] {
+        let cut = body.triangles_by_face(share * body.scale().reach());
+        assert_eq!(
+            cut.cutting.touches,
+            Touches::Joined,
+            "at {share} of the reach the cut kept is not one with its touches joined, so its \
+             edges say nothing of it",
         );
-        let astray: Vec<DVec3> = lines
-            .into_iter()
-            .flatten()
-            .filter(|&point| !corners.contains(&bits(point)))
-            .collect();
-        assert!(
-            astray.is_empty(),
-            "at {share} of the reach {} points of the edges stand on no corner of the triangles: \
-             {astray:?}",
-            astray.len(),
-        );
+        edges_stand_on_the_corners_of(&body, &cut, share);
     }
 }
