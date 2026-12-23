@@ -9,8 +9,8 @@
 //!
 //! Two walls at a skew angle, round or elliptic, ask nothing since #577
 //! builds the curve they meet along — but for the cases it may decline, two
-//! walls nearly parallel past what decision 11 lays, two cylinders among
-//! them being built where their drawing holds (#706): within the kernel's
+//! walls nearly parallel past what decision 11 lays, built all the same where
+//! their drawing holds (#706, #720): within the kernel's
 //! tolerance of each other along a stretch rather than at points, as
 //! `relation/nearly_parallel.rs` measures it, leaning a sliver and meeting
 //! at all, or closer than a chord's sag (`Case::asks_of_walls_along_a_stretch`).
@@ -18,9 +18,9 @@
 //! asks nothing either since #577, but where the kernel still declines it:
 //! within a hair of coaxial, an elliptic wall about its axis, a ruling along
 //! the other's axis or two cones each within the other's slope, an apex on
-//! the other wall, a curve on a cone face holding its apex, closer than a
-//! chord's sag, and grazing
-//! without meeting (`Case::asks_of_a_cone_off_its_axis`). A sphere or a
+//! the other wall, a curve on a cone face holding its apex, and, unless the
+//! drawing holds (#720), closer than a chord's sag or grazing without
+//! meeting (`Case::asks_of_a_cone_off_its_axis`). A sphere or a
 //! torus against a cone off its axis still asks.
 //!
 //! A sphere or a torus (#576) is built along circles alone: against a plane
@@ -1484,10 +1484,10 @@ impl Case {
     /// `SLIVER`, wherever they meet, touching or crossing. Read in the box the
     /// two leaves share, where the kernel reads the faces' own; or closer to
     /// one another than a chord's sag of either's grid over two steps of it,
-    /// where their triangles would cross (`closer_than_a_sag`). Two cylinders
-    /// are built there all the same where their drawing is whole, closed and
-    /// uncrossed (#706), so this tells where a decline is allowed, not that
-    /// the kernel declines.
+    /// where their triangles would cross (`closer_than_a_sag`). Such a pair
+    /// is built all the same where its drawing is whole, closed and uncrossed
+    /// (#706, #720), so this tells where a decline is allowed, not that the
+    /// kernel declines.
     pub fn asks_of_walls_along_a_stretch(&self) -> bool {
         let walled = Walled::of(self);
         let leaves: Vec<(&Leaf, Spanned)> = self

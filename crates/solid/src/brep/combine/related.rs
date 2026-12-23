@@ -2,9 +2,9 @@
 //! stand in boxes that meet: the curves the pair shares, registered as lying
 //! on both, and the points where such a curve crosses itself, where two
 //! cylinders only touch, or where a cone's apex stands on the other surface.
-//! A pair whose curve the kernel does not build, or two walls within the
-//! tolerance of each other along a stretch where their faces may meet
-//! (#577) and not let through (#706, `doubt.rs`), declines the operation
+//! A pair whose curve the kernel does not build, or two walls standing too
+//! near each other where their faces may meet (#577) and not let through
+//! (#706, #720, `doubt.rs`), declines the operation
 //! unless its faces stand clear of each other, or, a band of a torus against
 //! a plane or a cylinder along its axis, only touch where a circle of the
 //! band meets the other (#700); a plane at a slant to a wall whose faces
@@ -66,14 +66,16 @@ pub(super) fn related(
             let within = operands.meeting(pair);
             let meets = matches!(found, Relation::Meet(_));
             let refused = found == Relation::Unsupported
-                || meets && on_a_pointed_face(operands, pair, &found)
-                || (meets || found == Relation::Apart) && grazing(operands, pair, &within);
-            if refused || meets && too_near_to_build(&list[one], &list[other], &within, scale) {
+                || meets && on_a_pointed_face(operands, pair, &found);
+            if refused
+                || meets && too_near_to_build(&list[one], &list[other], &within, scale)
+                || (meets || found == Relation::Apart) && grazing(operands, pair, &within)
+            {
                 let touches = found == Relation::Unsupported && touching(operands, pair);
                 if touches || clear(operands, pair) {
                     continue;
                 }
-                if refused || !operands.too_near.lets_through(&list[one], &list[other]) {
+                if refused || operands.too_near == Near::Declined {
                     return Err(Declined::Unsupported);
                 }
                 let_through = true;

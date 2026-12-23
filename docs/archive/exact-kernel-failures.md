@@ -4969,3 +4969,60 @@ of a pointed cone, to #711. `Near::lets_through` is the one place that says
 which pairs may be let through; a decline of another kind (`on_a_pointed_face`,
 `grazing`) has to be let through in `combine/related.rs` as well. The pairs of
 cylinders whose drawing does not hold stay declined.
+
+## #720: an elliptic wall or a cone closer to a wall than a chord's sag
+
+Part of #497. #706 lets two cylinders a hair off parallel through and keeps the
+body where its drawing holds. Two families kept the decline of #577: a pair of
+walls nearly parallel and closer than a chord's sag with an elliptic wall or a
+cone in it, and a cone grazing a wall, closer to it than that sag without
+meeting it. Both are now let through the same way.
+
+**What was to decide.** Whether #706's shared order had to be carried over to an
+elliptic wall and to a cone first. It did not. The tessellation still lays only
+two cylinders on one shared order, and here each wall keeps its own grid; but
+the body is drawn and looked at before it is kept, so what does not draw right
+is declined as it was. The look is what makes it safe, the shared order only
+what makes more pairs hold.
+
+**What changed.** The filter on the kinds of wall is gone: every pair
+`too_near_to_build` reads, and every pair `grazing` reads, is let through at the
+second asking. `grazing` was refused at both before. A pair whose curve the
+kernel does not build, and a hole in the flank of a pointed cone, are refused at
+both still. A step that `main` builds is answered at the first asking and is
+not touched.
+
+**What builds.** An elliptic shaft, two cones and a taper, each crossed by a
+cylinder leaning a hundredth to a twentieth of a degree, joined and cut both
+ways round; a frustum and a rod grazing it; the elliptic shaft of
+214398260937555, touched inside by a bar leaning 1e-5 degrees; one bored round
+at 1e-4 degrees; the shaft and grazing cone of 354000000003156; and the fillets
+of 0.3 and 1 at the foot of a slot's drafted wall whose round end turns in by
+half a degree (#907), and those of 1 and 2 where it turns in by 1.4 (#1027).
+
+**What it costs.** As for #706, a step is drawn twice more, and one that crosses
+is cut again in every way #786 tries before it is refused. 354000000003156 is
+pinned by its shaft and the one cut that grazes: drawn whole, with its three
+cuts, it holds on both kernels in some 35 to 45 s of the test harness, on a
+loaded machine. It took 264 s on the prototype, before #706 made a trace cheaper
+to draw.
+
+**How it was measured.** Seed by seed against `main` at 7c7afc9f. On the exact
+kernel the walls draw goes from 37 cases that broke a rule to 24, of 17,661, and
+the turned draw from 20 to 19, of 20,000. Through the application's body the
+walls draw goes from 129 to 79, of 54,045. Nothing that held breaks but
+353000000005016 on the exact kernel, which #706 breaks alone (#1292).
+
+**Held by.** `an_elliptic_wall_or_a_cone_closer_than_a_sag_to_a_wall.rs`, whose
+volumes come from a quadrature apart from the kernel; the grazing rod in
+`a_wall_against_a_cone_at_any_angle.rs`; the seeds in
+`random_walls_at_any_angle.rs`; the fillets in
+`a_chamfer_and_a_fillet_fill_a_concave_edge_up_to_a_curved_end.rs`.
+
+**Left.** A hole in the flank of a pointed cone, to #711. The pairs whose
+drawing does not hold stay declined. The fillet of 2 at that drafted slot stays
+declined too, though no longer by the booleans, which join the part to the
+fill's prism: from a value of some 1.7 the fill trimmed on the cone comes out in
+several pieces, and `cut_along` (`body/exact/wedge.rs`) refuses it. So does the
+chamfer of 2 there, from some 1.5: both are #1027's, whose fillets of 1 and 2 on
+the slot turned in by 1.4 degrees are built.

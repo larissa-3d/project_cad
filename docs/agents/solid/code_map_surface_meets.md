@@ -5,15 +5,15 @@ Back to the [crate page](README.md).
 
 - Two walls at any angle meeting along their curve, read in an oblique frame (#577), and the nearly
   parallel pairs declined rather than built — a sliver past decision 11, within the tolerance along
-  a stretch, closer than a chord's sag — but for two cylinders, let through once the boolean is
-  declined and kept only where the body's drawing holds, in doubt from then on (#706,
-  `combine/doubt.rs`). The tessellation lays two that close on one shared order: their rays in
+  a stretch, closer than a chord's sag — then let through once the boolean is declined, and kept
+  only where the body's drawing holds, in doubt from then on (#706, #720, `combine/doubt.rs`). The
+  tessellation lays two cylinders that close on one shared order: their rays in
   `tessellation/contact/leaning.rs`, the line they cross along in
   `tessellation/sampling/crossing.rs`, the wedge beside it in `sampling/wedge.rs`, the faces either
   side cut alike in `folds/lines.rs`, a third wall's two loops in `sampling/meet/twin.rs`
   File: `solid/src/brep/meet/pair.rs`, `brep/relation/at_any_angle.rs`,
   `brep/relation/nearly_parallel.rs`, `brep/combine/related.rs`, `brep/combine/doubt.rs`
-  Way in: `Slant`, `walls`, `too_near_to_build`, `closer_than_a_sag`, `Near::lets_through`,
+  Way in: `Slant`, `walls`, `too_near_to_build`, `closer_than_a_sag`, `Near`,
   `kept_where_drawn`, `Body::doubt`
 
 | What one is after | File | Way in |
@@ -28,8 +28,9 @@ Back to the [crate page](README.md).
   Way in: `Ruled`, `Ruled::steadiness`, `Ruled::configured`, `Quadric`, `Lap`, `nearest_approaches`,
   `Meet::winds_round`
 - A cone pair declined rather than built: a ruling along the other wall's axis, a hair off coaxial,
-  an apex on the other wall, a hole in the flank of a pointed face, two walls grazing within a
-  chord's sag (#577) at a place on a face of each operand (#907)
+  an apex on the other wall, a hole in the flank of a pointed face; and two walls grazing within a
+  chord's sag (#577) at a place on a face of each operand (#907), built where the body's drawing
+  holds (#720)
   File: `solid/src/brep/relation/conical.rs`, `brep/combine/related.rs`,
   `brep/relation/nearly_parallel.rs`
   Way in: `ruled`, `on_the_apex`, `on_a_pointed_face`, `grazing`, `grazed`

@@ -113,10 +113,10 @@ itself reaches that corner.
 
 Three pairs are declined as unsupported, where their faces may meet and
 do not stand clear, each giving back a decline `main` gave rather than a
-wrong answer. Two cylinders are asked again with the pair let through, and
-declined only where the body they make is not drawn whole, closed and
-uncrossed (#706, step 11 of [`the_boolean.md`](the_boolean.md)); an elliptic
-wall or a cone in the pair keeps the decline (#720):
+wrong answer. The boolean is then asked again with the pair let through —
+two cylinders (#706), or one with an elliptic wall or a cone in it (#720) —
+and stays declined only where the body it makes is not drawn whole, closed
+and uncrossed (step 11 of [`the_boolean.md`](the_boolean.md)):
 
 - **A sliver past decision 11.** Two walls leaning off parallel by a sine
   under `2·RELATIVE / STRETCH`, 2e-7, whose sections meet in the box
@@ -154,8 +154,9 @@ wall or a cone in the pair keeps the decline (#720):
   beside it, the faces either side cut alike, and a third wall meeting
   both on the same rays (`tessellation/contact/leaning.rs`,
   `sampling/crossing.rs`, `sampling/wedge.rs`, `folds/lines.rs`,
-  `sampling/meet/twin.rs`). A cone or an elliptic wall is not laid so yet
-  (#720).
+  `sampling/meet/twin.rs`). A pair with a cone or an elliptic wall is not
+  laid so: let through (#720), each wall keeps its own grid, and the look at
+  the drawing alone tells the bodies that hold.
 
 ### A cone against another wall
 
@@ -192,7 +193,8 @@ touch within the tolerance as for two walls: the other wall moves along
 the direction square to both axes until the ruling nearest it touches; two
 cones are not moved.
 
-Declined as unsupported, where the faces may meet and do not stand clear:
+Declined as unsupported, where the faces may meet and do not stand clear —
+the last, grazing, only where the body it makes does not draw right:
 
 - **A ruling along the other wall's axis.** `A` falling under a millionth
   of its greatest round the cone — the other wall's axis at the cone's own
@@ -211,10 +213,12 @@ Declined as unsupported, where the faces may meet and do not stand clear:
   the coarsest drawn chord's sag without meeting within the tolerance, at
   a nearest approach of the cone's rulings standing on a face of each
   operand — the gap over `EPS`, under the larger of the two walls' sags
-  there, each cut by `divisions_in` at `COARSEST_DRAWN`. Their triangles
-  would have to be sampled in common, as `tessellation/contact` does for
-  two cylinders. The place is read on the faces themselves, its foot on
-  each surface within that sag of a face lying there
+  there, each cut by `divisions_in` at `COARSEST_DRAWN`. Their triangles,
+  each wall's on its own grid, may cross there, so the pair is let through
+  as the nearly parallel ones above are, once the boolean is declined, and
+  the body kept only where its drawing holds. The place is read on the
+  faces themselves, its foot on each surface within that sag of a face
+  lying there
   (`combine/related.rs`), the boxes round the faces only sparing what
   cannot be on them (#907): a slot's drafted round end leaves its front a
   few degrees short of the ruling that comes nearest a fillet's round

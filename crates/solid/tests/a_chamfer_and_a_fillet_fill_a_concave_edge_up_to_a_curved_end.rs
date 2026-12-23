@@ -566,12 +566,21 @@
 //! −Y, inside the cone face's box, though the face starts a few degrees
 //! round from it. #907 reads it on the faces, within the sag of a chord
 //! where the place is read. A round end that turns in by so little that this
-//! ruling stands within that sag of its face is grazed still, and the fillet
-//! stays declined, the step and the part joined to its prism alike — set
-//! back by 0.02, half a degree, the ruling some 0.02 off the face, inside
-//! the sag of some 0.038 the cone is drawn at there —
-//! `a_fillet_at_the_foot_of_a_slot_s_drafted_wall_whose_round_end_turns_in_by_half_a_degree_is_declined_as_unsupported`.
-//! The grazing decline itself is held on a frustum and a rod, in
+//! ruling stands within that sag of its face is grazed still: set back by
+//! 0.02, half a degree, the ruling stands some 0.02 off the face, inside the
+//! sag of some 0.038 the cone is drawn at there. The booleans let such a pair
+//! through where its drawing holds since #720, and the fillets of 1 and of
+//! 0.3 build —
+//! `a_fillet_at_the_foot_of_a_slot_s_drafted_wall_is_trimmed_flush_on_a_drafted_round_end_that_turns_in_by_half_a_degree`.
+//! That of 2 stays declined, by the fill's own check and no longer by the
+//! booleans, which join the part to its prism: trimmed on the cone there, from
+//! a value of some 1.7, the fill comes out in several pieces —
+//! `a_fillet_near_half_the_slot_s_width_on_a_drafted_round_end_that_turns_in_by_half_a_degree_is_declined_though_its_prism_joins`.
+//! A chamfer comes out so there from some 1.5 (#1027). Set back by 0.05, some
+//! 1.4 degrees, the fillets of 1 and of 2 were declined by that grazing too,
+//! and all three build —
+//! `a_fillet_at_the_foot_of_a_slot_s_drafted_wall_is_trimmed_flush_on_a_drafted_round_end_that_turns_in_by_a_degree_and_a_half`.
+//! The booleans' grazing alone is held on a frustum and a rod, in
 //! `a_wall_against_a_cone_at_any_angle.rs`.
 //!
 //! Closes #977.
@@ -6281,6 +6290,20 @@ fn foot_of_the_drafted_slot_s_front(part: &Body) -> EdgeName {
         .expect("the foot of the drafted slot's front is an edge")
 }
 
+/// Holds the part joined to the fill's [`DraftedSection::prism`] by the
+/// booleans alone to the slot's matter and the fill's, summed.
+fn joined_to_its_prism_holds(part: &Body, section: DraftedSection, what: &str) {
+    let promised = section.slot.volume() + section.matter();
+    let joined = part.union(&section.prism(part)).unwrap_or_else(|declined| {
+        panic!("{what}: the part joined to the fill's prism declined, {declined:?}")
+    });
+    assert!(
+        (joined.volume() - promised).abs() <= EXACT * promised,
+        "{what}: the part joined to the fill's prism holds {}, where the sum promised {promised}",
+        joined.volume()
+    );
+}
+
 /// Holds what `fill` of `value` at the foot of the `slot`'s front leaves:
 /// the value taken whole; a closed, sound body of the part's matter and the
 /// fill's, with one face more, numbered after the steps' last, flat or
@@ -6324,16 +6347,7 @@ fn filled_flush_on_the_drafted_slot_s_end(slot: DraftedSlot, fill: Fill, value: 
         drawn_within(&part, slot.end_area() + laid_area),
         what,
     );
-    let joined = part
-        .union(&section.prism(&part))
-        .unwrap_or_else(|declined| {
-            panic!("{what}: the part joined to the fill's prism declined, {declined:?}")
-        });
-    assert!(
-        (joined.volume() - promised).abs() <= EXACT * promised,
-        "{what}: the part joined to the fill's prism holds {}, where the sum promised {promised}",
-        joined.volume()
-    );
+    joined_to_its_prism_holds(&part, section, what);
     let made = match fill {
         Fill::Chamfer => one_flat_face_more(&part, &body, what),
         Fill::Fillet => one_round_more(&part, &body, what),
@@ -6460,6 +6474,10 @@ fn a_chamfer_at_the_foot_of_a_slot_s_drafted_wall_is_trimmed_flush_on_the_drafte
 /// half the slot's width.
 const DRAFTED_FILLETS: [f64; 3] = [1.0, 0.3, 2.0];
 
+/// The last of the [`DRAFTED_FILLETS`], which a round end turning in by half
+/// a degree still declines.
+const NEAR_HALF_THE_WIDTH: f64 = DRAFTED_FILLETS[2];
+
 #[test]
 fn a_fillet_at_the_foot_of_a_slot_s_drafted_wall_is_trimmed_flush_on_the_drafted_round_end_it_meets_at_a_few_degrees()
  {
@@ -6509,35 +6527,66 @@ fn a_fillet_at_the_foot_of_a_slot_s_drafted_wall_is_trimmed_flush_on_a_drafted_r
 }
 
 #[test]
-fn a_fillet_at_the_foot_of_a_slot_s_drafted_wall_whose_round_end_turns_in_by_half_a_degree_is_declined_as_unsupported()
+fn a_fillet_at_the_foot_of_a_slot_s_drafted_wall_is_trimmed_flush_on_a_drafted_round_end_that_turns_in_by_a_degree_and_a_half()
  {
-    let slot = DraftedSlot { off: -0.02 };
+    for value in DRAFTED_FILLETS {
+        filled_flush_on_the_drafted_slot_s_end(
+            DraftedSlot { off: -0.05 },
+            Fill::Fillet,
+            value,
+            &format!(
+                "the fillet of {value} at the foot of the drafted slot's front, its round end \
+                 turning in by some 1.4 degrees"
+            ),
+        );
+    }
+}
+
+/// A slot whose round end turns in by half a degree.
+const HALF_A_DEGREE_IN: DraftedSlot = DraftedSlot { off: -0.02 };
+
+#[test]
+fn a_fillet_at_the_foot_of_a_slot_s_drafted_wall_is_trimmed_flush_on_a_drafted_round_end_that_turns_in_by_half_a_degree()
+ {
+    for value in DRAFTED_FILLETS
+        .into_iter()
+        .filter(|value| *value != NEAR_HALF_THE_WIDTH)
+    {
+        filled_flush_on_the_drafted_slot_s_end(
+            HALF_A_DEGREE_IN,
+            Fill::Fillet,
+            value,
+            &format!(
+                "the fillet of {value} at the foot of the drafted slot's front, its round end \
+                 turning in by half a degree"
+            ),
+        );
+    }
+}
+
+#[test]
+fn a_fillet_near_half_the_slot_s_width_on_a_drafted_round_end_that_turns_in_by_half_a_degree_is_declined_though_its_prism_joins()
+ {
+    let slot = HALF_A_DEGREE_IN;
     let part = slot.body();
     the_slot_is_drafted_walls_and_end(&part, slot);
+    let value = NEAR_HALF_THE_WIDTH;
+    let section = DraftedSection {
+        slot,
+        fill: Fill::Fillet,
+        value,
+    };
+    let what = format!(
+        "the fillet of {value} at the foot of the drafted slot's front, its round end turning in \
+         by half a degree"
+    );
     let foot = foot_of_the_drafted_slot_s_front(&part);
-    for value in DRAFTED_FILLETS {
-        let what = format!(
-            "the fillet of {value} at the foot of the drafted slot's front, its round end turning \
-             in by half a degree"
-        );
-        let section = DraftedSection {
-            slot,
-            fill: Fill::Fillet,
-            value,
-        };
-
-        let declined = [
-            ("the step", part.fillet(&foot, value).err()),
-            (
-                "the part joined to its prism",
-                part.union(&section.prism(&part)).err(),
-            ),
-        ];
-
-        for (how, declined) in declined {
-            assert_eq!(declined, Some(Declined::Unsupported), "{what}, {how}");
-        }
-    }
+    assert_eq!(
+        part.fillet(&foot, section.value).err(),
+        Some(Declined::Unsupported),
+        "once this fillet is built, hold it flush with the others: {what}"
+    );
+    joined_to_its_prism_holds(&part, section, &what);
 }
 
 /// How fast the [`rib_up_a_steep_ramp`]'s ramp rises along Y, and how far its

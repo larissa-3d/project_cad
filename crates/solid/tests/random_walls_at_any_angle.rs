@@ -13,10 +13,9 @@
 //! the axes pass through each other, a hair off, where the walls touch
 //! inside or outside, a hair from there, or anywhere between. Two walls at a
 //! skew angle are built since #577; the scope rule excuses a decline as
-//! unsupported where a cone meets a wall off its axis, until the kernel
-//! builds it, and where two walls lean in the band along a stretch, which it
-//! declines unless they are two cylinders whose drawing holds
-//! (`Case::asks_beyond_the_conics`).
+//! unsupported where a cone meets a wall off its axis in a way the kernel may
+//! decline, and where two walls lean in the band along a stretch, which it
+//! declines unless their drawing holds (`Case::asks_beyond_the_conics`).
 //!
 //! Done when, the part of #577 this file holds (the whole list is at the
 //! head of `two_walls_at_any_angle.rs`; the cones' criteria are lane 3's,
@@ -94,11 +93,20 @@
 //! the gap between the two walls grows as the square of the height, and the
 //! pair let through, a stretch of the curve they meet along is still read on
 //! no curve of the other wall.
-//! `seed_214398260937555_a_bar_touching_an_elliptic_shaft_inside_leaning_1e_5_degrees_is_declined`
+//!
+//! #720 lets an elliptic wall and a cone through as #706 does two cylinders:
+//! `seed_214398260937555_a_bar_touching_an_elliptic_shaft_inside_leaning_1e_5_degrees_is_built_uncrossed_and_noted_unstable`
 //! and
-//! `an_elliptic_shaft_bored_round_closer_than_a_sag_at_1e_4_degrees_is_declined_as_unsupported`:
-//! an elliptic wall is not let through, only two cylinders are; #720 carries
-//! it, with the cones.
+//! `an_elliptic_shaft_bored_round_closer_than_a_sag_at_1e_4_degrees_is_built_uncrossed_and_noted_unstable`
+//! were declined before it, and so was the drawn seed 354000000003156, a
+//! shaft and a cone grazing it:
+//! `seed_354000000003156_a_shaft_cut_by_a_cone_grazing_it_1e_5_degrees_off_square_is_built_uncrossed_and_noted_unstable`.
+//! The cone's axis stands 1e-5° off square to the shaft's, and a ruling of
+//! it passes the shaft within a chord's sag without meeting it. The pin holds
+//! the shaft and that cut alone, the second of the draw's three: the bores
+//! before and after it lean off nothing, and the last, run through the sliver
+//! the cone leaves, takes the better part of a minute. The criteria are
+//! transcribed in `an_elliptic_wall_or_a_cone_closer_than_a_sag_to_a_wall.rs`.
 //!
 //! Closes #706.
 //! - The B reds of #577 (the nearly coaxial posts at 1e-3°, seeds
@@ -776,16 +784,6 @@ fn declined_along_a_stretch(case: &Case) {
     assert!(case.asks_of_walls_along_a_stretch(), "{case}");
 }
 
-/// The same decline through the application's body too.
-fn declined_along_a_stretch_on_both_kernels(case: &Case) {
-    declined_along_a_stretch(case);
-    assert_eq!(
-        answered(case, &Application).err(),
-        Some(Declined::Unsupported),
-        "{case}"
-    );
-}
-
 /// Two walls nearly parallel, leaning `degrees` off each other at the last
 /// step, built on both kernels rather than excused, their triangles
 /// uncrossed and every other rule kept, and the lean noted unstable.
@@ -841,22 +839,26 @@ fn two_shafts_of_one_radius_crossing_nearly_coaxially_at_1e_5_degrees_are_built_
 }
 
 #[test]
-fn seed_214398260937555_a_bar_touching_an_elliptic_shaft_inside_leaning_1e_5_degrees_is_declined() {
-    declined_along_a_stretch(&Case::new(
-        Leaf::prism(
-            Plane::yz(-3.0),
-            Outline::ellipse([0.0, -1.5], [1.0000000000000002, 1.7320508075688772], 2.5),
-            6.0,
-        ),
-        vec![Step::add(Leaf::prism(
-            Plane::tilted(
-                [12.159812390934299, 0.0, -1.500002122287628],
-                [0.0, -89.99999, 0.0],
+fn seed_214398260937555_a_bar_touching_an_elliptic_shaft_inside_leaning_1e_5_degrees_is_built_uncrossed_and_noted_unstable()
+ {
+    built_uncrossed_and_noted_unstable(
+        &Case::new(
+            Leaf::prism(
+                Plane::yz(-3.0),
+                Outline::ellipse([0.0, -1.5], [1.0000000000000002, 1.7320508075688772], 2.5),
+                6.0,
             ),
-            Outline::circle([0.0, 0.384848003542364], 2.0),
-            24.319624781868974,
-        ))],
-    ));
+            vec![Step::add(Leaf::prism(
+                Plane::tilted(
+                    [12.159812390934299, 0.0, -1.500002122287628],
+                    [0.0, -89.99999, 0.0],
+                ),
+                Outline::circle([0.0, 0.384848003542364], 2.0),
+                24.319624781868974,
+            ))],
+        ),
+        1e-5,
+    );
 }
 
 #[test]
@@ -1279,13 +1281,43 @@ fn two_walls_closer_than_a_sag_are_drawn_uncrossed_and_closed_three_and_ten_time
 }
 
 #[test]
-fn an_elliptic_shaft_bored_round_closer_than_a_sag_at_1e_4_degrees_is_declined_as_unsupported() {
-    declined_along_a_stretch_on_both_kernels(&a_shaft_bored_nearly_coaxially(
-        Outline::ellipse([0.0, 0.0], [10.0, 0.0], 9.995),
-        9.99,
-        0.0,
+fn an_elliptic_shaft_bored_round_closer_than_a_sag_at_1e_4_degrees_is_built_uncrossed_and_noted_unstable()
+ {
+    built_uncrossed_and_noted_unstable(
+        &a_shaft_bored_nearly_coaxially(
+            Outline::ellipse([0.0, 0.0], [10.0, 0.0], 9.995),
+            9.99,
+            0.0,
+            1e-4,
+        ),
         1e-4,
-    ));
+    );
+}
+
+#[test]
+fn seed_354000000003156_a_shaft_cut_by_a_cone_grazing_it_1e_5_degrees_off_square_is_built_uncrossed_and_noted_unstable()
+ {
+    let case = Case::new(
+        Leaf::prism(Plane::xz(-1.0), Outline::circle([2.0, -2.0], 2.5), -6.5),
+        vec![Step::cut(Leaf::turned(
+            Plane::yz(3.25),
+            Axis::second(2.2499996509341496).leaning(1e-5),
+            Section::bands(-15.104686356149303, &[[26.209372712298546, 0.0, 0.0]])
+                .sloping_to(&[[0.0, 2.5]]),
+            360.0,
+        ))],
+    );
+    let body = answered(&case, &Exact).unwrap_or_else(|declined| panic!("{declined:?}\n{case}"));
+    let unstable = body.unstable().expect("a lean in the band is noted");
+    assert_eq!(unstable.lean, larissa_solid::Lean::Across, "{case}");
+    assert!(
+        ((unstable.degrees - 1e-5) / 1e-5).abs() <= 1e-6,
+        "noted {} degrees off, drawn 1e-5",
+        unstable.degrees
+    );
+    assert_eq!(answered(&case, &Application).err(), None, "{case}");
+    random_solids::holds_exactly(&case);
+    random_solids::holds_through_the_application(&case);
 }
 
 #[test]

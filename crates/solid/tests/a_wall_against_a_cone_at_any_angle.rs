@@ -53,9 +53,8 @@
 //!   `a_cone_within_another_s_slope_either_way_still_declines`; a cone and a
 //!   wall grazing closer than a chord's sag,
 //!   `a_cylinder_closer_to_a_cone_than_a_chord_s_sag_but_apart_grazes_it` in
-//!   `relation/tests/conical.rs`, of the relation alone since a boolean
-//!   whose faces stand clear builds the pair anyway, and on bodies since
-//!   #907, below.
+//!   `relation/tests/conical.rs`, of the relation alone: on bodies the pair
+//!   is built where its drawing holds since #720, below.
 //! - #448's harness draws walls at any angle before the kernel code.
 //!   Campaigns end under one failure in a thousand on fresh seeds, with no
 //!   regression. A family that does not move in two rounds is reported and
@@ -76,20 +75,23 @@
 //!   for cones; the walls' bits held by `perpendicular_and_parallel_pairs_keep_their_bits`
 //!   in `two_walls_at_any_angle.rs`, and the rest by the gate as it stands
 //!
-//! The grazing decline on bodies, from #907's review. A cone and a wall that
-//! come within a chord's sag of each other without meeting are declined
-//! where their faces may meet, which a body shows only where the two also
-//! cross where both faces reach: else their faces stand clear, and the
-//! boolean builds them whatever grazing says. A rod of radius 2 along X
+//! Grazing on bodies, from #907's review. A cone and a wall that come within
+//! a chord's sag of each other without meeting are too near to build at the
+//! first asking where their faces may meet, which a body shows only where the
+//! two also cross where both faces reach: else their faces stand clear, and
+//! the boolean builds them whatever grazing says. A rod of radius 2 along X
 //! inside the [`FRUSTUM`]'s shadow on YZ, [`GRAZING`] in from the line its
 //! ruling at −Y draws there, is such a pair: that ruling passes the rod
-//! without meeting it, the rulings either side cross it. Joined to the
-//! frustum or cut from it, the frustum first or the rod, it is declined
-//! `Unsupported`, and the same rod [`CLEARING`] in holds its volume —
-//! `a_frustum_joined_to_or_cut_by_a_rod_grazing_its_wall_inside_its_face_is_declined_as_unsupported`
+//! without meeting it, the rulings either side cross it. Until #720 it was
+//! declined `Unsupported`; the boolean now asks again with the pair let
+//! through and keeps the body where its drawing holds, so the rod joined to
+//! the frustum or cut from it, the frustum first or the rod, holds its volume
+//! at that gap and at half of it, as it does [`CLEARING`] in, where nothing
+//! grazes —
+//! `a_frustum_joined_to_or_cut_by_a_rod_grazing_its_wall_inside_its_face_holds_its_volume`
 //! and
-//! `a_rod_joined_to_a_frustum_whose_wall_grazes_it_inside_its_face_is_declined_as_unsupported`.
-//! Since #907 the place is read on the faces: the pair declines only where
+//! `a_rod_joined_to_or_cut_by_a_frustum_whose_wall_grazes_it_inside_its_face_holds_its_volume`.
+//! Since #907 the place is read on the faces: the pair is too near only where
 //! it stands within a sag of a face of each operand. A quarter of the
 //! frustum whose side stands ten degrees round from the grazed ruling, past
 //! where the rod crosses its wall at some 4.3, leaves it far outside its
@@ -680,42 +682,67 @@ fn grazing_rod(gap: f64) -> (Body, DVec3) {
     (cylinder(center, DVec3::X, radius, 30.0), center)
 }
 
-/// What the frustum and the [`grazing_rod`] through `center` hold together:
-/// each whole, less what they share.
-fn frustum_and_rod(center: DVec3) -> f64 {
-    FRUSTUM.volume() + PI * 2.0 * 2.0 * 60.0
-        - shared_with_a_cylinder(FRUSTUM, center, DVec3::X, 2.0, 32)
+/// What the frustum and the [`grazing_rod`] through `center` share. The
+/// rod's chords shorten fast towards the ruling it grazes, which slows the
+/// rule: 64 nodes hold it to some 1e-14 at the narrowest of [`GAPS`].
+fn shared_with_the_rod(center: DVec3) -> f64 {
+    shared_with_a_cylinder(FRUSTUM, center, DVec3::X, 2.0, 64)
+}
+
+const ROD: f64 = PI * 2.0 * 2.0 * 60.0;
+
+/// The gaps the [`grazing_rod`] is tried at: two within a sag of the ruling,
+/// and one clear of it.
+const GAPS: [f64; 3] = [GRAZING / 2.0, GRAZING, CLEARING];
+
+/// A body held to its volume, its triangles whole and uncrossed as coarse as
+/// a consumer is expected to draw them and as finely as the view does.
+fn holds_as_it_is_drawn(result: Result<Body, Declined>, reasoned: f64, what: &str) {
+    assert_eq!(result.as_ref().err(), None, "{what}");
+    let body = holds(result, reasoned);
+    for share in [COARSEST, VIEWED] {
+        let triangles = body.triangles(share * body.scale().reach());
+        assert_eq!(closed(&triangles), Ok(()), "{what}, drawn at {share}");
+        assert_eq!(uncrossed(&triangles), Ok(()), "{what}, drawn at {share}");
+    }
 }
 
 #[test]
-fn a_frustum_joined_to_or_cut_by_a_rod_grazing_its_wall_inside_its_face_is_declined_as_unsupported()
-{
+fn a_frustum_joined_to_or_cut_by_a_rod_grazing_its_wall_inside_its_face_holds_its_volume() {
     let frustum = FRUSTUM.body();
-    let (grazing, _) = grazing_rod(GRAZING);
-    assert_eq!(
-        frustum.joined(&grazing).err(),
-        Some(Declined::Unsupported),
-        "the frustum joined to a rod grazing its wall {GRAZING} off, inside its face"
-    );
-    assert_eq!(
-        frustum.cut_by(&grazing).err(),
-        Some(Declined::Unsupported),
-        "the frustum cut by a rod grazing its wall {GRAZING} off, inside its face"
-    );
-    let (clearing, center) = grazing_rod(CLEARING);
-    holds(frustum.joined(&clearing), frustum_and_rod(center));
+    for gap in GAPS {
+        let (rod, center) = grazing_rod(gap);
+        let shared = shared_with_the_rod(center);
+        holds_as_it_is_drawn(
+            frustum.joined(&rod),
+            FRUSTUM.volume() + ROD - shared,
+            &format!("the frustum joined to a rod {gap} off its ruling, inside its face"),
+        );
+        holds_as_it_is_drawn(
+            frustum.cut_by(&rod),
+            FRUSTUM.volume() - shared,
+            &format!("the frustum cut by a rod {gap} off its ruling, inside its face"),
+        );
+    }
 }
 
 #[test]
-fn a_rod_joined_to_a_frustum_whose_wall_grazes_it_inside_its_face_is_declined_as_unsupported() {
-    let (grazing, _) = grazing_rod(GRAZING);
-    assert_eq!(
-        grazing.joined(&FRUSTUM.body()).err(),
-        Some(Declined::Unsupported),
-        "a rod joined to the frustum whose wall grazes it {GRAZING} off, inside its face"
-    );
-    let (clearing, center) = grazing_rod(CLEARING);
-    holds(clearing.joined(&FRUSTUM.body()), frustum_and_rod(center));
+fn a_rod_joined_to_or_cut_by_a_frustum_whose_wall_grazes_it_inside_its_face_holds_its_volume() {
+    let frustum = FRUSTUM.body();
+    for gap in GAPS {
+        let (rod, center) = grazing_rod(gap);
+        let shared = shared_with_the_rod(center);
+        holds_as_it_is_drawn(
+            rod.joined(&frustum),
+            FRUSTUM.volume() + ROD - shared,
+            &format!("a rod joined to the frustum whose ruling stands {gap} off it"),
+        );
+        holds_as_it_is_drawn(
+            rod.cut_by(&frustum),
+            ROD - shared,
+            &format!("a rod cut by the frustum whose ruling stands {gap} off it"),
+        );
+    }
 }
 
 /// The [`FRUSTUM`]'s quarter turn from the half plane through its axis
@@ -766,6 +793,9 @@ fn shared_with_the_wedge(center: DVec3, past: f64) -> f64 {
 /// `COARSEST_DRAWN`: what a consumer is expected to draw a body at, at the
 /// coarsest.
 const COARSEST: f64 = 1e-3;
+
+/// The share of its reach the view draws a body at.
+const VIEWED: f64 = 2e-4;
 
 #[test]
 fn a_frustum_s_wedge_whose_side_stands_where_a_rod_grazes_its_wall_short_of_their_crossing_is_built_sound_at_the_coarsest_drawing_and_finer()
