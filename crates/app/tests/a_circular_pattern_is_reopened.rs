@@ -13,6 +13,19 @@
 //!   `a_double_click_on_an_original_or_on_a_free_trait_does_not_open_the_panel`;
 //!   the gestures of this file land on what they aim at —
 //!   `the_gestures_of_this_file_land_on_the_traits_they_aim_at`
+//! - Found in the window and by the review, after the slice: a pattern
+//!   reopened a second time takes the keyboard on its count at once —
+//!   `a_pattern_reopened_a_second_time_takes_the_keyboard_on_its_count_as_the_first_did`
+//!   (and from another pattern's entry, in `a_circular_pattern_in_the_part_tree.rs`);
+//!   an original deleted since is not listed, and with none left Validate lays
+//!   nothing and asks for the elements —
+//!   `an_original_deleted_since_is_not_listed_and_with_none_left_validate_lays_nothing`,
+//!   `with_one_original_of_two_deleted_the_panel_lists_the_other_only`; a count
+//!   written from a variable keeps its formula through an untouched Validate
+//!   above the full turn —
+//!   `a_count_written_from_a_variable_above_the_full_turn_survives_an_untouched_validate`;
+//!   the count asked for is remembered through two bringings down — no test:
+//!   here, held in `crates/app/src/screens/viewport/input/copying/tests.rs`
 //! - Double-clicking the pattern's entry in the part tree does the same — no
 //!   test: held by `crates/app/tests/a_circular_pattern_in_the_part_tree.rs`,
 //!   in `a_double_click_on_the_entry_reopens_the_panel_on_the_pattern_s_values`
@@ -542,5 +555,179 @@ fn reducing_the_count_says_how_many_dimensions_and_rules_went_with_the_copies() 
         every_trait(&mut app),
         the_first(2),
         "the original and one copy stay"
+    );
+}
+
+#[test]
+fn a_pattern_reopened_a_second_time_takes_the_keyboard_on_its_count_as_the_first_did() {
+    let mut app = a_pattern_laid("reopened_a_second_time", "6", "60", false);
+    double_click_on(&mut app, on_the_copy_turned(60.0));
+    assert!(a_panel_is_open(&app), "{}", the_view(&app));
+    driver::press(&mut app, egui::Key::Escape);
+    assert!(!a_panel_is_open(&app), "{}", the_view(&app));
+    double_click_on(&mut app, on_the_copy_turned(60.0));
+    assert!(a_panel_is_open(&app), "{}", the_view(&app));
+
+    driver::key(&mut app, egui::Key::Num2, "2");
+
+    assert_eq!(
+        driver::fields(&app),
+        ["2", "60"],
+        "the 2 typed straight away replaces the count: {}",
+        the_view(&app)
+    );
+}
+
+/// The chips of the elements the panel holds: traits and loose points, not the
+/// centre, which reads « Point (x ; y) ».
+fn element_chips(app: &driver::App) -> Vec<String> {
+    driver::buttons_over_the_view(app)
+        .into_iter()
+        .filter(|chip| {
+            chip.starts_with("Trait ")
+                || chip
+                    .strip_prefix("Point ")
+                    .is_some_and(|rank| rank.parse::<usize>().is_ok())
+        })
+        .collect()
+}
+
+fn delete_the_trait_at(app: &mut driver::App, at: DVec2) {
+    driver::click_at_sketch_point(app, at);
+    driver::press(app, egui::Key::Delete);
+}
+
+fn the_copies() -> Vec<String> {
+    (2..=4).map(|rank| format!("Trait {rank}")).collect()
+}
+
+const WAITING_FOR_THE_ELEMENTS: &str = "Réseau circulaire — étape 1 : éléments à copier";
+
+#[test]
+fn an_original_deleted_since_is_not_listed_and_with_none_left_validate_lays_nothing() {
+    let mut app = a_pattern_laid("an_original_deleted_since", "4", "90", false);
+    delete_the_trait_at(&mut app, ON_THE_ORIGINAL);
+    assert_eq!(every_trait(&mut app), the_copies(), "the copies stand");
+    driver::open_the_history(&mut app);
+    let history = driver::steps(&app);
+
+    double_click_on(&mut app, on_the_copy_turned(90.0));
+
+    assert!(a_panel_is_open(&app), "{}", the_view(&app));
+    assert_eq!(
+        element_chips(&app),
+        Vec::<String>::new(),
+        "the ends of the deleted trait are not elements to copy: {}",
+        the_view(&app)
+    );
+    assert!(
+        driver::says(&app, WAITING_FOR_THE_ELEMENTS),
+        "the panel opens on its first step: {:?}",
+        driver::said(&app)
+    );
+
+    driver::click(&mut app, "Valider");
+
+    assert!(a_panel_is_open(&app), "{}", the_view(&app));
+    assert_eq!(driver::steps(&app), history, "nothing is recorded");
+    assert!(
+        driver::says(&app, WAITING_FOR_THE_ELEMENTS),
+        "it asks for the elements: {:?}",
+        driver::said(&app)
+    );
+    driver::press(&mut app, egui::Key::Escape);
+    assert_eq!(every_trait(&mut app), the_copies(), "no copy is erased");
+}
+
+#[test]
+fn with_one_original_of_two_deleted_the_panel_lists_the_other_only() {
+    let mut app = driver::open_with(
+        "one_original_of_two_deleted",
+        WIDE,
+        larissa_prefs::Settings::default(),
+    );
+    driver::create_a_part(&mut app, "Platine");
+    driver::click(&mut app, "Nouvelle esquisse");
+    driver::click_at_world_point(&mut app, driver::ON_THE_YZ_PLANE);
+    driver::draw_a_segment(&mut app);
+    driver::click(&mut app, "Point (P)");
+    driver::click_at_sketch_point(&mut app, CENTRE);
+    driver::press(&mut app, egui::Key::Escape);
+    a_free_trait_drawn(&mut app);
+    driver::click_the_ribbon_button_named(&mut app, "Réseau circulaire");
+    driver::click_at_sketch_point(&mut app, driver::ON_THE_SEGMENT);
+    driver::click_at_sketch_point(&mut app, ON_THE_FREE_TRAIT);
+    driver::press(&mut app, egui::Key::Enter);
+    driver::click_at_sketch_point(&mut app, CENTRE);
+    driver::type_over(&mut app, "4", "3");
+    driver::type_over(&mut app, "90", "120");
+    driver::click(&mut app, "Valider");
+    driver::press(&mut app, egui::Key::Escape);
+    driver::click(&mut app, "Sélection (S)");
+    delete_the_trait_at(&mut app, ON_THE_FREE_TRAIT);
+
+    double_click_on(&mut app, on_the_copy_turned(120.0));
+
+    assert!(a_panel_is_open(&app), "{}", the_view(&app));
+    assert_eq!(
+        element_chips(&app),
+        ["Trait 1"],
+        "only the original still drawn is listed: {}",
+        the_view(&app)
+    );
+}
+
+/// A part holding `n` at 4, a trait, a centre, and a circular pattern of the
+/// trait written « n » copies at 90°: the variables panel closed.
+fn a_pattern_counted_by_a_variable(test: &str) -> driver::App {
+    let mut app = driver::open_with(test, WIDE, larissa_prefs::Settings::default());
+    driver::create_a_part(&mut app, "Platine");
+    driver::click_the_button(&mut app, "Variables");
+    driver::type_into(&mut app, "nom", "n");
+    driver::type_into(&mut app, "formule", "4");
+    driver::click_exactly(&mut app, "Ajouter");
+    driver::click_the_button(&mut app, "Variables");
+    driver::click(&mut app, "Nouvelle esquisse");
+    driver::click_at_world_point(&mut app, driver::ON_THE_YZ_PLANE);
+    driver::draw_a_segment(&mut app);
+    driver::click(&mut app, "Point (P)");
+    driver::click_at_sketch_point(&mut app, CENTRE);
+    driver::press(&mut app, egui::Key::Escape);
+    lay_a_pattern(&mut app, "n", "90", false);
+    app
+}
+
+fn set_n_to(app: &mut driver::App, was: &str, formula: &str) {
+    driver::click_the_button(app, "Variables");
+    driver::type_over(app, was, formula);
+    driver::press(app, egui::Key::Enter);
+    driver::click_the_button(app, "Variables");
+}
+
+#[test]
+fn a_count_written_from_a_variable_above_the_full_turn_survives_an_untouched_validate() {
+    let mut app = a_pattern_counted_by_a_variable("a_count_from_a_variable_above_the_full_turn");
+    set_n_to(&mut app, "4", "12");
+    assert_eq!(
+        every_trait(&mut app),
+        the_first(4),
+        "the part caps the pattern at a full turn by itself"
+    );
+
+    double_click_on(&mut app, on_the_copy_turned(180.0));
+    assert!(a_panel_is_open(&app), "{}", the_view(&app));
+    assert_eq!(
+        driver::fields(&app),
+        ["n", "90"],
+        "the count is shown as it was written, untouched: {}",
+        the_view(&app)
+    );
+    driver::click(&mut app, "Valider");
+
+    set_n_to(&mut app, "12", "3");
+    assert_eq!(
+        every_trait(&mut app),
+        the_first(3),
+        "the pattern is still written with n: 3 stand once n is 3"
     );
 }

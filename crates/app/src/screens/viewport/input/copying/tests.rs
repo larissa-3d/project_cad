@@ -27,6 +27,9 @@
 //!   `a_count_retyped_after_it_was_brought_down_is_not_given_back`
 //! - a count typed under the full turn is never raised —
 //!   `a_count_under_the_full_turn_is_never_raised`
+//! - the count asked for is remembered through two bringings down, and given
+//!   back whole —
+//!   `a_count_brought_down_twice_is_given_back_as_it_was_asked`
 
 use larissa_sketch::{SketchAxis, WorkPlane};
 
@@ -297,4 +300,21 @@ fn a_count_under_the_full_turn_is_never_raised() {
 
     assert_eq!(count_brought_down(&mut live, &variables), None);
     assert_eq!(live.typed(0), Some(3.0));
+}
+
+#[test]
+fn a_count_brought_down_twice_is_given_back_as_it_was_asked() {
+    let variables = larissa_part::Variables::default();
+    let mut live = typed("6", "60");
+    assert_eq!(count_brought_down(&mut live, &variables), None);
+    the_step_typed(&mut live, "90");
+    assert_eq!(count_brought_down(&mut live, &variables), Some(4));
+    the_step_typed(&mut live, "180");
+    assert_eq!(count_brought_down(&mut live, &variables), Some(2));
+    assert_eq!(live.typed(0), Some(2.0));
+
+    the_step_typed(&mut live, "60");
+
+    assert_eq!(count_brought_down(&mut live, &variables), None);
+    assert_eq!(live.typed(0), Some(6.0), "the 6 that was asked, not the 4");
 }

@@ -63,6 +63,8 @@ pub struct LiveInput {
     /// The count typed before it was brought down, given back when the step
     /// that held it comes to allow it.
     pub asked_count: Option<usize>,
+    /// The fields stand as a pattern laid already wrote them, none edited yet.
+    pub reopened: bool,
 }
 
 /// What a unit of the drawing is worth, as the shape being drawn says it.
@@ -89,6 +91,7 @@ impl LiveInput {
     /// the part learns from it what a unit is worth once the shape is laid.
     pub fn take(&mut self, rank: usize, variables: &Variables, over: Option<f64>) {
         let before = self.said();
+        self.reopened = false;
         let field = self.field(rank);
         field.take(variables);
         field.drawn_to = over.is_some();

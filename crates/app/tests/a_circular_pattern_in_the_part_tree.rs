@@ -10,6 +10,9 @@
 //!   or entering it first from outside —
 //!   `a_double_click_on_the_entry_reopens_the_panel_on_the_pattern_s_values`,
 //!   `a_double_click_on_the_entry_from_outside_the_sketch_enters_it_first`
+//!   and from the entry of another pattern, the panel being open on one, the
+//!   keyboard goes to the count of the one opened, at once —
+//!   `a_double_click_on_another_pattern_s_entry_gives_the_keyboard_to_its_count`
 //! - The part tree lists the pattern once, as « Réseau circulaire », with its
 //!   copies under it and no longer beside the original, the original and the
 //!   free traits staying where they are —
@@ -485,5 +488,35 @@ fn a_click_on_a_copy_s_row_selects_it_as_it_does_a_loose_trait() {
     assert!(
         !panel_is_open(&app),
         "a single click on a copy's row opens no panel"
+    );
+}
+
+#[test]
+fn a_double_click_on_another_pattern_s_entry_gives_the_keyboard_to_its_count() {
+    let mut app = a_pattern_laid("the_entry_of_another_pattern_takes_the_keyboard", "4", "90");
+    a_free_trait_drawn(&mut app);
+    lay_a_pattern_of(&mut app, ON_THE_FREE_TRAIT, "3", "90");
+    double_click_on(&mut app, on_the_copy_turned(90.0));
+    assert_eq!(driver::fields(&app), ["4", "90"], "the first is open");
+    let second = tree_rows(&app)
+        .into_iter()
+        .filter(|(row, _)| row == ENTRY)
+        .nth(1)
+        .expect("the entry of the second pattern")
+        .1
+        .center();
+
+    driver::double_click_at(&mut app, second);
+    assert_eq!(
+        driver::fields(&app),
+        ["3", "90"],
+        "the panel is on the second pattern"
+    );
+    driver::key(&mut app, egui::Key::Num2, "2");
+
+    assert_eq!(
+        driver::fields(&app),
+        ["2", "90"],
+        "the 2 typed straight away replaces the second pattern's count"
     );
 }

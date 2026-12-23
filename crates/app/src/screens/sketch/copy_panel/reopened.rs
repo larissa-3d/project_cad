@@ -42,7 +42,9 @@ impl SketchEditor {
         panel.target = Some(CopyTarget::Centre(centre));
         panel.rotation = rotation;
         panel.reopens = Some(number);
-        panel.active = CopySlot::Value(0);
+        if !panel.elements.is_empty() {
+            panel.active = CopySlot::Value(0);
+        }
         self.copy_panel = Some(panel);
     }
 }

@@ -29,17 +29,21 @@ pub(crate) fn paint_copy_panel(
     context: &mut SketchContext<'_>,
 ) -> (bool, Option<[f32; 2]>) {
     let Some(active) = context.editor.copy_panel().map(|panel| panel.active()) else {
+        ui.ctx().data_mut(|data| {
+            data.remove_temp::<CopySlot>(egui::Id::new("copy_panel").with("active"))
+        });
         return (false, None);
     };
     let title = crate::wording::command::label(context.lang, command_of(context.editor.tool));
     let fallback = view.min + egui::vec2(SPACING_XXL, SPACING_XXL);
     let left_at = left_at.map_or(fallback, |[x, y]| egui::pos2(x, y));
     let id = egui::Id::new("copy_panel");
+    let opened_anew = std::mem::take(&mut context.editor.live.focus);
     let arrived = ui.ctx().data_mut(|data| {
         let before = data.get_temp::<CopySlot>(id.with("active"));
         data.insert_temp(id.with("active"), active);
         before != Some(active)
-    });
+    }) || opened_anew;
     let close = context.lang.t("panel.close");
     let sketch = context.editor.active_sketch().unwrap_or_default();
     let named = crate::wording::sketch::name(context.lang, context.document, sketch);

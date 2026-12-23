@@ -57,6 +57,9 @@ pub(crate) fn previewed_again(
     else {
         return Some(as_it_stands());
     };
+    if panel.elements().is_empty() {
+        return Some(as_it_stands());
+    }
     let degrees = panel.rotation().step(degrees);
     let mut trial = sketch.clone();
     let Some(changed) = trial.change_pattern(laid, panel.elements(), centre, degrees, count) else {
