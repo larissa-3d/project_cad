@@ -9,6 +9,7 @@
 //! lengthen its chords past the tolerance.
 
 use std::cell::OnceCell;
+use std::collections::BTreeSet;
 use std::f64::consts::TAU;
 
 use glam::{DVec2, DVec3};
@@ -20,7 +21,7 @@ use crate::brep::domain::Location;
 use crate::brep::relation::within_two_sags;
 use crate::brep::scale::Scale;
 use crate::brep::surface::{Cylinder, Surface};
-use crate::brep::topology::{Body, FaceId, SurfaceId};
+use crate::brep::topology::{Body, EdgeId, FaceId, SurfaceId};
 
 /// Two walls parallel or leaning a hair off it, the axis each reads its
 /// heights along — its own, or for two parallel walls the first's — and
@@ -302,9 +303,11 @@ struct Known {
 
 /// Every two parallel walls of a body, and every two leaning a hair off it
 /// within two chords' sags of each other where either holds a face, and
-/// where they face each other.
+/// where they face each other; and the relays dropped
+/// ([`relays`](super::relays)), none when they are kept.
 pub(in crate::brep::tessellation) struct Zones<'a> {
     pub(super) pairs: Vec<Facing<'a>>,
+    pub(in crate::brep::tessellation) dropped: BTreeSet<(EdgeId, usize)>,
 }
 
 impl<'a> Zones<'a> {
@@ -336,7 +339,10 @@ impl<'a> Zones<'a> {
                 }
             }
         }
-        Zones { pairs }
+        Zones {
+            pairs,
+            dropped: BTreeSet::new(),
+        }
     }
 
     /// Where two walls, parallel or leaning a hair off it, face each other.

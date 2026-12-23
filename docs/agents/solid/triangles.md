@@ -107,23 +107,30 @@ Back to the [`larissa_solid` index](README.md).
   parameters, sags by its chord through the face beyond — a post's wall
   where a hole cut into its foot leaves its ceiling (5550629622).
 - **Cut again where triangles cross** (#786). Once cut, a body with a curved
-  face is read whole for two triangles crossing
-  (`brep/crossing/whole.rs`), and where some do, or a face could not be cut,
-  it is cut again at 0.9, 0.75, 0.5 and 0.35 of the tolerance asked: the first
-  cut whole, closed and uncrossed is drawn — capped only where the first was, an
-  export refusing a capped cut — and the first of all when none is. Where
-  three walls pass through one point, the chords either side of it stand in
-  the third wall by as much as the wall's own sag, whatever the tolerance, so
-  that no density is right for every body; and the rays the walls give each
-  other do not settle, so that a pass added after them cured one body and
-  crossed another (#761, #764, #866, #872). A cut replaced only when it is
-  wrong leaves every other as it was, bit for bit. A step whose first cut
-  leaves a face uncut is declined `Undrawn` only when no finer cut is right
-  either: a body declined before #786 may be built. A cut of more than
-  `WEIGHED` triangles is not read for a crossing, and is drawn crossed or
-  not: reading it costs more than cutting it, and the bodies found cut wrong
-  are cut into a few thousand at most. `Cut::tolerance` is the one the cut
-  was made at, which the edges must be sampled at to stand on its triangles.
+  face is read whole for two triangles crossing (`brep/crossing/whole.rs`),
+  and where some do, or a face could not be cut, it is cut again in the ways
+  of `AGAIN`, in order: with the relays dropped, at the tolerance asked, where
+  it has any — with none that is the first cut over again — then with them
+  kept, at 0.9, 0.75, 0.5 and 0.35 of it. The first cut whole, closed and
+  uncrossed is drawn — capped only where the first was, an export refusing a
+  capped cut — and the first of all when none is. A relay (#866) is a third
+  wall crossing two walls that lean a hair off each other: it carries the
+  angles of its meet with one across to its meet with the other, a drift
+  further off the tip of a cap the two leave each time the meets are sampled,
+  until the cap's rims cross, at any tolerance. Dropped on every body it broke as
+  many draws as it cured. Where three walls pass through one point, the chords
+  either side of it stand in the third wall by as much as the wall's own sag,
+  whatever the tolerance, so that no density is right for every body; and the
+  rays the walls give each other do not settle, so that a pass added after
+  them cured one body and crossed another (#761, #764, #866, #872). A cut
+  replaced only when it is wrong leaves every other as it was, bit for bit. A
+  step whose first cut leaves a face uncut is declined `Undrawn` only when no
+  other way cuts it right either: a body declined before #786 may be built. A
+  cut of more than `WEIGHED` triangles is not read for a crossing, and is
+  drawn crossed or not: reading it costs more than cutting it, and the bodies
+  found cut wrong are cut into a few thousand at most. `Cut::cutting` is the
+  way the cut was made, which the edges must be sampled by to stand on its
+  triangles.
 - **Cones.** A cone has one grid, cut for the furthest from its axis any
   circle or vertex on it stands, and every circle lying on it is sampled on
   that grid as well as on its own: the narrow rim and the wide one then

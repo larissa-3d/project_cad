@@ -91,12 +91,11 @@ Back to the [crate page](README.md).
   Way in: `EdgeName`, `VertexName`, `Lost`, `brep::Body::edge_names`, `vertex_names`,
   `names_rooted`, `find`, `find_rooted`, `Body::edge_names`, `vertex_names`, `lost`
 - Every edge of an exact body handed out under its name with the points it is drawn through: the
-  very samples its triangles stand on, at the tolerance they were cut at, a closed edge ending where
-  it starts —
+  very samples its triangles stand on, cut the way they were, a closed edge ending where it starts —
   what the view lights and picks an edge of the part by (#920)
   File: `solid/src/body/names/drawn_edges.rs`, `solid/src/brep/tessellation.rs`,
   `solid/src/body/drawn.rs`
-  Way in: `Body::drawn_edges`, `DrawnEdge`, `brep::Body::edge_lines`, `Drawn::tolerance`
+  Way in: `Body::drawn_edges`, `DrawnEdge`, `brep::Body::edge_lines`, `Cut::cutting`
 
 | What one is after | File | Way in |
 | --- | --- | --- |
@@ -117,7 +116,8 @@ Back to the [crate page](README.md).
 | Which side of a line or of an edge a point stands on, and which way a loop turns, decided exactly: the triangles' sweep and folds, the laid profile of a turn (#585) | `solid/src/orientation.rs`, `orientation/expansion.rs` | `turn`, `rotation`, `beside`, `Expansion` |
 | The rules every solid must keep, for the tests | `solid/src/soundness.rs` and `soundness/` | `closed`, `uncrossed`, `Lines`, `repeatable`, `campaign`, `listed` (an exact body's listing held to its geometry) |
 | Whether two triangles cross or lie on each other: the one definition the tessellation's folds refuse a flip by and `uncrossed` reads, with `NEAR` and `reach` (#762) | `solid/src/brep/crossing.rs` | `crossing`, `Facet`, `NEAR`, `reach` |
-| Whether a whole surface passes through itself, every two of its triangles near each other weighed: what a drawing is cut again finer by, and `uncrossed` reads (#786) | `solid/src/brep/crossing/whole.rs` and `whole/` | `first_crossing`, `Cut::tolerance` |
+| Whether a whole surface passes through itself, every two of its triangles near each other weighed: what a drawing is cut again by, and `uncrossed` reads (#786) | `solid/src/brep/crossing/whole.rs` and `whole/` | `first_crossing` |
+| The ways a body cut wrong is cut again, finer or with the relays of a third wall dropped, in the order they are tried (#786, #866) | `solid/src/brep/tessellation.rs`, `tessellation/contact/own.rs` | `Cutting`, `AGAIN`, `contact::relays` |
 | Whether a surface passes through itself along a line of edges, which no two triangles show alone: the one rule `uncrossed` reads and the folds' clear flips are held to (#768) | `solid/src/brep/crossing/lines.rs` | `Lines`, `passes_along` |
 | Solids drawn at random, shrunk and printed as Rust | `solid/tests/random_solids/` | `Case::drawn`, `Case::smaller`, `check` |
 | A campaign over random solids | `solid/tests/every_solid_keeps_its_rules.rs` | `a_campaign_of_random_solids_keeps_every_rule` |

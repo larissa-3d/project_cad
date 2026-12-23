@@ -6,7 +6,7 @@
 use glam::DVec3;
 use serde::{Deserialize, Serialize};
 
-use super::conic::Conic;
+use super::conic::{Conic, Round};
 use super::surface::{
     Cone, Cylinder, EllipticCylinder, Plane, Sphere, Surface, Torus, canonical_direction, reference,
 };
@@ -145,6 +145,16 @@ impl Wall {
             Wall::Sphere(sphere) => Surface::Sphere(*sphere),
             Wall::Torus(torus) => Surface::Torus(*torus),
             Wall::Plane(plane) => Surface::Plane(*plane),
+        }
+    }
+
+    /// The wall as a plane cuts a conic on it, if a plane does.
+    pub fn round(&self) -> Option<Round> {
+        match self {
+            Wall::Cylinder(cylinder) => Some(Round::Cylinder(*cylinder)),
+            Wall::Elliptic(wall) => Some(Round::Elliptic(*wall)),
+            Wall::Cone(cone) => Some(Round::Cone(*cone)),
+            Wall::Sphere(_) | Wall::Torus(_) | Wall::Plane(_) => None,
         }
     }
 

@@ -37,7 +37,7 @@
 //! faces bounded by the same circles, is not cut at all ([`skins`]).
 //!
 //! A body whose triangles cross, or a face of which cannot be cut, is cut
-//! again a little finer ([`FINER`]), and the first cut free of both, and
+//! again in other ways ([`AGAIN`]), and the first cut free of both, and
 //! closed besides, is drawn; when none is, the first one of all (#786). It is
 //! a second try rather than one more pass over the samples because the rays
 //! the walls give each other do not settle: every pass added after them cured
@@ -45,6 +45,12 @@
 //! nothing from one that is right, which is handed back bit for bit. A cut of
 //! more than [`WEIGHED`] triangles is not looked at for a crossing, and
 //! stands as it is.
+//!
+//! The first of those ways is no finer than the cut it replaces: it drops the
+//! relay a wall crossing two others a hair off parallel makes between them
+//! ([`contact`]), which leaves a cap of theirs uncut at every tolerance
+//! (#866). A body with no relay skips it: it would make the first cut over.
+//! The rest cut finer, the relays kept.
 
 mod closing;
 mod contact;
@@ -66,14 +72,57 @@ use outline::Outline;
 use sampling::Samples;
 pub(in crate::brep) use sampling::divisions_in;
 
-/// The tolerances a body cut wrong is cut again at, each a share of the one
-/// asked, the nearest to it first.
-const FINER: [f64; 4] = [0.9, 0.75, 0.5, 0.35];
+/// A way of cutting a body into triangles: how far they may stand from its
+/// surfaces, and what becomes of its relays. A tolerance alone is the way a
+/// body is first cut, its relays kept.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Cutting {
+    tolerance: f64,
+    relays: Relays,
+}
+
+/// What a wall crossing two others a hair off parallel does with the rays of
+/// each: it carries them to the other, or drops them
+/// ([`contact::relays`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Relays {
+    Kept,
+    Dropped,
+}
+
+impl From<f64> for Cutting {
+    fn from(tolerance: f64) -> Cutting {
+        Cutting {
+            tolerance,
+            relays: Relays::Kept,
+        }
+    }
+}
+
+/// The ways a body cut wrong is cut again, in the order they are tried, the
+/// tolerance of each a share of the one asked.
+const AGAIN: [Cutting; 5] = [
+    Cutting {
+        tolerance: 1.0,
+        relays: Relays::Dropped,
+    },
+    finer(0.9),
+    finer(0.75),
+    finer(0.5),
+    finer(0.35),
+];
+
+const fn finer(tolerance: f64) -> Cutting {
+    Cutting {
+        tolerance,
+        relays: Relays::Kept,
+    }
+}
 
 /// The most triangles a cut is weighed for a crossing at. Weighing a larger one
 /// costs more than cutting it did, while the bodies found cut wrong are cut
 /// into a few thousand triangles at most: such a body is drawn as its first cut
-/// stands, crossed or not. A finer cut is weighed whatever its size.
+/// stands, crossed or not. A cut made again is weighed whatever its size.
 const WEIGHED: usize = 20_000;
 
 impl Body {
@@ -87,8 +136,9 @@ impl Body {
     /// The same triangles, and beside them the face each one belongs to. A
     /// face is never drawn alone: its edges are sampled with every face
     /// along them, so that the triangles of two faces close against each
-    /// other. Cut again finer when they come out wrong, which no tolerance
-    /// changes for a body with no curved face.
+    /// other. Cut again when they come out wrong, which no way of cutting
+    /// changes for a body with no curved face, nor dropping the relays of a
+    /// body with none.
     pub fn triangles_by_face(&self, tolerance: f64) -> Cut {
         let first = self.cut_at(tolerance);
         let curved = self
@@ -97,15 +147,23 @@ impl Body {
         if !curved || first.is_right() {
             return first;
         }
-        FINER
+        AGAIN
             .into_iter()
-            .map(|share| self.cut_at(share * tolerance))
-            .find(|finer| finer.stands_in_for(&first))
+            .filter(|way| way.relays == Relays::Kept || !contact::relays(self).is_empty())
+            .map(|way| {
+                self.cut_at(Cutting {
+                    tolerance: way.tolerance * tolerance,
+                    ..way
+                })
+            })
+            .find(|again| again.stands_in_for(&first))
             .unwrap_or(first)
     }
 
-    fn cut_at(&self, tolerance: f64) -> Cut {
-        let mut samples = Samples::of(self, tolerance);
+    fn cut_at(&self, cutting: impl Into<Cutting>) -> Cut {
+        let cutting = cutting.into();
+        let tolerance = cutting.tolerance;
+        let mut samples = Samples::of(self, cutting);
         let capped = samples.capped(self, tolerance);
         let rings = skins::rings(self, tolerance);
         let mut drawn = Vec::new();
@@ -162,18 +220,18 @@ impl Body {
             faces,
             uncut,
             capped,
-            tolerance,
+            cutting,
         }
     }
 }
 
 impl Body {
-    /// Each edge's points, by the edge's rank, as triangles cut at
-    /// `tolerance` stand on them — the [`Cut`]'s own, not the one it was asked
-    /// at: from its first vertex to its last, and a ring round to where it
+    /// Each edge's points, by the edge's rank, as triangles cut by `cutting`
+    /// stand on them — [`Cut::cutting`], not the tolerance they were asked at:
+    /// from its first vertex to its last, and a ring round to where it
     /// started.
-    pub(crate) fn edge_lines(&self, tolerance: f64) -> Vec<Vec<DVec3>> {
-        let samples = Samples::of(self, tolerance);
+    pub(crate) fn edge_lines(&self, cutting: Cutting) -> Vec<Vec<DVec3>> {
+        let samples = Samples::of(self, cutting);
         self.edge_ids()
             .map(|edge| {
                 let mut line: Vec<DVec3> = samples
@@ -194,8 +252,8 @@ impl Body {
 
 /// The triangles of a body, the face each belongs to, the faces that could
 /// not be laid out or cut, left open, whether some round was too wide to be
-/// held within the tolerance by the most steps a turn is cut into, and that
-/// tolerance: the one asked, or a finer one the body was cut again at.
+/// held within the tolerance by the most steps a turn is cut into, and the way
+/// they were cut: the one asked, or one of those the body was cut again in.
 ///
 /// A face cut into nothing is not among them: one thinner than the
 /// tolerance — a sliver a hair wide between a bore and a wall — has its
@@ -207,7 +265,7 @@ pub struct Cut {
     pub faces: Vec<FaceId>,
     pub uncut: Vec<FaceId>,
     pub capped: bool,
-    pub tolerance: f64,
+    pub(crate) cutting: Cutting,
 }
 
 impl Cut {
@@ -218,7 +276,7 @@ impl Cut {
             && (self.triangles.len() > WEIGHED || first_crossing(&self.triangles).is_none())
     }
 
-    /// Whether this finer cut may be drawn in place of `first`, which came out
+    /// Whether this cut may be drawn in place of `first`, which came out
     /// wrong: with none of the faults looked for in that one, nor one it had
     /// not — a skin left open, or a round capped, which an export refuses.
     fn stands_in_for(&self, first: &Cut) -> bool {
