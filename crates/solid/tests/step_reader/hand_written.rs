@@ -1,7 +1,7 @@
 //! STEP files written by hand, entity by entity, to hold the reader to
 //! solids whose every number is known before it reads them.
 
-use glam::{DAffine3, DVec3};
+use glam::{DAffine3, DQuat, DVec3};
 
 pub(super) struct Draft {
     lines: Vec<String>,
@@ -125,6 +125,66 @@ impl Draft {
         self.add(format!("EDGE_CURVE('',#{start},#{start},#{circle},.T.)"))
     }
 
+    /// The arc about `centre` from one vertex to the next, less than half a
+    /// turn: the circle itself, or the B-spline NIST's CTC-04 writes a
+    /// quarter of a circle as. That one is cubic, of four spans between five
+    /// points of the arc, its knots counting the length along it, each inner
+    /// pole a third of a span along the tangent at a point, and strays a few
+    /// ten-thousandths of a millimetre off the circle. `lifted` is how far
+    /// its inner poles are moved along the arc's own axis.
+    fn arc_written(
+        &mut self,
+        centre: DVec3,
+        (start, from): (usize, DVec3),
+        (end, to): (usize, DVec3),
+        written: Arc,
+    ) -> usize {
+        let (first, last) = (from - centre, to - centre);
+        let axis = first.cross(last).normalize();
+        let radius = first.length();
+        let curve = match written {
+            Arc::Circle => {
+                let placement = self.placement(centre, to_ten_decimals(axis), first / radius);
+                self.add(format!(
+                    "CIRCLE('',#{placement},{:?})",
+                    ten_decimals(radius)
+                ))
+            }
+            Arc::Spline { lifted } => {
+                let span = first.angle_between(last) / 4.0;
+                let third = radius * span / 3.0;
+                let across = axis.cross(first);
+                let mut poles = vec![from];
+                for point in 0..=4 {
+                    let (sine, cosine) = (span * f64::from(point)).sin_cos();
+                    let at = centre + first * cosine + across * sine + axis * lifted;
+                    let along = (across * cosine - first * sine) / radius * third;
+                    if point > 0 {
+                        poles.push(at - along);
+                    }
+                    if point < 4 {
+                        poles.push(at + along);
+                    }
+                }
+                poles.push(to);
+                let poles: Vec<String> = poles
+                    .iter()
+                    .map(|pole| format!("#{}", self.point(to_ten_decimals(*pole))))
+                    .collect();
+                let knots: Vec<String> = (0..=4)
+                    .map(|knot| format!("{:?}", ten_decimals(radius * span * f64::from(knot))))
+                    .collect();
+                self.add(format!(
+                    "B_SPLINE_CURVE_WITH_KNOTS('',3,({}),.UNSPECIFIED.,.F.,.U.,(4,2,2,2,4),({}),\
+                     .UNSPECIFIED.)",
+                    poles.join(","),
+                    knots.join(",")
+                ))
+            }
+        };
+        self.add(format!("EDGE_CURVE('',#{start},#{end},#{curve},.T.)"))
+    }
+
     pub(super) fn level_plane(&mut self, at: DVec3) -> usize {
         let placement = self.placement(at, DVec3::Z, DVec3::X);
         self.add(format!("PLANE('',#{placement})"))
@@ -183,6 +243,22 @@ impl Draft {
 
 pub(super) fn flag(value: bool) -> &'static str {
     if value { ".T." } else { ".F." }
+}
+
+/// How an arc of a circle is written.
+#[derive(Clone, Copy)]
+pub enum Arc {
+    Circle,
+    Spline { lifted: f64 },
+}
+
+/// A number as CTC-04 writes one.
+fn ten_decimals(number: f64) -> f64 {
+    (number * 1e10).round() / 1e10
+}
+
+fn to_ten_decimals(at: DVec3) -> DVec3 {
+    DVec3::new(ten_decimals(at.x), ten_decimals(at.y), ten_decimals(at.z))
 }
 
 /// The box from (1, 1, 1) to (3, 4, 5), its top face's plane laid at height
@@ -345,6 +421,180 @@ pub fn hemisphere() -> String {
         draft.face(dome, true, &[&[(equator, true)]]),
         draft.face(ground, false, &[&[(equator, false)]]),
     ];
+    draft.file(&faces)
+}
+
+/// A pin of radius 5 standing on the origin, 10 high to the rim it shares
+/// with the half ball about (0, 0, 10) that domes it: `ball` is the radius of
+/// that ball, 5 where it touches the pin's wall all along the rim, and `axis`
+/// the way its own axis runs. The four quarters of the rim are written as
+/// `quarters` say, from the X axis on.
+pub fn domed_pin(ball: f64, axis: DVec3, quarters: [Arc; 4]) -> String {
+    let mut draft = Draft::new();
+    let top = DVec3::Z * 10.0;
+    let floor = draft.circle(DVec3::ZERO, 5.0);
+    let ways = [DVec3::X, DVec3::Y, DVec3::NEG_X, DVec3::NEG_Y];
+    let corners = ways.map(|way| {
+        let at = top + way * 5.0;
+        (draft.vertex(at), at)
+    });
+    let rim: Vec<usize> = quarters
+        .iter()
+        .enumerate()
+        .map(|(index, written)| {
+            draft.arc_written(top, corners[index], corners[(index + 1) % 4], *written)
+        })
+        .collect();
+    let under = draft.level_plane(DVec3::ZERO);
+    let wall = draft.upright_cylinder(DVec3::ZERO, 5.0);
+    let dome = draft.placement(top, axis, axis.any_orthonormal_vector());
+    let dome = draft.add(format!("SPHERICAL_SURFACE('',#{dome},{ball:?})"));
+    let round: Vec<(usize, bool)> = rim.iter().map(|edge| (*edge, true)).collect();
+    let back: Vec<(usize, bool)> = rim.iter().rev().map(|edge| (*edge, false)).collect();
+    let faces = [
+        draft.face(under, false, &[&[(floor, false)]]),
+        draft.face(wall, true, &[&[(floor, true)], &back]),
+        draft.face(dome, true, &[&round]),
+    ];
+    draft.file(&faces)
+}
+
+/// A slab 10 high whose top edge is rounded 5 along a straight flank and on
+/// round the corner after it, a quarter turn of radius 13. The round is a
+/// cylinder of radius 5 and then a ring of radii 8 and 5, which touch all
+/// along the quarter circle they share, as the two faces of CTC-04 at its
+/// edge #8527 do.
+///
+/// Drawn about the ring's axis, the flank runs 20 along Y to the corner,
+/// which turns from X to Y. It is then turned `turned` about that axis, laid
+/// with the ring centred where CTC-04's is, and written to ten decimals, the
+/// cylinder from a point of its axis as far down it as CTC-04's. The arcs
+/// around the ring are written as `written` says, the others as circles.
+pub fn slab_rounded_round_a_corner(turned: f64, written: Arc) -> String {
+    let mut draft = Draft::new();
+    let ring = DVec3::new(133.0, 518.7533462891, -5.0);
+    let way = |x: f64, y: f64, z: f64| {
+        to_ten_decimals(DQuat::from_rotation_z(turned) * DVec3::new(x, y, z))
+    };
+    let at = |x: f64, y: f64, z: f64| {
+        to_ten_decimals(ring + DQuat::from_rotation_z(turned) * DVec3::new(x, y, z))
+    };
+    let mut corner = |x: f64, y: f64, z: f64| (draft.vertex(at(x, y, z)), at(x, y, z));
+    let foot =
+        [(0.0, -20.0), (13.0, -20.0), (13.0, 0.0), (0.0, 13.0)].map(|(x, y)| corner(x, y, -5.0));
+    let [b1, c1, d1] = [(13.0, -20.0), (13.0, 0.0), (0.0, 13.0)].map(|(x, y)| corner(x, y, 0.0));
+    let top = [(0.0, -20.0), (8.0, -20.0), (8.0, 0.0), (0.0, 8.0)].map(|(x, y)| corner(x, y, 5.0));
+    let ([a0, b0, c0, d0], [a2, b2, c2, d2]) = (foot, top);
+    let around = |z: f64| at(0.0, 0.0, z);
+
+    let foot_front = draft.straight(a0, b0);
+    let foot_flank = draft.straight(b0, c0);
+    let foot_corner = draft.arc_written(around(-5.0), c0, d0, Arc::Circle);
+    let foot_left = draft.straight(d0, a0);
+    let [up_a, up_b, up_c, up_d] =
+        [(a0, a2), (b0, b1), (c0, c1), (d0, d1)].map(|(low, high)| draft.straight(low, high));
+    let brow_flank = draft.straight(b1, c1);
+    let brow_corner = draft.arc_written(around(0.0), c1, d1, written);
+    let top_front = draft.straight(a2, b2);
+    let top_flank = draft.straight(b2, c2);
+    let top_corner = draft.arc_written(around(5.0), c2, d2, written);
+    let top_left = draft.straight(d2, a2);
+    let round_front = draft.arc_written(at(8.0, -20.0, 0.0), b1, b2, Arc::Circle);
+    let shared = draft.arc_written(at(8.0, 0.0, 0.0), c1, c2, written);
+    let round_left = draft.arc_written(at(0.0, 8.0, 0.0), d1, d2, written);
+
+    let (x, y, z) = (way(1.0, 0.0, 0.0), way(0.0, 1.0, 0.0), DVec3::Z);
+    let mut plane = |on: DVec3, normal: DVec3, along: DVec3| {
+        let placement = draft.placement(on, normal, along);
+        draft.add(format!("PLANE('',#{placement})"))
+    };
+    let under = plane(around(-5.0), -z, x);
+    let over = plane(around(5.0), z, x);
+    let front = plane(at(0.0, -20.0, 0.0), -y, x);
+    let left = plane(around(0.0), -x, y);
+    let flank = plane(at(13.0, 0.0, 0.0), x, y);
+    let wall = draft.upright_cylinder(around(-5.0), 13.0);
+    let along = draft.placement(at(8.0, -128.753_346_289_1, 0.0), y, x);
+    let along = draft.add(format!("CYLINDRICAL_SURFACE('',#{along},5.0)"));
+    let turning = draft.placement(around(0.0), z, -x);
+    let turning = draft.add(format!("TOROIDAL_SURFACE('',#{turning},8.0,5.0)"));
+    let loops: [(usize, &[(usize, bool)]); 8] = [
+        (
+            under,
+            &[
+                (foot_left, false),
+                (foot_corner, false),
+                (foot_flank, false),
+                (foot_front, false),
+            ],
+        ),
+        (
+            over,
+            &[
+                (top_front, true),
+                (top_flank, true),
+                (top_corner, true),
+                (top_left, true),
+            ],
+        ),
+        (
+            front,
+            &[
+                (foot_front, true),
+                (up_b, true),
+                (round_front, true),
+                (top_front, false),
+                (up_a, false),
+            ],
+        ),
+        (
+            left,
+            &[
+                (foot_left, true),
+                (up_a, true),
+                (top_left, false),
+                (round_left, false),
+                (up_d, false),
+            ],
+        ),
+        (
+            flank,
+            &[
+                (foot_flank, true),
+                (up_c, true),
+                (brow_flank, false),
+                (up_b, false),
+            ],
+        ),
+        (
+            wall,
+            &[
+                (foot_corner, true),
+                (up_d, true),
+                (brow_corner, false),
+                (up_c, false),
+            ],
+        ),
+        (
+            along,
+            &[
+                (brow_flank, true),
+                (shared, true),
+                (top_flank, false),
+                (round_front, false),
+            ],
+        ),
+        (
+            turning,
+            &[
+                (brow_corner, true),
+                (round_left, true),
+                (top_corner, false),
+                (shared, false),
+            ],
+        ),
+    ];
+    let faces = loops.map(|(surface, edges)| draft.face(surface, true, &[edges]));
     draft.file(&faces)
 }
 
