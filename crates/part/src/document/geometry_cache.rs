@@ -135,7 +135,12 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// is built where its drawing holds, where it was refused (#706).
 /// 51: a step on an elliptic wall or a cone closer than a chord's sag to a wall
 /// is built where its drawing holds, where it was refused (#720).
-const REBUILT_BY: u32 = 51;
+/// 52: the curve a cone meets a wall along is parted at every stretch of
+/// rulings that miss the wall, however narrow, and read where the wall passes
+/// through the cone's apex out of the part's box, so a step refused where the
+/// wall passes a hair beside the apex, or through it that far off, is built
+/// (#577).
+const REBUILT_BY: u32 = 52;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {

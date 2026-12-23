@@ -5026,3 +5026,82 @@ fill's prism: from a value of some 1.7 the fill trimmed on the cone comes out in
 several pieces, and `cut_along` (`body/exact/wedge.rs`) refuses it. So does the
 chamfer of 2 there, from some 1.5: both are #1027's, whose fillets of 1 and 2 on
 the slot turned in by 1.4 degrees are built.
+
+## #577: a loop between two rulings
+
+Part of #497. A step the walls draws still refused on both kernels with a wrong
+reading behind it, rather than a pair the kernel declines: 354000000003214, a
+cone bored along its axis by a hole whose wall passes 2.1e-7 beside the cone's
+apex.
+
+The curve is read along the cone's rulings, and parted where the discriminant
+`D` of the quadratic each ruling meets the wall by is nought. `D` was sampled
+every half degree and a zero looked for where it changes sign from one sample to
+the next (`meet/ruled.rs`, `laid`). Seen along the bore, the rulings are the rays
+from the apex, and only those within 0.0375° of square to the line between the
+two axes miss the bore: two stretches 0.075° wide, one either side, where `D` is
+negative and both samples about it positive. No zero was found, `D` was taken as
+positive all round, and the pair was read as laps winding round the cone: none
+at the seed's numbers, two with the bore on the cone's other side. The curve is
+one loop.
+
+The turn of `D` between two samples was already found there, to tell a double
+zero. It now says a missed stretch as well: where `D` has one sign at both
+samples and the other at the turn, past rounding, there is one zero on either
+side of it. A turn within rounding of nought is a double zero, as before, and a
+place where `D` changes sign from one sample to the next is halved over the same
+bracket, so no bit of a curve moves where no stretch was missed.
+
+Of 4 000 pairs drawn a hair from a touch, a post beside the cone's apex or a bar
+entering its flank, none is left with a zero that a sampling two hundred times
+finer finds, nor with an odd number of them. The bars show the other half of the
+rule, a stretch that meets the wall between two samples that miss it: entering by
+a few millionths, one was read as apart and is one loop now. No body changes for
+it: four such bars, entering by 3e-7 to 1e-4, joined and cut, are declined
+`Unsupported` on both kernels, with the rule or without, as a cone and a wall
+nearer than a chord's sag are (#706).
+
+The walls draws also refused 352000000000590: a shaft closing gently towards a
+point 1,440 away, bored beside its axis, the bore's end rim standing on a cylinder
+that runs through that point. A pair whose cone has its apex on the other wall is
+declined, since there the curve runs into a point the map of the cone draws as a
+line. Here the apex stands nearly twice the box away, where no body reaches. An
+apex now counts only within the box (`relation/conical.rs`, `on_the_apex`), the
+cone's own and the other cone's alike. That alone built the bore on some sides of
+the shaft and refused it on others: whether a loop stands on the cone's nappe was
+read at one angle, and a loop through the apex passes from one nappe to the other
+there. It is read between every two of its nodes now
+(`meet/ruled/configured.rs`). Drawn at random, 780 bodies whose cone points at
+the other wall, most of them within a hundred-millionth of it, break no rule on
+either kernel.
+
+**What it cures**, pinned: 354000000003214, as drawn and shrunk, on both kernels,
+and the pair alone with the bore at six angles round the cone, one of them across
+the wrap from the last sample to the first (`meet/tests/narrow.rs`);
+352000000000590 as shrunk, on both kernels.
+
+**How it was measured.** Seed by seed against `main` at 7c7afc9f, with the fixes
+of #1261 it is stacked on. On the exact kernel the walls draw goes from 37 cases
+that broke a rule to 11, of 17,661, and the turned draw from 20 to 16, of
+20,000; on #707 alone it brought them to 27 and 17. One case breaks a rule that
+broke none: 352000000000003, whose last step `main` refuses, is built since #707
+and lists a curve ending off its vertex (#1278).
+
+Those draws had been looked at one by one while the fixes were written, so
+17,661 more were drawn, from 366000000000000 on, with #711 and #756 on top:
+`main` fails 61 of them, 3.5 in a thousand, and the stack 19, 1.08. Two of the
+nineteen are cured by #1301. Of the rest, one is built where `main` refuses the
+step, and lists a curve ending off its vertex as above (366000000000097); the
+others fail on `main` too.
+
+**Left.**
+
+- Two turns of `D` between the same two samples: its slope then has one sign at
+  both, and neither turn is looked for. No draw is known to do it.
+- What the walls draws still name with every fix of #1261 in: an edge whose curve
+  ends off its vertex where two walls lie almost along each other (#1278), two
+  round walls touching along a stretch, their triangles crossing there (#1281), a
+  cut between two walls of nearly one radius, or a hair off parallel (#1282), a
+  cone whose point stands on the wall that bores it (#1283), and a bore a few
+  millionths beside an elliptic post, across two posts laid almost on each other
+  (#1275).

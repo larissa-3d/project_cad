@@ -71,7 +71,9 @@
 //!   the rate: a campaign fails on any finding, and the rate, the regression
 //!   and the families set aside are a record in
 //!   `docs/archive/exact-kernel-failures.md`, measured by hand on fresh seeds. The
-//!   oblique families lane 2 leaves are kept as reds ignored on #707.
+//!   head of `a_wall_against_a_cone_at_any_angle.rs` says the rate reached and
+//!   the issues the seeds left stand in. Of the reds lane 2 left ignored on
+//!   #707, 86751972220241 alone still is, a tie the owner keeps a decline.
 //! - `REBUILT_BY` moves, and `docs/exact-kernel.md` says what is built and
 //!   what still declines — no test: the number is a constant a test would
 //!   only restate, and the document is prose.

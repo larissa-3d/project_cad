@@ -2950,6 +2950,129 @@ fn a_cone_whose_axis_crosses_the_elliptic_wall_s_at_the_cone_s_middle_is_decline
     );
 }
 
+fn a_cone_bored_along_its_axis_a_hair_beside_its_apex() -> Case {
+    Case::new(
+        Leaf::turned(
+            Plane::xz(1.0),
+            Axis::first(0.5),
+            Section::bands(-1.0, &[[10.0, 0.0, 1.0]]).sloping_to(&[[0.0, 3.0]]),
+            360.0,
+        ),
+        vec![Step::cut(Leaf::turned(
+            Plane::xz(0.0),
+            Axis::first(0.5006544984761436),
+            Section::bands(-12.0, &[[31.0, 0.0, 1.0]]),
+            360.0,
+        ))],
+    )
+}
+
+#[test]
+fn seed_354000000003214_a_cone_bored_along_its_axis_a_hair_beside_its_apex_keeps_every_rule() {
+    random_solids::holds_exactly(&a_cone_bored_along_its_axis_a_hair_beside_its_apex());
+}
+
+#[test]
+fn seed_354000000003214_the_same_bore_keeps_every_rule_through_the_application_s_body() {
+    random_solids::holds_through_the_application(
+        &a_cone_bored_along_its_axis_a_hair_beside_its_apex(),
+    );
+}
+
+#[test]
+fn seed_354000000003214_the_same_cone_as_drawn_keeps_every_rule() {
+    walls_seed_on_the_exact_kernel(354000000003214);
+}
+
+#[test]
+fn seed_354000000003214_the_same_cone_as_drawn_keeps_every_rule_through_the_application_s_body() {
+    walls_seed_through_the_application(354000000003214);
+}
+
+fn a_shaft_pointed_out_of_the_box_bored_by_a_taper_through_its_point() -> Case {
+    Case::new(
+        Leaf::turned(
+            Plane::xz(-30.0),
+            Axis::first(0.0),
+            Section::bands(-60.0, &[[300.0, 0.0, 150.0]]).sloping_to(&[[0.0, 120.0]]),
+            360.0,
+        ),
+        vec![Step::cut(Leaf::turned(
+            Plane::xy(-45.0),
+            Axis::first(-30.0).leaning(0.0001),
+            Section::bands(-595.0, &[[1369.0, 0.0, 75.0]]).sloping_to(&[[0.0, 45.0]]),
+            360.0,
+        ))],
+    )
+}
+
+#[test]
+fn seed_352000000000590_a_rim_in_line_with_a_far_apex_keeps_every_rule() {
+    random_solids::holds_exactly(
+        &a_shaft_pointed_out_of_the_box_bored_by_a_taper_through_its_point(),
+    );
+}
+
+#[test]
+fn seed_352000000000590_the_same_rim_keeps_every_rule_through_the_application_s_body() {
+    random_solids::holds_through_the_application(
+        &a_shaft_pointed_out_of_the_box_bored_by_a_taper_through_its_point(),
+    );
+}
+
+fn a_shaft_pointing_to_x_21_bored_by_a_hole_through_its_axis(radius: f64, degrees: f64) -> Case {
+    let (sin, cos) = degrees.to_radians().sin_cos();
+    Case::new(
+        Leaf::turned(
+            Plane::xz(0.0),
+            Axis::first(0.0),
+            Section::bands(-5.0, &[[15.0, 0.0, 4.0]]).sloping_to(&[[0.0, 4.0 * 11.0 / 26.0]]),
+            360.0,
+        ),
+        vec![Step::cut(Leaf::prism(
+            Plane::yz(-9.0),
+            Outline::circle([radius * cos, radius * sin], radius),
+            22.0,
+        ))],
+    )
+}
+
+fn every_hole_through_the_axis_of_a_shaft_pointing_to_x_21_is_built_and_keeps_every_rule<
+    K: Kernel,
+>(
+    kernel: &K,
+) {
+    let mut failures = Vec::new();
+    for radius in [1.0, 1.7] {
+        for degrees in [0.0, 37.0, 90.0, 143.0, 180.0, 200.0, 270.0, 311.0] {
+            let case = a_shaft_pointing_to_x_21_bored_by_a_hole_through_its_axis(radius, degrees);
+            match random_solids::held_to_arithmetic(&case, kernel) {
+                Ok(measured) if measured.declined == 0 && measured.held > 0 => {}
+                Ok(measured) => failures.push(format!(
+                    "the hole of radius {radius} at {degrees}° was not built and held: {measured:?}"
+                )),
+                Err(flaw) => failures.push(format!(
+                    "the hole of radius {radius} at {degrees}°: {:?} broke the rule: {flaw:?}",
+                    flaw.rule()
+                )),
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn a_shaft_pointing_to_x_21_is_bored_through_its_axis_from_every_side_and_keeps_every_rule() {
+    every_hole_through_the_axis_of_a_shaft_pointing_to_x_21_is_built_and_keeps_every_rule(&Exact);
+}
+
+#[test]
+fn the_same_shaft_and_holes_keep_every_rule_through_the_application_s_body() {
+    every_hole_through_the_axis_of_a_shaft_pointing_to_x_21_is_built_and_keeps_every_rule(
+        &Application,
+    );
+}
+
 /// The campaigns, compiled only when asked for — `--features campaigns` —
 /// so that work on any other issue never pays for them.
 #[cfg(feature = "campaigns")]

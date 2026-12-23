@@ -17,8 +17,8 @@
 //! A cone against a cylinder, an elliptic wall or a cone of another axis
 //! asks nothing either since #577, but where the kernel still declines it:
 //! within a hair of coaxial, an elliptic wall about its axis, a ruling along
-//! the other's axis or two cones each within the other's slope, an apex on
-//! the other wall, a curve on a cone face holding its apex, and, unless the
+//! the other's axis or two cones each within the other's slope, an apex in
+//! the box on the other wall, a curve on a cone face holding its apex, and, unless the
 //! drawing holds (#720), closer than a chord's sag or grazing without
 //! meeting (`Case::asks_of_a_cone_off_its_axis`). A sphere or a
 //! torus against a cone off its axis still asks.
@@ -908,9 +908,9 @@ fn cones(leaf: &Leaf) -> Vec<(Cone, bool)> {
 /// succeeds; so is a pair no ruling meets in a true quadratic all round, `A`
 /// reaching nought — a wall's axis along a ruling, or two cones each with
 /// rulings within the other's slope; an apex of either standing on the
-/// other wall, `on_the_apex`; a curve on a cone face
-/// holding its apex, `pointed`, a component of which does not go round the
-/// cone's axis (`goes_round`), as `combine/related.rs`'s
+/// other wall within the box of the `reach`, `on_the_apex`; a curve on a
+/// cone face holding its apex, `pointed`, a component of which does not go
+/// round the cone's axis (`goes_round`), as `combine/related.rs`'s
 /// `on_a_pointed_face` reads it; two walls in #552's band closer than a
 /// chord's sag in the box `[low, high]`; and a cone and a wall grazing each
 /// other closer than a sag without meeting. As `relation/conical.rs` and
@@ -945,8 +945,10 @@ fn declines(
     }
     let steady = steadiness(cone, wall) > STEADY
         || matches!(wall, Exact::Pointed(other) if steadiness(other, &Exact::Pointed(*cone)) > STEADY);
-    let on_the_apex = wall.gap(cone.apex()) <= eps
-        || matches!(wall, Exact::Pointed(other) if cone.distance(other.apex()).abs() <= eps);
+    let in_the_box = |point: DVec3| point.abs().max_element() <= reach + eps;
+    let on_the_apex = (in_the_box(cone.apex()) && wall.gap(cone.apex()) <= eps)
+        || matches!(wall, Exact::Pointed(other)
+            if in_the_box(other.apex()) && cone.distance(other.apex()).abs() <= eps);
     !steady
         || on_the_apex
         || (pointed && !goes_round(cone, wall))

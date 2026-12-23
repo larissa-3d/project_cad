@@ -30,7 +30,8 @@ Left, in the order #497 set:
   cone and a wall closer than a chord's sag without meeting, at a place on
   both their faces (#907), where the body they make is not drawn whole,
   closed and uncrossed (#706, #720), a cone whose rulings run along the
-  other wall's axis, and a hole in the flank of a pointed cone (#711). A
+  other wall's axis or whose apex stands within the box on it (#1283), and a
+  hole in the flank of a pointed cone (#711). A
   plane crossing a cylinder or a cone at a slant
   is done (#552), the elliptic cylinder against planes and walls parallel
   or square to it (#571), and two cylinders, elliptic walls or cones at any
@@ -126,6 +127,19 @@ Known and still open:
   `overlay/star.rs` reads as faint.
   `archive/exact-kernel-failures.md`, "#577: two walls at any angle" and
   "#710: triangles crossing on a cone face away from its apex";
+- the walls at any angle (#577), once every fix of #1261 is in: the walls
+  draws still name five families, each in an issue of its own. An edge's
+  curve ends 8e-8 to 2.2e-7 off its vertex where two walls lie almost along
+  each other (352000000000003, 353000000000006, #1278). The triangles of two
+  round walls touching along a stretch cross there (352000000001075,
+  352000000001901, 354000000001980, 354000000005188, #1281). A cut between
+  two walls of nearly one radius, or a hair off parallel, is refused or left
+  open (352000000002599, 353000000003480, 353000000004193, 354000000001862,
+  #1282). A cone is declined where its point stands, within the box, on the
+  wall that bores it (352000000004150, #1283). A bore a few millionths beside
+  an elliptic post, across two posts laid almost on each other, is refused
+  (353000000017533, #1275).
+  `archive/exact-kernel-failures.md`, "#577: a loop between two rulings";
 - the elliptic walls (#571): a plane in the warning band through a wall's
   tangent line, the same ellipse turned a hair beside a block's planes, two
   touches at the ends of a half-axis beside a third wall, a third surface

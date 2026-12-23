@@ -28,7 +28,7 @@ Back to the [crate page](README.md).
   Way in: `Ruled`, `Ruled::steadiness`, `Ruled::configured`, `Quadric`, `Lap`, `nearest_approaches`,
   `Meet::winds_round`
 - A cone pair declined rather than built: a ruling along the other wall's axis, a hair off coaxial,
-  an apex on the other wall, a hole in the flank of a pointed face; and two walls grazing within a
+  an apex within the box on the other wall, a hole in the flank of a pointed face; and two walls grazing within a
   chord's sag (#577) at a place on a face of each operand (#907), built where the body's drawing
   holds (#720)
   File: `solid/src/brep/relation/conical.rs`, `brep/combine/related.rs`,
