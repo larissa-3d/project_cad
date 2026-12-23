@@ -29,7 +29,8 @@ Back to the [crate page](README.md).
   ring's chart cut off every angle a loop spans, and a face bounded by such loops alone holding the
   whole cut where each is a hole (#624)
   File: `solid/src/brep/meet/tube.rs`, `brep/meet/reading.rs`, `brep/meet/meeting.rs`,
-  `brep/combine/seamed.rs`, `brep/domain/traced/round.rs`, `brep/domain/floor/round/ring.rs`
+  `brep/combine/seamed.rs`, `brep/chart.rs`, `brep/domain/traced/round.rs`,
+  `brep/domain/floor/round/ring.rs`
   Way in: `Tube`, `Reading`, `Meet::reading`, `Wall::Torus`, `reseamed`, `holds_the_cut`
 - The two ovals a plane through a ring's centre cuts it along at a slant, past the planes that cut
   it along two circles, read along the ring's meridian from the bottom of its chart's window and
@@ -157,6 +158,14 @@ Back to the [crate page](README.md).
   it all the same (#1107)
   File: `solid/src/brep/combine.rs`, `combine/charted.rs`, `brep/surface/sphere.rs`
   Way in: `combine`, `charted`, `Sphere::about`
+- Where the chart of a ring may be cut and a ball have its poles clear of the edges on it, asked by a
+  boolean of what it lays and by a body read from a file of what is written there: the widest band
+  the edges leave free, the curves a cylinder bores the tube along following the cut, the axis whose
+  poles stand furthest from every circle (#1209)
+  File: `solid/src/brep/chart.rs`, `brep/combine/seamed.rs`, `brep/combine/charted.rs`,
+  `brep/listed/charted.rs`
+  Way in: `cut_at`, `bands`, `widest`, `followed`, `off_the_poles`, `gap_to_a_pole`,
+  `cut_off_the_edges`, `turned_off_the_poles`
 
 | What one is after | File | Way in |
 | --- | --- | --- |

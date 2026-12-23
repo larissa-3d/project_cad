@@ -104,17 +104,23 @@ Back to the [crate page](README.md).
 | The exact kernel's triangles, every edge sampled once | `solid/src/brep/tessellation.rs` and `tessellation/` | `Body::triangles(tolerance)` |
 
 - A body built from a listing rather than laid by an operation: its faces and edges answering to
-  their rank in the listing, its surfaces shared where a raise or a turn would share them, its scale
+  their rank in the listing, a ring with an edge ending on the cut of its chart cut elsewhere and a
+  ball whose rim runs through a pole of its own read about another axis before it is laid (#1209),
+  its surfaces shared where a raise or a turn would share them, each curve two walls meet along
+  read from the reference of the wall its face is laid on (#1209), its scale
   read from its own reach and each corner made to lie on the surfaces of the faces round it, tidied
   and verified as an operation's result is; laid again at a slack of its own where its corners stand
   off the edges that end there or the faces round them by more than its tolerance, so that a later
   step takes it (#1290), and refused by the edge furthest off where that slack is past the widest
   asked for or would take two places of the body for one; declined when the listing bounds no solid
-  or the kernel cannot draw it whole (#1185)
-  File: `solid/src/brep/listed.rs`, `solid/src/brep/listed/off.rs`,
+  or the kernel cannot draw it whole (#1185), and held by its reader to the volume it is drawn at,
+  as near as its triangles tell it (#1209)
+  File: `solid/src/brep/listed.rs`, `solid/src/brep/listed/charted.rs`,
+  `solid/src/brep/listed/rewalled.rs`, `solid/src/brep/listed/off.rs`,
   `solid/src/brep/listed/room.rs`, `solid/src/brep/scale.rs`, `solid/src/body/exact/listed.rs`
-  Way in: `brep::Body::listed`, `Body::listed`, `Unlaid`, `slack_wanted`, `furthest`, `crowded`,
-  `Stretch::approaches`, `Scale::slack`, `Scale::hair`, `tidied`, `Laying`
+  Way in: `brep::Body::listed`, `Body::listed`, `Unlaid`, `charted`, `rewalled`, `slack_wanted`, `furthest`,
+  `crowded`, `Stretch::approaches`, `Scale::slack`, `Scale::hair`, `tidied`, `Laying`,
+  `measures_what_it_draws`
 
 | What one is after | File | Way in |
 | --- | --- | --- |

@@ -18,8 +18,9 @@ Back to the [`larissa_solid` index](README.md).
   too (`Declined::Panicked`), not a lost part, and is kept from the
   application's crash log, since it is no crash. A body is drawn as it is
   built: one with a face the triangles cannot cover is declined too
-  (`Declined::Undrawn`). The face counter and the pieces' counter only go
-  up, so a number is never given twice.
+  (`Declined::Undrawn`), and so is one read from a STEP file whose volume is
+  not the one it is drawn at (`Declined::Unverified`, #1209). The face counter
+  and the pieces' counter only go up, so a number is never given twice.
 - **tell faces at a slant that never touch from faces that cross**: two
   walls the kernel declines at a skew angle (#577), a cylinder or a cone off
   a cone's axis, are decided apart on the faces themselves before the kernel

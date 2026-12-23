@@ -37,11 +37,17 @@ impl Sphere {
 
     /// Whether the circle passes within `eps` of a pole.
     pub(in crate::brep) fn through_a_pole(&self, circle: &Circle, eps: f64) -> bool {
-        [-1.0, 1.0].into_iter().any(|side| {
+        self.gap_to_a_pole(circle) <= eps
+    }
+
+    /// How far the circle passes from the pole it comes nearer.
+    pub(in crate::brep) fn gap_to_a_pole(&self, circle: &Circle) -> f64 {
+        let off = [-1.0, 1.0].map(|side| {
             let from = self.middle() + self.axis * (side * self.radius) - circle.center;
             let h = from.dot(circle.axis);
-            DVec2::new((from - circle.axis * h).length() - circle.radius, h).length() <= eps
-        })
+            DVec2::new((from - circle.axis * h).length() - circle.radius, h).length()
+        });
+        off[0].min(off[1])
     }
 
     /// The point of `circle` at `t` in the sphere's `(θ, φ)`, with its first

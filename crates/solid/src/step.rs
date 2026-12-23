@@ -80,7 +80,8 @@ pub fn of_bodies(bodies: &[Body], millimetres_per_unit: f64) -> Result<String, U
 /// wall of it no thicker than that would be lost, by the number of the edge it
 /// stands furthest off, the first of them where it stands as far off several;
 /// a face faces into the solid rather than out of it, by the face's number; or
-/// the kernel builds no body of what it holds.
+/// the kernel builds no body of what it holds, or one that does not measure
+/// what it is drawn at.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Unread {
     Malformed {
@@ -129,7 +130,8 @@ pub fn read(text: &str, millimetres_per_unit: f64) -> Result<Vec<Body>, Unread> 
 }
 
 /// The body of a solid's listing, given no slack past `widest` and held to the
-/// way its faces face, each face and each edge named by its number in the file.
+/// way its faces face and to the volume it is drawn at, each face and each edge
+/// named by its number in the file.
 fn built(listing: &Listing, numbers: &Numbers, widest: f64) -> Result<Body, Unread> {
     let named = |numbers: &[usize], rank: usize, unread: fn(usize) -> Unread| {
         (numbers.get(rank).copied()).map_or(Unread::Declined(Declined::Unverified), unread)
@@ -140,16 +142,16 @@ fn built(listing: &Listing, numbers: &Numbers, widest: f64) -> Result<Body, Unre
         }),
         Unlaid::Declined(declined) => Unread::Declined(declined),
     })?;
-    let inside_out = match body.brep() {
-        Some(brep) => {
-            quietly(|| facing::inside_out(brep)).ok_or(Unread::Declined(Declined::Panicked))?
-        }
-        None => None,
-    };
+    let (inside_out, measured) = quietly(|| {
+        let inside_out = body.brep().and_then(facing::inside_out);
+        (inside_out, body.measures_what_it_draws())
+    })
+    .ok_or(Unread::Declined(Declined::Panicked))?;
     match inside_out {
         Some(rank) => Err(named(&numbers.faces, rank, |face| Unread::FaceInsideOut {
             face,
         })),
+        None if !measured => Err(Unread::Declined(Declined::Unverified)),
         None => Ok(body),
     }
 }

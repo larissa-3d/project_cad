@@ -1,7 +1,10 @@
 //! Every STEP file of `tests/fixtures/`, and what each that opens opened as
 //! before a body could carry a slack (#1290): its faces, its edges, its corners
-//! and the matter it encloses, read off the kernel as it stood then. One volume
-//! is of a later date, that of `nist_ctc_03_asme1_rc.stp`, whose edges stand up
+//! and the matter it encloses, read off the kernel as it stood then. Two are of a
+//! later date, the NIST parts of #1209, which opened as nothing before it and are
+//! held to what they first opened as, `nist_ctc_01_asme1_rd.stp` and
+//! `nist_ftc_06_asme1_rd.stp`. So is one volume, that of
+//! `nist_ctc_03_asme1_rc.stp`, whose edges stand up
 //! to 4.6e-6 mm off its faces and its corners as far off its edges: the kernel
 //! read it over a boundary left open there until #1317, 0.16 mm³ short. The one
 //! held here is the kernel's too, read over the closed boundary, and held so
@@ -40,7 +43,7 @@ pub static DECLINED: [&str; 3] = [
     "a_box_with_a_hole_written_the_way_open_cascade_writes_it_in_grams.step",
 ];
 
-pub static OPEN: [Fixture; 45] = [
+pub static OPEN: [Fixture; 47] = [
     fixture!(
         "a_ball_drilled_beside_its_centre_exported_by_freecad.step",
         [2, 2, 0],
@@ -257,9 +260,19 @@ pub static OPEN: [Fixture; 45] = [
         33978.46506865861
     ),
     fixture!(
+        "nist_ctc_01_asme1_rd.stp",
+        [139, 370, 230],
+        14642817.64743719
+    ),
+    fixture!(
         "nist_ctc_03_asme1_rc.stp",
         [139, 390, 240],
         331938.32446473796
+    ),
+    fixture!(
+        "nist_ftc_06_asme1_rd.stp",
+        [144, 310, 165],
+        3323546.070763789
     ),
     fixture!("nist_ftc_11_asme1_rb.stp", [6, 6, 0], 5129.386136422676),
 ];

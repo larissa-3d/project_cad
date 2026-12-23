@@ -1,7 +1,7 @@
 //! STEP files written by hand, entity by entity, to hold the reader to
 //! solids whose every number is known before it reads them.
 
-use glam::DVec3;
+use glam::{DAffine3, DVec3};
 
 struct Draft {
     lines: Vec<String>,
@@ -588,5 +588,252 @@ pub fn a_shaft_in_parts(head: Head, hairs: &[f64]) -> String {
         let surface = draft.add(surface);
         faces.push(draft.face(surface, true, &[&over]));
     }
+    draft.file(&faces)
+}
+
+/// Where the rod of [`a_bent_rod`] goes past its first bend.
+#[derive(Clone, Copy, Debug)]
+pub enum Past {
+    /// Straight on along -X for 10.
+    Straight,
+    /// Up into a second bend of the same radius, square to the first.
+    Bent,
+}
+
+/// A round rod of radius 5 running 10 along Y, bent a quarter turn at a radius
+/// of 8 about the Z axis towards -X, then `past`; the whole stood by `stand`.
+/// Each of its four rims is written in `arcs` equal arcs from a first corner:
+/// with four of them, or on the second bend with two, a corner of the rim
+/// stands on the inner equator of the ring it bounds.
+pub fn a_bent_rod(past: Past, arcs: usize, stand: DAffine3) -> String {
+    let mut draft = Draft::new();
+    let (radius, bend, long) = (5.0, 8.0, 10.0);
+    let (x, y, z) = (DVec3::X, DVec3::Y, DVec3::Z);
+    let at = |point: DVec3| stand.transform_point3(point);
+    let along = |way: DVec3| stand.transform_vector3(way);
+    let bent = matches!(past, Past::Bent);
+    let (last, onward, first) = if bent {
+        (DVec3::new(-bend, bend, bend), z, x)
+    } else {
+        (DVec3::new(-long, bend, 0.0), -x, z)
+    };
+    let rims = [
+        (DVec3::new(bend, -long, 0.0), y, z),
+        (DVec3::new(bend, 0.0, 0.0), y, z),
+        (DVec3::new(0.0, bend, 0.0), -x, z),
+        (last, onward, first),
+    ]
+    .map(|(center, onward, first)| {
+        let aside = onward.cross(first);
+        let corners: Vec<(usize, DVec3)> = [first, aside, -first, -aside]
+            .into_iter()
+            .step_by(4 / arcs)
+            .map(|way| at(center + way * radius))
+            .map(|corner| (draft.vertex(corner), corner))
+            .collect();
+        (0..arcs)
+            .map(|arc| {
+                let ends = [corners[arc], corners[(arc + 1) % arcs]];
+                draft.arc(ends, at(center), along(onward))
+            })
+            .collect::<Vec<usize>>()
+    });
+    let ahead =
+        |rim: usize| -> Vec<(usize, bool)> { rims[rim].iter().map(|arc| (*arc, true)).collect() };
+    let back = |rim: usize| -> Vec<(usize, bool)> {
+        rims[rim].iter().rev().map(|arc| (*arc, false)).collect()
+    };
+    let mut seat = |origin: DVec3, axis: DVec3, first: DVec3| {
+        draft.placement(at(origin), along(axis), along(first))
+    };
+    let seats = [
+        seat(DVec3::new(bend, -long, 0.0), -y, x),
+        seat(DVec3::new(bend, -long, 0.0), y, x),
+        seat(DVec3::ZERO, z, x),
+        if bent {
+            seat(DVec3::new(0.0, bend, bend), -y, x)
+        } else {
+            seat(DVec3::new(0.0, bend, 0.0), -x, y)
+        },
+        seat(last, onward, first),
+    ];
+    let rod = format!("CYLINDRICAL_SURFACE('',#{},{radius:?})", seats[1]);
+    let ring = |seat: usize| format!("TOROIDAL_SURFACE('',#{seat},{bend:?},{radius:?})");
+    let onto = if bent {
+        ring(seats[3])
+    } else {
+        format!("CYLINDRICAL_SURFACE('',#{},{radius:?})", seats[3])
+    };
+    let surfaces = [
+        format!("PLANE('',#{})", seats[0]),
+        rod,
+        ring(seats[2]),
+        onto,
+        format!("PLANE('',#{})", seats[4]),
+    ]
+    .map(|surface| draft.add(surface));
+    let faces = [
+        draft.face(surfaces[0], true, &[&back(0)]),
+        draft.face(surfaces[1], true, &[&ahead(0), &back(1)]),
+        draft.face(surfaces[2], true, &[&ahead(1), &back(2)]),
+        draft.face(surfaces[3], true, &[&ahead(2), &back(3)]),
+        draft.face(surfaces[4], true, &[&ahead(3)]),
+    ];
+    draft.file(&faces)
+}
+
+/// The quarter between X and Y of a disc of radius 8 and height 10 about the Z
+/// axis, bored at 3, the top rim of the bore rounded at 0.8. The round is a
+/// ring whose inner equator is the edge it leaves the bore along; its axis
+/// leans from Z by `lean` along Y, a rounding's worth or nothing.
+pub fn a_quarter_of_a_rounded_bore(lean: f64) -> String {
+    let mut draft = Draft::new();
+    let (bore, wide, height, round) = (3.0, 8.0, 10.0, 0.8);
+    let (low, outer) = (height - round, bore + round);
+    let up = DVec3::Z;
+    let ways = [DVec3::X, DVec3::Y];
+    let mut ends_of = |radius: f64, height: f64| {
+        ways.map(|way| way * radius + up * height)
+            .map(|at| (draft.vertex(at), at))
+    };
+    let (foot, rim, top) = (
+        ends_of(bore, 0.0),
+        ends_of(bore, low),
+        ends_of(outer, height),
+    );
+    let (far_foot, far_top) = (ends_of(wide, 0.0), ends_of(wide, height));
+    let [foot_arc, rim_arc, top_arc, far_foot_arc, far_top_arc] = [
+        (foot, 0.0),
+        (rim, low),
+        (top, height),
+        (far_foot, 0.0),
+        (far_top, height),
+    ]
+    .map(|(ends, height)| draft.arc(ends, up * height, up));
+    let [foot_line, wall_line, far_line, top_line] = [
+        (foot, far_foot),
+        (foot, rim),
+        (far_foot, far_top),
+        (top, far_top),
+    ]
+    .map(|(from, to)| [0, 1].map(|side| draft.straight(from[side], to[side])));
+    let meridian = [0, 1].map(|side| {
+        let center = ways[side] * outer + up * low;
+        draft.arc([rim[side], top[side]], center, -ways[side].cross(up))
+    });
+    let mut flat = |origin: DVec3, facing: DVec3, first: DVec3| {
+        let seat = draft.placement(origin, facing, first);
+        draft.add(format!("PLANE('',#{seat})"))
+    };
+    let flats = [
+        flat(DVec3::ZERO, -up, DVec3::X),
+        flat(up * height, up, DVec3::X),
+        flat(DVec3::ZERO, -DVec3::Y, DVec3::X),
+        flat(DVec3::ZERO, -DVec3::X, DVec3::Y),
+    ];
+    let near = draft.upright_cylinder(DVec3::ZERO, bore);
+    let far = draft.upright_cylinder(DVec3::ZERO, wide);
+    let seat = draft.placement(up * low, DVec3::new(0.0, lean, 1.0), DVec3::X);
+    let ring = draft.add(format!("TOROIDAL_SURFACE('',#{seat},{outer:?},{round:?})"));
+    let under = [
+        (foot_arc, true),
+        (foot_line[1], true),
+        (far_foot_arc, false),
+        (foot_line[0], false),
+    ];
+    let over = [
+        (top_arc, false),
+        (top_line[0], true),
+        (far_top_arc, true),
+        (top_line[1], false),
+    ];
+    let along_x = [
+        (foot_line[0], true),
+        (far_line[0], true),
+        (top_line[0], false),
+        (meridian[0], false),
+        (wall_line[0], false),
+    ];
+    let along_y = [
+        (foot_line[1], false),
+        (wall_line[1], true),
+        (meridian[1], true),
+        (top_line[1], true),
+        (far_line[1], false),
+    ];
+    let bored = [
+        (foot_arc, false),
+        (wall_line[0], true),
+        (rim_arc, true),
+        (wall_line[1], false),
+    ];
+    let outside = [
+        (far_foot_arc, true),
+        (far_line[1], true),
+        (far_top_arc, false),
+        (far_line[0], false),
+    ];
+    let rounded = [
+        (rim_arc, false),
+        (meridian[0], true),
+        (top_arc, true),
+        (meridian[1], false),
+    ];
+    let faces = [
+        draft.face(flats[0], true, &[&under]),
+        draft.face(flats[1], true, &[&over]),
+        draft.face(flats[2], true, &[&along_x]),
+        draft.face(flats[3], true, &[&along_y]),
+        draft.face(near, false, &[&bored]),
+        draft.face(far, true, &[&outside]),
+        draft.face(ring, true, &[&rounded]),
+    ];
+    draft.file(&faces)
+}
+
+/// The half of the ball of radius 5 about the origin that stands along +Y, its
+/// sphere written about `axis`: one square to Y has both its poles on the rim
+/// of the flat. The rim is one circle, its corner at (5, 0, 0).
+pub fn half_a_ball(axis: DVec3) -> String {
+    let mut draft = Draft::new();
+    let corner = DVec3::X * 5.0;
+    let corner = (draft.vertex(corner), corner);
+    let rim = draft.arc([corner, corner], DVec3::ZERO, DVec3::Y);
+    let flat = draft.placement(DVec3::ZERO, DVec3::NEG_Y, DVec3::X);
+    let flat = draft.add(format!("PLANE('',#{flat})"));
+    let seat = draft.placement(DVec3::ZERO, axis, axis.any_orthonormal_vector());
+    let ball = draft.add(format!("SPHERICAL_SURFACE('',#{seat},5.)"));
+    let faces = [
+        draft.face(flat, true, &[&[(rim, false)]]),
+        draft.face(ball, true, &[&[(rim, true)]]),
+    ];
+    draft.file(&faces)
+}
+
+/// A pin of radius 5 standing on the ground up to 10 under half a ball of the
+/// same radius, whose sphere is written about `axis`: a level one has both its
+/// poles on the rim the ball stands on. The rim is four quarters of a circle,
+/// from X.
+pub fn a_pin_under_half_a_ball(axis: DVec3) -> String {
+    let mut draft = Draft::new();
+    let (radius, up) = (5.0, DVec3::Z);
+    let middle = up * 10.0;
+    let foot = draft.circle(DVec3::ZERO, radius);
+    let corners = [DVec3::X, DVec3::Y, DVec3::NEG_X, DVec3::NEG_Y]
+        .map(|way| middle + way * radius)
+        .map(|corner| (draft.vertex(corner), corner));
+    let rim = [0, 1, 2, 3].map(|arc| draft.arc([corners[arc], corners[(arc + 1) % 4]], middle, up));
+    let ground = draft.level_plane(DVec3::ZERO);
+    let wall = draft.upright_cylinder(DVec3::ZERO, radius);
+    let seat = draft.placement(middle, axis, axis.any_orthonormal_vector());
+    let ball = draft.add(format!("SPHERICAL_SURFACE('',#{seat},{radius:?})"));
+    let under = rim.map(|arc| (arc, true));
+    let mut over = rim.map(|arc| (arc, false));
+    over.reverse();
+    let faces = [
+        draft.face(ground, false, &[&[(foot, false)]]),
+        draft.face(wall, true, &[&[(foot, true)], &over]),
+        draft.face(ball, true, &[&under]),
+    ];
     draft.file(&faces)
 }

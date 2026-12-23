@@ -6,6 +6,7 @@
 
 mod assembly;
 mod canonical;
+mod chart;
 mod combine;
 mod conic;
 pub(crate) mod crossing;
@@ -92,7 +93,8 @@ pub enum Declined {
     Unsupported,
     /// Two curves touch more closely than their curvatures can order.
     Tie,
-    /// The result failed the check of its own listing.
+    /// The result failed the check of its own listing, or, read from a file,
+    /// does not measure what it is drawn at.
     Unverified,
     /// Not written yet.
     Unfinished,
