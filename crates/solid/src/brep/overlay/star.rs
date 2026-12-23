@@ -1,8 +1,25 @@
 //! The arcs leaving each vertex, in turn round it, and the cycles they bound:
-//! each keeps what it bounds on its left. Two arcs setting off together are
-//! ordered by where each stands once both have run as far: a line or a round
-//! by its share of its length, a conic or the curve two walls meet along,
-//! whose parameter does not run at one speed, measured along its chords.
+//! each keeps what it bounds on its left.
+//!
+//! Arcs are ordered by the angle they set off at, and two setting off together
+//! by their bends, the one bending further left coming after. Two things keep
+//! the bends from telling: the vertex standing off the two by more than
+//! rounding, and bends that turn them apart by no more than `CHORD_TIE` over
+//! the run `sides` looks along. The two are then ordered by where each stands
+//! once both have run as far, and by their bends only where that tells
+//! nothing. Two bending alike are ordered by where they stand too, then by
+//! their chords a tenth along; past that they are a tie, and the step is
+//! declined.
+//!
+//! A line or a round has run as far as its share of its length says. The
+//! parameter of a conic, or of the curve two walls meet along, does not run at
+//! one speed: how far it has run is measured along its chords.
+//!
+//! That last curve is what asks for bends too faint to be read first. It may
+//! touch a rim twice, 7e-5 apart, with a corner halfway: there it bends 3e-10
+//! towards the rim, and it runs away from it as the fourth power of the way
+//! run. Ordered by that bend, the arcs round the corner bounded the wrong
+//! regions and the step was refused (122431270514532, #707).
 
 use std::cmp::Ordering;
 use std::f64::consts::{PI, TAU};
@@ -222,11 +239,16 @@ fn tied(one: &Leaving, other: &Leaving) -> bool {
 /// crossing the side twice a hair from touching it, towards where it heads,
 /// shows either. Nothing where rounding would blur that far.
 fn sides(one: &Leaving, other: &Leaving) -> Option<[f64; 2]> {
-    let bend = one.bend.abs().max(other.bend.abs());
-    let run = (0.5 * one.length.min(other.length)).min(1.0 / bend);
+    let run = run(one, other);
     let [first, second] = [one, other].map(|leaving| seen(leaving, run));
     ((second - first).abs() > CHORD_TIE + 2.0 * one.rounding.max(other.rounding) / run)
         .then_some([first, second])
+}
+
+/// How far along two halves `sides` looks.
+fn run(one: &Leaving, other: &Leaving) -> f64 {
+    let bend = one.bend.abs().max(other.bend.abs());
+    (0.5 * one.length.min(other.length)).min(1.0 / bend)
 }
 
 /// The angle of the chord from a half's vertex to where it stands once it
@@ -316,6 +338,12 @@ fn alike(one: &Leaving, other: &Leaving) -> bool {
 /// Two chords closer than this, in radians, part nothing.
 const CHORD_TIE: f64 = 1e-9;
 
+/// Whether the bends of two halves turn them apart by no more than two
+/// chords that part nothing, over the run `sides` looks along.
+fn faint(one: &Leaving, other: &Leaving) -> bool {
+    (one.bend - other.bend).abs() * run(one, other) <= CHORD_TIE
+}
+
 /// The angle of a half's chord, read with its angle as it is unwrapped.
 fn chord(leaving: &Leaving) -> f64 {
     leaving.angle + leaving.turn
@@ -323,31 +351,28 @@ fn chord(leaving: &Leaving) -> f64 {
 
 /// Which of two halves in a group setting off together comes first
 /// counterclockwise, or nothing where they cannot be told apart. Parted
-/// from rounding only by a corner standing off them, they come in the order
-/// they stand in as they run; set off together from rounding alone, the
-/// one bending further left comes after, and of two bending alike, the one
-/// standing further left as they run — or, where rounding blurs that, the
-/// one whose chord a tenth along turns further left: a curve two cylinders
-/// meet along leaves a rim it touches to the fourth power of the way run,
-/// its chord 8e-10 off the rim's a tenth along (5543224272), and two such
-/// curves of different lengths have their chords drawn to places at
-/// different distances, the shorter one's reading below the longer though
-/// it runs above (5544515442); two that are gathered only through a third
-/// part by where they head.
+/// from rounding only by a corner standing off them, or from each other by
+/// bends too faint to order them, they come in the order they stand in as
+/// they run; set off together from rounding alone, the one bending further
+/// left comes after, and of two bending alike, the one standing further left
+/// as they run — or, where rounding blurs that, the one whose chord a tenth
+/// along turns further left: a curve two cylinders meet along leaves a rim it
+/// touches to the fourth power of the way run, its chord 8e-10 off the rim's a
+/// tenth along (5543224272), and two such curves of different lengths have
+/// their chords drawn to places at different distances, the shorter one's
+/// reading below the longer though it runs above (5544515442); two that are
+/// gathered only through a third part by where they head.
 fn counterclockwise(left: &Leaving, right: &Leaving) -> Option<Ordering> {
-    let touching = together(left, right) && !tied(left, right);
-    if let Some([one, other]) = touching.then(|| sides(left, right)).flatten() {
-        return Some(one.total_cmp(&other));
-    }
+    let stand = || sides(left, right).map(|[one, other]| one.total_cmp(&other));
+    let bends = left.bend.total_cmp(&right.bend);
     match (alike(left, right), together(left, right)) {
-        (false, _) => Some(left.bend.total_cmp(&right.bend)),
+        (false, true) if !tied(left, right) || faint(left, right) => stand().or(Some(bends)),
+        (false, _) => Some(bends),
         (true, false) => Some(left.angle.total_cmp(&right.angle)),
-        (true, true) => sides(left, right)
-            .map(|[one, other]| one.total_cmp(&other))
-            .or_else(|| {
-                ((chord(right) - chord(left)).abs() > CHORD_TIE)
-                    .then(|| chord(left).total_cmp(&chord(right)))
-            }),
+        (true, true) => stand().or_else(|| {
+            ((chord(right) - chord(left)).abs() > CHORD_TIE)
+                .then(|| chord(left).total_cmp(&chord(right)))
+        }),
     }
 }
 

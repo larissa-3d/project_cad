@@ -103,4 +103,4 @@ The tests that hold it:
   shaft held to a quadrature, square and parallel pairs pinned to their
   bits, and decisions 2 and 11 for walls; `random_walls_at_any_angle.rs`,
   #448's harness drawing walls at any angle, the campaigns' seeds shrunk,
-  and the families #707 holds under `#[ignore]` with their reason.
+  and the families still red under `#[ignore]` with their reason.

@@ -1,6 +1,12 @@
 //! Where a curve crosses a surface that one of the surfaces it lies on was
 //! decided to cut along lines parallel to an axis: through those lines, so
 //! that the corner is the one those lines give, whichever curve reaches it.
+//!
+//! So is a rim no flat face carries, seed 28743870518015's kind: a cone shares
+//! it with a cylinder of its axis (#707). A plane at a slant standing nine
+//! tenths of the tolerance off the apex is decided to hold two rulings of the
+//! cone; crossed on its own, the rim meets the plane more than the tolerance
+//! aside of them.
 
 use super::*;
 
@@ -237,4 +243,42 @@ fn the_rim_of_a_point_crosses_a_plane_holding_its_axis_as_before() {
         ),
         crossings(&rim, &holding, scale()),
     );
+}
+
+#[test]
+fn a_rim_no_flat_face_carries_crosses_a_plane_at_a_slant_through_the_apex_on_the_rulings_it_holds()
+{
+    let eps = scale().eps();
+    let shaft = cylinder(DVec3::ZERO, DVec3::Z, 5.0);
+    let Relation::Circle(rim) = relation(&point(), &shaft, scale()) else {
+        panic!("the shaft and the point share the rim of the base");
+    };
+    let rim = Curve::Circle(rim);
+    let across = DVec3::new(10.0, 0.0, 3.0).normalize();
+    let slanted = plane(DVec3::new(0.0, 0.0, 10.0) + across * 0.9 * eps, across);
+    let Relation::Rulings { lines, .. } = relation(&point(), &slanted, scale()) else {
+        panic!("the plane holds two rulings of the point");
+    };
+    let feet = [DVec3::new(3.0, -4.0, 0.0), DVec3::new(3.0, 4.0, 0.0)];
+    for foot in feet {
+        assert!(lines.iter().any(|ruling| {
+            ruling.point(ruling.parameter(foot)).distance(foot) <= 1e-12 * REACH
+        }));
+    }
+    for (unaware, foot) in points(crossings(&rim, &slanted, scale())).iter().zip(feet) {
+        assert!(unaware.distance(foot) > eps, "{unaware} {foot}");
+    }
+    for own in [[&point(), &shaft], [&shaft, &point()]] {
+        let found = points(crossings_lying(
+            &rim,
+            &lying(&own, &slanted),
+            &slanted,
+            scale(),
+            &Touches::default(),
+        ));
+        assert_eq!(found.len(), 2);
+        for (found, foot) in found.iter().zip(feet) {
+            assert!(found.distance(foot) <= 1e-12 * REACH, "{found} {foot}");
+        }
+    }
 }

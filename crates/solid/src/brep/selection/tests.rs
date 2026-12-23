@@ -464,6 +464,7 @@ fn two_walls_facing_each_other_across_a_crossing_are_ordered_by_which_way_each_f
     assert_eq!(above([wall(0.5000002), wall(2.0)]), Some(true));
 }
 
+mod beside;
 mod cone;
 mod elliptic;
 mod round;

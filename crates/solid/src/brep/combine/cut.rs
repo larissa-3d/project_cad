@@ -3,7 +3,8 @@
 //! lies in a face of each operand on two of its surfaces — or in faces on two
 //! surfaces decided to touch, of either operand. An arc lies on the surfaces
 //! of its curve, on those an edge covering it lies on over its stretch alone,
-//! and on those its band lays it on (decision 9).
+//! and on those its band lays it on (decision 9). A line two planes too near
+//! parallel to fix it share is laid through its corners first ([`relaid`]).
 
 use glam::DVec3;
 
@@ -13,14 +14,14 @@ use super::held::Held;
 use super::identified::identified;
 use super::operands::Operands;
 use crate::brep::Declined;
-use crate::brep::canonical::{Pool, Registered, Registry, lies_on};
-use crate::brep::curve::Curve;
+use crate::brep::canonical::{Pool, Registered, Registry, distance, lies_on};
+use crate::brep::curve::{Curve, Line};
 use crate::brep::domain::traced;
 use crate::brep::topology::{Body, CurveId, Edge, SurfaceId, Vertex, VertexId};
 
 pub(super) fn cut(
     operands: &Operands,
-    registry: &Registry,
+    registry: &mut Registry,
     pool: &Pool,
     held: &[Held],
     bands: &[Band],
@@ -38,6 +39,7 @@ pub(super) fn cut(
         .zip(&points)
         .map(|(support, point)| banded(operands, registry, bands, support, *point))
         .collect::<Result<Vec<_>, _>>()?;
+    relaid(registry, &points, &corners, eps);
     let mut edges = Vec::new();
     let mut lying = Vec::new();
     for (rank, registered) in registry.list.iter().enumerate() {
@@ -119,6 +121,91 @@ pub(super) fn cut(
     };
     Ok(Arena { body, supports })
 }
+
+/// Lays each line two planes too near parallel to fix it share through the
+/// two corners on both furthest apart along it, where one of them stands
+/// further than the tolerance from it.
+///
+/// Such a line is computed off the two planes only to rounding over the sine
+/// of their angle, while its corners, each found on a third surface square
+/// enough to fix it, stand where they are: two caps 1e-5 degrees apart share a
+/// line computed further than the tolerance from the corners on both, no arc
+/// was cut between them, and the step was refused (352000000003714). The
+/// corners decide where the line runs, as three planes decide where a corner
+/// stands: both are places on the two planes, and an arc has to end on them.
+/// Taking the corners onto the line where it was computed is not enough: the
+/// arc then ends that far from its vertices (93075255850138).
+///
+/// Which corners are on such a line, however far from it, is what
+/// [`Planes::meet_at`] says at [`ON_BOTH`]. A line none of them stands off is
+/// left as it is: it ends on its corners already, and laid through two each
+/// within the tolerance of it, it would turn to where nothing puts it. So is
+/// one whose corners beside it are far enough apart to carry an arc: laid
+/// through one that stands off, it would leave them, and a slot cut by a face
+/// leaning 1e-5 degrees was refused. So is a line lying on a third surface:
+/// that surface fixes it. So is one whose corners stand too near each other to
+/// give a direction.
+/// The line keeps its sense and the parameter of its first corner, so that the
+/// stretches the operands' edges hold of it are read where they were.
+///
+/// [`Planes::meet_at`]: crate::brep::canonical::Planes::meet_at
+fn relaid(registry: &mut Registry, points: &[DVec3], corners: &[Vec<SurfaceId>], eps: f64) {
+    let Registry { list, planes, .. } = registry;
+    for registered in list {
+        let (Curve::Line(line), &[one, other]) = (registered.curve, &registered.support[..]) else {
+            continue;
+        };
+        let beside = |point: DVec3| distance(&registered.curve, point) <= eps;
+        let on: Vec<(f64, DVec3)> = points
+            .iter()
+            .zip(corners)
+            .filter(|(point, support)| {
+                support.contains(&one)
+                    && support.contains(&other)
+                    && (beside(**point) || planes.meet_at(one, other, **point, eps * ON_BOTH))
+            })
+            .map(|(point, _)| (line.parameter(*point), *point))
+            .collect();
+        if on.iter().all(|(_, point)| beside(*point))
+            || ends(on.iter().filter(|(_, point)| beside(*point)), eps).is_some()
+        {
+            continue;
+        }
+        let Some([(from, first), (_, last)]) = ends(on.iter(), eps) else {
+            continue;
+        };
+        let direction = (last - first).normalize();
+        registered.curve = Curve::Line(Line {
+            origin: first - direction * from,
+            direction,
+        });
+    }
+}
+
+/// The first and the last of these corners along their line, where they stand
+/// far enough apart to give it a direction.
+fn ends<'a>(
+    on: impl Iterator<Item = &'a (f64, DVec3)> + Clone,
+    eps: f64,
+) -> Option<[(f64, DVec3); 2]> {
+    let along = |a: &&(f64, DVec3), b: &&(f64, DVec3)| a.0.total_cmp(&b.0);
+    let first = *on.clone().min_by(along)?;
+    let last = *on.max_by(along)?;
+    (last.0 - first.0 > eps * APART).then_some([first, last])
+}
+
+/// The share of the tolerance a corner may stand off two planes by for the
+/// line they share to be laid through it. Two corners there are one within a
+/// thousandth, and the two shares are not one rule: at the thousandth, a corner
+/// three millionths off one of two planes 1e-5 degrees apart, and seventeen
+/// tolerances off their line, had the line laid through it and off the corners
+/// it ran through already (28743870519280); at the millionth, two corners a few
+/// millionths off stayed two, and the step was refused (533308976).
+const ON_BOTH: f64 = 1e-6;
+
+/// How far apart, in tolerances, two corners stand to give a line its
+/// direction: each a tolerance off its place, they turn it by two thousandths.
+const APART: f64 = 1e3;
 
 /// The surfaces an arc lies on: its curve's, and those an operand's edge
 /// covering it lies on over its stretch alone. A line through a cone's apex

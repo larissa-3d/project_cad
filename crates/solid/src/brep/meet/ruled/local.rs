@@ -3,7 +3,7 @@
 
 use glam::{DVec2, DVec3};
 
-use super::{ACROSS_A_NODE, Lap, NEAR, Ruled, angle_between, solved};
+use super::{ACROSS_A_NODE, Lap, NEAR, Ruled, angle_between};
 
 impl Ruled {
     /// The angle at `t` on lap `lap`, its derivative, whether `t` runs the
@@ -51,7 +51,7 @@ impl Ruled {
     pub fn local(&self, lap: &Lap, t: f64) -> [DVec2; 2] {
         let (theta, theta1, root, ratio) = self.root_at(lap, t);
         let terms = self.terms(theta);
-        let l = solved(&terms, root);
+        let l = self.solved(&terms, root);
         let pull = terms.a[1] * l * l + terms.b[1] * l + terms.c[1];
         let by_a_node = self
             .doubles
@@ -64,7 +64,7 @@ impl Ruled {
                 let step = 1e-7;
                 let around = |t: f64| {
                     let (theta, _, root, _) = self.root_at(lap, t);
-                    solved(&self.terms(theta), root)
+                    self.solved(&self.terms(theta), root)
                 };
                 (around(t + step) - around(t - step)) / (2.0 * step)
             }

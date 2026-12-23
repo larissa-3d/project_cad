@@ -118,7 +118,10 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// than taken to touch it, so a step refused there is built (#871).
 /// 44: a ring cut or joined by a coaxial body where its chart is cut is built,
 /// where the step was refused (#705).
-const REBUILT_BY: u32 = 44;
+/// 45: two planes a hair off parallel cross along the line their corners stand
+/// on, and curves meeting at a shallow angle are read where they run, so a step
+/// refused there is built (#707).
+const REBUILT_BY: u32 = 45;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {

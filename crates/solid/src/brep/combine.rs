@@ -172,7 +172,7 @@ pub(super) fn laid(operands: &Operands) -> Result<Arena, Declined> {
         }
     }
     let bands = band::laid_out(operands, &mut registry, &mut pool)?;
-    cut::cut(operands, &registry, &pool, &held, &bands)
+    cut::cut(operands, &mut registry, &pool, &held, &bands)
 }
 
 /// A corner candidate: where it was found, the surfaces it was found on, the

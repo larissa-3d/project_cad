@@ -25,7 +25,6 @@ use crate::brep::Declined;
 use crate::brep::canonical::{Pool, Registry, distance, same};
 use crate::brep::curve::{Curve, Line};
 use crate::brep::relation::{Crossings, Relation, Touches, crossings_given, relation};
-use crate::brep::surface::Surface;
 use crate::brep::topology::SurfaceId;
 
 /// How square to the line of touch a surface must stand, in the cosine of
@@ -55,6 +54,13 @@ pub(super) struct Band {
 
 /// The corners and lines of every band laid on the pool and the registry,
 /// and the bands laid.
+///
+/// A surface parting a band across puts a corner at every place it crosses
+/// one of the band's lines, not at the one nearest the corner it was found
+/// by: a bore touching the line of touch at a slant crosses a line beside it
+/// twice, a fortieth apart, and with the farther of the two left out, the
+/// line ran on through the bore's wall, bounding no strip there in common
+/// with the other surface's, and the step was refused (106731298824406).
 pub(super) fn laid_out(
     operands: &Operands,
     registry: &mut Registry,
@@ -99,14 +105,12 @@ pub(super) fn laid_out(
         });
         let [one, other] = touch.pair;
         for (line, rank) in &lengthwise {
-            for &(surface, at) in &across {
-                let geometry = &operands.surfaces.list[surface.0 as usize];
-                let Some(node) = nearest(*line, geometry, at, operands) else {
-                    continue;
-                };
-                let place = node.dot(direction);
-                if place >= low && place <= high && within(operands, registry, &touch, node)? {
-                    pool.add(node, [one, other, surface], [*rank], registry);
+            for &surface in &across {
+                for node in crossed(*line, surface, operands) {
+                    let place = node.dot(direction);
+                    if place >= low && place <= high && within(operands, registry, &touch, node)? {
+                        pool.add(node, [one, other, surface], [*rank], registry);
+                    }
                 }
             }
         }
@@ -241,52 +245,47 @@ fn within(
 }
 
 /// The surfaces a line along the line of touch crosses at a corner of the
-/// band, each with the corner: those that part the band across.
+/// band: those that part the band across.
 fn crossing(
     operands: &Operands,
     pool: &Pool,
     supports: &[Vec<SurfaceId>],
     corners: &[usize],
     touch: &Touch,
-) -> Vec<(SurfaceId, DVec3)> {
+) -> Vec<SurfaceId> {
     let eps = operands.eps();
-    let mut across: Vec<(SurfaceId, DVec3)> = Vec::new();
+    let mut across = Vec::new();
     for &corner in corners {
         let point = pool.corners[corner].point;
         let through = Line::through(point, touch.line.direction);
         for &surface in &supports[corner] {
-            if touch.pair.contains(&surface)
-                || across
-                    .iter()
-                    .any(|(known, at)| *known == surface && at.distance(point) <= eps)
-            {
+            if touch.pair.contains(&surface) || across.contains(&surface) {
                 continue;
             }
             let geometry = &operands.surfaces.list[surface.0 as usize];
             let normal = geometry.normal(geometry.parameters(point));
             if normal.dot(touch.line.direction).abs() >= ACROSS
-                && nearest(through, geometry, point, operands)
-                    .is_some_and(|found| found.distance(point) <= eps)
+                && crossed(through, surface, operands)
+                    .iter()
+                    .any(|found| found.distance(point) <= eps)
             {
-                across.push((surface, point));
+                across.push(surface);
             }
         }
     }
     across
 }
 
-/// Where a line crosses a surface nearest a place.
-fn nearest(line: Line, surface: &Surface, place: DVec3, operands: &Operands) -> Option<DVec3> {
+/// Every place a line crosses a surface at.
+fn crossed(line: Line, surface: SurfaceId, operands: &Operands) -> Vec<DVec3> {
+    let surface = &operands.surfaces.list[surface.0 as usize];
     let alone = Touches {
         along: false,
         at: Vec::new(),
     };
     match crossings_given(&Curve::Line(line), surface, operands.scale, &alone) {
-        Crossings::At(list) => list
-            .into_iter()
-            .map(|crossing| crossing.point)
-            .min_by(|one, other| one.distance(place).total_cmp(&other.distance(place))),
-        Crossings::Along | Crossings::Unsupported => None,
+        Crossings::At(list) => list.into_iter().map(|crossing| crossing.point).collect(),
+        Crossings::Along | Crossings::Unsupported => Vec::new(),
     }
 }
 
