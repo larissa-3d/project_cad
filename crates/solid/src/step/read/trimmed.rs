@@ -10,7 +10,7 @@
 use glam::DVec3;
 
 use super::analytic::{Analytic, Stretch};
-use super::geometry::Bounding;
+use super::geometry::{Bounding, Followed};
 use super::text::Value;
 use super::units::PLANE_ANGLE;
 use super::{Entity, Exchange};
@@ -26,11 +26,7 @@ impl Exchange {
     /// to its second. A trimmed curve of a trimmed curve or of a curve on
     /// surfaces is not taken, which keeps a file naming them round in a loop
     /// from being followed for ever.
-    pub(super) fn trimmed(
-        &self,
-        curve: &Entity,
-        along: &Bounding,
-    ) -> Result<(Curve, bool), Unread> {
+    pub(super) fn trimmed(&self, curve: &Entity, along: &Bounding) -> Result<Followed, Unread> {
         let basis = curve.reference(1)?;
         if matches!(
             self.entity(basis).map(|basis| basis.keyword),
@@ -43,7 +39,7 @@ impl Exchange {
             same_sense: along.same_sense == sense,
             ..*along
         };
-        let (read, agrees) = self.curve(basis, &on_basis)?;
+        let read = self.curve(basis, &on_basis)?;
         let analytic = self.analytic(basis)?;
         for (rank, first) in [(2, true), (3, false)] {
             let (point, parameter) = self.trim(curve, rank)?;
@@ -55,7 +51,10 @@ impl Exchange {
                 self.on_its_vertex(placed, first, along)?;
             }
         }
-        Ok((read, agrees == sense))
+        Ok(Followed {
+            agrees: read.agrees == sense,
+            ..read
+        })
     }
 
     /// The stretch a trimmed curve keeps of `analytic`, the curve it trims,
@@ -88,11 +87,7 @@ impl Exchange {
     /// from the first to the second, each standing on the edge's vertex at
     /// its end. A polyline of more points is several edges' curves, which no
     /// one edge runs along.
-    pub(super) fn polyline(
-        &self,
-        curve: &Entity,
-        along: &Bounding,
-    ) -> Result<(Curve, bool), Unread> {
+    pub(super) fn polyline(&self, curve: &Entity, along: &Bounding) -> Result<Followed, Unread> {
         let [from, to] = match curve.references(1)?[..] {
             [from, to] => [self.point(from)?, self.point(to)?],
             [_, _, _, ..] => return Err(curve.unheld()),
@@ -104,7 +99,8 @@ impl Exchange {
             .try_normalize()
             .ok_or_else(|| curve.malformed())?;
         let line = Line::through(from, direction);
-        Ok((Curve::Line(line), line.direction.dot(direction) > 0.0))
+        let agrees = line.direction.dot(direction) > 0.0;
+        Ok(Followed::written(Curve::Line(line), agrees))
     }
 
     /// The point and the parameter of the trim at `rank`, as written.

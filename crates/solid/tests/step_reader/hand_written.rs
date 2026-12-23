@@ -49,6 +49,17 @@ impl Draft {
         self.add(format!("EDGE_CURVE('',#{start},#{end},#{line},.T.)"))
     }
 
+    /// The arc about `axis` from one vertex to another.
+    fn arc(&mut self, [start, end]: [(usize, DVec3); 2], center: DVec3, axis: DVec3) -> usize {
+        let from = start.1 - center;
+        let placement = self.placement(center, axis, from.normalize());
+        let circle = self.add(format!("CIRCLE('',#{placement},{:?})", from.length()));
+        self.add(format!(
+            "EDGE_CURVE('',#{},#{},#{circle},.T.)",
+            start.0, end.0
+        ))
+    }
+
     fn face(&mut self, surface: usize, same_sense: bool, loops: &[&[(usize, bool)]]) -> usize {
         let bounds: Vec<String> = loops
             .iter()
@@ -482,4 +493,100 @@ pub fn bar_with_a_round(radius: f64) -> String {
 /// the lines of the flanks, 2.5 either side.
 pub fn past_the_flanks(radius: f64) -> f64 {
     ((radius - 2.5) * (radius + 2.5)).sqrt()
+}
+
+/// What stands on the side of [`a_shaft_in_parts`].
+#[derive(Clone, Copy, Debug)]
+pub enum Head {
+    /// A flat top at height 10, the edge round it rounded at 0.8.
+    Rounded,
+    /// A ball of radius 5 centred 4 above the side, less its cap below there.
+    Ball,
+}
+
+/// A shaft of radius 3 about the Z axis, its side standing from the ground to
+/// height 9.2 under a `head`. Every circle, and every face about the axis, is
+/// written in as many equal parts as `hairs` holds, each arc of the rim round
+/// the head on a circle of its own, centred its own hair above 9.2; their
+/// vertices all stand at 9.2.
+pub fn a_shaft_in_parts(head: Head, hairs: &[f64]) -> String {
+    let mut draft = Draft::new();
+    let (radius, low, round, ball) = (3.0, 9.2, 0.8, 5.0);
+    let (inner, high, middle) = (radius - round, low + round, low + 4.0);
+    let up = DVec3::Z;
+    let quarters = [DVec3::Y, DVec3::NEG_X, DVec3::NEG_Y, DVec3::X];
+    let parts = hairs.len();
+    let ways: Vec<DVec3> = quarters.into_iter().step_by(4 / parts).collect();
+    let next = |part: usize| (part + 1) % parts;
+    let mut ring_of = |radius: f64, height: f64| -> Vec<(usize, DVec3)> {
+        let places = ways.iter().map(|way| *way * radius + up * height);
+        places.map(|at| (draft.vertex(at), at)).collect()
+    };
+    let (foot, rim) = (ring_of(radius, 0.0), ring_of(radius, low));
+    let tops = match head {
+        Head::Rounded => ring_of(inner, high),
+        Head::Ball => {
+            let pole = up * (middle + ball);
+            vec![(draft.vertex(pole), pole); parts]
+        }
+    };
+    let mut around = |ring: &[(usize, DVec3)], height: f64, hairs: &[f64]| -> Vec<usize> {
+        let ends = (0..parts).map(|part| [ring[part], ring[next(part)]]);
+        ends.zip(hairs)
+            .map(|(ends, hair)| draft.arc(ends, up * (height + hair), up))
+            .collect()
+    };
+    let level = vec![0.0; parts];
+    let (floor, rims) = (around(&foot, 0.0, &level), around(&rim, low, hairs));
+    let crown = match head {
+        Head::Rounded => around(&tops, high, &level),
+        Head::Ball => Vec::new(),
+    };
+    let rulings: Vec<usize> = (0..parts)
+        .map(|part| draft.straight(foot[part], rim[part]))
+        .collect();
+    let meridians: Vec<usize> = (0..parts)
+        .map(|part| {
+            let center = match head {
+                Head::Rounded => ways[part] * inner + up * low,
+                Head::Ball => up * middle,
+            };
+            draft.arc([rim[part], tops[part]], center, ways[part].cross(up))
+        })
+        .collect();
+    let ground = draft.level_plane(DVec3::ZERO);
+    let under: Vec<_> = floor.iter().rev().map(|arc| (*arc, false)).collect();
+    let mut faces = vec![draft.face(ground, false, &[&under])];
+    if !crown.is_empty() {
+        let lid = draft.level_plane(up * high);
+        let over: Vec<_> = crown.iter().map(|arc| (*arc, true)).collect();
+        faces.push(draft.face(lid, true, &[&over]));
+    }
+    for part in 0..parts {
+        let wall = draft.upright_cylinder(DVec3::ZERO, radius);
+        let side = [
+            (floor[part], true),
+            (rulings[next(part)], true),
+            (rims[part], false),
+            (rulings[part], false),
+        ];
+        faces.push(draft.face(wall, true, &[&side]));
+        let seat = |draft: &mut Draft, height: f64| draft.placement(up * height, up, DVec3::X);
+        let mut over = vec![(rims[part], true), (meridians[next(part)], true)];
+        let surface = match head {
+            Head::Rounded => {
+                over.push((crown[part], false));
+                let seat = seat(&mut draft, low);
+                format!("TOROIDAL_SURFACE('',#{seat},{inner:?},{round:?})")
+            }
+            Head::Ball => {
+                let seat = seat(&mut draft, middle);
+                format!("SPHERICAL_SURFACE('',#{seat},{ball:?})")
+            }
+        };
+        over.push((meridians[part], false));
+        let surface = draft.add(surface);
+        faces.push(draft.face(surface, true, &[&over]));
+    }
+    draft.file(&faces)
 }

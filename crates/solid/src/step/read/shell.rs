@@ -2,21 +2,22 @@
 //! walked down to their points: each face on its surface, bounded by loops of
 //! oriented edges — or held at a pole by a loop of one vertex — each edge
 //! along its curve between two vertices, or, from a vertex back to itself,
-//! the whole of a closed one, listed the way the kernel lists a body. The
-//! edges are read once every face is: a conic is the kernel's own cut of the
-//! two surfaces it runs between. Each edge's stretch is read once every
-//! curve is, between its vertices as they are laid back onto their conic;
-//! an edge one of whose vertices stands off a face it bounds is declined.
+//! the whole of a closed one or one lobe of one crossing itself there, listed
+//! the way the kernel lists a body. The edges are read once every face is: a
+//! conic is the kernel's own cut of the two surfaces it runs between. Each
+//! edge's stretch is read once every curve is, between its vertices as they
+//! are laid back onto their conic; an edge one of whose vertices stands off a
+//! face it bounds is declined.
 
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
 use glam::DVec3;
 
-use super::geometry::{Bounding, Lying};
+use super::geometry::{Bounding, Followed, Lying};
 use super::laid_back::{Run, laid_back};
-use super::{Entity, Exchange};
-use crate::brep::{Curve, ListedEdge, ListedFace, Listing, Scale, Surface};
+use super::{Entity, Exchange, passages};
+use crate::brep::{ListedEdge, ListedFace, Listing, Scale, Surface};
 use crate::step::Unread;
 
 /// A face's loops, each use of an edge by the edge's number in the file and
@@ -66,13 +67,13 @@ pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<(Listing, Num
         let on: Vec<Surface> = (faces.iter())
             .map(|&face| walk.listing.faces[face].surface)
             .collect();
-        let (curve, along) = walk.curve(&ends, &on, scale)?;
+        let followed = walk.curve(&ends, &on, scale)?;
         runs.push(Run {
-            curve,
+            curve: followed.curve,
             ends: [ends.start.0, ends.end.0],
             on,
         });
-        read.push((edge, ends, curve, along));
+        read.push((edge, ends, followed));
     }
     let allowance = exchange.allowance(scale);
     if let Some(uncertainty) = exchange.uncertainty() {
@@ -88,8 +89,8 @@ pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<(Listing, Num
     }
     let mut ranks = BTreeMap::new();
     let edges = read.iter().map(|&(edge, ..)| edge).collect();
-    for (edge, ends, curve, along) in read {
-        ranks.insert(edge, walk.edge(ends, curve, along)?);
+    for (edge, ends, followed) in read {
+        ranks.insert(edge, walk.edge(&ends, &followed, scale)?);
     }
     for (face, loops) in walk.listing.faces.iter_mut().zip(bounds) {
         face.loops = (loops.into_iter())
@@ -170,7 +171,6 @@ struct Ends {
     edge: usize,
     start: (usize, DVec3),
     end: (usize, DVec3),
-    whole: bool,
     curve: usize,
     same_sense: bool,
 }
@@ -240,16 +240,13 @@ impl Walk<'_> {
             edge: number,
             start: self.vertex(start)?,
             end: self.vertex(end)?,
-            whole: start == end,
             curve: edge.reference(3)?,
             same_sense: edge.flag(4)?,
         })
     }
 
-    /// The kernel's curve of an edge between the surfaces it runs `on`, and
-    /// whether the kernel's edge runs from the file's start to its end: up
-    /// its curve's parameter, which runs the file's way or the other.
-    fn curve(&self, ends: &Ends, on: &[Surface], scale: Scale) -> Result<(Curve, bool), Unread> {
+    /// The kernel's curve of an edge between the surfaces it runs `on`.
+    fn curve(&self, ends: &Ends, on: &[Surface], scale: Scale) -> Result<Followed, Unread> {
         let bounding = Bounding {
             on,
             through: [ends.start.1, ends.end.1],
@@ -257,21 +254,30 @@ impl Walk<'_> {
             scale,
             edge: ends.edge,
         };
-        let (curve, agrees) = self.exchange.curve(ends.curve, &bounding)?;
-        Ok((curve, ends.same_sense == agrees))
+        self.exchange.curve(ends.curve, &bounding)
     }
 
-    /// The edge listed along its `curve`, between its vertices as listed,
-    /// its rank, and whether it runs from the file's start to its end.
-    fn edge(&mut self, ends: Ends, curve: Curve, along: bool) -> Result<(usize, bool), Unread> {
+    /// The edge listed along the curve it follows, between its vertices as
+    /// listed, its rank, and whether it runs from the file's start to its
+    /// end: up its curve's parameter, which grows the file's way or the
+    /// other.
+    fn edge(
+        &mut self,
+        ends: &Ends,
+        followed: &Followed,
+        scale: Scale,
+    ) -> Result<(usize, bool), Unread> {
+        let curve = followed.curve;
+        let along = ends.same_sense == followed.agrees;
         let (first, last) = if along {
             (ends.start.0, ends.end.0)
         } else {
             (ends.end.0, ends.start.0)
         };
-        let [from, to] = [first, last].map(|vertex| curve.parameter(self.listing.vertices[vertex]));
+        let points = [first, last].map(|vertex| self.listing.vertices[vertex]);
+        let [from, to] = passages::run(followed, points, scale.eps());
+        let whole = first == last && from == to;
         let to = match curve.period() {
-            Some(period) if ends.whole => from + period,
             Some(period) if to <= from => to + period,
             _ => to,
         };
@@ -284,7 +290,7 @@ impl Walk<'_> {
             curve,
             from,
             to,
-            ends: (!ends.whole).then_some([first, last]),
+            ends: (!whole).then_some([first, last]),
             sides: Vec::new(),
         });
         Ok((self.listing.edges.len() - 1, along))

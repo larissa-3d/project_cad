@@ -36,31 +36,44 @@ Back to the [crate page](README.md).
   and its points; a conic, a B-spline or a rational B-spline edge read as the kernel's own curve of
   the two surfaces it runs between, never as the file's numbers, the rational one sampled through
   its weights, a seam or split face's edge on its surface's own ruling or circle, a vertex within
-  the declared uncertainty of a single conic laid back onto it, and every edge's two ends held to
-  the surface of every face it bounds; a complex instance named by its first meaningful record; the
-  body built from the listing then held to the way its faces face, `inside_out` stepping behind
-  every face from its point inside along its inward normal no further than the next crossing the
-  line meets and finding the kernel's winding must hold matter there, and the body enclosing some
-  volume, else declined by the face's number as a face turned into its solid; declined by the number
-  of the edge its corners stand furthest off where they ask for a slack past 5e-3 mm or for one as
-  wide as half the room between two places of the body (#1290); declined as a whole by
-  the entity it stops at — malformed, no solid, a surface, an instance or a unit it does not take,
-  an edge standing off its faces, a trim off its vertex — or by the kernel building no body of what
-  it holds, or by a placement not read — by another operator, between frames not held, against the
+  the declared uncertainty of a single conic laid back onto it, an edge ending where its curve
+  crosses itself run between the passages the points of the file's curve stand between, one lobe
+  where it comes back to the crossing, and every edge's two ends held to the surface of every face
+  it bounds; a complex instance named by its first meaningful record; the body built from the
+  listing then held to the way its faces face, `inside_out` stepping behind every face from its
+  point inside along its inward normal no further than the next crossing the line meets and
+  finding the kernel's winding must hold matter there, and the body enclosing some volume, else
+  declined by the face's number as a face turned into its solid; declined by the number of the edge
+  its corners stand furthest off where they ask for a slack past 5e-3 mm or for one as wide as half
+  the room between two places of the body (#1290); declined as a whole by the entity it stops at —
+  malformed, no solid, a surface, an instance or a unit it does not take, an edge standing off its
+  faces, a trim off its vertex — or by the kernel building no body of what it holds, or by a
+  placement not read — by another operator, between frames not held, against the
   product structure, coming back on itself, or adding more instances than are read — by a solid
   listed in two representations, either placed, or because a mapped item, which nothing applies,
   takes elsewhere a representation on a solid's way up or one holding such a mapped item, its two
   frames read as written in their own units, or takes it into one where either is placed, or maps
-  it by a map of another kind (#1185, #1198, #1216, #1215)
+  it by a map of another kind; a saved view, whose map starts from a camera, places nothing
+  (#1185, #1198, #1216, #1215, #1209)
   File: `solid/src/step/read.rs`, `solid/src/step/read/text.rs`, `solid/src/step/read/units.rs`,
   `solid/src/step/read/geometry.rs`, `solid/src/step/read/shell.rs`,
   `solid/src/step/read/between.rs`, `solid/src/step/read/conic.rs`, `solid/src/step/read/fitted.rs`,
-  `solid/src/step/read/laid_back.rs`, `solid/src/step/read/analytic.rs`,
-  `solid/src/step/read/placing.rs`, `solid/src/step/read/occurring.rs`, `solid/src/step/facing.rs`
-  Way in: `step::read` → `Unread`, `listings`, `placements`, `placed_from`, `occurrences`, `maps_elsewhere`, `Unread::FaceInsideOut`, `Unread::CornerOffItsEdges`, `WIDEST_SLACK`, `inside_out`, `listing`, `Numbers`, `Exchange`,
+  the declared uncertainty of a single conic laid back onto it, an edge ending where its curve
+  crosses itself run between the passages the points of the file's curve stand between, one lobe
+  where it comes back to the crossing, and every edge's two ends held to the surface of every face
+  it bounds; a complex instance named by its first meaningful record; the body built from the
+  listing then held to the way its faces face, `inside_out` stepping behind every face from its
+  point inside along its inward normal no further than the next crossing the line meets and
+  finding the kernel's winding must hold matter there, and the body enclosing some volume, else
+  declined by the face's number as a face turned into its solid; declined by the number of the edge
+  its corners stand furthest off where they ask for a slack past 5e-3 mm or for one as wide as half
+  the room between two places of the body (#1290); declined as a whole by the entity it stops at —
+  malformed, no solid, a surface, an instance or a unit it does not take, an edge standing off its
+  faces, a trim off its vertex — or by the kernel building no body of what it holds, or by a
+  placement not read — by another operator, between frames not held, against the
   `Entity`, `instances`, `Value`, `Record`, `shells`, `corners`, `Lying`, `Spline`, `rational`,
-  `own`, `allowance`, `laid_back`, `Run`, `Analytic`, `analytic`, `parameter`, `Stretch`, `holds`,
-  `reach`
+  `own`, `allowance`, `Followed`, `laid_back`, `Run`, `run`, `passages`, `Analytic`, `analytic`,
+  `parameter`, `Stretch`, `holds`, `reach`
 - The analytic surfaces and curves a STEP file writes swept, trimmed or offset, read onto the
   kernel's own: a surface of revolution of a line or a circle as the cylinder, cone, plane, sphere
   or torus it sweeps, and a surface of linear extrusion of a line or a circle as the plane, cylinder

@@ -136,7 +136,15 @@ impl Outline {
         if read == Read::Tilted && !met {
             return None;
         }
-        one_angle_a_meridian(&mut standing);
+        one_angle_a_line(
+            standing.values_mut().filter_map(|at| at.theta.as_mut()),
+            CLEAR,
+        );
+        let latitudes = standing.values_mut().filter_map(|at| at.phi.as_mut());
+        one_angle_a_line(
+            latitudes.chain(&mut lattice.levels),
+            lattice.room.min(CLEAR),
+        );
         let ring = round.cut().is_some() && round.poles(eps).is_empty();
         let crossing = ring
             && round.cut().is_some_and(|top| {
@@ -341,34 +349,22 @@ impl Outline {
     }
 }
 
-/// The angle about the axis of every meridian of a face made one value for
-/// all the samples standing on it: two edges of one meridian — parted where
-/// a rim of another face meets it — each read their angle off their own
-/// arc, an ulp apart now and then, and the strips compare every coordinate
-/// bit for bit (#628). Angles within [`CLEAR`] of each other are the
-/// smallest of them.
-fn one_angle_a_meridian(standing: &mut BTreeMap<usize, Standing>) {
-    let mut angles: Vec<f64> = standing
-        .values()
-        .filter_map(|stands| stands.theta)
-        .collect();
-    angles.sort_by(f64::total_cmp);
-    let mut one: BTreeMap<u64, f64> = BTreeMap::new();
+/// The angle of every meridian of a face, or of every latitude circle, made
+/// one value wherever it is read: two edges of one line — a meridian parted
+/// where a rim of another face meets it (#628), a rim a file writes in several
+/// arcs, each on a circle of its own (#1209) — each read their angle off their
+/// own arc, an ulp apart now and then, and the strips compare every coordinate
+/// bit for bit. Angles `within` of each other are the smallest of them: never
+/// more, for latitudes, than the lattice's room, past which two rims of a
+/// shallow dome are two circles to the kernel.
+fn one_angle_a_line<'a>(angles: impl Iterator<Item = &'a mut f64>, within: f64) {
+    let mut angles: Vec<&mut f64> = angles.collect();
+    angles.sort_by(|one, other| one.total_cmp(other));
     let mut kept: Option<f64> = None;
     for angle in angles {
-        let first = match kept {
-            Some(first) if angle - first <= CLEAR => first,
-            _ => angle,
-        };
-        kept = Some(first);
-        one.insert(angle.to_bits(), first);
-    }
-    for theta in standing
-        .values_mut()
-        .filter_map(|stands| stands.theta.as_mut())
-    {
-        if let Some(&first) = one.get(&theta.to_bits()) {
-            *theta = first;
+        match kept {
+            Some(first) if *angle - first <= within => *angle = first,
+            _ => kept = Some(*angle),
         }
     }
 }

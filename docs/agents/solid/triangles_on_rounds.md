@@ -151,7 +151,11 @@ Back to the [`larissa_solid` index](README.md).
   rather than where its point reads back; a point the boundary only passes
   through along a meridian, a vertex where an edge of another face parts
   it, is no level of the strips; a face's meridians within `CLEAR` of each
-  other stand at one angle, and a loop laid through a pole's floor is moved
+  other stand at one angle, as do its latitude circles where the kernel's
+  tolerance at the round's radius makes them one too — a file writes a rim in
+  several arcs, each on a circle of its own (#1209), while two rims of a
+  shallow dome that near in angle may be two — and a loop laid through a
+  pole's floor is moved
   back onto the bits it was read at before the face is cut open at an
   angle (`outline/strips.rs`, `outline/round.rs`, `outline/round/floors.rs`);
   and a face winding round the tube is gridded for the crest even where all
