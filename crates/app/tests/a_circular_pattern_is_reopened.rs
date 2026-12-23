@@ -14,12 +14,14 @@
 //!   the gestures of this file land on what they aim at —
 //!   `the_gestures_of_this_file_land_on_the_traits_they_aim_at`
 //! - Double-clicking the pattern's entry in the part tree does the same — no
-//!   test: it comes with the slice of the tree (criterion 8), which holds the
-//!   entry « Réseau circulaire » that is double-clicked
+//!   test: held by `crates/app/tests/a_circular_pattern_in_the_part_tree.rs`,
+//!   in `a_double_click_on_the_entry_reopens_the_panel_on_the_pattern_s_values`
+//!   and `a_double_click_on_the_entry_from_outside_the_sketch_enters_it_first`
 //! - While the panel is reopened, the view shows the pattern as while it was
 //!   laid: the copies dashed, the circle, the radius, the arc; the copies
-//!   already laid are not drawn a second time under them — no test: it comes
-//!   with the slice of the preview (criterion 2)
+//!   already laid are not drawn a second time under them — no test: here;
+//!   held in `crates/app/src/screens/viewport/render/pattern/tests/reopened.rs`,
+//!   under its own `Closes #931`
 //! - « Valider ↵ » lays the copies again with the new values, the panel closes
 //!   and the Selection tool is in hand —
 //!   `validating_another_count_lays_the_pattern_again_and_returns_to_select`;
@@ -29,7 +31,8 @@
 //!   `reopening_after_a_change_shows_the_changed_values`; one undo gives back
 //!   the pattern as it was — `one_undo_gives_the_pattern_back_as_it_was`; the
 //!   history keeps one line for the pattern, reading the new values — no test:
-//!   it comes with the slice of the history line (criterion 8)
+//!   held by `crates/app/src/screens/part_tree/state/tests/history.rs`, in
+//!   `a_pattern_changed_reads_its_new_values_on_its_one_line`
 //! - « Annuler » and Escape leave the pattern, the drawing and the history
 //!   exactly as they were — `annuler_after_editing_the_fields_records_nothing`,
 //!   `escape_after_editing_the_fields_records_nothing`
@@ -46,8 +49,9 @@
 //! - A copy deleted by hand stays deleted, a copy moved by hand is put back —
 //!   no test: held by `crates/part/tests/a_circular_pattern_is_changed_in_place.rs`
 //! - The part tree lists the pattern once, as « Réseau circulaire », with its
-//!   copies under it — no test: it comes with the slice of the tree
-//!   (criterion 8)
+//!   copies under it — no test: held by
+//!   `crates/app/tests/a_circular_pattern_in_the_part_tree.rs`, in
+//!   `the_tree_lists_the_pattern_once_with_its_copies_under_it_and_none_beside_the_original`
 //! - All of it survives save and reopening, replay, undo and redo; the mirror
 //!   and the rectangular pattern keep their panel — no test: replay and save
 //!   are held by `crates/part/tests/a_circular_pattern_is_changed_in_place.rs`,
@@ -102,7 +106,7 @@ fn a_pattern_laid(test: &str, count: &str, step: &str, clockwise: bool) -> drive
 }
 
 fn lay_a_pattern(app: &mut driver::App, count: &str, step: &str, clockwise: bool) {
-    driver::click_exactly(app, "Réseau circulaire");
+    driver::click_the_ribbon_button_named(app, "Réseau circulaire");
     driver::click_at_sketch_point(app, driver::ON_THE_SEGMENT);
     driver::press(app, egui::Key::Enter);
     driver::click_at_sketch_point(app, CENTRE);
@@ -161,7 +165,7 @@ fn traits_at(app: &mut driver::App, at: DVec2) -> Vec<String> {
             .collect()
     };
     driver::click_at_sketch_point(app, ON_EMPTY_SPACE);
-    driver::click_exactly(app, "Réseau circulaire");
+    driver::click_the_ribbon_button_named(app, "Réseau circulaire");
     let before = chips(app);
     driver::click_at_sketch_point(app, at);
     let after = chips(app);
@@ -182,7 +186,7 @@ fn traits_at(app: &mut driver::App, at: DVec2) -> Vec<String> {
 fn every_trait(app: &mut driver::App) -> Vec<String> {
     driver::click_at_sketch_point(app, ON_EMPTY_SPACE);
     driver::press_with_command(app, egui::Key::A);
-    driver::click_exactly(app, "Réseau circulaire");
+    driver::click_the_ribbon_button_named(app, "Réseau circulaire");
     let mut traits: Vec<String> = driver::buttons_over_the_view(app)
         .into_iter()
         .filter(|chip| chip.starts_with("Trait "))

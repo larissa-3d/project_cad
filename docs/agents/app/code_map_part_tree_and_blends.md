@@ -45,9 +45,10 @@ Back to the [crate page](README.md).
   opaque; a kept section opened by hand by a click on it, opened or shut by hand by a click on its
   eye, which reads open while it is the section on, a click on the row of the section on changing
   nothing and writing nothing, reopened by a double-click, deleted from its menu after a question
-  when a drawing stands on it
+  when a drawing stands on it; a circular pattern listed once, its copies under it, a double-click
+  reopening its panel (entering its sketch first)
   File: `app/src/screens/part_tree/state/clicks.rs`, `app/src/screens/part_tree/view.rs`,
-  `app/src/panels.rs`
+  `app/src/screens/part_tree/view/pattern.rs`, `app/src/panels.rs`
   Way in: `TreeAction`, `clicked`, `clickable`, `marked`, `take`, `section_delete_confirm`
 - The history folded at the bottom of the Part panel: one flat line per action, numbered with
   sections left out, a sketch and a volume named as their rows are, an edge chamfered or rounded

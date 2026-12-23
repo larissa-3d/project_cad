@@ -1823,3 +1823,35 @@ pub fn a_block_with(test: &str, settings: larissa_prefs::Settings) -> App {
     );
     app
 }
+
+/// The button above the view that reads exactly this: the ribbon's, never a row
+/// of the tree that reads the same, as « Réseau circulaire » does once a
+/// pattern stands.
+pub fn click_the_ribbon_button_named(app: &mut App, label: &str) {
+    let view = canvas(app);
+    let node = app
+        .query_all_by_role(egui::accesskit::Role::Button)
+        .find(|node| {
+            node.accesskit_node().label().as_deref() == Some(label)
+                && node.rect().bottom() <= view.top()
+        })
+        .unwrap_or_else(|| panic!("the ribbon offers no « {label} »: {:?}", on_screen(app)));
+    node.click();
+    app.run();
+    hold_the_canvas(app);
+}
+
+/// Every button of the tree, top to bottom, with where it stands: the buttons
+/// beside the view, the panel's chips and the ribbon left out.
+pub fn rows_of_the_tree(app: &App) -> Vec<(String, egui::Rect)> {
+    let view = canvas(app);
+    let mut rows: Vec<(String, egui::Rect)> = app
+        .query_all_by_role(egui::accesskit::Role::Button)
+        .filter(|node| node.accesskit_node().bounding_box().is_some())
+        .filter(|node| stands_beside_the_view(app, node.rect()))
+        .filter(|node| node.rect().top() >= view.top())
+        .filter_map(|node| Some((node.accesskit_node().label()?, node.rect())))
+        .collect();
+    rows.sort_by(|(_, one), (_, other)| one.top().total_cmp(&other.top()));
+    rows
+}

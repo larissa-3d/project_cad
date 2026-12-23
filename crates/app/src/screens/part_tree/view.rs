@@ -18,6 +18,7 @@ use crate::ui::tree_row::{Eye, TreeRow, folding_row, tree_note, tree_row};
 use crate::wording::part_tree::{self as said, Problem, Rubric};
 
 mod history;
+mod pattern;
 mod reader;
 pub use history::compact_confirm;
 
@@ -318,6 +319,9 @@ fn drawn(ui: &mut egui::Ui, drawing: &Drawn, asked: &mut Asked<'_>, lang: &Catal
     }
     for stroke in &drawing.strokes {
         row(ui, stroke, 1, drawing.dimmed, asked);
+    }
+    for pattern in &drawing.patterns {
+        pattern::entry(ui, pattern, drawing, asked, lang);
     }
     for (rank, (key, rows)) in [
         ("part_tree.areas", &drawing.areas),

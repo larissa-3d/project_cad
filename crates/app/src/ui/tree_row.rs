@@ -250,7 +250,18 @@ fn chevron(painter: &egui::Painter, at: Pos2, open: bool) {
 /// A row that folds, and whether it stands open: kept between frames under
 /// `id`, turned by a click, and held open while `held`.
 pub fn folding_row(ui: &mut Ui, id: Id, held: bool, row: TreeRow<'_>) -> (Touched, bool) {
-    let mut open = ui.data(|data| data.get_temp::<bool>(id)).unwrap_or(false);
+    folding_row_from(ui, id, (held, false), row)
+}
+
+/// As `folding_row`, standing open until a click shuts it when `first` says
+/// so, as `(held, first)`.
+pub fn folding_row_from(
+    ui: &mut Ui,
+    id: Id,
+    (held, first): (bool, bool),
+    row: TreeRow<'_>,
+) -> (Touched, bool) {
+    let mut open = ui.data(|data| data.get_temp::<bool>(id)).unwrap_or(first);
     let touched = tree_row(
         ui,
         TreeRow {

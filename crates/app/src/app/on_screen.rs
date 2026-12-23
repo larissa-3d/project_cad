@@ -200,13 +200,18 @@ impl CaoApp {
             .sketches
             .iter()
             .find(|drawing| drawing.sketch == lit.sketch())?;
+        let copies = drawing.patterns.iter().flat_map(|pattern| &pattern.copies);
         let rows = [
             &drawing.strokes,
             &drawing.areas,
             &drawing.dimensions,
             &drawing.rules,
         ];
-        let row = rows.into_iter().flatten().find(|row| row.points == lit)?;
+        let row = rows
+            .into_iter()
+            .flatten()
+            .chain(copies)
+            .find(|row| row.points == lit)?;
         Some(LitRow {
             sketch: drawing.name.clone(),
             row: row.name.clone(),

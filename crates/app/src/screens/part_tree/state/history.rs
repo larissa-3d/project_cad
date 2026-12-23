@@ -109,6 +109,14 @@ impl History {
                     };
                     drawn(lang, document, &erased)
                 }
+                Operation::CircularPattern { .. } => {
+                    let standing = document
+                        .history
+                        .number_at(step)
+                        .and_then(|number| document.pattern_as_it_stands(number))
+                        .map(Operation::PatternChange);
+                    drawn(lang, document, standing.as_ref().unwrap_or(operation))
+                }
                 _ => drawn(lang, document, operation),
             };
             let ends = Feature::line_ends(&document.history, step);

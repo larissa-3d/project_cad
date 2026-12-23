@@ -82,7 +82,7 @@ fn enter_with_the_panel_open_does_not_close_the_sketch() {
         "enter_with_the_panel_open",
         larissa_prefs::Settings::default(),
     );
-    driver::click(&mut app, "Réseau circulaire");
+    driver::click_the_ribbon_button_named(&mut app, "Réseau circulaire");
     driver::click_at_sketch_point(&mut app, driver::ON_THE_SEGMENT);
     driver::press(&mut app, egui::Key::Enter);
     driver::click_at_sketch_point(&mut app, ON_EMPTY_SPACE);
@@ -145,7 +145,7 @@ fn once_the_centre_is_clicked_what_is_typed_goes_to_the_number_of_copies() {
         "once_the_centre_is_clicked_what_is_typed",
         larissa_prefs::Settings::default(),
     );
-    driver::click(&mut app, "Réseau circulaire");
+    driver::click_the_ribbon_button_named(&mut app, "Réseau circulaire");
     driver::click_at_sketch_point(&mut app, driver::ON_THE_SEGMENT);
     driver::press(&mut app, egui::Key::Enter);
     driver::click_at_sketch_point(&mut app, driver::A_POINT_ABOVE_THE_ORIGIN);
@@ -177,7 +177,7 @@ fn escape_on_a_step_of_the_circular_pattern_closes_its_panel_and_lays_nothing() 
     );
     driver::open_the_history(&mut app);
     let history = driver::steps(&app);
-    driver::click(&mut app, "Réseau circulaire");
+    driver::click_the_ribbon_button_named(&mut app, "Réseau circulaire");
     driver::click_at_sketch_point(&mut app, driver::ON_THE_SEGMENT);
     driver::press(&mut app, egui::Key::Enter);
     driver::click_at_sketch_point(&mut app, driver::A_POINT_ABOVE_THE_ORIGIN);
@@ -290,7 +290,7 @@ fn enter_in_a_field_of_another_panel_leaves_the_copy_panel_alone() {
         larissa_prefs::Settings::default(),
     );
     driver::click_the_button(&mut app, "Variables");
-    driver::click(&mut app, "Réseau circulaire");
+    driver::click_the_ribbon_button_named(&mut app, "Réseau circulaire");
     let waiting = "Réseau circulaire — étape 1 : éléments à copier";
     assert!(driver::says(&app, waiting), "{:?}", driver::said(&app));
 
@@ -314,7 +314,7 @@ fn a_broken_value_refuses_validate_and_nothing_else() {
     );
     driver::open_the_history(&mut app);
     let history = driver::steps(&app);
-    driver::click(&mut app, "Réseau circulaire");
+    driver::click_the_ribbon_button_named(&mut app, "Réseau circulaire");
     driver::click_at_sketch_point(&mut app, driver::ON_THE_SEGMENT);
     driver::press(&mut app, egui::Key::Enter);
     driver::type_over(&mut app, "90", "1+");
@@ -398,7 +398,7 @@ fn a_letter_typed_in_a_field_of_the_panel_takes_no_tool() {
         "a_letter_typed_in_the_panel",
         larissa_prefs::Settings::default(),
     );
-    driver::click(&mut app, "Réseau circulaire");
+    driver::click_the_ribbon_button_named(&mut app, "Réseau circulaire");
     driver::click_at_sketch_point(&mut app, driver::ON_THE_SEGMENT);
     driver::press(&mut app, egui::Key::Enter);
     app.get_all_by_role(egui::accesskit::Role::TextInput)
@@ -438,7 +438,7 @@ fn the_panel_opens_where_it_was_last_left_whichever_copy_tool_is_taken() {
     driver::click(&mut app, "Symétrie");
     let mirror = title_of_the_panel(&app, "Symétrie").min;
     driver::press(&mut app, egui::Key::Escape);
-    driver::click(&mut app, "Réseau circulaire");
+    driver::click_the_ribbon_button_named(&mut app, "Réseau circulaire");
     let pattern = title_of_the_panel(&app, "Réseau circulaire").min;
 
     assert!(
@@ -485,7 +485,7 @@ fn the_circular_pattern_s_panel_follows_its_title_and_reopens_where_it_was_let_g
         "the_circular_pattern_s_panel_follows_its_title",
         larissa_prefs::Settings::default(),
     );
-    driver::click(&mut app, "Réseau circulaire");
+    driver::click_the_ribbon_button_named(&mut app, "Réseau circulaire");
     let title = title_of_the_panel(&app, "Réseau circulaire");
     let moved = egui::vec2(150.0, 80.0);
 
@@ -499,7 +499,7 @@ fn the_circular_pattern_s_panel_follows_its_title_and_reopens_where_it_was_let_g
     );
     driver::press(&mut app, egui::Key::Escape);
     assert!(!a_panel_is_open(&app, "Réseau circulaire"));
-    driver::click(&mut app, "Réseau circulaire");
+    driver::click_the_ribbon_button_named(&mut app, "Réseau circulaire");
     let reopened = title_of_the_panel(&app, "Réseau circulaire").min;
     assert!(
         (reopened - let_go_at).length() <= 1.0,
