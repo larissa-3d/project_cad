@@ -55,7 +55,8 @@ the direction square to both axes until the ruling nearest it touches; two
 cones are not moved.
 
 Declined as unsupported, where the faces may meet and do not stand clear —
-the last, grazing, only where the body it makes does not draw right:
+the last two, a hole in a pointed face and grazing, only where the body they
+make does not draw right:
 
 - **A ruling along the other wall's axis.** `A` falling under a millionth
   of its greatest round the cone — the other wall's axis at the cone's own
@@ -75,9 +76,16 @@ the last, grazing, only where the body it makes does not draw right:
 - **A hole in a pointed face** (`on_a_pointed_face`, #711): a component of
   the curve that does not go round a cone's axis while a face of that cone
   holds its apex, as a pole or a corner. In `(θ, l)` the apex is a line
-  standing for one point, and a fan from it beside such a hole lays two
-  edges along one ruling. A component going round the axis parts the apex
-  from the rest, and is built.
+  standing for one point, and a fan from it beside such a hole may lay two
+  edges along one ruling, its triangles crossing: the pair is let through
+  as the nearly parallel walls of
+  [`the_curve_two_walls_meet.md`](the_curve_two_walls_meet.md) are, and the
+  body, in doubt but not noted unstable, kept only where its drawing holds. A component going
+  round the axis parts the apex from the rest, and is built at once.
+
+  The cone's flat development, on which the apex is one point, is not
+  built: a hole looked at and found uncrossed needs no other chart, and
+  those that draw crossed, which alone would gain by it, stay declined.
 - **Grazing** (`grazing`, #720): a cone and a wall that come closer than
   the coarsest drawn chord's sag without meeting within the tolerance, at
   a nearest approach of the cone's rulings standing on a face of each
@@ -129,4 +137,4 @@ corners however finely the body is cut. It is gone where the body is cut
 again with the samples of edges that all but touch made one place (#872). Laying the face on its development,
 or on `(θ·r(l), l)`, mended 93075255850034 and broke some forty others;
 cutting the columns in rows too mended four of the seeds and broke one
-`main` holds. None was kept. A hole in a pointed cone's flank waits on #711.
+`main` holds. None was kept.

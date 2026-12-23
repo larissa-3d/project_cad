@@ -140,7 +140,9 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// through the cone's apex out of the part's box, so a step refused where the
 /// wall passes a hair beside the apex, or through it that far off, is built
 /// (#577).
-const REBUILT_BY: u32 = 52;
+/// 53: a step cutting a hole in the flank of a pointed cone, or joining a rod
+/// through it, is built where its drawing holds, where it was refused (#711).
+const REBUILT_BY: u32 = 53;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {

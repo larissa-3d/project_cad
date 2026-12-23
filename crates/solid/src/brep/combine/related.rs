@@ -2,9 +2,10 @@
 //! stand in boxes that meet: the curves the pair shares, registered as lying
 //! on both, and the points where such a curve crosses itself, where two
 //! cylinders only touch, or where a cone's apex stands on the other surface.
-//! A pair whose curve the kernel does not build, or two walls standing too
-//! near each other where their faces may meet (#577) and not let through
-//! (#706, #720, `doubt.rs`), declines the operation
+//! A pair whose curve the kernel does not build, or one whose drawing may
+//! cross and not let through (`doubt.rs`) — two walls standing too near each
+//! other where their faces may meet (#577, #706, #720), a hole in the flank
+//! of a pointed cone (#711) — declines the operation
 //! unless its faces stand clear of each other, or, a band of a torus against
 //! a plane or a cylinder along its axis, only touch where a circle of the
 //! band meets the other (#700); a plane at a slant to a wall whose faces
@@ -40,9 +41,9 @@ pub(super) struct Special {
     pub curves: Vec<usize>,
 }
 
-/// The special points, and the pairs related. Asked to let two walls too near
-/// each other through, a boolean that finds none to let through is declined
-/// here: it would answer as it did when they were declined.
+/// The special points, and the pairs related. Asked to let through the pairs
+/// whose drawing may cross, a boolean that finds none is declined here: it
+/// would answer as it did when they were declined.
 pub(super) fn related(
     operands: &Operands,
     registry: &mut Registry,
@@ -65,14 +66,13 @@ pub(super) fn related(
             let found = relation(&list[one], &list[other], scale);
             let within = operands.meeting(pair);
             let meets = matches!(found, Relation::Meet(_));
-            let refused = found == Relation::Unsupported
-                || meets && on_a_pointed_face(operands, pair, &found);
+            let refused = found == Relation::Unsupported;
             if refused
+                || meets && on_a_pointed_face(operands, pair, &found)
                 || meets && too_near_to_build(&list[one], &list[other], &within, scale)
                 || (meets || found == Relation::Apart) && grazing(operands, pair, &within)
             {
-                let touches = found == Relation::Unsupported && touching(operands, pair);
-                if touches || clear(operands, pair) {
+                if refused && touching(operands, pair) || clear(operands, pair) {
                     continue;
                 }
                 if refused || operands.too_near == Near::Declined {
@@ -247,9 +247,11 @@ fn grazing(operands: &Operands, pair: [SurfaceId; 2], within: &[[DVec3; 2]]) -> 
 /// component that does not go round the axis of a cone of the pair — a hole
 /// in its side — while a face of that cone, in either operand, holds its
 /// apex: a pole within it, or a corner at it. In the cone's chart the apex
-/// is a line, and a fan from it beside such a hole lays two edges along one
-/// ruling (#577): such a pair stays unsupported, as it was. A component
-/// going round the axis parts the apex from the rest, and is built.
+/// is a line, and a fan from it beside such a hole may lay two edges along
+/// one ruling, its triangles crossing (#577): such a pair is let through
+/// only once the boolean is declined, and the body kept where its drawing
+/// holds (#711). A component going round the axis parts the apex from the
+/// rest, and is built at the first asking.
 fn on_a_pointed_face(operands: &Operands, pair: [SurfaceId; 2], found: &Relation) -> bool {
     let Relation::Meet(meeting) = found else {
         return false;

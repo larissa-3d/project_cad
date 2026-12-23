@@ -72,12 +72,12 @@ pub enum Declined {
     /// the box, or a parallel wall within decision 8's hair of it all round;
     /// two walls nearly parallel, past decision 11, that meet at a sliver of
     /// a lean, stand within the tolerance of each other along a stretch, or
-    /// closer than a chord's sag (#577), or a cone and a wall closer than
-    /// that sag without meeting, only where the body they make is not drawn
-    /// whole, closed and uncrossed (#706, #720); or a cone against a wall off
-    /// its axis whose ruling runs along that wall's axis, a hair off coaxial,
-    /// with an apex within the box on the other wall, or with a hole in the
-    /// flank of a face holding its apex (#711). A plane meets a cylinder, a cone or an
+    /// closer than a chord's sag (#577), a cone and a wall closer than that
+    /// sag without meeting, or a hole in the flank of a cone's face holding
+    /// its apex, only where the body they make is not drawn whole, closed and
+    /// uncrossed (#706, #720, #711); or a cone against a wall off its axis
+    /// whose ruling runs along that wall's axis, a hair off coaxial, or with
+    /// an apex within the box on the other wall. A plane meets a cylinder, a cone or an
     /// elliptic wall at any other angle along a conic, a parallel round or
     /// elliptic wall meets an elliptic one along rulings, and any other
     /// round, elliptic or conical wall along the curve the two meet along,

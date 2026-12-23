@@ -27,7 +27,8 @@ pub(in crate::brep) struct Operands<'a> {
     /// The pairs of a wall and a plane decided at the finer tolerance an
     /// operand told the plane from another the wall stands as near.
     parted: BTreeMap<[SurfaceId; 2], Scale>,
-    /// What becomes of two walls standing too near each other to build.
+    /// What becomes of two walls standing too near each other to build, and
+    /// of a hole in a pointed cone's flank.
     pub too_near: Near,
 }
 
@@ -103,8 +104,9 @@ impl<'a> Operands<'a> {
         operands
     }
 
-    /// The same operands, two walls standing too near each other to build
-    /// declined or built as `too_near` says: declined unless it is said.
+    /// The same operands, two walls standing too near each other to build, or
+    /// a hole in a pointed cone's flank, declined or built as `too_near` says:
+    /// declined unless it is said.
     pub fn with_walls_too_near(self, too_near: Near) -> Operands<'a> {
         Operands { too_near, ..self }
     }

@@ -104,9 +104,10 @@ pub struct Body {
     /// operation's alone, never an earlier one's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) unstable: Option<Unstable>,
-    /// Whether an operation let two walls standing too near each other
-    /// through, its own or an earlier one's: every operation on the body is
-    /// kept only where its drawing holds (#706, `combine/doubt.rs`).
+    /// Whether an operation let two walls standing too near each other, or a
+    /// hole in a pointed cone's flank, through, its own or an earlier one's:
+    /// every operation on the body is kept only where its drawing holds
+    /// (#706, #711, `combine/doubt.rs`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(crate) doubt: bool,
 }

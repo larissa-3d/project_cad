@@ -858,7 +858,7 @@ fn slanted_bore(part: &Body, origin: DVec3) -> Body {
 }
 
 #[test]
-fn a_slant_and_a_frustum_across_a_post_are_built_and_a_point_or_a_frustum_within_its_slope_are_handed_back_as_declines()
+fn a_slant_a_frustum_and_a_point_across_a_post_are_built_and_a_frustum_within_its_slope_is_handed_back_as_a_decline()
  {
     let post = raised(
         &Body::default(),
@@ -905,10 +905,16 @@ fn a_slant_and_a_frustum_across_a_post_are_built_and_a_point_or_a_frustum_within
     let pointed = post
         .tool_turned(&point, FLAT, &about_v(&point, TAU))
         .expect("a point turns");
-    assert_eq!(
-        post.difference(&pointed),
-        Err(Declined::Unsupported),
-        "a curve on a face holding its apex"
+    let flanked = post
+        .difference(&pointed)
+        .expect("a point across the post is built");
+    assert!(flanked.is_exact());
+    assert!(
+        flanked.volume() < post.volume() && flanked.volume() > post.volume() - pointed.volume(),
+        "{} out of {}, the point {}",
+        flanked.volume(),
+        post.volume(),
+        pointed.volume()
     );
 
     let (sin, cos) = 10f64.to_radians().sin_cos();

@@ -26,12 +26,14 @@ Left, in the order #497 set:
   every face on the ring is one the drawing lays (see [`deciding_once_continued.md`](deciding_once_continued.md) and [`triangles_on_rounds.md`](triangles_on_rounds.md)) and declined
   `Undrawn` otherwise;
 - a few pairs of walls at any angle that the kernel still declines (see
-  "Two walls at any angle" in [`the_curve_two_walls_meet.md`](the_curve_two_walls_meet.md)): two walls nearly parallel, and a
+  "Two walls at any angle" in [`the_curve_two_walls_meet.md`](the_curve_two_walls_meet.md)): two walls nearly parallel, a
   cone and a wall closer than a chord's sag without meeting, at a place on
-  both their faces (#907), where the body they make is not drawn whole,
-  closed and uncrossed (#706, #720), a cone whose rulings run along the
-  other wall's axis or whose apex stands within the box on it (#1283), and a
-  hole in the flank of a pointed cone (#711). A
+  both their faces (#907), and a hole in the flank of a pointed cone, where
+  the body they make is not drawn whole, closed and uncrossed (#706, #720,
+  #711), and a cone whose rulings run along the other wall's axis or whose
+  apex stands within the box on it (#1283). The holes
+  in a pointed cone that draw crossed would need its face laid out with the
+  apex as one point, on the cone's flat development, which is not built (#1296). A
   plane crossing a cylinder or a cone at a slant
   is done (#552), the elliptic cylinder against planes and walls parallel
   or square to it (#571), and two cylinders, elliptic walls or cones at any

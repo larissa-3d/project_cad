@@ -5105,3 +5105,77 @@ others fail on `main` too.
   cone whose point stands on the wall that bores it (#1283), and a bore a few
   millionths beside an elliptic post, across two posts laid almost on each other
   (#1275).
+
+## #711: a hole in the flank of a pointed cone
+
+Part of #497. #577 declined every curve on a cone's face holding its apex that
+does not go round the axis: in `(θ, l)` the apex is a whole line, and a fan from
+it beside the hole may lay two edges along one ruling, its triangles crossing in
+space (93075255850060, 93075255850063). Such a pair is now let through as the
+pairs of #706 and #720 are.
+
+**What was to decide.** Whether the face had to be laid out with its apex as one
+point first, on the cone's flat development as the issue proposed, or in #577's
+columns ending there. It did not, and the development is not built. The body is
+drawn at the coarsest tolerance a consumer uses and at the view's before it is
+kept, so a hole that draws whole and uncrossed in `(θ, l)` as it stands needs no
+other chart, and one that draws crossed is declined as it was. The development
+had already failed once, on the faces away from the apex: a rim turned to an arc
+broke the sweep there (#577, #710).
+
+**What changed.** `on_a_pointed_face` no longer refuses a pair at both askings:
+it is declined at the first and let through at the second, like
+`too_near_to_build` and `grazing`. Only a pair whose curve the kernel does not
+build is refused at both still. The body is in doubt, since a later step reaching
+further draws the same face coarser and may cross it. It is not noted
+`unstable` for it: that reads a lean a hair off square or parallel, and a hole in
+a flank stands at an ordinary angle.
+
+**What builds.** A radial hole through a point at mid-height, nearer the apex and
+nearer the foot, one slanted at 60 degrees, a rod joined through the flank in
+both orders, and a post cut by a point lying across it. A sweep made by hand,
+kept in no test, took a point of radius 5 and height 10 against a rod at six
+heights, four radii, four offsets from the axis and four slants down to 35
+degrees, running right through or starting inside, joined and cut: 1535 of 1536
+steps are built, each holding the volume a grid over the rod's section gives.
+Every one of them was declined before. Both seeds above are built at every step,
+whole, closed and uncrossed.
+
+**Why it follows #577.** Laid first without #577's reading of the narrow
+stretches, it built one step wrong: 354000000017056, a point bored by a slender
+cone leaving beside the apex, enclosed 115.59 where 116.26 was promised, closed
+and uncrossed, so no look at the drawing told it. The old decline had hidden a
+curve read wrong. With the stretches read the step is built and right, and it is
+pinned so.
+
+**What it costs.** Every such step is asked twice and drawn at two tolerances
+before it is kept, and so is every later step on the body. In the sweep one took
+some 60 ms on average and never half a second, on a loaded machine.
+
+**How it was measured.** Seed by seed against `main` at 7c7afc9f, on top of #577.
+On the exact kernel no draw moves from what #577 answers: 11 cases that break a
+rule of 17,661 walls, 16 of 20,000 turned solids. Through the application's body,
+where the whole stack was measured here, the walls draw goes from 129 to 44, of
+54,045. One of them holds on `main`, 353000000015059, and is #853's: it is
+refused before this section's change as well (#1301).
+
+**Held by.** `a_hole_in_the_flank_of_a_pointed_cone.rs`, whose volumes come from a
+quadrature apart from the kernel; `a_radial_hole_through_a_point_holds_its_volume`
+in `the_exact_kernel_joins_and_cuts.rs`;
+`a_radial_hole_through_a_point_s_side_holds_its_volume` in
+`the_exact_kernel_turns.rs`; the point across a post in `body/tests.rs`.
+
+**Left.** The holes that draw crossed stay declined; they are what the
+development would be for (#1296), and `a_hole_in_the_flank_of_a_pointed_cone.rs` holds
+one so. The sweep's one is a rod of radius 1.75 joined to the
+point, starting inside it at (0, 1.75, 3) and leaning 35 degrees off its axis
+towards X: whole, closed and uncrossed at a thousandth of its reach, whole and
+closed but crossed at two ten-thousandths. The same rod cut out of the point is
+built.
+
+A hole beside the apex may pass at both tolerances and cross between them. The
+same point bored along X by a rod of radius 0.5 whose axis runs at (y = 0.5005,
+z = 10), half a thousandth off the apex, is built, and drawn at 4.2e-4 or 5.6e-4
+of its reach its triangles cross; radii of 0.2 and offsets up to a thousandth do
+the same, and rods as near lower down do not. Neither the view nor a campaign
+cuts there, but a mesh file may (#1295).

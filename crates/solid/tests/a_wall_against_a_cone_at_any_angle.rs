@@ -46,14 +46,17 @@
 //!   lives: a wall along a ruling, `a_bore_along_one_of_a_cone_s_rulings_still_declines`
 //!   (`the_exact_kernel_joins_and_cuts.rs`) and
 //!   `a_cylinder_along_one_of_the_cone_s_rulings_is_unsupported`
-//!   (`relation/tests/conical.rs`); a curve on a face holding its apex,
-//!   `a_radial_hole_through_a_point_still_declines` and
-//!   `a_radial_hole_through_a_point_s_side_still_declines_as_unsupported`;
-//!   two cones each within the other's slope,
+//!   (`relation/tests/conical.rs`); two cones each within the other's slope,
 //!   `a_cone_within_another_s_slope_either_way_still_declines`; an apex on
 //!   the other wall, where it stands within the box,
 //!   `an_apex_in_the_box_on_the_other_wall_is_unsupported`
-//!   (`relation/tests/conical.rs`); a cone and a
+//!   (`relation/tests/conical.rs`); a curve on a
+//!   face holding its apex, which was declined until #711 and is built where
+//!   its drawing holds since, `a_radial_hole_through_a_point_holds_its_volume`
+//!   (`the_exact_kernel_joins_and_cuts.rs`),
+//!   `a_radial_hole_through_a_point_s_side_holds_its_volume`
+//!   (`the_exact_kernel_turns.rs`) and
+//!   `a_hole_in_the_flank_of_a_pointed_cone.rs`; a cone and a
 //!   wall grazing closer than a chord's sag,
 //!   `a_cylinder_closer_to_a_cone_than_a_chord_s_sag_but_apart_grazes_it` in
 //!   `relation/tests/conical.rs`, of the relation alone: on bodies the pair

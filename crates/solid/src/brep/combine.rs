@@ -83,9 +83,9 @@ impl Body {
 /// read about that circle's axis (#938, `charted.rs`), so that a step that
 /// builds is never read so; where no sphere is read so, it stays declined.
 /// Still declined `Unsupported`, the whole is asked once more with two walls
-/// standing too near each other let through (#706, `doubt.rs`): the body is
-/// kept, in doubt, only where its drawing holds, as is any made of an operand
-/// in doubt.
+/// standing too near each other, or a hole in a pointed cone's flank, let
+/// through (#706, #711, `doubt.rs`): the body is kept, in doubt, only where
+/// its drawing holds, as is any made of an operand in doubt.
 pub(super) fn combine(first: &Body, second: &Body, operation: Operation) -> Result<Body, Declined> {
     let doubted = first.doubt || second.doubt;
     let scale = first.scale().joined(second.scale());

@@ -14,10 +14,10 @@
 //! its triangles: a hole square to a slanted face out through the floor, a
 //! shaft cut at a slant, a point cut across, through its tip and parallel to
 //! its slope; a plane touching a shaft along a ruling, which is that line;
-//! and, since #577, a skew bore and a radial hole in a frustum built, beside
-//! a bore along a ruling, two cones each within the other's slope and a
-//! radial hole through a point, whose face holds its apex, which still
-//! decline.
+//! and, since #577, a skew bore and a radial hole in a frustum built, and
+//! since #711 the same hole through a point, whose face holds its apex,
+//! beside a bore along a ruling and two cones each within the other's slope,
+//! which still decline.
 
 use std::f64::consts::{PI, TAU};
 
@@ -732,12 +732,16 @@ fn a_skew_bore_and_a_radial_hole_in_a_frustum_are_built() {
     );
 }
 
-/// The same radial bore through the point, whose face holds its apex: the
-/// curve on it is declined until the cone's development is built.
 #[test]
-fn a_radial_hole_through_a_point_still_declines() {
+fn a_radial_hole_through_a_point_holds_its_volume() {
     let radial = lying([0.0, 5.0], 1.0, -10.0, 10.0);
-    assert_eq!(point().cut_by(&radial), Err(Declined::Unsupported));
+    let bored = exactly(point().cut_by(&radial), POINT - taken_by_the_radial_bore());
+    for share in [1e-3, 2e-4] {
+        let triangles = bored.triangles(share * bored.scale().reach());
+        assert_eq!(closed(&triangles), Ok(()), "drawn at {share}");
+        assert_eq!(uncrossed(&triangles), Ok(()), "drawn at {share}");
+    }
+    assert_eq!(bored.unstable(), None);
 }
 
 /// A bore of radius one half along `along` through `(1, 0, 3)`, from ten
