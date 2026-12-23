@@ -4746,3 +4746,58 @@ drawn.
 **Left.** 354000000013646 and 353000000004193 are the kernel's, not the
 tessellation's: two vertices left 3.2e-7 apart at one node (#720), and two edges
 of one loop crossing on a bore with no vertex between them (#1282).
+
+## #710: triangles crossing on a cone face away from its apex
+
+Part of #497. Lane 3 of #577 left twenty-two walls seeds, nine on the exact
+kernel and thirteen through the body, with triangles crossing on a cone face
+away from its apex, and named one cause for them: in the face's `(θ, l)` map
+a straight chord bows where the radius changes along it, and a sliver beside
+a hole crosses the wall the hole is cut by.
+
+**Tried and set aside** (2026-11-06, reported on the issue): such a face cut
+in rows as well as columns, each curve and each ruling sampled where it
+crosses a row. It mended four of the twenty-two, 93075255850034,
+93075255850326, 25875769009839 and 25875769010757; the eighteen others failed
+alike with rows two and four times finer, so they had other causes. It broke
+seed 2 of `random_walls_at_any_angle_keep_every_rule_on_the_exact_kernel`,
+which `main` holds.
+
+**How it was measured.** The twenty-two seeds, each replayed from its draw,
+on `main` (7c7afc9f), on #786, which cuts a body again finer where its
+triangles cross, and on #872, which cuts it again with the samples of edges
+that all but touch made one place.
+
+| Seeds | `main` | #786 | #872 |
+| --- | --- | --- | --- |
+| exact kernel, 9 | 2 `Uncrossed` | 1 `Uncrossed` | 0 |
+| body, 13 | 0 | 0 | 0 |
+
+Twenty of the twenty-two already hold on `main`, cured by work landed since
+#577; which change cured which seed was not traced. The two others crossed
+there:
+
+- 93075255850400 is cured by #786: its body crosses as first cut, and is drawn
+  at 0.75 of the tolerance, whole, closed and uncrossed.
+- 93075255850694 is cured by #872, and #786 did not reach it. A post of radius 1.5 leaning 1e-4° off a
+  cone's axis touches the cone's rim from outside. One triangle of the cone's
+  wall there has two corners 2e-5 apart and the third 7e-9 off their edge,
+  under the kernel's tolerance of 1.9e-8, and crosses a triangle of the
+  post's wall. It keeps those corners, to rounding, at 0.9, 0.75, 0.5 and 0.35
+  of the tolerance, and at a tenth and a hundredth of it, so that none of the
+  finer cuts can stand in for the first. The bowed chord is not its cause.
+  Which samples #872 joins there was not traced.
+
+All twenty-two are pinned in `random_walls_at_any_angle.rs`.
+
+**On fresh seeds.** The walls sets 352, 353 and 354 on the exact kernel, 17,661
+draws, are those of #872, this branch changing no production code: nothing is
+broken against `main`, and four draws are left `Uncrossed`, on `main` as here.
+352000000001901 crosses on two bores of a block. The three others cross on a
+cone's face, each beside a cylinder that comes against it: 352000000001075, a
+post whose wall stands 1e-7 inside the cone's flank; 354000000001980, a rod of
+the cone's own axis, 2e-8 aside, where the cone is as wide as the rod; and
+354000000005188, a rod 2e-7 off the axis of a bore through the cone. None
+of the three is the bowed chord: the two walls stay within a chord's depth of
+each other around the place they meet or touch at. No way of cutting again
+parts them, and they are #1281's.
