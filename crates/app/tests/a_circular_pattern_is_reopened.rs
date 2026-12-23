@@ -38,11 +38,13 @@
 //!   `escape_after_editing_the_fields_records_nothing`
 //! - Reducing the count removes the copies it drops, with the dimensions and
 //!   rules that sat on them, and the message of the sketch says how many went —
-//!   `reducing_the_count_says_how_many_dimensions_went_with_the_copies`; the
-//!   forms of the sentence (« 1 cote retirée », « 2 cotes retirées »,
-//!   « 1 règle retirée », « 2 règles retirées », « 2 cotes et règles retirées »)
-//!   are held beside it, in `crates/app/src/wording/outcome/tests.rs`; no
-//!   driven test lays a rule on a copy, the rules are counted by the part
+//!   `reducing_the_count_says_how_many_dimensions_went_with_the_copies`, and a
+//!   dimension with a rule between two copies dropped, « 2 cotes et règles
+//!   retirées » —
+//!   `reducing_the_count_says_how_many_dimensions_and_rules_went_with_the_copies`;
+//!   the other forms of the sentence (« 1 cote retirée », « 1 règle retirée »,
+//!   « 2 règles retirées ») are held beside it, in
+//!   `crates/app/src/wording/outcome/tests.rs`
 //! - The copies that stay keep their dimensions and rules, what was drawn,
 //!   measured or ruled after the pattern still speaks of the same elements —
 //!   no test: held by `crates/part/tests/a_circular_pattern_is_changed_in_place.rs`
@@ -484,6 +486,56 @@ fn reducing_the_count_says_how_many_dimensions_went_with_the_copies() {
     assert!(
         driver::says(&app, "2 cotes retirées"),
         "two of the three dimensions sat on the copies dropped, the third on the copy that stays: {:?}",
+        driver::said(&app)
+    );
+    assert_eq!(
+        every_trait(&mut app),
+        the_first(2),
+        "the original and one copy stay"
+    );
+}
+
+/// The « Égalité » rule laid between the traits under two places, then the
+/// Selection tool back in hand.
+fn make_equal(app: &mut driver::App, first: DVec2, second: DVec2) {
+    driver::click_exactly(app, "Contraintes ⌄");
+    driver::click_exactly(app, "Égalité");
+    driver::click_at_sketch_point(app, first);
+    driver::click_at_sketch_point(app, second);
+    driver::press(app, egui::Key::Escape);
+    driver::click(app, "Sélection (S)");
+}
+
+#[test]
+fn reducing_the_count_says_how_many_dimensions_and_rules_went_with_the_copies() {
+    let mut app = a_pattern_laid("reducing_the_count_dimensions_and_rules", "4", "90", false);
+    dimension_the_trait_at(&mut app, on_the_copy_turned(270.0));
+    make_equal(
+        &mut app,
+        on_the_copy_turned(180.0),
+        on_the_copy_turned(270.0),
+    );
+    driver::open_the_history(&mut app);
+    let steps = driver::steps(&app);
+    assert_eq!(
+        steps.iter().filter(|line| line.contains(". Cote")).count(),
+        1,
+        "{steps:?}"
+    );
+    assert_eq!(
+        steps.iter().filter(|line| line.contains("Égalité")).count(),
+        1,
+        "the rule is laid between the two copies that will go: {steps:?}"
+    );
+    double_click_on(&mut app, on_the_copy_turned(90.0));
+    assert!(a_panel_is_open(&app), "{}", the_view(&app));
+    driver::type_over(&mut app, "4", "2");
+
+    driver::click(&mut app, "Valider");
+
+    assert!(
+        driver::says(&app, "2 cotes et règles retirées"),
+        "one dimension and one rule sat on the copies dropped: {:?}",
         driver::said(&app)
     );
     assert_eq!(

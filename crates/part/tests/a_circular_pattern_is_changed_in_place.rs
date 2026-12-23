@@ -32,7 +32,9 @@
 //!   measured or ruled after the pattern still speaks of the same elements —
 //!   `a_dimension_and_a_rule_on_a_kept_copy_still_hold_on_it`,
 //!   `what_was_drawn_after_the_pattern_speaks_of_the_same_elements_whatever_the_count`,
-//!   `a_trait_drawn_from_a_dropped_copy_s_end_survives_with_its_point`
+//!   `a_trait_drawn_from_a_dropped_copy_s_end_survives_with_its_point`; a rule
+//!   laid after the pattern on traits drawn after it holds through 4 to 6 and
+//!   6 to 2 — the same test as the second
 //! - A copy deleted by hand stays deleted; a copy moved by hand is put back
 //!   unless a dimension holds it elsewhere —
 //!   `a_copy_deleted_by_hand_stays_deleted`,
@@ -48,6 +50,12 @@
 //!   `a_changed_pattern_is_the_same_saved_and_opened_replayed_undone_and_redone`,
 //!   `a_changed_pattern_written_from_a_variable_is_the_same_once_the_history_is_compacted`;
 //!   the mirror and the rectangular pattern are held by `patterning_a_selection.rs`
+//!
+//! What must not break:
+//! - a change made while the part is read back to an earlier step goes in
+//!   there, and the later steps replay on top, still speaking of the same
+//!   elements (#737) —
+//!   `a_change_made_while_the_part_is_read_back_goes_in_there_and_the_later_steps_replay_on_top`
 //!
 //! What the rule also holds, beyond the criteria:
 //! - an original added, taken out, deleted, moved or rounded since is followed —
@@ -84,8 +92,8 @@ use std::path::{Path, PathBuf};
 use glam::DVec2;
 use larissa_part::history::{CutAsked, CutChange, PatternChange};
 use larissa_part::{
-    Broken, FileError, Files, Formula, Operation, Outcome, PartDocument, PartState, PointRef,
-    Refused, VariableChange, VariableId,
+    Broken, ExtrusionMode, FileError, Files, Formula, Operation, Outcome, PartDocument, PartState,
+    PointRef, Refused, VariableChange, VariableId,
 };
 use larissa_sketch::{
     ArcId, ChosenAxis, CircleId, Constraint, Corner, CornerCutId, CutShape, DimensionTarget,
@@ -614,7 +622,24 @@ fn what_was_drawn_after_the_pattern_speaks_of_the_same_elements_whatever_the_cou
             value: 3.0.into(),
             placement: None,
         });
+        document.apply(Operation::AddSegment {
+            sketch: 0,
+            start: PointRef::New(DVec2::new(30.0, 20.0)),
+            end: PointRef::New(DVec2::new(42.0, 20.0)),
+            construction: false,
+        });
+        let ruled = document.sketches()[0]
+            .live_segments()
+            .map(|(id, _)| id)
+            .max()
+            .expect("a trait");
+        equal(&mut document, later, ruled);
+        assert!(
+            (length_of(&document, ruled) - 10.0).abs() < NEAR,
+            "the fixture's rule holds"
+        );
         let line_was = line(&document.sketches()[0], later);
+        let ruled_was = line(&document.sketches()[0], ruled);
         let circle_was = drawing(&document.sketches()[0])
             .into_iter()
             .filter(|drawn| drawn.starts_with("circle"))
@@ -624,6 +649,19 @@ fn what_was_drawn_after_the_pattern_speaks_of_the_same_elements_whatever_the_cou
         change_to(&mut document, number, &ring(60.0, after));
 
         assert_eq!(line(&document.sketches()[0], later), line_was);
+        assert_eq!(line(&document.sketches()[0], ruled), ruled_was);
+        assert!(
+            document.sketches()[0]
+                .constraints()
+                .iter()
+                .any(|rule| matches!(
+                    rule,
+                    Constraint::Equal { first, second } if (*first, *second) == (later, ruled)
+                )),
+            "the rule laid after the pattern still speaks of the same two traits, {before} to {after}"
+        );
+        assert!((length_of(&document, ruled) - 10.0).abs() < NEAR);
+        assert_eq!(document.pattern_that_laid(0, Element::Segment(ruled)), None);
         let circle_now = drawn(&document)
             .into_iter()
             .filter(|drawn| drawn.starts_with("circle"))
@@ -637,6 +675,86 @@ fn what_was_drawn_after_the_pattern_speaks_of_the_same_elements_whatever_the_cou
         );
         assert_eq!(document.copies_of(number).len(), after - 1);
     }
+}
+
+#[test]
+fn a_change_made_while_the_part_is_read_back_goes_in_there_and_the_later_steps_replay_on_top() {
+    let mut document = a_trait_beside_two_centres();
+    let number = lay(&mut document, &ring(60.0, 4));
+    document.apply(Operation::AddSegment {
+        sketch: 0,
+        start: PointRef::New(DVec2::new(30.0, 10.0)),
+        end: PointRef::New(DVec2::new(40.0, 10.0)),
+        construction: false,
+    });
+    let later = document.sketches()[0]
+        .live_segments()
+        .map(|(id, _)| id)
+        .max()
+        .expect("a trait");
+    dimension(&mut document, later, 10.0);
+    document.apply(Operation::CreateSketch {
+        plane: WorkPlane::XY,
+        on: None,
+    });
+    document.apply(Operation::AddRectangle {
+        sketch: 1,
+        corner: PointRef::New(DVec2::new(100.0, 0.0)),
+        opposite: PointRef::New(DVec2::new(110.0, 10.0)),
+        construction: false,
+    });
+    document.apply(Operation::Extrude {
+        sketch: 1,
+        areas: document.areas_at(1, &[DVec2::new(105.0, 5.0)]),
+        distance: 4.0.into(),
+        mode: ExtrusionMode::Add,
+    });
+    let volume = document.body().volume();
+    assert!(
+        (volume - 400.0).abs() < 1e-3,
+        "the fixture raises 400, got {volume}"
+    );
+    let line_was = line(&document.sketches()[0], later);
+    let targets_were = the_targets(&document);
+    let second_sketch_was = drawing(&document.sketches()[1]);
+    let steps = document.history.operations().len();
+
+    let said = document.insert_after(
+        0,
+        Operation::PatternChange(PatternChange {
+            laid_by: number,
+            sketch: 0,
+            elements: vec![ORIGINAL],
+            centre: Sketch::ORIGIN,
+            degrees: 60.0.into(),
+            count: 6.0.into(),
+        }),
+    );
+
+    assert_eq!(said, None);
+    assert_eq!(document.history.operations().len(), steps + 1);
+    assert_eq!(document.copies_of(number).len(), 5);
+    let scratch = a_plain_scratch(
+        &[Operation::AddSegment {
+            sketch: 0,
+            start: PointRef::New(DVec2::new(30.0, 10.0)),
+            end: PointRef::New(DVec2::new(40.0, 10.0)),
+            construction: false,
+        }],
+        &ring(60.0, 6),
+    );
+    assert_eq!(drawn(&document), drawn(&scratch));
+    assert_eq!(line(&document.sketches()[0], later), line_was);
+    assert_eq!(the_targets(&document), targets_were);
+    assert_eq!(drawing(&document.sketches()[1]), second_sketch_was);
+    assert_eq!(document.pattern_that_laid(0, Element::Segment(later)), None);
+    assert!(
+        (document.body().volume() - volume).abs() < 1e-3,
+        "the extrusion after it replays on top, whole"
+    );
+    assert!(document.undo());
+    assert_eq!(document.copies_of(number).len(), 3);
+    assert!((document.body().volume() - volume).abs() < 1e-3);
 }
 
 #[test]
