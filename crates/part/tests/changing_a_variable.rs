@@ -16,6 +16,8 @@
 //!   `a_variable_that_would_come_to_no_number_is_refused`,
 //!   `a_count_that_would_renumber_what_was_drawn_after_the_pattern_is_refused`,
 //!   `a_count_is_held_while_anything_follows_the_pattern_and_the_refusal_says_what`,
+//!   `a_count_a_pattern_was_changed_to_holds_what_follows_it_under_the_pattern_s_number`,
+//!   `a_count_a_pattern_was_changed_to_is_free_while_nothing_follows_it`,
 //!   `a_count_in_a_sketch_matter_was_raised_from_is_refused_naming_the_step_raised`,
 //!   `a_count_that_would_take_away_an_extruded_copy_is_refused_naming_the_extrusion`,
 //!   `a_change_that_would_take_a_sketch_off_its_face_is_refused_naming_the_sketch`.
@@ -540,6 +542,105 @@ fn a_count_is_held_while_anything_follows_the_pattern_and_the_refusal_says_what(
         "a label moved after the pattern names nothing the pattern lays, and \
          is still what the count is held by"
     );
+}
+
+/// `n` at 4, a trait, a circular pattern of it laid with a constant count of 4
+/// at 45°, then changed to count `n` — and, when `then_a_trait`, a trait drawn
+/// after. Says the number of the pattern and, if drawn, of that trait.
+fn a_pattern_changed_to_count_n(
+    then_a_trait: bool,
+    counted_from_the_start: bool,
+) -> (PartDocument, u32, u32) {
+    let mut document = PartDocument::new("Rosace", at_nine());
+    document
+        .change_variable(added("n", Formula::Number(4.0)))
+        .expect("a count");
+    let n = written(&document, "n");
+    document.apply(Operation::CreateSketch {
+        plane: WorkPlane::XY,
+        on: None,
+    });
+    document.apply(Operation::AddSegment {
+        sketch: 0,
+        start: PointRef::New(DVec2::new(10.0, 0.0)),
+        end: PointRef::New(DVec2::new(20.0, 0.0)),
+        construction: false,
+    });
+    let pattern = document.history.next_number();
+    document.apply(Operation::CircularPattern {
+        sketch: 0,
+        elements: vec![Element::Segment(SegmentId(0))],
+        centre: larissa_sketch::Sketch::ORIGIN,
+        degrees: 45.0.into(),
+        count: if counted_from_the_start {
+            n.clone()
+        } else {
+            4.0.into()
+        },
+    });
+    if !counted_from_the_start {
+        document.apply(Operation::PatternChange(
+            larissa_part::history::PatternChange {
+                laid_by: pattern,
+                sketch: 0,
+                elements: vec![Element::Segment(SegmentId(0))],
+                centre: larissa_sketch::Sketch::ORIGIN,
+                degrees: 45.0.into(),
+                count: n,
+            },
+        ));
+    }
+    let after = document.history.next_number();
+    if then_a_trait {
+        document.apply(Operation::AddSegment {
+            sketch: 0,
+            start: PointRef::New(DVec2::new(50.0, -40.0)),
+            end: PointRef::New(DVec2::new(80.0, -40.0)),
+            construction: false,
+        });
+    }
+    (document, pattern, after)
+}
+
+#[test]
+fn a_count_a_pattern_was_changed_to_holds_what_follows_it_under_the_pattern_s_number() {
+    let (mut document, pattern, trait_after) = a_pattern_changed_to_count_n(true, false);
+    assert_eq!(document.patterns_of(0), vec![pattern]);
+    let standing = document.sketches()[0].live_segments().count();
+    assert_eq!(
+        standing, 5,
+        "the original, three copies and the trait after"
+    );
+
+    let refused = document.change_variable(edited(0, "n", Formula::Number(6.0)));
+
+    assert_eq!(
+        refused,
+        Err(Refused::Breaks(vec![Broken::Renumbered {
+            changed: pattern,
+            followed_by: trait_after,
+        }])),
+        "the trait drawn after would be named by a copy's rank"
+    );
+    assert_eq!(document.sketches()[0].live_segments().count(), standing);
+}
+
+#[test]
+fn a_count_a_pattern_was_changed_to_is_free_while_nothing_follows_it() {
+    for counted_from_the_start in [false, true] {
+        let (mut document, _, _) = a_pattern_changed_to_count_n(false, counted_from_the_start);
+
+        for (n, standing) in [(6.0, 6), (3.0, 3)] {
+            document
+                .change_variable(edited(0, "n", Formula::Number(n)))
+                .expect("nothing follows the pattern: the count is free");
+            assert_eq!(
+                document.sketches()[0].live_segments().count(),
+                standing,
+                "n = {n}, counted from the start: {counted_from_the_start}"
+            );
+        }
+    }
 }
 
 fn raised_at(document: &PartDocument, place: DVec2) -> bool {
