@@ -192,7 +192,10 @@ fn lying<'a>(
 /// What the surfaces a registered curve lies on were decided to make with
 /// `surface`, and with each other: the lines they touch along, and the
 /// points where two perpendicular cylinders touch — a node of the curve
-/// itself among them.
+/// itself among them. Two walls decided to touch at one point alone touch
+/// wherever they come within the tolerance of each other: the loop they
+/// overlap within is decided not to be, and a curve on the one crossing it a
+/// hair beside the point has nowhere to enter and leave the other (#1301).
 fn touches(registry: &Registry, curve: usize, surface: SurfaceId) -> Touches {
     let support = &registry.list[curve].support;
     let mut at: Vec<DVec3> = Vec::new();
@@ -203,9 +206,9 @@ fn touches(registry: &Registry, curve: usize, surface: SurfaceId) -> Touches {
         }
     }
     Touches {
-        along: support
-            .iter()
-            .any(|&own| registry.apart.touch(own, surface)),
+        along: support.iter().any(|&own| {
+            registry.apart.touch(own, surface) || registry.apart.touch_at_a_point(own, surface)
+        }),
         at,
     }
 }

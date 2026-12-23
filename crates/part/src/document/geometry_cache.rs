@@ -142,7 +142,10 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// (#577).
 /// 53: a step cutting a hole in the flank of a pointed cone, or joining a rod
 /// through it, is built where its drawing holds, where it was refused (#711).
-const REBUILT_BY: u32 = 53;
+/// 54: two walls decided to touch at one point touch wherever they stand within
+/// the tolerance, and a cone's curve is seen on a third wall a hair beside it,
+/// so a step refused since 42 is built again (#1301).
+const REBUILT_BY: u32 = 54;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {

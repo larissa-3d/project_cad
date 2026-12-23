@@ -19,6 +19,15 @@
 //! stretch, which stands on the curve such a wall meets the bore along. The
 //! others are too long for it, the longest nearly a whole turn, whose ends
 //! stand back on that curve and its quarters off it.
+//!
+//! The curve a cone and a bore meet along is read as that of an elliptic post
+//! and a bore is: the cone is of 45° about Z from the origin, the bore of
+//! radius 15 along Y through its axis at height 30, and the stretch runs
+//! either side of the top of the bore, where it crosses the cone's ruling
+//! square. A third wall beside the cone, a cylinder, a cone or an elliptic
+//! wall about the ruling's direction, is a fifth rounder than the cone is
+//! there and set to pass through both ends of the stretch, which leaves its
+//! middle a fraction of the tolerance off it.
 
 use glam::DVec3;
 
@@ -441,6 +450,181 @@ fn a_short_stretch_of_a_rim_is_seen_on_a_nearly_coaxial_elliptic_wall_and_cone_t
         ] {
             assert!(rim.axis.cross(wall.axis()).length() > Scale::RELATIVE);
             stretch.is_seen_all_along(wall, |place| off_the_rim(rim, place));
+        }
+    }
+}
+
+/// The radius of the bore through the cone, and the height of its axis: its
+/// top stands at the height `TOP`, a cone of 45° that high having the radius
+/// `TOP` too.
+const HOLE: f64 = 15.0;
+const HOLE_AT: f64 = 30.0;
+const TOP: f64 = HOLE_AT + HOLE;
+
+/// How much more tightly a wall beside the cone bends than the cone does at
+/// the top of the bore, as the ratio of their radii.
+const ROUNDER: f64 = 0.8;
+
+fn the_cone() -> Cone {
+    Cone::through(
+        DVec3::ZERO,
+        DVec3::Z,
+        [DVec2::new(10.0, 10.0), DVec2::new(20.0, 20.0)],
+    )
+}
+
+fn top_of_the_hole() -> DVec3 {
+    DVec3::new(0.0, TOP, TOP)
+}
+
+/// The ruling of the cone through the top of the bore.
+fn ruling() -> DVec3 {
+    DVec3::new(0.0, 1.0, 1.0).normalize()
+}
+
+/// The cone's normal there, away from its axis.
+fn outwards() -> DVec3 {
+    DVec3::new(0.0, 1.0, -1.0).normalize()
+}
+
+/// The radius of the cone's section square to its ruling at the top of the
+/// bore: the distance from there to the axis, along the normal.
+fn the_cone_s_radius_there() -> f64 {
+    top_of_the_hole().length()
+}
+
+/// Where the cone and the bore meet, `x` aside of the top of the bore.
+fn where_the_cone_and_the_bore_meet(x: f64) -> DVec3 {
+    let z = TOP - fall(HOLE, x);
+    DVec3::new(x, (z * z - x * x).sqrt(), z)
+}
+
+fn off_the_cone_and_the_bore(place: DVec3) -> f64 {
+    where_the_cone_and_the_bore_meet(place.x).distance(place)
+}
+
+/// How far under the plane touching the cone along its ruling the curve
+/// stands `half` aside of the top of the bore.
+fn under_the_ruling_s_plane(half: f64) -> f64 {
+    (top_of_the_hole() - where_the_cone_and_the_bore_meet(half)).dot(outwards())
+}
+
+fn stretch_of_the_cone_and_the_bore(half: f64) -> Stretch {
+    let hole = Cylinder::about(DVec3::Z * HOLE_AT, DVec3::Y, HOLE);
+    let meeting = Meeting::of(&Wall::Cone(the_cone()), &hole.into(), Scale::of(REACH));
+    let top = top_of_the_hole();
+    let through = |meet: &Meet| meet.point(meet.parameter(top)).distance(top) <= EXACT;
+    let meet = meeting
+        .components
+        .into_iter()
+        .find(through)
+        .expect("a loop through the top of the bore");
+    assert!(matches!(meet.first, Wall::Cone(_)), "{meet:?}");
+    Stretch::of(
+        Curve::Meet(meet),
+        [-half, half].map(where_the_cone_and_the_bore_meet),
+        where_the_cone_and_the_bore_meet(0.0),
+    )
+}
+
+/// How far, along the normal, a wall of radius `radius` in the section
+/// square to the ruling has its axis under the cone's plane there, to pass
+/// through both ends of the stretch `half` either side of the top, `lift`
+/// further out.
+fn the_axis_under_the_ruling_s_plane(radius: f64, half: f64, lift: f64) -> f64 {
+    (radius * radius - half * half).sqrt() + under_the_ruling_s_plane(half) - lift
+}
+
+/// A cylinder about the ruling's direction, rounder than the cone, through
+/// both ends of the stretch `half` either side of the top and `lift` out.
+fn a_cylinder_beside_the_cone(half: f64, lift: f64) -> Cylinder {
+    let radius = ROUNDER * the_cone_s_radius_there();
+    let under = the_axis_under_the_ruling_s_plane(radius, half, lift);
+    Cylinder::about(top_of_the_hole() - outwards() * under, ruling(), radius)
+}
+
+/// A cone whose ruling through the top of the bore is the cone's, its apex
+/// a section's radius off along it.
+fn a_cone_beside_the_cone(half: f64, lift: f64) -> Cone {
+    let radius = ROUNDER * the_cone_s_radius_there();
+    let under = the_axis_under_the_ruling_s_plane(radius, half, lift);
+    let center = top_of_the_hole() - outwards() * under;
+    let to_the_apex = 2.0 * radius;
+    let apex = center + outwards() * radius - ruling() * to_the_apex;
+    let slope = radius / to_the_apex;
+    Cone::through(
+        apex,
+        center - apex,
+        [DVec2::new(1.0, slope), DVec2::new(2.0, 2.0 * slope)],
+    )
+}
+
+/// An elliptic wall about the ruling's direction, as round as the cone is at
+/// the top of the bore, through both ends of the stretch `half` either side
+/// of it and `lift` out.
+fn an_elliptic_wall_beside_the_cone(half: f64, lift: f64) -> EllipticCylinder {
+    let radius = ROUNDER * the_cone_s_radius_there();
+    let deep = radius / 2.0;
+    let wide = (radius * deep).sqrt();
+    let top = fall(1.0, half / wide) * deep - under_the_ruling_s_plane(half) + lift;
+    EllipticCylinder::about(
+        top_of_the_hole() + outwards() * (top - deep),
+        ruling(),
+        DVec3::X * wide,
+        deep,
+    )
+}
+
+#[test]
+fn a_stretch_of_the_curve_a_cone_and_a_bore_meet_along_is_seen_on_a_cylinder_a_hair_beside_the_cone()
+ {
+    stretch_of_the_cone_and_the_bore(HALF_LENGTH).is_seen_all_along(
+        a_cylinder_beside_the_cone(HALF_LENGTH, 0.0),
+        off_the_cone_and_the_bore,
+    );
+}
+
+#[test]
+fn a_stretch_of_the_curve_a_cone_and_a_bore_meet_along_is_seen_on_a_cone_a_hair_beside_the_cone() {
+    stretch_of_the_cone_and_the_bore(HALF_LENGTH).is_seen_all_along(
+        Wall::Cone(a_cone_beside_the_cone(HALF_LENGTH, 0.0)),
+        off_the_cone_and_the_bore,
+    );
+}
+
+#[test]
+fn a_stretch_of_the_curve_a_cone_and_a_bore_meet_along_is_seen_on_an_elliptic_wall_a_hair_beside_the_cone()
+ {
+    stretch_of_the_cone_and_the_bore(HALF_LENGTH).is_seen_all_along(
+        an_elliptic_wall_beside_the_cone(HALF_LENGTH, 0.0),
+        off_the_cone_and_the_bore,
+    );
+}
+
+#[test]
+fn a_stretch_of_the_curve_a_cone_and_a_bore_meet_along_standing_further_than_the_tolerance_from_a_wall_beside_it_is_still_declined()
+ {
+    let short = stretch_of_the_cone_and_the_bore(HALF_LENGTH);
+    let long = stretch_of_the_cone_and_the_bore(TOO_LONG);
+    for (stretch, half, lift) in [
+        (&short, HALF_LENGTH, TOO_FAR),
+        (&long, TOO_LONG, 0.0),
+        (&long, TOO_LONG, TOO_FAR),
+    ] {
+        for wall in [
+            Wall::from(a_cylinder_beside_the_cone(half, lift)),
+            Wall::Cone(a_cone_beside_the_cone(half, lift)),
+            Wall::from(an_elliptic_wall_beside_the_cone(half, lift)),
+        ] {
+            let gap = wall.surface().distance(stretch.middle).abs();
+            assert!(gap > 1.5 * TOLERANCE, "the wall passes {gap} off");
+            assert!(stretch.bulge() > 2.0 * TOLERANCE, "{}", stretch.bulge());
+            assert_eq!(
+                stretch.seen_on(wall),
+                Err(Declined::Unsupported),
+                "a stretch {gap} off a wall along {}",
+                wall.axis()
+            );
         }
     }
 }

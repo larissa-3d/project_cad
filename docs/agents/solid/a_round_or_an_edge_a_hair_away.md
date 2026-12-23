@@ -162,8 +162,9 @@ or of the curve two walls meet along, that bulges off its chord on a wall
 carrying neither — between the two corners where it passes a hair through
 that wall, whatever the angle between them — is seen as the curve that wall
 was decided to meet one of the curve's own walls along, a circle's being the
-cylinder about its axis, where its middle stands within `EPS` of it: of
-several such curves, the one it stands nearest (#853).
+cylinder about its axis, where its ends, its quarters and its middle stand
+within `EPS` of it: of several such curves, the one it stands nearest (#853),
+the curve of a cone as any other (#1301).
 A corner whose support holds three planes spanning space, and no
 cylinder but one decided to touch one of its surfaces, stands where the
 planes meet — each plane taken for another within `EPS`, the place they fix
