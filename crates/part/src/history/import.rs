@@ -10,7 +10,7 @@ use super::{History, Operation, Step, StepKind};
 
 /// The longest STEP file a part stands on, in bytes: the whole of it is held in
 /// memory, and a damaged archive can claim any length.
-pub(crate) const LONGEST_IMPORT: u64 = 256 * 1024 * 1024;
+pub const LONGEST_IMPORT: u64 = 256 * 1024 * 1024;
 
 /// Why no part stands on an import.
 #[derive(Debug)]
@@ -125,6 +125,12 @@ impl History {
     /// the part would have lost the file it stands on.
     pub(super) fn floor(&self) -> usize {
         usize::from(self.import().is_some())
+    }
+
+    /// Whether there is anything to compact: something was done to the part,
+    /// undone or not, other than laying the import it stands on.
+    pub fn can_compact(&self) -> bool {
+        self.operations.len() > self.floor()
     }
 
     /// Whether an import listed first is the first thing done, and in effect:

@@ -52,7 +52,7 @@ pub use document::{
 #[cfg(any(test, feature = "test-support"))]
 pub use drawn_to_order::Recipe;
 pub use errors::PartFileError;
-pub use file_name::is_a_step;
+pub use file_name::{is_a_part, is_a_step};
 pub use formula::{Formula, Unreadable};
 pub use history::{ExtrusionMode, History, Operation, PointRef, RevolutionAxis};
 pub use outcome::Outcome;

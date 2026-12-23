@@ -24,8 +24,9 @@ Back to the [crate page](README.md).
   1 (#1196)
   File: `part/src/document/reference.rs`, `part/src/history/import.rs`,
   `part/src/document.rs`, `part/src/compaction.rs`
-  Way in: `PartDocument::made_editable`, `NotEditable`, `stands_on_an_import`, `Import`,
-  `Operation::Import`, `StepKind::Import`, `History::import`, `History::floor`;
+  Way in: `PartDocument::made_editable`, `why_not_editable`, `NotEditable`, `stands_on_an_import`,
+  `Import`, `Operation::Import`, `StepKind::Import`, `History::import`, `History::floor`,
+  `History::can_compact`;
   `part/tests/an_import_is_made_a_part_of_its_own.rs`
 
 | What one is after | File | Way in |

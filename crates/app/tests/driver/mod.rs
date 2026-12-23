@@ -599,7 +599,8 @@ impl larissa_app::ports::releases::Releases for Published {
 
 /// The platform's file dialogs as a test plays them: the save dialog answers
 /// what it was given to answer, the open dialog likewise, `None` being a
-/// dialog cancelled, and every question asked is kept, in order.
+/// dialog cancelled, and every question asked is kept, in order, as is every
+/// name the save dialog suggested.
 #[derive(Clone, Default)]
 pub struct Dialogs(std::sync::Arc<std::sync::Mutex<Played>>);
 
@@ -608,6 +609,7 @@ struct Played {
     saving: Option<PathBuf>,
     opening: Option<PathBuf>,
     asked: Vec<Asked>,
+    suggested: Vec<String>,
 }
 
 /// A question a dialog was asked: which dialog, and the extension it offered
@@ -624,11 +626,21 @@ impl Dialogs {
             saving,
             opening,
             asked: Vec::new(),
+            suggested: Vec::new(),
         })))
+    }
+
+    /// What the save dialog answers from now on.
+    pub fn answer_saving(&self, saving: Option<PathBuf>) {
+        self.played().saving = saving;
     }
 
     pub fn asked(&self) -> Vec<Asked> {
         self.played().asked.clone()
+    }
+
+    pub fn suggested(&self) -> Vec<String> {
+        self.played().suggested.clone()
     }
 
     fn played(&self) -> std::sync::MutexGuard<'_, Played> {
@@ -639,9 +651,10 @@ impl Dialogs {
 }
 
 impl larissa_app::ports::file_dialogs::FileDialogs for Dialogs {
-    fn save_to(&self, _suggested: &str, extension: &str) -> Option<PathBuf> {
+    fn save_to(&self, suggested: &str, extension: &str) -> Option<PathBuf> {
         let mut played = self.played();
         played.asked.push(Asked::Save(extension.to_owned()));
+        played.suggested.push(suggested.to_owned());
         played.saving.clone()
     }
 
@@ -1015,6 +1028,12 @@ pub fn world_point_on_screen(app: &App, point: DVec3) -> egui::Pos2 {
     inside_the_canvas(app, at, &format!("{point:?} of the world"))
 }
 
+/// The same, from the canvas' own corner: what the chrome around the view does
+/// as a part opens is no move of the view.
+pub fn where_in_the_view(app: &App, point: DVec3) -> egui::Vec2 {
+    world_point_on_screen(app, point) - canvas(app).min
+}
+
 /// The same for a point of the plane of the sketch being drawn, given in that
 /// sketch's own coordinates.
 pub fn sketch_point_on_screen(app: &App, point: DVec2) -> egui::Pos2 {
@@ -1184,6 +1203,28 @@ pub fn among_the_recent_parts(app: &App, name: &str) -> Option<egui::Rect> {
         .map(|node| node.rect())
         .filter(|at| at.left() >= column)
         .min_by(|one, other| one.area().total_cmp(&other.area()))
+}
+
+/// The lines of the recent parts, the top one first: the name each is called
+/// by, and where it stands.
+pub fn the_recent_lines(app: &App) -> Vec<(String, egui::Rect)> {
+    let title = where_it_reads(app, "Pièces récentes")
+        .unwrap_or_else(|| panic!("no « Pièces récentes » on screen: {:?}", said(app)));
+    let mut lines: Vec<(String, egui::Rect)> = app
+        .query_all_by_role(egui::accesskit::Role::Button)
+        .map(|button| (button.accesskit_node().label(), button.rect()))
+        .filter(|(_, at)| at.left() >= title.left() - 24.0 && at.top() >= title.bottom())
+        .map(|(name, at)| (name.unwrap_or_default(), at))
+        .collect();
+    lines.sort_by(|(_, one), (_, other)| one.top().total_cmp(&other.top()));
+    lines
+}
+
+/// The names of the recent parts, the last opened first.
+pub fn the_names_remembered(app: &App) -> Vec<String> {
+    (the_recent_lines(app).into_iter())
+        .map(|(name, _)| name)
+        .collect()
 }
 
 /// Opens a part from the home screen by a click on its name among the recent

@@ -24,6 +24,7 @@ pub mod file;
 pub mod formula;
 pub mod history;
 pub mod library;
+pub mod making_editable;
 pub mod matter;
 pub mod measure;
 pub mod outcome;

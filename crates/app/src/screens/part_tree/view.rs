@@ -4,14 +4,12 @@ use larissa_part::history::ExtrusionMode;
 
 use crate::lang::Catalogue;
 use crate::screens::part_tree::state::{
-    self, Body, Drawn, Kept, PartTree, Points, Row, TreeAction, Variable, clickable, clicked,
-    marked,
+    self, Body, Drawn, PartTree, Points, Row, TreeAction, Variable, clickable, clicked, marked,
 };
 use crate::screens::sketch::SketchEditor;
 use crate::screens::theme_colours;
 use crate::screens::viewport::ViewportState;
 use crate::ui::icon;
-use crate::ui::question::{Question, ask};
 use crate::ui::secondary_button::secondary_button;
 use crate::ui::theme::tokens;
 use crate::ui::tree_row::{Eye, TreeRow, folding_row, tree_note, tree_row};
@@ -20,7 +18,9 @@ use crate::wording::part_tree::{self as said, Problem, Rubric};
 mod history;
 mod pattern;
 mod reader;
+mod section;
 pub use history::compact_confirm;
+pub use section::section_delete_confirm;
 
 /// What the tree reads to mark its rows, and the one thing asked of it.
 struct Asked<'a> {
@@ -123,6 +123,7 @@ fn show(ui: &mut egui::Ui, asked: &mut Asked<'_>, lang: &Catalogue) {
     let laid = within_what_is_left.show(ui, |ui| {
         let margin = ui.spacing().scroll.content_margin;
         let top = ui.cursor().top() - margin.topf();
+        let mark = tree.experimental.as_deref();
         ui.spacing_mut().item_spacing.y = 0.0;
         for (rank, rubric) in tree.rubrics().into_iter().enumerate() {
             if rank > 0 {
@@ -133,12 +134,15 @@ fn show(ui: &mut egui::Ui, asked: &mut Asked<'_>, lang: &Catalogue) {
             match rubric {
                 Rubric::Sketches => {
                     for drawing in &tree.sketches {
-                        drawn(ui, drawing, asked, lang);
+                        drawn(ui, drawing, mark, asked, lang);
                     }
                 }
                 Rubric::Volumes => {
+                    if let Some(name) = &tree.import {
+                        import(ui, name, mark, asked);
+                    }
                     for body in &tree.bodies {
-                        made_of_matter(ui, body, asked, lang);
+                        made_of_matter(ui, body, mark, asked, lang);
                     }
                     if let Some(offered) = &tree.make_all_opaque {
                         make_all_opaque(ui, offered, asked);
@@ -146,7 +150,7 @@ fn show(ui: &mut egui::Ui, asked: &mut Asked<'_>, lang: &Catalogue) {
                 }
                 Rubric::Sections => {
                     for kept in &tree.sections {
-                        section(ui, kept, asked, lang);
+                        section::section(ui, kept, asked, lang);
                     }
                 }
                 Rubric::Variables => variables(ui, &tree.variables, asked, lang),
@@ -196,56 +200,32 @@ fn variables(ui: &mut egui::Ui, variables: &[Variable], asked: &mut Asked<'_>, l
     }
 }
 
-/// One kept section: a click on its eye shuts it by hand or opens it, a click
-/// on it opens it by hand, a double-click reopens it, and its menu deletes it.
-fn section(ui: &mut egui::Ui, kept: &Kept, asked: &mut Asked<'_>, lang: &Catalogue) {
-    let badge = kept.badge.map(|found| said::badge(lang, found));
-    let eye = said::section_eye(lang, kept.shown);
-    let row = TreeRow {
-        name: &kept.name,
-        selected: asked.viewport.kept_sections.is_on(kept.id),
-        badge: badge
-            .as_deref()
-            .zip(kept.badge.map(|found| worn(asked, found))),
-        eye: Some(Eye::Open(kept.shown, &eye)),
-        ..TreeRow::default()
-    };
-    let touched = tree_row(ui, row);
-    asked.ended(ui);
-    if touched.row.double_clicked() {
-        asked.action = TreeAction::EditSection(kept.id);
-    } else if touched.eye {
-        asked.action = TreeAction::ToggleSection(kept.id);
-    } else if touched.row.clicked() {
-        asked.action = TreeAction::SwitchSectionOn(kept.id);
-    }
-    touched.row.context_menu(|ui| {
-        if ui.button(lang.t("part_tree.delete")).clicked() {
-            asked.action = TreeAction::DeleteSection(kept.id);
-            ui.close();
-        }
-    });
-}
-
 /// The patch and the ink of a badge saying `found`, as the theme has its level.
 fn worn(asked: &Asked<'_>, found: Problem) -> (egui::Color32, egui::Color32) {
     theme_colours::worn(&asked.viewport.theme, found.level())
 }
 
-/// The question asked before deleting a section a drawing stands on.
-pub fn section_delete_confirm(ui: &egui::Ui, lang: &Catalogue) -> Option<bool> {
-    let question = Question {
-        title: lang.t("part_tree.delete_section_title"),
-        body: lang.t("part_tree.delete_section_body"),
-        yes: lang.t("part_tree.delete"),
-        no: lang.t("part_tree.delete_section_cancel"),
+/// The body the part was made from: no eye, as it is always drawn.
+fn import(ui: &mut egui::Ui, name: &str, mark: Option<&str>, asked: &mut Asked<'_>) {
+    let row = TreeRow {
+        name,
+        icon: Some((icon::PART, tokens::TEXT_QUIET)),
+        mark,
+        ..TreeRow::default()
     };
-    ask(ui, "section_delete_confirm", &question)
+    tree_row(ui, row);
+    asked.ended(ui);
 }
 
 /// One volume: C11's button stepping it round its three states, whether it
 /// adds or cuts, its name, its badge and its state written on the right.
-fn made_of_matter(ui: &mut egui::Ui, body: &Body, asked: &mut Asked<'_>, lang: &Catalogue) {
+fn made_of_matter(
+    ui: &mut egui::Ui,
+    body: &Body,
+    mark: Option<&str>,
+    asked: &mut Asked<'_>,
+    lang: &Catalogue,
+) {
     let badge = body.badge.map(|found| said::badge(lang, found));
     let made = match body.mode {
         ExtrusionMode::Add => (icon::EXTRUSION_ADD, tokens::VOLUME_ADD),
@@ -266,6 +246,7 @@ fn made_of_matter(ui: &mut egui::Ui, body: &Body, asked: &mut Asked<'_>, lang: &
             .zip(body.badge.map(|found| worn(asked, found))),
         eye: Some(Eye::Pictured(drawn, &body.visibility_button)),
         icon: Some(made),
+        mark,
         ..TreeRow::default()
     };
     let id = egui::Id::new(("body", body.step));
@@ -290,7 +271,13 @@ fn made_of_matter(ui: &mut egui::Ui, body: &Body, asked: &mut Asked<'_>, lang: &
 /// single click folds; only a double-click reopens the sketch, so that walking
 /// the tree cannot drop the user into drawing by accident. The sketch being
 /// drawn on stands selected and open.
-fn drawn(ui: &mut egui::Ui, drawing: &Drawn, asked: &mut Asked<'_>, lang: &Catalogue) {
+fn drawn(
+    ui: &mut egui::Ui,
+    drawing: &Drawn,
+    mark: Option<&str>,
+    asked: &mut Asked<'_>,
+    lang: &Catalogue,
+) {
     let lit = asked.viewport.eye_lit(asked.document, drawing.sketch);
     let eye = said::eye(lang, lit);
     let badge = drawing.badge.map(|found| said::badge(lang, found));
@@ -303,6 +290,7 @@ fn drawn(ui: &mut egui::Ui, drawing: &Drawn, asked: &mut Asked<'_>, lang: &Catal
             .as_deref()
             .zip(drawing.badge.map(|found| worn(asked, found))),
         eye: Some(Eye::Open(lit, &eye)),
+        mark,
         ..TreeRow::default()
     };
     let id = egui::Id::new(("sketch", drawing.step));

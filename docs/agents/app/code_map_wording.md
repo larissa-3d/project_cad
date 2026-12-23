@@ -11,6 +11,7 @@ Back to the [crate page](README.md).
 | What a dimension measures and spans | `app/src/wording/dimension.rs` | `label`, `spans` |
 | A size written from variables, and what is wrong with a formula | `app/src/wording/formula.rs` | `sized`, `unreadable`, `unusable` |
 | What the part says when it refuses a change to its variables, a reference part's among them | `app/src/wording/variables.rs` | `refused`, `name` |
+| Why an import is not made editable, and that no part is written at a path that is not a `.lpart` (#1196) | `app/src/wording/making_editable.rs` | `why_not`, `not_a_part_s_path` |
 | What a measure says, one number per side of its triangle | `app/src/wording/measure.rs` | `says`, `Said` |
 | What an operation just did, said to the user | `app/src/wording/outcome.rs` | `message` |
 | What a rule of the drawing is called and marked | `app/src/wording/constraints.rs` | `label`, `mark`, `axis` |

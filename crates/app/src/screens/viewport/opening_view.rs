@@ -1,4 +1,4 @@
-//! The view a part opens with, asked for again.
+//! The view a part opens with: asked for again, or taken over from another.
 
 use larissa_render::ViewTransition;
 
@@ -25,5 +25,13 @@ impl ViewportState {
             opening.pitch(),
         ));
         self.mode = ViewMode::Free;
+    }
+
+    /// Stands where `other` does, on its plane if it lies on one, a turn under
+    /// way carried on; nothing else of `other` is taken over.
+    pub(crate) fn stand_as(&mut self, other: &Self) {
+        self.camera = other.camera;
+        self.mode = other.mode;
+        self.transition = other.transition;
     }
 }

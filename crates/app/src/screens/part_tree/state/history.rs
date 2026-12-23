@@ -9,11 +9,11 @@
 //! always given it.
 
 use larissa_part::feature::Feature;
-use larissa_part::history::{BlendShape, Operation, PointRef};
+use larissa_part::history::{BlendShape, Operation, PointRef, StepKind};
 use larissa_part::{Formula, PartDocument, Variables};
 
-use super::numbered;
 use super::volumes::{mode_key, volume_name};
+use super::{experimental, numbered};
 use crate::lang::Catalogue;
 use crate::wording::{self, dimension, formula};
 
@@ -39,6 +39,9 @@ pub struct HistoryLine {
     pub blend: Option<(usize, BlendShape)>,
     /// What a pattern laying a full turn short of its count says of itself.
     pub capped: Option<String>,
+    /// What an action opening a step is marked with in a part made from an
+    /// import; nothing on one recorded under the step already open.
+    pub mark: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -52,6 +55,7 @@ impl History {
     pub fn of(document: &PartDocument, lang: &Catalogue) -> Self {
         let variables = document.variables();
         let applied = document.history.applied();
+        let experimental = experimental(document, lang);
         let (mut sketches, mut volumes) = (0, 0);
         let mut lines = Vec::new();
         for (step, operation) in document.history.operations().iter().enumerate() {
@@ -134,6 +138,7 @@ impl History {
                     .number_at(step)
                     .and_then(|number| document.capped_at(number))
                     .map(|capped| wording::pattern::step_capped(lang, capped)),
+                mark: StepKind::opened_by(operation).and_then(|_| experimental.clone()),
             });
         }
         let actions = counted(lang, lines.len());

@@ -1,6 +1,8 @@
 //! One line of a history: its number in monospace, its name beside it, and
 //! under the name a quieter line saying what it did. The line is one button,
-//! read « 2. Rectangle »; the detail is a text of its own beneath.
+//! read « 2. Rectangle »; the detail is a text of its own beneath, and the
+//! line's mark, when it has one, another at the end of the name's line — or in
+//! the place of the detail, when there is none.
 
 use egui::{
     Align, Align2, FontId, Label, Layout, Rect, Response, RichText, Sense, Ui, UiBuilder,
@@ -29,6 +31,8 @@ pub struct HistoryLine<'a> {
     pub current: bool,
     pub undone: bool,
     pub warned: bool,
+    /// A quiet word on the whole line.
+    pub mark: Option<&'a str>,
 }
 
 pub fn history_line(ui: &mut Ui, line: HistoryLine<'_>) -> Response {
@@ -63,13 +67,34 @@ pub fn history_line(ui: &mut Ui, line: HistoryLine<'_>) -> Response {
         quiet,
     );
     let text_left = rect.left() + NUMBER_COLUMN;
-    painter.text(
+    let named = painter.text(
         pos2(text_left, top),
         Align2::LEFT_TOP,
         line.name,
         FontId::proportional(TYPOGRAPHY_SIZES_BUTTON),
         ink,
     );
+    let quietly = |said: &str| {
+        let text = RichText::new(said)
+            .size(TYPOGRAPHY_SIZES_DETAIL)
+            .color(quiet);
+        Label::new(text).truncate().selectable(false)
+    };
+    let (beside, detail) = match line.mark {
+        Some(mark) if line.detail.is_empty() => (None, mark),
+        mark => (mark, line.detail),
+    };
+    if let Some(mark) = beside {
+        let right = rect.right() - SPACING_M;
+        let left = (named.right() + SPACING_M).min(right);
+        let room = Rect::from_x_y_ranges(left..=right, named.y_range());
+        ui.new_child(
+            UiBuilder::new()
+                .max_rect(room)
+                .layout(Layout::right_to_left(Align::Center)),
+        )
+        .add(quietly(mark));
+    }
 
     let under = Rect::from_min_max(
         pos2(text_left, top + DETAIL_BELOW),
@@ -80,9 +105,6 @@ pub fn history_line(ui: &mut Ui, line: HistoryLine<'_>) -> Response {
             .max_rect(under)
             .layout(Layout::left_to_right(Align::Min)),
     );
-    let detail = RichText::new(line.detail)
-        .size(TYPOGRAPHY_SIZES_DETAIL)
-        .color(quiet);
-    inside.add(Label::new(detail).truncate().selectable(false));
+    inside.add(quietly(detail));
     response
 }

@@ -2,10 +2,9 @@
 //! the first step of a part, kept in it byte for byte, and what is done next
 //! stands on the body that file gives.
 //!
-//! Closes #1196 — the part's half, the first of two pull requests, after which
-//! the issue stays open. The second is the interface's, whose bullets go in
-//! `crates/app/tests/making_an_import_editable.rs`; those it alone can hold say
-//! so here.
+//! Closes #1196 — the part document's half; the whole transcription is in
+//! `crates/app/tests/making_an_import_editable.rs`, where the bullets the
+//! interface alone can hold name their tests.
 //! - An imported part made editable is saved as an `.lpart` whose first step is
 //!   the import, and reopening it gives the same body: the same volume and face
 //!   count — made editable, the part is no reference any more, and its history
@@ -29,8 +28,10 @@
 //!   holds that such a part says 2; the sentence it is told with is held in
 //!   `crates/app/src/wording/part_file/tests.rs`
 //! - The interface marks the import and the steps on it as experimental — no
-//!   test: the second pull request's. What the interface asks to know it, the
-//!   name of the file a part stands on, is held by the first bullet
+//!   test: here; held in `crates/app/tests/making_an_import_editable.rs` by
+//!   `the_import_and_every_step_on_it_say_they_are_experimental`. What the
+//!   interface asks to know it, the name of the file a part stands on, is held
+//!   by the first bullet
 //!
 //! What the issue says must not break:
 //! - #1185: an imported part that was not made editable stays read-only and is

@@ -137,6 +137,11 @@ pub struct Variable {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct PartTree {
     pub variables: Vec<Variable>,
+    /// The body the part was made from, by the name of its file, when it was
+    /// made from an import.
+    pub import: Option<String>,
+    /// What the import and each sketch and volume over it are marked with.
+    pub experimental: Option<String>,
     pub bodies: Vec<Body>,
     pub sketches: Vec<Drawn>,
     pub sections: Vec<Kept>,
@@ -165,6 +170,13 @@ impl Problem {
     }
 }
 
+/// The word on every step of a part made from an import, which all stand on
+/// it: a mark, and not a [`Problem`], as nothing is wrong with them.
+fn experimental(document: &PartDocument, lang: &Catalogue) -> Option<String> {
+    let stands_on_one = document.stands_on_an_import().is_some();
+    stands_on_one.then(|| lang.t("part_tree.experimental"))
+}
+
 fn gravest(declined: bool, lost: bool, unstable: bool) -> Option<Problem> {
     [
         (declined, Problem::NotBuilt),
@@ -188,6 +200,7 @@ impl PartTree {
                     }),
                 })
                 .collect(),
+            experimental: experimental(document, lang),
             ..Self::default()
         };
         let mut sketches = 0;
@@ -205,6 +218,9 @@ impl PartTree {
                 .and_then(|number| document.unstable_at(number))
                 .map(|unstable| wording::unstable::notice(lang, unstable));
             match operation {
+                Operation::Import(_) => {
+                    tree.import = Some(wording::history::label(lang, variables, operation));
+                }
                 Operation::CreateSketch { .. } | Operation::CreateSketchOnSection { .. } => {
                     let sketch = sketches;
                     sketches += 1;
@@ -244,7 +260,7 @@ impl PartTree {
 
     /// The headings the panel shows, top to bottom.
     pub fn rubrics(&self) -> Vec<Rubric> {
-        let made = !self.bodies.is_empty();
+        let made = self.import.is_some() || !self.bodies.is_empty();
         [
             (Rubric::Sketches, true),
             (Rubric::Volumes, made),
@@ -258,6 +274,7 @@ impl PartTree {
 
     pub fn is_empty(&self) -> bool {
         self.variables.is_empty()
+            && self.import.is_none()
             && self.bodies.is_empty()
             && self.sketches.is_empty()
             && self.sections.is_empty()

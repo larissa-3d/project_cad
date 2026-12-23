@@ -259,9 +259,14 @@ What sets it apart from the other steps:
   than a part keeps is not made a part.
 - **It is never undone.** Undo and a click in the history stop at it: undone, it
   would be dropped by the next thing drawn, and the part would have lost the
-  file it stands on. A compaction keeps it as it is, before the variables.
+  file it stands on. A compaction keeps it as it is, before the variables, and
+  is not offered while the import is all there is.
 - **It fixes the scale**, a unit of the drawing being a millimetre: the solid has
   its size already, so no first dimension gives the part its own.
+- **It is marked experimental, and so is every step over it**: a quiet
+  « expérimental » on its row, which heads the volumes, on each sketch and
+  volume, and on each line of the history that opens a step. It has no eye, as
+  it is always drawn, and it is the first box of the step reader.
 - **A part that has lost it does not open.** With the file missing from the
   archive, or declined by the reader when no cache answers for it, the part is
   refused with that reason: opened without its body, the next save would write

@@ -305,30 +305,9 @@ fn a_part_of_one_s_own_given_on_the_command_line_opens_as_before() {
     );
 }
 
-/// The lines of the recent parts, the top one first: the name each is called
-/// by, and where it stands.
-fn the_recent_lines(app: &driver::App) -> Vec<(String, egui::Rect)> {
-    let title = driver::where_it_reads(app, "Pièces récentes")
-        .unwrap_or_else(|| panic!("no « Pièces récentes » on screen: {:?}", driver::said(app)));
-    let mut lines: Vec<(String, egui::Rect)> = app
-        .query_all_by_role(egui::accesskit::Role::Button)
-        .map(|button| (button.accesskit_node().label(), button.rect()))
-        .filter(|(_, at)| at.left() >= title.left() - 24.0 && at.top() >= title.bottom())
-        .map(|(name, at)| (name.unwrap_or_default(), at))
-        .collect();
-    lines.sort_by(|(_, one), (_, other)| one.top().total_cmp(&other.top()));
-    lines
-}
-
-fn the_names_remembered(app: &driver::App) -> Vec<String> {
-    (the_recent_lines(app).into_iter())
-        .map(|(name, _)| name)
-        .collect()
-}
-
 /// Where the recent line called exactly `name` stands.
 fn the_recent_line(app: &driver::App, name: &str) -> egui::Rect {
-    let lines = the_recent_lines(app);
+    let lines = driver::the_recent_lines(app);
     (lines.iter())
         .find_map(|(called, at)| (called == name).then_some(*at))
         .unwrap_or_else(|| {
@@ -450,7 +429,7 @@ fn the_step_opened_last_heads_the_recent_parts_told_from_a_part_of_one_s_own_by_
 
     driver::click(&mut app, IMPORT);
     driver::click(&mut app, "Accueil");
-    let once_imported = the_names_remembered(&app);
+    let once_imported = driver::the_names_remembered(&app);
     assert_eq!(
         once_imported,
         ["bracket.step", "bracket"],
@@ -463,12 +442,12 @@ fn the_step_opened_last_heads_the_recent_parts_told_from_a_part_of_one_s_own_by_
         driver::said(&app)
     );
     driver::click(&mut app, "Accueil");
-    let once_the_part_reopened = the_names_remembered(&app);
+    let once_the_part_reopened = driver::the_names_remembered(&app);
     click_the_recent_line(&mut app, "bracket.step");
     driver::click(&mut app, "Accueil");
 
     assert_eq!(
-        (once_the_part_reopened, the_names_remembered(&app)),
+        (once_the_part_reopened, driver::the_names_remembered(&app)),
         (
             vec!["bracket".to_owned(), "bracket.step".to_owned()],
             vec!["bracket.step".to_owned(), "bracket".to_owned()],
@@ -551,13 +530,13 @@ fn a_remembered_step_moved_or_deleted_outside_the_app_still_shows_and_says_its_f
             driver::said(&app)
         );
         assert_eq!(
-            the_names_remembered(&app),
+            driver::the_names_remembered(&app),
             ["bracket.step"],
             "{test}: the recent parts until the next start"
         );
         drop(app);
         assert_eq!(
-            the_names_remembered(&driver::open_again(test)),
+            driver::the_names_remembered(&driver::open_again(test)),
             Vec::<String>::new(),
             "{test}: the recent parts of the application started again"
         );
@@ -582,7 +561,7 @@ fn a_step_the_reader_declines_is_not_remembered() {
             driver::said(app)
         );
         assert_eq!(
-            the_names_remembered(app),
+            driver::the_names_remembered(app),
             Vec::<String>::new(),
             "the recent parts, once a STEP file opened from {from} was declined"
         );
@@ -680,7 +659,7 @@ fn a_step_double_clicked_in_the_library_opens_as_an_import() {
     assert_the_bracket_is_open_as_an_import(&mut app, "the library", "bracket.step", "bracket");
     driver::click(&mut app, "Accueil");
     assert_eq!(
-        the_names_remembered(&app),
+        driver::the_names_remembered(&app),
         ["bracket.step"],
         "the recent parts, once the STEP was opened from the library"
     );

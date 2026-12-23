@@ -20,17 +20,20 @@ See also: [sketch](sketch.md) · [history](history.md)
 
 The title bar reads as a breadcrumb: « Accueil », which goes back to the home
 screen, then the part's name, its file on hover, then where the view stands, in
-a pill — the sketch open (« Esquisse 2 »), else the section view, else the
-kept section shown (« Coupe 1 »), else the plane the view is turned to, else
-« Vue 3D libre ». In the middle of the window, whatever the breadcrumb's
-length, the message answering the last gesture — a hint, a refusal, a
-confirmation — stands in a pill of its own behind an amber dot, and gives way
+a pill — the sketch open (« Esquisse 2 »), else the section view, else the kept
+section shown (« Coupe 1 »), else the plane the view is turned to, else « Vue 3D
+libre ». A pill beside it names the file of an import opened read only, with the
+button that [makes it editable](#making-an-import-editable) on its right, or the
+import a part was made from. A name or a file too long for the window is cut
+short, the whole of it on hover. In the middle of the window, whatever the
+breadcrumb's length, the message answering the last gesture — a hint, a refusal,
+a confirmation — stands in a pill of its own behind an amber dot, and gives way
 to the next. A write that fails — saving the part, an export, the settings —
-takes the pill in red, the message before it gone, and gives way in
-turn to the next message or the next command; a write that succeeds meanwhile
-takes nothing back. A message too long for the room left is cut short, the
-whole of it on hover. The home screen has no pill: its errors stand in a red
-bar along the bottom.
+takes the pill in red, the message before it gone, and gives way in turn to the
+next message or the next command; a write that succeeds meanwhile takes nothing
+back. A message too long for the room left is cut short, the whole of it on
+hover. The home screen has no pill: its errors stand in a red bar along the
+bottom.
 
 At the bottom right of the view, the view bar carries « Recadrer », « Vue en
 coupe », « Matière devant » and the cursor's coordinates; see
@@ -99,6 +102,25 @@ name; renaming it changes the rest of its name and leaves its contents alone.
 
 The library is walked when the panel opens and when something is known to have
 changed — never every frame. The ↺ button reads it again.
+
+## Making an import editable
+
+A STEP or an STL file opens read only: it is looked at, measured, cut through
+and exported, and nothing changes it. « Rendre modifiable (expérimental)… », in
+the title bar beside the pill that says so, asks where to save a new part and
+opens it in place of the import, seen from where the import was. The part is
+named after the file it is saved in and stands on
+[a copy of the STEP file](history.md#an-import-is-the-first-step-and-the-part-keeps-its-step-file),
+which itself is never written.
+
+The import gives way only once the part is on the disk. Given up, the dialog
+changes nothing; a name already taken, a file that is not a `.lpart` or a write
+that fails leaves the import open and is said in the title bar's pill. A name
+already taken is refused even after the system's dialog has offered to replace
+it, since the dialog may have asked before the extension was added.
+
+The button is greyed, its reason on hover, on an STL, on a file of several
+bodies, and on a STEP file longer than a part keeps.
 
 ## What is missing
 

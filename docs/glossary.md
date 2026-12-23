@@ -126,7 +126,7 @@ wording. Where a term carries a rule, the rule is on the line under it.
 | `Step` | étape | One major step — an import, a sketch, an extrusion — and the operations under it. |
 | `Import`, `StepKind::Import` | import | The STEP file a part stands on: its first step, kept whole in the `.lpart` and read again at a replay. |
 | `is_reference` | corps de référence | A part that is only what a STEP or an STL file held: no history, never changed, never written. |
-| `made_editable`, `NotEditable` | — | A reference made a part of its own, standing on the import of its file; or why it is not. |
+| `made_editable`, `NotEditable` | rendre modifiable | A reference made a part of its own, standing on the import of its file; or why it is not. |
 | `PartState` | — | The geometry, rebuilt from the history. |
 | `rebuild` | — | Replaying the history from nothing. |
 | `PartDocument` | pièce | The history and its metadata. What a `.lpart` holds. |

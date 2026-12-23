@@ -147,6 +147,7 @@ fn history(
                     current: line.current,
                     undone: line.undone,
                     warned: line.capped.is_some(),
+                    mark: line.mark.as_deref(),
                 };
                 let mut response = history_line(ui, shown);
                 if let Some(said) = &line.capped {
@@ -180,7 +181,11 @@ fn history(
             }
         });
     ui.add_space(SPACING_S);
-    if quiet_link(ui, &lang.t("part_tree.history.compact")).clicked() {
+    let compact = lang.t("part_tree.history.compact");
+    let link = ui.add_enabled_ui(document.history.can_compact(), |ui| {
+        quiet_link(ui, &compact)
+    });
+    if link.inner.clicked() {
         action = TreeAction::AskToCompact;
     }
     action

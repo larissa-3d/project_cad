@@ -1,6 +1,11 @@
 //! The step reader, the card above the history in the Part panel: one box per
-//! key step the part stands on — a sketch, a volume or a section kept. A
-//! section left unsaved is only a look, and no step.
+//! key step the part stands on — the import it is made from, a sketch, a
+//! volume or a section kept. A section left unsaved is only a look, and no
+//! step.
+//!
+//! A box is a key step, whatever the tree says of it: the canvas and the
+//! history count the key steps, and a box left out would have every box after
+//! it name one step and read the part to another.
 
 use std::collections::HashMap;
 
@@ -11,14 +16,16 @@ use super::PartTree;
 use crate::lang::Catalogue;
 use crate::screens::viewport::ViewportState;
 use crate::ui::badge::Level;
+use crate::wording;
 use crate::wording::part_tree::{self as said, Problem};
 
-/// One key step, named as its row in the tree is.
+/// One key step, named as its row in the tree is, or as its line in the
+/// history where the tree gives it no name of its own.
 #[derive(Clone, Debug, PartialEq)]
 pub struct KeyStep {
     pub kind: StepKind,
     /// Whether a volume adds matter or takes it away, as its row in the tree
-    /// says; nothing for a sketch or a section.
+    /// says; nothing for any other step.
     pub mode: Option<ExtrusionMode>,
     pub name: String,
     /// Played: at or before the reading point.
@@ -73,23 +80,21 @@ impl StepReader {
             .map(|body| (body.step, body.mode))
             .collect();
         let rows = rows(&tree);
+        let variables = document.variables();
         let mut steps: Vec<(KeyStep, Option<Problem>)> = key_steps(document)
-            .filter_map(|(step, _, kind)| {
-                let (name, problem) = rows.get(&step)?;
-                let mode = modes.get(&step).copied();
-                Some((kind, mode, name.to_string(), *problem))
-            })
             .enumerate()
-            .map(|(rank, (kind, mode, name, problem))| {
-                let applied = played(rank);
-                let alert = problem.map(Problem::level);
+            .map(|(rank, (opened_at, operation, kind))| {
+                let (name, problem) = match rows.get(&opened_at) {
+                    Some((name, problem)) => (name.to_string(), *problem),
+                    None => (wording::history::label(lang, variables, operation), None),
+                };
                 let step = KeyStep {
                     kind,
-                    mode,
+                    mode: modes.get(&opened_at).copied(),
                     name,
-                    applied,
+                    applied: played(rank),
                     current: false,
-                    alert,
+                    alert: problem.map(Problem::level),
                 };
                 (step, problem)
             })
@@ -114,14 +119,14 @@ impl StepReader {
     }
 }
 
-/// The key steps in effect, in the part's order — each sketch, each volume
-/// and each section kept — with the place of the operation that opens each
-/// among the operations applied.
+/// The key steps in effect, in the part's order and as many as the history
+/// counts — the import, each sketch, each volume and each section kept — with
+/// the place of the operation that opens each among the operations applied.
 pub fn key_steps(document: &PartDocument) -> impl Iterator<Item = (usize, &Operation, StepKind)> {
     let history = &document.history;
-    history.key_steps().filter_map(|(_, step)| {
-        let operation = history.operations().get(step)?;
-        Some((step, operation, StepKind::opened_by(operation)?))
+    history.key_steps().map(|(place, opened_at)| {
+        let kind = history.steps()[place].kind();
+        (opened_at, &history.operations()[opened_at], kind)
     })
 }
 

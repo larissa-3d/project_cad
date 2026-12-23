@@ -6,42 +6,61 @@ use crate::ui::alert_line::alert_line;
 use crate::ui::alerts_button::alerts_button;
 use crate::ui::icon;
 use crate::ui::panel_toggle::panel_button;
-use crate::ui::pill::{MESSAGE_HEIGHT, Tone, message_pill, pill};
+use crate::ui::pill::{MESSAGE_HEIGHT, Tone, message_pill, name_within, pill, pill_within};
+use crate::ui::secondary_button::{secondary_button, secondary_button_width};
 use crate::ui::sheet::sheet_under;
 
-use super::state::{Alert, AlertButton, Said, TitleBar};
+use super::Asked;
+use super::state::{Alert, AlertButton, MakeEditable, Said, TitleBar};
 use crate::screens::part_tree::TreeAction;
 
 /// How wide P2 of `docs/redesign/part-screen.md` draws the list of alerts, in
 /// points, which the tokens do not carry.
 const LIST_WIDTH: f32 = 340.0;
 
-/// Draws the title bar along the top of the screen, and says whether the way
-/// home was clicked and what an alert's button asked of the tree. The message stands in the middle of the window rather
-/// than of what the breadcrumb leaves, so it does not move as the part's name
-/// grows; the count of alerts at its right end, which the message never covers,
-/// and their list under it while `list_open` says so.
+/// What a long name and a long notice leave of the bar, in points, to the
+/// message and to the count of alerts.
+const LEFT_TO_THE_MESSAGE: f32 = 240.0;
+
+/// Draws the title bar along the top of the screen, and says what was asked on
+/// it. The message stands in the middle of the window rather than of what the
+/// breadcrumb leaves, so it does not move as the part's name grows; the count of
+/// alerts at its right end, which the message never covers, and their list under
+/// it while `list_open` says so. A file's name may be of any length: what names
+/// it is cut short before it pushes the rest out of the window.
 pub fn show(
     ui: &mut egui::Ui,
     bar: &TitleBar<'_>,
     list_open: &mut bool,
     (theme, lang): (&Theme, &Catalogue),
-) -> (bool, TreeAction) {
+) -> Asked {
     let middle = ui.ctx().content_rect().center().x;
-    let (home, count) = egui::Panel::top("part_title_bar")
+    let label = lang.t("making_editable.button");
+    let (home, make_editable, count) = egui::Panel::top("part_title_bar")
         .show(ui, |ui| {
             let row = egui::vec2(ui.available_width(), MESSAGE_HEIGHT);
             let centred = egui::Layout::left_to_right(egui::Align::Center);
             ui.allocate_ui_with_layout(row, centred, |ui| {
                 let home = panel_button(ui, false, icon::HOME, lang.t("app.home")).clicked();
                 ui.weak("/");
-                ui.strong(bar.name)
+                let button = match &bar.make_editable {
+                    Some(_) => secondary_button_width(ui, &label),
+                    None => 0.0,
+                };
+                let spare = |ui: &egui::Ui| ui.available_width() - button - LEFT_TO_THE_MESSAGE;
+                let widest_name = match &bar.notice {
+                    Some(_) => spare(ui) / 3.0,
+                    None => spare(ui),
+                };
+                name_within(ui, bar.name, widest_name)
                     .on_hover_text(bar.path.display().to_string());
                 ui.weak("/");
                 pill(ui, &bar.view);
                 if let Some(notice) = &bar.notice {
-                    pill(ui, notice);
+                    pill_within(ui, notice, spare(ui));
                 }
+                let make_editable = (bar.make_editable.as_ref())
+                    .is_some_and(|offer| make_editable_pressed(ui, offer, &label));
                 let from_the_right = egui::Layout::right_to_left(egui::Align::Center);
                 ui.with_layout(from_the_right, |ui| {
                     let count = bar
@@ -57,21 +76,32 @@ pub fn show(
                             message_pill(ui, middle, text, tone);
                         }
                     });
-                    (home, count)
+                    (home, make_editable, count)
                 })
                 .inner
             })
             .inner
         })
         .inner;
-    let asked = match count {
+    let of_the_tree = match count {
         Some(count) => list(ui.ctx(), &bar.alerts, (&count, list_open), (theme, lang)),
         None => {
             *list_open = false;
             TreeAction::None
         }
     };
-    (home, asked)
+    Asked {
+        home,
+        make_editable,
+        of_the_tree,
+    }
+}
+
+fn make_editable_pressed(ui: &mut egui::Ui, offer: &MakeEditable, label: &str) -> bool {
+    secondary_button(ui, offer.enabled, label)
+        .on_hover_text(&offer.on_hover)
+        .on_disabled_hover_text(&offer.on_hover)
+        .clicked()
 }
 
 /// The list of the part's alerts, hung under their count, and what the button

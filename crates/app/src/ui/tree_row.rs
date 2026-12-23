@@ -1,6 +1,8 @@
 //! One row of a tree: C10 of `docs/redesign/components.md`. The eye in a
 //! column of its own on the left, then the row itself indented by its depth —
-//! a chevron, an icon, its name — and on the right its badge and its value.
+//! a chevron, an icon, its name — and on the right its badge and its value. A
+//! row marked is taller, its mark written under its name: a name, a badge and
+//! a value leave no room beside them in the panel.
 
 use std::ops::RangeInclusive;
 
@@ -15,7 +17,7 @@ use crate::ui::icon::{Icon, IconSize};
 use crate::ui::theme::tokens::{
     ACCENT_AMBER_BACKGROUND, ACCENT_AMBER_TEXT, BACKGROUND_HOVER, BORDER_GROUP, RADIUS_BUTTON,
     SPACING_M, SPACING_S, TEXT_PRIMARY, TEXT_QUIET, TYPOGRAPHY_SIZES_BUTTON,
-    TYPOGRAPHY_SIZES_MONO_VALUE,
+    TYPOGRAPHY_SIZES_DETAIL, TYPOGRAPHY_SIZES_MONO_VALUE,
 };
 
 /// C10's measures in points, which the tokens do not carry: a row's height,
@@ -27,6 +29,10 @@ const CHEVRON_BOX: f32 = 18.0;
 /// Room for C11's eye, 22 points wide, on every row whether it has one or not,
 /// so that every row of a depth starts on one edge.
 const EYE_COLUMN: f32 = 22.0 + SPACING_S;
+/// How much taller a row is for its mark, and how far below the row's top the
+/// mark starts, close under the name.
+const MARK: f32 = 10.0;
+const MARK_BELOW: f32 = 21.0;
 
 /// What a row shows. A row folds when it has `unfolded`, and is drawn open or
 /// shut by it.
@@ -49,6 +55,8 @@ pub struct TreeRow<'a> {
     pub icon: Option<(Icon, Color32)>,
     /// The picture's size, when not a line of the tree's.
     pub icon_size: Option<IconSize>,
+    /// A quiet word under the name.
+    pub mark: Option<&'a str>,
     /// A click on it asks nothing: it reads as text, not as a button.
     pub inert: bool,
 }
@@ -71,14 +79,16 @@ pub struct Touched {
 }
 
 pub fn tree_row(ui: &mut Ui, row: TreeRow<'_>) -> Touched {
-    let (line, spot) = ui.allocate_exact_size(vec2(ui.available_width(), HEIGHT), Sense::hover());
-    let mut inside = ui.new_child(UiBuilder::new().id_salt(spot.id).max_rect(line));
+    let height = HEIGHT + row.mark.map_or(0.0, |_| MARK);
+    let (whole, spot) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
+    let line = whole.with_max_y(whole.top() + HEIGHT);
+    let mut inside = ui.new_child(UiBuilder::new().id_salt(spot.id).max_rect(whole));
     let start = line.left() + EYE_COLUMN + row.depth as f32 * INDENT;
     for depth in 0..row.depth {
         let x = line.left() + EYE_COLUMN + depth as f32 * INDENT + CHEVRON_BOX / 2.0;
         inside
             .painter()
-            .vline(x, line.y_range(), Stroke::new(1.0, BORDER_GROUP));
+            .vline(x, whole.y_range(), Stroke::new(1.0, BORDER_GROUP));
     }
 
     let named = inside
@@ -106,7 +116,7 @@ pub fn tree_row(ui: &mut Ui, row: TreeRow<'_>) -> Touched {
         end = room.left();
     }
 
-    let area = Rect::from_x_y_ranges(start..=end.max(start), line.y_range());
+    let area = Rect::from_x_y_ranges(start..=end.max(start), whole.y_range());
     let sense = if row.inert {
         Sense::hover()
     } else {
@@ -118,7 +128,12 @@ pub fn tree_row(ui: &mut Ui, row: TreeRow<'_>) -> Touched {
         true => WidgetInfo::labeled(WidgetType::Label, ui.is_enabled(), &name),
         false => WidgetInfo::selected(WidgetType::Button, ui.is_enabled(), row.selected, &name),
     });
-    paint(&inside, &row, area, &response);
+    paint(&inside, &row, area, line.center().y, &response);
+    if let Some(said) = row.mark {
+        let left = start + CHEVRON_BOX + pictured(&row);
+        let right = (whole.right() - SPACING_M).max(left);
+        under(&mut inside, whole, left..=right, said);
+    }
 
     let mut eye_clicked = false;
     if let Some(shown) = row.eye {
@@ -174,7 +189,23 @@ fn beside(ui: &mut Ui, line: Rect, room: RangeInclusive<f32>, value: &str) -> f3
     left - SPACING_M
 }
 
-fn paint(ui: &Ui, row: &TreeRow<'_>, area: Rect, response: &Response) {
+/// Writes a row's mark under its name, across `room`.
+fn under(ui: &mut Ui, whole: Rect, room: RangeInclusive<f32>, mark: &str) {
+    let laid = Rect::from_x_y_ranges(room, whole.top() + MARK_BELOW..=whole.bottom());
+    let text = RichText::new(mark)
+        .size(TYPOGRAPHY_SIZES_DETAIL)
+        .color(TEXT_QUIET);
+    ui.scope_builder(
+        UiBuilder::new()
+            .max_rect(laid)
+            .layout(Layout::left_to_right(Align::Min)),
+        |ui| ui.add(Label::new(text).truncate().selectable(false)),
+    );
+}
+
+/// The row's own drawing, over `area`, all of it on the line whose middle is
+/// `middle`.
+fn paint(ui: &Ui, row: &TreeRow<'_>, area: Rect, middle: f32, response: &Response) {
     let painter = ui.painter().with_clip_rect(area);
     let fill = match (row.selected, response.hovered() && !row.inert) {
         (true, _) => Some(ACCENT_AMBER_BACKGROUND),
@@ -189,7 +220,6 @@ fn paint(ui: &Ui, row: &TreeRow<'_>, area: Rect, response: &Response) {
         (false, true) => TEXT_QUIET,
         (false, false) => row.ink.unwrap_or(TEXT_PRIMARY),
     };
-    let middle = area.center().y;
     if let Some(open) = row.unfolded {
         chevron(
             &painter,

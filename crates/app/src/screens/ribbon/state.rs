@@ -212,7 +212,7 @@ pub fn is_enabled(
     match command {
         Command::Undo => document.history.can_undo(),
         Command::Redo => document.history.can_redo(),
-        Command::CompactHistory => !document.history.is_empty(),
+        Command::CompactHistory => document.history.can_compact(),
         Command::SelectAll => drawing && editor.tool == Tool::Select,
         Command::FinishSketch | Command::NextMatterInFront => drawing,
         Command::ToolSelect

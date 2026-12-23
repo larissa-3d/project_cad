@@ -54,7 +54,8 @@ Colours, sizes and radii refer to `tokens.json`.
 - Value on the right in monospace 11 px, colour `text.quiet`.
 - Variants:
   - selected: amber background at 12% opacity, text `#F7D29E`;
-  - dimmed (hidden element): text `text.quiet`.
+  - dimmed (hidden element): text `text.quiet`;
+  - marked: 38 px high, the mark (« expérimental ») under the name in 11.5 px, colour `text.quiet`.
 - Indentation: 26 px, with a 1 px vertical line `#2A2E37`.
 - Chevron of 10 px to unfold or fold.
 

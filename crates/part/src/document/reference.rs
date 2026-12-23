@@ -21,6 +21,20 @@ pub(super) struct Reference {
     source: Option<Import>,
 }
 
+impl Reference {
+    /// The file and the body a part made from it stands on, or why none does.
+    fn stood_on(&self) -> Result<(&Import, &Body), NotEditable> {
+        let source = self.source.as_ref().ok_or(NotEditable::Triangles)?;
+        if source.is_too_long() {
+            return Err(NotEditable::TooLong);
+        }
+        match self.bodies.as_slice() {
+            [body] => Ok((source, body)),
+            bodies => Err(NotEditable::SeveralBodies(bodies.len())),
+        }
+    }
+}
+
 /// Why a reference is not made a part of its own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NotEditable {
@@ -67,6 +81,11 @@ impl PartDocument {
         self.reference.is_some()
     }
 
+    /// Why `made_editable` would refuse the part, asked without making it.
+    pub fn why_not_editable(&self) -> Option<NotEditable> {
+        self.reference.as_ref()?.stood_on().err()
+    }
+
     /// The reference made a part of its own, whose first step is the import of
     /// the STEP file it was read from, or why it is not made one. A part of
     /// one's own is given back as it is.
@@ -74,13 +93,7 @@ impl PartDocument {
         let Some(reference) = &self.reference else {
             return Ok(self.clone());
         };
-        let source = reference.source.as_ref().ok_or(NotEditable::Triangles)?;
-        if source.is_too_long() {
-            return Err(NotEditable::TooLong);
-        }
-        let [body] = reference.bodies.as_slice() else {
-            return Err(NotEditable::SeveralBodies(reference.bodies.len()));
-        };
+        let (source, body) = reference.stood_on()?;
         let mut part = Self::new(self.name(), now);
         part.apply(Operation::Import(source.clone().read_as(body.clone())));
         Ok(part)

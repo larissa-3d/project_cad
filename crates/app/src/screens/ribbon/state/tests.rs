@@ -13,6 +13,16 @@
 //!   `no_sketch_starts_on_an_imported_part_from_the_ribbon_or_on_a_face` in
 //!   `crates/app/tests/importing_a_step_file.rs`
 //!
+//! Closes #1196 — the whole transcription is in
+//! `crates/app/tests/making_an_import_editable.rs`; these are the bullets the
+//! ribbon, and the keyboard through it, answer for.
+//! - from the design: the import is never undone — a part holding nothing else
+//!   offers no « Annuler », and one with a step on it does —
+//!   `on_an_import_undo_and_compaction_wait_for_a_step_of_one_s_own`
+//! - found in review of the part's half: compacting the history was offered on
+//!   a part holding its import alone, which it cannot make shorter —
+//!   `on_an_import_undo_and_compaction_wait_for_a_step_of_one_s_own`
+//!
 //! Closes #319.
 //! - the three-state button is shown only while a sketch is open, next to the
 //!   re-align button — read, with the user, as a ribbon button beside
@@ -622,6 +632,35 @@ fn no_command_that_would_change_an_imported_part_is_offered_while_every_view_and
             );
         }
     }
+}
+
+#[test]
+fn on_an_import_undo_and_compaction_wait_for_a_step_of_one_s_own() {
+    let mut document = an_imported_block()
+        .made_editable(Utc::now())
+        .expect("the block is made editable");
+    let editor = SketchEditor::default();
+    let extrusion = ExtrusionState::default();
+    let blend = BlendState::default();
+    let offered = |document: &PartDocument| {
+        [Command::NewSketch, Command::Undo, Command::CompactHistory]
+            .map(|command| is_enabled(command, document, &editor, &extrusion, &blend, true))
+    };
+
+    let of_the_import_alone = offered(&document);
+    document.apply(larissa_part::Operation::CreateSketch {
+        plane: WorkPlane::XY,
+        on: None,
+    });
+    let with_a_sketch = offered(&document);
+
+    assert_eq!(
+        (of_the_import_alone, with_a_sketch),
+        ([true, false, false], [true, true, true]),
+        "undo and the compaction of the history are not offered on an import from the first \
+         step made on it and not before, as [a sketch started, undo, compaction], on the \
+         import alone then with a sketch",
+    );
 }
 
 #[test]
