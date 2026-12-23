@@ -170,6 +170,23 @@ It can:
   point and the surfaces they lie on, edges with their curve and parameter
   range, faces with their surface, their side, and loops of oriented uses of
   edges. A loop has its face on its left, seen from outside the matter.
+- **The volume and the areas** stand on a closed boundary (#1317,
+  `brep/volume/closing.rs`). The volume is a third of the flux of the
+  position out through the faces, and each face's flux, as its area, is read
+  along its loops. That holds for a boundary with no gap, and the body's is
+  closed within the tolerance only: an edge ends within `eps` of its vertex
+  (decision 5) and lies within `eps` of a face that uses it (decision 6). A
+  gap left open is wrong by its width times its length times the distance to
+  the origin, whatever the size of the part. So a face is read as the region
+  its edges' feet mark on its own surface, each edge run on to its vertex;
+  and the flux through the strip from the edge to its foot is added, the
+  strips of the faces round an edge meeting along that edge. At a pole or an
+  apex the edge is run on along its own meridian, where the 1-form is
+  nought: the turn there is the floors'. What is read along an edge that
+  stands off a wall is of the wall's own radius, never of the edge's
+  distance to the axis. An edge that ends on its vertices and lies on its
+  faces, to within so many roundings of the reach (`ROUNDINGS`), is owed
+  nothing, and keeps its closed form to the bit.
 - **No seams.** A cylinder's face may go all the way round, and a whole ring
   torus too, its chart cut at a seam that is no edge. A whole circle is an
   edge with no vertex — which is how the application will want to pick it, and

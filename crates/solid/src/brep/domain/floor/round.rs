@@ -63,7 +63,7 @@ pub(in crate::brep) fn poles_of(surface: &Surface, eps: f64) -> Vec<Pole> {
 
 impl Pole {
     /// Whether a point of the chart stands at the pole.
-    fn reached(&self, point: DVec2) -> bool {
+    pub(in crate::brep) fn reached(&self, point: DVec2) -> bool {
         if self.high {
             point.y >= self.at - self.room
         } else {

@@ -5,6 +5,7 @@
 mod cone;
 mod elliptic;
 mod round;
+mod speeds;
 mod sphere;
 mod torus;
 

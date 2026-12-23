@@ -209,6 +209,17 @@ impl Meridian {
         let turning = speed.dot(self.axis.cross(outward)) / rho;
         let phi = (height - self.center.x).atan2(rho - self.center.y);
         let phi = self.window.map_or(phi, |torus| torus.windowed(phi));
+        self.form(anchor, phi, outward, turning)
+    }
+
+    /// The 1-form at the parameters `at`, the angle about the axis turning
+    /// at `turning`, along the meridian as `at` counts it.
+    pub(super) fn turned(&self, anchor: f64, at: DVec2, turning: f64) -> f64 {
+        let (sin, cos) = at.x.sin_cos();
+        self.form(anchor, at.y, self.u * cos + self.v * sin, turning)
+    }
+
+    fn form(&self, anchor: f64, phi: f64, outward: DVec3, turning: f64) -> f64 {
         let along = self.origin.dot(outward);
         let (p, q) = (self.p(phi) - self.p(anchor), self.q(phi) - self.q(anchor));
         -(p + along * q) * turning
