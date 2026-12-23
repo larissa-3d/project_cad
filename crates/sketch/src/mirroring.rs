@@ -2,7 +2,7 @@ use glam::DVec2;
 
 use crate::axis::ChosenAxis;
 use crate::constraints::Constraint;
-use crate::duplicating::Duplicated;
+use crate::duplicating::{Duplicated, Pairing};
 use crate::element::Element;
 use crate::holding::Support;
 use crate::sketch::{PointId, SegmentId, Sketch};
@@ -20,7 +20,7 @@ impl Sketch {
     pub fn mirror(&mut self, of: &[Element], axis: ChosenAxis) -> Option<Duplicated> {
         let across = self.reflection(axis)?;
         let standing = self.constraints().to_vec();
-        let (made, pairing) = self.duplicate_paired(of, across, true);
+        let (made, pairing) = self.duplicate_paired(&Pairing::default(), of, across, true);
         for (point, twin) in pairing.points.iter().copied() {
             let rule = match (point == twin, axis) {
                 (false, _) => Constraint::Symmetric(Symmetry { point, twin, axis }),

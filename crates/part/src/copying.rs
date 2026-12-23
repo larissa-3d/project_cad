@@ -2,7 +2,9 @@
 //! patterns, each reading its lengths in millimetres and settling the drawing
 //! around what it left.
 
-use larissa_sketch::{ChosenAxis, Element, LaidPattern, PointId, Repeats, largest_count_around};
+use larissa_sketch::{
+    ChosenAxis, Element, LaidPattern, PatternChanged, PointId, Repeats, largest_count_around,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::broken::Broken;
@@ -62,17 +64,7 @@ impl PartState {
             self.broke(Broken::Operation(self.replaying));
             return None;
         };
-        if let Some(laid) = largest_count_around(degrees).filter(|largest| *largest < count) {
-            let asked = count;
-            self.capped.insert(
-                self.replaying,
-                Capped {
-                    asked,
-                    laid,
-                    degrees,
-                },
-            );
-        }
+        self.note_a_full_turn(self.replaying, degrees, count);
         let scale = self.scale();
         let laid = self
             .sketches
@@ -85,23 +77,53 @@ impl PartState {
     }
 
     /// Gives a circular pattern already laid the values of a change, on the
-    /// copies the drawing holds.
+    /// copies the drawing holds. What is wrong with them is noted under the
+    /// pattern's own number, in place of what was wrong with the ones they
+    /// replace.
     pub(crate) fn change_pattern(&mut self, change: &PatternChange) -> Option<Outcome> {
         let standing = self.patterns.get(&change.laid_by)?;
         if standing.sketch != change.sketch {
             return None;
         }
         let standing = standing.laid.clone();
-        let degrees = change.degrees.value(&self.values)?;
-        let count = change.count.whole(&self.values)?;
-        let scale = self.scale();
-        let sketch = self.sketches.get_mut(change.sketch)?;
-        let changed =
-            sketch.change_pattern(&standing, &change.elements, change.centre, degrees, count)?;
-        sketch.resolve(scale);
+        let broken = Broken::Operation(change.laid_by);
+        self.held(broken);
+        self.capped.remove(&change.laid_by);
+        let Some(changed) = self.lay_again(change, &standing) else {
+            self.broke(broken);
+            return None;
+        };
         self.keep_pattern(change.laid_by, change.sketch, changed.laid);
         let (rules, values) = (changed.rules, changed.values);
         (rules + values > 0).then_some(Outcome::PatternChanged { rules, values })
+    }
+
+    fn lay_again(
+        &mut self,
+        change: &PatternChange,
+        standing: &LaidPattern,
+    ) -> Option<PatternChanged> {
+        let degrees = change.degrees.value(&self.values)?;
+        let count = change.count.whole(&self.values)?;
+        self.note_a_full_turn(change.laid_by, degrees, count);
+        let scale = self.scale();
+        let sketch = self.sketches.get_mut(change.sketch)?;
+        let changed =
+            sketch.change_pattern(standing, &change.elements, change.centre, degrees, count)?;
+        sketch.resolve(scale);
+        Some(changed)
+    }
+
+    /// Notes a circular pattern asked for more copies than a full turn holds.
+    fn note_a_full_turn(&mut self, number: u32, degrees: f64, asked: usize) {
+        if let Some(laid) = largest_count_around(degrees).filter(|largest| *largest < asked) {
+            let capped = Capped {
+                asked,
+                laid,
+                degrees,
+            };
+            self.capped.insert(number, capped);
+        }
     }
 
     fn keep_pattern(&mut self, number: u32, sketch: usize, laid: LaidPattern) {

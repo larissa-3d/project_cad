@@ -9,7 +9,7 @@ Back to the [crate page](README.md).
 | Erasing an element and what leans on it | `sketch/src/sketch.rs` | `Sketch::erase` |
 | Two points made one — a drop, « Coïncidence », « Concentrique » — and everything that named the one that goes handed to the one that stays | `sketch/src/sketch/merging.rs` | `Sketch::join_points`, `merge_points` |
 | Whether a rule still speaks of a drawing that has it | `sketch/src/sketch/holds_up.rs` | `Sketch::holds_up` |
-| Laying a second copy of part of the drawing down, under any transform, its corner cuts with it whatever their sides | `sketch/src/duplicating.rs` | `Sketch::duplicate` → `Duplicated` |
+| Laying a second copy of part of the drawing down, under any transform, its corner cuts with it whatever their sides | `sketch/src/duplicating.rs`, the cuts in `duplicating/cuts.rs` | `Sketch::duplicate` → `Duplicated` |
 | Running a change against a copy of the drawing, to show it before it is made | `sketch/src/preview.rs` | `Sketch::preview` → `Preview`, `Laid` |
 | The straight line a click names, and the direction it runs in | `sketch/src/axis.rs` | `ChosenAxis`, `Sketch::axis_line` |
 | Copying a selection across an axis | `sketch/src/mirroring.rs` | `Sketch::mirror` |

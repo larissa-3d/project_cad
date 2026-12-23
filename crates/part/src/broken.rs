@@ -97,7 +97,7 @@ impl PartState {
             if was
                 .get(&changed.number)
                 .is_none_or(|count| *count == changed.count())
-                || named(changed.number)
+                || named(changed.faults_under)
             {
                 return None;
             }

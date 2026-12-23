@@ -4,11 +4,14 @@
 use glam::DVec2;
 use serde::{Deserialize, Serialize};
 
-use crate::arc::ArcId;
+use crate::arc::{Arc, ArcId};
+use crate::circle::Circle;
 use crate::corner_cut::{CornerCutId, CutSide};
 use crate::element::Element;
-use crate::ellipse::EllipseId;
-use crate::sketch::{CircleId, PointId, SegmentId, Sketch};
+use crate::ellipse::{Ellipse, EllipseId};
+use crate::sketch::{CircleId, PointId, Segment, SegmentId, Sketch};
+
+mod cuts;
 
 /// What a copy of part of the drawing left behind.
 ///
@@ -36,6 +39,23 @@ pub(crate) struct Pairing {
     pub cuts: Vec<(CornerCutId, CornerCutId)>,
 }
 
+impl Pairing {
+    pub fn point_of(&self, was: PointId) -> Option<PointId> {
+        let pair = self.points.iter().find(|(from, _)| *from == was);
+        pair.map(|(_, now)| *now)
+    }
+
+    /// A lone point is paired both ways, and its place is what says which
+    /// point is its copy.
+    pub fn element_of(&self, was: Element) -> Option<Element> {
+        if let Element::Point(point) = was {
+            return self.point_of(point).map(Element::Point);
+        }
+        let pair = self.elements.iter().find(|(from, _)| *from == was);
+        pair.map(|(_, now)| *now)
+    }
+}
+
 /// Two places nearer than this are the one place, and a copy laid at the second
 /// is a copy laid on the first.
 const SAME_PLACE: f64 = 1e-9;
@@ -53,7 +73,7 @@ impl Sketch {
     /// An axis of an ellipse stands for its ellipse, which lays its own axes:
     /// copied as a trait of its own as well, it would be laid twice.
     pub fn duplicate(&mut self, of: &[Element], by: impl Fn(DVec2) -> DVec2) -> Duplicated {
-        self.duplicate_paired(of, by, false).0
+        self.duplicate_paired(&Pairing::default(), of, by, false).0
     }
 
     /// The copy, and what each piece of it was copied from.
@@ -61,8 +81,14 @@ impl Sketch {
     /// With `sharing`, a point `by` leaves where it stands is not copied: the
     /// copy ends on the original's own point, paired with itself, as is an
     /// element that would land on its original.
+    ///
+    /// Over a copy already `standing`, each piece is laid in the place of the
+    /// one it was copied to before and keeps its rank, one erased since is not
+    /// laid again, and the rest is laid after. A point standing is left where
+    /// it is: whoever holds the copy puts it back first.
     pub(crate) fn duplicate_paired(
         &mut self,
+        standing: &Pairing,
         of: &[Element],
         by: impl Fn(DVec2) -> DVec2,
         sharing: bool,
@@ -79,6 +105,11 @@ impl Sketch {
                 false => laid.push(held),
             }
         }
+        let (laid, deleted): (Vec<Element>, Vec<Element>) = laid.into_iter().partition(|held| {
+            standing
+                .element_of(*held)
+                .is_none_or(|copy| self.is_drawn(copy))
+        });
 
         let mut made = Duplicated::default();
         let mut copied: Vec<(PointId, PointId)> = Vec::new();
@@ -92,9 +123,15 @@ impl Sketch {
                     copied.push((point, point));
                     continue;
                 }
-                let now = self.add_point(place);
+                let stood = standing
+                    .point_of(point)
+                    .filter(|now| self.is_drawn(Element::Point(*now)));
+                let now = stood.unwrap_or_else(|| {
+                    let now = self.add_point(place);
+                    made.points.push(now);
+                    now
+                });
                 copied.push((point, now));
-                made.points.push(now);
             }
         }
         let copy_of = |point: PointId| {
@@ -106,6 +143,7 @@ impl Sketch {
 
         let mut sides: Vec<(CutSide, CutSide)> = Vec::new();
         for held in &laid {
+            let over = standing.element_of(*held).map(rank_of);
             match *held {
                 Element::Point(_) => {}
                 Element::Segment(id) => {
@@ -115,10 +153,8 @@ impl Sketch {
                     let (Some(start), Some(end)) = (copy_of(side.start), copy_of(side.end)) else {
                         continue;
                     };
-                    let copy = match side.construction {
-                        true => self.add_construction_segment(start, end),
-                        false => self.add_segment(start, end),
-                    };
+                    let image = Segment { start, end, ..side };
+                    let copy = SegmentId(lay_over(&mut self.segments, over, image));
                     sides.push((id.into(), copy.into()));
                     images.push((*held, Element::Segment(copy)));
                     made.segments.push(copy);
@@ -130,10 +166,11 @@ impl Sketch {
                     let Some(centre) = copy_of(round.center) else {
                         continue;
                     };
-                    let copy = match round.construction {
-                        true => self.add_construction_circle(centre, round.radius),
-                        false => self.add_circle(centre, round.radius),
+                    let image = Circle {
+                        center: centre,
+                        ..round
                     };
+                    let copy = CircleId(lay_over(&mut self.circles, over, image));
                     images.push((*held, Element::Circle(copy)));
                     made.circles.push(copy);
                 }
@@ -156,10 +193,13 @@ impl Sketch {
                         true => (end, start),
                         false => (start, end),
                     };
-                    let copy = match curve.construction {
-                        true => self.add_construction_arc(centre, start, end),
-                        false => self.add_arc(centre, start, end),
+                    let image = Arc {
+                        center: centre,
+                        start,
+                        end,
+                        ..curve
                     };
+                    let copy = ArcId(lay_over(&mut self.arcs, over, image));
                     sides.push((id.into(), copy.into()));
                     images.push((*held, Element::Arc(copy)));
                     made.arcs.push(copy);
@@ -177,10 +217,26 @@ impl Sketch {
                     else {
                         continue;
                     };
-                    let copy = match oval.construction {
-                        true => self.add_construction_ellipse(centre, [west, east], [south, north]),
-                        false => self.add_ellipse(centre, [west, east], [south, north]),
+                    let axes = over.map(|over| self.ellipses[over]);
+                    let mut axis = |over: Option<SegmentId>, start, end| {
+                        let image = Segment {
+                            start,
+                            end,
+                            construction: true,
+                        };
+                        let over = over.map(|over| over.0);
+                        SegmentId(lay_over(&mut self.segments, over, image))
                     };
+                    let first = axis(axes.map(|axes| axes.first), west, east);
+                    let second = axis(axes.map(|axes| axes.second), south, north);
+                    let image = Ellipse {
+                        center: centre,
+                        first,
+                        second,
+                        drawn: None,
+                        ..oval
+                    };
+                    let copy = EllipseId(lay_over(&mut self.ellipses, over, image));
                     // A copy of an arc of ellipse is drawn over the same
                     // stretch of its own curve as the one it was made from.
                     // The way the curve runs is read off its axes, and a
@@ -198,19 +254,31 @@ impl Sketch {
                     }
                     // The axes are laid with the ellipse, and are as much a
                     // part of what the copy left behind.
-                    let axes = self.ellipses()[copy.0];
-                    made.segments.extend([axes.first, axes.second]);
+                    made.segments.extend([first, second]);
                     images.extend([
                         (*held, Element::Ellipse(copy)),
-                        (Element::Segment(oval.first), Element::Segment(axes.first)),
-                        (Element::Segment(oval.second), Element::Segment(axes.second)),
+                        (Element::Segment(oval.first), Element::Segment(first)),
+                        (Element::Segment(oval.second), Element::Segment(second)),
                     ]);
                     sides.push((id.into(), copy.into()));
                     made.ellipses.push(copy);
                 }
             }
         }
-        let cuts = self.cut_the_copies(&sides, &copied);
+        for held in &deleted {
+            let kept = standing.elements.iter().copied();
+            images.extend(kept.filter(|(was, _)| {
+                self.standing_for(*was) == *held && !matches!(was, Element::Point(_))
+            }));
+            for point in self.points_it_leans_on(*held) {
+                if let Some(stood) = standing.point_of(point)
+                    && copied.iter().all(|(was, _)| *was != point)
+                {
+                    copied.push((point, stood));
+                }
+            }
+        }
+        let cuts = self.cut_the_copies(standing, &sides, &copied);
         made.cuts = cuts.iter().map(|(_, copy)| *copy).collect();
         let pairing = Pairing {
             points: copied,
@@ -220,57 +288,8 @@ impl Sketch {
         (made, pairing)
     }
 
-    /// Cuts every corner whose two sides were copied the same way on the copy,
-    /// at the copy of its point, each group laid together staying one group
-    /// of its own. Each cut comes back beside the one it copies, its sides
-    /// named in the same order.
-    fn cut_the_copies(
-        &mut self,
-        sides: &[(CutSide, CutSide)],
-        points: &[(PointId, PointId)],
-    ) -> Vec<(CornerCutId, CornerCutId)> {
-        let copy_of = |side: CutSide| {
-            sides
-                .iter()
-                .find(|(was, _)| *was == side)
-                .map(|(_, now)| *now)
-        };
-        let point_of = |point: PointId| {
-            points
-                .iter()
-                .find(|(was, _)| *was == point)
-                .map(|(_, now)| *now)
-        };
-        let standing: Vec<_> = self.live_corner_cuts().collect();
-        let fresh = self.fresh_cut_group();
-        let mut groups: Vec<(usize, usize)> = Vec::new();
-        let mut cut = Vec::new();
-        for (original_id, original) in standing {
-            let (Some(corner), Some(first), Some(second)) = (
-                point_of(original.corner),
-                copy_of(original.sides[0]),
-                copy_of(original.sides[1]),
-            ) else {
-                continue;
-            };
-            let group = match groups.iter().find(|(was, _)| *was == original.group) {
-                Some((_, now)) => *now,
-                None => {
-                    let now = fresh + groups.len();
-                    groups.push((original.group, now));
-                    now
-                }
-            };
-            let (shape, construction) = (original.shape, original.construction);
-            if let Ok(id) = self.cut_corner_at(corner, first, second, shape, construction, group) {
-                cut.push((original_id, id));
-            }
-        }
-        cut
-    }
-
     /// The element a copy is made of: an axis of an ellipse is the ellipse.
-    fn standing_for(&self, held: Element) -> Element {
+    pub(crate) fn standing_for(&self, held: Element) -> Element {
         match held {
             Element::Segment(id) => self.ellipse_of_axis(id).map_or(held, Element::Ellipse),
             _ => held,
@@ -295,6 +314,31 @@ impl Sketch {
                     .iter()
                     .any(|other| by(*place).distance(*other) <= SAME_PLACE)
             })
+    }
+}
+
+/// Lays a piece in the place of the one at that rank, or after every other,
+/// and says at which rank it stands.
+fn lay_over<T>(pieces: &mut Vec<T>, over: Option<usize>, piece: T) -> usize {
+    match over {
+        Some(rank) => {
+            pieces[rank] = piece;
+            rank
+        }
+        None => {
+            pieces.push(piece);
+            pieces.len() - 1
+        }
+    }
+}
+
+fn rank_of(element: Element) -> usize {
+    match element {
+        Element::Point(id) => id.0,
+        Element::Segment(id) => id.0,
+        Element::Circle(id) => id.0,
+        Element::Arc(id) => id.0,
+        Element::Ellipse(id) => id.0,
     }
 }
 
