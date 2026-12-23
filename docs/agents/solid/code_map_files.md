@@ -113,12 +113,14 @@ Back to the [crate page](README.md).
   Way in: `Unread::Malformed`
 - A STEP file whose corners stand a hair off its edges — FreeCAD's box with one corner moved, a plate
   whose two rounds are centred 4e-6 apart, a bar whose round is written in single precision — bored,
-  notched and joined, written to STEP and read back; refused by the edge its corner stands furthest
-  off past the cap, or where a step or a wall as thin as that would be lost; and every fixture that
-  opens held to the faces, edges, corners and volume it opens with, a new one to be listed in
-  `step_reader/fixtures.rs` (#1290)
+  notched and joined, written to STEP and read back; chamfered and filleted along each edge, down to
+  the least size it takes, along several, at each corner and all round in one step; a block a ball,
+  a ring or another round face stands on bored and cut there; refused by the edge its corner stands
+  furthest off past the cap, or where a step or a wall as thin as that would be lost; and every
+  fixture that opens held to the faces, edges, corners and volume it opens with, a new one to be
+  listed in `step_reader/fixtures.rs` (#1290)
   File: `solid/tests/a_step_part_whose_corners_stand_off_its_edges.rs`,
   `solid/tests/step_reader/off_its_edges.rs`, `solid/tests/step_reader/thin_features.rs`,
-  `solid/tests/step_reader/fixtures.rs`, `solid/src/body/tests/corners_off_their_edges.rs`,
-  `solid/src/step/tests.rs`
+  `solid/tests/step_reader/turned_features.rs`, `solid/tests/step_reader/fixtures.rs`,
+  `solid/src/body/tests/corners_off_their_edges.rs`, `solid/src/step/tests.rs`
   Way in: `step::read`, `Unread::CornerOffItsEdges`

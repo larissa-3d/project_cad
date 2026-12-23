@@ -214,42 +214,60 @@ impl Written {
     pub fn of(made: &Body, off: f64) -> Written {
         let drawn = step::of(made, 1.0).expect("a body of ours is written");
         let (point, edge) = corner(&drawn);
-        let [mut placed, mut declared] = [false; 2];
-        let moved: Vec<String> = drawn
-            .lines()
-            .map(|line| {
-                if line.starts_with(&format!("#{point}=")) {
-                    placed = true;
-                    return format!(
-                        "#{point}=CARTESIAN_POINT('',({:?},{:?},{:?}));",
-                        CORNER.x + off,
-                        CORNER.y,
-                        CORNER.z
-                    );
-                }
-                match line.split_once("UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(") {
-                    Some((before, after)) => {
-                        declared = true;
-                        let (_, after) = after.split_once(')').expect("the measure closes");
-                        format!(
-                            "{before}UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-05){after}"
-                        )
-                    }
-                    None => line.to_owned(),
-                }
-            })
-            .collect();
-        assert!(
-            placed && declared,
-            "the file writes its points or its uncertainty another way"
-        );
         Written {
+            moved: with_its_point_at(&drawn, point, CORNER + DVec3::X * off),
             drawn,
-            moved: moved.join("\n"),
             raised: END * off / 3.0,
             edge,
         }
     }
+}
+
+/// `made` written to STEP, its corner at `at` moved `by`.
+pub fn with_its_corner_moved(made: &Body, at: DVec3, by: DVec3) -> String {
+    let drawn = step::of(made, 1.0).expect("a body of ours is written");
+    let exchange = parse(&drawn).expect("a file of ours is read back");
+    let corners: Vec<usize> = (exchange.instances.iter())
+        .filter(|(_, records)| records[0].name == "VERTEX_POINT")
+        .map(|(&vertex, _)| reference(&exchange, vertex, 1))
+        .filter(|&point| exchange.point(point) == Ok(at))
+        .collect();
+    let [corner] = corners[..] else {
+        panic!("{} corners are written at {at}, not one", corners.len());
+    };
+    with_its_point_at(&drawn, corner, at + by)
+}
+
+/// The file with its point `#point` written at `at`, and its uncertainty wide
+/// enough that the reader does not refuse the edges there for standing off
+/// their faces first.
+fn with_its_point_at(file: &str, point: usize, at: DVec3) -> String {
+    let [mut placed, mut declared] = [false; 2];
+    let moved: Vec<String> = file
+        .lines()
+        .map(|line| {
+            if line.starts_with(&format!("#{point}=")) {
+                placed = true;
+                return format!(
+                    "#{point}=CARTESIAN_POINT('',({:?},{:?},{:?}));",
+                    at.x, at.y, at.z
+                );
+            }
+            match line.split_once("UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(") {
+                Some((before, after)) => {
+                    declared = true;
+                    let (_, after) = after.split_once(')').expect("the measure closes");
+                    format!("{before}UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-05){after}")
+                }
+                None => line.to_owned(),
+            }
+        })
+        .collect();
+    assert!(
+        placed && declared,
+        "the file writes its points or its uncertainty another way"
+    );
+    moved.join("\n")
 }
 
 /// The post of radius 2 through the block clear of its feature.
@@ -324,7 +342,7 @@ fn level(height: f64) -> Frame {
 }
 
 /// The frame at `origin` whose normal leans from upright towards x.
-fn leaning(origin: DVec3, degrees: f64) -> Frame {
+pub fn leaning(origin: DVec3, degrees: f64) -> Frame {
     let (sin, cos) = degrees.to_radians().sin_cos();
     Frame {
         origin,
@@ -339,7 +357,7 @@ fn under(frame: Frame) -> Body {
     raised(outline, frame, -40.0)
 }
 
-fn raised(outline: Contour, frame: Frame, height: f64) -> Body {
+pub fn raised(outline: Contour, frame: Frame, height: f64) -> Body {
     let profile = Profile {
         exact: Some((outline, Vec::new())),
         sampled: Loop::straight(&[]),

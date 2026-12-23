@@ -26,7 +26,7 @@ use std::collections::BTreeMap;
 use glam::DVec3;
 
 use super::Wedge;
-use crate::brep::{self, Declined, EdgeId, VertexId};
+use crate::brep::{self, Curve, Declined, EdgeId, Scale, VertexId};
 
 /// A corner two edges of a step meet at beside a third that is not convex
 /// with them, and the two edges' ranks in the list, the lower first.
@@ -149,21 +149,34 @@ pub(super) fn closed(
                 return Err(Declined::Unsupported);
             }
             let at = body.vertex(corner).point;
-            let way = |&rank: &usize| {
-                let ends = body.edge(edges[rank]).ends.into_iter().flatten();
-                let far = ends
-                    .filter(|&end| end != corner)
-                    .map(|end| body.vertex(end).point);
-                far.map(|point| (point - at).normalize())
-                    .next()
-                    .unwrap_or(DVec3::ZERO)
-            };
+            let way = |&rank: &usize| away(body, edges[rank], at).unwrap_or(DVec3::ZERO);
             let along = ranks.iter().map(way).collect();
             Ok((at, ranks, along))
         })
         .collect::<Result<Vec<_>, Declined>>()?;
     corners.sort_by(|(_, one, _), (_, other, _)| one.cmp(other));
     Ok(corners)
+}
+
+/// The way a straight edge runs from the corner at `at`, one of its ends, to
+/// its other end: from the one to the other or, where a corner stands off the
+/// edge's own line and that way leans off it (#1290), along the line. The
+/// edge's faces hold the line, not the corner, and the round laid on them runs
+/// along it: a plane square to a leaning way would cut the round in an
+/// ellipse, where the piece of sphere closing the corner needs its circle.
+/// Half a billionth is what `relation.rs` tells two ways apart by at no slack.
+pub(super) fn away(body: &brep::Body, edge: EdgeId, at: DVec3) -> Option<DVec3> {
+    let stretch = body.edge(edge);
+    let far = (stretch.ends.into_iter().flatten())
+        .map(|end| body.vertex(end).point)
+        .max_by(|one, other| one.distance(at).total_cmp(&other.distance(at)))?;
+    let between = (far - at).normalize();
+    match body.curve(stretch.curve) {
+        Curve::Line(line) if line.direction.cross(between).length() > Scale::RELATIVE / 2.0 => {
+            Some(line.direction * line.direction.dot(between).signum())
+        }
+        _ => Some(between),
+    }
 }
 
 /// The ranks in `edges` of the edges ending at each corner one of them ends

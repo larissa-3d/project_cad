@@ -63,23 +63,38 @@
 //!   `a_box_far_off_its_edges_is_written_with_a_sound_one_and_both_read_back_and_are_bored`,
 //!   whichever of the two is written first, the corner off by a thousand times
 //!   what a sound box of that reach declares
-//! - found in review: the issue has such a part rounded like any other, and no
-//!   criterion says so. Every edge of the box is chamfered and rounded with its
-//!   corner off by up to nearly as much as the kernel takes —
+//! - such a part is chamfered and rounded like any other, as the issue says and
+//!   none of its criteria does. Every edge of the box is, with its corner off by
+//!   up to nearly as much as the kernel takes —
 //!   `a_box_whose_corner_stands_off_its_edges_is_chamfered_and_rounded_along_each_of_them`;
 //!   as small as the slack leaves room for, and declined for its size alone
 //!   under that —
 //!   `the_least_chamfer_and_fillet_of_a_box_follow_how_far_its_corner_is_off`;
-//!   and so are the plates and the bars round their square end —
-//!   `a_plate_or_a_bar_whose_corners_stand_off_is_chamfered_and_rounded_round_its_square_end`.
-//!   Their other edges run tangent into a round, which the kernel declines on a
-//!   part whose corners are right too: they are left to the issue that builds
-//!   those
-//! - found in review: a ball or a ring far from the corner is bored and cut a
-//!   few hundredths of a millimetre across or deep, more than the slack and
-//!   less than twenty of it —
-//!   `a_ball_or_a_ring_of_a_block_whose_corner_stands_off_is_bored_and_cut`, the
-//!   blocks being built in `step_reader/turned_features.rs`
+//!   the three edges of any of its corners in one step, the one that is off and
+//!   the two beside it among them, and its twelve edges in one step —
+//!   `a_box_whose_corner_stands_off_its_edges_is_chamfered_at_each_corner_and_all_round_in_one_step`,
+//!   `a_box_whose_corner_stands_off_its_edges_is_rounded_at_each_corner_and_all_round_in_one_step`.
+//!   So is a corner of mixed sense, where convex and concave edges meet, the
+//!   foot of a block standing on a plate and the inner corner of an L's top:
+//!   off along each axis and askew, its three edges or any two of them in one
+//!   step —
+//!   `a_corner_of_mixed_sense_that_stands_off_its_edges_is_chamfered_in_one_step`,
+//!   `a_corner_of_mixed_sense_that_stands_off_its_edges_is_rounded_in_one_step`.
+//!   And so are the plates and the bars round their square end, one edge or
+//!   several in one step —
+//!   `a_plate_or_a_bar_whose_corners_stand_off_is_chamfered_and_rounded_round_its_square_end`,
+//!   `a_plate_or_a_bar_whose_corners_stand_off_is_chamfered_and_rounded_along_several_edges_of_its_square_end`.
+//!   The third edge at each corner of that end runs tangent into a round, which
+//!   the kernel declines on a part whose corners are right too:
+//!   `step_reader/off_its_edges.rs` names those, and they are left to the issue
+//!   that builds them
+//! - a ball or a ring far from the corner is bored and cut a few hundredths of a
+//!   millimetre across or deep, more than the slack and less than twenty of it —
+//!   `a_ball_or_a_ring_of_a_block_whose_corner_stands_off_is_bored_and_cut`; and
+//!   so are two round faces as near one another, and a ring an earlier notch
+//!   ends as near where a slant cut crosses it —
+//!   `round_faces_a_hair_apart_on_a_block_whose_corner_stands_off_are_bored_and_cut`.
+//!   The blocks are built in `step_reader/turned_features.rs`
 //! - decided on the way: such a body keeps its slack in the geometry cache,
 //!   one of no slack is written there as it always was, and the refusal is told
 //!   by a sentence of its own — no test: here, each being held beside what
@@ -89,18 +104,21 @@
 
 mod step_reader;
 
+use std::collections::BTreeMap;
+
 use glam::{DVec2, DVec3};
 use larissa_solid::profile::{Contour, Frame, Profile};
 use larissa_solid::soundness::{closed, uncrossed};
 use larissa_solid::step::{self, Unread};
-use larissa_solid::{Body, Declined, EdgeName, Loop};
+use larissa_solid::{Body, Declined, EdgeName, Loop, VertexName};
 
 use step_reader::fixtures::{DECLINED, OPEN};
 use step_reader::off_its_edges::{self, Part, Step, Tool};
 use step_reader::thin_features::{
-    BESIDE_A_THICK_ONE, Feature, LANDS, PLAIN, WALLS, Written, clear_post, post,
+    BESIDE_A_THICK_ONE, Feature, LANDS, PLAIN, WALLS, Written, block, clear_post, cuboid, post,
+    with_its_corner_moved,
 };
-use step_reader::turned_features::turned;
+use step_reader::turned_features::{Turned, crossed, turned};
 
 /// How close two volumes worked out apart are to come.
 const WITHIN: f64 = 1e-6;
@@ -302,22 +320,22 @@ enum Broken {
 const BROKEN: [Broken; 2] = [Broken::Chamfered, Broken::Filleted];
 
 impl Broken {
-    /// The edge broken by the whole of `size`.
-    fn along(self, body: &Body, edge: &EdgeName, size: f64) -> Result<Body, Declined> {
+    /// The edges broken in one step by the whole of `size`.
+    fn along(self, body: &Body, edges: &[EdgeName], size: f64) -> Result<Body, Declined> {
         let (body, taken) = match self {
             Broken::Chamfered => {
-                let made = body.chamfer(edge, size)?;
+                let made = body.chamfer_edges(edges, size)?;
                 (made.body, made.taken)
             }
             Broken::Filleted => {
-                let made = body.fillet(edge, size)?;
+                let made = body.fillet_edges(edges, size)?;
                 (made.body, made.taken)
             }
         };
         assert!(
             (taken - size).abs() <= 1e-9 * size,
-            "the edge between the faces {:?} is {self:?} by {taken}, not by the {size} asked for",
-            edge.between
+            "the edges between the faces {:?} are {self:?} by {taken}, not by the {size} asked for",
+            between(edges)
         );
         Ok(body)
     }
@@ -340,11 +358,46 @@ impl Broken {
             Broken::Filleted => size * size * (1.0 - std::f64::consts::FRAC_PI_4),
         }
     }
+
+    /// What two square edges meeting at a square corner, their third edge
+    /// there left sharp, both take: the square of what one takes across, summed
+    /// along the third.
+    fn shared(self, size: f64) -> f64 {
+        let cube = size * size * size;
+        match self {
+            Broken::Chamfered => cube / 3.0,
+            Broken::Filleted => cube * (5.0 / 3.0 - std::f64::consts::FRAC_PI_2),
+        }
+    }
+}
+
+fn between(edges: &[EdgeName]) -> Vec<&[Vec<u32>; 2]> {
+    edges.iter().map(|edge| &edge.between).collect()
+}
+
+/// Those of `edges` that end at `corner`, by the faces round it.
+fn edges_at(corner: &VertexName, edges: &[EdgeName]) -> Vec<EdgeName> {
+    (edges.iter())
+        .filter(|edge| edge.between.iter().all(|side| corner.faces.contains(side)))
+        .cloned()
+        .collect()
+}
+
+/// What is wrong with a part broken along edges of it, which is to enclose no
+/// less than `least` and no more than `most`. The volume of whatever a chamfer
+/// or a fillet makes in this file is held here.
+fn astray(made: &Body, [least, most]: [f64; 2]) -> Option<String> {
+    if let Some(unsound) = unsound(made) {
+        return Some(unsound);
+    }
+    let volume = made.volume();
+    (!(least..=most).contains(&volume))
+        .then(|| format!("encloses {volume} mm³, not between {least} and {most}"))
 }
 
 /// How far the box's corner is moved along x: nothing, as little as in the
 /// issue, then up to nearly as far as the kernel takes.
-const BOX_OFF: [f64; 6] = [0.0, 1e-7, 5e-5, 5e-4, 1e-3, 2e-3];
+const BOX_OFF: [f64; 8] = [0.0, 3e-8, 6e-8, 1e-7, 5e-5, 5e-4, 1e-3, 2e-3];
 
 /// How close two places of the box are taken for one, its corner `off`: a
 /// fifty-millionth of its reach, 40, or a hundredth more than twice what the
@@ -353,60 +406,72 @@ fn box_hair(off: f64) -> f64 {
     (2e-8 * 40.0_f64).max(2.02 * off)
 }
 
-/// The end face of the box, and the three faces that meet at its corner.
+/// The end face of the box, the three faces that meet at its corner, and the
+/// wall of its hole.
 const END: usize = 5;
 const AT_THE_CORNER: [u32; 3] = [2, 3, 5];
+const HOLE: u32 = 6;
 
-/// What is wrong with the box broken along `edge`, its corner `off`, against
-/// the plain one broken the same way. An edge that ends at the corner takes the
-/// corner with it, and what is left is the plain box's. Any other leaves the
-/// pyramid the corner raises on the end face, `off` high: a third of `off` on
-/// all of that face, 30 by 20, and no less than on what the step leaves of it.
-fn astray(made: &Body, plain: &Body, edge: &EdgeName, off: f64) -> Option<String> {
-    if let Some(unsound) = unsound(made) {
-        return Some(unsound);
-    }
-    let at_the_corner = (edge.between.iter().flatten()).all(|face| AT_THE_CORNER.contains(face));
-    let raised = if at_the_corner {
+/// What the box broken along `edges` may enclose, its corner `off`, by what
+/// the plain one broken the same way does. An edge that ends at the corner
+/// takes the corner with it, and what is left is the plain box's. Any other
+/// leaves the pyramid the corner raises on the end face, `off` high: a third of
+/// `off` on all of that face, 30 by 20, and no less than on what the step
+/// leaves of it.
+fn left_of_the_box(plain: &Body, edges: &[EdgeName], off: f64) -> [f64; 2] {
+    let ends_at_the_corner =
+        |edge: &EdgeName| (edge.between.iter().flatten()).all(|face| AT_THE_CORNER.contains(face));
+    let [least, most] = if edges.iter().any(ends_at_the_corner) {
         [0.0, 0.0]
     } else {
         let left = plain.area_of(END).expect("the plain box keeps its end");
         [left, 30.0 * 20.0].map(|foot| foot * off / 3.0)
     };
-    let more = made.volume() - plain.volume();
-    (more < raised[0] - WITHIN || more > raised[1] + WITHIN).then(|| {
-        format!("encloses {more} mm³ more than the plain box, its corner raising {raised:?}")
-    })
+    let plain = plain.volume();
+    [plain + least - WITHIN, plain + most + WITHIN]
 }
 
-/// Breaks each edge of the box, its corner off by each of [`BOX_OFF`], by each
-/// size `sizes` gives for that much, and holds what comes of it against the
-/// plain box, or the reason it is to be declined for.
-fn box_broken(sizes: impl Fn(Broken, f64) -> Vec<(f64, Result<(), Declined>)>) {
+/// Breaks the box, its corner off by each of [`BOX_OFF`], along all the edges
+/// of each of `sets` in one step, by each size `sizes` gives for that much, and
+/// holds what comes of it against the plain box, or the reason it is to be
+/// declined for.
+fn box_broken(
+    breaks: &[Broken],
+    sets: impl Fn(&Body) -> Vec<Vec<EdgeName>>,
+    sizes: impl Fn(Broken, f64) -> Vec<(f64, Result<(), Declined>)>,
+) {
     let boxed = |off| {
         opened_alone(&box_with_its_corner_at([40.0 + off, 30.0, 20.0]))
             .unwrap_or_else(|unread| panic!("the box whose corner is {off:e} off: {unread:?}"))
     };
     let plain = boxed(0.0);
-    let edges = plain.edge_names();
-    assert_eq!(edges.len(), 14, "the box and its hole have fourteen edges");
+    let names = plain.edge_names();
+    assert_eq!(names.len(), 14, "the box and its hole have fourteen edges");
+    let sets = sets(&plain);
+    let mut plain_broken = BTreeMap::new();
     let mut wrong = Vec::new();
     for off in BOX_OFF {
         let body = boxed(off);
         assert_eq!(
             body.edge_names(),
-            edges,
+            names,
             "the edges of the box are named otherwise, its corner {off:e} off"
         );
-        for how in BROKEN {
-            for (size, expected) in sizes(how, off) {
-                for edge in &edges {
-                    let why = match (how.along(&body, edge, size), expected) {
+        for how in breaks {
+            for (size, expected) in sizes(*how, off) {
+                for (rank, edges) in sets.iter().enumerate() {
+                    let why = match (how.along(&body, edges, size), expected) {
                         (Ok(made), Ok(())) => {
-                            let plain = how.along(&plain, edge, size).unwrap_or_else(|declined| {
-                                panic!("the plain box is not {how:?} by {size:e}: {declined:?}")
-                            });
-                            astray(&made, &plain, edge, off)
+                            let plain = plain_broken
+                                .entry((*how as u8, size.to_bits(), rank))
+                                .or_insert_with(|| {
+                                    how.along(&plain, edges, size).unwrap_or_else(|declined| {
+                                        panic!(
+                                            "the plain box is not {how:?} by {size:e}: {declined:?}"
+                                        )
+                                    })
+                                });
+                            astray(&made, left_of_the_box(plain, edges, off))
                         }
                         (Ok(_), Err(declined)) => Some(format!("is built, not {declined:?}")),
                         (Err(declined), Ok(())) => Some(format!("is declined: {declined:?}")),
@@ -417,7 +482,7 @@ fn box_broken(sizes: impl Fn(Broken, f64) -> Vec<(f64, Result<(), Declined>)>) {
                         format!(
                             "the box whose corner is {off:e} off, {how:?} by {size:.4e} between \
                              its faces {:?}, {why}",
-                            edge.between
+                            between(edges)
                         )
                     }));
                 }
@@ -427,14 +492,52 @@ fn box_broken(sizes: impl Fn(Broken, f64) -> Vec<(f64, Result<(), Declined>)>) {
     assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
 }
 
+fn each_edge_alone(body: &Body) -> Vec<Vec<EdgeName>> {
+    let edges = body.edge_names().into_iter();
+    edges.map(|edge| vec![edge]).collect()
+}
+
+/// The three edges of each of the box's eight corners, then its twelve edges.
+fn each_corner_and_all_round(body: &Body) -> Vec<Vec<EdgeName>> {
+    let mut edges = body.edge_names();
+    edges.retain(|edge| !edge.between.iter().flatten().any(|face| *face == HOLE));
+    assert_eq!(edges.len(), 12, "a box has twelve edges");
+    let mut sets: Vec<Vec<EdgeName>> = (body.vertex_names().iter())
+        .map(|corner| edges_at(corner, &edges))
+        .collect();
+    assert_eq!(
+        sets.iter().map(Vec::len).collect::<Vec<_>>(),
+        [3; 8],
+        "a box has eight corners of three edges"
+    );
+    sets.push(edges);
+    sets
+}
+
 #[test]
 fn a_box_whose_corner_stands_off_its_edges_is_chamfered_and_rounded_along_each_of_them() {
-    box_broken(|_, _| vec![(0.5, Ok(())), (3.0, Ok(()))]);
+    box_broken(&BROKEN, each_edge_alone, |_, _| {
+        vec![(0.5, Ok(())), (3.0, Ok(()))]
+    });
+}
+
+#[test]
+fn a_box_whose_corner_stands_off_its_edges_is_chamfered_at_each_corner_and_all_round_in_one_step() {
+    box_broken(&[Broken::Chamfered], each_corner_and_all_round, |_, _| {
+        vec![(1.0, Ok(()))]
+    });
+}
+
+#[test]
+fn a_box_whose_corner_stands_off_its_edges_is_rounded_at_each_corner_and_all_round_in_one_step() {
+    box_broken(&[Broken::Filleted], each_corner_and_all_round, |_, _| {
+        vec![(1.0, Ok(()))]
+    });
 }
 
 #[test]
 fn the_least_chamfer_and_fillet_of_a_box_follow_how_far_its_corner_is_off() {
-    box_broken(|how, off| {
+    box_broken(&BROKEN, each_edge_alone, |how, off| {
         let least = how.least(box_hair(off));
         vec![
             (0.95 * least, Err(Declined::Distance)),
@@ -446,15 +549,14 @@ fn the_least_chamfer_and_fillet_of_a_box_follow_how_far_its_corner_is_off() {
 #[test]
 fn a_plate_or_a_bar_whose_corners_stand_off_is_chamfered_and_rounded_round_its_square_end() {
     let mut wrong = Vec::new();
-    for off_its_edges::SquareEnd { part, edges, hair } in off_its_edges::square_ends() {
-        let body = opened(&part);
+    for end in off_its_edges::square_ends() {
+        let part = &end.part;
+        let body = opened(part);
         let names = body.edge_names();
-        for (between, length) in edges {
-            let edge = (names.iter())
-                .find(|name| name.between == between.map(|face| vec![face]))
-                .unwrap_or_else(|| panic!("{} has no edge between {between:?}", part.what));
+        for (between, length) in end.edges {
+            let edge = [named(&names, between, part)];
             for how in BROKEN {
-                let least = how.least(hair);
+                let least = how.least(end.hair);
                 let mut say = |size: f64, why: String| {
                     wrong.push(format!(
                         "{} {how:?} by {size:.4e} between its faces {between:?} {why}",
@@ -462,25 +564,13 @@ fn a_plate_or_a_bar_whose_corners_stand_off_is_chamfered_and_rounded_round_its_s
                     ));
                 };
                 for size in [1.05 * least, 0.5, 3.0] {
-                    let made = match how.along(&body, edge, size) {
-                        Ok(made) => made,
-                        Err(declined) => {
-                            say(size, format!("is declined: {declined:?}"));
-                            continue;
-                        }
+                    let why = match how.along(&body, &edge, size) {
+                        Ok(made) => astray(&made, part.left_by(how.takes(size) * length)),
+                        Err(declined) => Some(format!("is declined: {declined:?}")),
                     };
-                    if let Some(unsound) = unsound(&made) {
-                        say(size, unsound);
-                    }
-                    let (takes, left) = (how.takes(size) * length, made.volume());
-                    if !part.encloses_less(takes, left) {
-                        say(
-                            size,
-                            format!("encloses {left} mm³, not {takes} less than it"),
-                        );
-                    }
+                    why.into_iter().for_each(|why| say(size, why));
                 }
-                let small = how.along(&body, edge, 0.95 * least).err();
+                let small = how.along(&body, &edge, 0.95 * least).err();
                 if small != Some(Declined::Distance) {
                     say(0.95 * least, format!("comes to {small:?}, not to Distance"));
                 }
@@ -488,6 +578,169 @@ fn a_plate_or_a_bar_whose_corners_stand_off_is_chamfered_and_rounded_round_its_s
         }
     }
     assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+}
+
+/// The edge of `part` between two of its faces.
+fn named(names: &[EdgeName], between: [u32; 2], part: &Part) -> EdgeName {
+    (names.iter())
+        .find(|name| name.between == between.map(|face| vec![face]))
+        .unwrap_or_else(|| panic!("{} has no edge between {between:?}", part.what))
+        .clone()
+}
+
+#[test]
+fn a_plate_or_a_bar_whose_corners_stand_off_is_chamfered_and_rounded_along_several_edges_of_its_square_end()
+ {
+    let size = 1.0;
+    let mut wrong = Vec::new();
+    for end in off_its_edges::square_ends() {
+        let part = &end.part;
+        let body = opened(part);
+        let names = body.edge_names();
+        let tangent = (end.into_a_round).map(|between| named(&names, between, part));
+        let round = (end.edges).map(|(between, length)| (named(&names, between, part), length));
+        let all = round.clone().map(|(edge, _)| edge);
+        let mut corners = body.vertex_names();
+        corners.retain(|corner| corner.faces.contains(&vec![end.face]));
+        let mut sets: Vec<Vec<EdgeName>> = (corners.iter())
+            .map(|corner| edges_at(corner, &names))
+            .collect();
+        for set in &mut sets {
+            set.retain(|edge| !tangent.contains(edge));
+        }
+        assert_eq!(
+            sets.iter().map(Vec::len).collect::<Vec<_>>(),
+            [2; 4],
+            "{} has four corners at its square end, and one edge at each that runs into a round",
+            part.what
+        );
+        sets.extend(all.iter().map(|left| {
+            let others = all.iter().filter(|edge| *edge != left);
+            others.cloned().collect()
+        }));
+        sets.push(all.to_vec());
+        for edges in &sets {
+            let length: f64 = (round.iter())
+                .filter(|(edge, _)| edges.contains(edge))
+                .map(|(_, length)| length)
+                .sum();
+            let mitred = (corners.iter())
+                .filter(|corner| edges_at(corner, edges).len() == 2)
+                .count();
+            for how in BROKEN {
+                let takes = how.takes(size) * length - how.shared(size) * mitred as f64;
+                let why = match how.along(&body, edges, size) {
+                    Ok(made) => astray(&made, part.left_by(takes)),
+                    Err(declined) => Some(format!("is declined: {declined:?}")),
+                };
+                wrong.extend(why.map(|why| {
+                    format!(
+                        "{} {how:?} by {size} between its faces {:?} {why}",
+                        part.what,
+                        between(edges)
+                    )
+                }));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+}
+
+/// A part, and where the one corner of it stands that is moved: two of the
+/// three edges that end there are of one sense, convex or concave, and the
+/// third of the other.
+struct Mixed {
+    what: &'static str,
+    part: Result<Body, Declined>,
+    at: DVec3,
+}
+
+fn of_mixed_sense() -> [Mixed; 2] {
+    [
+        Mixed {
+            what: "the foot of a block standing on a plate",
+            part: cuboid([0.0; 3], [40.0, 30.0, 10.0])
+                .union(&cuboid([10.0, 10.0, 10.0], [30.0, 20.0, 20.0])),
+            at: DVec3::new(30.0, 20.0, 10.0),
+        },
+        Mixed {
+            what: "the inner corner of an L's top",
+            part: block().difference(&cuboid([20.0, 15.0, -1.0], [41.0, 31.0, 21.0])),
+            at: DVec3::new(20.0, 15.0, 20.0),
+        },
+    ]
+}
+
+/// Breaks each part of [`of_mixed_sense`] along the three edges at its corner,
+/// then along any two of them, the corner off by each of [`BOX_OFF`] along each
+/// axis and askew to all three, and holds what comes of it to the matter the
+/// part with its corner in place keeps: every one of these steps takes the
+/// corner away.
+fn broken_at_a_corner_of_mixed_sense(how: Broken) {
+    let ways = [DVec3::X, DVec3::Y, DVec3::Z, DVec3::ONE.normalize()];
+    let mut wrong = Vec::new();
+    for Mixed { what, part, at } in of_mixed_sense() {
+        let part = part.unwrap_or_else(|declined| panic!("no part with {what}: {declined:?}"));
+        let moved = |by| {
+            opened_alone(&with_its_corner_moved(&part, at, by))
+                .unwrap_or_else(|unread| panic!("{what} moved by {by} does not open: {unread:?}"))
+        };
+        let plain = moved(DVec3::ZERO);
+        let names = plain.edge_names();
+        let corner = (plain.drawn_vertices().into_iter())
+            .find(|vertex| vertex.point == at)
+            .unwrap_or_else(|| panic!("{what} is not at {at}"));
+        let all = edges_at(&corner.name, &names);
+        let [one, other, third] = &all[..] else {
+            panic!("{what} has {} edges, not three", all.len());
+        };
+        let pairs = [[one, other], [other, third], [third, one]].map(|pair| pair.map(Clone::clone));
+        let sets: Vec<&[EdgeName]> = (pairs.iter().map(|pair| &pair[..]))
+            .chain([&all[..]])
+            .collect();
+        let steps: Vec<(f64, &[EdgeName], f64)> = [1.0, 0.1]
+            .into_iter()
+            .flat_map(|size| sets.iter().map(move |edges| (size, *edges)))
+            .map(|(size, edges)| {
+                let made = how.along(&plain, edges, size).unwrap_or_else(|declined| {
+                    panic!("{what}, in place, is not {how:?} by {size}: {declined:?}")
+                });
+                (size, edges, made.volume())
+            })
+            .collect();
+        for by in (BOX_OFF[1..].iter()).flat_map(|off| ways.map(|way| way * *off)) {
+            let body = moved(by);
+            assert_eq!(
+                body.edge_names(),
+                names,
+                "the edges of the part with {what} are named otherwise, that corner moved by {by}"
+            );
+            for (size, edges, left) in &steps {
+                let why = match how.along(&body, edges, *size) {
+                    Ok(made) => astray(&made, [left - WITHIN, left + WITHIN]),
+                    Err(declined) => Some(format!("is declined: {declined:?}")),
+                };
+                wrong.extend(why.map(|why| {
+                    format!(
+                        "{what}, moved by {:?}, {how:?} by {size} between its faces {:?}, {why}",
+                        by.to_array(),
+                        between(edges)
+                    )
+                }));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+}
+
+#[test]
+fn a_corner_of_mixed_sense_that_stands_off_its_edges_is_chamfered_in_one_step() {
+    broken_at_a_corner_of_mixed_sense(Broken::Chamfered);
+}
+
+#[test]
+fn a_corner_of_mixed_sense_that_stands_off_its_edges_is_rounded_in_one_step() {
+    broken_at_a_corner_of_mixed_sense(Broken::Filleted);
 }
 
 /// How far along x the corner of a block is moved, in millimetres.
@@ -739,10 +992,11 @@ fn a_box_far_off_its_edges_is_written_with_a_sound_one_and_both_read_back_and_ar
 /// 0.0048, twenty of which are nearly a tenth of a millimetre.
 const NEARLY_TOO_FAR: f64 = 0.0024;
 
-#[test]
-fn a_ball_or_a_ring_of_a_block_whose_corner_stands_off_is_bored_and_cut() {
+/// Takes each block's tools out of it, its corner off, and holds what is left
+/// against the same block's with its corner where it was drawn.
+fn bored_and_cut_as_drawn(blocks: impl IntoIterator<Item = Turned>) {
     let mut wrong = Vec::new();
-    for turned in turned() {
+    for turned in blocks {
         let what = turned.what;
         let block =
             (turned.block).unwrap_or_else(|declined| panic!("no block with {what}: {declined:?}"));
@@ -765,4 +1019,14 @@ fn a_ball_or_a_ring_of_a_block_whose_corner_stands_off_is_bored_and_cut() {
         }
     }
     assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+}
+
+#[test]
+fn a_ball_or_a_ring_of_a_block_whose_corner_stands_off_is_bored_and_cut() {
+    bored_and_cut_as_drawn(turned());
+}
+
+#[test]
+fn round_faces_a_hair_apart_on_a_block_whose_corner_stands_off_are_bored_and_cut() {
+    bored_and_cut_as_drawn(crossed());
 }

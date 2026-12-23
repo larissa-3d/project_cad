@@ -81,8 +81,17 @@ two walls meet along, round a corner a ruling comes near and between the
 samples of two loops a hair apart — at twenty slacks it took every sample of a
 small bore's rim for its end, and the body was not drawn — and for how near its
 seam a torus is cut again. The prism of a chamfer or a fillet stands off the
-faces of its edge by twice the hair at least (`clear`, in
+faces of its edge by twice the hair at least (`least_standoff`, in
 `body/exact/wedge/section.rs`): nearer, its walls would be laid on them.
+
+And what closes a corner of a chamfer or a fillet is read off the lines of the
+edges that meet there, which their faces hold, not off the vertex: the way each
+edge runs (`away`, in `body/exact/wedge/corners.rs`), and where the round of the
+odd edge of a corner of mixed sense has its axis (`met`, in
+`body/exact/wedge/odd.rs`). Read from vertex to vertex, a way leans off its edge
+by what the corner is off, and a plane square to it cuts the edge's round in an
+ellipse, along which no sphere closes the corner. A corner that lies where its
+edges end is read as it was, to the bit.
 
 One allowance follows the tolerance twenty times over, slack or none: how far
 two arcs lying on two surfaces decided to touch may part and still be one

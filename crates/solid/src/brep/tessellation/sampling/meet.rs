@@ -26,7 +26,7 @@ use glam::{DVec2, DVec3};
 use super::chords::{halved, straight};
 use super::cone::{Grid, Spun};
 use super::elliptic::{on_the_wall, reached_by_planes};
-use super::ends::grazed;
+use super::ends::{Near, grazed};
 use super::{divisions_in, on_a_plane, taken, touching_planes};
 use crate::brep::curve::{Meet, Wall};
 use crate::brep::surface::Cone;
@@ -71,7 +71,7 @@ fn on_meet_by(
     meet: &Meet,
     edge: &Edge,
     tolerance: f64,
-    [eps, hair]: [f64; 2],
+    Near { eps, hair }: Near,
     rays: [&[f64]; 2],
     steps: [usize; 2],
     clear: &dyn Fn(DVec3) -> bool,
@@ -298,7 +298,7 @@ fn alone(
         meet,
         edge,
         tolerance,
-        [eps, body.scale().hair()],
+        Near::of(body.scale()),
         [&rays[0], &rays[1]],
         steps,
         &clear,
@@ -393,6 +393,6 @@ pub(super) fn on_meet(
 ) -> Vec<DVec3> {
     let steps =
         [meet.first, meet.second].map(|wall| divisions_in(size(&wall, meet), tolerance, span));
-    let within = [eps, eps * crate::brep::Scale::HAIR];
-    on_meet_by(meet, edge, tolerance, within, rays, steps, clear)
+    let near = Near::unslackened(eps);
+    on_meet_by(meet, edge, tolerance, near, rays, steps, clear)
 }

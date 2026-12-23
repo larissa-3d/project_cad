@@ -21,6 +21,7 @@ use std::f64::consts::{PI, TAU};
 
 use glam::{DVec2, DVec3};
 
+use super::ends::Near;
 use super::{Samples, TOLD};
 use crate::brep::curve::Curve;
 use crate::brep::surface::{Cone, Surface};
@@ -94,8 +95,7 @@ impl Samples {
                     }
                 }
             }
-            let scale = body.scale();
-            if !self.took_within(taken, [scale.eps(), scale.hair()]) {
+            if !self.took_within(taken, Near::of(body.scale())) {
                 break;
             }
         }
@@ -119,7 +119,8 @@ impl Samples {
     /// Each edge given the places `taken` holds for it, in its order, but
     /// those it has already, within `eps` of a sample or `hair` of a vertex;
     /// whether any was.
-    fn took_within(&mut self, taken: BTreeMap<EdgeId, Vec<Place>>, [eps, hair]: [f64; 2]) -> bool {
+    fn took_within(&mut self, taken: BTreeMap<EdgeId, Vec<Place>>, near: Near) -> bool {
+        let Near { eps, hair } = near;
         let mut any = false;
         for (edge, mut places) in taken {
             places.sort_by(|one, other| one.0.cmp(&other.0).then(one.1.total_cmp(&other.1)));
@@ -161,7 +162,7 @@ impl Samples {
     /// [`Samples::took_within`], on a body of no slack.
     #[cfg(test)]
     fn took(&mut self, taken: BTreeMap<EdgeId, Vec<Place>>, eps: f64) -> bool {
-        self.took_within(taken, [eps, eps * crate::brep::Scale::HAIR])
+        self.took_within(taken, Near::unslackened(eps))
     }
 
     /// Where the ruling of `cone` at `read` crosses the edge `to` between

@@ -12,27 +12,25 @@ use super::{Prism, Wedge};
 use crate::brep::Scale;
 use crate::profile::{Contour, Frame, Run};
 
-/// How far the prism stands off the edge's two faces, past the edge and past
-/// the box it is carried over along it, in square roots of the kernel's
-/// relative tolerance over the edge's slant, times the part's reach. A raise
-/// refuses a section whose area is under its tolerance times its reach,
-/// `RELATIVE · reach²`; however short the distance, a section a margin `m`
-/// round the edge holds some `m² · tan γ`, `γ` the angle between either face
-/// and the plane through the two lines the cut is set back to — a chamfer's
-/// own plane — `tan γ` taken at most one, as at a square edge or a sharper
-/// one: at three, nine times what the raise needs. There it stands past the
-/// part's box by some 1e-4 of its reach, and more as the edge flattens; the
-/// step reads it at the part's scale, and it widens no tolerance (#1023). On
-/// a part read with a slack that is not enough, and [`clear`] is the least.
+/// How far the prism stands off the edge's two faces, past the edge, and past
+/// either end of the box it is carried over: this many times
+/// `√(RELATIVE / tan γ) · reach`, `γ` the angle between either face and the
+/// plane through the two lines the cut is set back to, a chamfer's own plane,
+/// and `tan γ` taken at most one.
+///
+/// A raise refuses a section of less area than `RELATIVE · reach²`. However
+/// short the distance, a section standing `m` off the edge holds some
+/// `m² · tan γ`: at three, nine times what the raise needs. The prism then
+/// stands past the part's box by some 1e-4 of its reach, more as the edge
+/// flattens. The step reads it at the part's scale all the same, so it widens
+/// no tolerance (#1023).
 const SECTION: f64 = 3.0;
 
-/// The nearest a wall of the prism stands to a face it runs along: twice the
-/// hair, within which the kernel lays one operand on the other and the wall
-/// would be laid on the face. It is thousands of times less than [`SECTION`]
-/// asks for, but on a part whose corners stand off its edges, where the hair
-/// is the slack (#1290): there it takes in no other place of the part, which
-/// is refused on opening where two stand nearer than two slacks.
-pub(in crate::body::exact) fn clear(scale: Scale) -> f64 {
+/// The least a wall of the prism stands off a face it runs along, whatever
+/// [`SECTION`] gives. The kernel lays one surface on another within a hair of
+/// it, so a wall one hair off would be laid on the face: two hairs keep it off.
+/// Only on a part read with a slack is it the larger of the two (#1290).
+pub(in crate::body::exact) fn least_standoff(scale: Scale) -> f64 {
     2.0 * scale.hair()
 }
 
@@ -76,16 +74,15 @@ impl Side {
 
 impl Wedge {
     /// How far the prism stands off the edge's faces, `across` and `facing`
-    /// the section's two ways: the least the raise takes, [`SECTION`] square
-    /// roots of the kernel's relative tolerance over the edge's slant, times
-    /// the part's reach, and never less than [`clear`], and the wedge's dip
-    /// past that, so that a cut carried on over a round leaving a face
-    /// outwards takes all of the round past the face.
+    /// the section's two ways: the least the raise takes, as [`SECTION`] says,
+    /// never less than [`least_standoff`], and the wedge's dip past that, so
+    /// that a cut carried on over a round leaving a face outwards takes all of
+    /// the round past the face.
     pub(in crate::body::exact) fn margin(&self, across: DVec3, facing: DVec3, scale: Scale) -> f64 {
         let first = self.outward[0];
         let slant = (first.dot(across) / first.dot(facing)).abs().min(1.0);
         let raised = SECTION * (Scale::RELATIVE / slant).sqrt() * scale.reach();
-        raised.max(clear(scale)) + self.dip
+        raised.max(least_standoff(scale)) + self.dip
     }
 
     /// Which way the prism's sides stand off the edge's faces, along the
