@@ -17,6 +17,8 @@
 
 use super::*;
 
+mod reopened;
+
 /// The guides are worked out directly, with no solver: a few sines.
 const TOLERANCE: f64 = 1e-9;
 

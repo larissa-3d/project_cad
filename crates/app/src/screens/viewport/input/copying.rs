@@ -17,7 +17,7 @@ mod reopening;
 use asking::say_what_is_asked;
 pub(crate) use asking::{activate_in_the_panel, command_of};
 pub(crate) use full_turn::count_brought_down;
-pub(crate) use preview::previewed;
+pub(crate) use preview::{previewed, previewed_again};
 pub(crate) use reopening::reopen_pattern;
 
 /// One click of a tool that lays a copy down — the mirror, or either pattern.

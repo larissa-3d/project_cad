@@ -1,4 +1,4 @@
-use larissa_sketch::{Preview, Repeats, Sketch};
+use larissa_sketch::{Element, LaidPattern, Preview, Repeats, Sketch};
 
 use crate::screens::sketch::{CopyTarget, SketchEditor, Tool};
 
@@ -36,6 +36,43 @@ pub(crate) fn previewed(sketch: &Sketch, editor: &SketchEditor, scale: f64) -> O
         }
         _ => None,
     }
+}
+
+/// What a circular pattern already laid would leave once its panel's values
+/// are laid over it: every copy dashed, those it keeps and those it adds. The
+/// pattern as it stands when the values lay nothing.
+pub(crate) fn previewed_again(
+    sketch: &Sketch,
+    editor: &SketchEditor,
+    laid: &LaidPattern,
+) -> Option<Preview> {
+    let panel = editor.copy_panel()?;
+    let as_it_stands = || Preview {
+        sketch: sketch.clone(),
+        laid: drawn_copies(sketch, laid),
+        cuts: Vec::new(),
+    };
+    let (Some(CopyTarget::Centre(centre)), Some((degrees, count))) =
+        (panel.target(), turned(editor.live.locked()))
+    else {
+        return Some(as_it_stands());
+    };
+    let degrees = panel.rotation().step(degrees);
+    let mut trial = sketch.clone();
+    let Some(changed) = trial.change_pattern(laid, panel.elements(), centre, degrees, count) else {
+        return Some(as_it_stands());
+    };
+    Some(Preview {
+        laid: drawn_copies(&trial, &changed.laid),
+        sketch: trial,
+        cuts: Vec::new(),
+    })
+}
+
+fn drawn_copies(sketch: &Sketch, laid: &LaidPattern) -> Vec<Element> {
+    laid.copies()
+        .filter(|copy| sketch.is_drawn(*copy))
+        .collect()
 }
 
 #[cfg(test)]

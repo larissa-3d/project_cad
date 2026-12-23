@@ -1,7 +1,7 @@
 //! The circular patterns of a part as they stand: which ones a drawing holds,
 //! with what values, and which copies are theirs.
 
-use larissa_sketch::Element;
+use larissa_sketch::{Element, LaidPattern};
 
 use super::PartDocument;
 use crate::history::PatternChange;
@@ -35,6 +35,15 @@ impl PartDocument {
             .iter()
             .find(|(_, pattern)| pattern.sketch == sketch && pattern.laid.laid(element))
             .map(|(number, _)| *number)
+    }
+
+    /// What the circular pattern of that number laid, copy by copy, while it
+    /// is in effect.
+    pub fn pattern_laid(&self, number: u32) -> Option<&LaidPattern> {
+        self.state
+            .patterns
+            .get(&number)
+            .map(|pattern| &pattern.laid)
     }
 
     /// The copies of the circular pattern of that number still drawn, in order
