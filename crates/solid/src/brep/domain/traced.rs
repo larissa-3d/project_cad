@@ -170,7 +170,10 @@ pub(in crate::brep) fn traced(
                     from,
                     to,
                 }),
-                None => chord(curve, surface, from, to, eps),
+                None => chord(curve, surface, from, to, eps).or_else(|declined| {
+                    let walls = [meet.first, meet.second];
+                    abreast(curve, &walls, surface, [from, to], eps).ok_or(declined)
+                }),
             }
         }
         (Surface::Cylinder(cylinder), Curve::Meet(meet))

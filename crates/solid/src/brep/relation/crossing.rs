@@ -82,13 +82,15 @@ enum Solved {
 
 /// What the surfaces a curve lies on were decided to make with a surface it
 /// crosses (decision 2): whether one of them touches it along a line — a
-/// plane touching a wall, two parallel walls touching — and the points where
-/// one of them touches it at a point, a node or the contact of two
+/// plane touching a wall, two parallel walls touching — or at one point and
+/// nowhere else, two walls at an angle touching from outside; and the points
+/// where one of them touches it at a point, a node or the contact of two
 /// perpendicular cylinders. A double root within the tolerance of the
-/// surface, inside it or out, is a touch where it stands on such a line or
-/// within the tolerance of such a point.
+/// surface, inside it or out, is a touch wherever it stands in the first two
+/// cases, and within the tolerance of such a point in the last.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Touches {
+    /// Along a line, or at one point and nowhere else.
     pub along: bool,
     pub at: Vec<DVec3>,
 }

@@ -5247,3 +5247,51 @@ part of a minute.
 **Left.** The five refusals, and the tie of the shrunk 354000000011715. A step
 that starts to be built turns its pin red, which asks for it to be pinned as
 holding every rule instead.
+
+## #1301: two walls decided to touch at one point, and a cone's curve beside a third wall
+
+A regression of #853, on `main` since it was merged and in no version published
+by then. #853 holds a curve that passes a hair through a surface to two
+crossings, unless a surface it lies on was decided to touch the other there. The
+campaigns of #1261 found two draws `main` built before it and refused since:
+353000000015059 through the application's body, and 366000000006298, on both
+kernels, in a set never drawn before.
+
+**A touch at one point holds all over the loop.** Two cylinders of one radius,
+their axes at an angle, overlap by 1e-8 and are decided to touch at one point,
+from outside (decision 2): the loop they overlap within, thousands of tolerances
+wide, is decided not to be. The curve one of them meets a cone along crosses that
+loop 6.6e-7 from the point, further than the tolerance, and 1e-8 inside the other
+cylinder. #853 looked for the decided touch at the point alone, found none there,
+and gave the curve two corners on a loop no face has: an edge was not run once
+each way, `Unverified`. Two walls decided to touch at one point alone are now
+touched wherever they stand within `EPS` of each other (`Apart::touch_at_a_point`,
+`combine/crossed.rs`, `touches`). Two walls that cross in an X are not: the node
+is where their curve passes itself, they do share the places beside it, and a
+curve crossing them there still crosses twice. Nor are two walls whose loop is
+real: 1e-5 of overlap instead of 1e-8 is a small loop, bored as such.
+
+**A cone's curve beside a third wall.** The other draw's two crossings are real,
+and the stretch between them runs within `EPS` of a third wall while bending
+3.6e-8 off its chord, at a tolerance of 2.05e-8. #853 taught the third wall to
+see such a stretch as the curve it meets one of the curve's own walls along
+(`domain/traced/taken.rs`, `abreast`), and the arm of a curve whose first wall is
+a cone was left with the chord alone. It asks `abreast` after the chord too now.
+
+**What it cures**, pinned as drawn and shrunk, on both kernels: 353000000015059
+and 366000000006298, and 366000000014343 as drawn, refused before #853 too. All
+are built, whole, closed and uncrossed, and noted unstable.
+
+**How it was measured.** On top of the stack of #1261, against `main` before the
+epic, seed by seed: 11 failures of 17,661 walls on the exact kernel (37 on
+`main`), 42 of 54,045 through the application's body (129), 16 of 20,000 turned
+solids (20) and 34 of 40,000 through the body (40). One draw fails that held,
+352000000000003 on the exact kernel, which the stack already failed before this
+fix (#1278). On 17,661 walls never drawn before, from 366000000000000 on, 17
+failures, 61 on `main` and 19 without this fix; they are in #1306, and one of
+them held on `main`, 366000000000097, as 352000000000003 did.
+
+**Held by.** `two_walls_touching_at_one_point_still_touch_a_hair_beside_it.rs`;
+`combine/crossed/tests.rs` for the touch, the loop and the X;
+`domain/tests/beside.rs` for the stretch, on a cylinder, a cone and an elliptic
+wall, and declined still where the wall stands further than the tolerance.

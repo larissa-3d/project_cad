@@ -61,9 +61,11 @@ Back to the [`larissa_solid` index](README.md).
    cylinder: the rim two cones share passes 3e-7 into a bore, and crosses it
    3.7e-3 either side (354000000000088). The two cylinders, as surfaces of a
    body, are still decided to touch by decision 2, and a circle on one of
-   them then touches the other once. A circle against an elliptic wall of
-   parallel axis is held to the same rule at each foot of a normal the two
-   share within `EPS`, up to four round the wall (`relation/walls/met.rs`,
+   them then touches the other once. Walls touching at one point alone, from
+   outside, touch wherever they stand within `EPS`: the loop they overlap
+   within is not there (#1301). A circle against an elliptic wall of parallel
+   axis is held to the same rule at each foot of a normal the two share
+   within `EPS`, up to four round the wall (`relation/walls/met.rs`,
    #871): a touch where the surfaces were decided to touch there, where the
    circle crosses the wall on neither side of it, or where its crossings on
    either side stand within twice `EPS` of each other. Any other foot is no

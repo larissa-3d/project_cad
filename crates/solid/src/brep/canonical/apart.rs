@@ -22,7 +22,9 @@
 //! where two perpendicular cylinders touch — the node of the curve they meet
 //! along, or the one point they share — and a cone's apex where a plane
 //! holding its axis or a surface touching it there meets it, where a line on
-//! one passing through the point only touches the other.
+//! one passing through the point only touches the other. The pairs of walls
+//! that share that one point and nothing else are kept beside them: a curve
+//! on one touches the other wherever it comes within the tolerance of it.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -39,6 +41,7 @@ pub(in crate::brep) struct Apart {
     touching: BTreeSet<[SurfaceId; 2]>,
     grazing: BTreeSet<[SurfaceId; 2]>,
     pointed: BTreeSet<[SurfaceId; 2]>,
+    contacts: BTreeSet<[SurfaceId; 2]>,
     points: BTreeMap<[SurfaceId; 2], Vec<DVec3>>,
     surfaces: Vec<Surface>,
 }
@@ -53,6 +56,7 @@ impl Apart {
         let mut touching = BTreeSet::new();
         let mut grazing = BTreeSet::new();
         let mut pointed = BTreeSet::new();
+        let mut contacts = BTreeSet::new();
         let mut points = BTreeMap::new();
         for (one, first) in surfaces.iter().enumerate() {
             for (other, second) in surfaces.iter().enumerate().skip(one + 1) {
@@ -96,6 +100,9 @@ impl Apart {
                         grazing.insert(pair);
                     }
                     Relation::Meet(meeting) => {
+                        if meeting.contact.is_some() {
+                            contacts.insert(pair);
+                        }
                         let at: Vec<DVec3> = meeting
                             .nodes
                             .iter()
@@ -139,6 +146,7 @@ impl Apart {
             touching,
             grazing,
             pointed,
+            contacts,
             points,
             surfaces: surfaces.to_vec(),
         }
@@ -152,6 +160,13 @@ impl Apart {
     /// circle about the axis they share (#576).
     pub fn touch(&self, one: SurfaceId, other: SurfaceId) -> bool {
         self.touching.contains(&[one.min(other), one.max(other)])
+    }
+
+    /// Whether two walls at an angle were decided to touch at one point, from
+    /// outside: they share no other place, though they may overlap by as much
+    /// as the tolerance about it, within a loop many tolerances wide.
+    pub fn touch_at_a_point(&self, one: SurfaceId, other: SurfaceId) -> bool {
+        self.contacts.contains(&[one.min(other), one.max(other)])
     }
 
     /// Whether two walls were decided to cross along lines at a grazing
