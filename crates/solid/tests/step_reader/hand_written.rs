@@ -342,3 +342,144 @@ pub fn lemon() -> String {
     ));
     draft.file(&[face])
 }
+
+/// One side of an outline drawn on the ground anticlockwise: the corner it
+/// starts at, the foot of the upright edge raised there, which the corner
+/// need not stand on, and the centre and the radius of the arc it runs
+/// round, or none for a side running straight to the next corner.
+struct Side {
+    corner: DVec3,
+    upright: DVec3,
+    round: Option<(DVec3, f64)>,
+}
+
+/// The solid 10 high raised over `outline`, each of its corners and each of
+/// its curves where the outline says, whether or not they meet.
+fn raised_over(outline: &[Side]) -> String {
+    let mut draft = Draft::new();
+    let (x, z) = (DVec3::X, DVec3::Z);
+    let next = |side: usize| (side + 1) % outline.len();
+    let mut rims = Vec::new();
+    let mut corners = Vec::new();
+    for up in [DVec3::ZERO, z * 10.0] {
+        let laid: Vec<(usize, DVec3)> = outline
+            .iter()
+            .map(|side| (draft.vertex(side.corner + up), side.corner + up))
+            .collect();
+        let rim: Vec<usize> = outline
+            .iter()
+            .enumerate()
+            .map(|(index, side)| {
+                let (start, end) = (laid[index], laid[next(index)]);
+                let Some((centre, radius)) = side.round else {
+                    return draft.straight(start, end);
+                };
+                let placement = draft.placement(centre + up, z, x);
+                let circle = draft.add(format!("CIRCLE('',#{placement},{radius:?})"));
+                draft.add(format!(
+                    "EDGE_CURVE('',#{},#{},#{circle},.T.)",
+                    start.0, end.0
+                ))
+            })
+            .collect();
+        rims.push(rim);
+        corners.push(laid);
+    }
+    let uprights: Vec<usize> = outline
+        .iter()
+        .enumerate()
+        .map(|(index, side)| {
+            let (low, high) = (corners[0][index].0, corners[1][index].0);
+            draft.straight((low, side.upright), (high, side.upright + z * 10.0))
+        })
+        .collect();
+    let foot = draft.placement(DVec3::ZERO, -z, x);
+    let foot = draft.add(format!("PLANE('',#{foot})"));
+    let head = draft.level_plane(z * 10.0);
+    let under: Vec<(usize, bool)> = rims[0].iter().rev().map(|&edge| (edge, false)).collect();
+    let over: Vec<(usize, bool)> = rims[1].iter().map(|&edge| (edge, true)).collect();
+    let mut faces = vec![
+        draft.face(foot, true, &[&under]),
+        draft.face(head, true, &[&over]),
+    ];
+    for (index, side) in outline.iter().enumerate() {
+        let wall = match side.round {
+            Some((centre, radius)) => draft.upright_cylinder(centre, radius),
+            None => {
+                let along = (outline[next(index)].corner - side.corner).normalize();
+                let placement = draft.placement(side.corner, along.cross(z), along);
+                draft.add(format!("PLANE('',#{placement})"))
+            }
+        };
+        let around = [
+            (rims[0][index], true),
+            (uprights[next(index)], true),
+            (rims[1][index], false),
+            (uprights[index], false),
+        ];
+        faces.push(draft.face(wall, true, &[&around]));
+    }
+    draft.file(&faces)
+}
+
+/// A plate 10 thick over 0 to 30 by 0 to 20 whose far end is two quarter
+/// rounds of radius 10 side by side, `apart` between their centres along the
+/// plate, which share the edge at its tip. The tip stands `share` of the way
+/// from where the first round ends to where the second does: at 0 it is on
+/// the first and `apart` off the second.
+pub fn plate_with_two_rounds(apart: f64, share: f64) -> String {
+    let second = DVec3::X * apart;
+    let centre = DVec3::new(30.0, 10.0, 0.0);
+    let sides = [
+        (DVec3::ZERO, None),
+        (DVec3::new(30.0, 0.0, 0.0), Some((centre, 10.0))),
+        (
+            DVec3::new(40.0, 10.0, 0.0) + second * share,
+            Some((centre + second, 10.0)),
+        ),
+        (DVec3::new(30.0, 20.0, 0.0) + second, None),
+        (DVec3::new(0.0, 20.0, 0.0), None),
+    ];
+    raised_over(&sides.map(|(corner, round)| Side {
+        corner,
+        upright: corner,
+        round,
+    }))
+}
+
+/// A bar 5 wide and 10 thick over 0 to 30 whose far end is a half round of
+/// `radius` about the middle of its end, 2.5 or a hair more. The upright
+/// edges it runs between stand at 30, where a round of 2.5 touches the
+/// flanks; the corners stand where the round crosses the flanks' lines,
+/// further along by far more than the radius is out by. The file declares an
+/// uncertainty of 1e-5, which lets them.
+pub fn bar_with_a_round(radius: f64) -> String {
+    let straight = |corner: DVec3| Side {
+        corner,
+        upright: corner,
+        round: None,
+    };
+    let past = DVec3::X * past_the_flanks(radius);
+    let [near, far] = [0.0, 5.0].map(|y| DVec3::new(30.0, y, 0.0));
+    raised_over(&[
+        straight(DVec3::ZERO),
+        Side {
+            corner: near + past,
+            upright: near,
+            round: Some((DVec3::new(30.0, 2.5, 0.0), radius)),
+        },
+        Side {
+            corner: far + past,
+            upright: far,
+            round: None,
+        },
+        straight(DVec3::new(0.0, 5.0, 0.0)),
+    ])
+    .replace("LENGTH_MEASURE(1.E-07)", "LENGTH_MEASURE(1.E-05)")
+}
+
+/// How far past the bar's end a round of `radius` about its middle crosses
+/// the lines of the flanks, 2.5 either side.
+pub fn past_the_flanks(radius: f64) -> f64 {
+    ((radius - 2.5) * (radius + 2.5)).sqrt()
+}

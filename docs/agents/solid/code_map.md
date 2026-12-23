@@ -106,10 +106,15 @@ Back to the [crate page](README.md).
 - A body built from a listing rather than laid by an operation: its faces and edges answering to
   their rank in the listing, its surfaces shared where a raise or a turn would share them, its scale
   read from its own reach and each corner made to lie on the surfaces of the faces round it, tidied
-  and verified as an operation's result is; declined when the listing bounds no solid or the kernel
-  cannot draw it whole (#1185)
-  File: `solid/src/brep/listed.rs`, `solid/src/body/exact/listed.rs`
-  Way in: `brep::Body::listed`, `Body::listed`, `tidied`, `Laying`
+  and verified as an operation's result is; laid again at a slack of its own where its corners stand
+  off the edges that end there or the faces round them by more than its tolerance, so that a later
+  step takes it (#1290), and refused by the edge furthest off where that slack is past the widest
+  asked for or would take two places of the body for one; declined when the listing bounds no solid
+  or the kernel cannot draw it whole (#1185)
+  File: `solid/src/brep/listed.rs`, `solid/src/brep/listed/off.rs`,
+  `solid/src/brep/listed/room.rs`, `solid/src/brep/scale.rs`, `solid/src/body/exact/listed.rs`
+  Way in: `brep::Body::listed`, `Body::listed`, `Unlaid`, `slack_wanted`, `furthest`, `crowded`,
+  `Stretch::approaches`, `Scale::slack`, `Scale::hair`, `tidied`, `Laying`
 
 | What one is after | File | Way in |
 | --- | --- | --- |

@@ -1,5 +1,11 @@
 //! A body built from its listing, as a file describes it: no operation laid
-//! it, so it is laid here the way an operation lays its result.
+//! it, so it is laid here the way an operation lays its result — and laid
+//! again where the file writes its corners a hair off its edges
+//! (`listed/off.rs`), so long as nothing of it is lost by that
+//! (`listed/room.rs`).
+
+mod off;
+mod room;
 
 use super::Declined;
 use super::assembly::tidied;
@@ -10,15 +16,66 @@ use super::scale::Scale;
 use super::surface::{Cylinder, Surface};
 use super::topology::{Body, Coedge, CurveId, Edge, EdgeId, Face, SurfaceId, Vertex, VertexId};
 
+/// How many times a listing is laid at most: at the tolerance of its reach,
+/// at the slack that laying asks for, and again while one wall taken for
+/// another leaves a corner further off than the slack. Three were the most
+/// seen to be needed.
+const LAYINGS: usize = 6;
+
+/// Why a listing is laid into no body: a corner stands too far off its edges,
+/// by the rank of the edge it stands furthest off, or the kernel declines it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Unlaid {
+    CornerOff { edge: usize },
+    Declined(Declined),
+}
+
+impl From<Declined> for Unlaid {
+    fn from(declined: Declined) -> Unlaid {
+        Unlaid::Declined(declined)
+    }
+}
+
 impl Body {
-    /// The body `listing` describes, each face answering to its rank in it.
+    /// The body `listing` describes, each face answering to its rank in it,
+    /// laid at the tolerance of its reach; and where its corners stand off
+    /// their edges or their faces by more than that, laid again from the
+    /// listing at the slack they ask for, until they stand within it.
+    /// Widening the scale of the body already laid would not do: a wall the
+    /// file writes twice, a hair apart, is two surfaces there, and at the
+    /// slack two surfaces of one body no place may lie on both of, where laid
+    /// again it is one. Refused by its edge where the corners ask for more
+    /// than `widest`, or for so much that two places of the body, nearer one
+    /// another than twice it, would be taken for one: two that each move by a
+    /// slack meet there. Declined `Unverified` where no slack is found to hold
+    /// the corners.
+    pub(crate) fn listed(listing: &Listing, widest: f64) -> Result<Body, Unlaid> {
+        let plain = Body::laid(listing, 0.0)?;
+        let Some(mut slack) = plain.slack_wanted() else {
+            return Ok(plain);
+        };
+        for _ in 1..LAYINGS {
+            if slack > widest || plain.crowded(2.0 * slack) {
+                let edge = off::furthest(listing);
+                return Err(Unlaid::CornerOff { edge });
+            }
+            let body = Body::laid(listing, slack)?;
+            match body.slack_wanted() {
+                Some(wanted) => slack = wanted,
+                None => return Ok(body),
+            }
+        }
+        Err(Declined::Unverified.into())
+    }
+
+    /// The body `listing` describes, laid once with `slack` for its scale's.
     /// Its surfaces are shared where a raise or a turn would share them, at
-    /// the tolerance of the body's reach, the circles of a face shared onto
-    /// a cylinder put round its axis, and each corner lies on the
-    /// surfaces of the faces round it; the sides of its edges and the poles
-    /// of its faces are read again off the rest. Tidied and verified as an
-    /// operation's result is: a listing that bounds no solid is declined.
-    pub(crate) fn listed(listing: &Listing) -> Result<Body, Declined> {
+    /// the body's tolerance, the circles of a face shared onto a cylinder put
+    /// round its axis, and each corner lies on the surfaces of the faces
+    /// round it; the sides of its edges and the poles of its faces are read
+    /// again off the rest. Tidied and verified as an operation's result is: a
+    /// listing that bounds no solid is declined.
+    fn laid(listing: &Listing, slack: f64) -> Result<Body, Declined> {
         let mut body = Body::empty();
         body.surfaces = listing.faces.iter().map(|face| face.surface).collect();
         body.curves = listing.edges.iter().map(|edge| edge.curve).collect();
@@ -54,7 +111,7 @@ impl Body {
                 poles: Vec::new(),
             })
             .collect();
-        let scale = Scale::of(body.reach());
+        let scale = Scale::of(body.reach()).slackened(slack);
         let mut laying = Laying::new(scale.eps());
         let mut faces = std::mem::take(&mut body.faces);
         for face in &mut faces {

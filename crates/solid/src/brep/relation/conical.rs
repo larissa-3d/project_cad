@@ -25,7 +25,7 @@ use crate::brep::surface::{Cone, Plane, Surface};
 /// and the boolean reads the two faces as too near to part (seed
 /// 5361127255), and where an apex within the box stands on the other wall.
 fn ruled(cone: &Cone, wall: &Wall, scale: Scale) -> Relation {
-    let hair = Scale::of(scale.reach() * Scale::HAIR);
+    let hair = scale.widened();
     if !steady(cone, wall)
         || coaxial(cone, wall.origin(), wall.axis(), hair)
         || on_the_apex(cone, wall, scale)

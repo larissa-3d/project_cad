@@ -55,6 +55,25 @@ corner's piece is sunk. Its reach stays within a few times the part's, so
 none of its pairs lies between the two tolerances. A solid built otherwise
 is not to be read so.
 
+A body read from a STEP file may ask for a wider tolerance of its own (#1290).
+Another program writes a corner a hair off the edges that end there, or where
+no place is on every face round it, and further off than `EPS` the corner is
+the end of no edge: the edge loses its stretch, the face its outline, and every
+step on the part is refused, wherever it is laid. So the listing of a file is
+laid at `EPS`, how far its corners stand off is measured (`brep/listed/off.rs`),
+and where that is past `EPS` the listing is laid again at it: the **slack** its
+scale carries, at which two places are one from then on, on that body and on
+what is made of it, `EPS` being the larger of the two. It is laid again rather
+than read wider because a wall the file writes twice, a hair apart, has to
+become one surface: a corner lies on no curve whose surfaces are apart from its
+own. The slack counts a gap to a surface twice, since what a step holds a
+corner to is where another edge crosses that surface, further off the more the
+edge leans. The six configurations read at twenty times `EPS` stay at twenty
+times `1e-9 · reach`, or at the slack where it is wider (`Scale::hair`): they
+say how far matter is moved, and twenty slacks would move it by a depth the
+part may have been drawn with. A body of our own has no slack, and is written
+and read without one.
+
 The decisions, in the order taken, once per operation:
 
 1. **Surface identity.** Each surface of the second operand is compared with

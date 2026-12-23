@@ -58,7 +58,7 @@ fn across(known: &Surface, own: &Surface, scale: Scale) -> bool {
     let apart = (oval.major - round.radius)
         .abs()
         .max((oval.minor - round.radius).abs());
-    parallel && off <= ROUNDING * eps && apart <= Scale::HAIR * eps
+    parallel && off <= ROUNDING * eps && apart <= scale.hair()
 }
 
 /// The body with its wall of rank `rank` put for `known`, and each of its

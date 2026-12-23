@@ -118,6 +118,10 @@ fn step(lang: &Catalogue, unread: &Unread) -> String {
             "part_file.step_trim_off_its_vertex",
             &[("edge", &number(edge))],
         ),
+        Unread::CornerOffItsEdges { edge } => lang.t_with(
+            "part_file.step_corner_off_its_edges",
+            &[("edge", &number(edge))],
+        ),
         Unread::FaceInsideOut { face } => {
             lang.t_with("part_file.step_face_inside_out", &[("face", &number(face))])
         }

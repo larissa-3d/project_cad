@@ -137,7 +137,7 @@ fn turned(first: &Body, second: &Body, scale: Scale, abreast: bool) -> Option<Bo
     let eps = scale.eps();
     let exact = exact(scale, lever);
     let facing = facing(first, second, eps);
-    let hair = Scale::HAIR * eps / lever;
+    let hair = scale.hair() / lever;
     let (near, held, planes) = paired(first, second, &facing, exact, hair, abreast);
     if near.is_empty() || abreast && planes == 0 {
         return None;
@@ -153,14 +153,14 @@ fn turned(first: &Body, second: &Body, scale: Scale, abreast: bool) -> Option<Bo
     let sweep = |about: DVec3| angle(turn) * (about - low).abs().max((high - about).abs()).length();
     let met = [met(first, low, high), (low + high) / 2.0]
         .into_iter()
-        .find(|about| sweep(*about) <= Scale::HAIR * eps)?;
+        .find(|about| sweep(*about) <= scale.hair())?;
     let swept = sweep(met);
     let laying = Laying {
         turn,
         met,
         within: LAID * exact,
         eps,
-        left: Scale::HAIR * eps - swept,
+        left: scale.hair() - swept,
     };
     let shift = placed(first, second, &laying);
     let anchors: Vec<DVec3> = first

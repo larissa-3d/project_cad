@@ -155,7 +155,7 @@ fn closing(
         gap,
         ..
     } = gap;
-    if gap.abs() <= ROUNDING * eps || gap.abs() > Scale::HAIR * eps {
+    if gap.abs() <= ROUNDING * eps || gap.abs() > scale.hair() {
         return None;
     }
     let (length, by) = match line {
@@ -170,7 +170,7 @@ fn closing(
         }
         Surface::Elliptic(_) | Surface::Sphere(_) | Surface::Torus(_) => return None,
     };
-    (length <= Scale::HAIR * eps).then_some((length, by))
+    (length <= scale.hair()).then_some((length, by))
 }
 
 /// Whether each surface of the second operand, moved from `before` to
@@ -223,7 +223,7 @@ enum Feature {
 /// Whether a face of `body` on its surface of rank `rank` comes within the
 /// hair of the box round `circle`.
 fn near(body: &Body, rank: usize, circle: &Circle, scale: Scale) -> bool {
-    let hair = Scale::HAIR * scale.eps();
+    let hair = scale.hair();
     let across = circle
         .axis
         .to_array()
@@ -269,7 +269,7 @@ fn unbroken(first: &Body, before: &Body, after: &Body, scale: Scale) -> bool {
 /// with a surface of the other within the hair, where faces of both come
 /// near it.
 fn features(bodies: [&Body; 2], scale: Scale) -> Vec<Feature> {
-    let hair = Scale::HAIR * scale.eps();
+    let hair = scale.hair();
     let mut features = Vec::new();
     for operand in 0..2 {
         let body = bodies[operand];

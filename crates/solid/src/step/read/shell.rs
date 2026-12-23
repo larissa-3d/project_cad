@@ -23,7 +23,14 @@ use crate::step::Unread;
 /// whether it runs the file's edge's way.
 type Bounds = Vec<Vec<(usize, bool)>>;
 
-pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<(Listing, Vec<usize>), Unread> {
+/// The number in the file of each face and of each edge of a listing, by its
+/// rank there.
+pub struct Numbers {
+    pub faces: Vec<usize>,
+    pub edges: Vec<usize>,
+}
+
+pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<(Listing, Numbers), Unread> {
     let mut walk = Walk {
         exchange,
         vertices: BTreeMap::new(),
@@ -33,11 +40,11 @@ pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<(Listing, Vec
             vertices: Vec::new(),
         },
     };
-    let (mut bounds, mut numbers) = (Vec::new(), Vec::new());
+    let (mut bounds, mut faces) = (Vec::new(), Vec::new());
     for (shell, kept) in shells(exchange, solid)? {
         for face in shell.references(1)? {
             bounds.push(walk.face(face, kept)?);
-            numbers.push(face);
+            faces.push(face);
         }
     }
     let mut sides: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
@@ -80,6 +87,7 @@ pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<(Listing, Vec
         }
     }
     let mut ranks = BTreeMap::new();
+    let edges = read.iter().map(|&(edge, ..)| edge).collect();
     for (edge, ends, curve, along) in read {
         ranks.insert(edge, walk.edge(ends, curve, along)?);
     }
@@ -95,7 +103,7 @@ pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<(Listing, Vec
             })
             .collect();
     }
-    Ok((walk.listing, numbers))
+    Ok((walk.listing, Numbers { faces, edges }))
 }
 
 /// The solid's closed shells, each with whether its faces keep the sense the
