@@ -67,7 +67,7 @@ pub(super) fn along(curve: &Curve, from: f64, to: f64, surface: &Surface, anchor
 }
 
 /// The 1-form read along a curve passing through `point` at `speed`.
-fn density(surface: &Surface, anchor: f64, point: DVec3, speed: DVec3) -> f64 {
+pub(super) fn density(surface: &Surface, anchor: f64, point: DVec3, speed: DVec3) -> f64 {
     match surface {
         Surface::Plane(plane) => {
             let pace = DVec2::new(speed.dot(plane.u), speed.dot(plane.v));

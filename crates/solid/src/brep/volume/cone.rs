@@ -76,6 +76,17 @@ pub(super) fn conical(cone: &Cone, anchor: f64, point: DVec3, speed: DVec3) -> f
     let outward = radial / rho;
     let turning = speed.dot(cone.axis.cross(outward)) / rho;
     let l = (DVec2::new(height, rho) - cone.foot).dot(cone.ruling);
+    form(cone, anchor, l, outward, turning)
+}
+
+/// The same 1-form at the parameters `at`, the angle about the axis turning
+/// at `turning`: a hair from the apex, that angle read back from a place is
+/// the place's own rounding.
+pub(super) fn turned(cone: &Cone, anchor: f64, at: DVec2, turning: f64) -> f64 {
+    form(cone, anchor, at.y, cone.radial(at.x), turning)
+}
+
+fn form(cone: &Cone, anchor: f64, l: f64, outward: DVec3, turning: f64) -> f64 {
     let offset = cone.ruling.perp().dot(cone.foot);
     -swept(cone, anchor, l) * (offset + cone.ruling.x * cone.origin.dot(outward)) * turning
 }

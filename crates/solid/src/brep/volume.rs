@@ -8,8 +8,13 @@
 //!
 //! A face's area is read along the same loops, anchors and floors, of the
 //! 1-form `area.rs` gives the area element.
+//!
+//! Both theorems hold for a closed boundary, and an edge ends on its
+//! vertices and lies on its faces within the tolerance only: `closing.rs`
+//! adds what is left open.
 
 mod area;
+mod closing;
 mod cone;
 mod elliptic;
 mod round;
@@ -24,6 +29,7 @@ use super::domain::traced;
 use super::surface::{Cylinder, Plane, Surface};
 use super::topology::{Body, Coedge, FaceId};
 use super::trace::Trace;
+use closing::Reading;
 use round::Meridian;
 
 /// What a face's loops are integrated for: the flux of the position out
@@ -32,6 +38,16 @@ use round::Meridian;
 enum Integrand {
     Flux,
     Area,
+}
+
+impl Integrand {
+    /// The 1-form along a curve passing through `point` at `speed`.
+    fn density(self, surface: &Surface, anchor: f64, point: DVec3, speed: DVec3) -> f64 {
+        match self {
+            Integrand::Flux => density(surface, anchor, point, speed),
+            Integrand::Area => area::density(surface, anchor, point, speed),
+        }
+    }
 }
 
 impl Body {
@@ -67,8 +83,8 @@ impl Body {
     }
 
     /// What one use of an edge adds to the integral over its face: in
-    /// closed form where `closed` or `area.rs` has one, and by quadrature
-    /// along the curve for any other.
+    /// closed form where `closed` or `area.rs` has one, by quadrature along
+    /// the curve for any other, and what `closing.rs` closes the boundary by.
     fn integral_along(
         &self,
         surface: &Surface,
@@ -79,14 +95,25 @@ impl Body {
         let edge = self.edge(coedge.edge);
         let curve = self.curve(edge.curve);
         let trace = traced(curve, surface, edge.from, edge.to, self.scale.eps()).ok();
-        let integral = match integrand {
-            Integrand::Flux => trace
-                .and_then(|trace| closed(surface, anchor, trace))
-                .unwrap_or_else(|| along(curve, edge.from, edge.to, surface, anchor)),
-            Integrand::Area => trace
-                .and_then(|trace| area::closed(surface, anchor, trace))
-                .unwrap_or_else(|| area::along(curve, edge.from, edge.to, surface, anchor)),
+        let known = trace.and_then(|trace| match integrand {
+            Integrand::Flux => closed(surface, anchor, trace),
+            Integrand::Area => area::closed(surface, anchor, trace),
+        });
+        let integral = known.unwrap_or_else(|| match integrand {
+            Integrand::Flux => along(curve, edge.from, edge.to, surface, anchor),
+            Integrand::Area => area::along(curve, edge.from, edge.to, surface, anchor),
+        });
+        let reading = Reading {
+            surface,
+            anchor,
+            integrand,
+            curve,
+            from: edge.from,
+            to: edge.to,
+            trace,
+            closed: known.is_some(),
         };
+        let integral = integral + self.closing(edge, &reading);
         if coedge.forward { integral } else { -integral }
     }
 }
@@ -172,7 +199,14 @@ fn wall(cylinder: &Cylinder, from: f64, to: f64, low: f64, high: f64) -> Option<
 /// Gauss–Legendre over the curve's own parameter: on a cone, from its
 /// 1-form anchored at the length `anchor` along the ruling.
 fn along(curve: &Curve, from: f64, to: f64, surface: &Surface, anchor: f64) -> f64 {
-    integrated(curve, from, to, surface, |point, speed| match surface {
+    integrated(curve, from, to, surface, |point, speed| {
+        density(surface, anchor, point, speed)
+    })
+}
+
+/// The flux's 1-form along a curve passing through `point` at `speed`.
+fn density(surface: &Surface, anchor: f64, point: DVec3, speed: DVec3) -> f64 {
+    match surface {
         Surface::Plane(plane) => planar(plane, point, speed),
         Surface::Cylinder(cylinder) => radial(cylinder, point, speed),
         Surface::Cone(cone) => cone::conical(cone, anchor, point, speed),
@@ -180,7 +214,7 @@ fn along(curve: &Curve, from: f64, to: f64, surface: &Surface, anchor: f64) -> f
         Surface::Sphere(_) | Surface::Torus(_) => {
             Meridian::of(surface).map_or(0.0, |round| round.density(anchor, point, speed))
         }
-    })
+    }
 }
 
 /// A 1-form read along a stretch of a curve on `surface`, by composite
@@ -314,11 +348,15 @@ fn planar(plane: &Plane, point: DVec3, speed: DVec3) -> f64 {
     plane.offset() * at.perp_dot(pace) / 2.0
 }
 
+/// Of the wall's own radius, the curve standing at another where it was
+/// taken for a curve of the wall (#1317).
 fn radial(cylinder: &Cylinder, point: DVec3, speed: DVec3) -> f64 {
     let from = point - cylinder.origin;
     let height = from.dot(cylinder.axis);
-    let outward = (from - cylinder.axis * height).normalize();
-    let turning = speed.dot(cylinder.axis.cross(outward));
+    let radial = from - cylinder.axis * height;
+    let rho = radial.length();
+    let outward = radial / rho;
+    let turning = speed.dot(cylinder.axis.cross(outward)) * (cylinder.radius / rho);
     -height * (cylinder.radius + cylinder.origin.dot(outward)) * turning
 }
 
