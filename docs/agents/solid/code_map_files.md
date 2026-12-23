@@ -29,12 +29,16 @@ Back to the [crate page](README.md).
   `ITEM_DEFINED_TRANSFORMATION`, the product structure saying which representation is placed in
   which and the first standing for the placed one where it says nothing, the motion applied to each
   point and direction as it is read; its numbered instances parsed, then for each solid the length unit and the plane angle
-  unit a cone or a trimmed curve is written in, of its own representation, read, and the solid
+  unit a cone or a trimmed curve is written in, of its own representation, read — a converted unit
+  by its factor and the quantity that factor's value is typed as, never by its name nor by the
+  record telling it (#1208) — and the solid
   walked from its closed shells — the outer one, then each void of a solid with voids, an oriented
   shell turning its faces and their bounds inside out — to its faces' surfaces, its edges' curves
   and its points; a conic, a B-spline or a rational B-spline edge read as the kernel's own curve of
   the two surfaces it runs between, never as the file's numbers, the rational one sampled through
-  its weights, a seam or split face's edge on its surface's own ruling or circle, a vertex within
+  its weights, a seam or split face's edge on its surface's own ruling or circle, an edge a ring and
+  the pipe running on from it, or a wall and the ball doming it, touch all along on the
+  one circle both hold within the kernel's tolerance (#1208), a vertex within
   the declared uncertainty of a single conic laid back onto it, and every edge's two ends held to
   the surface of every face it bounds; a complex instance named by its first meaningful record; the
   body built from the listing then held to the way its faces face, `inside_out` stepping behind
@@ -56,7 +60,7 @@ Back to the [crate page](README.md).
   `solid/src/step/read/placing.rs`, `solid/src/step/read/occurring.rs`, `solid/src/step/facing.rs`
   Way in: `step::read` → `Unread`, `listings`, `placements`, `placed_from`, `occurrences`, `maps_elsewhere`, `Unread::FaceInsideOut`, `inside_out`, `listing`, `Exchange`,
   `Entity`, `instances`, `Value`, `Record`, `shells`, `corners`, `Lying`, `Spline`, `rational`,
-  `own`, `allowance`, `laid_back`, `Run`, `Analytic`, `analytic`, `parameter`, `Stretch`, `holds`,
+  `own`, `touched`, `allowance`, `laid_back`, `Run`, `Analytic`, `analytic`, `parameter`, `Stretch`, `holds`,
   `reach`
 - The analytic surfaces and curves a STEP file writes swept, trimmed or offset, read onto the
   kernel's own: a surface of revolution of a line or a circle as the cylinder, cone, plane, sphere
@@ -100,6 +104,14 @@ Back to the [crate page](README.md).
   trim off its vertex, and the forms declined by name (#1198)
   File: `solid/tests/a_part_other_cad_programs_wrote_reads_from_step.rs`,
   `solid/tests/fixtures/*.step`
+  Way in: `step::read`
+- The forms NIST's CTC-04 and CTC-05 are written in, held on small solids written by hand: a unit
+  told by the plain `MEASURE_WITH_UNIT`, declined where its measure is of another quantity, and the
+  rim two round faces touch along written as B-splines, declined by its number where it strays off
+  that rim or the faces do not touch; an ignored test reads NIST's whole set from the folder
+  `LARISSA_NIST_STEP` names (#1208)
+  File: `solid/tests/the_forms_nist_s_ctc_04_and_ctc_05_are_written_in_read_from_step.rs`,
+  `solid/tests/step_reader/hand_written.rs`
   Way in: `step::read`
 - A STEP file that bites back — a surface curve naming itself, two naming each other, a B-spline of
   an absurd degree or multiplicity, a rational B-spline weighing a pole by nought, by less than

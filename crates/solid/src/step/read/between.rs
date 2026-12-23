@@ -5,7 +5,11 @@
 //! their line. Points of the file's curve say which component the edge
 //! follows and which way, once held to both surfaces. An edge between a face
 //! and itself, or two faces on one surface, follows a curve the kernel cuts
-//! that surface along with a plane: a ruling, a meridian or a parallel.
+//! that surface along with a plane: a ruling, a meridian or a parallel. So
+//! does an edge two round surfaces touch all along, where they cross nowhere:
+//! a circle of one of them that stands on the other.
+
+use std::f64::consts::TAU;
 
 use glam::DVec3;
 
@@ -49,10 +53,13 @@ impl Exchange {
         if (points.iter().map(off)).any(|gap| gap.is_nan() || gap > allowed) {
             return Err(Unread::EdgeOffItsFaces { edge: along.edge });
         }
-        let candidates = match relation(&one, &other, along.scale) {
+        let mut candidates = match relation(&one, &other, along.scale) {
             Relation::Same { .. } => own(&one, &points, along.scale),
             met => curves(met),
         };
+        if candidates.is_empty() {
+            candidates = touched(&one, &other, along.scale);
+        }
         let strays = |candidate: &Curve| {
             (points.iter())
                 .map(|point| {
@@ -101,6 +108,49 @@ fn own(surface: &Surface, points: &[DVec3], scale: Scale) -> Vec<Curve> {
             curves(relation(surface, &Surface::Plane(plane), scale))
         })
         .collect()
+}
+
+/// The circles two surfaces touch all along, which [`relation`] names none of:
+/// the tube circle a ring ends on where a pipe runs on from it, and the rim of
+/// a wall a ball domes. The first is the ring's: the pipe's own circle, off the
+/// ring's meridian by a rounding of the file's numbers, leaves the ring
+/// undrawn. It is read off the two surfaces and no point of the edge, so that
+/// every arc of one rim follows one circle.
+fn touched(one: &Surface, other: &Surface, scale: Scale) -> Vec<Curve> {
+    ([(one, other), (other, one)].into_iter())
+        .filter_map(|(cut, on)| Some((cut, on, toward(cut, on)?)))
+        .flat_map(|(cut, on, point)| {
+            let mut circles = own(cut, &[point], scale);
+            circles.retain(|circle| runs_on(circle, on, scale));
+            circles
+        })
+        .collect()
+}
+
+/// A point of the plane `cut` is cut by along the circle it touches `on` along:
+/// the centre of the ball doming a wall, the point of a pipe's axis nearest the
+/// ring it runs on from. None for any other pair, or one to be read the other
+/// way round.
+fn toward(cut: &Surface, on: &Surface) -> Option<DVec3> {
+    match (cut, on) {
+        (Surface::Cylinder(_), Surface::Sphere(ball)) => Some(ball.middle()),
+        (Surface::Torus(ring), Surface::Cylinder(pipe)) => {
+            let along = (ring.origin - pipe.origin).project_onto_normalized(pipe.axis);
+            Some(pipe.origin + along)
+        }
+        _ => None,
+    }
+}
+
+/// Whether `curve`, one a plane cuts a round surface along, stands on
+/// `surface` from end to end within the kernel's own tolerance: such a curve
+/// crosses a ring at eight points at most, and any other surface at fewer, so
+/// that sixteen of its points say it for all of them.
+fn runs_on(curve: &Curve, surface: &Surface, scale: Scale) -> bool {
+    (0..16).all(|step| {
+        let point = curve.point(f64::from(step) * TAU / 16.0);
+        surface.distance(point).abs() <= scale.eps()
+    })
 }
 
 /// Every curve the kernel says two surfaces meet along: a line or two, a

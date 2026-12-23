@@ -14,7 +14,6 @@ pub(super) struct Quantity {
     unit: &'static str,
     si: &'static str,
     size: f64,
-    with_unit: &'static str,
     measure: &'static str,
 }
 
@@ -23,7 +22,6 @@ pub(super) const LENGTH: Quantity = Quantity {
     unit: "LENGTH_UNIT",
     si: ".METRE.",
     size: 1000.0,
-    with_unit: "LENGTH_MEASURE_WITH_UNIT",
     measure: "LENGTH_MEASURE",
 };
 
@@ -32,7 +30,6 @@ pub(super) const PLANE_ANGLE: Quantity = Quantity {
     unit: "PLANE_ANGLE_UNIT",
     si: ".RADIAN.",
     size: 1.0,
-    with_unit: "PLANE_ANGLE_MEASURE_WITH_UNIT",
     measure: "PLANE_ANGLE_MEASURE",
 };
 
@@ -88,7 +85,9 @@ impl Exchange {
 
     /// How much a unit stands for, each conversion followed down to the SI
     /// unit it is told in; none for a unit of another kind, or a conversion
-    /// that comes back on itself.
+    /// that comes back on itself. A conversion is of the quantity its value is
+    /// typed as, whatever the record telling it is called: a file may write
+    /// the plain `MEASURE_WITH_UNIT` for any of them.
     fn size(&self, mut unit: usize, quantity: &Quantity) -> Option<f64> {
         let mut factor = 1.0;
         for _ in 0..self.instances.len() {
@@ -96,7 +95,7 @@ impl Exchange {
                 return Some(factor * si.si(quantity)?);
             }
             let conversion = self.part(unit, "CONVERSION_BASED_UNIT")?;
-            let measure = (self.expect(conversion.reference(1).ok()?, quantity.with_unit)).ok()?;
+            let measure = self.entity(conversion.reference(1).ok()?).ok()?;
             factor *= measure.measure(quantity)?;
             unit = measure.reference(1).ok()?;
         }
