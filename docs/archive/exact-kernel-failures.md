@@ -5179,3 +5179,71 @@ z = 10), half a thousandth off the apex, is built, and drawn at 4.2e-4 or 5.6e-4
 of its reach its triangles cross; radii of 0.2 and offsets up to a thousandth do
 the same, and rods as near lower down do not. Neither the view nor a campaign
 cuts there, but a mesh file may (#1295).
+
+## #756: two cylinders a hair from coincident, what each draw answers
+
+Part of #497. The first attempt at #706's lift let every pair of cylinders a
+hair off parallel through, and the boolean then answered wrong on twenty draws
+("#706's fifth step", above). #706 as it is built looks at the body before it
+keeps it, so none of the twenty comes out wrong any more: each is built, or its
+step is refused as unsupported and the draw excused. This issue changes no code.
+It says which are built, which are refused and why, and pins it.
+
+**It takes the other fixes of #1261 too.** With #706 alone, fourteen of the
+twenty are refused. With #853, #871, #707 and #577 in the same tree as #706 and
+#720, nine of those are built: the boolean makes a body that verifies, and #706
+keeps it. Fifteen are then built, and hold every rule on both kernels.
+
+**What each answers.** Both kernels answer alike. "Uncut" counts the faces the
+drawing at a thousandth of the body's reach leaves without triangles.
+
+| Draw | Answer | Why it is refused | In the gate |
+| --- | --- | --- | --- |
+| 352000000015043 | refused at step 2 of 2 | unverified: a bore of radius 2 at 0.001° too near both the shaft and the post joined to it at 0.01° | yes |
+| 353000000011653 | built | | its steps |
+| 354000000005984 | refused at step 2 of 2 | unverified: two posts of radius 3.25 on a taper, at 1e-4° and 1e-5° | yes |
+| 354000000012842 | built | | no |
+| 354000000017912 | built | | no |
+| 352000000009612 | built | | every rule |
+| 352000000010441 | built | | no |
+| 352000000012683 | built | | its steps |
+| 352000000014009 | built | | every rule |
+| 352000000005489 | refused at step 3 of 3 | 3 faces of 15 uncut, the drawing open | yes |
+| 354000000007504 | built | | every rule |
+| 352000000002266 | built | | its steps |
+| 353000000005193 | built | | every rule |
+| 353000000005461 | built | | its steps |
+| 353000000008193 | built | | its steps |
+| 353000000014733 | built | | every rule |
+| 354000000002444 | refused at step 2 of 2 | 1 face of 5 uncut, open: a bore 2e-7 narrower than the ring, at 1e-4°, beside a cone | yes |
+| 354000000006300 | refused at step 2 of 2 | 1 face of 8 uncut, open: a post 6e-8 narrower than the shaft, at 0.001°, beside a cone | yes |
+| 352000000002028 | built | | its steps |
+| 354000000011715 | built | | no |
+
+"Unverified" is `assembly.rs::verified` refusing the body made with the pair let
+through: an edge is not run once each way by the faces it bounds. The step is
+then refused as the first answer had it, unsupported.
+
+**The two shrunk cases.** 352000000002028 shrunk is built and holds on both
+kernels, pinned by #706, and as drawn it is built too. 354000000011715 is built
+as drawn, and not shrunk: the shaft and the bore of its radius are, noted
+unstable, and the square bore across them is still a `Tie` of the boolean's, no
+column of the partition being one to read the region in
+(`overlay/partition.rs`). The pin says so: the pair holds every rule, and the
+square bore is refused.
+
+**How it was measured.** The twenty draws replayed one by one on both kernels in
+a dev build, each held to every rule: all twenty hold. The reasons were read on
+the exact kernel, in a copy of the tree that printed what the second asking
+answered; through the application's body the same steps are refused, as
+unsupported too.
+
+**Held by.** `random_walls_at_any_angle.rs`. A draw refused is excused by the
+scope rule, so that holding it to the rules would pass whatever was built: each
+pin names the step refused, or that none is. Those marked "its steps" are pinned
+as built, their rules checked in the replay; those marked "no" take the better
+part of a minute.
+
+**Left.** The five refusals, and the tie of the shrunk 354000000011715. A step
+that starts to be built turns its pin red, which asks for it to be pinned as
+holding every rule instead.

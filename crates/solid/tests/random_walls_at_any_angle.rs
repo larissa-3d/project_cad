@@ -460,6 +460,48 @@
 //! The shrunk case of 353000000016959, two walls 6e-8 apart where a cone meets
 //! them, is of the same family and is pinned under #755 in
 //! `no_two_faces_fold_through_each_other_at_a_vertex_where_three_walls_meet.rs`.
+//!
+//! The twenty draws of #756 are the ones where the first attempt at #706 let
+//! a pair of cylinders a hair off parallel through and the boolean answered
+//! wrong. Both kernels answer each alike: fifteen are built at every step,
+//! five are refused as unsupported at the step that makes the pair or crosses
+//! it, the steps before it built. A refusal is excused by the scope rule, so
+//! holding a draw to the rules says nothing of what was built: the pins below
+//! name the step refused, or that none is.
+//!
+//! Refused because the body made with the pair let through does not pass the
+//! boolean's own check, an edge not run once each way by its faces
+//! (`brep/assembly.rs`): 352000000015043 and 354000000005984. Refused because
+//! the drawing of the body, at a thousandth of its reach, leaves a face uncut
+//! and is open: 352000000005489 beside a third wall, 354000000002444 and
+//! 354000000006300 beside a cone.
+//!
+//! 354000000011715 is built as drawn, and refused shrunk: the shaft and the
+//! bore of its radius are built, and the square bore across them is a tie of
+//! the boolean's (`brep/overlay/partition.rs`).
+//!
+//! The draws too slow for the gate, 352000000010441, 354000000011715,
+//! 354000000012842 and 354000000017912, were replayed by hand:
+//! `docs/archive/exact-kernel-failures.md` says what each answered.
+//!
+//! Closes #756.
+//! - Each seed above, with the decline lifted, is built and holds on both
+//!   kernels, or is declined as unsupported for a reason recorded here — of
+//!   those that came out unverified,
+//!   `the_two_draws_whose_body_comes_out_unverified_are_built_up_to_the_pair_and_refused_as_unsupported`,
+//!   `seed_353000000011653_as_drawn_is_built_at_every_step`;
+//!   of those a face was left uncut in,
+//!   `the_draws_of_a_pair_beside_a_third_wall_keep_every_rule_with_no_step_declined`,
+//!   `the_draws_of_a_pair_beside_a_cone_keep_every_rule_with_no_step_declined`,
+//!   `the_slower_draws_of_a_pair_beside_a_third_wall_or_a_cone_are_built_at_every_step`,
+//!   `the_three_draws_whose_drawing_leaves_a_face_uncut_are_refused_as_unsupported`;
+//!   of the triple point missed,
+//!   `seed_352000000002028_as_drawn_is_built_at_every_step`
+//! - The shrunk case of 354000000011715 is pinned, its last step refused —
+//!   `seed_354000000011715_a_shaft_bored_by_its_radius_at_0_01_degrees_is_built_and_a_square_bore_across_them_is_refused_as_unsupported`
+//! - No draw regresses against `main`, seed by seed — no test: a campaign
+//!   measurement, and no kernel code changes here; the twenty draws, held on
+//!   `main` by a decline, all hold on both kernels
 
 #[allow(dead_code, unused_imports)]
 mod random_solids;
@@ -760,6 +802,53 @@ fn answered<K: Kernel>(case: &Case, kernel: &K) -> Result<K::Body, Declined> {
         body = kernel.combined(&body, &tool, step.mode)?;
     }
     Ok(body)
+}
+
+/// The first step a kernel refuses, counted from one, and what it declines
+/// it as; none where it builds them all.
+fn first_refused<K: Kernel>(case: &Case, kernel: &K) -> Option<(usize, Declined)> {
+    let raised = |leaf: &Leaf| {
+        kernel
+            .raised(leaf)
+            .unwrap_or_else(|declined| panic!("a leaf is declined {declined:?}\n{case}"))
+    };
+    let mut body = raised(&case.start);
+    for (index, step) in case.steps.iter().enumerate() {
+        match kernel.combined(&body, &raised(&step.tool), step.mode) {
+            Ok(made) => body = made,
+            Err(declined) => return Some((index + 1, declined)),
+        }
+    }
+    None
+}
+
+/// A case both kernels build up to the step counted `refused` from one, and
+/// refuse there as unsupported, which the scope rule excuses.
+fn refused_as_unsupported_at_step(case: &Case, refused: usize) {
+    let refusal = Some((refused, Declined::Unsupported));
+    let asked = "once this step is built, pin the case as holding every rule";
+    assert_eq!(first_refused(case, &Exact), refusal, "{asked}\n{case}");
+    assert_eq!(
+        first_refused(case, &Application),
+        refusal,
+        "{asked}\n{case}"
+    );
+}
+
+/// A case neither kernel refuses a step of: its rules are not read here.
+fn built_at_every_step(case: &Case) {
+    assert_eq!(first_refused(case, &Exact), None, "{case}");
+    assert_eq!(first_refused(case, &Application), None, "{case}");
+}
+
+/// A case held to every rule on both kernels, no step of it excused.
+fn keeps_every_rule_with_no_step_declined(case: &Case) {
+    let exact = random_solids::held_to_arithmetic(case, &Exact)
+        .unwrap_or_else(|flaw| panic!("on the exact kernel: {flaw:?}\n{case}"));
+    assert_eq!(exact.declined, 0, "{case}");
+    let applied = random_solids::held_to_arithmetic(case, &Application)
+        .unwrap_or_else(|flaw| panic!("through the application's body: {flaw:?}\n{case}"));
+    assert_eq!(applied.declined, 0, "{case}");
 }
 
 /// A case built up to its last step, and that step refused as unverified.
@@ -2894,6 +2983,95 @@ fn seed_353000000005017_as_drawn_is_counted_as_declined_on_both_kernels() {
     let applied = random_solids::held_to_arithmetic(&case, &Application)
         .unwrap_or_else(|flaw| panic!("through the application's body: {flaw:?}\n{case}"));
     assert_eq!(applied.declined, 1, "{case}");
+}
+
+/// A shaft of radius 2, a bore of its radius leaning 0.01° off it, and a
+/// square bore across them both (seed 354000000011715, shrunk on #706's first
+/// lift, which declined it `Tie`).
+fn a_shaft_bored_by_its_radius_at_0_01_degrees_then_by_a_square_across() -> Case {
+    Case::new(
+        Leaf::prism(Plane::xy(0.0), Outline::circle([1.0, 0.0], 2.0), 8.0),
+        vec![
+            Step::cut(Leaf::prism(
+                Plane::tilted(
+                    [1.0, 0.0022336652044738954, -8.356976263854044],
+                    [0.01, 0.0, 0.0],
+                ),
+                Outline::circle([-0.0, -0.0], 2.0),
+                26.0,
+            )),
+            Step::cut(Leaf::prism(
+                Plane::tilted([1.0, 13.0, 4.0], [90.0, 0.0, 0.0]),
+                Outline::rectangle([-2.0, -2.0], [2.0, 2.0]),
+                26.0,
+            )),
+        ],
+    )
+}
+
+#[test]
+fn seed_354000000011715_a_shaft_bored_by_its_radius_at_0_01_degrees_is_built_and_a_square_bore_across_them_is_refused_as_unsupported()
+ {
+    let case = a_shaft_bored_by_its_radius_at_0_01_degrees_then_by_a_square_across();
+    let mut the_pair = case.clone();
+    the_pair.steps.truncate(1);
+    built_uncrossed_and_noted_unstable(&the_pair, 0.01);
+    refused_as_unsupported_at_step(&case, 2);
+}
+
+#[test]
+fn the_two_draws_whose_body_comes_out_unverified_are_built_up_to_the_pair_and_refused_as_unsupported()
+ {
+    for seed in [352000000015043, 354000000005984] {
+        refused_as_unsupported_at_step(&Case::drawn_walls_at_any_angle(seed), 2);
+    }
+}
+
+#[test]
+fn seed_353000000011653_as_drawn_is_built_at_every_step() {
+    built_at_every_step(&Case::drawn_walls_at_any_angle(353000000011653));
+}
+
+#[test]
+fn the_draws_of_a_pair_beside_a_third_wall_keep_every_rule_with_no_step_declined() {
+    for seed in [352000000009612, 352000000014009, 354000000007504] {
+        keeps_every_rule_with_no_step_declined(&Case::drawn_walls_at_any_angle(seed));
+    }
+}
+
+#[test]
+fn the_draws_of_a_pair_beside_a_cone_keep_every_rule_with_no_step_declined() {
+    for seed in [353000000005193, 353000000014733] {
+        keeps_every_rule_with_no_step_declined(&Case::drawn_walls_at_any_angle(seed));
+    }
+}
+
+#[test]
+fn the_slower_draws_of_a_pair_beside_a_third_wall_or_a_cone_are_built_at_every_step() {
+    for seed in [
+        352000000012683,
+        352000000002266,
+        353000000005461,
+        353000000008193,
+    ] {
+        built_at_every_step(&Case::drawn_walls_at_any_angle(seed));
+    }
+}
+
+#[test]
+fn the_three_draws_whose_drawing_leaves_a_face_uncut_are_refused_as_unsupported() {
+    for (seed, refused) in [
+        (352000000005489, 3),
+        (354000000002444, 2),
+        (354000000006300, 2),
+    ] {
+        refused_as_unsupported_at_step(&Case::drawn_walls_at_any_angle(seed), refused);
+    }
+}
+
+#[test]
+fn seed_352000000002028_as_drawn_is_built_at_every_step() {
+    built_at_every_step(&Case::drawn_walls_at_any_angle(352000000002028));
 }
 
 fn an_elliptic_shaft_60_long_bored_at_50_by_a_cone_leaning(radians: f64, crossing: f64) -> Case {
