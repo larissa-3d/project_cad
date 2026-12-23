@@ -43,12 +43,13 @@ Back to the [crate page](README.md).
 | A part drawn to order, for a test or a measurement | `part/src/drawn_to_order.rs` | `Recipe`, `Recipe::drawn` |
 | Writing one out, and timing what it costs | `part/examples/draw_a_part.rs` | `cargo run --release -p larissa_part --features test-support --example draw_a_part -- /tmp/big.lpart sketches=6 storeys=4` |
 | The picture a part carries of itself | `part/src/picture.rs` | `Picture` |
-| Pulling that picture out without replaying | `part/src/document.rs`, `part/src/document/picture_entries.rs` | `PartDocument::picture_in`, `picture_entries::read` |
+| Pulling that picture out without replaying, no file but a part's being read for it | `part/src/document.rs`, `part/src/document/picture_entries.rs` | `PartDocument::picture_in`, `picture_entries::read` |
 | Counting a part's sketches and extrusions in effect from its index alone, no step's folder read (#745); that and its picture out of one read of the file | `part/src/document/step_counts.rs`, `part/src/document/glance.rs`, `part/src/document/design.rs` | `PartDocument::step_counts_in`, `StepCounts`, `PartDocument::glance_in`, `Glance`, `design::index_in` |
 | What fails when opening a part, a STEP file the reader declines among them | `part/src/errors.rs` | `PartFileError`, `PartFileError::Unread` |
 | What a part asks of a filesystem | `part/src/ports/files.rs` | `Files`, `FileError` |
 | What browsing a folder of parts asks of it | `part/src/ports/folders.rs` | `Folders`, `Entry` |
-| The tree of folders and parts under a root | `part/src/library/mod.rs` | `read`, `Folder`, `Part` |
-| Making a folder, renaming, throwing away | `part/src/library/tidying.rs` | `create_folder`, `rename_folder`, `rename_part`, `discard` |
+| Which files the library lists — a part, and a `.step` or a `.stp` in any case, not an `.stl` — and what tells one from the other (#1214) | `part/src/file_name.rs` | `is_listed`, `is_a_part`, `is_a_step` |
+| The tree of folders and parts under a root, a STEP file among the parts under its name with its extension (#1214) | `part/src/library/mod.rs` | `read`, `Folder`, `Part`, `name_of`, `name_to_retype` |
+| Making a folder, renaming, moving, throwing away; a STEP renamed keeps its extension as it is written, its file moved and never written (#1214) | `part/src/library/tidying.rs` | `create_folder`, `rename_folder`, `rename_part`, `move_part`, `discard`, `file_name::asked_for` |
 | A filesystem for tests | `part/src/adapters/in_memory_files.rs` | `InMemoryFiles`, behind `test-support` |
 | The real filesystem, atomic writes | `app/src/adapters/files.rs` | `DiskFiles` |

@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use larissa_part::{PartDocument, PartFileError};
+use larissa_part::{PartDocument, PartFileError, is_a_step};
 
 use super::CaoApp;
 use super::unit_question::UnitAsked;
@@ -36,7 +36,13 @@ impl CaoApp {
         }
     }
 
+    /// The file at `path`, wherever it was named from: a STEP is imported, and
+    /// any other is read as a part of one's own, which declines what is none.
     pub(super) fn open_part(&mut self, path: PathBuf) {
+        if is_a_step(&path) {
+            self.import_step(path);
+            return;
+        }
         match PartDocument::load(&DiskFiles, &path) {
             Ok(doc) => self.open_document(doc, path),
             Err(err) => self.error = Some(wording::part_file::say(self.remembered.lang(), &err)),
@@ -45,8 +51,7 @@ impl CaoApp {
 
     /// The STEP or STL file the system's dialog names, told apart by its
     /// extension in either case, opened as a reference part: a STEP at once,
-    /// an STL once the unit of its numbers is answered. Left out of the
-    /// recent parts, which list what this application keeps.
+    /// an STL once the unit of its numbers is answered.
     pub(super) fn import(&mut self) {
         let Some(path) = self.file_dialogs.open_from(&IMPORTED_EXTENSIONS) else {
             return;
@@ -58,6 +63,10 @@ impl CaoApp {
             self.unit_asked = Some(UnitAsked::of(path));
             return;
         }
+        self.import_step(path);
+    }
+
+    fn import_step(&mut self, path: PathBuf) {
         let imported = PartDocument::imported(&DiskFiles, &path, chrono::Utc::now());
         self.open_imported(imported, path);
     }
@@ -72,10 +81,17 @@ impl CaoApp {
 
     /// A part of several bodies opens framed on all of them: another program
     /// placed them, and one out of the view would read as missing.
+    ///
+    /// Remembered only under a name `open_part` imports again: an STL would
+    /// have to be asked its unit once more.
     fn open_imported(&mut self, imported: Result<PartDocument, PartFileError>, path: PathBuf) {
         match imported {
             Ok(doc) => {
-                self.open_unremembered(doc, path);
+                if is_a_step(&path) {
+                    self.open_document(doc, path);
+                } else {
+                    self.open_unremembered(doc, path);
+                }
                 if let Screen::PartOpened(part) = &mut self.screen {
                     let OpenPart { doc, viewport, .. } = &mut **part;
                     if doc.bodies().len() > 1 {
@@ -87,10 +103,16 @@ impl CaoApp {
         }
     }
 
+    /// A STEP is remembered by its file's name, whose extension tells it from
+    /// a part of one's own called the same.
     fn open_document(&mut self, doc: PartDocument, path: PathBuf) {
+        let name = match path.file_name() {
+            Some(file) if is_a_step(&path) => file.to_string_lossy(),
+            _ => doc.name().into(),
+        };
         let failure = self
             .remembered
-            .remember_part(&path, doc.name(), chrono::Utc::now());
+            .remember_part(&path, &name, chrono::Utc::now());
         self.open_unremembered(doc, path);
         let lang = self.remembered.lang();
         self.error = failure.as_ref().map(|err| wording::storage::say(lang, err));

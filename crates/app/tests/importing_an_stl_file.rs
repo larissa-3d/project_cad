@@ -36,7 +36,9 @@
 //!   same — `an_stl_file_named_in_capitals_opens_all_the_same`
 //! - from the issue's "What it does", a mesh reference body is one no feature
 //!   acts on — nothing is written for it, over the STL it came from or as a
-//!   part file beside it, and it is not remembered among the recent parts —
+//!   part file beside it, and it is not remembered among the recent parts, as
+//!   a STEP is since #1214: opened again from there, its numbers would need the
+//!   unit answered the first time —
 //!   `a_part_imported_from_stl_is_never_written_nor_remembered_among_the_recent_parts`;
 //!   what else a reference part refuses is held for every reference part in
 //!   `importing_a_step_file.rs`
@@ -57,7 +59,7 @@
 
 mod driver;
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use egui::accesskit::Toggled;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
@@ -191,28 +193,6 @@ fn holds_matter(app: &driver::App) -> bool {
         .is_disabled()
 }
 
-/// Every file and folder below `folder`, as paths relative to it, sorted.
-fn everything_under(folder: &Path) -> Vec<String> {
-    let mut found = Vec::new();
-    let mut pending = vec![folder.to_path_buf()];
-    while let Some(current) = pending.pop() {
-        for entry in std::fs::read_dir(&current).into_iter().flatten().flatten() {
-            let path = entry.path();
-            found.push(
-                path.strip_prefix(folder)
-                    .unwrap_or(&path)
-                    .display()
-                    .to_string(),
-            );
-            if path.is_dir() {
-                pending.push(path);
-            }
-        }
-    }
-    found.sort();
-    found
-}
-
 #[test]
 fn the_import_asks_the_system_s_dialog_for_an_stl_file_as_well_as_a_step() {
     let test = "the_import_asks_the_system_s_dialog_for_an_stl_file_as_well_as_a_step";
@@ -292,7 +272,7 @@ fn a_part_imported_from_stl_is_never_written_nor_remembered_among_the_recent_par
         .clone()
         .expect("the driver gives every run a documents folder");
     let recents = at.config.join("recents.json");
-    let laid = everything_under(&documents);
+    let laid = driver::everything_under(&documents);
     let remembered = std::fs::read(&recents).ok();
     import_in_millimetres(&mut app);
     assert!(
@@ -312,7 +292,7 @@ fn a_part_imported_from_stl_is_never_written_nor_remembered_among_the_recent_par
         "the STL file the part came from is written over"
     );
     assert_eq!(
-        everything_under(&documents),
+        driver::everything_under(&documents),
         laid,
         "a file is written for the imported mesh"
     );

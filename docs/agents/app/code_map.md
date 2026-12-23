@@ -54,7 +54,7 @@ Back to the [crate page](README.md).
 | What one is after | File | Way in |
 | --- | --- | --- |
 | Canvas: the values a shape earns, laid as typed; a click refused for a field that does not read; the scale the shape in hand reads what is typed with | `app/src/screens/viewport/values.rs` | `lay_values`, `as_typed`, `refused_for_what_is_typed`, `shape_scale` |
-| Files panel, on the home screen only: what it holds and what is half-done to it | `app/src/screens/explorer/state.rs` | `Explorer` |
+| Files panel, on the home screen only: what it holds and what is half-done to it, the STEP files as the parts are (#1214) | `app/src/screens/explorer/state.rs` | `Explorer` |
 | Files panel: the drawing of it | `app/src/screens/explorer/view.rs` | `panel(...)` → `ExplorerAction` |
 
 - Exporting the part: STL at the gap each level asks for, the level suggested when one is refused,

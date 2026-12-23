@@ -76,21 +76,26 @@ lists the variables too, read only.
 On the home screen only, on the left, resizable, and always there: choosing a
 part is what that screen is for. The part screen has no Files panel and no
 command for one. It lists the folders and the parts of the parts folder — the one
-new parts land in — and nothing else: a file that is not a `.lpart` is left
-out, and so is a symbolic link, which is what keeps a folder pointing at one of
+new parts land in — with the STEP files put there, `.step` or `.stp`, and
+nothing else. An `.stl` is left out, since its unit has to be asked before it
+opens, and so is a symbolic link, which is what keeps a folder pointing at one of
 its own parents from being walked for ever.
 
-Double-clicking a part opens it in place of the home screen.
+Double-clicking a part opens it in place of the home screen. Double-clicking a
+STEP file imports it, as the start screen's import does.
 
 Each part shows a small picture of itself, as the 3D view frames it — taken
 when the part was last put away and kept in its file, never drawn while the
 folder is being listed. A part nobody has closed since is a quiet empty frame,
-so the rows stay aligned; it gains its picture the next time. Only the rows on
-screen are read and turned into textures.
+so the rows stay aligned; it gains its picture the next time. A STEP file has no
+picture and is never read for one. Only the rows on screen are read and turned
+into textures.
 
 The panel also makes a folder, renames a part or a folder, and sends one to the
 system bin after a question. Renaming a part writes the new name inside the
 archive as well as on the disk, so the panel and the title bar never disagree.
+A STEP file is listed with its extension, which tells it from a part of the same
+name; renaming it changes the rest of its name and leaves its contents alone.
 
 The library is walked when the panel opens and when something is known to have
 changed — never every frame. The ↺ button reads it again.

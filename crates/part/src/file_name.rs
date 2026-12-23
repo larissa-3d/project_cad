@@ -4,11 +4,30 @@ use crate::PartFileError;
 use crate::ports::Files;
 
 const PART_EXTENSION: &str = "lpart";
+const STEP_EXTENSIONS: [&str; 2] = ["step", "stp"];
 
 /// Whether `path` names a part file, whatever the case of its extension.
 pub(crate) fn is_a_part(path: &Path) -> bool {
-    path.extension()
-        .is_some_and(|extension| extension.eq_ignore_ascii_case(PART_EXTENSION))
+    is_named_with(path, &[PART_EXTENSION])
+}
+
+/// Whether `path` names a STEP file, whatever the case of its extension.
+pub fn is_a_step(path: &Path) -> bool {
+    is_named_with(path, &STEP_EXTENSIONS)
+}
+
+/// Whether the library lists the file at `path`. An STL is left out: its unit
+/// has to be asked before it opens, and a double click asks nothing.
+pub(crate) fn is_listed(path: &Path) -> bool {
+    is_a_part(path) || is_a_step(path)
+}
+
+fn is_named_with(path: &Path, extensions: &[&str]) -> bool {
+    path.extension().is_some_and(|found| {
+        extensions
+            .iter()
+            .any(|known| found.eq_ignore_ascii_case(known))
+    })
 }
 
 /// The name a new part takes in `dir`, and where it lands.
@@ -40,10 +59,19 @@ pub(crate) fn free_in(
     Ok((name, path))
 }
 
-/// Where a part called `wanted` would go in `dir`, or nothing when the name
-/// is one no file can carry.
-pub(crate) fn asked_for(dir: &Path, wanted: &str) -> Option<PathBuf> {
-    (!sanitize(wanted).is_empty()).then(|| path_in(dir, wanted))
+/// Where `file` would go in `dir` once called `wanted`, or nothing when the
+/// name is one no file can carry. A STEP keeps its extension as it is written,
+/// typed again after the name or not.
+pub(crate) fn asked_for(dir: &Path, file: &Path, wanted: &str) -> Option<PathBuf> {
+    let part = |name: &str| (!sanitize(name).is_empty()).then(|| path_in(dir, name));
+    let Some(kept) = file.extension().filter(|_| is_a_step(file)) else {
+        return part(wanted);
+    };
+    let name = match wanted.trim().rsplit_once('.') {
+        Some((name, typed)) if kept.eq_ignore_ascii_case(typed) => name,
+        _ => wanted,
+    };
+    Some(part(name)?.with_extension(kept))
 }
 
 /// Where a folder called `wanted` would go under `dir`, or nothing when the

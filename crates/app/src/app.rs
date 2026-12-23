@@ -97,7 +97,9 @@ impl CaoApp {
             newer_version: None,
         };
         if let Some(part) = opening {
-            app.open_part(part);
+            // Remembered by this path, and the next start may be from another
+            // folder.
+            app.open_part(std::path::absolute(&part).unwrap_or(part));
         }
         app
     }

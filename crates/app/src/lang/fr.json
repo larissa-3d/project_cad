@@ -1051,6 +1051,7 @@
   "start_menu.parts_one": "{count} pièce",
   "start_menu.parts_many": "{count} pièces",
   "start_menu.recent_detail": "{folder} · {sketches} · {extrusions}",
+  "start_menu.recent_step_detail": "{folder} · Fichier STEP",
   "start_menu.sketches_one": "{count} esquisse",
   "start_menu.sketches_many": "{count} esquisses",
   "start_menu.extrusions_one": "{count} extrusion",

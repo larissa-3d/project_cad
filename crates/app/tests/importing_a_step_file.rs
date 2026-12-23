@@ -1,8 +1,8 @@
 //! A STEP file imported from the start screen, through the whole application:
 //! the system's dialog asked for a `.step` or a `.stp`, the part screen
 //! showing the body the file holds, read-only and saying so, a file the
-//! reader declines told by the face it stops at, and nothing written or
-//! remembered for any of it.
+//! reader declines told by the face it stops at, and nothing written over the
+//! file or beside it.
 //!
 //! Closes #1185 — the whole transcription is in
 //! `crates/solid/tests/a_part_read_from_step.rs`, the part document's half in
@@ -25,9 +25,11 @@
 //!   undo gives nothing back —
 //!   `no_sketch_starts_on_an_imported_part_from_the_ribbon_or_on_a_face`;
 //!   nothing is written for it, neither over the STEP it came from nor as a
-//!   part file beside it, on a gesture or on leaving it, and it is not
-//!   remembered among the recent parts —
-//!   `an_imported_part_is_never_written_nor_remembered_among_the_recent_parts`;
+//!   part file beside it, on a gesture or on leaving it —
+//!   `an_imported_part_is_never_written_neither_over_its_file_nor_beside_it`;
+//!   that it is not remembered among the recent parts, as #1185 left it, is
+//!   reversed by #1214, whose tests are in
+//!   `opening_a_step_file_from_anywhere.rs`;
 //!   every other command is held in
 //!   `crates/app/src/screens/ribbon/state/tests.rs`
 //! - found in review: the Variables panel, which no command gates, cannot
@@ -43,13 +45,9 @@
 
 mod driver;
 
-use std::path::{Path, PathBuf};
-
+use driver::step_files;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use glam::{DVec2, DVec3};
-use larissa_part::PartDocument;
-use larissa_part::history::{ExtrusionMode, Operation, PointRef};
-use larissa_sketch::WorkPlane;
 
 /// The start screen's action, as the user reads it: one import for a STEP
 /// and an STL since #1186.
@@ -62,107 +60,16 @@ const NOTICE: &str = "Corps de référence importé de bracket.step : il ne peut
 /// The middle of the bracket's top face, in the part's millimetres.
 const ON_THE_TOP_FACE: DVec3 = DVec3::new(15.0, 10.0, 10.0);
 
-fn at(text: &str) -> chrono::DateTime<chrono::Utc> {
-    text.parse().expect("a date")
-}
-
-/// A part drawn the way the application draws one: a rectangle of 30 by 20
-/// on the ground, raised 10.
-fn bracket() -> PartDocument {
-    let mut document = PartDocument::new("Bracket", at("2026-12-09T09:00:00Z"));
-    document.apply(Operation::CreateSketch {
-        plane: WorkPlane::XY,
-        on: None,
-    });
-    document.apply(Operation::AddRectangle {
-        sketch: 0,
-        corner: PointRef::New(DVec2::ZERO),
-        opposite: PointRef::New(DVec2::new(30.0, 20.0)),
-        construction: false,
-    });
-    let areas = document.areas_at(0, &[DVec2::new(15.0, 10.0)]);
-    document.apply(Operation::Extrude {
-        sketch: 0,
-        areas,
-        distance: 10.0.into(),
-        mode: ExtrusionMode::Add,
-    });
-    document
-}
-
-/// The STEP file Larissa 3D writes for the bracket.
+/// The STEP file Larissa 3D writes for the bracket: a rectangle of 30 by 20 on
+/// the ground, raised 10.
 fn the_bracket_s_step() -> String {
-    larissa_solid::step::of(bracket().body(), 1.0).expect("the bracket is written to STEP")
-}
-
-/// The bracket's STEP file, its first face named 'Top' and laid on a B-spline
-/// surface rather than its plane: a face the reader declines. Handed back
-/// with that face's number.
-fn the_bracket_s_step_with_a_b_spline_face() -> (String, usize) {
-    let text = the_bracket_s_step();
-    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
-    let number_of = |line: &str| -> usize {
-        let (number, _) = line.split_once('=').expect("an instance line");
-        number
-            .trim_start_matches('#')
-            .parse()
-            .expect("an instance number")
-    };
-    let at_face = (lines.iter())
-        .position(|line| line.contains("=ADVANCED_FACE('',"))
-        .expect("the file holds a face");
-    let face = number_of(&lines[at_face]);
-    let (_, after_bounds) = lines[at_face]
-        .split_once("),#")
-        .expect("the face names its surface");
-    let surface: usize = after_bounds[..after_bounds.find(',').expect("then its sense")]
-        .parse()
-        .expect("a surface number");
-    lines[at_face] = lines[at_face].replace("=ADVANCED_FACE('',", "=ADVANCED_FACE('Top',");
-    let at_surface = (lines.iter())
-        .position(|line| line.starts_with(&format!("#{surface}=PLANE(")))
-        .expect("the face stands on a plane");
-    let (_, placement) = lines[at_surface]
-        .split_once(",#")
-        .expect("the plane's placement");
-    let placement: usize = placement
-        .trim_end_matches(");")
-        .parse()
-        .expect("a placement");
-    let origin = (lines.iter())
-        .find(|line| line.starts_with(&format!("#{placement}=AXIS2_PLACEMENT_3D(")))
-        .and_then(|line| line.split_once(",#"))
-        .and_then(|(_, rest)| rest.split(',').next())
-        .expect("the placement's origin")
-        .to_owned();
-    lines[at_surface] = format!(
-        "#{surface}=B_SPLINE_SURFACE_WITH_KNOTS('',1,1,((#{origin},#{origin}),(#{origin},#{origin})),\
-         .UNSPECIFIED.,.F.,.F.,.F.,(2,2),(2,2),(0.,1.),(0.,1.),.UNSPECIFIED.);"
-    );
-    (lines.join("\n") + "\n", face)
-}
-
-/// Where the STEP file of `test` is laid: in a folder of the documents of its
-/// own, beside no part.
-fn where_the_step_lies(test: &str) -> PathBuf {
-    driver::locations_of(test)
-        .documents
-        .expect("the driver gives every run a documents folder")
-        .join("Imports")
-        .join("bracket.step")
+    step_files::a_block_s_step(DVec2::ZERO, DVec2::new(30.0, 20.0), 10.0)
 }
 
 /// The application for `test` on its start screen, `text` laid as the STEP
 /// file the system's open dialog answers with.
 fn ready_to_import(test: &str, text: &str) -> driver::App {
-    let path = where_the_step_lies(test);
-    let dialogs = driver::Dialogs::answering(None, Some(path.clone()));
-    let app =
-        driver::open_with_profiles_and_dialogs(test, &larissa_prefs::Profiles::default(), &dialogs);
-    std::fs::create_dir_all(path.parent().expect("a folder holds the file"))
-        .expect("the folder is made");
-    std::fs::write(&path, text).expect("the STEP file is laid");
-    app
+    driver::open_to_import(test, "bracket.step", text)
 }
 
 /// The application for `test` on the part the bracket's STEP file opens as,
@@ -188,28 +95,6 @@ fn holds_matter(app: &driver::App) -> bool {
     !driver::the_bar_s(app, "Vue en coupe")
         .accesskit_node()
         .is_disabled()
-}
-
-/// Every file and folder below `folder`, as paths relative to it, sorted.
-fn everything_under(folder: &Path) -> Vec<String> {
-    let mut found = Vec::new();
-    let mut pending = vec![folder.to_path_buf()];
-    while let Some(current) = pending.pop() {
-        for entry in std::fs::read_dir(&current).into_iter().flatten().flatten() {
-            let path = entry.path();
-            found.push(
-                path.strip_prefix(folder)
-                    .unwrap_or(&path)
-                    .display()
-                    .to_string(),
-            );
-            if path.is_dir() {
-                pending.push(path);
-            }
-        }
-    }
-    found.sort();
-    found
 }
 
 #[test]
@@ -265,7 +150,7 @@ fn a_step_file_imported_from_the_start_screen_opens_on_the_part_screen_with_its_
 #[test]
 fn a_step_file_with_a_b_spline_face_is_declined_with_a_message_naming_the_face() {
     let test = "a_step_file_with_a_b_spline_face_is_declined_with_a_message_naming_the_face";
-    let (text, face) = the_bracket_s_step_with_a_b_spline_face();
+    let (text, face) = step_files::with_a_b_spline_face(&the_bracket_s_step());
     let mut app = ready_to_import(test, &text);
 
     driver::click(&mut app, IMPORT);
@@ -348,18 +233,14 @@ fn no_sketch_starts_on_an_imported_part_from_the_ribbon_or_on_a_face() {
 }
 
 #[test]
-fn an_imported_part_is_never_written_nor_remembered_among_the_recent_parts() {
-    let test = "an_imported_part_is_never_written_nor_remembered_among_the_recent_parts";
+fn an_imported_part_is_never_written_neither_over_its_file_nor_beside_it() {
+    let test = "an_imported_part_is_never_written_neither_over_its_file_nor_beside_it";
     let text = the_bracket_s_step();
     let mut app = ready_to_import(test, &text);
-    let at = driver::locations_of(test);
-    let documents = at
+    let documents = driver::locations_of(test)
         .documents
-        .clone()
         .expect("the driver gives every run a documents folder");
-    let recents = at.config.join("recents.json");
-    let laid = everything_under(&documents);
-    let remembered = std::fs::read(&recents).ok();
+    let laid = driver::everything_under(&documents);
     driver::click(&mut app, IMPORT);
     assert!(
         a_part_is_open(&app),
@@ -374,22 +255,14 @@ fn an_imported_part_is_never_written_nor_remembered_among_the_recent_parts() {
     driver::click(&mut app, "Accueil");
 
     assert!(
-        std::fs::read(where_the_step_lies(test)).is_ok_and(|held| held == text.as_bytes()),
+        std::fs::read(driver::where_it_is_laid(test, "bracket.step"))
+            .is_ok_and(|held| held == text.as_bytes()),
         "the STEP file the part came from is written over"
     );
     assert_eq!(
-        everything_under(&documents),
+        driver::everything_under(&documents),
         laid,
         "a file is written for the imported part"
-    );
-    assert_eq!(
-        std::fs::read(&recents).ok(),
-        remembered,
-        "the recent parts are written for the imported part"
-    );
-    assert!(
-        driver::among_the_recent_parts(&app, "bracket").is_none(),
-        "the imported part is among the recent parts"
     );
 }
 

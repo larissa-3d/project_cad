@@ -143,12 +143,12 @@ fn a_new_part_lands_in_larissa_3d_in_the_documents() {
     assert!(
         documents.join(NAME).join("Platine.lpart").is_file(),
         "the new part is not in « {NAME} » under the documents: {:?}",
-        everything_under(&documents),
+        driver::everything_under(&documents),
     );
     assert!(
         !documents.join("CAO").exists(),
         "a folder « CAO » was made in the documents: {:?}",
-        everything_under(&documents),
+        driver::everything_under(&documents),
     );
 }
 
@@ -164,19 +164,19 @@ fn a_cao_folder_left_by_an_earlier_version_becomes_larissa_3d_with_its_parts() {
     assert!(
         !documents.join("CAO").exists(),
         "the folder « CAO » is still there after launching: {:?}",
-        everything_under(&documents),
+        driver::everything_under(&documents),
     );
     assert_eq!(
         fs::read(documents.join(NAME).join("Support.lpart")).ok(),
         Some(b"PK support".to_vec()),
         "the part at the root did not follow its folder whole: {:?}",
-        everything_under(&documents),
+        driver::everything_under(&documents),
     );
     assert_eq!(
         fs::read(documents.join(NAME).join("Brides/Bride.lpart")).ok(),
         Some(b"PK bride".to_vec()),
         "the part in a subfolder did not follow its folder whole: {:?}",
-        everything_under(&documents),
+        driver::everything_under(&documents),
     );
     assert!(
         !driver::rows_of_the_file_list_reading(&app, "Support").is_empty(),
@@ -366,12 +366,12 @@ fn with_both_folders_standing_nothing_moves_and_larissa_3d_is_used() {
         fs::read(documents.join("CAO/Ancienne.lpart")).ok(),
         Some(b"PK ancienne".to_vec()),
         "the folder « CAO » was touched with « {NAME} » beside it: {:?}",
-        everything_under(&documents),
+        driver::everything_under(&documents),
     );
     assert!(
         !documents.join(NAME).join("Ancienne.lpart").exists(),
         "a part of « CAO » was carried into « {NAME} »: {:?}",
-        everything_under(&documents),
+        driver::everything_under(&documents),
     );
     assert!(
         !driver::rows_of_the_file_list_reading(&app, "Nouvelle").is_empty(),
@@ -392,9 +392,9 @@ fn with_neither_folder_launching_makes_neither() {
     let documents = documents_of(test);
 
     assert!(
-        everything_under(&documents).is_empty(),
+        driver::everything_under(&documents).is_empty(),
         "launching on empty documents made something there: {:?}",
-        everything_under(&documents),
+        driver::everything_under(&documents),
     );
 }
 
@@ -412,25 +412,4 @@ fn lay(path: &Path, bytes: &[u8]) {
     fs::create_dir_all(path.parent().expect("a folder holds the part"))
         .expect("the folder is made");
     fs::write(path, bytes).expect("the part file is written");
-}
-
-fn everything_under(folder: &Path) -> Vec<String> {
-    let mut found = Vec::new();
-    let mut pending = vec![folder.to_path_buf()];
-    while let Some(current) = pending.pop() {
-        for entry in fs::read_dir(&current).into_iter().flatten().flatten() {
-            let path = entry.path();
-            found.push(
-                path.strip_prefix(folder)
-                    .unwrap_or(&path)
-                    .display()
-                    .to_string(),
-            );
-            if path.is_dir() {
-                pending.push(path);
-            }
-        }
-    }
-    found.sort();
-    found
 }

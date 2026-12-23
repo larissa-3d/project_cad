@@ -11,7 +11,9 @@
 // the repository.
 #![allow(dead_code)]
 
-use std::path::PathBuf;
+pub mod step_files;
+
+use std::path::{Path, PathBuf};
 
 use egui::accesskit::Action;
 use egui_kittest::Harness;
@@ -300,6 +302,106 @@ pub fn open_with_profiles_and_dialogs(
         Some(dialogs.clone()),
         Published::nothing(),
     )
+}
+
+/// Where the file named `named` is laid for `test`: in a folder of the
+/// documents of its own, beside no part.
+pub fn where_it_is_laid(test: &str, named: &str) -> PathBuf {
+    locations_of(test)
+        .documents
+        .expect("the driver gives every run a documents folder")
+        .join("Imports")
+        .join(named)
+}
+
+/// Every file and folder below `folder`, as paths relative to it, sorted: what
+/// is compared to tell that nothing was written there.
+pub fn everything_under(folder: &Path) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut pending = vec![folder.to_path_buf()];
+    while let Some(current) = pending.pop() {
+        for entry in std::fs::read_dir(&current).into_iter().flatten().flatten() {
+            let path = entry.path();
+            found.push(
+                path.strip_prefix(folder)
+                    .unwrap_or(&path)
+                    .display()
+                    .to_string(),
+            );
+            if path.is_dir() {
+                pending.push(path);
+            }
+        }
+    }
+    found.sort();
+    found
+}
+
+/// The application on the default window, on its home screen, `text` laid as
+/// the file named `named` that the system's open dialog answers with.
+pub fn open_to_import(test: &str, named: &str, text: &str) -> App {
+    let path = where_it_is_laid(test, named);
+    let dialogs = Dialogs::answering(None, Some(path.clone()));
+    let at = laid_out(test, larissa_prefs::Settings::default());
+    make_the_folder_of(&path);
+    std::fs::write(&path, text).expect("the file is laid");
+    launched_with(at, SCREEN, Some(dialogs), Published::nothing())
+}
+
+/// The application on the default window, started with the path of a file as
+/// its argument: the one named `named`, which `lay` writes there before it
+/// starts. The canvas is left as it is, as `open_to_import` leaves it, so
+/// that the two can be compared.
+pub fn open_given(test: &str, named: &str, lay: impl FnOnce(&Path)) -> App {
+    open_given_as(test, named, lay, Path::to_path_buf)
+}
+
+/// The same, its argument a path relative to the folder the tests run in, as
+/// `larissa-3d bracket.step` is typed in a terminal.
+pub fn open_given_by_a_relative_path(test: &str, named: &str, lay: impl FnOnce(&Path)) -> App {
+    open_given_as(test, named, lay, from_the_current_folder)
+}
+
+fn open_given_as(
+    test: &str,
+    named: &str,
+    lay: impl FnOnce(&Path),
+    typed: impl FnOnce(&Path) -> PathBuf,
+) -> App {
+    let path = where_it_is_laid(test, named);
+    let at = laid_out(test, larissa_prefs::Settings::default());
+    make_the_folder_of(&path);
+    lay(&path);
+    let given = typed(&path);
+    launched_given(at, SCREEN, Some(given), None, Published::nothing())
+}
+
+/// The file at `path`, named from the current folder by climbing to the root
+/// first.
+fn from_the_current_folder(path: &Path) -> PathBuf {
+    let here = std::env::current_dir().expect("the tests run in a folder");
+    let below_the_root = |path: &Path| -> PathBuf {
+        path.components()
+            .filter(|part| matches!(part, std::path::Component::Normal(_)))
+            .collect()
+    };
+    let named: PathBuf = (below_the_root(&here).iter().map(|_| ".."))
+        .map(PathBuf::from)
+        .chain([below_the_root(path)])
+        .collect();
+    assert!(
+        named.is_relative() && named.is_file(),
+        "{} does not lead from {} to {}",
+        named.display(),
+        here.display(),
+        path.display()
+    );
+    named
+}
+
+fn make_the_folder_of(path: &Path) {
+    std::fs::create_dir_all(path.parent().expect("a folder holds the file"))
+        .expect("the folder is made");
 }
 
 /// The application on the default window, its drawing held as `open` holds
@@ -595,6 +697,18 @@ fn launched_with(
     dialogs: Option<Dialogs>,
     published: Published,
 ) -> App {
+    launched_given(at, size, None, dialogs, published)
+}
+
+/// The same, `given` the path of a file as its argument, as `main` hands it
+/// on.
+fn launched_given(
+    at: Locations,
+    size: egui::Vec2,
+    given: Option<PathBuf>,
+    dialogs: Option<Dialogs>,
+    published: Published,
+) -> App {
     let mut app = Harness::builder()
         .with_size(size)
         // What a refusal names blinks for three seconds, asking for frame
@@ -608,7 +722,7 @@ fn launched_with(
             );
             cc.egui_ctx.add_plugin(TheMinimumAsked::default());
             cc.egui_ctx.add_plugin(ThePagesOpened::default());
-            let app = CaoApp::new(cc, Some(at), None).with_releases(published);
+            let app = CaoApp::new(cc, Some(at), given).with_releases(published);
             match dialogs {
                 Some(dialogs) => app.with_file_dialogs(dialogs),
                 None => app,
@@ -859,6 +973,32 @@ fn drawing_area(app: &App) -> Option<egui::Rect> {
     .map(|node| node.rect())
     .filter(|rect| !rect.contains_rect(screen))
     .max_by(|one, other| one.area().total_cmp(&other.area()))
+}
+
+/// The eight corners of the box from `low` to `high`.
+pub fn corners_of(low: DVec3, high: DVec3) -> [DVec3; 8] {
+    std::array::from_fn(|n| {
+        DVec3::new(
+            if n & 1 == 0 { low.x } else { high.x },
+            if n & 2 == 0 { low.y } else { high.y },
+            if n & 4 == 0 { low.z } else { high.z },
+        )
+    })
+}
+
+/// Those of `points` of the world the view does not show.
+pub fn out_of_the_view(app: &mut App, points: &[DVec3]) -> Vec<DVec3> {
+    hold_the_canvas(app);
+    points
+        .iter()
+        .copied()
+        .filter(|&point| {
+            !app.state().where_the_view_shows(point).is_some_and(|at| {
+                let dot = egui::Rect::from_center_size(at, egui::Vec2::ZERO);
+                stands_inside_the_view(app, dot)
+            })
+        })
+        .collect()
 }
 
 /// Where a point of the world stands on screen, as the last frame drew it:

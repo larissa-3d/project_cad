@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use chrono::TimeZone;
-use larissa_part::{Files, Glance, PartDocument, Picture, StepCounts};
+use larissa_part::{Files, Glance, PartDocument, Picture, StepCounts, is_a_step};
 use larissa_prefs::RecentEntry;
 
 use crate::lang::Catalogue;
@@ -26,7 +26,7 @@ struct ReadPart {
 pub struct RecentLine {
     pub path: PathBuf,
     pub name: String,
-    /// Where the part lies, then what it holds.
+    /// Where the part lies, then what it holds, or that it is a STEP file.
     pub detail: String,
     /// When it was last opened.
     pub opened: String,
@@ -107,10 +107,13 @@ impl StartMenu {
 }
 
 /// « Dossier des pièces · 2 esquisses · 1 extrusion », nothing counted in the
-/// singular as French says it, or the folder alone when what the part holds
-/// could not be read.
+/// singular as French says it, « Dossier des pièces · Fichier STEP » for a STEP,
+/// or the folder alone when what the part holds could not be read.
 fn detail(lang: &Catalogue, root: &Path, part: &Path, held: Option<StepCounts>) -> String {
     let folder = wording::library::where_a_part_lies(lang, root, part.parent().unwrap_or(root));
+    if is_a_step(part) {
+        return lang.t_with("start_menu.recent_step_detail", &[("folder", &folder)]);
+    }
     let Some(held) = held else {
         return folder;
     };

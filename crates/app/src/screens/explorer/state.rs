@@ -226,10 +226,12 @@ impl Explorer {
             return;
         };
         self.clear_the_filter();
-        self.naming = Some(Naming::Rename {
-            typed: library::name_of(&path),
-            path,
-        });
+        let typed = if self.is_a_folder(&path) {
+            library::name_of(&path)
+        } else {
+            library::name_to_retype(&path)
+        };
+        self.naming = Some(Naming::Rename { typed, path });
     }
 
     pub fn cancel_naming(&mut self) {

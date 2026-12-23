@@ -366,8 +366,12 @@ impl PartDocument {
 }
 
 /// The archive at `path`, opened to look at an entry or two without reading the
-/// part; nothing when there is no archive there.
+/// part; nothing when there is no archive there. Only a part's file is read: a
+/// STEP is listed beside the parts, holds no archive and may be large.
 fn archive_in(files: &impl Files, path: &Path) -> Option<zip::ZipArchive<Cursor<Vec<u8>>>> {
+    if !file_name::is_a_part(path) {
+        return None;
+    }
     zip::ZipArchive::new(Cursor::new(files.read(path).ok()?)).ok()
 }
 
