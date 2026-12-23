@@ -12,8 +12,9 @@
 //! hold any kernel to the same account: the one written in this crate, or one
 //! adopted behind it (#447).
 //!
-//! Built for the tests alone, behind `test-support`: the application never
-//! checks its own solids while it runs.
+//! Built for the tests alone, behind `test-support`: the application checks
+//! nothing of its own solids while it runs but that no two triangles cross,
+//! which it cuts a drawing again by (`brep/crossing/whole.rs`, #786).
 
 use glam::DVec3;
 

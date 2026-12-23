@@ -3,7 +3,7 @@
 
 use glam::DVec3;
 
-use super::{Facet, Triangle, clear, cross, sides, sliver};
+use super::{Facet, Triangle, clear, cross, resting, sides, sliver};
 
 /// Two faces, by their index among the triangles.
 pub(crate) type Pair = (usize, usize);
@@ -91,9 +91,38 @@ fn leaning(on: &Facet, by: &Facet, heights: [f64; 3], room: f64) -> Option<(usiz
 pub(crate) struct Lines(Vec<Alongside>);
 
 impl Lines {
+    /// Whether two faces run along one edge opposite ways, corner for corner,
+    /// their normals agreeing: such faces meet along that edge and nowhere
+    /// else, and it is noted as [`Self::share_edges`] would note it. Nothing
+    /// is noted of any others.
+    pub(crate) fn abut(&mut self, one: Indexed, other: Indexed) -> bool {
+        let [first, second] = [one.1.corners, other.1.corners];
+        let shared = (0..9)
+            .map(|pair| (pair / 3, pair % 3))
+            .find(|&(mine, theirs)| {
+                first[mine] == second[(theirs + 1) % 3] && first[(mine + 1) % 3] == second[theirs]
+            })
+            .filter(|_| one.1.normal.dot(other.1.normal) > 0.0);
+        let Some((mine, theirs)) = shared else {
+            return false;
+        };
+        let span = [0.0, first[mine].distance(first[(mine + 1) % 3])];
+        let wings = [first[(mine + 2) % 3], second[(theirs + 2) % 3]];
+        self.note(3 * one.0 + mine, other.0, span, Some((wings[1], false)));
+        self.note(3 * other.0 + theirs, one.0, span, Some((wings[0], false)));
+        true
+    }
+
     /// Notes what two faces neither clear of the other show of a line, each's
     /// corners `over` the other's plane.
+    ///
+    /// A face runs along an edge of the other, or leans on it, only with two
+    /// corners resting on its plane: within twice the room, the heights being
+    /// read off a rounded normal.
     pub(crate) fn weigh(&mut self, one: Indexed, other: Indexed, over: [[f64; 3]; 2], room: f64) {
+        if over.iter().all(|heights| resting(*heights, 2.0 * room) < 2) {
+            return;
+        }
         for (on, by, heights) in [(one, other, over[0]), (other, one, over[1])] {
             if let Some((at, span)) = leaning(on.1, by.1, heights, room) {
                 self.note(3 * by.0 + at, on.0, span, None);
@@ -201,3 +230,6 @@ fn stretch([start, end]: [DVec3; 2], other: [DVec3; 2], room: f64) -> Option<[f6
     let shared = span[1].min(length) - span[0].max(0.0) > room;
     (shared && !other.iter().any(off)).then_some(span)
 }
+
+#[cfg(test)]
+mod tests;

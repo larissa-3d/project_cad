@@ -24,7 +24,11 @@ impl Body {
             return Vec::new();
         };
         let brep = exact.brep();
-        let lines = quietly(|| brep.edge_lines(tolerance(brep))).unwrap_or_default();
+        let lines = quietly(|| {
+            let cut_at = exact.drawn().tolerance;
+            brep.edge_lines(cut_at.unwrap_or_else(|| tolerance(brep)))
+        })
+        .unwrap_or_default();
         if lines.len() != exact.edge_names().len() {
             return Vec::new();
         }

@@ -5,9 +5,6 @@
 
 pub(super) mod corner_normals;
 
-use std::cmp::Ordering;
-use std::collections::HashMap;
-
 use glam::DVec3;
 
 use super::FaceHit;
@@ -26,7 +23,8 @@ use corner_normals::CornerNormals;
 /// are drawn this fine closed and uncrossed, each in a millisecond or two.
 pub(super) const DRAWN: f64 = 2e-4;
 
-/// How far the triangles of `body` may stand from its exact surfaces.
+/// How far the triangles of `body` may stand from its exact surfaces: what
+/// they are asked at, and [`Drawn::tolerance`] what they were cut at.
 pub(super) fn tolerance(body: &brep::Body) -> f64 {
     DRAWN * reach(body)
 }
@@ -49,6 +47,8 @@ pub(super) struct Drawn {
     pub triangles: Vec<[DVec3; 3]>,
     faces: Vec<FaceId>,
     whole: bool,
+    /// What the triangles were cut at; none where no exact body was cut.
+    pub tolerance: Option<f64>,
     normals: CornerNormals,
 }
 
@@ -60,6 +60,7 @@ impl Drawn {
             triangles: cut.triangles,
             faces: cut.faces,
             whole: cut.uncut.is_empty(),
+            tolerance: Some(cut.tolerance),
             normals: CornerNormals::default(),
         }
     }
@@ -70,6 +71,7 @@ impl Drawn {
             faces: (0..triangles.len() as u32).map(FaceId).collect(),
             triangles,
             whole: false,
+            tolerance: None,
             normals: CornerNormals::default(),
         }
     }
@@ -128,6 +130,7 @@ impl Drawn {
             triangles,
             faces,
             whole: false,
+            tolerance: self.tolerance,
             normals: CornerNormals::default(),
         }
     }
@@ -135,20 +138,7 @@ impl Drawn {
     /// Whether every edge is run by as many triangles one way as the other,
     /// the corners compared exactly.
     pub fn is_closed(&self) -> bool {
-        let mut runs: HashMap<[[u64; 3]; 2], i64> = HashMap::new();
-        for triangle in &self.triangles {
-            // Adding zero turns -0 into 0, which a clear text file may write for the same place.
-            let corners = triangle.map(|corner| (corner + 0.0).to_array().map(f64::to_bits));
-            for side in 0..3 {
-                let (from, to) = (corners[side], corners[(side + 1) % 3]);
-                match from.cmp(&to) {
-                    Ordering::Less => *runs.entry([from, to]).or_default() += 1,
-                    Ordering::Greater => *runs.entry([to, from]).or_default() -= 1,
-                    Ordering::Equal => {}
-                }
-            }
-        }
-        runs.values().all(|&run| run == 0)
+        brep::closed(&self.triangles)
     }
 
     /// The volume the triangles enclose, from the signed volumes of the

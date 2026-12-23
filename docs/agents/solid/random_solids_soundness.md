@@ -9,8 +9,9 @@ Back to the [solid index](README.md).
 ## The rules
 
 They live in `larissa_solid::soundness` (`crates/solid/src/soundness/`), behind
-the `test-support` feature: the application never checks its own solids while
-it runs. They read **triangles and nothing else**, which is what lets them
+the `test-support` feature: the application checks nothing of its own solids
+while it runs but that no two triangles cross, which it cuts a drawing again by
+([`triangles.md`](triangles.md), "Cut again where triangles cross"). They read **triangles and nothing else**, which is what lets them
 hold any kernel to the same account — the one written here, or one adopted
 behind `larissa_solid` (#447).
 

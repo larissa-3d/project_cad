@@ -19,12 +19,20 @@
 //!   found by the mutants, a round edge drawn no finer than that tolerance
 //!   asks, by
 //!   `the_rims_of_a_disc_are_drawn_no_finer_than_the_tolerance_of_the_triangles_asks`
+//!
+//! The edges and the triangles are sampled apart, by the same code. A point
+//! added for the triangles alone would leave the edge lit beside the surface
+//! shaded, so every point of an edge stands bit for bit on a corner of the
+//! triangles, held on the part of #786, whose edges are sampled closer beside
+//! a third wall, by
+//! `every_edge_of_a_bored_cone_joined_to_a_bar_is_drawn_on_the_corners_of_its_triangles_bit_for_bit`.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 use std::f64::consts::TAU;
 
-use glam::{DVec2, DVec3};
-use larissa_solid::profile::{Contour, Frame, Profile};
+use glam::{DQuat, DVec2, DVec3};
+use larissa_solid::profile::{Contour, Frame, Profile, Run};
+use larissa_solid::turning::{Axis, Turn};
 use larissa_solid::{Body, DrawnEdge, EdgeName, Loop};
 
 /// How far a point of an edge may stand from where the arithmetic puts it:
@@ -44,23 +52,85 @@ const HEIGHT: f64 = 20.0;
 const TOP: u32 = 1;
 const FRONT: u32 = 2;
 
+fn drawn_as(outline: Contour) -> Profile<'static> {
+    Profile {
+        exact: Some((outline, Vec::new())),
+        sampled: Loop::straight(&[]),
+        sampled_holes: Vec::new(),
+        triangles: &[],
+    }
+}
+
 fn raised(outline: Contour, height: f64) -> Body {
     let ground = Frame {
         origin: DVec3::ZERO,
         u: DVec3::X,
         v: DVec3::Y,
     };
-    let profile = Profile {
-        exact: Some((outline, Vec::new())),
-        sampled: Loop::straight(&[]),
-        sampled_holes: Vec::new(),
-        triangles: &[],
-    };
     let part = Body::default();
     let tool = part
-        .tool_raised(&profile, ground, ground.normal() * height)
+        .tool_raised(&drawn_as(outline), ground, ground.normal() * height)
         .expect("the tool raises");
     part.union(&tool).expect("the part is built")
+}
+
+/// A round bar 33 long, its circle drawn in a plane leaning back about X by
+/// `lean` degrees.
+fn a_leaning_bar(origin: DVec3, lean: f64, center: DVec2, radius: f64) -> Body {
+    let turned = DQuat::from_rotation_x(-lean.to_radians());
+    let plane = Frame {
+        origin,
+        u: turned * DVec3::X,
+        v: turned * DVec3::Y,
+    };
+    let circle = Contour {
+        corners: vec![center + DVec2::X * radius],
+        runs: vec![Run::Round { center, turn: TAU }],
+    };
+    Body::default()
+        .tool_raised(&drawn_as(circle), plane, plane.normal() * 33.0)
+        .expect("the bar raises")
+}
+
+/// The shrunk case of #786: a cone about x = 2 bored at 47 degrees, then
+/// joined to a bar at 31 degrees whose wall runs 1e-8 inside the bore's where
+/// both pass through the cone's.
+fn a_bored_cone_joined_to_a_bar() -> Body {
+    let upright = Frame {
+        origin: DVec3::ZERO,
+        u: DVec3::X,
+        v: DVec3::Z,
+    };
+    let half = drawn_as(Contour::straight(vec![
+        DVec2::new(2.0, -1.0),
+        DVec2::new(2.0, 7.5),
+        DVec2::new(0.5, 7.5),
+        DVec2::new(-1.5, -1.0),
+    ]));
+    let about = Axis {
+        origin: DVec2::new(2.0, 0.0),
+        direction: DVec2::Y,
+    };
+    let part = Body::default();
+    let cone = part
+        .tool_turned(&half, upright, &Turn::of(about, TAU, 0.0, &half))
+        .expect("the cone turns");
+    let bore = a_leaning_bar(
+        DVec3::new(2.0, -12.180447424633714, -7.951456110284646),
+        47.39755190015385,
+        DVec2::ZERO,
+        2.5,
+    );
+    let bar = a_leaning_bar(
+        DVec3::new(2.0, -8.522844063778471, -10.93439450661942),
+        31.0,
+        DVec2::new(-0.9999999899999998, 0.0),
+        1.5,
+    );
+    part.union(&cone)
+        .and_then(|cone| cone.difference(&bore))
+        .and_then(|bored| bored.union(&bar))
+        .expect("the part is built")
 }
 
 fn block() -> Body {
@@ -287,4 +357,25 @@ fn the_rims_of_a_disc_are_drawn_no_finer_than_the_tolerance_of_the_triangles_ask
             edge.name,
         );
     }
+}
+
+#[test]
+fn every_edge_of_a_bored_cone_joined_to_a_bar_is_drawn_on_the_corners_of_its_triangles_bit_for_bit()
+{
+    let part = a_bored_cone_joined_to_a_bar();
+    let bits = |point: DVec3| point.to_array().map(f64::to_bits);
+    let corners: HashSet<[u64; 3]> = part.triangles().into_iter().flatten().map(bits).collect();
+    let drawn = drawn_once_each(&part, "the bored cone joined to a bar");
+
+    assert!(!drawn.is_empty(), "no edge drawn");
+    let astray: Vec<(&EdgeName, DVec3)> = drawn
+        .iter()
+        .flat_map(|edge| edge.points.iter().map(move |point| (&edge.name, *point)))
+        .filter(|(_, point)| !corners.contains(&bits(*point)))
+        .collect();
+    assert!(
+        astray.is_empty(),
+        "{} points of the edges stand on no corner of the triangles: {astray:?}",
+        astray.len(),
+    );
 }

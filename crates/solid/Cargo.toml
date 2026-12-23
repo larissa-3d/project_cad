@@ -10,7 +10,7 @@ serde.workspace = true
 
 [features]
 # The rules every solid must keep, for the tests of the crates above this one.
-# The application never checks its own solids at run time.
+# At run time the application checks only that no two triangles cross.
 test-support = []
 # The long campaigns of random solids, run by hand: left out of every build
 # that does not ask for them, the gate's among them.
