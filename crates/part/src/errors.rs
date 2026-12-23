@@ -1,3 +1,5 @@
+use crate::history::NoBody;
+
 /// What can go wrong reading or writing a `.lpart`.
 ///
 /// A part archive fails for reasons a configuration file never meets — a
@@ -27,4 +29,13 @@ pub enum PartFileError {
     Unread(larissa_solid::step::Unread),
     #[error("the STL file is not read as a mesh: {0:?}")]
     UnreadStl(larissa_solid::stl::Unread),
+}
+
+impl From<NoBody> for PartFileError {
+    fn from(reason: NoBody) -> Self {
+        match reason {
+            NoBody::Unread(unread) => Self::Unread(unread),
+            NoBody::Several => Self::BrokenDesign,
+        }
+    }
 }

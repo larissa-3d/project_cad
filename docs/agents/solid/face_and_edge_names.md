@@ -24,6 +24,18 @@ Back to the [`larissa_solid` index](README.md).
   where the earlier steps' end, whatever any of them left in pieces, so a
   drawing laid on a face a later step made stays on that face (#682). A
   piece's own number is held less well: see what it does not catch, below.
+- **number the faces of a solid read from a STEP file** by their rank in its
+  closed shells, from 0, the outer shell first and then each void's
+  (`step.rs`, `read`). **That order is written in people's parts** (#1196): a
+  part may stand on a STEP file, read again at a replay, and the drawings and
+  the blends laid on it name its faces by those numbers. So a change to the
+  reader keeps the number of every face of a file it already read: a face it
+  comes to split keeps its number on one piece, and a face it comes to leave
+  out does not shift the ones after it. Bumping `REBUILT_BY` replays the part
+  on the new numbers and so protects nothing: a drawing would move to another
+  face without a word. Held by
+  `the_faces_of_a_step_solid_are_numbered_in_the_order_of_its_shells`
+  (`solid/tests/a_part_read_from_step.rs`).
 - **name its edges and its vertices** from the numbers of the faces they lie
   between, so a step pointing at one finds it again when a size changes
   (#582, `brep/names.rs`). An edge answers to the sides of its two faces —

@@ -71,6 +71,7 @@ pub(super) fn reader(
 
 fn icon_of(step: &KeyStep) -> Icon {
     match (step.kind, step.mode) {
+        (StepKind::Import, _) => icon::PART,
         (StepKind::Sketch | StepKind::Section | StepKind::Blend, _) => icon::ITEM_SKETCH,
         (StepKind::Revolution, _) => icon::REVOLUTION,
         (StepKind::Extrusion, Some(ExtrusionMode::Cut)) => icon::EXTRUSION_CUT,

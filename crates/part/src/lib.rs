@@ -46,7 +46,9 @@ pub use broken::Broken;
 pub use compaction::compact;
 pub use copying::Capped;
 pub use dimensioning::DimensionOutcome;
-pub use document::{Glance, PartDocument, PartMetadata, Refused, SCHEMA_VERSION, StepCounts, Use};
+pub use document::{
+    Glance, NotEditable, PartDocument, PartMetadata, Refused, SCHEMA_VERSION, StepCounts, Use,
+};
 #[cfg(any(test, feature = "test-support"))]
 pub use drawn_to_order::Recipe;
 pub use errors::PartFileError;

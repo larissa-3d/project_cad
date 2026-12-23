@@ -15,10 +15,14 @@ use super::Operation;
 ///
 /// Written out by name in the index, so a kind added later — a drilling, a
 /// section — costs no change of format: a part written before that kind
-/// existed names only the kinds it knew.
+/// existed names only the kinds it knew. The import is the exception: a part
+/// standing on one is written under a version of its own, so that an
+/// application older than the kind refuses it by that number.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum StepKind {
+    /// The STEP file the part stands on, always the first.
+    Import,
     Sketch,
     Extrusion,
     Revolution,
@@ -33,6 +37,7 @@ impl StepKind {
     /// is recorded under the step already open.
     pub fn opened_by(operation: &Operation) -> Option<Self> {
         match operation {
+            Operation::Import(_) => Some(Self::Import),
             Operation::CreateSketch { .. } | Operation::CreateSketchOnSection { .. } => {
                 Some(Self::Sketch)
             }
@@ -47,6 +52,7 @@ impl StepKind {
     /// What the step's folder is called, before its rank.
     pub(crate) fn folder(self) -> &'static str {
         match self {
+            Self::Import => "import",
             Self::Sketch => "sketch",
             Self::Extrusion => "extrusion",
             Self::Revolution => "revolution",
@@ -55,9 +61,9 @@ impl StepKind {
         }
     }
 
-    /// Whether a step of this kind is a key step of the part — a sketch, an
-    /// extrusion, a revolution, a section kept — which a blend is not yet, the
-    /// reader having no row for it.
+    /// Whether a step of this kind is a key step of the part — an import, a
+    /// sketch, an extrusion, a revolution, a section kept — which a blend is
+    /// not yet, the reader having no row for it.
     pub fn is_key(self) -> bool {
         self != Self::Blend
     }

@@ -118,6 +118,9 @@ A `.lpart` is a **zip archive**, and no longer a single JSON object:
     ├── history.json              the index: what each step is and what it
     │                             stands on, and which kept sections' eyes
     │                             were opened or shut by hand
+    ├── import-0/                 only in a part that stands on a STEP file
+    │   ├── steps.json            the name that file had
+    │   └── source.step           the file itself, byte for byte
     ├── sketch-0/steps.json       what was drawn on that sketch
     ├── extrusion-0/steps.json    how far it went, and which way
     ├── sketch-1/steps.json
@@ -130,11 +133,19 @@ A `.lpart` is a **zip archive**, and no longer a single JSON object:
 The extension is `.lpart` and the schema version starts at 1. A file under any
 other extension, or written by a later version than the one reading it, is
 refused by name; the files of the development phase, under another extension,
-are not read. From version 1 on, an older file is to be brought up to date by the
-chain of `larissa_migrate`, one step from n to n + 1; at version 1 the chain
-holds no step, and `PartDocument::load` does not call it yet: the first change of
-the format after the V1 wires it in, with its first step. `.lassem` is reserved for the assembly, which does not exist yet:
+are not read. `.lassem` is reserved for the assembly, which does not exist yet:
 no code reads or writes it.
+
+**Version 2 is said only by a part that stands on an import** (#1196). Every
+other part is still written at version 1, which an application older than the
+import opens as before; a part with an import it refuses by its number, rather
+than by a step whose kind it cannot name. A file that says 1 and holds an
+import is broken.
+
+A version-1 file is read as it stands, so version 2 converts nothing. The chain
+of `larissa_migrate`, one step from n to n + 1, still holds no step, and
+`PartDocument::load` does not call it: the first change of the format that an
+older file cannot be read through wires it in, with its first step.
 
 Separating the files allows each part to evolve independently, and leaves room
 for what will come along (materials, exported meshes) without rewriting the rest
@@ -158,8 +169,8 @@ produce it, and a `simulation/` folder run against the part as a whole.
 ### The index says what each step stands on, the folder says what it does
 
 `design/history.json` names the **major steps** in the order they were made —
-today a sketch, an extrusion, a revolution and a kept section; tomorrow a
-drilling. Per step it holds what that step **stands on**, and the numbers of the
+today an import, a sketch, an extrusion, a revolution, a blend and a kept
+section; tomorrow a drilling. Per step it holds what that step **stands on**, and the numbers of the
 operations recorded under it. What the step *does* is in its folder.
 
 The line between the two is not a matter of taste:
@@ -217,6 +228,48 @@ the whole tree back in the order things were done; the step's rank says *where*.
 
 The kinds are **written out by name**, so a kind added later costs no change of
 format: a part written before that kind existed names only the kinds it knew.
+The import is the exception, for the older application's sake (see above).
+
+### An import is the first step, and the part keeps its STEP file
+
+A STEP file opens as a reference, which nothing changes and nothing writes
+(#1185). Made a part of its own (#1196), it becomes a `.lpart` whose first step
+is an `import`; the `.step` it came from is never written.
+
+```json
+{ "kind": "import", "operations": [1] }
+```
+
+The line says nothing more, since an import stands on nothing. Its folder holds
+the name of the file and, in `source.step`, **the file byte for byte**. The
+solid the kernel reads from it is not what is kept: STEP is a stable standard,
+where the kernel's own serialization changes from one version to the next. A
+history can be replayed after such a change, and an imported body lost to it
+could not be recovered.
+
+The replay reads the file again and the steps after it build on the solid it
+gives. The reading is shared by every replay of an open part, so undo does not
+pay for it, and a part whose cache holds opens without it.
+
+What sets it apart from the other steps:
+
+- **It is always first, and there is one.** An index that lists it elsewhere,
+  or twice, is broken, so a part with anything done to it already does not
+  record one. A file of several bodies, an STL, or a STEP file longer
+  than a part keeps is not made a part.
+- **It is never undone.** Undo and a click in the history stop at it: undone, it
+  would be dropped by the next thing drawn, and the part would have lost the
+  file it stands on. A compaction keeps it as it is, before the variables.
+- **It fixes the scale**, a unit of the drawing being a millimetre: the solid has
+  its size already, so no first dimension gives the part its own.
+- **A part that has lost it does not open.** With the file missing from the
+  archive, or declined by the reader when no cache answers for it, the part is
+  refused with that reason: opened without its body, the next save would write
+  the loss down.
+
+The drawings and the blends laid on the imported solid name its faces by number,
+in the order the reader gives them. That order is therefore part of the format:
+see [the numbers of faces](agents/solid/face_and_edge_names.md).
 
 ### A kept section is a step that raises nothing
 
@@ -287,15 +340,17 @@ nothing to invalidate: the entry is either the one the part was put away with,
 or absent.
 
 It is a cache and never the truth. It carries a print of the design it was
-rebuilt from — folded over the index **and** every step's folder, since neither
-half says what the part is on its own — and a part whose cache is missing,
+rebuilt from — folded over the index **and** every step's folder, the STEP file
+of an import included, since neither half says what the part is on its own — and
+a part whose cache is missing,
 damaged, or answers to another design replays its design instead of refusing to
 open — so a design edited by
 any hand other than a save can never show a shape the part no longer describes.
 
 It also carries the version of the tool that rebuilt it, bumped by hand the day
 replaying the same design stops giving the same geometry — a fix in the solver,
-in an extrusion, in a boolean. Without that, a part fixed by such a change would
+in an extrusion, in a boolean, or in the STEP reader when it changes what a file
+already read comes to. Without that, a part fixed by such a change would
 go on showing the shape it was cached with until somebody edited it.
 
 That is how the part is rid of the flats, the polygon kernel #579 removed: a
@@ -365,7 +420,8 @@ likelier to rebuild a part askew than to save anything useful. The flat list
 that `design/history.json` used to hold is one of those, as was the flat layout
 before `design/` existed: no reader is kept for either, and the schema version
 went up each time so that a part written under one of them says so rather than
-opening with no history at all.
+opening with no history at all. Those are the versions of the development phase;
+version 1 is not among them, and is read beside version 2.
 
 ## What is missing
 

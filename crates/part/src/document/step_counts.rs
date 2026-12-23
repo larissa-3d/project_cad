@@ -3,7 +3,8 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use super::{PartDocument, archive_in, design};
+use super::glance::archive_in;
+use super::{PartDocument, design};
 use crate::history::{Index, Step, StepKind};
 use crate::ports::Files;
 

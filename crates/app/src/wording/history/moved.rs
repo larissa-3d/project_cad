@@ -2,7 +2,7 @@
 //! point, a selection, a side, a shape turned, an annotation, or a curve drawn
 //! to another size.
 
-use larissa_part::history::Operation;
+use larissa_part::history::{EllipseResize, Operation};
 
 use crate::lang::Catalogue;
 use crate::wording::dimension::short;
@@ -57,11 +57,11 @@ pub(super) fn moved(
                 ("reach", &short(*reach)),
             ],
         ),
-        Operation::ResizeEllipse {
+        Operation::ResizeEllipse(EllipseResize {
             sketch,
             ellipse,
             reach,
-        } => lang.t_with(
+        }) => lang.t_with(
             "history.detail.ellipse_resized",
             &[
                 ("sketch", &number(*sketch).to_string()),

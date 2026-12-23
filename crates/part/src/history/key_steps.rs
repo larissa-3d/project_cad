@@ -1,7 +1,7 @@
-//! The key steps of a part — each sketch, each volume and each section kept,
-//! a section deleted taking its step with it — in the order of the part, which
-//! is the one the step reader shows and the one a part read to a step, or a
-//! step put in, counts them by.
+//! The key steps of a part — the import it stands on, each sketch, each volume
+//! and each section kept, a section deleted taking its step with it — in the
+//! order of the part, which is the one the step reader shows and the one a part
+//! read to a step, or a step put in, counts them by.
 
 use super::{History, Operation, Step, StepKind};
 

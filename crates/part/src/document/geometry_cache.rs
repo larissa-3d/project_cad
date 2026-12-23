@@ -147,6 +147,11 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// so a step refused since 42 is built again (#1301).
 /// 55: a circular pattern keeps what it laid, rank by rank, which a cache
 /// written before does not know (#931).
+///
+/// Since #1196 a part may stand on a STEP file, so every change of the STEP
+/// reader that alters what it gives for a file it already read bumps it too.
+/// That replays the part and no more: its drawings and blends name the faces of
+/// that body by number, which such a change has to keep.
 const REBUILT_BY: u32 = 55;
 
 #[derive(Serialize, Deserialize)]
@@ -161,7 +166,7 @@ pub(super) fn write<W: Write + Seek>(
     archive: &mut zip::ZipWriter<W>,
     options: zip::write::SimpleFileOptions,
     state: &PartState,
-    design: &[&str],
+    design: &[impl AsRef<[u8]>],
 ) -> Result<(), PartFileError> {
     archive.start_file(GEOMETRY_ENTRY, options)?;
     archive
@@ -172,7 +177,10 @@ pub(super) fn write<W: Write + Seek>(
 
 /// The geometry as the archive carries it: the state itself, and what it was
 /// rebuilt from.
-pub(super) fn encoded(state: &PartState, design: &[&str]) -> Result<Vec<u8>, PartFileError> {
+pub(super) fn encoded(
+    state: &PartState,
+    design: &[impl AsRef<[u8]>],
+) -> Result<Vec<u8>, PartFileError> {
     Ok(serde_json::to_vec(&Cached {
         rebuilt_by: REBUILT_BY,
         design: fingerprint(design),
@@ -184,7 +192,7 @@ pub(super) fn encoded(state: &PartState, design: &[&str]) -> Result<Vec<u8>, Par
 /// rebuilds to.
 pub(super) fn read<R: Read + Seek>(
     archive: &mut zip::ZipArchive<R>,
-    design: &[&str],
+    design: &[impl AsRef<[u8]>],
 ) -> Option<PartState> {
     let mut entry = archive.by_name(GEOMETRY_ENTRY).ok()?;
     // Read whole rather than parsed as it inflates: serde_json asks an
@@ -199,18 +207,19 @@ pub(super) fn read<R: Read + Seek>(
 
 /// Enough of the design to tell it apart from another one, in eight bytes.
 ///
-/// Taken over the text of every file the design is written as — the index and
-/// each step's folder, in the order the index names them — so that a design
-/// edited by any hand other than a save, the only way the two can fall out of
-/// step since they are written together, leaves its cache behind rather than
-/// showing a shape the part no longer describes. A print over the index alone
-/// would miss every stroke, which is where the drawing is.
-fn fingerprint(design: &[&str]) -> u64 {
+/// Taken over every file the design is written as — the index, each step's
+/// folder in the order the index names them, and last the STEP file the part
+/// stands on when it stands on one — so that a design edited by any hand other
+/// than a save, the only way the two can fall out of step since they are
+/// written together, leaves its cache behind rather than showing a shape the
+/// part no longer describes. A print over the index alone would miss every
+/// stroke, which is where the drawing is.
+fn fingerprint(design: &[impl AsRef<[u8]>]) -> u64 {
     design
         .iter()
-        .flat_map(|text| text.bytes())
+        .flat_map(AsRef::as_ref)
         .fold(0xcbf2_9ce4_8422_2325, |print, byte| {
-            (print ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3)
+            (print ^ u64::from(*byte)).wrapping_mul(0x0000_0100_0000_01b3)
         })
 }
 

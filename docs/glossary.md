@@ -123,7 +123,10 @@ wording. Where a term carries a rule, the rule is on the line under it.
 | --- | --- | --- |
 | `Operation` | opération | One thing the user did, recorded. |
 | `History` | historique | The list of them, in order, grouped into the steps of the design. |
-| `Step` | étape | One major step — a sketch, an extrusion — and the operations under it. |
+| `Step` | étape | One major step — an import, a sketch, an extrusion — and the operations under it. |
+| `Import`, `StepKind::Import` | import | The STEP file a part stands on: its first step, kept whole in the `.lpart` and read again at a replay. |
+| `is_reference` | corps de référence | A part that is only what a STEP or an STL file held: no history, never changed, never written. |
+| `made_editable`, `NotEditable` | — | A reference made a part of its own, standing on the import of its file; or why it is not. |
 | `PartState` | — | The geometry, rebuilt from the history. |
 | `rebuild` | — | Replaying the history from nothing. |
 | `PartDocument` | pièce | The history and its metadata. What a `.lpart` holds. |
@@ -143,6 +146,10 @@ wording. Where a term carries a rule, the rule is on the line under it.
 > a projection of it, cached in the file and dropped for a replay the moment it
 > stops answering to that design. Undo, redo and stepping back are the same
 > operation, which is why they cannot disagree.
+
+> **An import is not a reference.** Both come from a file another program wrote.
+> A reference (`is_reference`) is looked at and exported; a part standing on an
+> import (`stands_on_an_import`) is one's own, drawn on and saved like any other.
 
 > **An `Operation` is immutable once written.** Its meaning is frozen: changing
 > how one replays changes what every existing file draws. A new behaviour is a

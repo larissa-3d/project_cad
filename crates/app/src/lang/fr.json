@@ -1,4 +1,5 @@
 {
+  "history.import": "Import — {name}",
   "history.point": "Point",
   "history.sketch": "Esquisse — {plane}",
   "history.segment": "Trait",

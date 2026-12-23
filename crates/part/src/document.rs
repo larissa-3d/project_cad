@@ -9,7 +9,7 @@ use uuid::Uuid;
 
 use crate::errors::PartFileError;
 use crate::file_name;
-use crate::history::{History, Operation};
+use crate::history::{History, Import, Operation};
 use crate::outcome::Outcome;
 use crate::picture::Picture;
 use crate::ports::Files;
@@ -29,12 +29,18 @@ mod step_counts;
 mod variables;
 
 pub use glance::Glance;
+pub use reference::NotEditable;
+use reference::Reference;
 use sections::SectionChoices;
 pub use step_counts::StepCounts;
 pub use variables::{Refused, Use};
 
-/// Bumped whenever the layout of a saved part changes.
-pub const SCHEMA_VERSION: u32 = 1;
+/// The latest layout of a saved part, bumped whenever it changes: that of a part
+/// standing on an import, the only one an application before it cannot read.
+pub const SCHEMA_VERSION: u32 = 2;
+
+/// The layout every other part is still written in.
+const VERSION_WITH_NO_IMPORT: u32 = 1;
 
 const METADATA_ENTRY: &str = "part.json";
 
@@ -74,10 +80,8 @@ pub struct PartDocument {
     /// Whether each kept section's eye was opened or shut by hand, by section.
     /// No step of the history: undo leaves it alone.
     section_choices: SectionChoices,
-    /// The bodies another program drew, with no history to replay them from,
-    /// and never written: not over the file they were read from, nor beside
-    /// it. Nothing changes them once read. None for a part of one's own.
-    reference: Option<Vec<larissa_solid::Body>>,
+    /// None for a part of one's own.
+    reference: Option<Reference>,
 }
 
 impl PartDocument {
@@ -88,7 +92,7 @@ impl PartDocument {
                 name: name.into(),
                 created_at: now,
                 modified_at: now,
-                schema_version: SCHEMA_VERSION,
+                schema_version: VERSION_WITH_NO_IMPORT,
             },
             history: History::default(),
             state: PartState::default(),
@@ -179,9 +183,10 @@ impl PartDocument {
     /// left the drawing as it was, and would only be a step that does nothing.
     /// Nor is an edge the kernel declines: the part is put back as it stood.
     /// Nor is anything done to a reference, which has no history to record it
-    /// in.
+    /// in, nor what the history does not take: an import further down than the
+    /// first step would leave a file that does not open again.
     pub fn apply(&mut self, operation: Operation) -> Option<Outcome> {
-        if self.is_reference() {
+        if self.is_reference() || !self.history.takes(&operation) {
             return None;
         }
         if matches!(operation, Operation::EditMatter { .. }) {
@@ -203,6 +208,9 @@ impl PartDocument {
             return outcome;
         }
         self.choices_on_recording(&operation, made);
+        if matches!(operation, Operation::Import(_)) {
+            self.metadata.schema_version = SCHEMA_VERSION;
+        }
         self.history.push(operation);
         // An edit landing in an earlier step changed a drawing the matter after
         // it stands on, so the part is built again rather than patched. Drawing
@@ -296,6 +304,9 @@ impl PartDocument {
         if self.is_reference() {
             return Ok(());
         }
+        if !file_name::is_a_part(path) {
+            return Err(PartFileError::UnsupportedExtension(path.to_path_buf()));
+        }
         let metadata = PartMetadata {
             modified_at: now,
             ..self.metadata.clone()
@@ -309,9 +320,11 @@ impl PartDocument {
             .write_all(serde_json::to_string_pretty(&metadata)?.as_bytes())
             .map_err(zip::result::ZipError::from)?;
         let design = design::laid_out(&self.history, &self.section_choices)?;
-        design::write(&mut archive, options, &design)?;
+        let import = self.history.import();
+        design::write(&mut archive, options, &design, import)?;
         if writing == Writing::PuttingAway {
-            let print: Vec<&str> = design.iter().map(design::Written::text).collect();
+            let texts = design.iter().map(|file| file.text().as_bytes());
+            let print: Vec<&[u8]> = texts.chain(import.map(Import::bytes)).collect();
             geometry_cache::write(&mut archive, options, &self.state, &print)?;
         }
 
@@ -324,14 +337,6 @@ impl PartDocument {
         Ok(())
     }
 
-    /// The picture a part carries, pulled out of the archive on its own.
-    ///
-    /// Opening the part would replay its whole history — the cost the picture
-    /// exists to avoid. A panel listing a folder must not pay it once a row.
-    pub fn picture_in(files: &impl Files, path: &Path) -> Option<Picture> {
-        picture_entries::read(&mut archive_in(files, path)?)
-    }
-
     pub fn load(files: &impl Files, path: &Path) -> Result<Self, PartFileError> {
         if !file_name::is_a_part(path) {
             return Err(PartFileError::UnsupportedExtension(path.to_path_buf()));
@@ -340,18 +345,26 @@ impl PartDocument {
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes))?;
         let metadata: PartMetadata =
             serde_json::from_str(&read_entry(&mut archive, METADATA_ENTRY)?)?;
-        if metadata.schema_version != SCHEMA_VERSION {
+        if ![VERSION_WITH_NO_IMPORT, SCHEMA_VERSION].contains(&metadata.schema_version) {
             return Err(PartFileError::UnsupportedVersion(metadata.schema_version));
         }
 
         let (history, design, section_choices) = design::read(&mut archive)?;
-        let print: Vec<&str> = design.iter().map(String::as_str).collect();
+        let import = history.import();
+        if import.is_some() && metadata.schema_version == VERSION_WITH_NO_IMPORT {
+            return Err(PartFileError::BrokenDesign);
+        }
+        let texts = design.iter().map(String::as_bytes);
+        let print: Vec<&[u8]> = texts.chain(import.map(Import::bytes)).collect();
         let state = match geometry_cache::read(&mut archive, &print) {
             Some(mut cached) => {
                 cached.read_variables(&history);
                 cached
             }
-            None => PartState::rebuild(&history),
+            None => {
+                import.map(Import::body).transpose()?;
+                PartState::rebuild(&history)
+            }
         };
 
         Ok(Self {
@@ -363,16 +376,6 @@ impl PartDocument {
             reference: None,
         })
     }
-}
-
-/// The archive at `path`, opened to look at an entry or two without reading the
-/// part; nothing when there is no archive there. Only a part's file is read: a
-/// STEP is listed beside the parts, holds no archive and may be large.
-fn archive_in(files: &impl Files, path: &Path) -> Option<zip::ZipArchive<Cursor<Vec<u8>>>> {
-    if !file_name::is_a_part(path) {
-        return None;
-    }
-    zip::ZipArchive::new(Cursor::new(files.read(path).ok()?)).ok()
 }
 
 pub(super) fn read_entry<R: Read + std::io::Seek>(
