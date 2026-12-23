@@ -14,6 +14,7 @@ Back to the [crate page](README.md).
 | The straight line a click names, and the direction it runs in | `sketch/src/axis.rs` | `ChosenAxis`, `Sketch::axis_line` |
 | Copying a selection across an axis | `sketch/src/mirroring.rs` | `Sketch::mirror` |
 | Repeating a selection round a centre, or in rows | `sketch/src/patterning.rs` | `Sketch::pattern_around`, `Sketch::pattern_along`, `Repeats` |
+| What a circular pattern laid, original beside copy at each rank round, and changing it afterwards | `sketch/src/patterning/laid.rs` | `Sketch::lay_pattern` → `LaidPattern`, `Sketch::change_pattern` → `PatternChanged` |
 | How wide a held selection stands, whichever way it is measured | `sketch/src/patterning/span.rs` | `Sketch::widest_span` |
 | Placing or removing a constraint | `sketch/src/sketch.rs` | `add_constraint`, `erase_constraint` |
 | A rule or a value landing, the first thing clicked held while it does | `sketch/src/sketch/settling/landing.rs` | `Sketch::lay_rule`, `land_value` |

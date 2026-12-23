@@ -2,11 +2,14 @@ use glam::DVec2;
 use serde::{Deserialize, Serialize};
 
 use crate::axis::ChosenAxis;
-use crate::duplicating::Duplicated;
+use crate::duplicating::{Duplicated, Pairing};
 use crate::element::Element;
 use crate::sketch::{PointId, Sketch};
 
+mod laid;
 mod span;
+
+pub use laid::{LaidPattern, PatternChanged};
 
 /// One direction of a rectangular pattern: how far apart the copies stand, and
 /// how many of them there are with the original among them.
@@ -65,6 +68,16 @@ impl Sketch {
         degrees: f64,
         count: usize,
     ) -> Option<Duplicated> {
+        Some(self.lay_around(of, centre, degrees, count)?.0)
+    }
+
+    fn lay_around(
+        &mut self,
+        of: &[Element],
+        centre: PointId,
+        degrees: f64,
+        count: usize,
+    ) -> Option<(Duplicated, LaidPattern)> {
         let at = *self.points().get(centre.0)?;
         let count = largest_count_around(degrees).map_or(count, |largest| count.min(largest));
         if self.is_erased_point(centre) || count < 2 {
@@ -76,16 +89,19 @@ impl Sketch {
         }
 
         let mut made = Duplicated::default();
+        let mut ranks = Vec::new();
         for rank in 1..count {
             let turn = DVec2::from_angle(step * rank as f64);
-            let laid = self.duplicate(of, |place| at + turn.rotate(place - at));
+            let (laid, pairing) =
+                self.duplicate_paired(of, |place| at + turn.rotate(place - at), false);
+            ranks.push(naming_lone_points(pairing, of));
             made.points.extend(laid.points);
             made.segments.extend(laid.segments);
             made.circles.extend(laid.circles);
             made.arcs.extend(laid.arcs);
             made.ellipses.extend(laid.ellipses);
         }
-        Some(made)
+        Some((made, LaidPattern { ranks }))
     }
 
     /// Repeats what is held in rows square to a direction of the drawing: so
@@ -122,6 +138,18 @@ impl Sketch {
         }
         Some(made)
     }
+}
+
+/// A copy lists the points it stands on apart from its elements: one copied
+/// for itself is an element too.
+fn naming_lone_points(mut pairing: Pairing, of: &[Element]) -> Pairing {
+    let alone = pairing
+        .points
+        .iter()
+        .filter(|(was, _)| of.contains(&Element::Point(*was)))
+        .map(|(was, now)| (Element::Point(*was), Element::Point(*now)));
+    pairing.elements.extend(alone);
+    pairing
 }
 
 #[cfg(test)]

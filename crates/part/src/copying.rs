@@ -2,12 +2,12 @@
 //! patterns, each reading its lengths in millimetres and settling the drawing
 //! around what it left.
 
-use larissa_sketch::{ChosenAxis, Element, PointId, Repeats, largest_count_around};
+use larissa_sketch::{ChosenAxis, Element, LaidPattern, PointId, Repeats, largest_count_around};
 use serde::{Deserialize, Serialize};
 
 use crate::broken::Broken;
 use crate::formula::Formula;
-use crate::history::RepeatsAsked;
+use crate::history::{PatternChange, RepeatsAsked};
 use crate::outcome::Outcome;
 use crate::state::PartState;
 
@@ -19,6 +19,14 @@ pub struct Capped {
     pub asked: usize,
     pub laid: usize,
     pub degrees: f64,
+}
+
+/// What a circular pattern laid, and in which sketch. One whose values lay
+/// nothing is kept all the same, so that a change can give it copies.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub(crate) struct PatternLaid {
+    pub(crate) sketch: usize,
+    pub(crate) laid: LaidPattern,
 }
 
 impl PartState {
@@ -47,6 +55,8 @@ impl PartState {
         degrees: &Formula,
         count: &Formula,
     ) -> Option<Outcome> {
+        self.sketches.get(index)?;
+        self.keep_pattern(self.replaying, index, LaidPattern::default());
         let degrees = self.size(degrees, |_| true)?;
         let Some(count) = count.whole(&self.values) else {
             self.broke(Broken::Operation(self.replaying));
@@ -67,8 +77,35 @@ impl PartState {
         let laid = self
             .sketches
             .get_mut(index)?
-            .pattern_around(elements, centre, degrees, count);
+            .lay_pattern(elements, centre, degrees, count);
+        if let Some(laid) = &laid {
+            self.keep_pattern(self.replaying, index, laid.clone());
+        }
         self.settle_the_copies(index, laid, scale)
+    }
+
+    /// Gives a circular pattern already laid the values of a change, on the
+    /// copies the drawing holds.
+    pub(crate) fn change_pattern(&mut self, change: &PatternChange) -> Option<Outcome> {
+        let standing = self.patterns.get(&change.laid_by)?;
+        if standing.sketch != change.sketch {
+            return None;
+        }
+        let standing = standing.laid.clone();
+        let degrees = change.degrees.value(&self.values)?;
+        let count = change.count.whole(&self.values)?;
+        let scale = self.scale();
+        let sketch = self.sketches.get_mut(change.sketch)?;
+        let changed =
+            sketch.change_pattern(&standing, &change.elements, change.centre, degrees, count)?;
+        sketch.resolve(scale);
+        self.keep_pattern(change.laid_by, change.sketch, changed.laid);
+        let (rules, values) = (changed.rules, changed.values);
+        (rules + values > 0).then_some(Outcome::PatternChanged { rules, values })
+    }
+
+    fn keep_pattern(&mut self, number: u32, sketch: usize, laid: LaidPattern) {
+        self.patterns.insert(number, PatternLaid { sketch, laid });
     }
 
     pub(crate) fn pattern_along(

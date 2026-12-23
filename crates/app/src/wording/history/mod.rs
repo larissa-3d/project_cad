@@ -111,6 +111,7 @@ pub fn label(lang: &Catalogue, variables: &Variables, operation: &Operation) -> 
         },
         Operation::Mirror { .. } | Operation::HeldMirror(_) => lang.t("history.mirrored"),
         Operation::CircularPattern { .. } => lang.t("history.circular_pattern"),
+        Operation::PatternChange(_) => lang.t("history.circular_pattern_changed"),
         Operation::RectangularPattern { .. } => lang.t("history.rectangular_pattern"),
         Operation::Revolve { angle, mode, .. } => lang.t_with(
             match mode {

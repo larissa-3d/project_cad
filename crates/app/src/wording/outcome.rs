@@ -30,6 +30,7 @@ pub fn message(lang: &Catalogue, outcome: Option<Outcome>) -> Option<String> {
             values,
             refused,
         } => cut_cost(lang, rules, values, refused),
+        Outcome::PatternChanged { rules, values } => lost_to_a_pattern(lang, rules, values),
         Outcome::RuleRefused => Some(constraints::impossible(lang)),
         Outcome::BlendDeclined(_) => None,
     }
@@ -86,6 +87,19 @@ fn lost_to_the_cut(lang: &Catalogue, rules: usize, values: usize) -> Option<Stri
             &[("rules", &rules), ("values", &values)],
         )),
     }
+}
+
+/// What went with the copies a changed pattern no longer lays.
+fn lost_to_a_pattern(lang: &Catalogue, rules: usize, values: usize) -> Option<String> {
+    let key = match (rules, values) {
+        (0, 0) => return None,
+        (0, 1) => "sketch.pattern_lost_value",
+        (0, _) => "sketch.pattern_lost_values",
+        (1, 0) => "sketch.pattern_lost_rule",
+        (_, 0) => "sketch.pattern_lost_rules",
+        _ => "sketch.pattern_lost_both",
+    };
+    Some(lang.t_with(key, &[("count", &(rules + values).to_string())]))
 }
 
 #[cfg(test)]

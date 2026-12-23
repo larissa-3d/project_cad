@@ -2,6 +2,7 @@
 //! puts it. What the mirror and the two patterns each ask for, once.
 
 use glam::DVec2;
+use serde::{Deserialize, Serialize};
 
 use crate::arc::ArcId;
 use crate::corner_cut::{CornerCutId, CutSide};
@@ -28,7 +29,7 @@ pub struct Duplicated {
 
 /// Each point and each element of a copy beside what it was copied from. A
 /// point or an element left where it stands is paired with itself.
-#[derive(Default)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub(crate) struct Pairing {
     pub points: Vec<(PointId, PointId)>,
     pub elements: Vec<(Element, Element)>,

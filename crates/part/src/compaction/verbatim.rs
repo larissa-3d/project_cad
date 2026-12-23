@@ -7,14 +7,15 @@
 //! down again operation by operation, every formula said in the ranks the
 //! compacted table gives its variables.
 
+use std::collections::BTreeMap;
+
 use larissa_sketch::{ArcId, CircleId, CornerCutId, EllipseId, PointId, SegmentId, Sketch};
 
-use super::record;
 use super::remap::SketchIdMap;
 use super::variables::Renumbered;
 use crate::formula::Formula;
 use crate::history::{
-    ChamferAsked, CutAsked, CutChange, History, Operation, RepeatsAsked, StepKind,
+    ChamferAsked, CutAsked, CutChange, History, Operation, PatternChange, RepeatsAsked, StepKind,
 };
 use crate::state::PartState;
 
@@ -39,9 +40,18 @@ pub(super) fn keep_as_drawn(
     new_history: &mut History,
     new_state: &mut PartState,
 ) -> SketchIdMap {
+    let mut laid_again: BTreeMap<u32, u32> = BTreeMap::new();
     for (number, operation) in operations_of(history, sketch) {
-        let again = said_again(operation, number, &mut 0, old, renumbered);
-        record(again, new_history, new_state);
+        let mut again = said_again(operation, number, &mut 0, old, renumbered);
+        if let Operation::PatternChange(change) = &mut again
+            && let Some(laid_by) = laid_again.get(&change.laid_by)
+        {
+            change.laid_by = *laid_by;
+        }
+        let now = new_history.next_number();
+        laid_again.insert(number, now);
+        new_state.applied_live(now, &again);
+        new_history.push(again);
     }
     old.sketches
         .get(sketch)
@@ -154,6 +164,11 @@ fn said_again(
             degrees: say(degrees),
             count: say(count),
         },
+        Operation::PatternChange(change) => Operation::PatternChange(PatternChange {
+            degrees: say(&change.degrees),
+            count: say(&change.count),
+            ..change.clone()
+        }),
         Operation::RectangularPattern {
             sketch,
             elements,
