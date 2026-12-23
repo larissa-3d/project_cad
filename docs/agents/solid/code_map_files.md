@@ -39,13 +39,16 @@ Back to the [crate page](README.md).
   the declared uncertainty of a single conic laid back onto it, an edge ending where its curve
   crosses itself run between the passages the points of the file's curve stand between, one lobe
   where it comes back to the crossing, and every edge's two ends held to the surface of every face
-  it bounds; a complex instance named by its first meaningful record; the body built from the
-  listing then held to the way its faces face, `inside_out` stepping behind every face from its
-  point inside along its inward normal no further than the next crossing the line meets and
-  finding the kernel's winding must hold matter there, and the body enclosing some volume, else
-  declined by the face's number as a face turned into its solid; declined by the number of the edge
-  its corners stand furthest off where they ask for a slack past 5e-3 mm or for one as wide as half
-  the room between two places of the body (#1290); declined as a whole by the entity it stops at —
+  it bounds; a torus its face's edges stand off by more than the body's tolerance built again from
+  the circles bounding that face, where every edge then lies on it and nothing of it moves past the
+  declared uncertainty (#1209); a complex instance named by its first meaningful record; the body
+  built from the listing then held to the way its faces face, `inside_out` stepping behind every
+  face from its point inside along its inward normal no further than the next crossing the line
+  meets and finding the kernel's winding must hold matter there, and the body enclosing some volume,
+  else declined by the face's number as a face turned into its solid; declined by the number of the
+  edge its corners stand furthest off where they ask for a slack past 5e-3 mm or for one as wide as
+  half the room between two places of the body (#1290); declined `Unverified` where it does not measure
+  what it is drawn at (#1209); declined as a whole by the entity it stops at —
   malformed, no solid, a surface, an instance or a unit it does not take, an edge standing off its
   faces, a trim off its vertex — or by the kernel building no body of what it holds, or by a
   placement not read — by another operator, between frames not held, against the
@@ -58,22 +61,13 @@ Back to the [crate page](README.md).
   File: `solid/src/step/read.rs`, `solid/src/step/read/text.rs`, `solid/src/step/read/units.rs`,
   `solid/src/step/read/geometry.rs`, `solid/src/step/read/shell.rs`,
   `solid/src/step/read/between.rs`, `solid/src/step/read/conic.rs`, `solid/src/step/read/fitted.rs`,
-  the declared uncertainty of a single conic laid back onto it, an edge ending where its curve
-  crosses itself run between the passages the points of the file's curve stand between, one lobe
-  where it comes back to the crossing, and every edge's two ends held to the surface of every face
-  it bounds; a complex instance named by its first meaningful record; the body built from the
-  listing then held to the way its faces face, `inside_out` stepping behind every face from its
-  point inside along its inward normal no further than the next crossing the line meets and
-  finding the kernel's winding must hold matter there, and the body enclosing some volume, else
-  declined by the face's number as a face turned into its solid; declined by the number of the edge
-  its corners stand furthest off where they ask for a slack past 5e-3 mm or for one as wide as half
-  the room between two places of the body (#1290); declined as a whole by the entity it stops at —
-  malformed, no solid, a surface, an instance or a unit it does not take, an edge standing off its
-  faces, a trim off its vertex — or by the kernel building no body of what it holds, or by a
-  placement not read — by another operator, between frames not held, against the
+  `solid/src/step/read/laid_back.rs`, `solid/src/step/read/passages.rs`,
+  `solid/src/step/read/refitted.rs`, `solid/src/step/read/analytic.rs`,
+  `solid/src/step/read/placing.rs`, `solid/src/step/read/occurring.rs`, `solid/src/step/facing.rs`
+  Way in: `step::read` → `Unread`, `listings`, `placements`, `placed_from`, `occurrences`, `maps_elsewhere`, `Unread::FaceInsideOut`, `Unread::CornerOffItsEdges`, `WIDEST_SLACK`, `inside_out`, `listing`, `Numbers`, `Exchange`,
   `Entity`, `instances`, `Value`, `Record`, `shells`, `corners`, `Lying`, `Spline`, `rational`,
-  `own`, `allowance`, `Followed`, `laid_back`, `Run`, `run`, `passages`, `Analytic`, `analytic`,
-  `parameter`, `Stretch`, `holds`, `reach`
+  `own`, `allowance`, `Followed`, `laid_back`, `Run`, `run`, `passages`, `refitted`, `Analytic`,
+  `analytic`, `parameter`, `Stretch`, `holds`, `reach`
 - The analytic surfaces and curves a STEP file writes swept, trimmed or offset, read onto the
   kernel's own: a surface of revolution of a line or a circle as the cylinder, cone, plane, sphere
   or torus it sweeps, and a surface of linear extrusion of a line or a circle as the plane, cylinder
@@ -115,8 +109,23 @@ Back to the [crate page](README.md).
   and parameter disagree, a stretch of a circle longer than a turn, a polyline end off its vertex, a
   trim off its vertex, and the forms declined by name (#1198)
   File: `solid/tests/a_part_other_cad_programs_wrote_reads_from_step.rs`,
-  `solid/tests/fixtures/*.step`
+  `solid/tests/fixtures/*.step`, `solid/tests/fixtures/*.stp`
   Way in: `step::read`
+- The NIST test parts of planes, cylinders, cones, spheres and tori alone, written by commercial CAD
+  programs, open exact at their faces and their volume: CTC-01 and FTC-06 kept as NIST publishes
+  them and bored once read, the others read by an ignored test from the folder `LARISSA_NIST_STEP`
+  names, with the command at the head of its file. What each was declined by is held on the smallest
+  body declined the same way: a saved view, an edge ending where its curve crosses itself, a rim in
+  arcs an ulp apart, one wall written twice with an axis a rounding apart, a torus a hair off its
+  circles, and, in a file of their own, a ring or a ball whose chart is cut or has its pole where an
+  edge runs. Each volume is within 1e-6 of OpenCascade's. FTC-11's AP242 file, which opened before,
+  is not, by some 3e-6: it writes the outlines of its letters as B-splines up to 1.4e-2 mm off the
+  circles of their walls, and their corners some 3e-3 mm under the plane they are cut from; the
+  kernel measures it on those walls and that plane, as the arithmetic does (#1209)
+  File: `solid/tests/a_part_of_analytic_faces_a_commercial_cad_program_wrote_opens_exact.rs`,
+  `solid/tests/a_step_ring_or_ball_whose_chart_is_cut_along_an_edge_reads_exact.rs`,
+  `solid/tests/step_reader/hand_written.rs`, `solid/tests/fixtures/*.stp`
+  Way in: `step::read`, `LARISSA_NIST_STEP`
 - A STEP file that bites back — a surface curve naming itself, two naming each other, a B-spline of
   an absurd degree or multiplicity, a rational B-spline weighing a pole by nought, by less than
   nought or past any number the machine holds, or one weight short of its poles, a trimmed curve

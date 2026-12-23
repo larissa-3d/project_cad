@@ -137,6 +137,16 @@ impl Drawn {
             .sum()
     }
 
+    /// The area of the triangles cut from the faces `among` keeps.
+    pub fn area(&self, among: impl Fn(FaceId) -> bool) -> f64 {
+        self.triangles
+            .iter()
+            .zip(&self.faces)
+            .filter(|(_, id)| among(**id))
+            .map(|([a, b, c], _)| (b - a).cross(c - a).length() / 2.0)
+            .sum()
+    }
+
     /// The lowest and the highest corner of the box the triangles fit in.
     pub fn bounds(&self) -> Option<(DVec3, DVec3)> {
         let first = self.triangles.first()?[0];

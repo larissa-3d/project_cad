@@ -54,7 +54,10 @@ It can:
   normal with a fixed sign; a cylinder the point of its axis nearest the origin,
   an axis with a fixed sign, and a reference direction `u` read off the axis
   alone, so that parallel cylinders share where their angles start. The face
-  carries which side the matter is on, not the surface.
+  carries which side the matter is on, not the surface. A rounding of the axis
+  may still turn `u` a quarter: a body read from a STEP file that writes one
+  wall twice has the curves round both faces read from the reference of the
+  wall they are laid on (#1209, `brep/listed/rewalled.rs`).
 - **A tolerance of its own.** A body carries the scale its places are told
   apart at: its reach, and, read from a STEP file whose corners stand off their
   edges, the slack they ask for (#1290, `brep/scale.rs`);
@@ -69,7 +72,10 @@ It can:
   in `(θ, h)`, the angle from `u` and the height along the axis; a sphere or a
   torus in `(θ, φ)`, the angle about the axis and the angle along the meridian
   circle, so that every latitude circle and every meridian is a line of the
-  chart. Every curve on
+  chart. Where a torus's window is cut and a sphere has its poles, the step
+  that lays it keeps clear of its edges; a STEP file says nothing of it, so a
+  body read from one has both moved off its edges before it is laid (#1209,
+  `brep/listed/charted.rs`). Every curve on
   a cylinder or a cone is either a ruling or a graph over `θ`, a conic a plane
   cuts it along included, which is what point location, tessellation and the
   volume stand on.

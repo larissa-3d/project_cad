@@ -6,8 +6,8 @@ use std::collections::BTreeMap;
 use super::Exact;
 use crate::Body;
 use crate::body::caught::quietly;
-use crate::body::drawn::Drawn;
-use crate::brep::{self, Declined, Listing, Unlaid};
+use crate::body::drawn::{self, Drawn};
+use crate::brep::{self, Declined, Listing, Surface, Unlaid};
 
 impl Body {
     /// The exact solid a listing describes, its count past each of its
@@ -27,5 +27,25 @@ impl Body {
         })
         .unwrap_or(Err(Unlaid::Declined(Declined::Panicked)))?;
         Ok(Body::of_exact(exact))
+    }
+
+    /// Whether an exact body measures what it is drawn at: whether the volume
+    /// summed over its faces is the one its triangles enclose, as near as they
+    /// tell it. The two are read apart, a face's flux along its boundary in the
+    /// chart of its surface and its triangles off samples laid in it, so that a
+    /// chart read wrong moves one and not the other. The triangles stand within
+    /// the tolerance they were cut at of the curved faces and on the flat ones,
+    /// but for the hair the body is laid at, so that they enclose what it
+    /// measures but for that thickness over that area.
+    pub(crate) fn measures_what_it_draws(&self) -> bool {
+        let Some(exact) = self.exact() else {
+            return true;
+        };
+        let (brep, drawn) = (exact.brep(), exact.drawn());
+        let flat = |id| matches!(brep.surface(brep.face(id).surface), Surface::Plane(_));
+        let chords = drawn::tolerance(brep) * drawn.area(|id| !flat(id));
+        let hairs = brep.scale().hair() * drawn.area(|_| true);
+        let off = (brep.volume() - drawn.volume()).abs();
+        off <= chords + hairs
     }
 }

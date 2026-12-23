@@ -14,6 +14,7 @@ mod occurring;
 mod offset;
 mod passages;
 mod placing;
+mod refitted;
 mod shell;
 mod swept;
 mod text;

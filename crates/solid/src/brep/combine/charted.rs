@@ -26,7 +26,7 @@
 //! above; where neither may be, both are left as they are.
 
 use crate::brep::assembly::tidied;
-use crate::brep::curve::Curve;
+use crate::brep::chart::{edged, off_the_poles};
 use crate::brep::relation::{Relation, about_its_centre, relation};
 use crate::brep::scale::Scale;
 use crate::brep::surface::{Sphere, Surface};
@@ -161,23 +161,6 @@ fn lying(body: &Body, rank: SurfaceId) -> Vec<FaceId> {
     body.face_ids()
         .filter(|&face| body.face(face).surface == rank)
         .collect()
-}
-
-/// The curves of the edges bounding `faces` of `body`.
-fn edged<'a>(body: &'a Body, faces: &'a [FaceId]) -> impl Iterator<Item = Curve> + 'a {
-    faces
-        .iter()
-        .flat_map(|&face| body.face(face).loops.iter().flatten())
-        .map(|coedge| *body.curve(body.edge(coedge.edge).curve))
-}
-
-/// Whether every one of `curves` is a circle standing clear of the poles of
-/// `sphere`.
-fn off_the_poles(sphere: &Sphere, mut curves: impl Iterator<Item = Curve>, eps: f64) -> bool {
-    curves.all(|curve| match curve {
-        Curve::Circle(circle) => !sphere.through_a_pole(&circle, eps),
-        Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) => false,
-    })
 }
 
 /// Whether a face of `other` on `plane` stands in a box meeting that of one

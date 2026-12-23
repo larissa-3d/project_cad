@@ -155,9 +155,9 @@ Back to the [`larissa_solid` index](README.md).
   tolerance at the round's radius makes them one too — a file writes a rim in
   several arcs, each on a circle of its own (#1209), while two rims of a
   shallow dome that near in angle may be two — and a loop laid through a
-  pole's floor is moved
-  back onto the bits it was read at before the face is cut open at an
-  angle (`outline/strips.rs`, `outline/round.rs`, `outline/round/floors.rs`);
+  pole's floor is moved back onto the bits it was read at before the face is
+  cut open at an angle (`outline/strips.rs`, `outline/round.rs`,
+  `outline/round/floors.rs`);
   and a face winding round the tube is gridded for the crest even where all
   its rims stand at the inner equator, beside a shaft touching it there. A
   round's latitude

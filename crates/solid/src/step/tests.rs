@@ -10,8 +10,21 @@
 //!   the last keeps its faces and encloses what #1317 reads over its closed
 //!   boundary —
 //!   `the_fixture_written_off_its_own_edges_is_given_a_slack_and_keeps_its_faces_and_its_volume`
+//!
+//! Closes #1209 — the whole transcription is in
+//! `crates/solid/tests/a_part_of_analytic_faces_a_commercial_cad_program_wrote_opens_exact.rs`
+//! and in
+//! `crates/solid/tests/a_step_ring_or_ball_whose_chart_is_cut_along_an_edge_reads_exact.rs`;
+//! this is the check no file known trips any more, tried on a listing made
+//! wrong by hand.
+//! - found on the way: a body whose volume and whose drawing are further apart
+//!   than the chords it is drawn by explain is declined, too much or too
+//!   little, and a sound one is not —
+//!   `a_body_whose_volume_is_not_the_one_it_is_drawn_at_is_declined`
 
 use super::*;
+use crate::brep::{Surface, VIEWED};
+use crate::soundness::enclosed;
 
 #[allow(dead_code)]
 #[path = "../../tests/step_reader/fixtures.rs"]
@@ -82,4 +95,63 @@ fn the_fixture_written_off_its_own_edges_is_given_a_slack_and_keeps_its_faces_an
         body.volume(),
         fixture.volume
     );
+}
+
+/// The listing of FreeCAD's box of 40 by 30 by 20 bored through its height at
+/// 6, the chart of its end face at x = 40 stretched so that the volume summed
+/// over the faces is off by `off`: that face counts for 40 by its area, 30 by
+/// 20, over 3. Nothing else of the box moves, and it is drawn as before.
+fn a_bored_box_measured_off_by(off: f64) -> (Listing, Numbers) {
+    let name = "a_box_with_a_hole_exported_by_freecad.step";
+    let fixture = (OPEN.iter())
+        .find(|fixture| fixture.name == name)
+        .expect("the bored box is among those that open");
+    let mut read = read::listings(fixture.text, 1.0).expect("the bored box is read");
+    let (mut listing, numbers) = read.remove(0);
+    let end = (listing.faces.iter_mut())
+        .find_map(|face| match &mut face.surface {
+            Surface::Plane(plane) if (plane.offset().abs() - 40.0).abs() < 1e-9 => Some(plane),
+            _ => None,
+        })
+        .expect("the box has an end face 40 from the origin");
+    end.u *= 1.0 + off / (40.0 * 30.0 * 20.0 / 3.0);
+    (listing, numbers)
+}
+
+#[test]
+fn a_body_whose_volume_is_not_the_one_it_is_drawn_at_is_declined() {
+    use std::f64::consts::PI;
+    let volume = (40.0 * 30.0 - PI * 36.0) * 20.0;
+    let bore = 2.0 * PI * 6.0 * 20.0;
+    let (sound, numbers) = a_bored_box_measured_off_by(0.0);
+    let body = built(&sound, &numbers, WIDEST_SLACK).expect("the sound box is read");
+    assert!((body.volume() - volume).abs() <= 1e-9 * volume);
+    let chords = VIEWED * scale_of(&body).reach() * bore;
+    let drawn = enclosed(&body.triangles());
+    assert!(
+        (drawn - volume).abs() <= chords,
+        "the sound box is drawn at {drawn} mm³, more than {chords} off its {volume}"
+    );
+
+    for off in [3.0, -3.0, 10.0, -10.0].map(|times| times * chords) {
+        let (listing, numbers) = a_bored_box_measured_off_by(off);
+        let laid = Body::listed(&listing, WIDEST_SLACK).expect("the box is laid");
+        assert!(
+            (laid.volume() - volume - off).abs() <= 1e-6
+                && (enclosed(&laid.triangles()) - drawn).abs() <= 1e-6,
+            "the box off by {off} is no longer measured wrong and drawn right"
+        );
+
+        let read = built(&listing, &numbers, WIDEST_SLACK).map(|body| body.volume());
+
+        let declined = match &read {
+            Ok(_) | Err(Unread::Declined(Declined::Panicked)) => false,
+            Err(_) => true,
+        };
+        assert!(
+            declined,
+            "a box drawn at {drawn} mm³ and measured {off} off its {volume} is not declined by \
+             a reason of its own: {read:?}"
+        );
+    }
 }

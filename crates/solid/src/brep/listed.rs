@@ -1,10 +1,14 @@
 //! A body built from its listing, as a file describes it: no operation laid
-//! it, so it is laid here the way an operation lays its result — and laid
-//! again where the file writes its corners a hair off its edges
-//! (`listed/off.rs`), so long as nothing of it is lost by that
-//! (`listed/room.rs`).
+//! it, so it is laid here the way an operation lays its result, its rings and
+//! its balls first read in charts no edge of it runs along the cut or through
+//! a pole of (`listed/charted.rs`), the curves of a face shared onto another's
+//! wall read from that wall (`listed/rewalled.rs`) — and laid again where the
+//! file writes its corners a hair off its edges (`listed/off.rs`), so long as
+//! nothing of it is lost by that (`listed/room.rs`).
 
+mod charted;
 mod off;
+mod rewalled;
 mod room;
 
 use super::Declined;
@@ -38,9 +42,10 @@ impl From<Declined> for Unlaid {
 
 impl Body {
     /// The body `listing` describes, each face answering to its rank in it,
-    /// laid at the tolerance of its reach; and where its corners stand off
-    /// their edges or their faces by more than that, laid again from the
-    /// listing at the slack they ask for, until they stand within it.
+    /// each ring and ball of it read in the chart its edges leave free, laid at
+    /// the tolerance of its reach; and where its corners stand off their edges
+    /// or their faces by more than that, laid again from the listing at the
+    /// slack they ask for, until they stand within it.
     /// Widening the scale of the body already laid would not do: a wall the
     /// file writes twice, a hair apart, is two surfaces there, and at the
     /// slack two surfaces of one body no place may lie on both of, where laid
@@ -50,7 +55,8 @@ impl Body {
     /// slack meet there. Declined `Unverified` where no slack is found to hold
     /// the corners.
     pub(crate) fn listed(listing: &Listing, widest: f64) -> Result<Body, Unlaid> {
-        let plain = Body::laid(listing, 0.0)?;
+        let bare = Body::bare(listing).charted();
+        let plain = bare.laid(0.0)?;
         let Some(mut slack) = plain.slack_wanted() else {
             return Ok(plain);
         };
@@ -59,7 +65,7 @@ impl Body {
                 let edge = off::furthest(listing);
                 return Err(Unlaid::CornerOff { edge });
             }
-            let body = Body::laid(listing, slack)?;
+            let body = bare.laid(slack)?;
             match body.slack_wanted() {
                 Some(wanted) => slack = wanted,
                 None => return Ok(body),
@@ -68,14 +74,10 @@ impl Body {
         Err(Declined::Unverified.into())
     }
 
-    /// The body `listing` describes, laid once with `slack` for its scale's.
-    /// Its surfaces are shared where a raise or a turn would share them, at
-    /// the body's tolerance, the circles of a face shared onto a cylinder put
-    /// round its axis, and each corner lies on the surfaces of the faces
-    /// round it; the sides of its edges and the poles of its faces are read
-    /// again off the rest. Tidied and verified as an operation's result is: a
-    /// listing that bounds no solid is declined.
-    fn laid(listing: &Listing, slack: f64) -> Result<Body, Declined> {
+    /// The body `listing` describes, laid by nothing yet: every face on a
+    /// surface of its own and every edge on its own curve, no corner said to
+    /// lie on a surface.
+    fn bare(listing: &Listing) -> Body {
         let mut body = Body::empty();
         body.surfaces = listing.faces.iter().map(|face| face.surface).collect();
         body.curves = listing.edges.iter().map(|edge| edge.curve).collect();
@@ -111,6 +113,19 @@ impl Body {
                 poles: Vec::new(),
             })
             .collect();
+        body
+    }
+
+    /// The body, a bare one, laid once with `slack` for its scale's. Its
+    /// surfaces are shared where a raise or a turn would share them, at the
+    /// body's tolerance, the circles of a face shared onto a cylinder put
+    /// round its axis and the curves two walls meet along read from the
+    /// reference of the one it is laid on, and each corner lies on the
+    /// surfaces of the faces round it; the sides of its edges and the poles of
+    /// its faces are read again off the rest. Tidied and verified as an
+    /// operation's result is: a listing that bounds no solid is declined.
+    fn laid(&self, slack: f64) -> Result<Body, Declined> {
+        let mut body = self.clone();
         let scale = Scale::of(body.reach()).slackened(slack);
         let mut laying = Laying::new(scale.eps());
         let mut faces = std::mem::take(&mut body.faces);
@@ -130,6 +145,7 @@ impl Body {
             {
                 centre_circles(&mut body, face, &wall);
             }
+            body.rewalled(face, &laid, scale.eps());
             for coedge in face.loops.iter().flatten() {
                 for end in body.edge(coedge.edge).ends.into_iter().flatten() {
                     let on = &mut body.vertices[end.0 as usize].on;
