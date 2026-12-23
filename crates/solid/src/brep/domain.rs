@@ -7,6 +7,8 @@ pub(super) mod floor;
 mod inside;
 mod traced;
 
+use std::cell::OnceCell;
+
 use glam::{DVec2, DVec3};
 
 use super::Declined;
@@ -24,6 +26,65 @@ pub enum Location {
     /// Within the tolerance asked of the face's boundary, measured on the
     /// surface.
     Boundary,
+}
+
+/// A face's domain kept from one place asked of it to the next, each located
+/// as [`Body::locate`] says: its loops are traced when a first one is asked,
+/// and closed and cut into stretches when a first one stands off its
+/// boundary.
+pub(in crate::brep) struct Domain<'a> {
+    body: &'a Body,
+    face: FaceId,
+    bounded: OnceCell<Result<Bounded, Declined>>,
+    laps: OnceCell<Vec<crossing::Lap>>,
+}
+
+/// What a face's boundary is read off: its loops and its poles.
+struct Bounded {
+    loops: Vec<Vec<Trace>>,
+    poles: Vec<DVec3>,
+}
+
+impl Domain<'_> {
+    fn bounded(&self) -> Result<&Bounded, Declined> {
+        self.bounded
+            .get_or_init(|| {
+                Ok(Bounded {
+                    loops: self.body.traces(self.face)?,
+                    poles: self.body.poles_held(self.face),
+                })
+            })
+            .as_ref()
+            .map_err(|declined| *declined)
+    }
+
+    /// Where `at` stands against the face, within `eps` of its boundary.
+    pub(in crate::brep) fn locate(&self, at: DVec2, eps: f64) -> Result<Location, Declined> {
+        let Bounded { loops, poles } = self.bounded()?;
+        let unrolling = self.body.unrolled_at(self.face);
+        let surface = self.body.surface(self.body.face(self.face).surface);
+        let place = surface.point(at);
+        let near = loops.iter().flatten().any(|trace| {
+            !self.body.far_from(trace, place, eps)
+                && distance::distance(trace, at, unrolling) <= eps
+        }) || poles.iter().any(|pole| pole.distance(place) <= eps);
+        if near {
+            return Ok(Location::Boundary);
+        }
+        let laps = self.laps.get_or_init(|| {
+            let closed = self.body.closed(self.face, loops.clone());
+            crossing::laps(&closed, unrolling.periodic())
+        });
+        let above = crossing::crossed(laps, at.x, unrolling.periodic())
+            .into_iter()
+            .filter(|height| *height >= at.y)
+            .count();
+        Ok(if above % 2 == 1 {
+            Location::Inside
+        } else {
+            Location::Outside
+        })
+    }
 }
 
 impl Body {
@@ -95,54 +156,31 @@ impl Body {
     /// starts on counted: a point on the cut of a ring's chart is read at
     /// the window's top, inside the face.
     pub fn locate(&self, face: FaceId, at: DVec2, eps: f64) -> Result<Location, Declined> {
-        Ok(self.locate_each(face, &[at], eps)?[0])
+        self.domain(face).locate(at, eps)
+    }
+
+    /// The face's domain, for several places to be located in it one after
+    /// the other.
+    pub(in crate::brep) fn domain(&self, face: FaceId) -> Domain<'_> {
+        Domain {
+            body: self,
+            face,
+            bounded: OnceCell::new(),
+            laps: OnceCell::new(),
+        }
     }
 
     /// Where each of `points` stands against the face, as [`Body::locate`]
-    /// reads it, the face's loops traced once for them all and closed once
-    /// where one of them stands off its boundary.
+    /// reads it; declined where the face cannot be traced, no point asked.
     pub(in crate::brep) fn locate_each(
         &self,
         face: FaceId,
         points: &[DVec2],
         eps: f64,
     ) -> Result<Vec<Location>, Declined> {
-        let loops = self.traces(face)?;
-        let unrolling = self.unrolled_at(face);
-        let surface = self.surface(self.face(face).surface);
-        let poles = self.poles_held(face);
-        let near: Vec<bool> = points
-            .iter()
-            .map(|&at| {
-                let place = surface.point(at);
-                loops.iter().flatten().any(|trace| {
-                    !self.far_from(trace, place, eps)
-                        && distance::distance(trace, at, unrolling) <= eps
-                }) || poles.iter().any(|pole| pole.distance(place) <= eps)
-            })
-            .collect();
-        if near.iter().all(|&near| near) {
-            return Ok(vec![Location::Boundary; points.len()]);
-        }
-        let closed = self.closed(face, loops);
-        Ok(points
-            .iter()
-            .zip(near)
-            .map(|(at, near)| {
-                if near {
-                    return Location::Boundary;
-                }
-                let above = crossing::heights(&closed, at.x, unrolling.periodic())
-                    .into_iter()
-                    .filter(|height| *height >= at.y)
-                    .count();
-                if above % 2 == 1 {
-                    Location::Inside
-                } else {
-                    Location::Outside
-                }
-            })
-            .collect())
+        let domain = self.domain(face);
+        domain.bounded()?;
+        points.iter().map(|&at| domain.locate(at, eps)).collect()
     }
 
     /// A point of the face's surface, in its parameters, strictly inside the

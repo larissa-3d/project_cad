@@ -21,7 +21,7 @@ Back to the [crate page](README.md).
 
 | What one is after | File | Way in |
 | --- | --- | --- |
-| The triangles an exact body is drawn with, made once and kept, each knowing its face, their tolerance a share of the body's own reach and never of a wider tool's its scale carries; a ray against them answering with the true surface's normal | `solid/src/body/drawn.rs` | `Drawn`, `DRAWN`, `reach`, `ray_hit`, `ray_triangle` |
+| The triangles an exact body is drawn with, made once and kept, each knowing its face, their tolerance a share of the body's own reach and never of a wider tool's its scale carries; a ray against them answering with the true surface's normal | `solid/src/body/drawn.rs` | `Drawn`, `DRAWN`, `Body::reach_of_its_own`, `ray_hit`, `ray_triangle` |
 
 - The way a body faces at each corner of its triangles, for the light: the facets meeting there
   within one face, weighed by their angle, corners within the scale's eps taken as one, so that a

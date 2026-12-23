@@ -3,6 +3,7 @@ use std::f64::consts::PI;
 use glam::{DVec2, DVec3};
 
 use super::*;
+use crate::brep::Lean;
 use crate::profile::{Contour, Frame, Run};
 
 fn ground() -> Frame {
@@ -137,15 +138,19 @@ fn the_corners_of_a_face_bounded_by_an_ellipse_hold_points_along_it_that_move_wi
     }
 }
 
-#[test]
-fn a_body_read_at_a_part_s_scale_has_every_surface_arrive_at_that_scale() {
-    let block = Body::raised(
+fn block() -> Body {
+    Body::raised(
         &Contour::rectangle(DVec2::ZERO, DVec2::new(50.0, 10.0)),
         &[],
         ground(),
         DVec3::Z * 10.0,
     )
-    .expect("the block raises");
+    .expect("the block raises")
+}
+
+#[test]
+fn a_body_read_at_a_part_s_scale_has_every_surface_arrive_at_that_scale() {
+    let block = block();
     let (own, part) = (Scale::of(50.0), Scale::of(30.0));
     let surfaces: Vec<SurfaceId> = (0..block.surfaces.len() as u32).map(SurfaceId).collect();
     assert!(
@@ -167,6 +172,31 @@ fn a_body_read_at_a_part_s_scale_has_every_surface_arrive_at_that_scale() {
              the part's is {part:?}",
             read.arrived(surface)
         );
+    }
+}
+
+#[test]
+fn a_body_reaches_as_far_as_itself_and_never_further_than_its_scale() {
+    for (scale, reach) in [(4000.0, 50.0), (50.0, 50.0), (30.0, 30.0)] {
+        let read = block().read_at(Scale::of(scale)).reach_of_its_own();
+        assert_eq!(read, reach, "a block 50 long read at a reach of {scale}");
+    }
+}
+
+#[test]
+fn a_body_laid_again_is_noted_and_in_doubt_as_the_one_it_is_laid_from() {
+    let note = Unstable {
+        lean: Lean::Abreast,
+        degrees: 0.01,
+    };
+    for (unstable, doubt) in [(Some(note), true), (Some(note), false), (None, true)] {
+        let from = Body {
+            unstable,
+            doubt,
+            ..block()
+        };
+        let laid = block().told_as(&from);
+        assert_eq!((laid.unstable(), laid.doubt), (unstable, doubt));
     }
 }
 

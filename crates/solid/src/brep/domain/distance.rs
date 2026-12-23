@@ -118,33 +118,38 @@ fn to_segment(at: DVec2, from: DVec2, to: DVec2) -> f64 {
 /// sample at either end: closed in on beside the first alone, the place
 /// past the start the rim reaches only at its end was read a ten-thousandth
 /// of a turn off it (campaign seed 5571458568). Beside an end, both ends
-/// are closed in on. `scales` are what the angle and the second parameter
+/// are closed in on, until a step leaves the interval as it was, as every
+/// step after it would. `scales` are what the angle and the second parameter
 /// unroll at, where the first is an angle.
 pub(super) fn sampled(trace: &Trace, at: DVec2, scales: Option<(f64, f64)>) -> f64 {
     const SAMPLES: usize = 64;
     let gap = |u: f64| {
-        let mut gap = trace.at(u)[0] - at;
+        let mut gap = trace.place(u) - at;
         if let Some((radius, along)) = scales {
             gap.x = (gap.x - TAU * (gap.x / TAU).round()) * radius;
             gap.y *= along;
         }
         gap.length()
     };
+    let gaps: [f64; SAMPLES + 1] =
+        std::array::from_fn(|sample| gap(sample as f64 / SAMPLES as f64));
     let nearest = (0..=SAMPLES)
-        .min_by(|one, other| {
-            gap(*one as f64 / SAMPLES as f64).total_cmp(&gap(*other as f64 / SAMPLES as f64))
-        })
+        .min_by(|one, other| gaps[*one].total_cmp(&gaps[*other]))
         .unwrap_or(0);
     let closed_in = |sample: usize| {
         let mut low = (sample.max(1) - 1) as f64 / SAMPLES as f64;
         let mut high = ((sample + 1).min(SAMPLES)) as f64 / SAMPLES as f64;
         for _ in 0..200 {
             let (left, right) = (low + (high - low) / 3.0, high - (high - low) / 3.0);
-            if gap(left) < gap(right) {
-                high = right;
+            let (from, to) = if gap(left) < gap(right) {
+                (low, right)
             } else {
-                low = left;
+                (left, high)
+            };
+            if (from, to) == (low, high) {
+                break;
             }
+            (low, high) = (from, to);
         }
         gap((low + high) / 2.0)
     };
@@ -156,6 +161,6 @@ pub(super) fn sampled(trace: &Trace, at: DVec2, scales: Option<(f64, f64)>) -> f
     other_end
         .map_or(f64::INFINITY, closed_in)
         .min(closed_in(nearest))
-        .min(gap(0.0))
-        .min(gap(1.0))
+        .min(gaps[0])
+        .min(gaps[SAMPLES])
 }

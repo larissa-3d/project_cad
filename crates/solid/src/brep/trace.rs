@@ -112,12 +112,26 @@ impl Trace {
         }
     }
 
+    /// The point alone that [`Trace::at`] gives, to the bit.
+    pub fn place(&self, u: f64) -> DVec2 {
+        match *self {
+            Trace::Graph {
+                meet,
+                on_first,
+                beside: None,
+                from,
+                to,
+            } => meet.place_on(on_first, from + (to - from) * u),
+            _ => self.at(u)[0],
+        }
+    }
+
     pub fn start(&self) -> DVec2 {
-        self.at(0.0)[0]
+        self.place(0.0)
     }
 
     pub fn end(&self) -> DVec2 {
-        self.at(1.0)[0]
+        self.place(1.0)
     }
 
     /// The same trace run the other way.

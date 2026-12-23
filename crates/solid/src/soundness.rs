@@ -14,7 +14,9 @@
 //!
 //! Built for the tests alone, behind `test-support`: the application checks
 //! nothing of its own solids while it runs but that no two triangles cross,
-//! which it cuts a drawing again by (`brep/crossing/whole.rs`, #786).
+//! which it cuts a drawing again by (`brep/crossing/whole.rs`, #786), and,
+//! for a body in doubt, that they are whole and closed as well, without which
+//! the step is declined (`brep/combine/doubt.rs`, #706).
 
 use glam::DVec3;
 

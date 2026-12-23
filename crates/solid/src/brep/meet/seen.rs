@@ -94,6 +94,17 @@ impl Meet {
         }
     }
 
+    /// The point alone that [`Meet::seen_on`] gives, to the bit, without the
+    /// derivatives where they cost more than it does.
+    pub fn place_on(&self, on_first: bool, t: f64) -> DVec2 {
+        match self.ruled() {
+            Some(read) if self.reading().is_none() => self
+                .lap(&read)
+                .map_or(DVec2::NAN, |lap| read.place_on(lap, on_first, t)),
+            _ => self.seen_on(on_first, t)[0],
+        }
+    }
+
     /// The point at `t` in the parameters of `beside`, a cylinder parallel to
     /// the first or to the second whose arc the curve was taken for (decision
     /// 6), a hair off it: the angle read on the curve's own cylinder, turned

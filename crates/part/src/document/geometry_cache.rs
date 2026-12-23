@@ -131,7 +131,9 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// cut lays out (#872).
 /// 49: such a body is cut again last at a tenth of the tolerance, which draws
 /// uncrossed two walls a hair apart that no nearer cut parts (#755).
-const REBUILT_BY: u32 = 49;
+/// 50: a step on two cylinders a hair off parallel, closer than a chord's sag,
+/// is built where its drawing holds, where it was refused (#706).
+const REBUILT_BY: u32 = 50;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {

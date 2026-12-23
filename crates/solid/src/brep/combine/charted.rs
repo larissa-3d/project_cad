@@ -110,7 +110,7 @@ fn laid_again(body: &Body, read: Vec<(usize, Sphere)>) -> Option<Body> {
     let faces = turned.faces.clone();
     tidied(turned, faces, &[])
         .ok()
-        .map(|laid| laid.noted(body.unstable))
+        .map(|laid| laid.told_as(body))
 }
 
 /// `sphere`, the surface `rank` of `body`, read about the axis of a circle a

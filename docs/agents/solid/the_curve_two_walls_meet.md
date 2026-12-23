@@ -113,7 +113,10 @@ itself reaches that corner.
 
 Three pairs are declined as unsupported, where their faces may meet and
 do not stand clear, each giving back a decline `main` gave rather than a
-wrong answer:
+wrong answer. Two cylinders are asked again with the pair let through, and
+declined only where the body they make is not drawn whole, closed and
+uncrossed (#706, step 11 of [`the_boolean.md`](the_boolean.md)); an elliptic
+wall or a cone in the pair keeps the decline (#720):
 
 - **A sliver past decision 11.** Two walls leaning off parallel by a sine
   under `2·RELATIVE / STRETCH`, 2e-7, whose sections meet in the box
@@ -144,8 +147,8 @@ wrong answer:
   coarser than that, a part under a hundred units exported coarse, or a
   part a later step makes wider, samples coarser, and a pair built just
   outside the sag checked may still cross there. It is a stopgap, moved
-  by any change to `LEAST` or `MOST` in `sampling/steps.rs`. Should it be lifted
-  for two cylinders, the tessellation lays them on one shared order
+  by any change to `LEAST` or `MOST` in `sampling/steps.rs`. Two cylinders
+  let through, the tessellation lays them on one shared order
   (#706): each wall's heights read along its own axis, their rays shared,
   the line they cross along sampled at its ends with nothing in the wedge
   beside it, the faces either side cut alike, and a third wall meeting
@@ -204,7 +207,7 @@ Declined as unsupported, where the faces may meet and do not stand clear:
   standing for one point, and a fan from it beside such a hole lays two
   edges along one ruling. A component going round the axis parts the apex
   from the rest, and is built.
-- **Grazing** (`grazing`, #706): a cone and a wall that come closer than
+- **Grazing** (`grazing`, #720): a cone and a wall that come closer than
   the coarsest drawn chord's sag without meeting within the tolerance, at
   a nearest approach of the cone's rulings standing on a face of each
   operand — the gap over `EPS`, under the larger of the two walls' sags

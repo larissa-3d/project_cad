@@ -46,6 +46,7 @@ impl Build {
                 scale: Scale::of(1.0),
                 arrivals: Vec::new(),
                 unstable: None,
+                doubt: false,
             },
             lines: BTreeMap::new(),
         }

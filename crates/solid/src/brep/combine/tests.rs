@@ -924,6 +924,7 @@ fn a_plane_carries_a_line_only_where_the_line_stays_within_the_tolerance_of_it_a
 mod banded;
 mod conical;
 mod conics;
+mod doubt;
 mod elliptic;
 mod leaning;
 mod round;

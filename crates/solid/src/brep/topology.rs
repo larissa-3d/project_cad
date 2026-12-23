@@ -1,18 +1,18 @@
 //! What a body is made of: arenas of vertices, edges and faces, each naming
 //! the others by rank.
 
-use std::f64::consts::{PI, TAU};
+use std::f64::consts::PI;
 
 use glam::DVec3;
 use serde::{Deserialize, Serialize};
 
 use super::Unstable;
-use super::conic::Conic;
 use super::curve::{Circle, Curve};
 use super::scale::Scale;
 use super::surface::Surface;
 
 mod bulges;
+mod corners;
 mod numbers;
 mod poles;
 mod rotated;
@@ -104,6 +104,11 @@ pub struct Body {
     /// operation's alone, never an earlier one's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) unstable: Option<Unstable>,
+    /// Whether an operation let two walls standing too near each other
+    /// through, its own or an earlier one's: every operation on the body is
+    /// kept only where its drawing holds (#706, `combine/doubt.rs`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) doubt: bool,
 }
 
 impl Body {
@@ -118,6 +123,7 @@ impl Body {
             scale: Scale::of(0.0),
             arrivals: Vec::new(),
             unstable: None,
+            doubt: false,
         }
     }
 
@@ -165,6 +171,16 @@ impl Body {
     /// The body, noted as its own operation read it.
     pub(crate) fn noted(self, unstable: Option<Unstable>) -> Body {
         Body { unstable, ..self }
+    }
+
+    /// The body laid again from `other` without an operation, noted and in
+    /// doubt as that one is.
+    pub(crate) fn told_as(self, other: &Body) -> Body {
+        Body {
+            unstable: other.unstable,
+            doubt: other.doubt,
+            ..self
+        }
     }
 
     /// The body read at `scale`, every surface of it arrived there: a solid
@@ -235,34 +251,18 @@ impl Body {
             .fold(0.0, f64::max)
     }
 
-    /// The corners of a face, the points of its edges where a coordinate
-    /// turns back, and points all along its circles and its closed conics,
-    /// in the order its loops run: read off the exact curves, so they do not
-    /// move with how finely the face is drawn.
-    ///
-    /// A drawing laid on the face takes the corner nearest the bottom-left of
-    /// its span. The ends and turning points of a circle stand two at a time
-    /// at the same reach from there — the left and the bottom of a disc, both
-    /// ends of a rounded corner — and the drawing would jump from one to the
-    /// other as a size changed; the points along it hold one nearest, which
-    /// moves with the circle, as the flats' 48 steps did.
-    pub fn corners_of(&self, face: FaceId) -> Vec<DVec3> {
-        let mut corners = Vec::new();
-        for coedge in self.face(face).loops.iter().flatten() {
-            let edge = self.edge(coedge.edge);
-            let mut points = self.extremes(edge);
-            if let Some([from, to]) = edge.ends {
-                points[0] = self.vertex(from).point;
-                points[1] = self.vertex(to).point;
-            }
-            match self.curve(edge.curve) {
-                Curve::Circle(circle) => points.extend(along(circle, edge.from, edge.to)),
-                Curve::Conic(conic) => points.extend(along_a_conic(conic, edge.from, edge.to)),
-                Curve::Line(_) | Curve::Meet(_) => {}
-            }
-            corners.extend(points);
-        }
-        corners
+    /// How far the body itself reaches from the origin, as [`Scale`] reads a
+    /// reach, and never further than its scale's: what the tolerance the view
+    /// draws it at is a share of. The scale of a body cut by a tool wider than
+    /// itself carries the tool's reach, so that a later operation never decides
+    /// finer than that cut did (#824); the tool is gone, and the part is drawn
+    /// at its own size.
+    pub(crate) fn reach_of_its_own(&self) -> f64 {
+        let scale = self.scale.reach();
+        self.bounds().map_or(scale, |(low, high)| {
+            let own = Scale::of(low.abs().max(high.abs()).max_element());
+            own.reach().min(scale)
+        })
     }
 
     /// The lowest and the highest corner of the box the body fits in, read
@@ -346,36 +346,6 @@ pub(super) fn turning_points(circle: &Circle, from: f64, to: f64) -> Vec<DVec3> 
         found.extend((first..=last).map(|turn| circle.point(phase + turn as f64 * PI)));
     }
     found
-}
-
-/// How many points [`Body::corners_of`] reads along a closed curve, a turn
-/// round, as the flats did.
-const STEPS: f64 = 48.0;
-
-/// The points of a circle, between two of its parameters, every 48th of a
-/// turn from where its angle is read.
-fn along(circle: &Circle, from: f64, to: f64) -> Vec<DVec3> {
-    let step = TAU / STEPS;
-    let first = (from / step).ceil() as i64;
-    let last = (to / step).floor() as i64;
-    (first..=last)
-        .map(|index| circle.point(index as f64 * step))
-        .collect()
-}
-
-/// The points of a closed conic, between two of its parameters, every 48th
-/// of its period from its anchor; none along a conic that does not close,
-/// whose ends and turning points move with it already.
-fn along_a_conic(conic: &Conic, from: f64, to: f64) -> Vec<DVec3> {
-    let Some(period) = conic.period() else {
-        return Vec::new();
-    };
-    let step = period / STEPS;
-    let first = (from / step).ceil() as i64;
-    let last = (to / step).floor() as i64;
-    (first..=last)
-        .map(|index| conic.point(index as f64 * step))
-        .collect()
 }
 
 #[cfg(test)]

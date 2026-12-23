@@ -32,7 +32,7 @@ impl Body {
     /// what a step hands back that covered the faces round a corner, and left
     /// the edges on either side of it in one line.
     pub fn rejoined_at(&self, cleared: &[DVec3]) -> Result<Body, Declined> {
-        tidied(self.clone(), self.faces.clone(), cleared).map(|body| body.noted(self.unstable))
+        tidied(self.clone(), self.faces.clone(), cleared).map(|body| body.told_as(self))
     }
 }
 
@@ -100,7 +100,7 @@ impl Body {
             .map(|id| body.face(id).clone())
             .collect();
         kept.extend(laid);
-        tidied(body, kept, &[]).map(|replaced| replaced.noted(self.unstable))
+        tidied(body, kept, &[]).map(|replaced| replaced.told_as(self))
     }
 
     /// The body with an edge along `circle` between two of its vertices,
@@ -238,6 +238,7 @@ pub(super) fn tidied(
             .map(|rank| body.arrived(SurfaceId(rank as u32)))
             .collect(),
         unstable: None,
+        doubt: false,
     };
     verified(&assembled)?;
     Ok(assembled)

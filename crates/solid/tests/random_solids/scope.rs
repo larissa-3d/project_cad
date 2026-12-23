@@ -8,8 +8,9 @@
 //! kernel builds the conics, so only the first excuses a decline.
 //!
 //! Two walls at a skew angle, round or elliptic, ask nothing since #577
-//! builds the curve they meet along — but for the cases it declines, two
-//! walls nearly parallel past what decision 11 lays: within the kernel's
+//! builds the curve they meet along — but for the cases it may decline, two
+//! walls nearly parallel past what decision 11 lays, two cylinders among
+//! them being built where their drawing holds (#706): within the kernel's
 //! tolerance of each other along a stretch rather than at points, as
 //! `relation/nearly_parallel.rs` measures it, leaning a sliver and meeting
 //! at all, or closer than a chord's sag (`Case::asks_of_walls_along_a_stretch`).
@@ -1483,7 +1484,10 @@ impl Case {
     /// `SLIVER`, wherever they meet, touching or crossing. Read in the box the
     /// two leaves share, where the kernel reads the faces' own; or closer to
     /// one another than a chord's sag of either's grid over two steps of it,
-    /// where their triangles would cross (`closer_than_a_sag`).
+    /// where their triangles would cross (`closer_than_a_sag`). Two cylinders
+    /// are built there all the same where their drawing is whole, closed and
+    /// uncrossed (#706), so this tells where a decline is allowed, not that
+    /// the kernel declines.
     pub fn asks_of_walls_along_a_stretch(&self) -> bool {
         let walled = Walled::of(self);
         let leaves: Vec<(&Leaf, Spanned)> = self

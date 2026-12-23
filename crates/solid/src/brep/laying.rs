@@ -36,6 +36,7 @@ impl Laying {
                 scale: Scale::of(1.0),
                 arrivals: Vec::new(),
                 unstable: None,
+                doubt: false,
             },
             eps,
         }
