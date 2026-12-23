@@ -15,6 +15,18 @@
 //!   — `an_angle_typed_after_the_count_brings_the_count_down_too`
 //! - an angle that never comes back round leaves the count alone —
 //!   `an_angle_that_never_comes_back_round_leaves_the_count_as_typed`
+//!
+//! Closes #931 — the whole transcription is in
+//! `crates/app/tests/a_circular_pattern_is_reopened.rs`; this is the count the
+//! panel gives back once a later step allows it.
+//! - a count brought down is given back in full when the step allows it —
+//!   `a_count_brought_down_is_given_back_when_a_later_step_allows_it`
+//! - given back in part when the step allows only part of it —
+//!   `a_count_brought_down_is_given_back_in_part_while_the_step_still_holds_it_down`
+//! - a count retyped after it was brought down stays as retyped —
+//!   `a_count_retyped_after_it_was_brought_down_is_not_given_back`
+//! - a count typed under the full turn is never raised —
+//!   `a_count_under_the_full_turn_is_never_raised`
 
 use larissa_sketch::{SketchAxis, WorkPlane};
 
@@ -222,4 +234,67 @@ fn an_angle_that_never_comes_back_round_leaves_the_count_as_typed() {
         None
     );
     assert_eq!(live.typed(0), Some(60.0));
+}
+
+fn the_step_typed(live: &mut crate::screens::sketch::LiveInput, degrees: &str) {
+    live.field(1).text = degrees.to_string();
+    live.take(1, &larissa_part::Variables::default(), None);
+}
+
+#[test]
+fn a_count_brought_down_is_given_back_when_a_later_step_allows_it() {
+    let variables = larissa_part::Variables::default();
+    let mut live = typed("6", "90");
+    assert_eq!(count_brought_down(&mut live, &variables), Some(4));
+    assert_eq!(live.typed(0), Some(4.0));
+
+    the_step_typed(&mut live, "60");
+
+    assert_eq!(count_brought_down(&mut live, &variables), None);
+    assert_eq!(live.typed(0), Some(6.0));
+    assert_eq!(live.field(0).text, "6");
+}
+
+#[test]
+fn a_count_brought_down_is_given_back_in_part_while_the_step_still_holds_it_down() {
+    let variables = larissa_part::Variables::default();
+    let mut live = typed("12", "90");
+    assert_eq!(count_brought_down(&mut live, &variables), Some(4));
+
+    the_step_typed(&mut live, "60");
+
+    assert_eq!(count_brought_down(&mut live, &variables), Some(6));
+    assert_eq!(live.typed(0), Some(6.0));
+
+    the_step_typed(&mut live, "30");
+
+    assert_eq!(count_brought_down(&mut live, &variables), None);
+    assert_eq!(live.typed(0), Some(12.0));
+}
+
+#[test]
+fn a_count_retyped_after_it_was_brought_down_is_not_given_back() {
+    let variables = larissa_part::Variables::default();
+    let mut live = typed("6", "90");
+    assert_eq!(count_brought_down(&mut live, &variables), Some(4));
+
+    live.field(0).text = "3".to_string();
+    live.take(0, &variables, None);
+    assert_eq!(count_brought_down(&mut live, &variables), None);
+    the_step_typed(&mut live, "60");
+
+    assert_eq!(count_brought_down(&mut live, &variables), None);
+    assert_eq!(live.typed(0), Some(3.0));
+}
+
+#[test]
+fn a_count_under_the_full_turn_is_never_raised() {
+    let variables = larissa_part::Variables::default();
+    let mut live = typed("3", "90");
+    assert_eq!(count_brought_down(&mut live, &variables), None);
+
+    the_step_typed(&mut live, "60");
+
+    assert_eq!(count_brought_down(&mut live, &variables), None);
+    assert_eq!(live.typed(0), Some(3.0));
 }

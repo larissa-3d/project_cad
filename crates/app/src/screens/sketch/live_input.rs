@@ -60,6 +60,9 @@ pub struct LiveInput {
     unit: Unit,
     /// The full turn a circular pattern's count was brought down to.
     pub brought_down: Option<usize>,
+    /// The count typed before it was brought down, given back when the step
+    /// that held it comes to allow it.
+    pub asked_count: Option<usize>,
 }
 
 /// What a unit of the drawing is worth, as the shape being drawn says it.

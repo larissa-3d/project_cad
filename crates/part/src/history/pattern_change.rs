@@ -24,6 +24,15 @@ pub struct PatternChange {
     pub count: Formula,
 }
 
+impl Operation {
+    /// Whether the list of what was done leaves the step out: a section is a
+    /// way of looking, and a change to a pattern belongs to the line of the
+    /// step before it.
+    pub fn takes_no_line(&self) -> bool {
+        self.is_about_a_section() || matches!(self, Self::PatternChange(_))
+    }
+}
+
 impl History {
     /// The values the circular pattern of that number has now: those of its
     /// latest change in effect, or the ones it was laid with. Nothing while it

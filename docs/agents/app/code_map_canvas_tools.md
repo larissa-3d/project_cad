@@ -62,6 +62,7 @@ Back to the [crate page](README.md).
 | Canvas: a face clicked to cut along, the handle taken and pulled, the section's cut picked to start a sketch on | `app/src/screens/viewport/input/planes.rs` | `choose_a_cutting_face`, `point_the_section`, `choose_a_plane` |
 | Canvas: the copies a mirror or a pattern would lay, shown once its panel holds enough to lay them | `app/src/screens/viewport/input/copying/preview.rs` | `previewed` |
 | Canvas: the values a pattern's fields open on | `app/src/screens/viewport/input/copying/opening.rs` | `fields_open_on` |
+| Canvas: a circular pattern laid already taken up again in its panel, on its values in effect; the angle read back from a written step, the direction carrying the sign | `app/src/screens/viewport/input/copying/reopening.rs`, `app/src/screens/sketch/copy_panel/reopened.rs` | `reopen_pattern`, `Rotation::read_back`, `open_pattern_panel` |
 | Canvas: which closed areas an extrusion is offered, and which one a click takes | `app/src/screens/viewport/input/areas.rs` | `pick_areas` |
 | Canvas: drawing a circle, an arc or an ellipse to another size by its curve, or turning it | `app/src/screens/viewport/input/resizing.rs` | `drag_curve` |
 | Canvas: a side pulled across or slid along, and the step it writes — a curve slid round's too | `app/src/screens/viewport/input/sides.rs` | `drag_side`, `side_operation`, `turn_operation`, `curve_turn_operation`, `resize_operation` |
