@@ -36,9 +36,11 @@
 //! - #962's near-pole drawing tests keep their bodies — no test: they are
 //!   `a_ball_cut_by_two_flats_whose_circle_passes_two_degrees_by_a_pole_of_its_chart_is_declined_as_undrawn`,
 //!   in `src/body/tests.rs`, and
-//!   `a_ball_turned_about_x_joined_with_or_cut_by_a_shaft_along_z_through_its_centre_is_declined_where_the_rims_pass_near_its_chart_s_poles_and_built_further_off`,
+//!   `a_ball_turned_about_x_joined_with_or_cut_by_a_shaft_along_z_through_its_centre_is_built_sound_and_of_the_arithmetic_s_volume_even_where_the_rims_run_through_its_chart_s_poles`,
 //!   in `spheres_of_one_centre_and_radius_are_one_surface_whatever_their_axes.rs`;
-//!   running them, unedited, is the answer
+//!   running them is the answer. The second held those booleans declined until
+//!   #1209, which reads the ball about the shaft's axis and builds them; its
+//!   ball and its shafts are the same
 
 // The drawing, the promise and the checks are the campaigns'; this file
 // only builds cases and holds them.

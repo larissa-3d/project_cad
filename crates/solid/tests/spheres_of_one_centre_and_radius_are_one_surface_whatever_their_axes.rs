@@ -75,8 +75,9 @@
 //! ten-thousandths apart and a ring of crossed triangles:
 //! `a_ball_turned_at_a_slant_joined_with_or_cut_by_a_shaft_along_z_through_its_centre_even_a_hair_under_its_radius_is_built_sound_and_of_the_arithmetic_s_volume`.
 //! Where those circles run within the drawing's reach of a pole of the
-//! ball's own chart (#962), the boolean is declined:
-//! `a_ball_turned_about_x_joined_with_or_cut_by_a_shaft_along_z_through_its_centre_is_declined_where_the_rims_pass_near_its_chart_s_poles_and_built_further_off`.
+//! ball's own chart (#962), the ball is read about the shaft's axis (#1209),
+//! and the boolean built as sound:
+//! `a_ball_turned_about_x_joined_with_or_cut_by_a_shaft_along_z_through_its_centre_is_built_sound_and_of_the_arithmetic_s_volume_even_where_the_rims_run_through_its_chart_s_poles`.
 //! The same with a plane a hair above a rim the first criterion's bore
 //! leaves is built sound, the plane laid onto the rim as it is beside a ball
 //! turned about z:
@@ -705,12 +706,6 @@ fn ball_and_shaft(radius: f64, from: f64) -> [f64; 4] {
     ]
 }
 
-/// The cosine of the angle off a sphere's chart axis the drawing lays a
-/// circle of another axis at, `tessellation/outline/central.rs`'s, which no
-/// public constant gives: a rim nearer a pole than that, about 2.9°, is no
-/// circle the drawing closes a face along (#962).
-const FRONT: f64 = 0.05;
-
 /// The shafts along z through the ball's centre the two tests below hold,
 /// each with where it starts and whether it stands a hair under the ball's
 /// radius: of radius 1 and 3, and of the ball's radius, touching it along its
@@ -774,40 +769,32 @@ fn a_ball_turned_at_a_slant_joined_with_or_cut_by_a_shaft_along_z_through_its_ce
 }
 
 /// The ball turned about x, and each of [`shafts`]. Those of 1 and 3 meet
-/// the sphere along circles far from its chart's poles, and are built as
-/// beside the ball turned at a slant. The rest meet it along its equator
-/// about z, or a few ten-thousandths either side of it, which runs through
-/// the poles of its chart about x: nearer them than [`FRONT`] lays a circle,
-/// no trace of the sphere reads the circle and the drawing leaves the face
-/// open, and each boolean is declined `Unsupported` rather than built so.
+/// the sphere along circles far from its chart's poles. The rest meet it
+/// along its equator about z, or a few ten-thousandths either side of it,
+/// which runs through the poles of its chart about x, nearer them than the
+/// drawing lays a circle of another axis (#962): the ball is read about z,
+/// the shaft's own axis, where those circles are latitudes (#1209). Each
+/// boolean is held as beside the ball turned at a slant.
 #[test]
-fn a_ball_turned_about_x_joined_with_or_cut_by_a_shaft_along_z_through_its_centre_is_declined_where_the_rims_pass_near_its_chart_s_poles_and_built_further_off()
+fn a_ball_turned_about_x_joined_with_or_cut_by_a_shaft_along_z_through_its_centre_is_built_sound_and_of_the_arithmetic_s_volume_even_where_the_rims_run_through_its_chart_s_poles()
  {
     let ball = ball_about(DVec3::X);
-    let beyond = (1.0 - FRONT * FRONT).sqrt();
-    for (radius, from, _) in shafts() {
+    for (radius, from, hair) in shafts() {
         let shaft = shaft_along_z_from(&ball, radius, from);
         let exactly = ball_and_shaft(radius, from);
+        let laid = ball_and_shaft(RADIUS, from);
+        let within = EXACT * (BALL + exactly[0]);
         for (index, (way, built)) in booleans(&ball, &shaft).into_iter().enumerate() {
             let what = format!(
                 "the ball turned about x {way} a shaft along z through its centre of radius \
                  {radius} from z = {from}"
             );
-            if radius / RADIUS > beyond {
-                assert_eq!(
-                    built.map(|body| body.volume()),
-                    Err(Declined::Unsupported),
-                    "{what}: its rims within {}° of the chart's poles",
-                    FRONT.asin().to_degrees()
-                );
+            let volumes = if hair {
+                vec![exactly[index], laid[index]]
             } else {
-                built_sound_holding_one_of(
-                    built,
-                    &[exactly[index]],
-                    EXACT * (BALL + exactly[0]),
-                    &what,
-                );
-            }
+                vec![exactly[index]]
+            };
+            built_sound_holding_one_of(built, &volumes, within, &what);
         }
     }
 }
