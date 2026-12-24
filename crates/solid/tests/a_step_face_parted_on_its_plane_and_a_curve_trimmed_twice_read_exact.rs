@@ -94,10 +94,11 @@
 //!   One that names itself round in a loop is declined too, held in
 //!   `a_broken_step_file_is_declined_rather_than_crashing.rs`, where a reader
 //!   running round the loop takes no other test down with it
-//! - a longer polyline: one whose points stand in line, in order, is a
-//!   straight edge — `a_polyline_of_points_in_line_reads_as_a_straight_edge`;
-//!   one that is bent, which is several edges' curves and no one curve, or
-//!   that turns back on itself, stays declined —
+//! - a longer polyline: one whose points stand in line, in order, one of
+//!   them written twice or not, is a straight edge —
+//!   `a_polyline_of_points_in_line_reads_as_a_straight_edge`; one that is
+//!   bent, which is several edges' curves and no one curve, or that turns back
+//!   on itself, stays declined —
 //!   `a_polyline_bent_or_turning_back_on_itself_is_declined_by_name`. Found in
 //!   review: its points are the file's own, and are held in line within the
 //!   uncertainty the file declares, however much of one it does, and not
@@ -835,8 +836,9 @@ fn a_plate_of_polylines(shares: &[f64], aside: f64, declared: &str) -> String {
 
 #[test]
 fn a_polyline_of_points_in_line_reads_as_a_straight_edge() {
-    let through: [(&str, &[f64]); 4] = [
+    let through: [(&str, &[f64]); 5] = [
         ("one point between", &[0.0, 0.5, 1.0]),
+        ("one point between, written twice", &[0.0, 0.5, 0.5, 1.0]),
         ("two points between", &[0.0, 0.2, 0.9, 1.0]),
         (
             "six points between",
