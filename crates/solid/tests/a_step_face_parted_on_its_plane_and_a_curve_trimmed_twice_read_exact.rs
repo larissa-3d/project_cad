@@ -1,17 +1,19 @@
-//! A flat face a STEP file parts in two along a curve drawn on it, an edge or
-//! a sweep along a trimmed curve of a trimmed curve, a straight edge written
-//! as a polyline of several points in line and a corner off both the conics it
+//! A flat face a STEP file parts in two along a curve drawn on it, an edge
+//! along a trimmed curve of a trimmed curve, a straight edge written as a
+//! polyline of several points in line and a corner off both the conics it
 //! stands on open as the solid the file describes; and each form no body of
 //! ours can hold, or that says no one solid, is declined by name.
 //!
 //! Every part is written by hand, in the way OpenCascade writes these forms,
-//! by `step_reader/parted_tops.rs`, `step_reader/trimmed_curves.rs` and
-//! `step_reader/unread_sweeps.rs`, its volume worked out from its shape.
-//! "Reads exact" is what is meant by it since #1185: the body is exact,
-//! encloses that volume, holds the faces the solid has and is drawn closed and
+//! by `step_reader/parted_tops.rs` and `step_reader/trimmed_curves.rs`, its
+//! volume worked out from its shape. "Reads exact" is what is meant by it
+//! since #1185, held by `step_reader/held.rs`: the body is exact, encloses
+//! that volume, holds the faces the solid has and is drawn closed and
 //! uncrossed.
 //!
-//! Closes #1210.
+//! Closes #1210 — the bullets on the surfaces a curve sweeps are in
+//! `crates/solid/tests/a_step_surface_swept_from_a_trimmed_curve_reads_exact_or_is_declined_by_its_face.rs`;
+//! these are all the others.
 //! - Each form above, written the way OpenCascade writes it: it reads exact,
 //!   or the issue records why it stays declined — no test: it is answered form
 //!   by form, in the bullets below
@@ -31,6 +33,17 @@
 //!   one vertex in the middle of a face opens as that solid or is declined by
 //!   name, never as another —
 //!   `a_flat_face_parted_by_a_b_spline_closed_on_one_vertex_is_never_read_wrong`
+//! - found in review, on the same form: the curve written against its edge
+//!   parts the face the same —
+//!   `a_flat_face_parted_by_a_b_spline_run_against_its_edge_reads_as_one`; and a
+//!   slit, one curve one flat face runs there and back, from its side, in its
+//!   middle or out to a hole, opens as the solid without it or is declined by
+//!   name, never as another —
+//!   `a_flat_face_slit_along_a_b_spline_is_never_read_wrong`
+//! - an edge along such a curve that stays once the faces it parts are made one,
+//!   which the reader declines by its curve (`gone_between`) — no test: no file
+//!   reaching it was found, neither these slits nor two planes a hair apart or
+//!   a hair aslant
 //! - what keeps that form from reading a solid the file does not describe: a
 //!   curve leaving the plane is declined by its edge —
 //!   `a_b_spline_leaving_the_plane_of_its_two_faces_is_declined_by_its_edge`;
@@ -42,15 +55,14 @@
 //!   against it, along a line and round a circle, trimmed by points, by
 //!   parameters and by both —
 //!   `an_edge_along_a_trimmed_curve_of_a_trimmed_curve_reads_exact`; three deep
-//!   — `an_edge_along_a_curve_trimmed_three_times_reads_exact`; in degrees —
-//!   `a_trim_of_a_trimmed_circle_is_read_in_the_unit_of_angle_of_the_file`; as
-//!   the curve a surface of linear extrusion sweeps —
-//!   `a_wall_raised_from_a_trimmed_curve_of_a_trimmed_curve_reads_exact`; and
-//!   as the one a surface of revolution does —
-//!   `a_pin_turned_from_trimmed_curves_of_trimmed_curves_reads_exact`
+//!   — `an_edge_along_a_curve_trimmed_three_times_reads_exact`; and in degrees —
+//!   `a_trim_of_a_trimmed_circle_is_read_in_the_unit_of_angle_of_the_file`
 //! - what keeps that form right: trims that land off the edge's corner are
 //!   declined by the edge —
 //!   `a_trim_of_a_trimmed_curve_landing_off_its_corner_is_declined_by_its_edge`.
+//!   One over a curve on surfaces, which may carry a trimmed curve in turn, is
+//!   declined by the trimmed curve —
+//!   `an_edge_along_a_trimmed_curve_over_a_surface_curve_is_declined_by_name`.
 //!   One that names itself round in a loop is declined too, held in
 //!   `a_broken_step_file_is_declined_rather_than_crashing.rs`, where a reader
 //!   running round the loop takes no other test down with it
@@ -58,34 +70,23 @@
 //!   straight edge — `a_polyline_of_points_in_line_reads_as_a_straight_edge`;
 //!   one that is bent, which is several edges' curves and no one curve, or
 //!   that turns back on itself, stays declined —
-//!   `a_polyline_bent_or_turning_back_on_itself_is_declined_by_name`
+//!   `a_polyline_bent_or_turning_back_on_itself_is_declined_by_name`. Found in
+//!   review: its points are the file's own, and are held in line within the
+//!   uncertainty the file declares, however much of one it does, and not
+//!   within the thousand times that a fitted curve is allowed; or within the
+//!   kernel's own tolerance where that is the larger —
+//!   `a_polyline_in_line_within_the_kernel_s_tolerance_reads_however_little_the_file_declares`
 //! - a vertex shared by two different conics: it opens at the volume the solid
-//!   has with the vertex in place, as far off as the file's uncertainty lets it
-//!   stand, and is cut there; the vertex is left where the file puts it, which
-//!   #1198 holds —
+//!   has with the vertex in place, the vertex up to a thousandth of a
+//!   millimetre off both its circles in a file declaring a hundredth of that,
+//!   and is cut there; the vertex is left where the file puts it, which #1198
+//!   holds —
 //!   `a_corner_off_both_the_circles_it_stands_on_leaves_the_volume_and_takes_a_bore`
-//! - an `OFFSET_SURFACE` of an elliptic wall stays declined: the surface at one
-//!   distance from an ellipse raised is no ellipse raised, and the kernel holds
-//!   no such surface — `an_offset_of_an_elliptic_wall_is_declined_by_its_face`
-//! - surfaces of revolution, a whole line square to its axis and a stretch of
-//!   one whose middle falls on the axis stay declined: turned, either covers
-//!   its plane twice, once facing each way, and ISO 10303-42 asks for a surface
-//!   of revolution that does not cross itself —
-//!   `a_ground_turned_from_a_line_reaching_both_sides_of_its_axis_is_declined_by_its_face`
-//! - surfaces of revolution, a cone whose face's corners all stand at its apex
-//!   stays declined: nothing in the face says which of the two nappes it lies
-//!   on — `a_cone_bounded_by_nothing_but_its_apex_is_declined_by_its_face`
-//! - a whole circle crossing its axis stays read by the rule this project chose,
-//!   on the lobe the face faces out of — no test: nothing changes, and #1198
-//!   holds the rule in
-//!   `a_part_other_cad_programs_wrote_reads_from_step.rs`, on
-//!   `a_spindle_turned_from_its_tube_whole_or_trimmed_to_its_lobe_reads_exact`
 //! - The two decisions: they are confirmed, or changed with a test, once a real
-//!   file is found that needs them — no test: they are confirmed, none of
-//!   NIST's 33 parts and of a hundred more real ones asking for either, and
-//!   #1198 holds both in `a_part_other_cad_programs_wrote_reads_from_step.rs`:
-//!   trims that disagree, on
-//!   `a_half_circle_whose_trims_points_and_parameters_disagree_is_declined_as_malformed`,
+//!   file is found that needs them — no test: both are kept, no real file found
+//!   asking for either, and #1198 holds them in
+//!   `a_part_other_cad_programs_wrote_reads_from_step.rs`: trims that disagree,
+//!   on `a_half_circle_whose_trims_points_and_parameters_disagree_is_declined_as_malformed`,
 //!   and a face written facing into its solid, on
 //!   `a_face_written_facing_into_its_solid_is_declined_rather_than_read`
 
@@ -95,18 +96,18 @@ use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, PI};
 
 use glam::{DVec2, DVec3};
 use larissa_solid::profile::{Contour, Frame, Profile};
-use larissa_solid::soundness::{closed, uncrossed};
 use larissa_solid::step::{self, Unread};
 use larissa_solid::{Body, Loop};
 use step_reader::hand_written::{Angle, Head, a_shaft_in_parts};
-use step_reader::parted_tops::{Imprint, Planes, Spline, a_cube_with_its_top_parted};
-use step_reader::trimmed_curves::{
-    By, Edges, Tip, Trimmed, Walls, a_pin_turned_from_trimmed_curves, a_plate,
+use step_reader::held::{
+    alone, declaring, instance_of, instances, is_sound, its_first_trim_over_a_surface_curve,
+    naming, told,
 };
-use step_reader::unread_sweeps::{Cone, a_cone_turned_from_its_side, an_elliptic_post};
-
-/// The share of a volume the kernel's sums and the arithmetic may differ by.
-const WITHIN: f64 = 1e-9;
+use step_reader::parted_tops::{
+    Imprint, Planes, Spline, a_cube_with_its_top_parted,
+    a_cube_with_its_top_parted_along_curves_run,
+};
+use step_reader::trimmed_curves::{By, Counted, Edges, Trimmed, Walls, a_plate};
 
 /// The cube whose top is parted: 10 each way, six faces once its top is one.
 const CUBE: f64 = 1000.0;
@@ -120,35 +121,14 @@ const FACES_OF_THE_PLATE: usize = 6;
 const PLANES: [Planes; 3] = [Planes::One, Planes::OneForEach, Planes::TheOthersFacingDown];
 
 const WAYS: [bool; 2] = [true, false];
-const TRIMS: [By; 3] = [By::Points, By::Parameters, By::Both];
+const TRIMS: [By; 3] = [
+    By::Points,
+    By::Parameters(Counted::FromItsFirstTrim),
+    By::Both(Counted::FromItsFirstTrim),
+];
 
-fn alone(what: &str, text: &str) -> Body {
-    let read = step::read(text, 1.0);
-    let mut bodies = read.unwrap_or_else(|unread| panic!("{what}: not read, {unread:?}"));
-    assert_eq!(bodies.len(), 1, "{what}: one solid read as several");
-    bodies.remove(0)
-}
-
-/// The faces a body has, which are those it is written out with: one the file
-/// parted in two still answers to the number of each of its parts.
-fn faces(what: &str, body: &Body) -> usize {
-    let written = step::of(body, 1.0)
-        .unwrap_or_else(|unwritten| panic!("{what}: not written out, {unwritten:?}"));
-    instances(&written, "ADVANCED_FACE").len()
-}
-
-fn is_sound(what: &str, body: &Body, expected_faces: usize, expected_volume: f64) {
-    assert!(body.is_exact(), "{what}: not exact");
-    let volume = body.volume();
-    assert!(
-        (volume - expected_volume).abs() <= WITHIN * expected_volume,
-        "{what}: {volume} mm³ instead of {expected_volume}"
-    );
-    assert_eq!(faces(what, body), expected_faces, "{what}: its faces");
-    let triangles = body.triangles();
-    assert_eq!(closed(&triangles), Ok(()), "{what}: drawn open");
-    assert_eq!(uncrossed(&triangles), Ok(()), "{what}: drawn crossed");
-}
+/// Uncertainties a file declares, as written and in millimetres.
+const DECLARED: [(&str, f64); 3] = [("1.E-07", 1e-7), ("1.E-03", 1e-3), ("1.E-02", 1e-2)];
 
 /// `body` less a bore of `radius` straight down through all of it at `at`.
 fn bored(what: &str, body: &Body, at: DVec2, radius: f64) -> Body {
@@ -168,32 +148,6 @@ fn bored(what: &str, body: &Body, at: DVec2, radius: f64) -> Body {
         .expect("the bore is raised");
     body.difference(&tool)
         .unwrap_or_else(|declined| panic!("{what}: the bore is declined, {declined:?}"))
-}
-
-/// The number of the instance a line of a file opens on.
-fn instance_of(line: &str) -> usize {
-    let (number, _) = line.split_once('=').expect("an instance line");
-    let number = number.trim_start_matches('#').parse();
-    number.expect("an instance number")
-}
-
-/// The numbers of the instances of `keyword`, in the file's order.
-fn instances(text: &str, keyword: &str) -> Vec<usize> {
-    let opening = format!("={keyword}(");
-    (text.lines())
-        .filter(|line| line.contains(&opening))
-        .map(instance_of)
-        .collect()
-}
-
-/// The number of the instance of `keyword` naming `#named` where `before`
-/// comes before it.
-fn naming(text: &str, keyword: &str, before: &str, named: usize) -> usize {
-    let (opening, naming) = (format!("={keyword}("), format!("{before}#{named},"));
-    (text.lines())
-        .find(|line| line.contains(&opening) && line.contains(&naming))
-        .map(instance_of)
-        .unwrap_or_else(|| panic!("no {keyword} names #{named}"))
 }
 
 /// A curve on the cube's top through poles given across it.
@@ -272,14 +226,75 @@ fn a_flat_face_parted_from_side_to_side_by_a_b_spline_reads_as_one() {
 
 #[test]
 fn a_flat_face_with_a_bite_parted_off_one_side_of_it_reads_as_one() {
-    let bite = on_the_top(3, &[(10.0, 7.0), (4.0, 7.0), (4.0, 3.0), (10.0, 3.0)], &[]);
     for planes in PLANES {
         let what = format!("a cube with a bite parted off its top, {planes:?}");
-        let imprint = Imprint::Bite(bite.clone());
+        let imprint = Imprint::Bite(a_bite());
 
         let read = alone(&what, &a_cube_with_its_top_parted(&imprint, planes));
 
         is_sound(&what, &read, FACES_OF_THE_CUBE, CUBE);
+    }
+}
+
+/// A curve parting a corner off the cube's top along one side of it.
+fn a_bite() -> Spline {
+    on_the_top(3, &[(10.0, 7.0), (4.0, 7.0), (4.0, 3.0), (10.0, 3.0)], &[])
+}
+
+#[test]
+fn a_flat_face_parted_by_a_b_spline_run_against_its_edge_reads_as_one() {
+    let across = side_to_side().map(|(shape, curve)| (shape, Imprint::Across(vec![curve])));
+    let bitten = [("off one side", Imprint::Bite(a_bite()))];
+    for (shape, imprint) in across.into_iter().chain(bitten) {
+        for planes in PLANES {
+            let what = format!("a cube parted {shape} by a curve against its edge, {planes:?}");
+            let text = a_cube_with_its_top_parted_along_curves_run(&imprint, planes, false);
+            let against = (text.lines())
+                .filter(|line| line.contains("=EDGE_CURVE(") && line.ends_with(",.F.);"));
+            assert_eq!(against.count(), 1, "{what}: its curve runs with its edge");
+
+            let read = alone(&what, &text);
+
+            is_sound(&what, &read, FACES_OF_THE_CUBE, CUBE);
+        }
+    }
+}
+
+#[test]
+fn a_flat_face_slit_along_a_b_spline_is_never_read_wrong() {
+    let through = [
+        ("from a side", 10.0, 4.0, FACES_OF_THE_CUBE, CUBE),
+        ("in its middle", 8.0, 4.0, FACES_OF_THE_CUBE, CUBE),
+        (
+            "from a side to a hole",
+            10.0,
+            7.0,
+            FACES_OF_THE_CUBE + 4,
+            CUBE - 80.0,
+        ),
+    ];
+    for (stands, from, to, expected_faces, expected_volume) in through {
+        let straight = on_the_top(1, &[(from, 5.0), (to, 5.0)], &[]);
+        let bent = on_the_top(3, &[(from, 5.0), (9.0, 8.0), (8.0, 2.0), (to, 5.0)], &[]);
+        for (shape, slit) in [("straight", straight), ("bent", bent)] {
+            let imprint = if to == 7.0 {
+                Imprint::Bridge(slit)
+            } else {
+                Imprint::Slit(slit)
+            };
+            for with in WAYS {
+                let what = format!("a cube slit {stands} along a {shape} curve, run {with}");
+                let text = a_cube_with_its_top_parted_along_curves_run(&imprint, Planes::One, with);
+
+                match step::read(&text, 1.0) {
+                    Ok(read) => {
+                        assert_eq!(read.len(), 1, "{what}: one solid read as several");
+                        is_sound(&what, &read[0], expected_faces, expected_volume);
+                    }
+                    Err(unread) => assert!(is_named(&unread), "{what}: declined as {unread:?}"),
+                }
+            }
+        }
     }
 }
 
@@ -412,14 +427,14 @@ fn bores_are_taken_where_a_b_spline_parted_a_flat_face() {
     }
 }
 
+fn trimmed_once() -> impl Iterator<Item = Trimmed> {
+    (WAYS.into_iter()).flat_map(|with| TRIMS.map(|by| Trimmed { with, by }))
+}
+
 /// Every two ways of trimming a curve twice, the inner first.
 fn trimmed_twice() -> Vec<[Trimmed; 2]> {
-    let once = || {
-        WAYS.into_iter()
-            .flat_map(|with| TRIMS.map(|by| Trimmed { with, by }))
-    };
-    once()
-        .flat_map(|inner| once().map(move |outer| [inner, outer]))
+    trimmed_once()
+        .flat_map(|inner| trimmed_once().map(move |outer| [inner, outer]))
         .collect()
 }
 
@@ -463,55 +478,41 @@ fn an_edge_along_a_curve_trimmed_three_times_reads_exact() {
 #[test]
 fn a_trim_of_a_trimmed_circle_is_read_in_the_unit_of_angle_of_the_file() {
     for chain in trimmed_twice() {
+        let what = format!("a plate in degrees whose edges are trimmed twice, {chain:?}");
         let edges = Edges::Trimmed {
             chain: &chain,
             past: 0.0,
         };
-        for (which, edges, walls) in [
-            ("edges are", edges, Walls::Analytic),
-            (
-                "walls are raised from curves",
-                Edges::Whole,
-                Walls::Raised(&chain),
-            ),
-        ] {
-            let what = format!("a plate in degrees whose {which} trimmed twice, {chain:?}");
 
-            let read = alone(&what, &a_plate(edges, walls, Angle::Degree));
-
-            is_sound(&what, &read, FACES_OF_THE_PLATE, PLATE);
-        }
-    }
-}
-
-#[test]
-fn a_wall_raised_from_a_trimmed_curve_of_a_trimmed_curve_reads_exact() {
-    for chain in trimmed_twice() {
-        let what = format!("a plate raised from curves trimmed twice, {chain:?}");
-        let walls = Walls::Raised(&chain);
-
-        let read = alone(&what, &a_plate(Edges::Whole, walls, Angle::Radian));
+        let read = alone(&what, &a_plate(edges, Walls::Analytic, Angle::Degree));
 
         is_sound(&what, &read, FACES_OF_THE_PLATE, PLATE);
     }
 }
 
 #[test]
-fn a_pin_turned_from_trimmed_curves_of_trimmed_curves_reads_exact() {
-    let shaft = 250.0 * PI;
-    let half_a_ball = 250.0 * PI / 3.0;
-    let cone = 125.0 * PI / 3.0;
-    for (tip, volume) in [
-        (Tip::Round, shaft + half_a_ball),
-        (Tip::Pointed, shaft + cone),
-    ] {
-        for chain in trimmed_twice() {
-            let what = format!("a pin, its tip {tip:?}, turned from curves trimmed {chain:?}");
+fn an_edge_along_a_trimmed_curve_over_a_surface_curve_is_declined_by_name() {
+    let once = trimmed_once().map(|trimmed| vec![trimmed]);
+    let chains = once.chain(trimmed_twice().into_iter().map(|chain| chain.to_vec()));
+    for chain in chains {
+        let edges = Edges::Trimmed {
+            chain: &chain,
+            past: 0.0,
+        };
+        let plate = a_plate(edges, Walls::Analytic, Angle::Radian);
+        let text = its_first_trim_over_a_surface_curve(&plate);
+        let outermost = instances(&text, "TRIMMED_CURVE")[chain.len() - 1];
 
-            let read = alone(&what, &a_pin_turned_from_trimmed_curves(tip, &chain));
+        let unread = step::read(&text, 1.0).err();
 
-            is_sound(&what, &read, 3, volume);
-        }
+        assert_eq!(
+            unread,
+            Some(Unread::Unheld {
+                entity: outermost,
+                keyword: "TRIMMED_CURVE".to_owned(),
+            }),
+            "a plate whose first edge runs along a curve on a surface trimmed {chain:?}"
+        );
     }
 }
 
@@ -539,6 +540,12 @@ fn a_trim_of_a_trimmed_curve_landing_off_its_corner_is_declined_by_its_edge() {
     }
 }
 
+/// The plate, its straight edges polylines, in a file declaring an uncertainty.
+fn a_plate_of_polylines(shares: &[f64], aside: f64, declared: &str) -> String {
+    let edges = Edges::Polylines { shares, aside };
+    declaring(&a_plate(edges, Walls::Analytic, Angle::Radian), declared)
+}
+
 #[test]
 fn a_polyline_of_points_in_line_reads_as_a_straight_edge() {
     let through: [(&str, &[f64]); 4] = [
@@ -551,42 +558,91 @@ fn a_polyline_of_points_in_line_reads_as_a_straight_edge() {
         ("two points between, from its end", &[1.0, 0.9, 0.2, 0.0]),
     ];
     for (points, shares) in through {
-        for aside in [0.0, 1e-9] {
-            let what = format!("a plate of polylines, {points}, {aside} mm aside");
-            let edges = Edges::Polylines { shares, aside };
+        for (declared, uncertainty) in DECLARED {
+            for aside in [0.0, 0.5 * uncertainty] {
+                let what =
+                    format!("a plate of polylines, {points}, {aside} mm aside of {declared}");
 
-            let read = alone(&what, &a_plate(edges, Walls::Analytic, Angle::Radian));
+                let read = alone(&what, &a_plate_of_polylines(shares, aside, declared));
 
-            is_sound(&what, &read, FACES_OF_THE_PLATE, PLATE);
+                is_sound(&what, &read, FACES_OF_THE_PLATE, PLATE);
+            }
         }
     }
 }
 
 #[test]
+fn a_polyline_in_line_within_the_kernel_s_tolerance_reads_however_little_the_file_declares() {
+    let what = "a plate of polylines a millionth of a micron aside, a tenth of that declared";
+
+    let read = alone(
+        what,
+        &a_plate_of_polylines(&[0.0, 0.5, 1.0], 1e-9, "1.E-10"),
+    );
+
+    is_sound(what, &read, FACES_OF_THE_PLATE, PLATE);
+}
+
+#[test]
 fn a_polyline_bent_or_turning_back_on_itself_is_declined_by_name() {
-    let through: [(&str, &[f64], f64); 6] = [
-        ("bent by a millimetre", &[0.0, 0.5, 1.0], 1.0),
-        ("bent by a hundredth", &[0.0, 0.5, 1.0], 0.01),
-        ("bent one way then the other", &[0.0, 0.3, 0.7, 1.0], 1.0),
-        ("turning back between its ends", &[0.0, 0.7, 0.3, 1.0], 0.0),
-        ("running past its end and back", &[0.0, 1.25, 1.0], 0.0),
-        ("starting off backwards", &[0.0, -0.25, 1.0], 0.0),
-    ];
-    for (points, shares, aside) in through {
-        let edges = Edges::Polylines { shares, aside };
-        let text = a_plate(edges, Walls::Analytic, Angle::Radian);
-
-        let unread = step::read(&text, 1.0).err();
-
-        assert!(
-            matches!(
-                &unread,
-                Some(Unread::Unheld { entity, keyword })
-                    if keyword == "POLYLINE" && instances(&text, "POLYLINE").contains(entity)
+    let mut wrong = Vec::new();
+    for (declared, uncertainty) in DECLARED {
+        let past = 1.0 + uncertainty;
+        let through: [(&str, &[f64], f64); 9] = [
+            ("bent by a millimetre", &[0.0, 0.5, 1.0], 1.0),
+            ("bent by half a millimetre", &[0.0, 0.5, 1.0], 0.5),
+            (
+                "bent by ten times what it declares",
+                &[0.0, 0.5, 1.0],
+                10.0 * uncertainty,
             ),
-            "a plate whose edges are polylines {points} is answered by {unread:?}"
-        );
+            (
+                "bent so one way then the other",
+                &[0.0, 0.3, 0.7, 1.0],
+                10.0 * uncertainty,
+            ),
+            ("turning back between its ends", &[0.0, 0.7, 0.3, 1.0], 0.0),
+            (
+                "running a fifth past its end and back",
+                &[0.0, 1.2, 1.0],
+                0.0,
+            ),
+            (
+                "running past its end by ten times what it declares, or more, and back",
+                &[0.0, past, 1.0],
+                0.0,
+            ),
+            ("starting off backwards", &[0.0, -0.25, 1.0], 0.0),
+            (
+                "starting off backwards by ten times what it declares, or more",
+                &[0.0, -uncertainty, 1.0],
+                0.0,
+            ),
+        ];
+        for (points, shares, aside) in through {
+            let text = a_plate_of_polylines(shares, aside, declared);
+            let polylines = instances(&text, "POLYLINE");
+
+            let answered = step::read(&text, 1.0);
+
+            let by_name = matches!(
+                &answered,
+                Err(Unread::Unheld { entity, keyword })
+                    if keyword == "POLYLINE" && polylines.contains(entity)
+            );
+            if !by_name {
+                wrong.push(format!(
+                    "{declared} declared, {points}: {}",
+                    told(&answered)
+                ));
+            }
+        }
     }
+    assert!(
+        wrong.is_empty(),
+        "plates of 7570.8 mm³ whose edges are polylines not declined by one of them:\n{}",
+        wrong.join("\n")
+    );
 }
 
 /// What a bore of radius 1 about (0, 3) takes out of a shaft of radius 3
@@ -620,8 +676,7 @@ fn bored_out_of_the_rim() -> f64 {
 /// its `head` meet, stands `off` both of them.
 fn a_shaft_with_a_corner(head: Head, off: f64) -> String {
     let in_place = "CARTESIAN_POINT('',(0.0,3.0,9.2))";
-    let text = a_shaft_in_parts(head, &[0.0, 0.0])
-        .replace("LENGTH_MEASURE(1.E-07)", "LENGTH_MEASURE(1.E-05)");
+    let text = declaring(&a_shaft_in_parts(head, &[0.0, 0.0]), "1.E-05");
     assert_eq!(
         text.matches(in_place).count(),
         1,
@@ -648,71 +703,4 @@ fn a_corner_off_both_the_circles_it_stands_on_leaves_the_volume_and_takes_a_bore
         let cut = bored(&what, &read, DVec2::new(0.0, 3.0), 1.0);
         is_sound(&what, &cut, 4, domed - bored_out_of_the_rim());
     }
-}
-
-/// The face of `text` on its one surface of `keyword`, declined for it.
-fn declined_for(text: &str, surface: usize, keyword: &str) -> Unread {
-    Unread::UnheldSurface {
-        face: naming(text, "ADVANCED_FACE", "),", surface),
-        name: String::new(),
-        keyword: keyword.to_owned(),
-    }
-}
-
-#[test]
-fn an_offset_of_an_elliptic_wall_is_declined_by_its_face() {
-    let plain = alone("an elliptic post", &an_elliptic_post(None));
-    is_sound("an elliptic post", &plain, 3, 150.0 * PI);
-    for off in [1.0, -1.0] {
-        let text = an_elliptic_post(Some(off));
-        let wall = instances(&text, "OFFSET_SURFACE")[0];
-
-        let unread = step::read(&text, 1.0).err();
-
-        assert_eq!(
-            unread,
-            Some(declined_for(&text, wall, "OFFSET_SURFACE")),
-            "an elliptic post whose wall is offset by {off}"
-        );
-    }
-}
-
-#[test]
-fn a_ground_turned_from_a_line_reaching_both_sides_of_its_axis_is_declined_by_its_face() {
-    let plain = alone("a cone", &a_cone_turned_from_its_side(Cone::Plain));
-    is_sound("a cone", &plain, 2, 12.0 * PI);
-    for ground in [
-        Cone::GroundOfAWholeLine,
-        Cone::GroundOfAStretchAcrossTheAxis,
-    ] {
-        let text = a_cone_turned_from_its_side(ground);
-        let turned = instances(&text, "SURFACE_OF_REVOLUTION");
-        assert_eq!(
-            turned.len(),
-            2,
-            "{ground:?}: its side and its ground turned"
-        );
-
-        let unread = step::read(&text, 1.0).err();
-
-        assert_eq!(
-            unread,
-            Some(declined_for(&text, turned[1], "SURFACE_OF_REVOLUTION")),
-            "{ground:?}"
-        );
-    }
-}
-
-#[test]
-fn a_cone_bounded_by_nothing_but_its_apex_is_declined_by_its_face() {
-    let text = a_cone_turned_from_its_side(Cone::SideOfItsApexAlone);
-    let side = instances(&text, "SURFACE_OF_REVOLUTION")[0];
-
-    let unread = step::read(&text, 1.0).err();
-
-    assert_eq!(
-        unread,
-        Some(declined_for(&text, side, "SURFACE_OF_REVOLUTION")),
-        "a cone whose face's one corner is its apex"
-    );
 }

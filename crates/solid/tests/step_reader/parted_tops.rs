@@ -3,7 +3,7 @@
 
 use glam::DVec3;
 
-use super::hand_written::Draft;
+use super::hand_written::{Draft, flag};
 
 /// A curve from its first pole to its last, its knots evenly spaced. It is
 /// rational where `weights` holds one weight a pole, and is not where it
@@ -41,7 +41,23 @@ pub enum Imprint {
     /// Curves head to tail round a stretch of the top, anticlockwise seen from
     /// above, no end of theirs on a side of the top.
     Island(Vec<Spline>),
+    /// A curve run there and back by the one face it leaves the top, from
+    /// (10, 5, 10) or from a point within it to another point within it.
+    Slit(Spline),
+    /// A curve run there and back by the one face it leaves the top, from
+    /// (10, 5, 10) to the corner (7, 5, 10) of [`HOLE`], which then goes
+    /// through the cube.
+    Bridge(Spline),
 }
+
+/// The corners of the hole an [`Imprint::Bridge`] reaches, on the ground and
+/// anticlockwise from above: 8 mm² of it.
+const HOLE: [DVec3; 4] = [
+    DVec3::new(7.0, 5.0, 0.0),
+    DVec3::new(5.0, 7.0, 0.0),
+    DVec3::new(3.0, 5.0, 0.0),
+    DVec3::new(5.0, 3.0, 0.0),
+];
 
 /// The planes the faces of a parted top are written on, all at height 10.
 #[derive(Clone, Copy, Debug)]
@@ -56,6 +72,16 @@ pub enum Planes {
 /// The cube from the origin to (10, 10, 10), its top parted by `imprint` into
 /// faces that all face up, written first in the file.
 pub fn a_cube_with_its_top_parted(imprint: &Imprint, planes: Planes) -> String {
+    a_cube_with_its_top_parted_along_curves_run(imprint, planes, true)
+}
+
+/// [`a_cube_with_its_top_parted`], each curve written run `with` its edge or
+/// against it.
+pub fn a_cube_with_its_top_parted_along_curves_run(
+    imprint: &Imprint,
+    planes: Planes,
+    with: bool,
+) -> String {
     let mut draft = Draft::new();
     let up = DVec3::Z * 10.0;
     let square =
@@ -69,7 +95,9 @@ pub fn a_cube_with_its_top_parted(imprint: &Imprint, planes: Planes) -> String {
             let [start, end] = curve.ends();
             (vec![end, start], Vec::new())
         }
-        Imprint::Island(_) => (Vec::new(), Vec::new()),
+        Imprint::Bridge(curve) => (vec![curve.ends()[0]], Vec::new()),
+        Imprint::Slit(curve) if curve.ends()[0].x == 10.0 => (vec![curve.ends()[0]], Vec::new()),
+        Imprint::Island(_) | Imprint::Slit(_) => (Vec::new(), Vec::new()),
     };
     let mut outline = vec![(0, square[0] + up), (1, square[1] + up)];
     outline.extend(on_the_right.iter().map(|&at| (1, at)));
@@ -95,13 +123,30 @@ pub fn a_cube_with_its_top_parted(imprint: &Imprint, planes: Planes) -> String {
         .collect();
     let imprinted = match imprint {
         Imprint::Across(curves) | Imprint::Island(curves) => curves.as_slice(),
-        Imprint::Bite(curve) => std::slice::from_ref(curve),
+        Imprint::Bite(curve) | Imprint::Slit(curve) | Imprint::Bridge(curve) => {
+            std::slice::from_ref(curve)
+        }
     };
+    let next = |side: usize| (side + 1) % 4;
+    let hole = matches!(imprint, Imprint::Bridge(_)).then(|| {
+        let feet = HOLE.map(|at| vertex(&mut draft, at));
+        let heads = HOLE.map(|at| vertex(&mut draft, at + up));
+        [
+            [0, 1, 2, 3].map(|side| draft.straight(feet[side], feet[next(side)])),
+            [0, 1, 2, 3].map(|side| draft.straight(heads[side], heads[next(side)])),
+            [0, 1, 2, 3].map(|side| draft.straight(feet[side], heads[side])),
+        ]
+    });
     let curves: Vec<usize> = (imprinted.iter())
         .map(|spline| {
             let [start, end] = spline.ends().map(|at| vertex(&mut draft, at).0);
-            let curve = draft.spline(spline);
-            draft.add(format!("EDGE_CURVE('',#{start},#{end},#{curve},.T.)"))
+            let curve = if with {
+                draft.spline(spline)
+            } else {
+                draft.spline(&spline.reversed())
+            };
+            let sense = flag(with);
+            draft.add(format!("EDGE_CURVE('',#{start},#{end},#{curve},{sense})"))
         })
         .collect();
 
@@ -131,6 +176,19 @@ pub fn a_cube_with_its_top_parted(imprint: &Imprint, planes: Planes) -> String {
             vec![vec![rest.concat()], vec![bite.concat()]]
         }
         Imprint::Island(_) => vec![vec![along(&rim), against(&curves)], vec![along(&curves)]],
+        Imprint::Slit(_) => {
+            let slit = [along(&curves), against(&curves)].concat();
+            if on_the_right.is_empty() {
+                vec![vec![along(&rim), slit]]
+            } else {
+                vec![vec![[along(&rim[..2]), slit, along(&rim[2..])].concat()]]
+            }
+        }
+        Imprint::Bridge(_) => {
+            let mouth = hole.map_or(Vec::new(), |[_, mouth, _]| against(&mouth));
+            let bridged = [along(&curves), mouth, against(&curves)].concat();
+            vec![vec![[along(&rim[..2]), bridged, along(&rim[2..])].concat()]]
+        }
     };
 
     let shared = draft.level_plane(up);
@@ -147,11 +205,26 @@ pub fn a_cube_with_its_top_parted(imprint: &Imprint, planes: Planes) -> String {
         faces.push(draft.face(plane, same_sense, &loops));
     }
 
-    let next = |side: usize| (side + 1) % 4;
     let floor = [0, 1, 2, 3].map(|side| draft.straight(feet[side], feet[next(side)]));
     let uprights = [0, 1, 2, 3].map(|side| draft.straight(feet[side], heads[side]));
     let under = draft.flat(DVec3::ZERO, DVec3::NEG_Z, DVec3::X);
-    faces.push(draft.face(under, true, &[&against(&floor)]));
+    match hole {
+        None => faces.push(draft.face(under, true, &[&against(&floor)])),
+        Some([low, high, uprights]) => {
+            faces.push(draft.face(under, true, &[&against(&floor), &along(&low)]));
+            for side in 0..4 {
+                let way = (HOLE[next(side)] - HOLE[side]).normalize();
+                let wall = draft.flat(HOLE[side], DVec3::Z.cross(way), way);
+                let around = [
+                    (uprights[side], true),
+                    (high[side], true),
+                    (uprights[next(side)], false),
+                    (low[side], false),
+                ];
+                faces.push(draft.face(wall, true, &[&around]));
+            }
+        }
+    }
     for side in 0..4 {
         let way = (square[next(side)] - square[side]) / 10.0;
         let wall = draft.flat(square[side], way.cross(DVec3::Z), way);

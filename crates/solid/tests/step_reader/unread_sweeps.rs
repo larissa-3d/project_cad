@@ -1,6 +1,8 @@
 //! Solids one face of which may be written on a swept or an offset surface
 //! the reader does not take, beside the same solid with every face plain.
 
+use std::f64::consts::TAU;
+
 use glam::DVec3;
 
 use super::hand_written::{Draft, flag};
@@ -17,11 +19,18 @@ pub enum Cone {
     GroundOfAStretchAcrossTheAxis,
     /// Its side bounded by nothing but its apex.
     SideOfItsApexAlone,
+    /// Its side bounded by nothing but its apex, and turned from a stretch of
+    /// its line as long either side of that apex.
+    SideOfAStretchCentredOnItsApex,
 }
 
 /// The cone of radius 3 on the ground and height 4, its side the whole line
-/// through (3, 0, 0) and its apex, turned about Z.
+/// through (3, 0, 0) and its apex, 5 along it, turned about Z.
 pub fn a_cone_turned_from_its_side(cone: Cone) -> String {
+    let of_its_apex_alone = matches!(
+        cone,
+        Cone::SideOfItsApexAlone | Cone::SideOfAStretchCentredOnItsApex
+    );
     let mut draft = Draft::new();
     let (foot, top) = (DVec3::X * 3.0, DVec3::Z * 4.0);
     let rim = draft.circle(DVec3::ZERO, 3.0);
@@ -32,30 +41,80 @@ pub fn a_cone_turned_from_its_side(cone: Cone) -> String {
         let vector = draft.add(format!("VECTOR('',#{along},1.)"));
         draft.add(format!("LINE('',#{point},#{vector})"))
     };
-    let side = line(&mut draft, foot, (top - foot).normalize());
+    let mut side = line(&mut draft, foot, (top - foot).normalize());
+    if cone == Cone::SideOfAStretchCentredOnItsApex {
+        side = draft.stretch(side, [0.0, 10.0]);
+    }
     let side = draft.add(format!("SURFACE_OF_REVOLUTION('',#{side},#{axis})"));
-    let ground = if matches!(cone, Cone::Plain | Cone::SideOfItsApexAlone) {
+    let ground = if cone == Cone::Plain || of_its_apex_alone {
         draft.level_plane(DVec3::ZERO)
     } else {
         let mut across = line(&mut draft, DVec3::ZERO, DVec3::X);
         if cone == Cone::GroundOfAStretchAcrossTheAxis {
-            across = draft.add(format!(
-                "TRIMMED_CURVE('',#{across},(PARAMETER_VALUE(-3.)),(PARAMETER_VALUE(3.)),.T.,\
-                 .PARAMETER.)"
-            ));
+            across = draft.stretch(across, [-3.0, 3.0]);
         }
         draft.add(format!("SURFACE_OF_REVOLUTION('',#{across},#{axis})"))
     };
-    let side = if cone == Cone::SideOfItsApexAlone {
-        let apex = draft.vertex(top);
-        let around = draft.add(format!("VERTEX_LOOP('',#{apex})"));
-        let bound = draft.add(format!("FACE_OUTER_BOUND('',#{around},.T.)"));
-        draft.add(format!("ADVANCED_FACE('',(#{bound}),#{side},.T.)"))
+    let side = if of_its_apex_alone {
+        draft.face_of_corners(side, true, &[top])
     } else {
         draft.face(side, true, &[&[(rim, true)]])
     };
     let ground = draft.face(ground, false, &[&[(rim, false)]]);
     draft.file(&[side, ground])
+}
+
+/// The spindle a circle of radius 3 about (2, 0, 0) turns about Z between the
+/// two points it crosses Z at, its one face bounded by those two alone and
+/// facing as its surface does or not, the circle trimmed to the stretch that
+/// has its middle at the upper one and ends at the lower.
+pub fn a_spindle_turned_from_a_stretch_centred_on_an_apex(same_sense: bool) -> String {
+    let mut draft = Draft::new();
+    let apex = DVec3::Z * 5f64.sqrt();
+    let placement = draft.placement(DVec3::X * 2.0, DVec3::NEG_Y, DVec3::X);
+    let circle = draft.add(format!("CIRCLE('',#{placement},3.)"));
+    let upper = (5f64.sqrt()).atan2(-2.0);
+    let lower = TAU - upper;
+    let stretch = draft.stretch(
+        circle,
+        [2.0 * upper - lower, lower].map(|at| at.rem_euclid(TAU)),
+    );
+    let (origin, up) = (draft.point(DVec3::ZERO), draft.direction(DVec3::Z));
+    let axis = draft.add(format!("AXIS1_PLACEMENT('',#{origin},#{up})"));
+    let turned = draft.add(format!("SURFACE_OF_REVOLUTION('',#{stretch},#{axis})"));
+    let face = draft.face_of_corners(turned, same_sense, &[-apex, apex]);
+    draft.file(&[face])
+}
+
+impl Draft {
+    /// `curve` trimmed from one of its parameters to another, the way it runs.
+    fn stretch(&mut self, curve: usize, [from, to]: [f64; 2]) -> usize {
+        self.add(format!(
+            "TRIMMED_CURVE('',#{curve},(PARAMETER_VALUE({from:?})),(PARAMETER_VALUE({to:?})),.T.,\
+             .PARAMETER.)"
+        ))
+    }
+
+    /// A face bounded by nothing but points of its surface.
+    fn face_of_corners(&mut self, surface: usize, same_sense: bool, corners: &[DVec3]) -> usize {
+        let bounds: Vec<String> = (corners.iter().enumerate())
+            .map(|(rank, &corner)| {
+                let vertex = self.vertex(corner);
+                let around = self.add(format!("VERTEX_LOOP('',#{vertex})"));
+                let kind = if rank == 0 {
+                    "FACE_OUTER_BOUND"
+                } else {
+                    "FACE_BOUND"
+                };
+                format!("#{}", self.add(format!("{kind}('',#{around},.T.)")))
+            })
+            .collect();
+        self.add(format!(
+            "ADVANCED_FACE('',({}),#{surface},{})",
+            bounds.join(","),
+            flag(same_sense)
+        ))
+    }
 }
 
 /// The post 10 high over the ellipse reaching 5 along X and 3 along Y, its

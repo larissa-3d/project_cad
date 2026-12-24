@@ -49,6 +49,8 @@ Back to the [`larissa_solid` index](README.md).
 
 Each form is declined by the face, the edge or the curve that writes it, and
 held in `solid/tests/a_step_face_parted_on_its_plane_and_a_curve_trimmed_twice_read_exact.rs`
+or, on the surfaces a curve sweeps, in
+`solid/tests/a_step_surface_swept_from_a_trimmed_curve_reads_exact_or_is_declined_by_its_face.rs`
 (#1210), or in `solid/tests/a_part_other_cad_programs_wrote_reads_from_step.rs`
 where #1198 decided it.
 
@@ -65,14 +67,28 @@ where #1198 decided it.
 - **A trimmed curve nested deeper than a program nests one**, or trimming
   itself round in a loop, and one trimming a curve on surfaces, which may carry
   a trimmed curve in turn.
+- **A surface swept from a trimmed curve of a trimmed curve, an outer trim of
+  which is a parameter alone**, at either end: one reading of ISO 10303-42
+  counts that parameter from the first trim of the curve trimmed, another along
+  the curve underneath, and the two may keep two stretches and draw two solids.
+  An edge's vertices say which was meant; nothing on a swept surface does. It
+  is read where the outermost trims carry points, alone or beside parameters
+  that land on them, however the trims further in are told.
 - **A polyline that is bent or turns back on itself**: it is several edges'
   curves, and no one curve. One whose points stand in line, in order, is a
-  straight edge.
+  straight edge. They are held to it within the uncertainty the file declares,
+  or the kernel's own tolerance where that is the larger, and not within the
+  many times that a fitted curve is allowed: they are the file's own points.
 - **A whole line turned about an axis square to it, or a stretch of one whose
   middle falls on the axis**: it covers its plane twice, once facing each way,
   and ISO 10303-42 asks for a surface of revolution that does not cross itself.
 - **A cone turned from a line, whose face's corners all stand at its apex**:
   nothing in the face says which of the two nappes it lies on.
+- **A trimmed circle reaching across the axis it is turned about, its middle on
+  that axis and no corner of its face off it**: only that middle would say which
+  of the two lobes the face lies on, and there its side is a rounding. A corner
+  off the axis, or a middle clear of it by more than the kernel's tolerance,
+  settles the lobe.
 - **Trims that disagree**, a point and a parameter apart from each other: the
   file says two things, and OpenCascade's way, to follow the one it calls
   master, is kept for the day a real file needs it.

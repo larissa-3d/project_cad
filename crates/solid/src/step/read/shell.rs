@@ -74,11 +74,13 @@ pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<(Listing, Num
             .map(|&face| walk.listing.faces[face].surface)
             .collect();
         let followed = walk.curve(&ends, &on, scale)?;
-        if let (Some(unread), &[one, other]) = (&followed.unless_gone, &faces[..]) {
-            if !walk.face_one_way([one, other]) {
-                return Err(unread.clone());
+        if let Some(unread) = &followed.unless_gone {
+            match faces[..] {
+                [one, other] if walk.face_one_way([one, other]) => {
+                    unless_gone.push(([one, other], unread.clone()));
+                }
+                _ => return Err(unread.clone()),
             }
-            unless_gone.push(([one, other], unread.clone()));
         }
         runs.push(Run {
             curve: followed.curve,

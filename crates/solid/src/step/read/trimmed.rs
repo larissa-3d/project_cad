@@ -11,6 +11,15 @@
 //! first curve that is none: a parameter `s` along a trimmed curve stands at
 //! `t + s` along the curve it trims, `t` its first trim there, or at `t − s`
 //! where it runs against it. A trim given as a point stands on them all.
+//!
+//! ISO 10303-42 is also read as counting that parameter along the curve
+//! underneath. An edge's vertices say which was meant; nothing on a swept
+//! surface does, so the outermost trims of a trimmed curve of a trimmed curve
+//! must carry points there.
+//!
+//! A polyline's points are the file's own, not fitted: they are held in line
+//! within the uncertainty the file declares, or the kernel's own tolerance
+//! where that is the larger.
 
 use glam::DVec3;
 
@@ -72,11 +81,19 @@ impl Exchange {
 
     /// The line, the circle or the ellipse a trimmed curve comes down to, and
     /// the stretch it keeps of it, from its first trim to its second the way
-    /// it runs. Unheld where it comes down to another curve. Nothing checks
-    /// such a stretch afterwards, so the trimmed curve is malformed where a
-    /// trim's parameter lands off its point, or where a conic's stretch is no
-    /// stretch of one turn.
+    /// it runs. Unheld where it comes down to another curve, or where it trims
+    /// a trimmed curve by a parameter alone, which may be counted two ways.
+    /// Nothing checks such a stretch afterwards, so the trimmed curve is
+    /// malformed where a trim's parameter lands off its point, or where a
+    /// conic's stretch is no stretch of one turn.
     pub(super) fn stretch(&self, curve: &Entity) -> Result<(Analytic, Stretch), Unread> {
+        if (self.entity(curve.reference(1)?)).is_ok_and(|basis| basis.keyword == "TRIMMED_CURVE") {
+            for rank in [2, 3] {
+                if let (None, Some(_)) = self.trim(curve, rank)? {
+                    return Err(curve.unheld());
+                }
+            }
+        }
         let unwound = self.unwound(curve)?;
         let from = self.placed(curve, 2, &unwound)?;
         let to = self.placed(curve, 3, &unwound)?;
@@ -89,8 +106,8 @@ impl Exchange {
     /// The line a polyline of points in line is, and whether its parameter
     /// grows from the first to the last, each of those standing on the edge's
     /// vertex at its end. One bent, or turning back on itself, by more than
-    /// the edge's points may stand off its faces is several edges' curves,
-    /// which no one edge runs along.
+    /// the file's uncertainty and the kernel's tolerance is several edges'
+    /// curves, which no one edge runs along.
     pub(super) fn polyline(&self, curve: &Entity, along: &Bounding) -> Result<Followed, Unread> {
         let points = (curve.references(1)?.into_iter())
             .map(|point| self.point(point))
@@ -107,7 +124,7 @@ impl Exchange {
                 curve.unheld()
             });
         };
-        let allowed = self.allowance(along.scale);
+        let allowed = (self.uncertainty().unwrap_or(0.0)).max(along.scale.eps());
         let mut reached = 0.0;
         for point in &points[1..] {
             let past = *point - *from;
