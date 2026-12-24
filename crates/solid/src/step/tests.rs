@@ -30,13 +30,26 @@
 //!   `a_body_two_of_whose_faces_are_measured_wrong_by_as_much_either_way_is_declined`
 //! - found on the way: a sound body of thin walls is opened, near the origin or
 //!   far from it — `a_thin_tube_ball_shell_or_ring_of_ours_reads_back_wherever_it_stands`
+//!
+//! Closes #1210 — the whole transcription is in
+//! `crates/solid/tests/a_step_face_parted_on_its_plane_and_a_curve_trimmed_twice_read_exact.rs`;
+//! this is the check on an edge along a curve that only stands in for the
+//! file's, which no file known trips, tried on a body made so by hand.
+//! - found in review: such an edge is gone once the two faces it parted are one
+//!   face that uses no edge twice —
+//!   `an_edge_is_gone_where_the_two_faces_it_parted_are_one_that_uses_no_edge_twice`;
+//!   it still stands where they are two faces, or one that runs along an edge
+//!   there and back —
+//!   `an_edge_still_stands_between_two_faces_or_within_one_that_uses_it_twice`;
+//!   and the body is then declined by what the reader says of it —
+//!   `a_body_an_edge_still_stands_in_is_declined_by_what_is_said_of_that_edge`
 
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI, TAU};
 
 use glam::{DVec2, DVec3};
 
 use super::*;
-use crate::brep::{Surface, VIEWED};
+use crate::brep::{Coedge, EdgeId, Surface, VIEWED};
 use crate::profile::{Contour, Frame, Loop, Profile, Run};
 use crate::soundness::enclosed;
 use crate::turning::{Axis, Turn};
@@ -45,7 +58,18 @@ use crate::turning::{Axis, Turn};
 #[path = "../../tests/step_reader/fixtures.rs"]
 mod fixtures;
 
+// `body/tests/corners_off_their_edges.rs` loads this file too, where no test of
+// another module can see it.
+#[allow(dead_code, clippy::duplicate_mod)]
+#[path = "../../tests/step_reader/hand_written.rs"]
+mod hand_written;
+
+#[allow(dead_code)]
+#[path = "../../tests/step_reader/parted_tops.rs"]
+mod parted_tops;
+
 use fixtures::{Fixture, OPEN};
+use parted_tops::{Imprint, Planes, Spline, a_cube_with_its_top_parted};
 
 /// The one fixture given a slack: NIST's own file writes corners 4.6e-6 mm off
 /// the edges that end there, ten times what a part of its reach allows.
@@ -382,4 +406,93 @@ fn a_thin_tube_ball_shell_or_ring_of_ours_reads_back_wherever_it_stands() {
         "not read back as they were written:\n{}",
         lost.join("\n")
     );
+}
+
+/// The listing of a cube whose top a B-spline parts in two, the first two of
+/// its faces.
+fn a_cube_parted_in_two() -> (Listing, Numbers) {
+    let across = Spline {
+        degree: 2,
+        poles: [(10.0, 5.0), (5.0, 9.0), (0.0, 5.0)]
+            .map(|(x, y)| DVec3::new(x, y, 10.0))
+            .to_vec(),
+        weights: Vec::new(),
+    };
+    let text = a_cube_with_its_top_parted(&Imprint::Across(vec![across]), Planes::One);
+    let mut read = read::listings(&text, 1.0).expect("the parted cube is read");
+    let (listing, numbers) = read.remove(0);
+    let beside: Vec<[usize; 2]> = numbers.unless_gone.iter().map(|&(two, _)| two).collect();
+    assert_eq!(beside, [[0, 1]], "the cube is parted along one edge");
+    (listing, numbers)
+}
+
+/// That cube laid, and the rank of its top, one face again.
+fn a_cube_made_one_again() -> (brep::Body, usize) {
+    let (listing, _) = a_cube_parted_in_two();
+    let laid = Body::listed(&listing, WIDEST_SLACK).expect("the parted cube is laid");
+    let cube = laid.brep().expect("a listing is laid exact").clone();
+    let top = (cube.faces.iter())
+        .position(|face| face.numbers == [0, 1])
+        .expect("the two faces of the top are one");
+    (cube, top)
+}
+
+#[test]
+fn an_edge_is_gone_where_the_two_faces_it_parted_are_one_that_uses_no_edge_twice() {
+    let (cube, _) = a_cube_made_one_again();
+
+    assert!(gone_between(&cube, [0, 1]));
+    assert!(gone_between(&cube, [1, 0]));
+}
+
+#[test]
+fn an_edge_still_stands_between_two_faces_or_within_one_that_uses_it_twice() {
+    let (cube, top) = a_cube_made_one_again();
+    for wall in 2..7 {
+        assert!(
+            !gone_between(&cube, [0, wall]),
+            "the top and the face {wall} are two faces"
+        );
+    }
+
+    let mut parted = cube.clone();
+    let mut other = parted.faces[top].clone();
+    parted.faces[top].numbers = vec![0];
+    other.numbers = vec![1];
+    parted.faces.push(other);
+    assert!(!gone_between(&parted, [0, 1]), "the top is two faces");
+
+    let mut slit = cube.clone();
+    let edge = (0..cube.edges.len())
+        .map(|rank| EdgeId(rank as u32))
+        .find(|edge| {
+            let mut round_the_top = cube.faces[top].loops.iter().flatten();
+            !round_the_top.any(|coedge| coedge.edge == *edge)
+        })
+        .expect("the cube has edges off its top");
+    let there_and_back = [true, false].map(|forward| Coedge { edge, forward });
+    slit.faces[top].loops.push(there_and_back.to_vec());
+    assert!(
+        !gone_between(&slit, [0, 1]),
+        "the top is one face that runs along one edge there and back"
+    );
+}
+
+#[test]
+fn a_body_an_edge_still_stands_in_is_declined_by_what_is_said_of_that_edge() {
+    let (listing, mut numbers) = a_cube_parted_in_two();
+    let read = built(&listing, &numbers, WIDEST_SLACK).map(|body| body.volume());
+    assert!(
+        (read.as_ref()).is_ok_and(|volume| (volume - 1000.0).abs() <= 1e-9 * 1000.0),
+        "the cube of 1000 mm³ made one again: {read:?}"
+    );
+    let said = Unread::Unheld {
+        entity: 7,
+        keyword: "B_SPLINE_CURVE_WITH_KNOTS".to_owned(),
+    };
+    numbers.unless_gone.push(([0, 3], said.clone()));
+
+    let read = built(&listing, &numbers, WIDEST_SLACK).map(|body| body.volume());
+
+    assert_eq!(read, Err(said));
 }

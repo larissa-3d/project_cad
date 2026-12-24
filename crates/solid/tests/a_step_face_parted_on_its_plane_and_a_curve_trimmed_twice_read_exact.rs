@@ -30,9 +30,8 @@
 //!   `a_b_spline_a_hair_off_the_plane_of_its_two_faces_reads`. The body then
 //!   goes on being cut where the curve ran —
 //!   `bores_are_taken_where_a_b_spline_parted_a_flat_face`. A curve closed on
-//!   one vertex in the middle of a face opens as that solid or is declined by
-//!   name, never as another —
-//!   `a_flat_face_parted_by_a_b_spline_closed_on_one_vertex_is_never_read_wrong`
+//!   one vertex in the middle of a face is declined by the curve —
+//!   `a_flat_face_parted_by_a_b_spline_closed_on_one_vertex_is_declined_by_the_curve`
 //! - found in review, on the same form: the curve written against its edge
 //!   parts the face the same —
 //!   `a_flat_face_parted_by_a_b_spline_run_against_its_edge_reads_as_one`; and a
@@ -43,13 +42,18 @@
 //! - an edge along such a curve that stays once the faces it parts are made one,
 //!   which the reader declines by its curve (`gone_between`) — no test: no file
 //!   reaching it was found, neither these slits nor two planes a hair apart or
-//!   a hair aslant
+//!   a hair aslant; it is held on a body made so by hand, in
+//!   `crates/solid/src/step/tests.rs`
+//! - found in review: a curve three faces of one plane run along is declined by
+//!   the curve — `a_b_spline_three_faces_run_along_is_declined_by_the_curve`.
+//!   It is declined where the curve is read, which takes an edge between two
+//!   faces: no file brings three to the shell's own check
 //! - what keeps that form from reading a solid the file does not describe: a
 //!   curve leaving the plane is declined by its edge —
 //!   `a_b_spline_leaving_the_plane_of_its_two_faces_is_declined_by_its_edge`;
 //!   and two faces on one plane facing opposite ways, which bound no solid
-//!   along one edge, are declined by name —
-//!   `two_faces_on_one_plane_facing_opposite_ways_across_a_b_spline_are_declined`
+//!   along one edge, are declined by the curve —
+//!   `two_faces_on_one_plane_facing_opposite_ways_across_a_b_spline_are_declined_by_the_curve`
 //! - a `TRIMMED_CURVE` of a `TRIMMED_CURVE`: read as an edge's curve, `s` along
 //!   each standing `t1 + s` along the one it trims, `t1 - s` where it runs
 //!   against it, along a line and round a circle, trimmed by points, by
@@ -57,8 +61,22 @@
 //!   `an_edge_along_a_trimmed_curve_of_a_trimmed_curve_reads_exact`; three deep
 //!   — `an_edge_along_a_curve_trimmed_three_times_reads_exact`; and in degrees —
 //!   `a_trim_of_a_trimmed_circle_is_read_in_the_unit_of_angle_of_the_file`
-//! - what keeps that form right: trims that land off the edge's corner are
+//! - found in review: ISO 10303-42 is also read as counting a parameter along a
+//!   trimmed curve as the line or the circle underneath counts its own, which
+//!   is how OpenCascade does, dropping the trimmed curve between. An edge's
+//!   corners say which was meant: it reads exact counted so, each end trimmed
+//!   by a point, by a parameter or by both, in radians and in degrees —
+//!   `an_edge_whose_trims_are_counted_along_the_curve_underneath_reads_exact`,
+//!   `an_edge_trimmed_three_times_and_counted_along_the_curve_underneath_reads_exact`.
+//!   Both trims of one curve are counted the same way: one that lands on its
+//!   corners by one counting at its first end and by the other at its last is
 //!   declined by the edge —
+//!   `an_edge_whose_two_trims_are_counted_apart_is_declined_by_its_edge`
+//! - found in review: trimmed curves nested as deep as they are followed read,
+//!   and one deeper is declined by the outermost —
+//!   `trimmed_curves_nested_to_the_bound_read_and_one_deeper_is_declined_by_name`
+//! - what keeps that form right: trims that land off the edge's corner, by
+//!   either counting, are declined by the edge —
 //!   `a_trim_of_a_trimmed_curve_landing_off_its_corner_is_declined_by_its_edge`.
 //!   One over a curve on surfaces, which may carry a trimmed curve in turn, is
 //!   declined by the trimmed curve —
@@ -126,6 +144,22 @@ const TRIMS: [By; 3] = [
     By::Parameters(Counted::FromItsFirstTrim),
     By::Both(Counted::FromItsFirstTrim),
 ];
+
+/// The writings of a trim of a trimmed curve whose parameters are counted as
+/// the line or the circle underneath counts its own.
+const COUNTED_UNDERNEATH: [By; 5] = [
+    By::Points,
+    By::Parameters(Counted::AlongTheCurveUnderneath),
+    By::Both(Counted::AlongTheCurveUnderneath),
+    By::PointThenParameter(Counted::AlongTheCurveUnderneath),
+    By::ParameterThenPoint(Counted::AlongTheCurveUnderneath),
+];
+
+const UNITS: [Angle; 2] = [Angle::Radian, Angle::Degree];
+
+/// How many trimmed curves, each trimming the next, are followed down to the
+/// curve underneath.
+const FOLLOWED: usize = 17;
 
 /// Uncertainties a file declares, as written and in millimetres.
 const DECLARED: [(&str, f64); 3] = [("1.E-07", 1e-7), ("1.E-03", 1e-3), ("1.E-02", 1e-2)];
@@ -318,8 +352,29 @@ fn a_flat_face_parted_by_two_b_splines_between_the_same_two_corners_reads_as_one
     }
 }
 
+/// The answer that declines `text` for its one B-spline, by the number of the
+/// curve and the keyword the reader takes it by.
+fn declined_by_its_spline(text: &str) -> Unread {
+    let splines: Vec<&str> = (text.lines())
+        .filter(|line| line.contains("B_SPLINE_CURVE_WITH_KNOTS("))
+        .collect();
+    let [spline] = splines[..] else {
+        panic!("a file of {} B-splines instead of one", splines.len());
+    };
+    let rational = spline.contains("RATIONAL_B_SPLINE_CURVE(");
+    let keyword = if rational {
+        "RATIONAL_B_SPLINE_CURVE"
+    } else {
+        "B_SPLINE_CURVE_WITH_KNOTS"
+    };
+    Unread::Unheld {
+        entity: instance_of(spline),
+        keyword: keyword.to_owned(),
+    }
+}
+
 #[test]
-fn a_flat_face_parted_by_a_b_spline_closed_on_one_vertex_is_never_read_wrong() {
+fn a_flat_face_parted_by_a_b_spline_closed_on_one_vertex_is_declined_by_the_curve() {
     let round = on_the_top(
         3,
         &[
@@ -333,15 +388,47 @@ fn a_flat_face_parted_by_a_b_spline_closed_on_one_vertex_is_never_read_wrong() {
         &[],
     );
     for planes in PLANES {
-        let what = format!("a cube with an island parted off its top, {planes:?}");
         let imprint = Imprint::Island(vec![round.clone()]);
+        let text = a_cube_with_its_top_parted(&imprint, planes);
 
-        match step::read(&a_cube_with_its_top_parted(&imprint, planes), 1.0) {
-            Ok(read) => {
-                assert_eq!(read.len(), 1, "{what}: one solid read as several");
-                is_sound(&what, &read[0], FACES_OF_THE_CUBE, CUBE);
-            }
-            Err(unread) => assert!(is_named(&unread), "{what}: declined as {unread:?}"),
+        let unread = step::read(&text, 1.0).err();
+
+        assert_eq!(
+            unread,
+            Some(declined_by_its_spline(&text)),
+            "a cube with an island parted off its top, {planes:?}"
+        );
+    }
+}
+
+#[test]
+fn a_b_spline_three_faces_run_along_is_declined_by_the_curve() {
+    for (shape, curve) in side_to_side() {
+        for planes in PLANES {
+            let parted = a_cube_with_its_top_parted(&Imprint::Across(vec![curve.clone()]), planes);
+            let top = format!("#{}=", instances(&parted, "ADVANCED_FACE")[0]);
+            let text: String = (parted.lines())
+                .map(|line| match line.strip_prefix(&top) {
+                    Some(face) => format!("{line}\n#9000={face}\n"),
+                    None => format!(
+                        "{}\n",
+                        line.replace("CLOSED_SHELL('',(", "CLOSED_SHELL('',(#9000,")
+                    ),
+                })
+                .collect();
+            assert_eq!(
+                text.matches("#9000").count(),
+                2,
+                "a third face in the shell"
+            );
+
+            let unread = step::read(&text, 1.0).err();
+
+            assert_eq!(
+                unread,
+                Some(declined_by_its_spline(&text)),
+                "a cube one half of whose top is written twice, parted {shape}, {planes:?}"
+            );
         }
     }
 }
@@ -383,7 +470,7 @@ fn a_b_spline_leaving_the_plane_of_its_two_faces_is_declined_by_its_edge() {
 }
 
 #[test]
-fn two_faces_on_one_plane_facing_opposite_ways_across_a_b_spline_are_declined() {
+fn two_faces_on_one_plane_facing_opposite_ways_across_a_b_spline_are_declined_by_the_curve() {
     for (shape, curve) in side_to_side() {
         for planes in PLANES {
             let what = format!("a cube one half of whose top faces down, parted {shape}");
@@ -400,9 +487,10 @@ fn two_faces_on_one_plane_facing_opposite_ways_across_a_b_spline_are_declined() 
 
             let unread = step::read(&turned.join("\n"), 1.0).err();
 
-            assert!(
-                unread.as_ref().is_some_and(is_named),
-                "{what}, {planes:?}: answered by {unread:?}, not by a name"
+            assert_eq!(
+                unread,
+                Some(declined_by_its_spline(&text)),
+                "{what}, {planes:?}"
             );
         }
     }
@@ -490,6 +578,176 @@ fn a_trim_of_a_trimmed_circle_is_read_in_the_unit_of_angle_of_the_file() {
     }
 }
 
+/// How many answers are wrong, and the first of them.
+fn first_of(wrong: &[String]) -> String {
+    let first = &wrong[..wrong.len().min(8)];
+    format!("{} of them, first:\n{}", wrong.len(), first.join("\n"))
+}
+
+/// What the plates whose edges are trimmed by each of `chains`, in either unit
+/// of angle, are answered by where they are not read; one read is held to the
+/// plate.
+fn plates_not_read(chains: &[Vec<Trimmed>]) -> Vec<String> {
+    let mut unread = Vec::new();
+    for chain in chains {
+        for unit in UNITS {
+            let what = format!("a plate in {unit:?}s whose edges are trimmed {chain:?}");
+            let edges = Edges::Trimmed { chain, past: 0.0 };
+            match step::read(&a_plate(edges, Walls::Analytic, unit), 1.0) {
+                Ok(read) if read.len() == 1 => {
+                    is_sound(&what, &read[0], FACES_OF_THE_PLATE, PLATE);
+                }
+                answered => unread.push(format!("{what}: {}", told(&answered))),
+            }
+        }
+    }
+    unread
+}
+
+fn counted_underneath() -> impl Iterator<Item = Trimmed> {
+    (WAYS.into_iter()).flat_map(|with| COUNTED_UNDERNEATH.map(|by| Trimmed { with, by }))
+}
+
+/// Every curve trimmed twice whose outer trims are counted along the curve
+/// underneath.
+fn trimmed_twice_and_counted_underneath() -> Vec<Vec<Trimmed>> {
+    trimmed_once()
+        .flat_map(|inner| counted_underneath().map(move |outer| vec![inner, outer]))
+        .collect()
+}
+
+#[test]
+fn an_edge_whose_trims_are_counted_along_the_curve_underneath_reads_exact() {
+    let unread = plates_not_read(&trimmed_twice_and_counted_underneath());
+
+    assert!(
+        unread.is_empty(),
+        "plates whose corners say how their trims are counted, not read: {}",
+        first_of(&unread)
+    );
+}
+
+#[test]
+fn an_edge_trimmed_three_times_and_counted_along_the_curve_underneath_reads_exact() {
+    let by_points = WAYS.map(|with| Trimmed {
+        with,
+        by: By::Points,
+    });
+    let chains: Vec<Vec<Trimmed>> = (by_points.into_iter())
+        .flat_map(|inner| counted_underneath().map(move |middle| [inner, middle]))
+        .flat_map(|[inner, middle]| {
+            counted_underneath().map(move |outer| vec![inner, middle, outer])
+        })
+        .collect();
+
+    let unread = plates_not_read(&chains);
+
+    assert!(
+        unread.is_empty(),
+        "plates whose corners say how their trims are counted, not read: {}",
+        first_of(&unread)
+    );
+}
+
+/// What the plates whose edges, or whose round edges alone, are trimmed by each
+/// of `chains` and end `past` their corners are answered by, where that is not
+/// one of those edges declined for its trim.
+fn not_declined_by_their_edge(chains: &[Vec<Trimmed>], past: f64) -> Vec<String> {
+    let mut wrong = Vec::new();
+    for chain in chains {
+        let edges = [
+            Edges::Trimmed { chain, past },
+            Edges::RoundsTrimmed { chain, past },
+        ];
+        for (edges, unit) in edges
+            .iter()
+            .flat_map(|edges| UNITS.map(|unit| (edges, unit)))
+        {
+            let text = a_plate(*edges, Walls::Analytic, unit);
+            let at_fault: Vec<usize> = (instances(&text, "TRIMMED_CURVE").chunks(chain.len()))
+                .map(|nested| naming(&text, "EDGE_CURVE", ",", nested[chain.len() - 1]))
+                .collect();
+
+            let answered = step::read(&text, 1.0);
+
+            let by_its_edge = matches!(
+                &answered,
+                Err(Unread::TrimOffItsVertex { edge }) if at_fault.contains(edge)
+            );
+            if !by_its_edge {
+                wrong.push(format!("{edges:?} in {unit:?}s: {}", told(&answered)));
+            }
+        }
+    }
+    wrong
+}
+
+#[test]
+fn an_edge_whose_two_trims_are_counted_apart_is_declined_by_its_edge() {
+    let apart = [
+        [Counted::FromItsFirstTrim, Counted::AlongTheCurveUnderneath],
+        [Counted::AlongTheCurveUnderneath, Counted::FromItsFirstTrim],
+    ]
+    .map(By::ParametersCountedApart);
+    let outer = WAYS.map(|with| apart.map(|by| Trimmed { with, by }));
+    let twice = trimmed_once().map(|inner| vec![inner]);
+    let by_points = |with| Trimmed {
+        with,
+        by: By::Points,
+    };
+    let thrice = (WAYS.into_iter())
+        .flat_map(|inner| WAYS.map(|middle| vec![by_points(inner), by_points(middle)]));
+    let chains: Vec<Vec<Trimmed>> = (twice.chain(thrice))
+        .flat_map(|under| {
+            (outer.concat().into_iter()).map(move |outer| [&under[..], &[outer]].concat())
+        })
+        .collect();
+
+    let wrong = not_declined_by_their_edge(&chains, 0.0);
+
+    assert!(
+        wrong.is_empty(),
+        "plates whose edges' trims are counted apart, not declined by one of them: {}",
+        first_of(&wrong)
+    );
+}
+
+/// `deep` trimmed curves, each trimming the one before it, some run its way and
+/// some against it.
+fn nested(deep: usize) -> Vec<Trimmed> {
+    (0..deep)
+        .map(|rank| Trimmed {
+            with: rank % 3 > 0,
+            by: By::Both(Counted::FromItsFirstTrim),
+        })
+        .collect()
+}
+
+#[test]
+fn trimmed_curves_nested_to_the_bound_read_and_one_deeper_is_declined_by_name() {
+    let plate = |deep: usize| {
+        let edges = Edges::Trimmed {
+            chain: &nested(deep),
+            past: 0.0,
+        };
+        a_plate(edges, Walls::Analytic, Angle::Radian)
+    };
+
+    let what = format!("a plate whose edges are trimmed {FOLLOWED} times");
+    let read = alone(&what, &plate(FOLLOWED));
+    is_sound(&what, &read, FACES_OF_THE_PLATE, PLATE);
+
+    let deeper = plate(FOLLOWED + 1);
+    assert_eq!(
+        step::read(&deeper, 1.0).err(),
+        Some(Unread::Unheld {
+            entity: instances(&deeper, "TRIMMED_CURVE")[FOLLOWED],
+            keyword: "TRIMMED_CURVE".to_owned(),
+        }),
+        "a plate whose edges are trimmed once more"
+    );
+}
+
 #[test]
 fn an_edge_along_a_trimmed_curve_over_a_surface_curve_is_declined_by_name() {
     let once = trimmed_once().map(|trimmed| vec![trimmed]);
@@ -518,25 +776,17 @@ fn an_edge_along_a_trimmed_curve_over_a_surface_curve_is_declined_by_name() {
 
 #[test]
 fn a_trim_of_a_trimmed_curve_landing_off_its_corner_is_declined_by_its_edge() {
-    for chain in trimmed_twice() {
-        for past in [0.1, -0.1] {
-            let edges = Edges::Trimmed {
-                chain: &chain,
-                past,
-            };
-            let text = a_plate(edges, Walls::Analytic, Angle::Radian);
+    let mut chains = trimmed_twice_and_counted_underneath();
+    chains.extend(trimmed_twice().into_iter().map(|chain| chain.to_vec()));
+    for past in [0.1, -0.1] {
+        let wrong = not_declined_by_their_edge(&chains, past);
 
-            let unread = step::read(&text, 1.0).err();
-
-            assert!(
-                matches!(
-                    unread,
-                    Some(Unread::TrimOffItsVertex { edge })
-                        if instances(&text, "EDGE_CURVE").contains(&edge)
-                ),
-                "a plate whose trims {chain:?} land {past} past its corners is answered by {unread:?}"
-            );
-        }
+        assert!(
+            wrong.is_empty(),
+            "plates whose trims land {past} past their corners, not declined by one of those \
+             edges: {}",
+            first_of(&wrong)
+        );
     }
 }
 

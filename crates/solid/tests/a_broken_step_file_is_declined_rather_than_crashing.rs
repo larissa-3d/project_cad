@@ -57,7 +57,9 @@
 //!   `trimmed_curves_trimming_each_other_in_a_loop_are_declined_rather_than_followed_round`;
 //!   and so is a surface sweeping one, or sweeping one that trims itself, by
 //!   its face —
-//!   `a_surface_sweeping_a_loop_of_trimmed_curves_is_declined_rather_than_followed_round`
+//!   `a_surface_sweeping_a_loop_of_trimmed_curves_is_declined_rather_than_followed_round`.
+//!   Found in review: a parameter alone declines such a surface before any loop
+//!   is followed, so its trims are written as points too
 
 use std::f64::consts::TAU;
 
@@ -447,21 +449,35 @@ fn a_surface_sweeping_a_loop_of_trimmed_curves_is_declined_rather_than_followed_
             && swept.contains("#17 = ADVANCED_FACE('',(#18),#52,.F.);"),
         "the swept box no longer lays its face #17 on the line #53 swept by #52"
     );
-    let trims = "(PARAMETER_VALUE(0.)),(PARAMETER_VALUE(20.)),.T.,.PARAMETER.";
-    for numbers in [&[53][..], &[53, 9001], &[53, 9001, 9002]] {
-        let text = swept.replace(line, &trimming_each_other(numbers, trims));
+    let by_points = "(#54),(#25),.T.,.CARTESIAN.";
+    let in_a_row = format!(
+        "#53 = TRIMMED_CURVE('',#9001,{by_points});\n#9001 = TRIMMED_CURVE('',#9002,{by_points});\n\
+         #9002 = LINE('',#54,#55);\n"
+    );
+    let read = step::read(&swept.replace(line, &in_a_row), 1.0);
+    assert!(
+        read.is_ok(),
+        "the box swept from its line trimmed twice by the same points: {:?}",
+        read.err()
+    );
 
-        let read = step::read(&text, 1.0);
+    let by_parameters = "(PARAMETER_VALUE(0.)),(PARAMETER_VALUE(20.)),.T.,.PARAMETER.";
+    for trims in [by_points, by_parameters] {
+        for numbers in [&[53][..], &[53, 9001], &[53, 9001, 9002]] {
+            let text = swept.replace(line, &trimming_each_other(numbers, trims));
 
-        assert_eq!(
-            read.err(),
-            Some(Unread::UnheldSurface {
-                face: 17,
-                name: String::new(),
-                keyword: "SURFACE_OF_LINEAR_EXTRUSION".to_owned(),
-            }),
-            "a surface sweeping trimmed curves {numbers:?} trimming each other"
-        );
+            let read = step::read(&text, 1.0);
+
+            assert_eq!(
+                read.err(),
+                Some(Unread::UnheldSurface {
+                    face: 17,
+                    name: String::new(),
+                    keyword: "SURFACE_OF_LINEAR_EXTRUSION".to_owned(),
+                }),
+                "a surface sweeping trimmed curves {numbers:?} trimming each other by {trims}"
+            );
+        }
     }
 }
 
