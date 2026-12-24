@@ -21,6 +21,8 @@ pub struct Trimmed {
 pub enum By {
     Points,
     Parameters(Counted),
+    /// A parameter at each end, the first counted one way and the last another.
+    ParametersCountedApart([Counted; 2]),
     /// A point and a parameter at each end.
     Both(Counted),
     PointThenParameter(Counted),
@@ -47,6 +49,8 @@ pub enum Edges<'a> {
     /// line's vectors of 2.5 mm or in radians round the circle, and the one it
     /// trims runs beyond it at both ends.
     Trimmed { chain: &'a [Trimmed], past: f64 },
+    /// The round edges so, and each straight one the whole line it runs along.
+    RoundsTrimmed { chain: &'a [Trimmed], past: f64 },
     /// Each straight edge a polyline through the points standing at `shares`
     /// of the way along it, those between its ends `aside` of it in turn on
     /// one side and on the other.
@@ -84,9 +88,11 @@ struct Round {
 }
 
 impl By {
-    fn counted(self) -> Counted {
+    /// Where the parameter of its first trim is counted from, or its last's.
+    fn counted(self, last: bool) -> Counted {
         match self {
             By::Points => Counted::FromItsFirstTrim,
+            By::ParametersCountedApart(counted) => counted[usize::from(last)],
             By::Parameters(counted)
             | By::Both(counted)
             | By::PointThenParameter(counted)
@@ -249,10 +255,15 @@ impl Draft {
     fn edge(&mut self, [start, end]: [usize; 2], piece: Piece, edges: Edges) -> usize {
         let (curve, with) = match edges {
             Edges::Trimmed { chain, past } => self.trimmed(piece, chain, past),
+            Edges::RoundsTrimmed { chain, past } if piece.round.is_some() => {
+                self.trimmed(piece, chain, past)
+            }
             Edges::Polylines { shares, aside } if piece.round.is_none() => {
                 (self.polyline(piece, shares, aside), shares[0] == 0.0)
             }
-            Edges::Whole | Edges::Polylines { .. } => self.trimmed(piece, &[], 0.0),
+            Edges::Whole | Edges::RoundsTrimmed { .. } | Edges::Polylines { .. } => {
+                self.trimmed(piece, &[], 0.0)
+            }
         };
         self.add(format!(
             "EDGE_CURVE('',#{start},#{end},#{curve},{})",
@@ -305,9 +316,9 @@ impl Draft {
             }
         };
         let (mut starts, mut way) = (0.0, 1.0);
+        let further = (1.0 / chain.len() as f64).min(0.25);
         for (rank, trimmed) in chain.iter().enumerate() {
-            let counted = trimmed.by.counted();
-            let beyond = (chain.len() - 1 - rank) as f64 * 0.25;
+            let beyond = (chain.len() - 1 - rank) as f64 * further;
             let runs = if trimmed.with { way } else { -way };
             let past = if beyond > 0.0 { 0.0 } else { past };
             let [from, to] = if runs > 0.0 {
@@ -315,8 +326,9 @@ impl Draft {
             } else {
                 [high + beyond, low - beyond - past]
             };
-            let underneath = rank == 0 || matches!(counted, Counted::AlongTheCurveUnderneath);
             let [first, second] = [(from, false), (to, true)].map(|(place, last)| {
+                let counted = trimmed.by.counted(last);
+                let underneath = rank == 0 || matches!(counted, Counted::AlongTheCurveUnderneath);
                 let parameter = match (piece.round, underneath) {
                     (None, true) => place,
                     (None, false) => (place - starts) * way,
@@ -325,7 +337,7 @@ impl Draft {
                 };
                 let value = format!("PARAMETER_VALUE({parameter:?})");
                 match (trimmed.by, last) {
-                    (By::Parameters(_), _)
+                    (By::Parameters(_) | By::ParametersCountedApart(_), _)
                     | (By::PointThenParameter(_), true)
                     | (By::ParameterThenPoint(_), false) => value,
                     (By::Both(_), _) => format!("#{},{value}", self.point(at(place))),

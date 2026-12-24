@@ -20,7 +20,8 @@
 //! reaching across the axis, with no corner off it to tell its lobe, lies on
 //! the lobe its face faces out of. A whole line square to the axis sweeps
 //! its plane twice over with nothing to tell the two apart, and is not read;
-//! nor is a stretch whose middle, where it alone would tell, is on the axis.
+//! nor is a stretch whose middle, where it alone would tell, is on the axis,
+//! or off it by no more than the uncertainty the file declares.
 
 use glam::{DVec2, DVec3};
 
@@ -47,12 +48,15 @@ impl Swept {
     }
 }
 
-/// The axis a surface is turned about, the kernel's tolerance there, and
-/// how far the file lets a point stray, which its trims were read within.
+/// The axis a surface is turned about, the kernel's tolerance there, how far
+/// off the axis a point must stand to tell a side of it — past that tolerance
+/// and past the uncertainty the file declares — and how far the file lets a
+/// point stray, which its trims were read within.
 struct Turn {
     origin: DVec3,
     axis: DVec3,
     eps: f64,
+    sided: f64,
     allowance: f64,
 }
 
@@ -79,10 +83,12 @@ impl Exchange {
         let swept = self.swept(surface)?;
         let placement = self.expect(surface.reference(2)?, "AXIS1_PLACEMENT")?;
         let origin = self.point(placement.reference(1)?)?;
+        let eps = Scale::of(origin.abs().max_element().max(swept.curve.reach())).eps();
         let turn = Turn {
             origin,
             axis: self.direction(placement.reference(2)?)?,
-            eps: Scale::of(origin.abs().max_element().max(swept.curve.reach())).eps(),
+            eps,
+            sided: self.uncertainty().unwrap_or(0.0).max(eps),
             allowance: self.allowance(Scale::of(swept.curve.reach())),
         };
         let turned = match swept.curve {
@@ -195,7 +201,7 @@ enum Turned {
 /// along the axis from the apex is on, which a stretch's middle may not be,
 /// and a plane, or a cone of a face with no corner off its apex, on the side
 /// of the axis its stretch's middle stands. None for a line on the axis,
-/// skew to it, or square to it whole.
+/// skew to it, or square to it whole, or where that middle is on the axis.
 fn turned_line(
     turn: &Turn,
     point: DVec3,
@@ -224,8 +230,12 @@ fn turned_line(
         .filter(|corner| rise.abs() > Scale::RELATIVE && height(corner).abs() > eps);
     let at = match (furthest, stretch) {
         (Some(corner), _) => crossing + height(corner) / rise,
-        (None, Some(stretch)) => stretch.middle,
-        (None, None) => return None,
+        (None, Some(Stretch { middle, .. }))
+            if turn.off(point + direction * middle).length() > turn.sided =>
+        {
+            middle
+        }
+        (None, _) => return None,
     };
     let on = point + direction * at;
     let toward = turn.off(on).try_normalize()?;
@@ -287,7 +297,7 @@ fn turned_circle(
             }
             (None, Some(stretch)) => {
                 let side = turn.off(swept.at(stretch.middle).0).dot(toward);
-                if side.abs() <= eps {
+                if side.abs() <= turn.sided {
                     return None;
                 }
                 side < 0.0

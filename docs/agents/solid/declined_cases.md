@@ -71,9 +71,14 @@ where #1198 decided it.
   which is a parameter alone**, at either end: one reading of ISO 10303-42
   counts that parameter from the first trim of the curve trimmed, another along
   the curve underneath, and the two may keep two stretches and draw two solids.
-  An edge's vertices say which was meant; nothing on a swept surface does. It
-  is read where the outermost trims carry points, alone or beside parameters
-  that land on them, however the trims further in are told.
+  Nothing on a swept surface says which was meant. It is read where the
+  outermost trims carry points: alone, whatever the trims further in say; or
+  beside parameters that land on them counted from the first trims, each first
+  trim they are counted from landing on its own point where it carries both.
+- **An edge along a trimmed curve whose two trims do not land on its vertices
+  counted one same way**, both from the first trims or both along the curve
+  underneath. Where they do, by either counting, it is read: the trims are only
+  checked there, and the curve underneath is one whichever was meant.
 - **A polyline that is bent or turns back on itself**: it is several edges'
   curves, and no one curve. One whose points stand in line, in order, is a
   straight edge. They are held to it within the uncertainty the file declares,
@@ -83,15 +88,20 @@ where #1198 decided it.
   middle falls on the axis**: it covers its plane twice, once facing each way,
   and ISO 10303-42 asks for a surface of revolution that does not cross itself.
 - **A cone turned from a line, whose face's corners all stand at its apex**:
-  nothing in the face says which of the two nappes it lies on.
+  nothing in the face says which of the two nappes it lies on, unless it is
+  turned from a stretch whose middle is clear of the axis.
 - **A trimmed circle reaching across the axis it is turned about, its middle on
   that axis and no corner of its face off it**: only that middle would say which
   of the two lobes the face lies on, and there its side is a rounding. A corner
-  off the axis, or a middle clear of it by more than the kernel's tolerance,
-  settles the lobe.
-- **Trims that disagree**, a point and a parameter apart from each other: the
-  file says two things, and OpenCascade's way, to follow the one it calls
-  master, is kept for the day a real file needs it.
+  off the axis by more than the kernel's tolerance, or a middle clear of it,
+  settles the lobe. On these three surfaces a middle is on the axis where it
+  stands off it by no more than the uncertainty the file declares, or than the
+  kernel's own tolerance where that is the larger.
+- **Trims that disagree**, a point and a parameter apart from each other, on the
+  trimmed curve an edge or a surface names, or at the first trim of one further
+  in that a sweep's parameter is counted from: the file says two things, and
+  OpenCascade's way, to follow the one it calls master, is kept for the day a
+  real file needs it.
 - **A face written facing into its solid** (`Unread::FaceInsideOut`), which is
   not turned round: no real file was found that needs it either.
 

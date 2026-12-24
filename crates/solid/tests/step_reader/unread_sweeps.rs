@@ -14,14 +14,14 @@ pub enum Cone {
     Plain,
     /// Its ground a whole line square to the axis, turned.
     GroundOfAWholeLine,
-    /// Its ground a stretch of that line, as long either side of the axis,
-    /// turned.
-    GroundOfAStretchAcrossTheAxis,
+    /// Its ground a stretch of that line, its middle `beside` the axis, turned.
+    GroundOfAStretchAcrossTheAxis { beside: f64 },
     /// Its side bounded by nothing but its apex.
     SideOfItsApexAlone,
     /// Its side bounded by nothing but its apex, and turned from a stretch of
-    /// its line as long either side of that apex.
-    SideOfAStretchCentredOnItsApex,
+    /// its line that has its middle where the line stands `beside` the axis:
+    /// under the apex where that is more than nought, and past it where less.
+    SideOfAStretchAcrossItsApex { beside: f64 },
 }
 
 /// The cone of radius 3 on the ground and height 4, its side the whole line
@@ -29,7 +29,7 @@ pub enum Cone {
 pub fn a_cone_turned_from_its_side(cone: Cone) -> String {
     let of_its_apex_alone = matches!(
         cone,
-        Cone::SideOfItsApexAlone | Cone::SideOfAStretchCentredOnItsApex
+        Cone::SideOfItsApexAlone | Cone::SideOfAStretchAcrossItsApex { .. }
     );
     let mut draft = Draft::new();
     let (foot, top) = (DVec3::X * 3.0, DVec3::Z * 4.0);
@@ -42,16 +42,16 @@ pub fn a_cone_turned_from_its_side(cone: Cone) -> String {
         draft.add(format!("LINE('',#{point},#{vector})"))
     };
     let mut side = line(&mut draft, foot, (top - foot).normalize());
-    if cone == Cone::SideOfAStretchCentredOnItsApex {
-        side = draft.stretch(side, [0.0, 10.0]);
+    if let Cone::SideOfAStretchAcrossItsApex { beside } = cone {
+        side = draft.stretch(side, [0.0, 10.0 * (1.0 - beside / 3.0)]);
     }
     let side = draft.add(format!("SURFACE_OF_REVOLUTION('',#{side},#{axis})"));
     let ground = if cone == Cone::Plain || of_its_apex_alone {
         draft.level_plane(DVec3::ZERO)
     } else {
         let mut across = line(&mut draft, DVec3::ZERO, DVec3::X);
-        if cone == Cone::GroundOfAStretchAcrossTheAxis {
-            across = draft.stretch(across, [-3.0, 3.0]);
+        if let Cone::GroundOfAStretchAcrossTheAxis { beside } = cone {
+            across = draft.stretch(across, [-3.0, 3.0 + 2.0 * beside]);
         }
         draft.add(format!("SURFACE_OF_REVOLUTION('',#{across},#{axis})"))
     };
@@ -67,18 +67,16 @@ pub fn a_cone_turned_from_its_side(cone: Cone) -> String {
 /// The spindle a circle of radius 3 about (2, 0, 0) turns about Z between the
 /// two points it crosses Z at, its one face bounded by those two alone and
 /// facing as its surface does or not, the circle trimmed to the stretch that
-/// has its middle at the upper one and ends at the lower.
-pub fn a_spindle_turned_from_a_stretch_centred_on_an_apex(same_sense: bool) -> String {
+/// has its middle `beside` the axis at the upper one, on the side of the
+/// circle's centre where that is more than nought, and ends at the lower.
+pub fn a_spindle_turned_from_a_stretch_across_an_apex(beside: f64, same_sense: bool) -> String {
     let mut draft = Draft::new();
     let apex = DVec3::Z * 5f64.sqrt();
     let placement = draft.placement(DVec3::X * 2.0, DVec3::NEG_Y, DVec3::X);
     let circle = draft.add(format!("CIRCLE('',#{placement},3.)"));
-    let upper = (5f64.sqrt()).atan2(-2.0);
-    let lower = TAU - upper;
-    let stretch = draft.stretch(
-        circle,
-        [2.0 * upper - lower, lower].map(|at| at.rem_euclid(TAU)),
-    );
+    let upper = |off: f64| ((off - 2.0) / 3.0).acos();
+    let lower = TAU - upper(0.0);
+    let stretch = draft.stretch(circle, [2.0 * upper(beside) - lower, lower]);
     let (origin, up) = (draft.point(DVec3::ZERO), draft.direction(DVec3::Z));
     let axis = draft.add(format!("AXIS1_PLACEMENT('',#{origin},#{up})"));
     let turned = draft.add(format!("SURFACE_OF_REVOLUTION('',#{stretch},#{axis})"));

@@ -10,12 +10,16 @@
 //! The curve trimmed may be a trimmed curve itself. It is unwound down to the
 //! first curve that is none: a parameter `s` along a trimmed curve stands at
 //! `t + s` along the curve it trims, `t` its first trim there, or at `t − s`
-//! where it runs against it. A trim given as a point stands on them all.
+//! where it runs against it. A trim given as a point stands on them all, and a
+//! first trim no parameter is counted from is held to nothing.
 //!
 //! ISO 10303-42 is also read as counting that parameter along the curve
-//! underneath. An edge's vertices say which was meant; nothing on a swept
-//! surface does, so the outermost trims of a trimmed curve of a trimmed curve
-//! must carry points there.
+//! underneath. The trims of an edge's curve are only checked against its
+//! vertices, the curve underneath being one either way: they stand where both
+//! land on them counted from the first trims, or both along the curve
+//! underneath. Nothing on a swept surface says which was meant, so the
+//! outermost trims of a trimmed curve of a trimmed curve must carry points
+//! there, and a parameter beside one is counted from the first trims.
 //!
 //! A polyline's points are the file's own, not fitted: they are held in line
 //! within the uncertainty the file declares, or the kernel's own tolerance
@@ -42,11 +46,12 @@ const DEEPEST: usize = 16;
 /// What a trimmed curve trims, unwound of every trimmed curve among it: the
 /// number of the curve underneath, that curve where the reader places points
 /// on it, and how what is trimmed runs along it — where on it its own
-/// parameter is nought, and whether that grows the way of the curve's.
+/// parameter is nought, or why no such place is found, and whether that
+/// parameter grows the way of the curve's.
 struct Unwound {
     basis: usize,
     analytic: Option<Analytic>,
-    starts: f64,
+    starts: Result<f64, Unread>,
     forward: bool,
 }
 
@@ -62,17 +67,20 @@ impl Exchange {
             ..*along
         };
         let read = self.curve(unwound.basis, &on_basis)?;
-        for (rank, first) in [(2, true), (3, false)] {
-            let (point, parameter) = self.trim(curve, rank)?;
-            if let Some(point) = point {
-                self.on_its_vertex(point, first, along)?;
+        let land = |reached: &dyn Fn(f64) -> Result<f64, Unread>| {
+            for (rank, first) in [(2, true), (3, false)] {
+                let (point, parameter) = self.trim(curve, rank)?;
+                if let Some(point) = point {
+                    self.on_its_vertex(point, first, along)?;
+                }
+                if let (Some(analytic), Some(parameter)) = (&unwound.analytic, parameter) {
+                    let at = reached(self.along(analytic, parameter)?)?;
+                    self.on_its_vertex(analytic.at(at).0, first, along)?;
+                }
             }
-            if let (Some(analytic), Some(parameter)) = (&unwound.analytic, parameter) {
-                let along_it = self.along(analytic, parameter)?;
-                let placed = analytic.at(unwound.reached(along_it)).0;
-                self.on_its_vertex(placed, first, along)?;
-            }
-        }
+            Ok(())
+        };
+        land(&|at| unwound.reached(at)).or_else(|_| land(&Ok))?;
         Ok(Followed {
             agrees: read.agrees == sense,
             ..read
@@ -162,13 +170,11 @@ impl Exchange {
         let mut unwound = Unwound {
             basis,
             analytic: self.analytic(basis)?,
-            starts: 0.0,
+            starts: Ok(0.0),
             forward: true,
         };
         for trimmed in between.iter().rev() {
-            if unwound.analytic.is_some() {
-                unwound.starts = self.placed(trimmed, 2, &unwound)?;
-            }
+            unwound.starts = self.placed(trimmed, 2, &unwound);
             unwound.forward = trimmed.flag(4)? == unwound.forward;
         }
         Ok(unwound)
@@ -180,7 +186,7 @@ impl Exchange {
         let analytic = on.analytic.as_ref().ok_or_else(|| curve.unheld())?;
         match self.trim(curve, rank)? {
             (point, Some(parameter)) => {
-                let at = on.reached(self.along(analytic, parameter)?);
+                let at = on.reached(self.along(analytic, parameter)?)?;
                 let gap = point.map_or(0.0, |point| analytic.at(at).0.distance(point));
                 if gap.is_nan() || gap > self.allowance(Scale::of(analytic.reach())) {
                     return Err(curve.malformed());
@@ -238,11 +244,12 @@ impl Exchange {
 impl Unwound {
     /// Where along the curve underneath `along`, a length or an angle along
     /// what is trimmed, stands.
-    fn reached(&self, along: f64) -> f64 {
-        if self.forward {
-            self.starts + along
+    fn reached(&self, along: f64) -> Result<f64, Unread> {
+        let starts = self.starts.clone()?;
+        Ok(if self.forward {
+            starts + along
         } else {
-            self.starts - along
-        }
+            starts - along
+        })
     }
 }
