@@ -7,7 +7,8 @@
 //!   slack is laid once, at a billionth of its reach, as it was before there
 //!   was one: every fixture but one —
 //!   `every_fixture_but_the_one_written_off_is_laid_at_the_plain_tolerance_with_no_slack`;
-//!   the last keeps its faces and the matter it encloses —
+//!   the last keeps its faces and encloses what #1317 reads over its closed
+//!   boundary —
 //!   `the_fixture_written_off_its_own_edges_is_given_a_slack_and_keeps_its_faces_and_its_volume`
 
 use super::*;

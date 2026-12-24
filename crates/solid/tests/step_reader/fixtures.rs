@@ -1,8 +1,16 @@
 //! Every STEP file of `tests/fixtures/`, and what each that opens opened as
 //! before a body could carry a slack (#1290): its faces, its edges, its corners
-//! and the matter it encloses, read off the kernel as it stood then. Names,
-//! text and numbers alone, so that the tests inside the crate, which see the
-//! scale a body is laid at, go through the same files as those outside it.
+//! and the matter it encloses, read off the kernel as it stood then. One volume
+//! is of a later date, that of `nist_ctc_03_asme1_rc.stp`, whose edges stand up
+//! to 4.6e-6 mm off its faces and its corners as far off its edges: the kernel
+//! read it over a boundary left open there until #1317, 0.16 mm³ short. The one
+//! held here is the kernel's too, read over the closed boundary, and held so
+//! that nothing moves it unseen. No test works it out again: that was done once,
+//! the day it was written, from the file's own planes, cylinders, lines and
+//! circles and no code of the kernel's, and gave 331938.32446475. OpenCascade
+//! reads 331938.272. Names, text and numbers alone, so that the tests inside the
+//! crate, which see the scale a body is laid at, go through the same files as
+//! those outside it.
 
 pub struct Fixture {
     pub name: &'static str,
@@ -251,7 +259,7 @@ pub static OPEN: [Fixture; 45] = [
     fixture!(
         "nist_ctc_03_asme1_rc.stp",
         [139, 390, 240],
-        331938.1644298396
+        331938.32446473796
     ),
     fixture!("nist_ftc_11_asme1_rb.stp", [6, 6, 0], 5129.386136422676),
 ];

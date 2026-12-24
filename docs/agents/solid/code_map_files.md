@@ -112,9 +112,10 @@ Back to the [crate page](README.md).
   File: `solid/tests/a_broken_step_file_is_declined_rather_than_crashing.rs`
   Way in: `Unread::Malformed`
 - A STEP file whose corners stand a hair off its edges — FreeCAD's box with one corner moved, a plate
-  whose two rounds are centred 4e-6 apart, a bar whose round is written in single precision — bored,
-  notched and joined, written to STEP and read back; chamfered and filleted along each edge, down to
-  the least size it takes, along several, at each corner and all round in one step; a block a ball,
+  whose two rounds are centred 4e-6 apart, a bar whose round is written in single precision — each
+  enclosing the matter its shape says, the box carried far away too; bored, notched and joined,
+  written to STEP and read back; chamfered and filleted along each edge, down to the least size it
+  takes, along several, at each corner and all round in one step; a block a ball,
   a ring or another round face stands on bored and cut there; refused by the edge its corner stands
   furthest off past the cap, or where a step or a wall as thin as that would be lost; and every
   fixture that opens held to the faces, edges, corners and volume it opens with, a new one to be

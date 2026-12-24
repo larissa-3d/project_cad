@@ -43,6 +43,8 @@
 //!   there, hold their arithmetic's —
 //!   `the_faces_round_a_pocket_along_a_very_large_round_hold_their_areas`
 
+mod step_reader;
+
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 use std::path::PathBuf;
 
@@ -51,6 +53,8 @@ use larissa_solid::brep::Scale;
 use larissa_solid::profile::{Contour, Frame, Profile, Run};
 use larissa_solid::turning::{Axis, Turn};
 use larissa_solid::{Body, Loop, step};
+
+use step_reader::carried;
 
 /// What rounding may cost a volume or an area, as a share of the largest
 /// numbers it is summed from: what the issue asks of a body whose edges lie on
@@ -411,35 +415,6 @@ fn millimetres_per_unit(text: &str) -> f64 {
     } else {
         1.0
     }
-}
-
-/// The text of a STEP file with every point in space it writes moved `by`, in
-/// the file's own unit, and nothing else of it touched: neither its
-/// directions, nor the points its curves are drawn through on a surface. A
-/// body has no way of its own to be moved.
-fn carried(text: &str, by: DVec3) -> String {
-    const POINT: &str = "CARTESIAN_POINT";
-    let mut moved = String::with_capacity(text.len() * 2);
-    let mut rest = text;
-    while let Some(at) = rest.find(POINT) {
-        let name_ends = at + rest[at..].find(',').expect("the name of a point ends");
-        let open = name_ends + rest[name_ends..].find('(').expect("its places open") + 1;
-        let close = open + rest[open..].find(')').expect("its places close");
-        let places: Vec<f64> = rest[open..close]
-            .split(',')
-            .map(|place| place.trim().parse().expect("a place is a number"))
-            .collect();
-        moved += &rest[..open];
-        match places[..] {
-            [x, y, z] => {
-                let [x, y, z] = (DVec3::new(x, y, z) + by).to_array();
-                moved += &format!("{x:?},{y:?},{z:?}").replace('e', "E");
-            }
-            _ => moved += &rest[open..close],
-        }
-        rest = &rest[close..];
-    }
-    moved + rest
 }
 
 /// The furthest a corner of the box a body fits in stands from the origin.
