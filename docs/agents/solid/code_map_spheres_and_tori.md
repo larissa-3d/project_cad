@@ -102,7 +102,7 @@ Back to the [crate page](README.md).
 | The floors of a round: its pole lines, a whole ring's seam, a round face closed without a loop, and a circle seen in the chart's parameters (#576) | `solid/src/brep/domain/floor/round.rs`, `brep/domain/traced/round.rs` | `Pole`, `poles_of`, `closed_round`, `seam`, `floors_round`, `holds` |
 | The poles a face holds, at most two, the cone's apex among them, and the merge they refuse (#576) | `solid/src/brep/topology/poles.rs` | `poles_held`, `hold_poles`, `poles_within` |
 | Where a face on a sphere or a torus bulges past its edges along a direction, kept where the face holds it: what its box, the body's bounds and reach, the ray's boxes and a slanted pair's clearance read off it, never the whole surface (#576, #625) | `solid/src/brep/topology/bulges.rs` | `bulges`, `bulges_held` |
-| The exact volume of a round face: the flux of the position through it, anchored at a pole, with the far pole's floor (#576) | `solid/src/brep/volume/round.rs` | `round_anchor`, `round_floors`, `Meridian` |
+| The exact volume of a round face: the flux of the position through it, anchored at a pole or an edge's start and read from the anchor, with the far pole's floor (#576, #1316) | `solid/src/brep/volume/round.rs` | `round_anchor`, `round_floors`, `Meridian` |
 
 - The exact area of a face, read on its true surface along the same loops, anchors and floors as its
   flux, of the 1-form whose derivative is the area element — never off its triangles; none for a
@@ -112,10 +112,11 @@ Back to the [crate page](README.md).
 - What closes the boundary the volume and the areas are read over, where an edge ends short of its
   vertex or stands off a face that uses it: the stretch run on to the vertex, on every surface, and
   the strip from the edge to its foot on the face, along which such an edge is read; nothing where
-  both stand within the rounding of the reach (#1317). It reads how fast a place moves on a surface
-  as its parameters do, and how fast the parameters move as the place does
+  both stand within the rounding of the reach (#1317), a plane whose face stands far from its
+  parameters' origin read from the face (#1316). It reads how fast a place moves on a surface as its
+  parameters do, and how fast the parameters move as the place does
   File: `solid/src/brep/volume/closing.rs`, `brep/surface/speeds.rs`
-  Way in: `Body::closing`, `Reading`, `ROUNDINGS`, `Surface::tangents`, `Surface::pace`
+  Way in: `Body::closing`, `Body::read_on`, `Reading`, `ROUNDINGS`, `Surface::tangents`, `Surface::pace`
 - The shortest distance between two vertices or edges of an exact body, by their names, whichever
   comes first, and the length of an edge between its own ends, on the true points and curves, never
   on the points they are drawn through: a line's and a circle's length, nearest point and two lines'

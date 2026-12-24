@@ -23,7 +23,10 @@
 //!
 //! An edge that ends on its vertices and lies on its faces, to within
 //! [`ROUNDINGS`] of the body's reach, is owed none of it, and is read where
-//! it stands.
+//! it stands. Such an edge leaves a gap, and what a gap leaves out of a
+//! plane's flux is its width times the distance of the face's loops from the
+//! origin of the plane's parameters: a plane whose face stands far from it is
+//! read from the face, so that the distance is the face's size (#1316).
 
 use std::f64::consts::{FRAC_PI_2, TAU};
 
@@ -33,8 +36,8 @@ use super::round::Meridian;
 use super::{Integrand, cone, gauss, panels_on};
 use crate::brep::curve::Curve;
 use crate::brep::domain::floor;
-use crate::brep::surface::Surface;
-use crate::brep::topology::{Body, Edge};
+use crate::brep::surface::{Plane, Surface};
+use crate::brep::topology::{Body, Edge, FaceId};
 use crate::brep::trace::Trace;
 
 /// How many roundings of the reach a place may stand off by and still be
@@ -52,6 +55,13 @@ use crate::brep::trace::Trace;
 /// then no more than this share of the reach, some nine thousand times under
 /// the tolerance, times the edge's length and its distance to the origin.
 const ROUNDINGS: f64 = 512.0;
+
+/// How many times its own size a plane's face may stand from the origin of
+/// the plane's parameters and still be read from it. Within it a gap costs the
+/// plane at most that many times what it costs any other face, its width times
+/// the face's size times its distance from the world's origin, and a body near
+/// the origin keeps its volume to the bit.
+const FAR: f64 = 4.0;
 
 /// Along how many equal parts an edge is held against its foot, at their
 /// ends: one standing off a face as a sine of its turn, or as a sine of
@@ -78,6 +88,47 @@ pub(super) struct Reading<'a> {
 type Run = [DVec3; 2];
 
 impl Body {
+    /// The surface a face is read on: its own, but for a plane whose face
+    /// stands [`FAR`] times its own size from the point of the plane nearest
+    /// the world's origin, the origin of its parameters, which is then read
+    /// from the face's first place. A plane's flux is its offset times the area
+    /// its loops sweep from that origin, so that a loop left open by a gap, as
+    /// one is where the gap stands within the rounding of the reach, sweeps the
+    /// triangle of the gap and that origin: its width times the distance of the
+    /// face from it, and not times the face's own size (#1316).
+    pub(super) fn read_on(&self, face: FaceId) -> Surface {
+        let lying = self.face(face);
+        let surface = *self.surface(lying.surface);
+        let Surface::Plane(plane) = surface else {
+            return surface;
+        };
+        let places: Vec<DVec3> = lying
+            .loops
+            .iter()
+            .flatten()
+            .flat_map(|coedge| {
+                let edge = self.edge(coedge.edge);
+                let curve = self.curve(edge.curve);
+                [edge.from, (edge.from + edge.to) / 2.0, edge.to].map(|at| curve.point(at))
+            })
+            .collect();
+        let Some(&first) = places.first() else {
+            return surface;
+        };
+        let size = places
+            .iter()
+            .map(|place| place.distance(first))
+            .fold(0.0, f64::max);
+        let from_foot = plane.parameters(first);
+        if from_foot.length() <= FAR * size {
+            return surface;
+        }
+        Surface::Plane(Plane {
+            origin: plane.point(from_foot),
+            ..plane
+        })
+    }
+
     /// How far off a place may stand and still be where it is said to be.
     pub(super) fn told(&self) -> f64 {
         ROUNDINGS * f64::EPSILON * self.scale.reach()

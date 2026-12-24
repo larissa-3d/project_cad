@@ -174,8 +174,10 @@ It can:
   ray through a sphere is the quadratic a wall gives, through a torus a
   quartic bracketed between the critical points of its own level; `Hits::At`
   carries four, and a graze is a doubtful hit (`ray/hits.rs`). The volume is
-  the flux of the position through the face, anchored at a pole
-  (`volume/round.rs`).
+  the flux of the position through the face, anchored at a pole, or at the
+  start of an edge where the face reaches none, and read from the anchor, so
+  that a shallow cap of a sphere of any radius keeps its digits (#1316,
+  `volume/round.rs`).
 - **Topology** is arenas of plain structs with `u32` ids: vertices with their
   point and the surfaces they lie on, edges with their curve and parameter
   range, faces with their surface, their side, and loops of oriented uses of
@@ -188,7 +190,10 @@ It can:
   (decision 5) and lies within `eps` of a face that uses it (decision 6),
   the slack of a part read from a file counted in `eps` (#1290). A
   gap left open is wrong by its width times its length times the distance to
-  the origin, whatever the size of the part. So a face is read as the region
+  the origin, whatever the size of the part; a plane's flux is its offset times
+  the area its loops sweep from the origin of its parameters, so a plane whose
+  face stands far from the point nearest the world's origin is read from the
+  face (#1316). So a face is read as the region
   its edges' feet mark on its own surface, each edge run on to its vertex;
   and the flux through the strip from the edge to its foot is added, the
   strips of the faces round an edge meeting along that edge. At a pole or an
