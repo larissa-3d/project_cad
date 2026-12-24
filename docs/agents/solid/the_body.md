@@ -185,20 +185,25 @@ It can:
   position out through the faces, and each face's flux, as its area, is read
   along its loops. That holds for a boundary with no gap, and the body's is
   closed within the tolerance only: an edge ends within `eps` of its vertex
-  (decision 5) and lies within `eps` of a face that uses it (decision 6). A
+  (decision 5) and lies within `eps` of a face that uses it (decision 6),
+  the slack of a part read from a file counted in `eps` (#1290). A
   gap left open is wrong by its width times its length times the distance to
   the origin, whatever the size of the part. So a face is read as the region
   its edges' feet mark on its own surface, each edge run on to its vertex;
   and the flux through the strip from the edge to its foot is added, the
   strips of the faces round an edge meeting along that edge. At a pole or an
   apex the edge is run on along its own meridian, where the 1-form is
-  nought: the turn there is the floors'. An edge that stands off a wall and
-  has no closed form there is read along its foot, so at the wall's own
-  radius, never at the edge's distance to the axis. An edge that ends on its
-  vertices and lies on its faces, to within so many roundings of the reach
-  (`ROUNDINGS`), is owed nothing and is read where it stands, to the bit. The
-  reach is that of everything the body has met, a far tool included, since a
-  corner that tool cut carries the rounding of its coordinates.
+  nought: the turn there is the floors'. So a corner a file writes off its
+  edges is not counted as matter: the faces stay on the planes the file gives
+  them, and FreeCAD's box with one corner moved encloses the plain box's
+  volume to a millionth of a mm³, carried far from the origin too. An edge
+  that stands off a wall and has no closed form there is read along its foot,
+  so at the wall's own radius, never at the edge's distance to the axis. An
+  edge that ends on its vertices and lies on its faces, to within so many
+  roundings of the reach (`ROUNDINGS`), is owed nothing and is read where it
+  stands, to the bit. The reach is that of everything the body has met, a far
+  tool included, since a corner that tool cut carries the rounding of its
+  coordinates.
 - **No seams.** A cylinder's face may go all the way round, and a whole ring
   torus too, its chart cut at a seam that is no edge. A whole circle is an
   edge with no vertex — which is how the application will want to pick it, and

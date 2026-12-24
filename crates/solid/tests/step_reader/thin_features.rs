@@ -12,9 +12,6 @@ use super::text::{Exchange, Value, parse};
 /// The block's far corner, the one moved.
 const CORNER: DVec3 = DVec3::new(40.0, 30.0, 20.0);
 
-/// The end face the corner is pulled out of.
-const END: f64 = 30.0 * 20.0;
-
 /// Where a post of radius 2 goes through the block clear of every feature.
 const CLEAR: [f64; 2] = [35.0, 8.0];
 
@@ -192,9 +189,6 @@ pub const BESIDE_A_THICK_ONE: [Feature; 3] = [
 pub struct Written {
     pub drawn: String,
     pub moved: String,
-    /// What the block encloses more, its corner moved: the pyramid it raises
-    /// on the end face.
-    pub raised: f64,
     /// The first the file lists of the edges ending at the corner square to
     /// x, which are off it by the same.
     pub edge: usize,
@@ -217,7 +211,6 @@ impl Written {
         Written {
             moved: with_its_point_at(&drawn, point, CORNER + DVec3::X * off),
             drawn,
-            raised: END * off / 3.0,
             edge,
         }
     }

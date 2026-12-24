@@ -9,8 +9,9 @@ use std::f64::consts::PI;
 use super::hand_written::{bar_with_a_round, past_the_flanks, plate_with_two_rounds};
 
 /// How close two volumes worked out apart are to come: far above the rounding
-/// of a sum of tens of thousands of mm³, and a sixth of what the least a
-/// corner is moved here changes.
+/// of a sum of tens of thousands of mm³, and a sixth of the pyramid the least
+/// move of a corner here, 3e-8, would raise on a face of 600 mm² were it
+/// counted as matter.
 const WITHIN: f64 = 1e-6;
 
 pub enum Tool {
@@ -51,32 +52,22 @@ pub struct Part {
     pub what: String,
     pub text: String,
     volume: f64,
-    /// How much matter may be gained or lost by taking a corner, an edge or a
-    /// wall where one of its curves says rather than where another does.
-    loose: f64,
 }
 
 impl Part {
     /// Holds the volume of the part opened, cut by the tool of `step` and
-    /// joined to it. What the tool took put back makes the part whole; and
-    /// what is joined holds a whole tool more than what is cut, wherever the
-    /// part's own corners are taken to stand.
+    /// joined to it: what is joined holds a whole tool more than what is cut.
     pub fn encloses(&self, step: &Step, [opened, cut, joined]: [f64; 3]) {
-        let Part {
-            what,
-            volume,
-            loose,
-            ..
-        } = self;
+        let Part { what, volume, .. } = self;
         let Step { takes, tool, .. } = step;
         let by = step.what;
         assert!(
-            (cut - (volume - takes)).abs() <= *loose,
-            "{what} cut by {by} encloses {cut} mm³, not {volume} less the {takes} the tool takes"
+            (opened - volume).abs() <= WITHIN,
+            "{what} encloses {opened} mm³, not {volume}"
         );
         assert!(
-            (cut + takes - opened).abs() <= *loose,
-            "{what} encloses {opened} mm³, and {cut} cut by {by}, which takes {takes} out of it"
+            (cut - (volume - takes)).abs() <= WITHIN,
+            "{what} cut by {by} encloses {cut} mm³, not {volume} less the {takes} the tool takes"
         );
         assert!(
             (joined - cut - tool.volume()).abs() <= WITHIN,
@@ -90,46 +81,38 @@ impl Part {
     /// it away from its rounds.
     pub fn left_by(&self, takes: f64) -> [f64; 2] {
         let left = self.volume - takes;
-        [left - self.loose, left + self.loose]
+        [left - WITHIN, left + WITHIN]
     }
 }
 
-/// The x each of the four boxes writes its corner at, and how far that is off
-/// the two edges that run to it square to x.
-const CORNERS: [(&str, f64); 4] = [
-    ("40.", 0.0),
-    ("40.00000003", 3e-8),
-    ("40.00000006", 6e-8),
-    ("40.0000001", 1e-7),
-];
+/// The x each of the four boxes writes its corner at.
+const CORNERS: [&str; 4] = ["40.", "40.00000003", "40.00000006", "40.0000001"];
 
 /// FreeCAD's block 40 by 30 by 20, bored through its height by a hole of
 /// radius 6 about (20, 15), its corner at (40, 30, 20) written at each `x` of
-/// [`CORNERS`] in turn: pulled out of the end face, 30 by 20, it raises on it
-/// a pyramid as high as it is off.
-fn boxes() -> impl Iterator<Item = (Part, f64)> {
+/// [`CORNERS`] in turn. The matter is the plain box's whatever that x: each
+/// face lies on the plane the file gives it, the two edges square to x still
+/// end at (40, 30, 20) and are run on from there to the corner, along the edge
+/// between the two other faces, so that neither gains nor loses any area, and
+/// the end face sees the corner at (40, 30, 20).
+fn boxes() -> impl Iterator<Item = Part> {
     let file = include_str!("../fixtures/a_box_with_a_hole_exported_by_freecad.step");
     let corner = "#96 = CARTESIAN_POINT('',(40.,30.,20.));";
     assert!(
         file.contains(corner),
         "the box's corner #96 has moved in its file"
     );
-    CORNERS.into_iter().map(move |(x, off)| {
-        let pyramid = 30.0 * 20.0 * off / 3.0;
-        let part = Part {
-            what: format!("the box whose corner is written at x {x}"),
-            text: file.replace(corner, &format!("#96 = CARTESIAN_POINT('',({x},30.,20.));")),
-            volume: (40.0 * 30.0 - PI * 36.0) * 20.0 + pyramid,
-            loose: WITHIN,
-        };
-        (part, pyramid)
+    CORNERS.into_iter().map(move |x| Part {
+        what: format!("the box whose corner is written at x {x}"),
+        text: file.replace(corner, &format!("#96 = CARTESIAN_POINT('',({x},30.,20.));")),
+        volume: (40.0 * 30.0 - PI * 36.0) * 20.0,
     })
 }
 
 /// The four boxes, each with a post through it far from its corner.
 pub fn boxes_bored() -> Vec<(Part, Vec<Step>)> {
     boxes()
-        .map(|(part, _)| {
+        .map(|part| {
             let bore = Step {
                 what: "a post of radius 3 through it",
                 tool: Tool::Post {
@@ -155,7 +138,7 @@ pub fn boxes_notched_along_an_edge() -> Vec<(Part, Vec<Step>)> {
         takes: 3.0 * 10.0 * 3.0,
     };
     boxes()
-        .map(|(part, _)| {
+        .map(|part| {
             let notches = vec![
                 notch(
                     "a block astride its edge along y",
@@ -178,18 +161,17 @@ pub fn boxes_notched_along_an_edge() -> Vec<(Part, Vec<Step>)> {
         .collect()
 }
 
-/// The four boxes, each with a block over its corner, which takes the whole
-/// pyramid with it.
+/// The four boxes, each with a block over its corner.
 pub fn boxes_with_the_corner_cut_off() -> Vec<(Part, Vec<Step>)> {
     boxes()
-        .map(|(part, pyramid)| {
+        .map(|part| {
             let over = Step {
                 what: "a block over its corner",
                 tool: Tool::Block {
                     low: [36.0, 26.0, 16.0],
                     high: [44.0, 34.0, 24.0],
                 },
-                takes: 4.0 * 4.0 * 4.0 + pyramid,
+                takes: 4.0 * 4.0 * 4.0,
             };
             (part, vec![over])
         })
@@ -199,13 +181,13 @@ pub fn boxes_with_the_corner_cut_off() -> Vec<(Part, Vec<Step>)> {
 /// The plate of [`plate_with_two_rounds`], its rounds about one centre, then
 /// 4e-6 apart with the tip they share on the first, halfway and on the
 /// second, each with how far that tip stands off the round further from it.
-/// Taken as one round, about either centre, or as two, a plate gains or loses
-/// the strip between them on the half of it the second bounds.
+/// The four enclose the same matter, to the last digit: 4e-6 apart, the two
+/// rounds are laid on one cylinder, the first's, and the strip of 4e-4 mm³
+/// between them along the second is no one's.
 fn plates() -> impl Iterator<Item = (Part, f64)> {
     [(0.0, 0.0), (4e-6, 0.0), (4e-6, 0.5), (4e-6, 1.0)]
         .into_iter()
         .map(|(apart, share)| {
-            let strip = apart * 10.0 * 10.0;
             let part = Part {
                 what: format!(
                     "the plate whose rounds are centred {apart:e} apart, its tip {share} of the \
@@ -213,7 +195,6 @@ fn plates() -> impl Iterator<Item = (Part, f64)> {
                 ),
                 text: plate_with_two_rounds(apart, share),
                 volume: (30.0 * 20.0 + PI * 100.0 / 2.0) * 10.0,
-                loose: strip + WITHIN,
             };
             (part, apart * share.max(1.0 - share))
         })
@@ -280,7 +261,8 @@ const BAR_ROUNDS: [f64; 2] = [2.5, 2.50000003725292];
 
 /// The bar of [`bar_with_a_round`], its round of each of [`BAR_ROUNDS`], each
 /// with how far its corners stand past its upright edges: 4.3e-4 for the
-/// second, whose end, 5 by 10, may be taken at either.
+/// second. That is no matter gained, 5 by 10 as the end is: the flanks run on
+/// along their own lines and the round is where the file puts it.
 fn bars() -> impl Iterator<Item = (Part, f64)> {
     BAR_ROUNDS.into_iter().map(|radius| {
         let past = past_the_flanks(radius);
@@ -288,7 +270,6 @@ fn bars() -> impl Iterator<Item = (Part, f64)> {
             what: format!("the bar whose round is written {radius} in radius"),
             text: bar_with_a_round(radius),
             volume: (30.0 * 5.0 + PI * radius * radius / 2.0) * 10.0,
-            loose: past * 5.0 * 10.0 + WITHIN,
         };
         (part, past)
     })

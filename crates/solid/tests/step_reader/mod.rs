@@ -526,3 +526,31 @@ fn worst(faces: &[Face], edges: &BTreeMap<usize, Edge>) -> f64 {
     }
     worst
 }
+
+/// The text of a STEP file with every point in space it writes moved `by`, in
+/// the file's own unit, and nothing else of it touched: neither its
+/// directions, nor the points its curves are drawn through on a surface.
+pub fn carried(text: &str, by: DVec3) -> String {
+    const POINT: &str = "CARTESIAN_POINT";
+    let mut moved = String::with_capacity(text.len() * 2);
+    let mut rest = text;
+    while let Some(at) = rest.find(POINT) {
+        let name_ends = at + rest[at..].find(',').expect("the name of a point ends");
+        let open = name_ends + rest[name_ends..].find('(').expect("its places open") + 1;
+        let close = open + rest[open..].find(')').expect("its places close");
+        let places: Vec<f64> = rest[open..close]
+            .split(',')
+            .map(|place| place.trim().parse().expect("a place is a number"))
+            .collect();
+        moved += &rest[..open];
+        match places[..] {
+            [x, y, z] => {
+                let [x, y, z] = (DVec3::new(x, y, z) + by).to_array();
+                moved += &format!("{x:?},{y:?},{z:?}").replace('e', "E");
+            }
+            _ => moved += &rest[open..close],
+        }
+        rest = &rest[close..];
+    }
+    moved + rest
+}

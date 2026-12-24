@@ -18,7 +18,7 @@ Back to the [`larissa_solid` index](README.md).
   is the set-back along each of the edge's two faces, as in every CAD tool,
   not the width of the face laid between them. A distance the kernel
   cannot set a cut back by — not a number, nought or less, or shorter than
-  four `Scale::HAIR` tolerances, within which the kernel would read the
+  four hairs (`Scale::hair`), within which the kernel would read the
   chamfer's plane and corners back onto the edge and its corners — is
   `Declined::Distance`, before the edge is looked for; past that floor a
   chamfer is cut, a hundred-thousandth on a block as well as a ten on it.
@@ -49,13 +49,17 @@ Back to the [`larissa_solid` index](README.md).
   chamfer's plane lies nearly flush with a face, as on an edge bent a
   degree off flat, the face is pushed out by less, so that the prism's run
   on the chamfer's plane ends no further than the distance past its
-  set-back; a face too nearly flush for that — pushed out by less than twice
-  `Scale::HAIR` tolerances — is declined `Unsupported`. However short the
-  distance, the margin is never under three square roots of the relative
-  tolerance times the part's reach, more as the edge flattens: a raise
-  refuses a section whose area is under its tolerance times its reach. So
-  the prism stands outside the part by no more than about the distance
-  taken, or that least margin where it is larger. However far it stands
+  set-back; a face too nearly flush for that — pushed out by less than two
+  hairs — is declined `Unsupported`. However short the distance, the margin
+  is never under three square roots of the relative tolerance times the
+  part's reach, more as the edge flattens: a raise refuses a section whose
+  area is under its tolerance times its reach. Nor is it under two hairs
+  (`least_standoff` in `wedge/section.rs`), within which the prism's walls
+  would be laid on the faces: the larger of the two only on a part read with
+  a slack (#1290), whose corners are closed as
+  [`fillet_a_straight_edge.md`](fillet_a_straight_edge.md) says, last. So the
+  prism stands outside the part by no more than about the distance taken, or
+  that least margin where it is larger. However far it stands
   out, the step lays it at the part's scale, as it lays every solid it
   cuts or joins — at that solid's own reach where a join takes the part
   further — so that neither the step nor any later one decides or draws

@@ -14,12 +14,18 @@
 //!
 //! Closes #1290.
 //! - The box above with `#96` at `40.00000006` and at `40.0000001` is bored,
-//!   and the volume is the plain box's within the offset. Read as: the plain
-//!   box's and the pyramid the corner raises on the end face it is pulled out
-//!   of, a third of that face times the offset. The two boxes built before,
-//!   `#96` at `40.` and at `40.00000003`, stay so —
-//!   `a_box_whose_corner_stands_a_hair_off_its_edges_is_bored`; and so is a
-//!   step at the corner's edges or at the corner itself —
+//!   and the volume is the plain box's within the offset. Held closer than it
+//!   is asked: the volume is the plain box's to a millionth of a mm³, whatever
+//!   the offset. The faces lie on the planes the file gives them, the plain
+//!   box's, and an edge that ends short of the corner is run on to it (#1317):
+//!   that adds no matter where the corner is off along an axis, and the product
+//!   of its three offsets, some 1e-9 mm³, where it is off askew. The two boxes
+//!   built before, `#96` at `40.` and at `40.00000003`, stay so —
+//!   `a_box_whose_corner_stands_a_hair_off_its_edges_is_bored`; the same holds
+//!   wherever the box stands, its corner off along each axis or askew, by up to
+//!   nearly as much as the kernel takes —
+//!   `a_box_whose_corner_stands_off_its_edges_encloses_the_plain_box_s_matter_wherever_it_stands`;
+//!   and so does a step at the corner's edges or at the corner itself —
 //!   `a_box_whose_corner_stands_a_hair_off_its_edges_is_notched_along_each_of_them`,
 //!   `a_box_whose_corner_stands_a_hair_off_its_edges_loses_all_of_it_when_it_is_cut_off`
 //! - A plate with two tangent rounds whose centres are written 4e-6 apart is
@@ -54,8 +60,9 @@
 //!   it was, is held in `src/step/tests.rs`, which sees the tolerance a body is
 //!   laid at. Read with one exception, named there: `nist_ctc_03_asme1_rc.stp`
 //!   writes its own corners off its edges, ten times what a part of its reach
-//!   allows, so it is given a slack; its faces and its volume are the same,
-//!   the triangles it is drawn by are not
+//!   allows, so it is given a slack; its faces, its edges and its corners are
+//!   the same, the triangles it is drawn by are not, and its volume is the one
+//!   #1317 reads over its closed boundary, not the one it opened with before
 //! - decided on the way: such a body is written to STEP declaring how far its
 //!   corners stand off, since the file would be refused when read back
 //!   otherwise —
@@ -112,6 +119,7 @@ use larissa_solid::soundness::{closed, uncrossed};
 use larissa_solid::step::{self, Unread};
 use larissa_solid::{Body, Declined, EdgeName, Loop, VertexName};
 
+use step_reader::carried;
 use step_reader::fixtures::{DECLINED, OPEN};
 use step_reader::off_its_edges::{self, Part, Step, Tool};
 use step_reader::thin_features::{
@@ -261,9 +269,57 @@ fn box_with_its_corner_at([x, y, z]: [f64; 3]) -> String {
     text
 }
 
+/// What the box encloses, wherever its corner stands, and what it does bored
+/// by a post of radius 3.
+const BOX: [f64; 2] = [
+    (40.0 * 30.0 - std::f64::consts::PI * 36.0) * 20.0,
+    (40.0 * 30.0 - std::f64::consts::PI * (36.0 + 9.0)) * 20.0,
+];
+
+/// Where the box is carried, in millimetres: about its own size away, and ten
+/// times as far.
+const PLACES: [DVec3; 3] = [
+    DVec3::ZERO,
+    DVec3::new(70.0, -90.0, 110.0),
+    DVec3::new(700.0, -900.0, 1100.0),
+];
+
+#[test]
+fn a_box_whose_corner_stands_off_its_edges_encloses_the_plain_box_s_matter_wherever_it_stands() {
+    let mut wrong = Vec::new();
+    for by in (BOX_OFF.iter()).flat_map(|off| ways().map(|way| way * *off)) {
+        let text = box_with_its_corner_at((DVec3::new(40.0, 30.0, 20.0) + by).to_array());
+        for place in PLACES {
+            let body = opened_alone(&carried(&text, place)).unwrap_or_else(|unread| {
+                panic!("the box, its corner moved by {by}, carried by {place}: {unread:?}")
+            });
+            let through = post(
+                [place.x + 8.0, place.y + 8.0],
+                3.0,
+                place.z - 1.0,
+                place.z + 21.0,
+            );
+            let bored = body.difference(&through).unwrap_or_else(|declined| {
+                panic!("the box, its corner moved by {by}, carried by {place}: {declined:?}")
+            });
+            let made = [body.volume(), bored.volume()];
+            if (made.iter().zip(BOX)).any(|(made, held)| (made - held).abs() > WITHIN) {
+                wrong.push(format!(
+                    "its corner moved by {:?}, carried by {place}, the box encloses {} mm³, and \
+                     {} bored",
+                    by.to_array(),
+                    made[0],
+                    made[1]
+                ));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "not {BOX:?}:\n{}", wrong.join("\n"));
+}
+
 #[test]
 fn a_file_whose_corner_is_past_the_cap_is_refused_naming_its_edge() {
-    let bored = (40.0 * 30.0 - std::f64::consts::PI * (36.0 + 9.0)) * 20.0;
+    let [_, bored] = BOX;
     for x in [40.0024, 40.002475] {
         let read = step::read(&box_with_its_corner_at([x, 30.0, 20.0]), 1.0);
         let body = read
@@ -273,10 +329,9 @@ fn a_file_whose_corner_is_past_the_cap_is_refused_naming_its_edge() {
             .difference(&post([8.0, 8.0], 3.0, -1.0, 21.0))
             .unwrap_or_else(|declined| panic!("the box whose corner is at x {x}: {declined:?}"));
 
-        let expected = bored + 30.0 * 20.0 * (x - 40.0) / 3.0;
         assert!(
-            (cut.volume() - expected).abs() <= WITHIN,
-            "the box whose corner is at x {x} encloses {} mm³ bored, not {expected}",
+            (cut.volume() - bored).abs() <= WITHIN,
+            "the box whose corner is at x {x} encloses {} mm³ bored, not {bored}",
             cut.volume()
         );
     }
@@ -395,8 +450,12 @@ fn astray(made: &Body, [least, most]: [f64; 2]) -> Option<String> {
         .then(|| format!("encloses {volume} mm³, not between {least} and {most}"))
 }
 
-/// How far the box's corner is moved along x: nothing, as little as in the
-/// issue, then up to nearly as far as the kernel takes.
+fn about(volume: f64) -> [f64; 2] {
+    [volume - WITHIN, volume + WITHIN]
+}
+
+/// How far the box's corner is moved: nothing, as little as in the issue, then
+/// up to nearly as far as the kernel takes.
 const BOX_OFF: [f64; 8] = [0.0, 3e-8, 6e-8, 1e-7, 5e-5, 5e-4, 1e-3, 2e-3];
 
 /// How close two places of the box are taken for one, its corner `off`: a
@@ -406,35 +465,19 @@ fn box_hair(off: f64) -> f64 {
     (2e-8 * 40.0_f64).max(2.02 * off)
 }
 
-/// The end face of the box, the three faces that meet at its corner, and the
-/// wall of its hole.
-const END: usize = 5;
-const AT_THE_CORNER: [u32; 3] = [2, 3, 5];
-const HOLE: u32 = 6;
-
-/// What the box broken along `edges` may enclose, its corner `off`, by what
-/// the plain one broken the same way does. An edge that ends at the corner
-/// takes the corner with it, and what is left is the plain box's. Any other
-/// leaves the pyramid the corner raises on the end face, `off` high: a third of
-/// `off` on all of that face, 30 by 20, and no less than on what the step
-/// leaves of it.
-fn left_of_the_box(plain: &Body, edges: &[EdgeName], off: f64) -> [f64; 2] {
-    let ends_at_the_corner =
-        |edge: &EdgeName| (edge.between.iter().flatten()).all(|face| AT_THE_CORNER.contains(face));
-    let [least, most] = if edges.iter().any(ends_at_the_corner) {
-        [0.0, 0.0]
-    } else {
-        let left = plain.area_of(END).expect("the plain box keeps its end");
-        [left, 30.0 * 20.0].map(|foot| foot * off / 3.0)
-    };
-    let plain = plain.volume();
-    [plain + least - WITHIN, plain + most + WITHIN]
+/// The ways a corner is moved: along each axis, and askew to all three.
+fn ways() -> [DVec3; 4] {
+    [DVec3::X, DVec3::Y, DVec3::Z, DVec3::ONE.normalize()]
 }
+
+/// The wall of the box's hole.
+const HOLE: u32 = 6;
 
 /// Breaks the box, its corner off by each of [`BOX_OFF`], along all the edges
 /// of each of `sets` in one step, by each size `sizes` gives for that much, and
-/// holds what comes of it against the plain box, or the reason it is to be
-/// declined for.
+/// holds what comes of it to the matter the plain box broken the same way
+/// keeps, whether the step takes the corner away or leaves it, or to the
+/// reason it is to be declined for.
 fn box_broken(
     breaks: &[Broken],
     sets: impl Fn(&Body) -> Vec<Vec<EdgeName>>,
@@ -471,7 +514,7 @@ fn box_broken(
                                         )
                                     })
                                 });
-                            astray(&made, left_of_the_box(plain, edges, off))
+                            astray(&made, about(plain.volume()))
                         }
                         (Ok(_), Err(declined)) => Some(format!("is built, not {declined:?}")),
                         (Err(declined), Ok(())) => Some(format!("is declined: {declined:?}")),
@@ -672,12 +715,17 @@ fn of_mixed_sense() -> [Mixed; 2] {
 }
 
 /// Breaks each part of [`of_mixed_sense`] along the three edges at its corner,
-/// then along any two of them, the corner off by each of [`BOX_OFF`] along each
-/// axis and askew to all three, and holds what comes of it to the matter the
+/// then along any two of them, the corner moved each of [`ways`] by the least
+/// and by the most of [`BOX_OFF`], and holds what comes of it to the matter the
 /// part with its corner in place keeps: every one of these steps takes the
-/// corner away.
+/// corner away. A large size and a small one take turns from one way to the
+/// next and from one set of edges to the next, so that every way and every set
+/// meets both at either offset. Every size at every offset takes a quarter of a
+/// minute and turns red for nothing more; the offsets between are the box's to
+/// hold.
 fn broken_at_a_corner_of_mixed_sense(how: Broken) {
-    let ways = [DVec3::X, DVec3::Y, DVec3::Z, DVec3::ONE.normalize()];
+    let sizes = [1.0, 0.1];
+    let offs = [BOX_OFF[1], BOX_OFF[BOX_OFF.len() - 1]];
     let mut wrong = Vec::new();
     for Mixed { what, part, at } in of_mixed_sense() {
         let part = part.unwrap_or_else(|declined| panic!("no part with {what}: {declined:?}"));
@@ -698,26 +746,30 @@ fn broken_at_a_corner_of_mixed_sense(how: Broken) {
         let sets: Vec<&[EdgeName]> = (pairs.iter().map(|pair| &pair[..]))
             .chain([&all[..]])
             .collect();
-        let steps: Vec<(f64, &[EdgeName], f64)> = [1.0, 0.1]
-            .into_iter()
-            .flat_map(|size| sets.iter().map(move |edges| (size, *edges)))
-            .map(|(size, edges)| {
-                let made = how.along(&plain, edges, size).unwrap_or_else(|declined| {
-                    panic!("{what}, in place, is not {how:?} by {size}: {declined:?}")
-                });
-                (size, edges, made.volume())
+        let kept: Vec<[f64; 2]> = (sets.iter())
+            .map(|edges| {
+                sizes.map(|size| {
+                    let made = how.along(&plain, edges, size).unwrap_or_else(|declined| {
+                        panic!("{what}, in place, is not {how:?} by {size}: {declined:?}")
+                    });
+                    made.volume()
+                })
             })
             .collect();
-        for by in (BOX_OFF[1..].iter()).flat_map(|off| ways.map(|way| way * *off)) {
+        for (turn, by) in
+            (offs.iter()).flat_map(|off| ways().map(|way| way * *off).into_iter().enumerate())
+        {
             let body = moved(by);
             assert_eq!(
                 body.edge_names(),
                 names,
                 "the edges of the part with {what} are named otherwise, that corner moved by {by}"
             );
-            for (size, edges, left) in &steps {
-                let why = match how.along(&body, edges, *size) {
-                    Ok(made) => astray(&made, [left - WITHIN, left + WITHIN]),
+            for (rank, (edges, kept)) in sets.iter().zip(&kept).enumerate() {
+                let which = (turn + rank) % sizes.len();
+                let size = sizes[which];
+                let why = match how.along(&body, edges, size) {
+                    Ok(made) => astray(&made, about(kept[which])),
                     Err(declined) => Some(format!("is declined: {declined:?}")),
                 };
                 wrong.extend(why.map(|why| {
@@ -752,22 +804,14 @@ fn opened_alone(text: &str) -> Result<Body, Unread> {
 
 /// What is wrong with a body made of the file whose corner is moved, against
 /// the same made of the file as it was drawn: whatever that corner was off by,
-/// it stands where the file writes it or where its faces meet, and nothing
-/// else of the block has moved.
-fn strays(made: &Body, drawn: &Body, written: &Written) -> Option<String> {
+/// its faces lie where they were drawn and hold the same matter.
+fn strays(made: &Body, drawn: &Body) -> Option<String> {
     if let Some(unsound) = unsound(made) {
         return Some(unsound);
     }
     let [made, drawn] = [made, drawn].map(Body::volume);
-    let held = [drawn, drawn + written.raised]
-        .iter()
-        .any(|expected| (made - expected).abs() <= WITHIN);
-    (!held).then(|| {
-        format!(
-            "encloses {made} mm³, neither the {drawn} drawn nor that and the {} its corner raises",
-            written.raised
-        )
-    })
+    ((made - drawn).abs() > WITHIN)
+        .then(|| format!("encloses {made} mm³, not the {drawn} of the block as it was drawn"))
 }
 
 /// Opens the file of each block whose feature is each number of `times` as
@@ -801,7 +845,7 @@ fn refused(written: &Written, read: Result<Body, Unread>) -> Option<String> {
         Err(unread) => Some(format!("is refused by {unread:?}, not by its edge #{edge}")),
         Ok(body) => {
             let drawn = opened_alone(&written.drawn).expect("the block opens as it was drawn");
-            let how = strays(&body, &drawn, written).unwrap_or("is right".to_owned());
+            let how = strays(&body, &drawn).unwrap_or("is right".to_owned());
             Some(format!(
                 "is not refused by its edge #{edge}: it opens and {how}"
             ))
@@ -813,7 +857,7 @@ fn refused_or_right(written: &Written, read: Result<Body, Unread>) -> Option<Str
     match read {
         Ok(body) => {
             let drawn = opened_alone(&written.drawn).expect("the block opens as it was drawn");
-            strays(&body, &drawn, written).map(|how| format!("opens and {how}"))
+            strays(&body, &drawn).map(|how| format!("opens and {how}"))
         }
         refusal => refused(written, refusal),
     }
@@ -825,13 +869,13 @@ fn right_and_bored(written: &Written, read: Result<Body, Unread>) -> Option<Stri
         Err(unread) => return Some(format!("does not open: {unread:?}")),
     };
     let drawn = opened_alone(&written.drawn).expect("the block opens as it was drawn");
-    if let Some(how) = strays(&body, &drawn, written) {
+    if let Some(how) = strays(&body, &drawn) {
         return Some(format!("opens and {how}"));
     }
     let [bored, expected] = [&body, &drawn].map(|body| body.difference(&clear_post()));
     let expected = expected.expect("the block is bored as it was drawn");
     match bored {
-        Ok(bored) => strays(&bored, &expected, written).map(|how| format!("bored {how}")),
+        Ok(bored) => strays(&bored, &expected).map(|how| format!("bored {how}")),
         Err(declined) => Some(format!("is not bored: {declined:?}")),
     }
 }
@@ -1010,7 +1054,7 @@ fn bored_and_cut_as_drawn(blocks: impl IntoIterator<Item = Turned>) {
                 panic!("the block with {what}, its corner right, given {by}: {declined:?}")
             });
             let why = match moved.difference(tool) {
-                Ok(made) => strays(&made, &expected, &written),
+                Ok(made) => strays(&made, &expected),
                 Err(declined) => Some(format!("is declined: {declined:?}")),
             };
             wrong.extend(why.map(|why| {
