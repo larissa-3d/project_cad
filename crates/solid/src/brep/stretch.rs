@@ -299,3 +299,6 @@ fn lowest(places: impl IntoIterator<Item = f64>, f: impl Fn(f64) -> f64) -> f64 
         .min_by(|one, other| one.1.total_cmp(&other.1))
         .map_or(f64::NAN, |(t, _)| t)
 }
+
+#[cfg(test)]
+mod tests;

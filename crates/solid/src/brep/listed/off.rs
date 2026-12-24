@@ -112,3 +112,6 @@ pub(super) fn furthest(listing: &Listing) -> usize {
     let most = off.iter().copied().fold(0.0, f64::max) - Scale::of(reach).eps();
     off.iter().position(|&off| off >= most).unwrap_or(0)
 }
+
+#[cfg(test)]
+mod tests;
