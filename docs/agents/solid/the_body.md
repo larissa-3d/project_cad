@@ -182,11 +182,13 @@ It can:
   and the flux through the strip from the edge to its foot is added, the
   strips of the faces round an edge meeting along that edge. At a pole or an
   apex the edge is run on along its own meridian, where the 1-form is
-  nought: the turn there is the floors'. What is read along an edge that
-  stands off a wall is of the wall's own radius, never of the edge's
-  distance to the axis. An edge that ends on its vertices and lies on its
-  faces, to within so many roundings of the reach (`ROUNDINGS`), is owed
-  nothing, and keeps its closed form to the bit.
+  nought: the turn there is the floors'. An edge that stands off a wall and
+  has no closed form there is read along its foot, so at the wall's own
+  radius, never at the edge's distance to the axis. An edge that ends on its
+  vertices and lies on its faces, to within so many roundings of the reach
+  (`ROUNDINGS`), is owed nothing and is read where it stands, to the bit. The
+  reach is that of everything the body has met, a far tool included, since a
+  corner that tool cut carries the rounding of its coordinates.
 - **No seams.** A cylinder's face may go all the way round, and a whole ring
   torus too, its chart cut at a seam that is no edge. A whole circle is an
   edge with no vertex — which is how the application will want to pick it, and

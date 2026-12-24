@@ -111,9 +111,9 @@ Back to the [crate page](README.md).
   Way in: `brep::Body::area`, `Integrand`, `Meridian::integrating`, `Body::area_of`
 - What closes the boundary the volume and the areas are read over, where an edge ends short of its
   vertex or stands off a face that uses it: the stretch run on to the vertex, on every surface, and
-  the strip from the edge to its foot on the face; nothing where both stand within the rounding of
-  the reach (#1317). It reads how fast a place moves on a surface as its parameters do, and how fast
-  the parameters move as the place does
+  the strip from the edge to its foot on the face, along which such an edge is read; nothing where
+  both stand within the rounding of the reach (#1317). It reads how fast a place moves on a surface
+  as its parameters do, and how fast the parameters move as the place does
   File: `solid/src/brep/volume/closing.rs`, `brep/surface/speeds.rs`
   Way in: `Body::closing`, `Reading`, `ROUNDINGS`, `Surface::tangents`, `Surface::pace`
 - The shortest distance between two vertices or edges of an exact body, by their names, whichever

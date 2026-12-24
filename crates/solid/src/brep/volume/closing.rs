@@ -22,7 +22,8 @@
 //! is owed there as anywhere.
 //!
 //! An edge that ends on its vertices and lies on its faces, to within
-//! [`ROUNDINGS`], is owed none of it.
+//! [`ROUNDINGS`] of the body's reach, is owed none of it, and is read where
+//! it stands.
 
 use std::f64::consts::{FRAC_PI_2, TAU};
 
@@ -42,6 +43,14 @@ use crate::brep::trace::Trace;
 /// from, and a line of the reach's own length through a direction of unit
 /// length to within a rounding of it. Below that, a strip is the rounding of
 /// the two places it runs between and nothing else.
+///
+/// The reach is that of everything the body has met, not of the body as it
+/// stands: a corner a tool cut carries the rounding of that tool's own
+/// coordinates, however far out they ran. So on a small body that met a very
+/// far tool, an edge may stand off its face by far more than its own
+/// coordinates round to and still be read as lying on it. What is left out is
+/// then no more than this share of the reach, some nine thousand times under
+/// the tolerance, times the edge's length and its distance to the origin.
 const ROUNDINGS: f64 = 512.0;
 
 /// Along how many equal parts an edge is held against its foot, at their
@@ -59,9 +68,9 @@ pub(super) struct Reading<'a> {
     pub from: f64,
     pub to: f64,
     pub trace: Option<Trace>,
-    /// Whether the 1-form was read along the trace, in closed form: the
+    /// Whether the 1-form is read along the trace, in closed form: the
     /// foot of the edge is then the trace itself, and otherwise where the
-    /// surface sees each point of the curve, which the quadrature reads.
+    /// surface sees each point of the curve.
     pub closed: bool,
 }
 
@@ -69,22 +78,28 @@ pub(super) struct Reading<'a> {
 type Run = [DVec3; 2];
 
 impl Body {
-    /// What the integral over a face is still owed along an edge, run the
-    /// edge's own way.
-    pub(super) fn closing(&self, edge: &Edge, reading: &Reading) -> f64 {
-        let told = ROUNDINGS * f64::EPSILON * self.scale.reach();
-        let strip = if reading.integrand == Integrand::Area || reading.fits(told) {
-            0.0
-        } else {
-            reading.strip()
-        };
+    /// How far off a place may stand and still be where it is said to be.
+    pub(super) fn told(&self) -> f64 {
+        ROUNDINGS * f64::EPSILON * self.scale.reach()
+    }
+
+    /// What running an edge on to its vertices adds to the integral over a
+    /// face, run the edge's own way: nothing at an end that stands on its
+    /// vertex, where the edge `fits` the face.
+    pub(super) fn closing(&self, edge: &Edge, reading: &Reading, fits: bool) -> f64 {
         let Some([start, end]) = edge.ends else {
-            return strip;
+            return 0.0;
         };
         let run_on = |along: f64, vertex| {
-            reading.run_on(along, self.vertex(vertex).point, told, self.scale.eps())
+            let vertex = self.vertex(vertex).point;
+            let end = reading.curve.point(reading.at(along));
+            if fits && end.distance(vertex) <= self.told() {
+                0.0
+            } else {
+                reading.run_on(along, end, vertex, self.scale.eps())
+            }
         };
-        strip + run_on(1.0, end) - run_on(0.0, start)
+        run_on(1.0, end) - run_on(0.0, start)
     }
 }
 
@@ -105,21 +120,14 @@ impl Reading<'_> {
         }
     }
 
-    /// Whether the edge is a line and its foot one too, on a plane or along
-    /// a ruling: the two part evenly from one end to the other.
-    fn straight(&self) -> bool {
-        match (self.curve, self.foot_trace()) {
-            (Curve::Line(_), Some(Trace::Segment { from, to })) => {
-                from.x == to.x || matches!(self.surface, Surface::Plane(_))
-            }
-            _ => false,
-        }
-    }
-
     /// Whether the edge lies on the face, no further off its foot than
-    /// `told`.
-    fn fits(&self, told: f64) -> bool {
-        let parts = if self.straight() { 1 } else { PLACES };
+    /// `told`: a line, which parts from a plane or a ruling evenly and bends
+    /// away from a round one way only, is held at its ends and halfway.
+    pub(super) fn fits(&self, told: f64) -> bool {
+        let parts = match self.curve {
+            Curve::Line(_) => 2,
+            _ => PLACES,
+        };
         (0..=parts).all(|place| {
             let along = f64::from(place) / f64::from(parts);
             let foot = self.surface.point(self.seen(along));
@@ -127,12 +135,33 @@ impl Reading<'_> {
         })
     }
 
-    /// The flux through the strip between the edge and its foot.
-    fn strip(&self) -> f64 {
+    /// What an edge standing off the face adds, a closed form apart: the
+    /// 1-form along its foot, which alone runs on the surface, and the strip
+    /// across to it, which an area is owed none of.
+    pub(super) fn standing_off(&self) -> f64 {
+        if self.closed && self.integrand == Integrand::Area {
+            return 0.0;
+        }
         gauss(self.panels(), |t| {
             let edge = [self.curve.point(t), self.curve.derivative(t)];
-            across(edge, self.foot(t, edge))
+            let foot = self.foot(t, edge);
+            let own = if self.closed {
+                0.0
+            } else {
+                self.integrand
+                    .density(self.surface, self.anchor, foot[0], foot[1])
+            };
+            own + self.strip(edge, foot)
         })
+    }
+
+    /// What the strip from an `edge` across to its `foot` adds: its flux, and
+    /// nothing to an area, no face holding it.
+    fn strip(&self, edge: Run, foot: Run) -> f64 {
+        match self.integrand {
+            Integrand::Flux => across(edge, foot),
+            Integrand::Area => 0.0,
+        }
     }
 
     /// The foot of the edge at the parameter `t`, where it runs as `edge`.
@@ -168,13 +197,10 @@ impl Reading<'_> {
             .collect()
     }
 
-    /// What running the edge on from its point `along` it to `vertex` adds:
-    /// nothing where it ends there, within `told`.
-    fn run_on(&self, along: f64, vertex: DVec3, told: f64, eps: f64) -> f64 {
-        let (end, seen) = (self.curve.point(self.at(along)), self.seen(along));
-        if end.distance(vertex) <= told && self.surface.point(seen).distance(end) <= told {
-            return 0.0;
-        }
+    /// What running the edge on to `vertex` from `end`, its point `along` it,
+    /// adds.
+    fn run_on(&self, along: f64, end: DVec3, vertex: DVec3, eps: f64) -> f64 {
+        let seen = self.seen(along);
         let from = match self.surface {
             Surface::Torus(torus) => DVec2::new(seen.x, torus.windowed(seen.y)),
             _ => seen,
@@ -186,11 +212,7 @@ impl Reading<'_> {
             let [round, up] = self.surface.tangents(at);
             let foot = [self.surface.point(at), round * pace.x + up * pace.y];
             let edge = [end.lerp(vertex, share), vertex - end];
-            let strip = match self.integrand {
-                Integrand::Flux => across(edge, foot),
-                Integrand::Area => 0.0,
-            };
-            self.form(at, pace, foot) + strip
+            self.form(at, pace, foot) + self.strip(edge, foot)
         })
     }
 
@@ -213,12 +235,10 @@ impl Reading<'_> {
         let near = |angle: f64, near: f64| angle + TAU * ((near - angle) / TAU).round();
         match self.surface {
             Surface::Plane(_) => foot,
-            Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_) => {
+            Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_) | Surface::Sphere(_) => {
                 DVec2::new(near(foot.x, from.x), foot.y)
             }
-            Surface::Sphere(_) | Surface::Torus(_) => {
-                DVec2::new(near(foot.x, from.x), near(foot.y, from.y))
-            }
+            Surface::Torus(_) => DVec2::new(near(foot.x, from.x), near(foot.y, from.y)),
         }
     }
 
