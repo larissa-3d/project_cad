@@ -14,6 +14,13 @@
 //!   what is refused so since is a drawing clipped behind a plane, made of
 //!   facets and of no exact surface —
 //!   `a_body_of_no_exact_surface_is_told_no_step_is_written_because_it_is_not_exact`
+//!
+//! Closes #1329 — the whole transcription is in
+//! `crates/solid/tests/a_step_solid_with_no_face_is_refused_read_or_written.rs`;
+//! this is the sentence the interface says for the export of an empty part.
+//! - Writing: exporting a body with no face is refused with its own reason: no
+//!   STEP was written, the part holding no matter —
+//!   `a_part_holding_no_matter_is_told_no_step_is_written_because_it_holds_none`
 
 use larissa_prefs::Command;
 
@@ -89,5 +96,15 @@ fn a_body_of_no_exact_surface_is_told_no_step_is_written_because_it_is_not_exact
     assert!(
         said.contains("exact"),
         "the reader is told the body is not exact: {said}",
+    );
+}
+
+#[test]
+fn a_part_holding_no_matter_is_told_no_step_is_written_because_it_holds_none() {
+    let said = unwritten(&Catalogue::french(), Unwritten::Empty);
+
+    assert_eq!(
+        said,
+        "Le fichier STEP n'a pas été écrit : la pièce ne contient pas de matière."
     );
 }

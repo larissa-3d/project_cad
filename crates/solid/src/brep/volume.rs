@@ -55,7 +55,8 @@ impl Integrand {
 impl Body {
     pub fn volume(&self) -> f64 {
         let flux: f64 = self.face_ids().flat_map(|face| self.fluxes(face)).sum();
-        flux / 3.0
+        // The sum of no float is -0.0, which adding 0.0 turns to 0.0.
+        (flux + 0.0) / 3.0
     }
 
     fn fluxes(&self, face: FaceId) -> impl Iterator<Item = f64> + '_ {

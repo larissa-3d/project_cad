@@ -47,13 +47,18 @@ Back to the [`larissa_solid` index](README.md).
 
 ## What a STEP file is declined for on purpose
 
-Each form is declined by the face, the edge or the curve that writes it, and
-held in `solid/tests/a_step_face_parted_on_its_plane_and_a_curve_trimmed_twice_read_exact.rs`
+Each form is declined by the shell, the face, the edge or the curve that writes
+it, and held in `solid/tests/a_step_face_parted_on_its_plane_and_a_curve_trimmed_twice_read_exact.rs`
 or, on the surfaces a curve sweeps, in
 `solid/tests/a_step_surface_swept_from_a_trimmed_curve_reads_exact_or_is_declined_by_its_face.rs`
-(#1210), or in `solid/tests/a_part_other_cad_programs_wrote_reads_from_step.rs`
-where #1198 decided it.
+(#1210), in `solid/tests/a_part_other_cad_programs_wrote_reads_from_step.rs`
+where #1198 decided it, or in
+`solid/tests/a_step_solid_with_no_face_is_refused_read_or_written.rs` (#1329).
 
+- **A solid one of whose closed shells lists no face** (`Unread::EmptyShell`),
+  its outer one or a void's: declined by the shell, before any face of the solid
+  is read, and the whole file with it. Larissa writes none: a part one body of
+  which is empty is not written (`Unwritten::Empty`).
 - **A curve that is no line or circle, drawn in one plane between two of its
   faces**, is read where the two faces are one once the shell is tidied:
   whatever it does between its ends, no edge of the solid runs along it. It is

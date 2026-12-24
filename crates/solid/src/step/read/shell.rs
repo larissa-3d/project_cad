@@ -132,7 +132,8 @@ pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<(Listing, Num
 /// The solid's closed shells, each with whether its faces keep the sense the
 /// file gives them: the outer one, which does, then each void, an oriented
 /// shell that turns every face of its closed shell, and every bound of it,
-/// the other way where its orientation is false.
+/// the other way where its orientation is false. One listing no face declines
+/// the solid, by its number.
 fn shells(exchange: &Exchange, solid: usize) -> Result<Vec<(Entity<'_>, bool)>, Unread> {
     let solid = exchange.entity(solid)?;
     let voids = match solid.keyword {
@@ -140,11 +141,17 @@ fn shells(exchange: &Exchange, solid: usize) -> Result<Vec<(Entity<'_>, bool)>, 
         "BREP_WITH_VOIDS" => solid.references(2)?,
         _ => return Err(solid.unheld()),
     };
-    let mut shells = vec![(exchange.expect(solid.reference(1)?, "CLOSED_SHELL")?, true)];
+    let closed = |number| {
+        let shell = exchange.expect(number, "CLOSED_SHELL")?;
+        if shell.list(1)?.is_empty() {
+            return Err(Unread::EmptyShell { shell: number });
+        }
+        Ok(shell)
+    };
+    let mut shells = vec![(closed(solid.reference(1)?)?, true)];
     for void in voids {
         let void = exchange.expect(void, "ORIENTED_CLOSED_SHELL")?;
-        let shell = exchange.expect(void.reference(2)?, "CLOSED_SHELL")?;
-        shells.push((shell, void.flag(3)?));
+        shells.push((closed(void.reference(2)?)?, void.flag(3)?));
     }
     Ok(shells)
 }

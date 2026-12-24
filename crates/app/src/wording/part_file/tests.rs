@@ -47,6 +47,16 @@
 //!   apart, the three naming one edge, from an edge off its faces and from a
 //!   trim off its corner —
 //!   `every_other_way_a_step_file_is_declined_is_told_apart_naming_what_it_stops_at`
+//!
+//! Closes #1329 — the whole transcription is in
+//! `crates/solid/tests/a_step_solid_with_no_face_is_refused_read_or_written.rs`;
+//! this is the sentence the interface says for a STEP of an empty solid.
+//! - Reading: a solid whose `CLOSED_SHELL` lists no face is refused by a reason
+//!   of its own, said in French in the window like the others: the solid is
+//!   empty, by the number of its shell —
+//!   `a_step_of_a_solid_with_no_face_is_told_which_shell_is_empty`; told apart
+//!   from every other —
+//!   `every_other_way_a_step_file_is_declined_is_told_apart_naming_what_it_stops_at`
 
 use std::collections::BTreeSet;
 
@@ -246,8 +256,18 @@ fn a_step_refused_for_a_corner_is_told_which_edge_the_corner_ends() {
 }
 
 #[test]
+fn a_step_of_a_solid_with_no_face_is_told_which_shell_is_empty() {
+    let said = declined(Unread::EmptyShell { shell: 166 });
+
+    assert_eq!(
+        said,
+        "Le solide que décrit ce fichier STEP est vide : sa coque #166 n'a aucune face."
+    );
+}
+
+#[test]
 fn every_other_way_a_step_file_is_declined_is_told_apart_naming_what_it_stops_at() {
-    let ways: [(Unread, &[&str]); 11] = [
+    let ways: [(Unread, &[&str]); 12] = [
         (Unread::Malformed { entity: Some(12) }, &["#12"]),
         (Unread::Malformed { entity: None }, &[]),
         (Unread::NoSolid, &[]),
@@ -264,6 +284,7 @@ fn every_other_way_a_step_file_is_declined_is_told_apart_naming_what_it_stops_at
         (Unread::TrimOffItsVertex { edge: 585 }, &["#585"]),
         (Unread::CornerOffItsEdges { edge: 585 }, &["#585"]),
         (Unread::FaceInsideOut { face: 17 }, &["#17"]),
+        (Unread::EmptyShell { shell: 166 }, &["#166"]),
         (Unread::Declined(Declined::Unsupported), &[]),
     ];
 
@@ -289,7 +310,7 @@ fn every_other_way_a_step_file_is_declined_is_told_apart_naming_what_it_stops_at
 
     assert_eq!(
         said.len(),
-        12,
+        13,
         "two ways a STEP file is declined read the same: {said:?}"
     );
 }

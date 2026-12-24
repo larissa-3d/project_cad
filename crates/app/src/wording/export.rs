@@ -36,6 +36,7 @@ pub fn faceted(lang: &Catalogue) -> String {
 
 pub fn unwritten(lang: &Catalogue, refused: Unwritten) -> String {
     match refused {
+        Unwritten::Empty => lang.t("export.empty"),
         Unwritten::Faceted => faceted(lang),
         Unwritten::Unfitted => lang.t("export.unfitted"),
     }

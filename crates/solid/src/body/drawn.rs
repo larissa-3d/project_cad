@@ -131,10 +131,11 @@ impl Drawn {
     /// The volume the triangles enclose, from the signed volumes of the
     /// tetrahedra they make with the origin.
     pub fn volume(&self) -> f64 {
-        self.triangles
-            .iter()
+        let volume: f64 = (self.triangles.iter())
             .map(|[a, b, c]| a.dot(b.cross(*c)) / 6.0)
-            .sum()
+            .sum();
+        // The sum of no float is -0.0, which adding 0.0 turns to 0.0.
+        volume + 0.0
     }
 
     /// What the triangles of each of a body's `count` faces enclose with

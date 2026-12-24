@@ -16,6 +16,7 @@ Back to the [index](../README.md).
 - [`code_map_spheres_and_tori.md`](code_map_spheres_and_tori.md): read it when the work touches a sphere, a torus, a round face or its triangles, or a distance between two elements of an exact body.
 - [`code_map_surface_meets.md`](code_map_surface_meets.md): read it when the work touches two walls at an angle, a cone pair, a conic or a plane a hair from an edge.
 - [`code_map_files.md`](code_map_files.md): read it when the work touches an STL or a STEP file, written or read.
+- [`code_map_step_tests.md`](code_map_step_tests.md): read it when looking for the test that holds a part or a form of a STEP file read, or before adding one.
 
 ## Subject pages
 
