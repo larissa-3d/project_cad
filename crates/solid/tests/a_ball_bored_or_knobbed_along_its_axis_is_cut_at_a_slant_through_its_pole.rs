@@ -7,9 +7,10 @@
 //! knob's rim on the ball passes within `FRONT`, some 2.9° about a pole
 //! (`brep/tessellation/outline/central.rs`), of a pole of the chart the cut
 //! reads the sphere on (#962). For this ball and bore, whose rim stands
-//! 11.5° from the pole, that is tilts of some 9° to 14°. There, the order of
-//! the steps and the side kept decide whether the part builds, and why it
-//! declines when it does not.
+//! 11.5° from the pole, that is tilts of some 9° to 14°. There, the cut
+//! first is built, either side kept, the bore or the knob after having the
+//! sphere read about another axis again (#1209); the cut last is built
+//! keeping the cap, and declined keeping the rest.
 //!
 //! Closes #1107.
 //! - A ball about z bored along z through its centre, then cut through its
@@ -47,16 +48,18 @@
 //!   `a_chamfer_and_a_fillet_fill_a_concave_edge_up_to_a_curved_end.rs`,
 //!   `src/body/tests.rs`, `src/brep/relation/tests/round.rs` and
 //!   `src/brep/relation/tests/crossing/pierced.rs`. Running them unedited is
-//!   the answer
+//!   the answer, but for #956's ball turned about x, whose decline near its
+//!   chart's poles #1209 turned into a build
 //!
 //! Beyond the criteria — a pin, not a criterion of #1107 — inside #1133's
 //! band, at 12°, each order and each side is held to what it does today, so
-//! that a change there is seen. The ball bored then cut is built, sound and
-//! of the arithmetic's volume keeping the cap, and declined `Undrawn`
-//! keeping the rest. Knobbed then cut, it does the same. Cut first, then
-//! bored or knobbed, it is declined `Unsupported`. #1133 is what
+//! that a change there is seen. The ball cut first, then bored or knobbed,
+//! is built, sound and of the arithmetic's volume either side kept: declined
+//! `Unsupported` until #1209, which reads the cut ball about the bore's or
+//! the knob's axis. Bored or knobbed first, then cut, it is built so keeping
+//! the cap, and declined `Undrawn` keeping the rest. #1133 is what
 //! turns those declines into bodies, and this test with them:
-//! `a_ball_bored_or_knobbed_along_z_cut_through_its_pole_where_the_rim_runs_near_a_pole_of_the_cut_s_chart_is_built_or_declined_as_today_by_order_and_side`.
+//! `a_ball_bored_or_knobbed_along_z_and_cut_through_its_pole_where_the_rim_runs_near_a_pole_of_the_cut_s_chart_is_built_cut_first_and_declined_cut_last_keeping_the_rest`.
 
 use std::f64::consts::{PI, TAU};
 
@@ -541,16 +544,14 @@ impl Today {
 
 /// Inside #1133's band, at [`NEAR_A_POLE_OF_THE_CUT_S_CHART`], through
 /// either pole and towards three ways, either side kept, each order held to
-/// what it does today, so that a change there is seen. The ball bored along
-/// z then cut: built, sound and of the arithmetic's volume keeping the cap,
-/// declined `Undrawn` keeping the rest. Cut then bored: declined
-/// `Unsupported` either side, keeping the cap as #962 declines it. Knobbed
-/// at the other pole then cut: built keeping the cap, declined `Undrawn`
-/// keeping the rest. Cut then knobbed, keeping the rest, which the knob
-/// stands clear of: declined `Unsupported`, as the cut then the bore. #1133
-/// turns the declines into bodies, and this test with them.
+/// what it does today, so that a change there is seen. The ball cut then
+/// bored along z: built, sound and of the arithmetic's volume either side.
+/// Cut then knobbed at the other pole, keeping the rest, which the knob
+/// stands clear of: built so too. Bored then cut: built so keeping the cap,
+/// declined `Undrawn` keeping the rest. Knobbed at the other pole then cut:
+/// the same. #1133 turns the declines into bodies, and this test with them.
 #[test]
-fn a_ball_bored_or_knobbed_along_z_cut_through_its_pole_where_the_rim_runs_near_a_pole_of_the_cut_s_chart_is_built_or_declined_as_today_by_order_and_side()
+fn a_ball_bored_or_knobbed_along_z_and_cut_through_its_pole_where_the_rim_runs_near_a_pole_of_the_cut_s_chart_is_built_cut_first_and_declined_cut_last_keeping_the_rest()
  {
     let tilt = NEAR_A_POLE_OF_THE_CUT_S_CHART;
     let ball = ball_about_z();
@@ -593,7 +594,7 @@ fn a_ball_bored_or_knobbed_along_z_cut_through_its_pole_where_the_rim_runs_near_
                         first_cut.difference(&bore_along_z(&first_cut)),
                         side.bored(tilt),
                         side.bored_curved(tilt),
-                        Today::Declined(Declined::Unsupported),
+                        Today::Built,
                     ),
                     (
                         "knobbed first at the other pole",
@@ -612,7 +613,7 @@ fn a_ball_bored_or_knobbed_along_z_cut_through_its_pole_where_the_rim_runs_near_
                         first_cut.union(&knob_at(&first_cut, -pole)),
                         side.knobbed(tilt),
                         side.knobbed_curved(tilt),
-                        Today::Declined(Declined::Unsupported),
+                        Today::Built,
                     ));
                 }
                 for (order, step, kept, curved, was) in steps {

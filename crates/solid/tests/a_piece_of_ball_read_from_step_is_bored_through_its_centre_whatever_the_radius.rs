@@ -43,6 +43,12 @@
 //! - found beside it, older than #1209: a ball of ours that never went through
 //!   a file is bored with its rims by the pole it was turned about —
 //!   `a_ball_added_to_or_cut_out_of_the_edge_of_a_block_is_bored_with_its_rims_by_the_pole_it_was_turned_about`
+//!
+//! Beyond the criteria — a pin: a ball holding the mouths of a hole off its
+//! centre, which are no circles, is read about no other axis, and a bore whose
+//! rims run by its pole stays declined, though one whose rims stand clear of it
+//! is built —
+//!   `a_ball_with_a_hole_off_its_centre_is_still_declined_a_bore_with_its_rims_by_its_pole`
 
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
@@ -398,4 +404,22 @@ fn a_ball_added_to_or_cut_out_of_the_edge_of_a_block_is_bored_with_its_rims_by_t
         bored_wrong((piece, &made), seat, &[DVec3::Z], &[2.0, 2.5, 3.0])
     });
     none_is(wrong.collect());
+}
+
+#[test]
+fn a_ball_with_a_hole_off_its_centre_is_still_declined_a_bore_with_its_rims_by_its_pole() {
+    let holed = turned(TAU, DAffine3::IDENTITY)
+        .difference(&rod(DVec3::Y * 3.5, DVec3::X, 0.5))
+        .expect("the hole off the centre is bored");
+    let along = DVec3::new(0.5, 0.0, 0.75_f64.sqrt());
+    let bored = |radius| {
+        (holed.difference(&rod(DVec3::ZERO, along, radius)))
+            .map(|body| holed.volume() - body.volume())
+    };
+
+    let left_of = |radius: f64| 4.0 * PI / 3.0 * (BALL * BALL - radius * radius).powf(1.5);
+    let taken = 4.0 * PI / 3.0 * BALL.powi(3) - left_of(2.0);
+    let clear = bored(2.0).expect("the rims stand 23.6° off the axis, the pole 30°");
+    assert!((clear - taken).abs() <= WITHIN * holed.volume());
+    assert_eq!(bored(2.5), Err(Declined::Unsupported));
 }

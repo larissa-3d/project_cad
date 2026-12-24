@@ -3,16 +3,17 @@
 //! equator about z, and decision 12 lays its wall onto the touch. Where the
 //! shaft's end plane stands inside the band between those circles, the
 //! boolean is built as it is beside a ball turned about z, the shaft's own
-//! axis, whatever axis the ball was turned about — short of one that lays
-//! those circles near the poles of its chart, which is #962's.
+//! axis, whatever axis the ball was turned about: where its chart lays those
+//! circles near its poles (#962), it is read about the shaft's axis (#1209).
 //!
 //! Closes #1109.
 //! - A ball of radius 5 turned at a slant, about (1, 0, 1)/√2, and a shaft
 //!   along z through its centre of radius 5 − 2, 5 and 15 tolerances whose
 //!   end planes stand at z = ±(a − 1e-5): joined and cut, both orders,
 //!   built, sound, the volume the coaxial case gives. (The ball turned about
-//!   x is #962's: there the shaft's circles z = ±a run within `FRONT` of the
-//!   x chart's poles, and #956 declines them on purpose.) —
+//!   x was #962's: there the shaft's circles z = ±a run within `FRONT` of the
+//!   x chart's poles, and #956 declined them on purpose. It is built since
+//!   #1209, as told below.) —
 //!   `a_ball_turned_at_a_slant_joined_with_or_cut_by_a_shaft_along_z_through_its_centre_a_hair_under_its_radius_ending_inside_the_band_is_built_sound_and_holds_what_the_coaxial_case_holds`.
 //!   Read as: a tolerance the kernel's at the reach the ball and the shaft
 //!   are read at, as #956's shafts take it — 10 for a shaft standing out to
@@ -33,16 +34,16 @@
 //!   `src/brep/selection/tests/round.rs`,
 //!   `src/brep/tessellation/sampling/tests/rows.rs` and
 //!   `crates/part/tests/the_exact_kernel_turns_the_part.rs`; running them
-//!   unchanged is the answer
+//!   unchanged is the answer, but for the ball turned about x, told of below
 //!
-//! The ball turned about x is left to #962. Beside it every one of these
-//! shafts is declined `Unsupported`, in every order, the shaft first too:
-//! the circles z = ±a run within `FRONT` — 0.05 of the radius, about 2.9°,
-//! in `tessellation/outline/central.rs` — of the poles (±5, 0, 0) of its
-//! chart, and
-//! `a_ball_turned_about_x_joined_with_or_cut_by_a_shaft_along_z_through_its_centre_is_declined_where_the_rims_pass_near_its_chart_s_poles_and_built_further_off`,
-//! in #956's file, holds that decline for the shafts from z = −(a − 1e-5).
-//! Building them here would change that test's body.
+//! The ball turned about x was left to #962: the circles z = ±a run within
+//! `FRONT` — 0.05 of the radius, about 2.9°, in
+//! `tessellation/outline/central.rs` — of the poles (±5, 0, 0) of its chart,
+//! and beside it every one of these shafts was declined `Unsupported`. Since
+//! #1209 the ball is read about the shaft's axis there, and
+//! `a_ball_turned_about_x_joined_with_or_cut_by_a_shaft_along_z_through_its_centre_is_built_sound_and_of_the_arithmetic_s_volume_even_where_the_rims_run_through_its_chart_s_poles`,
+//! in #956's file, holds the shafts from z = −(a − 1e-5) built, sound and of
+//! the arithmetic's volume.
 
 use std::f64::consts::{PI, TAU};
 

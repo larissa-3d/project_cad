@@ -58,7 +58,9 @@
 //!   `crates/part/tests/the_exact_kernel_turns_the_part.rs`, and those #1123
 //!   added to `src/brep/tessellation/sampling/axis/tests.rs` and
 //!   `src/brep/tessellation/sampling/cone/lined_up/tests.rs`; this file is a
-//!   new one beside them, and running them unchanged is the answer
+//!   new one beside them, and running them unchanged is the answer,
+//!   but for #956's ball turned about x, whose decline near its chart's
+//!   poles #1209 turned into a build
 //!
 //! Beyond the criteria: each of the band's cuts in under a second. Every
 //! crossed cut of the band took 18 to 21 s on `main` in the triage, and 17.6

@@ -54,9 +54,9 @@
 //!   its edges alone —
 //!   `a_slab_of_a_dome_beside_its_axis_holds_the_volume_its_arithmetic_gives`
 //! - The test of #1209 that holds a very shallow dome by its triangles alone
-//!   holds it by `Body::volume` too, in
-//!   `crates/solid/tests/a_very_shallow_dome_cut_along_two_rims_a_hair_apart_is_drawn.rs`
-//!   — `a_very_shallow_dome_cut_along_two_rims_a_hair_apart_is_drawn_closed_uncrossed_and_of_its_volume`
+//!   holds it by `Body::volume` too — no test: it is held in
+//!   `crates/solid/tests/a_very_shallow_dome_cut_along_two_rims_a_hair_apart_is_drawn.rs`,
+//!   by `a_very_shallow_dome_cut_along_two_rims_a_hair_apart_is_drawn_closed_uncrossed_and_of_its_volume`
 //! - from the issue's "What must not break", the volume of every other body to
 //!   1e-12 relative: a ball, half a ball, a zone of a ball, a ring and a quarter
 //!   of a ring, resting on the origin and carried 100 away, leaning —

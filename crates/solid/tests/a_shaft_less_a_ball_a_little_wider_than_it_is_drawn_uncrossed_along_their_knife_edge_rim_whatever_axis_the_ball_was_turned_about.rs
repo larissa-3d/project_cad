@@ -30,7 +30,8 @@
 //!   `src/brep/selection/tests/round.rs`,
 //!   `src/brep/tessellation/sampling/tests/rows.rs` and
 //!   `crates/part/tests/the_exact_kernel_turns_the_part.rs`; running them
-//!   unchanged is the answer
+//!   unchanged is the answer, but for #956's ball turned about x, whose
+//!   decline near its chart's poles #1209 turned into a build
 //!
 //! Beyond the criteria: the same steps, held to the same checks, for shafts
 //! of 4.6, 4.8, 4.95, 4.97 and 4.98 — the nearer the ball's radius, the
