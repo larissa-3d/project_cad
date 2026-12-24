@@ -62,23 +62,23 @@ impl Body {
 
     /// What each use of an edge adds to the integral over a face, a face of
     /// a cone anchored where `cone.rs` says, a face of a sphere or a torus
-    /// where `round.rs` says, with the stretches of its floors after them.
+    /// where `round.rs` says, a plane read from where `closing.rs` says, with
+    /// the stretches of its floors after them.
     fn integrals(&self, face: FaceId, integrand: Integrand) -> impl Iterator<Item = f64> + '_ {
-        let lying = self.face(face);
-        let surface = self.surface(lying.surface);
-        let anchor = match surface {
+        let surface = self.read_on(face);
+        let anchor = match &surface {
             Surface::Cone(cone) => self.anchor(face, cone),
-            Surface::Sphere(_) | Surface::Torus(_) => self.round_anchor(face, surface),
+            Surface::Sphere(_) | Surface::Torus(_) => self.round_anchor(face, &surface),
             Surface::Plane(_) | Surface::Cylinder(_) | Surface::Elliptic(_) => 0.0,
         };
-        let floors = Meridian::of(surface)
-            .map(|round| self.round_floors(face, surface, &round.integrating(integrand), anchor))
+        let floors = Meridian::of(&surface)
+            .map(|round| self.round_floors(face, &surface, &round.integrating(integrand), anchor))
             .unwrap_or_default();
-        lying
+        self.face(face)
             .loops
             .iter()
             .flatten()
-            .map(move |coedge| self.integral_along(surface, anchor, *coedge, integrand))
+            .map(move |coedge| self.integral_along(&surface, anchor, *coedge, integrand))
             .chain(floors)
     }
 
