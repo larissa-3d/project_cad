@@ -29,10 +29,9 @@ covered once from each side.
    that circle's axis (#938, `combine/charted.rs`), and once more with a
    sphere a bore or a knob through its centre rims near a pole of its chart
    read about that bore's axis, or the one clearest of every circle on it
-   (#1209). Declined
-   unsupported still, it is asked a last time with two walls too near each other to
-   build, or a hole in the flank of a pointed cone, let through, and answers
-   only where the body's drawing holds (11).
+   (#1209). Declined unsupported still, it is asked a last time with two walls
+   too near each other to build, or a hole in the flank of a pointed cone, let
+   through, and answers only where the body's drawing holds (11).
 2. **Relations** of pairs whose faces' boxes overlap (2, 3).
 3. **Corners.** Every edge curve of one operand against every surface of the
    other, and the special points of the relations (4, 5). A curve can only
