@@ -77,16 +77,18 @@ Back to the [crate page](README.md).
   it; a swept curve given trimmed read from the middle of its stretch, the corners of a face and
   whether it faces its surface's way (Lying) telling which part of a surface swept twice it stands
   on, a cone lying on the nappe its face's furthest corner stands on, a circle reaching across its
-  axis read on the lobe its face lies on or, whole, faces out of, a ball turned from a whole circle
-  facing out as OpenCascade reads it; a trimmed conic's stretch kept as its middle, its half and
-  whether it runs up the parameter (Stretch) and holding a point strictly inside it; a trimmed curve
+  axis read on the lobe its face lies on or, whole, faces out of, and declined where only a middle on
+  the axis would tell it, a ball turned from a whole circle facing out as OpenCascade reads it; a
+  trimmed conic's stretch kept as its middle, its half and whether it runs up the parameter
+  (Stretch) and holding a point strictly inside it; a trimmed curve
   read as its basis run the way its sense says, each trim a point or a parameter in the file's
   length or plane-angle unit checked on its edge's vertex, one trimming trimmed curves unwound down
-  to the first that is none (Unwound), for an edge and for a swept surface alike, a stretch whose
-  point and parameter trims disagree or whose conic spans more than a turn declined as malformed,
-  and a polyline whose points stand in line, in order, as a straight edge whose ends stand on the
-  edge's vertices; an offset of a plane, cylinder, cone,
-  sphere or torus as the same kind moved along the basis's normal, declined by name where the basis
+  to the first that is none (Unwound), for an edge and for a swept surface alike, a surface swept
+  from such a one declined where an outermost trim is a parameter alone, a stretch whose point and
+  parameter trims disagree or whose conic spans more than a turn declined as malformed, and a
+  polyline whose points stand in line, in order, within the uncertainty declared or the kernel's
+  tolerance, as a straight edge whose ends stand on the edge's vertices; an offset of a plane,
+  cylinder, cone, sphere or torus as the same kind moved along the basis's normal, declined by name where the basis
   is another surface or the offset closes a radius to nothing (#1198, #1210)
   File: `solid/src/step/read/analytic.rs`, `solid/src/step/read/swept.rs`,
   `solid/src/step/read/trimmed.rs`, `solid/src/step/read/offset.rs`,
@@ -117,15 +119,25 @@ Back to the [crate page](README.md).
   Way in: `step::read`
 - The forms #1210 read or declined for good, each written by hand the way OpenCascade writes it: a
   flat face parted by B-splines from side to side, off one side or in its middle, then bored where
-  they ran; an edge, a raised wall and a turned pin along trimmed curves of trimmed curves; a
-  polyline of points in line; a corner off both the circles it stands on; and what is declined by
-  name: a B-spline off its plane or between two faces facing opposite ways, a trim landing off its
-  corner, a polyline bent or turning back, and the forms [`declined_cases.md`](declined_cases.md)
-  gives a reason for (#1210)
+  they ran, or slit along one, never read as another solid; an edge along trimmed curves of trimmed
+  curves; a polyline of points in line; a corner off both the circles it stands on; and what is
+  declined by name: a B-spline off its plane or between two faces facing opposite ways, a trim landing off its corner, a
+  trimmed curve over a curve on surfaces, a polyline bent or turning back; `held.rs` holds what
+  every such file is held to once read, its faces, its volume and its drawing, or the instance it is
+  declined for (#1210)
   File: `solid/tests/a_step_face_parted_on_its_plane_and_a_curve_trimmed_twice_read_exact.rs`,
   `solid/tests/step_reader/parted_tops.rs`, `solid/tests/step_reader/trimmed_curves.rs`,
-  `solid/tests/step_reader/unread_sweeps.rs`
-  Way in: `step::read`, `Unread::Unheld`, `Unread::UnheldSurface`
+  `solid/tests/step_reader/held.rs`
+  Way in: `step::read`, `Unread::Unheld`, `is_sound`, `declined_for`
+- The surfaces #1210 read swept from a trimmed curve of a trimmed curve, a raised wall and a turned
+  pin whose outermost trims carry points, and the swept or offset ones declined by their face: an
+  outermost trim told by a parameter alone, a trim over a curve on surfaces, and the forms
+  [`declined_cases.md`](declined_cases.md) gives a reason for (#1210)
+  File:
+  `solid/tests/a_step_surface_swept_from_a_trimmed_curve_reads_exact_or_is_declined_by_its_face.rs`,
+  `solid/tests/step_reader/trimmed_curves.rs`, `solid/tests/step_reader/unread_sweeps.rs`,
+  `solid/tests/step_reader/held.rs`
+  Way in: `step::read`, `Unread::UnheldSurface`
 - The NIST test parts of planes, cylinders, cones, spheres and tori alone, written by commercial CAD
   programs, open exact at their faces and their volume: CTC-01 and FTC-06 kept as NIST publishes
   them and bored once read, the others read by an ignored test from the folder `LARISSA_NIST_STEP`

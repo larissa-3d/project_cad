@@ -16,12 +16,25 @@ pub struct Trimmed {
     pub by: By,
 }
 
-/// What a trimmed curve is trimmed by at both its ends.
+/// What a trimmed curve is trimmed by at its two ends.
 #[derive(Clone, Copy, Debug)]
 pub enum By {
     Points,
-    Parameters,
-    Both,
+    Parameters(Counted),
+    /// A point and a parameter at each end.
+    Both(Counted),
+    PointThenParameter(Counted),
+    ParameterThenPoint(Counted),
+}
+
+/// Where the parameters along a curve that is itself trimmed are counted from:
+/// along a line or a circle the two are one.
+#[derive(Clone, Copy, Debug)]
+pub enum Counted {
+    /// From the first trim of the curve trimmed, the way that curve runs.
+    FromItsFirstTrim,
+    /// As the line or the circle underneath counts its own.
+    AlongTheCurveUnderneath,
 }
 
 /// How the curves of the edges of [`a_plate`] are written.
@@ -45,9 +58,12 @@ pub enum Edges<'a> {
 pub enum Walls<'a> {
     /// Planes and cylinders.
     Analytic,
-    /// The line or the circle under each, trimmed as [`Edges::Trimmed`]
-    /// is and ending where its wall does, raised.
-    Raised(&'a [Trimmed]),
+    /// The line under each flat one and the circle under each round one,
+    /// trimmed as [`Edges::Trimmed`] is and ending where its wall does, raised.
+    Raised {
+        flat: &'a [Trimmed],
+        round: &'a [Trimmed],
+    },
 }
 
 /// A line from one point to another, or the quarter of a circle about `center`
@@ -65,6 +81,18 @@ struct Round {
     center: DVec3,
     axis: DVec3,
     starts: f64,
+}
+
+impl By {
+    fn counted(self) -> Counted {
+        match self {
+            By::Points => Counted::FromItsFirstTrim,
+            By::Parameters(counted)
+            | By::Both(counted)
+            | By::PointThenParameter(counted)
+            | By::ParameterThenPoint(counted) => counted,
+        }
+    }
 }
 
 impl Piece {
@@ -138,7 +166,8 @@ pub fn a_plate(edges: Edges, walls: Walls, unit: Angle) -> String {
     ];
     for side in 0..5 {
         let (wall, same_sense) = match (walls, sides[side].round) {
-            (Walls::Raised(chain), _) => {
+            (Walls::Raised { flat, round }, turned) => {
+                let chain = if turned.is_some() { round } else { flat };
                 let (curve, with) = draft.trimmed(sides[side], chain, 0.0);
                 let direction = draft.direction(DVec3::Z);
                 let vector = draft.add(format!("VECTOR('',#{direction},10.)"));
@@ -176,8 +205,8 @@ pub enum Tip {
 
 /// The pin of radius 5 standing on the ground to height 10 under its `tip`,
 /// its side and its tip each a line or a quarter of a circle turned about Z,
-/// written as [`Edges::Trimmed`] is.
-pub fn a_pin_turned_from_trimmed_curves(tip: Tip, chain: &[Trimmed]) -> String {
+/// trimmed as [`Edges::Trimmed`] is by the side's chain and by the tip's.
+pub fn a_pin_turned_from_trimmed_curves(tip: Tip, chains: [&[Trimmed]; 2]) -> String {
     let mut draft = Draft::new();
     let up = |height: f64| DVec3::Z * height;
     let rim = DVec3::new(5.0, 0.0, 10.0);
@@ -201,7 +230,7 @@ pub fn a_pin_turned_from_trimmed_curves(tip: Tip, chain: &[Trimmed]) -> String {
     };
     let (origin, direction) = (draft.point(DVec3::ZERO), draft.direction(DVec3::Z));
     let axis = draft.add(format!("AXIS1_PLACEMENT('',#{origin},#{direction})"));
-    let [side, tip] = [side, tip].map(|piece| {
+    let [side, tip] = [(side, chains[0]), (tip, chains[1])].map(|(piece, chain)| {
         let (curve, with) = draft.trimmed(piece, chain, 0.0);
         let turned = draft.add(format!("SURFACE_OF_REVOLUTION('',#{curve},#{axis})"));
         (turned, with)
@@ -277,6 +306,7 @@ impl Draft {
         };
         let (mut starts, mut way) = (0.0, 1.0);
         for (rank, trimmed) in chain.iter().enumerate() {
+            let counted = trimmed.by.counted();
             let beyond = (chain.len() - 1 - rank) as f64 * 0.25;
             let runs = if trimmed.with { way } else { -way };
             let past = if beyond > 0.0 { 0.0 } else { past };
@@ -285,28 +315,26 @@ impl Draft {
             } else {
                 [high + beyond, low - beyond - past]
             };
-            let [first, second] = [from, to].map(|place| {
-                let parameter = match (place - starts) * way {
-                    along if piece.round.is_none() => along,
-                    turned => {
-                        let turned = if rank == 0 {
-                            turned.rem_euclid(TAU)
-                        } else {
-                            turned
-                        };
-                        turned * self.unit_of_angle.in_a_radian()
-                    }
+            let underneath = rank == 0 || matches!(counted, Counted::AlongTheCurveUnderneath);
+            let [first, second] = [(from, false), (to, true)].map(|(place, last)| {
+                let parameter = match (piece.round, underneath) {
+                    (None, true) => place,
+                    (None, false) => (place - starts) * way,
+                    (Some(_), true) => place.rem_euclid(TAU) * self.unit_of_angle.in_a_radian(),
+                    (Some(_), false) => (place - starts) * way * self.unit_of_angle.in_a_radian(),
                 };
                 let value = format!("PARAMETER_VALUE({parameter:?})");
-                match trimmed.by {
-                    By::Parameters => value,
-                    By::Points => format!("#{}", self.point(at(place))),
-                    By::Both => format!("#{},{value}", self.point(at(place))),
+                match (trimmed.by, last) {
+                    (By::Parameters(_), _)
+                    | (By::PointThenParameter(_), true)
+                    | (By::ParameterThenPoint(_), false) => value,
+                    (By::Both(_), _) => format!("#{},{value}", self.point(at(place))),
+                    _ => format!("#{}", self.point(at(place))),
                 }
             });
             let preferred = match trimmed.by {
                 By::Points => "CARTESIAN",
-                By::Parameters | By::Both => "PARAMETER",
+                _ => "PARAMETER",
             };
             curve = self.add(format!(
                 "TRIMMED_CURVE('',#{curve},({first}),({second}),{},.{preferred}.)",

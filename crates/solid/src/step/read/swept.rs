@@ -4,9 +4,9 @@
 //! sphere or a torus; a line raised into a plane, a circle into a cylinder or
 //! an elliptic wall, an ellipse into an elliptic wall. The curve may be a
 //! stretch of one of them, trimmed however many times over. Any other sweep is
-//! no surface the kernel holds. The sweep's own normal, which the kernel's is held to at a point of
-//! the curve, is `(V × (C − A)) × C′` turned about the axis through `A` along
-//! `V`, and `C′ × V` raised along `V`.
+//! no surface the kernel holds. The sweep's own normal, which the kernel's is
+//! held to at a point of the curve, is `(V × (C − A)) × C′` turned about the
+//! axis through `A` along `V`, and `C′ × V` raised along `V`.
 //!
 //! A curve crossing the axis sweeps the same points twice, once each way.
 //! A cone's face lies on the nappe its corners stand on, and faces the way
@@ -19,7 +19,8 @@
 //! crosses the axis, which sweeps part of the ball twice. A whole circle
 //! reaching across the axis, with no corner off it to tell its lobe, lies on
 //! the lobe its face faces out of. A whole line square to the axis sweeps
-//! its plane twice over with nothing to tell the two apart, and is not read.
+//! its plane twice over with nothing to tell the two apart, and is not read;
+//! nor is a stretch whose middle, where it alone would tell, is on the axis.
 
 use glam::{DVec2, DVec3};
 
@@ -247,7 +248,7 @@ fn turned_line(
 /// lobe its corner furthest from the axis stands on; with none off the axis,
 /// on the one its stretch's middle does, or, a whole circle, on the one the
 /// face faces out of. The torus is read at that lobe's crest. None for a
-/// circle in any other plane.
+/// circle in any other plane, or where that middle is on the axis.
 fn turned_circle(
     turn: &Turn,
     swept: &Swept,
@@ -284,7 +285,13 @@ fn turned_circle(
                 let off = |about: DVec2| ((corner - about).length() - radius).abs();
                 off(mirrored) < off(meridian)
             }
-            (None, Some(stretch)) => turn.off(swept.at(stretch.middle).0).dot(toward) < 0.0,
+            (None, Some(stretch)) => {
+                let side = turn.off(swept.at(stretch.middle).0).dot(toward);
+                if side.abs() <= eps {
+                    return None;
+                }
+                side < 0.0
+            }
             (None, None) => {
                 let (point, running) = swept.at(swept.curve.parameter(center + toward * radius));
                 let swept_out = axis.cross(point - origin).cross(running);

@@ -46,7 +46,9 @@
 //!   `an_offset_surface_offset_from_itself_is_declined_rather_than_followed_round`
 //!
 //! Closes #1210 — the whole transcription is in
-//! `crates/solid/tests/a_step_face_parted_on_its_plane_and_a_curve_trimmed_twice_read_exact.rs`;
+//! `crates/solid/tests/a_step_face_parted_on_its_plane_and_a_curve_trimmed_twice_read_exact.rs`
+//! and, on the surfaces a curve sweeps, in
+//! `crates/solid/tests/a_step_surface_swept_from_a_trimmed_curve_reads_exact_or_is_declined_by_its_face.rs`;
 //! these are the bullets on files no exporter means to write, a trimmed curve
 //! of a trimmed curve being read since.
 //! - trimmed curves trimming each other round in a loop, two of them or three,
