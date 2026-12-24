@@ -17,7 +17,7 @@ use glam::DVec3;
 
 use super::geometry::{Bounding, Followed};
 use super::{Entity, Exchange};
-use crate::brep::{Curve, Line, Plane, Relation, Scale, Surface, relation};
+use crate::brep::{Cone, Curve, Cylinder, Line, Plane, Relation, Scale, Surface, Torus, relation};
 use crate::step::Unread;
 
 /// How many times the uncertainty a file declares its edges may stray from
@@ -138,34 +138,42 @@ fn own(surface: &Surface, points: &[DVec3], scale: Scale) -> Vec<Curve> {
 }
 
 /// The circles two surfaces touch all along, which [`relation`] names none of:
-/// the tube circle a ring ends on where a pipe runs on from it, and the rim of
-/// a wall a ball domes. The first is the ring's: the pipe's own circle, off the
-/// ring's meridian by a rounding of the file's numbers, leaves the ring
-/// undrawn. It is read off the two surfaces and no point of the edge, so that
-/// every arc of one rim follows one circle.
+/// the tube circle a ring ends on where a pipe, a cone, a ball or a second ring
+/// runs on from it, and the rim of a wall a ball domes. The first is the ring's:
+/// the pipe's own circle, off the ring's meridian by a rounding of the file's
+/// numbers, leaves the ring undrawn. It is read off the two surfaces and no
+/// point of the edge, so that every arc of one rim follows one circle.
 fn touched(one: &Surface, other: &Surface, scale: Scale) -> Vec<Curve> {
     ([(one, other), (other, one)].into_iter())
-        .filter_map(|(cut, on)| Some((cut, on, toward(cut, on)?)))
-        .flat_map(|(cut, on, point)| {
-            let mut circles = own(cut, &[point], scale);
+        .flat_map(|(cut, on)| {
+            let mut circles = own(cut, &toward(cut, on), scale);
             circles.retain(|circle| runs_on(circle, on, scale));
             circles
         })
         .collect()
 }
 
-/// A point of the plane `cut` is cut by along the circle it touches `on` along:
-/// the centre of the ball doming a wall, the point of a pipe's axis nearest the
-/// ring it runs on from. None for any other pair, or one to be read the other
-/// way round.
-fn toward(cut: &Surface, on: &Surface) -> Option<DVec3> {
+/// Points of the plane `cut` is cut by along the circle it touches `on` along,
+/// one of them at least off the axis of `cut`: the centre of the ball doming a
+/// wall or ending a ring, the point of a pipe's or a cone's axis nearest the
+/// ring it runs on from, two points of the axis of a second ring, which may
+/// cross the first's at either one. None for any other pair, or one to be read
+/// the other way round: of two rings, whichever the edge names first, the same
+/// one is cut.
+fn toward(cut: &Surface, on: &Surface) -> Vec<DVec3> {
+    let placed = |ring: &Torus| (ring.origin.to_array(), ring.axis.to_array());
     match (cut, on) {
-        (Surface::Cylinder(_), Surface::Sphere(ball)) => Some(ball.middle()),
-        (Surface::Torus(ring), Surface::Cylinder(pipe)) => {
-            let along = (ring.origin - pipe.origin).project_onto_normalized(pipe.axis);
-            Some(pipe.origin + along)
+        (Surface::Cylinder(_) | Surface::Torus(_), Surface::Sphere(ball)) => vec![ball.middle()],
+        (
+            Surface::Torus(ring),
+            Surface::Cylinder(Cylinder { origin, axis, .. })
+            | Surface::Cone(Cone { origin, axis, .. }),
+        ) => vec![origin + (ring.origin - origin).project_onto_normalized(*axis)],
+        (Surface::Torus(ring), Surface::Torus(next)) if placed(ring) < placed(next) => {
+            let centre = next.origin + next.axis * next.center.x;
+            vec![centre, centre + next.axis * next.center.y]
         }
-        _ => None,
+        _ => Vec::new(),
     }
 }
 

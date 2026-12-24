@@ -38,8 +38,10 @@
 //! where it crosses each angle of the sphere's grid, and, where its wall
 //! stands close to another, every circle of both there too ([`axis`]), and a
 //! meridian arc on the round's rows along the meridian ([`round`]), where the
-//! faces of the round are cut in strips; the lattice points those strips add
-//! inside a face are numbered on past every edge's samples.
+//! faces of the round are cut in strips — and, where a face beyond it is laid
+//! out along it too, at the places that one asks for as well: a straight pipe, a
+//! cone, a ball or a second bend after a bend ([`rim`]); the lattice points those
+//! strips add inside a face are numbered on past every edge's samples.
 
 mod abreast;
 mod axis;
@@ -54,6 +56,7 @@ mod elliptic;
 mod ends;
 mod meet;
 mod planes;
+mod rim;
 mod round;
 mod rulings;
 mod slit;
@@ -67,13 +70,13 @@ use glam::DVec3;
 
 use super::contact::{self, Contact, Zones};
 use super::{Cutting, Relays, Touches};
-use crate::brep::curve::{Circle, Curve, Wall};
+use crate::brep::curve::{Curve, Wall};
 use crate::brep::surface::Cylinder;
 use crate::brep::topology::{Body, EdgeId, SurfaceId};
 use abreast::Abreast;
 use axis::Axes;
 use circle::on_circle_by;
-use cone::{Grid, Spun};
+use cone::Grid;
 pub(super) use conic::a_hair_adrift;
 use ends::Ends;
 pub(super) use planes::{on_a_plane, touching_planes};
@@ -240,28 +243,21 @@ impl Samples {
                     let rays = conic::rays_about(conic, walls, &contacts, eps);
                     conic::of_edge(body, edge, conic, (zones, grids, &abreast), &rays, fineness)
                 }
-                Curve::Circle(circle) => match meridian_of(circle, grids, eps) {
-                    Some((surface, round, rows)) => {
-                        let levels = round::levels_along(body, surface, edge, &round, eps);
-                        round::on_meridian(circle, edge, &round, rows, &levels, eps)
-                    }
-                    None => {
-                        let wall = contact::wall_of(circle, walls, eps);
-                        let contact = wall
-                            .and_then(|(surface, _)| contacts.get(surface))
-                            .unwrap_or(&alone);
-                        let on_axis = wall.and_then(|(surface, own)| {
-                            let clear = |point| !zones.crowded(own, point);
-                            axes.widened(contact, (circle, *surface), fineness, eps, clear)
-                        });
-                        let contact = on_axis.as_ref().unwrap_or(contact);
-                        let ends = Ends::of(body, circle, edge);
-                        let planes =
-                            touching_planes(body, circle.center, circle.axis, circle.radius);
-                        let steps = divisions_in(circle.radius, tolerance, span);
-                        on_circle_by(circle, edge, steps, eps, contact, &ends, &planes)
-                    }
-                },
+                Curve::Circle(circle) => rim::of_edge(body, (id, circle), grids, || {
+                    let wall = contact::wall_of(circle, walls, eps);
+                    let contact = wall
+                        .and_then(|(surface, _)| contacts.get(surface))
+                        .unwrap_or(&alone);
+                    let on_axis = wall.and_then(|(surface, own)| {
+                        let clear = |point| !zones.crowded(own, point);
+                        axes.widened(contact, (circle, *surface), fineness, eps, clear)
+                    });
+                    let contact = on_axis.as_ref().unwrap_or(contact);
+                    let ends = Ends::of(body, circle, edge);
+                    let planes = touching_planes(body, circle.center, circle.axis, circle.radius);
+                    let steps = divisions_in(circle.radius, tolerance, span);
+                    on_circle_by(circle, edge, steps, eps, contact, &ends, &planes)
+                }),
                 Curve::Meet(_) => meets[id.0 as usize].clone(),
             };
             let ends: Vec<DVec3> = edge
@@ -367,19 +363,6 @@ impl Samples {
             .iter()
             .position(|vertex| (point - *vertex).length() <= near)
     }
-}
-
-/// The sphere or torus of the body `circle` is a meridian of, with its
-/// surface and how many rows a turn its grid has.
-fn meridian_of(
-    circle: &Circle,
-    grids: &BTreeMap<SurfaceId, Grid>,
-    eps: f64,
-) -> Option<(SurfaceId, Rounded, usize)> {
-    grids.iter().find_map(|(id, grid)| match grid.spun {
-        Spun::Round(round) if round.meridian(circle, eps) => Some((*id, round, grid.rows)),
-        Spun::Round(_) | Spun::Cone(_) => None,
-    })
 }
 
 /// The points of every edge along a meet between its ends, as

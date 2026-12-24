@@ -136,10 +136,7 @@ impl Outline {
         if read == Read::Tilted && !met {
             return None;
         }
-        one_angle_a_line(
-            standing.values_mut().filter_map(|at| at.theta.as_mut()),
-            CLEAR,
-        );
+        one_angle_a_meridian(&mut standing);
         let latitudes = standing.values_mut().filter_map(|at| at.phi.as_mut());
         one_angle_a_line(
             latitudes.chain(&mut lattice.levels),
@@ -346,6 +343,23 @@ impl Outline {
             self.walls.push(self.segments.len() - 1);
         }
         Some(())
+    }
+}
+
+/// The angle about the axis of every meridian of a face made one value as
+/// [`one_angle_a_line`] makes it, and across the break of the chart too: two
+/// arcs of a meridian standing half a turn round, each a file's rounding off
+/// it, are read at half a turn and at minus half a turn (#1311).
+fn one_angle_a_meridian(standing: &mut BTreeMap<usize, Standing>) {
+    let mut angles: Vec<&mut f64> = (standing.values_mut())
+        .filter_map(|at| at.theta.as_mut())
+        .collect();
+    one_angle_a_line(angles.iter_mut().map(|angle| &mut **angle), CLEAR);
+    let lowest = (angles.iter()).fold(f64::INFINITY, |low, angle| low.min(**angle));
+    for angle in angles {
+        if lowest + TAU - *angle <= CLEAR {
+            *angle = lowest;
+        }
     }
 }
 

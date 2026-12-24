@@ -154,7 +154,11 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// 57: a line meets a torus, a cone or a ball at every root however far from
 /// the origin they stand, so a step refused there for a root lost is built
 /// (#1328).
-const REBUILT_BY: u32 = 57;
+/// 58: a rim a bend shares with a straight pipe, a cone, a ball or a second bend
+/// is drawn with the points of both, where it had the first bend's alone, so a
+/// step refused there is built and the triangles along such a rim change
+/// (#1311).
+const REBUILT_BY: u32 = 58;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {

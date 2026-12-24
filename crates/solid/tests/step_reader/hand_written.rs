@@ -1,11 +1,17 @@
 //! STEP files written by hand, entity by entity, to hold the reader to
 //! solids whose every number is known before it reads them.
 
+use std::f64::consts::{FRAC_PI_2, TAU};
+use std::iter::{once, repeat_n};
+
 use glam::{DAffine3, DQuat, DVec3};
 
 pub(super) struct Draft {
     lines: Vec<String>,
     pub(super) unit_of_angle: Angle,
+    /// Whether its points and its directions are written to ten decimals,
+    /// rather than in full.
+    pub(super) rounded: bool,
 }
 
 /// The unit a file gives its plane angles in.
@@ -29,6 +35,14 @@ impl Draft {
         Draft {
             lines: Vec::new(),
             unit_of_angle: Angle::Radian,
+            rounded: false,
+        }
+    }
+
+    fn as_written(&self, vector: DVec3) -> DVec3 {
+        match self.rounded {
+            true => to_ten_decimals(vector),
+            false => vector,
         }
     }
 
@@ -38,6 +52,7 @@ impl Draft {
     }
 
     pub(super) fn point(&mut self, at: DVec3) -> usize {
+        let at = self.as_written(at);
         self.add(format!(
             "CARTESIAN_POINT('',({:?},{:?},{:?}))",
             at.x, at.y, at.z
@@ -45,6 +60,7 @@ impl Draft {
     }
 
     pub(super) fn direction(&mut self, along: DVec3) -> usize {
+        let along = self.as_written(along);
         self.add(format!(
             "DIRECTION('',({:?},{:?},{:?}))",
             along.x, along.y, along.z
@@ -132,15 +148,30 @@ impl Draft {
     /// pole a third of a span along the tangent at a point, and strays a few
     /// ten-thousandths of a millimetre off the circle. `lifted` is how far
     /// its inner poles are moved along the arc's own axis.
-    fn arc_written(
+    pub(super) fn arc_written(
         &mut self,
+        centre: DVec3,
+        start: (usize, DVec3),
+        end: (usize, DVec3),
+        written: Arc,
+    ) -> usize {
+        let axis = (start.1 - centre).cross(end.1 - centre).normalize();
+        self.arc_about(axis, centre, start, end, written)
+    }
+
+    /// The arc about `centre` from one vertex to the next, turning
+    /// anticlockwise about `axis`, up to half a turn. Written as a B-spline
+    /// it keeps four spans to each quarter turn, so that a half circle strays
+    /// no further off its circle than a quarter does.
+    pub(super) fn arc_about(
+        &mut self,
+        axis: DVec3,
         centre: DVec3,
         (start, from): (usize, DVec3),
         (end, to): (usize, DVec3),
         written: Arc,
     ) -> usize {
         let (first, last) = (from - centre, to - centre);
-        let axis = first.cross(last).normalize();
         let radius = first.length();
         let curve = match written {
             Arc::Circle => {
@@ -151,18 +182,22 @@ impl Draft {
                 ))
             }
             Arc::Spline { lifted } => {
-                let span = first.angle_between(last) / 4.0;
+                let sweep = (first.cross(last).dot(axis))
+                    .atan2(first.dot(last))
+                    .rem_euclid(TAU);
+                let spans = 4 * (sweep / FRAC_PI_2 - 1e-9).ceil().max(1.0) as usize;
+                let span = sweep / spans as f64;
                 let third = radius * span / 3.0;
                 let across = axis.cross(first);
                 let mut poles = vec![from];
-                for point in 0..=4 {
-                    let (sine, cosine) = (span * f64::from(point)).sin_cos();
+                for point in 0..=spans {
+                    let (sine, cosine) = (span * point as f64).sin_cos();
                     let at = centre + first * cosine + across * sine + axis * lifted;
                     let along = (across * cosine - first * sine) / radius * third;
                     if point > 0 {
                         poles.push(at - along);
                     }
-                    if point < 4 {
+                    if point < spans {
                         poles.push(at + along);
                     }
                 }
@@ -171,13 +206,19 @@ impl Draft {
                     .iter()
                     .map(|pole| format!("#{}", self.point(to_ten_decimals(*pole))))
                     .collect();
-                let knots: Vec<String> = (0..=4)
-                    .map(|knot| format!("{:?}", ten_decimals(radius * span * f64::from(knot))))
+                let knots: Vec<String> = (0..=spans)
+                    .map(|knot| format!("{:?}", ten_decimals(radius * span * knot as f64)))
+                    .collect();
+                let held: Vec<String> = once(4)
+                    .chain(repeat_n(2, spans - 1))
+                    .chain(once(4))
+                    .map(|held| held.to_string())
                     .collect();
                 self.add(format!(
-                    "B_SPLINE_CURVE_WITH_KNOTS('',3,({}),.UNSPECIFIED.,.F.,.U.,(4,2,2,2,4),({}),\
+                    "B_SPLINE_CURVE_WITH_KNOTS('',3,({}),.UNSPECIFIED.,.F.,.U.,({}),({}),\
                      .UNSPECIFIED.)",
                     poles.join(","),
+                    held.join(","),
                     knots.join(",")
                 ))
             }
@@ -253,7 +294,7 @@ pub enum Arc {
 }
 
 /// A number as CTC-04 writes one.
-fn ten_decimals(number: f64) -> f64 {
+pub(super) fn ten_decimals(number: f64) -> f64 {
     (number * 1e10).round() / 1e10
 }
 

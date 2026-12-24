@@ -56,6 +56,10 @@ Back to the [crate page](README.md).
   `outline/round/floors.rs`, `outline/strips.rs`, `outline/knife.rs`
   Way in: `Rounded`, `on_meridian`, `rows`, `rows_keeping`, `knife::ends`,
   `knife::ends_on_the_grid`, `Outline::rounded`, `Floors`, `Lattice`, `Outline::stripped`
+- The rim a bend shares with a straight pipe, a cone, a ball or a second bend, a meridian of one or
+  more rounds, sampled at the places of every face it bounds (#1311)
+  File: `solid/src/brep/tessellation/sampling/rim.rs`
+  Way in: `rim::of_edge`, `merged`, `levels_along`, `on_circle_by`
 - A face of a sphere that no other chart cuts, bounded by the curve a cylinder meets it along or by
   circles of several axes — a ball bored or notched off its axis, or cut by flats whose planes are
   not parallel, a band such a curve or two such circles wind round — laid out in the sphere's

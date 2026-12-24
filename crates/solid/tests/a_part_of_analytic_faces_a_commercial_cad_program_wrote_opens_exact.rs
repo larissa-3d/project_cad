@@ -31,12 +31,12 @@
 //!   `the_part_nist_published_as_ftc_06_opens_exact`; and the others, which are
 //!   not kept here, each at its faces and its volume, from NIST's own files —
 //!   `the_parts_of_analytic_faces_nist_publishes_open_exact`. Each volume is
-//!   held besides to the one OpenCascade reads in the same file. CTC-04
-//!   and STC-08 open at one to three faces fewer than their files hold: the
-//!   others are planes and fills, each in an open shell of its own beside the
-//!   solid, and none of the solid's. A part that opens is one the next step
-//!   takes: the two kept here are bored where the faces that stopped them meet,
-//!   and clear of every round —
+//!   held besides to the one OpenCascade reads in the same file. CTC-04's two
+//!   files the issue names and STC-08 open at one to three faces fewer than
+//!   their files hold: the others are planes and fills, each in an open shell
+//!   of its own beside the solid, and none of the solid's. A part that opens
+//!   is one the next step takes: the two kept here are bored where the faces
+//!   that stopped them meet, and clear of every round —
 //!   `the_part_nist_published_as_ctc_01_is_bored_where_its_rounds_meet_and_through_its_boss`,
 //!   at (250, -150, -60), where the curve an upright and a lying round meet
 //!   along crosses itself on the side of a foot, which the bore parts in two,
@@ -58,12 +58,11 @@
 //!   and on a part of ours, not turned, whose post ends in a disc that a
 //!   leaning wall's plane runs through, along any chord of its rim —
 //!   `the_flat_end_of_a_post_is_read_flat_whichever_chord_of_its_rim_a_leaning_wall_runs_through`
-//! - NIST publishes CTC-04 as AP242 too, a file the issue does not name —
-//!   no test: the list `the_parts_of_analytic_faces_nist_publishes_open_exact`
-//!   holds is the issue's, which names that part by its two AP203 files alone.
-//!   The AP242 one is of analytic faces as well, but writes rims as B-splines
-//!   run along two faces that touch, and is declined by the first of them,
-//!   `#8526`: reading them is #1208's
+//! - NIST publishes CTC-04 as AP242 too, a file the issue does not name: it is
+//!   of analytic faces as well, and writes rims as B-splines run along two
+//!   faces that touch, which #1208 reads. It joins the list once #1208 and
+//!   #1209 are both there, at its faces and its volume, which OpenCascade reads
+//!   besides — `the_parts_of_analytic_faces_nist_publishes_open_exact`
 //! - CTC-04 reads in a time a user can wait for: what made it wait, the walls
 //!   faced with one another pair by pair and every pair looked for among them
 //!   all, is held on a plate of as many bores —
@@ -264,10 +263,11 @@ const FTC_08: Published = published(
     503_633.020_6,
 );
 
-/// The eleven files #1209's table names, and no other: CTC-01's three, CTC-04's
-/// two, FTC-06's two, FTC-08's two, and STC-06's and STC-08's one each. The
-/// issue names no AP242 file of CTC-04's.
-const PUBLISHED: [Published; 11] = [
+/// The files #1209's table names: CTC-01's three, CTC-04's two, FTC-06's two,
+/// FTC-08's two, and STC-06's and STC-08's one each; and CTC-04's AP242 file,
+/// which the issue does not name and which joins once #1208 and #1209 are both
+/// there.
+const PUBLISHED: [Published; 12] = [
     CTC_01,
     published(
         "nist_ctc_01_asme1_ap203.stp",
@@ -292,6 +292,12 @@ const PUBLISHED: [Published; 11] = [
         405,
         17_518_889.110_6,
         17_518_889.001_7,
+    ),
+    published(
+        "nist_ctc_04_asme1_ap242-e1.stp",
+        483,
+        17_519_780.213_0,
+        17_519_780.218_8,
     ),
     FTC_06,
     published(
@@ -321,8 +327,8 @@ const PUBLISHED: [Published; 11] = [
     ),
 ];
 
-/// CTC-04, as its two files here name it, and the longest either may take to
-/// open: in a debug build they take about 2 s, and took over two minutes before
+/// CTC-04, as its files here name it, and the longest any may take to open: in
+/// a debug build they take a few seconds, and took over two minutes before
 /// #1209.
 const CTC_04: &str = "nist_ctc_04_";
 const LONGEST: Duration = Duration::from_secs(30);
@@ -1636,7 +1642,7 @@ fn text_of(files: &[PathBuf], name: &str) -> String {
 }
 
 #[test]
-#[ignore = "reads eleven of NIST's parts, from the folder LARISSA_NIST_STEP names"]
+#[ignore = "reads NIST's parts that open, from the folder LARISSA_NIST_STEP names"]
 fn the_parts_of_analytic_faces_nist_publishes_open_exact() {
     let Some(folder) = std::env::var_os("LARISSA_NIST_STEP") else {
         eprintln!("LARISSA_NIST_STEP names no folder: nothing is read, and nothing held");

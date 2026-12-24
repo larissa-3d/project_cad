@@ -51,7 +51,9 @@
 //!   `a_b_spline_between_a_wall_and_a_ball_touching_it_at_one_point_is_declined_by_its_number`
 //! - CTC-05 AP242 gets past the reader's units, and is declined by its face
 //!   `#1404`, on a B-spline surface; CTC-04 AP242 gets past the edge `#8527`,
-//!   and is declined by the kernel, which #1209 follows up —
+//!   and opens as one solid, at the faces OpenCascade reads in its solid, its
+//!   volume held in
+//!   `a_part_of_analytic_faces_a_commercial_cad_program_wrote_opens_exact.rs` —
 //!   `nist_s_ctc_04_and_ctc_05_get_past_the_forms_they_are_written_in`
 
 use std::f64::consts::{FRAC_PI_2, PI};
@@ -63,7 +65,7 @@ use larissa_solid::brep::Scale;
 use larissa_solid::profile::{Contour, Frame, Profile};
 use larissa_solid::soundness::{closed, uncrossed};
 use larissa_solid::step::Unread;
-use larissa_solid::{Body, Declined, Loop, step};
+use larissa_solid::{Body, Loop, step};
 use step_reader::hand_written::{self, Arc};
 
 mod step_reader;
@@ -468,12 +470,16 @@ fn step_files_under(folder: &Path) -> Vec<PathBuf> {
     found
 }
 
+/// The faces CTC-04's AP242 file opens as, which are the ones OpenCascade reads
+/// in its solid.
+const CTC_04_FACES: usize = 483;
+
 /// Reads every file of NIST's set, a few at a time, saying what each comes to,
-/// and holds the two #1208 is about to what they are declined for now that
-/// their unit and their edge `#8527` are read. The others are only read: what
-/// each comes to is another issue's.
+/// and holds the two #1208 is about to what they come to now that their unit
+/// and their edge `#8527` are read: CTC-05 is declined, and CTC-04 opens. The
+/// others are only read: what each comes to is another issue's.
 #[test]
-#[ignore = "reads NIST's whole set, minutes long, from the folder LARISSA_NIST_STEP names"]
+#[ignore = "reads NIST's whole set from the folder LARISSA_NIST_STEP names"]
 fn nist_s_ctc_04_and_ctc_05_get_past_the_forms_they_are_written_in() {
     let Some(folder) = std::env::var_os("LARISSA_NIST_STEP") else {
         eprintln!("LARISSA_NIST_STEP names no folder: nothing is read, and nothing held");
@@ -512,8 +518,9 @@ fn nist_s_ctc_04_and_ctc_05_get_past_the_forms_they_are_written_in() {
         "CTC-05 is declined by its face #1404, on a B-spline surface: {ctc_05:?}"
     );
     let ctc_04 = of("nist_ctc_04_asme1_ap242-e1.stp");
-    assert!(
-        matches!(ctc_04, Err(Unread::Declined(Declined::Undrawn))),
-        "CTC-04 gets past its edges to the kernel, which draws no such body: {ctc_04:?}"
+    assert_eq!(
+        ctc_04.as_ref().ok(),
+        Some(&vec![CTC_04_FACES]),
+        "CTC-04 opens as one solid at the faces OpenCascade reads in it: {ctc_04:?}"
     );
 }

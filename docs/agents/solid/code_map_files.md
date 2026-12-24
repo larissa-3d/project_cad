@@ -38,11 +38,12 @@ Back to the [crate page](README.md).
   and its points; a conic, a B-spline or a rational B-spline edge read as the kernel's own curve of
   the two surfaces it runs between, never as the file's numbers, the rational one sampled through
   its weights, a seam or split face's edge on its surface's own ruling or circle, one two round faces
-  touch all along on the one circle both hold (#1208), one parting a
-  flat face laid along the line between its two ends, which goes away as the shell is tidied, the
-  file declined by the curve where it does not (`unless_gone`, `gone_between`, #1210), a vertex within
-  the declared uncertainty of a single conic laid back onto it, an edge ending where its curve
-  crosses itself run between the passages the points of the file's curve stand between, one lobe
+  touch all along on the one circle both hold (#1208), a bend and the cone, ball or bend after it
+  too (#1311), one parting a flat face laid along the line between its two ends, which goes away
+  as the shell is tidied, the file declined by the curve where it does not (`unless_gone`,
+  `gone_between`, #1210), a vertex within the declared uncertainty of a single conic laid back onto
+  it, an edge ending where its curve crosses itself run between the passages the points of the
+  file's curve stand between, one lobe
   where it comes back to the crossing, and every edge's two ends held to the surface of every face
   it bounds; a torus its face's edges stand off by more than the body's tolerance built again from
   the circles bounding that face, where every edge then lies on it and nothing of it moves past the
