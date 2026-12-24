@@ -150,12 +150,15 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// 56: the chart of a torus whose tube reaches the axis is centred on its
 /// crest, where it was centred on the arc turned: a face cached so would be
 /// closed along the floor of a pole it does not reach (#1316).
+/// 57: a ball cut or joined through its centre by a bore, a shaft or a round
+/// whose rim runs by a pole of its chart is read about another axis, so a step
+/// refused there is built (#1209).
 ///
 /// Since #1196 a part may stand on a STEP file, so every change of the STEP
 /// reader that alters what it gives for a file it already read bumps it too.
 /// That replays the part and no more: its drawings and blends name the faces of
 /// that body by number, which such a change has to keep.
-const REBUILT_BY: u32 = 56;
+const REBUILT_BY: u32 = 57;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {

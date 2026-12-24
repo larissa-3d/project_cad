@@ -160,9 +160,12 @@ Known and still open:
   bored or knobbed along its axis and then cut at a slant through its pole
   is built, the body the other order leaves (#1107) — but at the tilts
   where the bore's or the knob's rim passes within `FRONT`, some 3°, of a
-  pole of the chart the cut reads the sphere in: there the result depends
-  on the order and on the side kept, the cut first declined (#962), the
-  bore first with the rest kept left undrawn (#1133);
+  pole of the chart the cut reads the sphere in: there the cut first is
+  built, the bore having the sphere read again (#1209), and the bore first
+  with the rest kept is left undrawn (#1133). A ball also carrying a curve
+  that is no circle, the mouth of a hole bored off its centre, is read about
+  no other axis, and a bore through its centre whose rim passes that near a
+  pole of its chart is still declined;
 - a cut at a slant a few tolerances off a pole, past where the sphere is
   read again, is built along the tilted circle, its volume off by up to a
   few units of 1e-7 there, held to 1e-6, where elsewhere it is good to a

@@ -30,9 +30,11 @@ Back to the [`larissa_solid` index](README.md).
   along a circle of another axis (#805), one through a pole of its chart
   read about the circle's own axis (#938), or at the point it touches
   within the tolerance (#939), and a face bounded by circles of several
-  such axes is drawn whatever poles of its chart it holds (#940); a face
-  one such circle of which passes within some 3° of a pole of its chart
-  (#962) is still declined. A plane a hair `δ` inside a sphere, whose
+  such axes is drawn whatever poles of its chart it holds (#940). A bore, a
+  knob or a ring through a sphere's centre whose rim passes within some 3° of
+  a pole of its chart (#962) is built with the sphere read about an axis
+  clear of every circle on it (#1209); a face a plane's circle leaves that
+  near a pole, short of running through it, is still declined. A plane a hair `δ` inside a sphere, whose
   small circle, `√(2rδ)` across, crosses an edge of either face, is joined
   and cut as the touch a hair further out (#960): the rim's arc and the
   line the plane cuts the rim's plane along, within the tolerance of each
