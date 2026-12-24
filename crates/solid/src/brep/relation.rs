@@ -30,7 +30,9 @@ pub(in crate::brep) use nearly_parallel::{
     COARSEST_DRAWN, grazed, too_near_to_build, within_two_sags,
 };
 pub(in crate::brep) use revolved::apart_by;
-pub(in crate::brep) use round::{Gap, about_its_centre, off_the_rim, untouched};
+pub(in crate::brep) use round::{
+    Gap, about_its_centre, off_the_rim, untouched, whatever_its_chart,
+};
 pub use walls::Ruled;
 pub(in crate::brep) use walls::{abreast, closest, feet_of_touches};
 

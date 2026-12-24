@@ -1,11 +1,15 @@
 //! Where the chart of a ring may be cut and a ball have its poles, so that no
 //! edge lying on either runs there: asked by a boolean of what it lays on one
 //! (`combine/seamed.rs`, `combine/charted.rs`), and by a body read from a file
-//! of the edges written on it (`listed/charted.rs`).
+//! of the edges written on it (`listed/charted.rs`). Both give a ball the
+//! poles that stand furthest from the circles on it ([`clearest`]), each
+//! among the axes it offers and by the room it asks of them.
 
 use std::f64::consts::{PI, TAU};
 
-use super::curve::{Curve, Meet, Wall};
+use glam::DVec3;
+
+use super::curve::{Circle, Curve, Meet, Wall};
 use super::surface::{Sphere, Surface, Torus};
 use super::topology::{Body, FaceId};
 
@@ -125,4 +129,25 @@ pub(super) fn off_the_poles(
         Curve::Circle(circle) => !sphere.through_a_pole(&circle, eps),
         Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) => false,
     })
+}
+
+/// `sphere` read about the one of `axes` whose poles stand furthest from
+/// `circles`, those it has for latitudes there aside, among the readings
+/// `fits` takes; none where it takes none.
+pub(super) fn clearest(
+    sphere: &Sphere,
+    circles: &[Circle],
+    axes: impl Iterator<Item = DVec3>,
+    eps: f64,
+    fits: impl Fn(&Sphere) -> bool,
+) -> Option<Sphere> {
+    let clear = |about: &Sphere| {
+        (circles.iter())
+            .filter(|circle| !about.holds(circle, eps))
+            .map(|circle| about.gap_to_a_pole(circle))
+            .fold(f64::INFINITY, f64::min)
+    };
+    axes.map(|axis| sphere.about(axis))
+        .filter(fits)
+        .max_by(|one, other| clear(one).total_cmp(&clear(other)))
 }

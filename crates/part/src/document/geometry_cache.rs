@@ -148,7 +148,10 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// 55: the chart of a torus whose tube reaches the axis is centred on its
 /// crest, where it was centred on the arc turned: a face cached so would be
 /// closed along the floor of a pole it does not reach (#1316).
-const REBUILT_BY: u32 = 55;
+/// 56: a ball cut or joined through its centre by a bore, a shaft or a round
+/// whose rim runs by a pole of its chart is read about another axis, so a step
+/// refused there is built (#1209).
+const REBUILT_BY: u32 = 56;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {

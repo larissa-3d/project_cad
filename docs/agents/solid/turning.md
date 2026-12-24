@@ -32,9 +32,9 @@ Back to the [`larissa_solid` index](README.md).
   parallel, whatever poles of its chart the sphere left holds (#940);
   a sphere against a cylinder, a cone or a round whose axis holds its
   centre, and two spheres of one centre and radius, whatever axes each
-  was turned about (#956) —
-  short of a circle passing within some 3° of a pole of its chart
-  (#962); a plane against a cylinder or a cone at any angle (#552);
+  was turned about (#956), a circle passing within some 3° of a pole of its
+  chart (#962) having the sphere read about another axis (#1209); a plane
+  against a cylinder or a cone at any angle (#552);
   elliptic cylinders (#571)
   against planes at any angle and round or elliptic walls parallel or
   square to them; curves: lines, circles, ellipses, the

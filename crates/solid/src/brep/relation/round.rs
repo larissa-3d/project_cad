@@ -9,7 +9,8 @@
 //! axis (#956), along circles of it, so that two spheres of one centre and
 //! radius are one surface whatever axes they were turned about; unsupported
 //! where such a circle comes within the drawing's reach of a pole of the
-//! sphere's own chart (#962). Any other plane cuts a sphere along the circle
+//! sphere's own chart (#962), which a boolean so declined then reads about
+//! another axis (`combine/charted.rs`). Any other plane cuts a sphere along the circle
 //! about the foot of its centre (#805), a circle of another axis than the
 //! sphere's, or touches it at that foot alone within the tolerance (#939), and
 //! a cylinder whose axis does not hold its centre pierces it along one or two
@@ -211,6 +212,28 @@ pub(in crate::brep) fn about_its_centre(one: &Surface, other: &Surface, scale: S
         _ => false,
     };
     through(one, other) || through(other, one)
+}
+
+/// How `sphere` meets `other` whatever axis its chart was laid about: read
+/// about the axis of `other` where that holds its centre, so that no rim of
+/// the pair is refused for coming near a pole of the chart it has.
+pub(in crate::brep) fn whatever_its_chart(
+    sphere: &Sphere,
+    other: &Surface,
+    scale: Scale,
+) -> Relation {
+    let axis = match other {
+        Surface::Cylinder(Cylinder { origin, axis, .. })
+        | Surface::Cone(Cone { origin, axis, .. })
+        | Surface::Sphere(Sphere { origin, axis, .. })
+        | Surface::Torus(Torus { origin, axis, .. })
+            if holds(*origin, *axis, sphere.middle(), scale) =>
+        {
+            *axis
+        }
+        _ => sphere.axis,
+    };
+    relation(&Surface::Sphere(sphere.about(axis)), other, scale)
 }
 
 /// `surface`, a sphere, read about the line through `origin` along `axis`

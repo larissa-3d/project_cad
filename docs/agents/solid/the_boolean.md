@@ -26,8 +26,11 @@ covered once from each side.
    about one (#956, `combine/charted.rs`). A boolean
    declined unsupported is asked once more with either operand's sphere
    that a plane of the other cuts through a pole of its chart read about
-   that circle's axis (#938, `combine/charted.rs`). Declined unsupported
-   still, it is asked a last time with two walls too near each other to
+   that circle's axis (#938, `combine/charted.rs`), and once more with a
+   sphere a bore or a knob through its centre rims near a pole of its chart
+   read about that bore's axis, or the one clearest of every circle on it
+   (#1209). Declined
+   unsupported still, it is asked a last time with two walls too near each other to
    build, or a hole in the flank of a pointed cone, let through, and answers
    only where the body's drawing holds (11).
 2. **Relations** of pairs whose faces' boxes overlap (2, 3).

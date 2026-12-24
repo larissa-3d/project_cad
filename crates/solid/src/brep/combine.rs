@@ -19,6 +19,8 @@ mod seamed;
 mod slid;
 mod unstable;
 
+use std::borrow::Cow;
+
 use glam::DVec3;
 
 use super::Declined;
@@ -29,7 +31,7 @@ use super::canonical::{
 use super::scale::Scale;
 use super::selection::selected;
 use super::topology::{Body, SurfaceId};
-use charted::{aligned, charted};
+use charted::{aligned, charted, cleared};
 pub(crate) use doubt::VIEWED;
 use doubt::{Near, kept_where_drawn};
 pub(super) use operands::Operands;
@@ -80,12 +82,15 @@ impl Body {
 /// axis (#956, `charted.rs`) and the canonical decisions have moved the
 /// second. Declined `Unsupported`, it is asked once more of the operands
 /// with every sphere a plane of the other cuts through a pole of its chart
-/// read about that circle's axis (#938, `charted.rs`), so that a step that
-/// builds is never read so; where no sphere is read so, it stays declined.
-/// Still declined `Unsupported`, the whole is asked once more with two walls
-/// standing too near each other, or a hole in a pointed cone's flank, let
-/// through (#706, #711, `doubt.rs`): the body is kept, in doubt, only where
-/// its drawing holds, as is any made of an operand in doubt.
+/// read about that circle's axis (#938, `charted.rs`), and then with every
+/// sphere refused against a bore or a knob for a rim near a pole of its chart
+/// read about that bore's own axis or, where a circle runs by its poles, the
+/// one clearest of the circles on it (#1209, `charted.rs`), so that a step
+/// that builds is never read so; where no sphere is read so, it stays
+/// declined. Still declined `Unsupported`, the whole is asked once more with
+/// two walls standing too near each other, or a hole in a pointed cone's
+/// flank, let through (#706, #711, `doubt.rs`): the body is kept, in doubt,
+/// only where its drawing holds, as is any made of an operand in doubt.
 pub(super) fn combine(first: &Body, second: &Body, operation: Operation) -> Result<Body, Declined> {
     let doubted = first.doubt || second.doubt;
     let scale = first.scale().joined(second.scale());
@@ -113,8 +118,9 @@ pub(super) fn combine(first: &Body, second: &Body, operation: Operation) -> Resu
     }
 }
 
-/// The boolean of the two operands as they are laid and, that declined
-/// `Unsupported`, with their spheres read about another axis.
+/// The boolean of the two operands as they are laid and, each time that is
+/// declined `Unsupported`, with their spheres read about another axis: that
+/// of a plane's circle, then one clear of every circle on them.
 fn asked(
     first: &Body,
     second: &Body,
@@ -122,20 +128,21 @@ fn asked(
     operation: Operation,
     near: Near,
 ) -> Result<Body, Declined> {
-    match combined(first, second, scale, operation, near) {
-        Err(Declined::Unsupported) => {}
-        answered => return answered,
+    let mut answered = combined(first, second, scale, operation, near);
+    let (mut first, mut second) = (Cow::Borrowed(first), Cow::Borrowed(second));
+    for reading in [charted, cleared] {
+        if !matches!(answered, Err(Declined::Unsupported)) {
+            break;
+        }
+        let [one, other] = reading(&first, &second, scale);
+        if one.is_none() && other.is_none() {
+            continue;
+        }
+        first = one.map_or(first, Cow::Owned);
+        second = other.map_or(second, Cow::Owned);
+        answered = combined(&first, &second, scale, operation, near);
     }
-    match charted(first, second, scale) {
-        [None, None] => Err(Declined::Unsupported),
-        [first_charted, second_charted] => combined(
-            first_charted.as_ref().unwrap_or(first),
-            second_charted.as_ref().unwrap_or(second),
-            scale,
-            operation,
-            near,
-        ),
-    }
+    answered
 }
 
 /// The boolean of the two operands as they are laid.

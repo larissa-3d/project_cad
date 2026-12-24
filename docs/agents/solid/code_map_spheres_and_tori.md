@@ -155,9 +155,12 @@ Back to the [crate page](README.md).
 - A boolean declined unsupported asked again with a sphere a plane of the other operand cuts at a
   slant through a pole of its chart read about that circle's axis, where every other circle on it
   stays clear of the new poles (#938), a bore, a knob or a ring whose axis holds its centre meeting
-  it all the same (#1107)
-  File: `solid/src/brep/combine.rs`, `combine/charted.rs`, `brep/surface/sphere.rs`
-  Way in: `combine`, `charted`, `Sphere::about`
+  it all the same (#1107); and once more, where such a bore or knob is refused for a rim near a pole
+  of the chart (#962), with the sphere read about the axis of that bore, or the one clearest of
+  every circle on it (#1209)
+  File: `solid/src/brep/combine.rs`, `combine/charted.rs`, `brep/relation/round.rs`,
+  `brep/surface/sphere.rs`
+  Way in: `combine`, `charted`, `cleared`, `whatever_its_chart`, `Sphere::about`
 - Where the chart of a ring may be cut and a ball have its poles clear of the edges on it, asked by a
   boolean of what it lays and by a body read from a file of what is written there: the widest band
   the edges leave free, the curves a cylinder bores the tube along following the cut, the axis whose
@@ -165,7 +168,7 @@ Back to the [crate page](README.md).
   standing on it and two arcs of its rim joining at its pole (#1209)
   File: `solid/src/brep/chart.rs`, `brep/combine/seamed.rs`, `brep/combine/charted.rs`,
   `brep/listed/charted.rs`
-  Way in: `cut_at`, `bands`, `widest`, `followed`, `off_the_poles`, `gap_to_a_pole`,
+  Way in: `cut_at`, `bands`, `widest`, `followed`, `off_the_poles`, `clearest`, `gap_to_a_pole`,
   `cut_off_the_edges`, `turned_off_the_poles`, `walled_about`
 
 | What one is after | File | Way in |

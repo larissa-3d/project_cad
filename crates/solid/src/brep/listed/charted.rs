@@ -20,7 +20,9 @@
 //! its arcs join, is read about the axis whose poles stand furthest from the
 //! circles on it, those it has for latitudes aside. Two arcs turning a corner
 //! at a pole, as those of a ball turned part of the way do, are meridians of
-//! that chart, and it is kept.
+//! that chart, and it is kept. The axis is chosen for the edges written on the
+//! ball and for no later step: a bore whose rim runs by the poles so chosen
+//! has the ball read about another again (`combine/charted.rs`).
 //!
 //! Two arcs joined at the pole itself, within the tolerance, are two meridians
 //! too, straight on or not, and the ball keeps its axis there where a cylinder
@@ -139,22 +141,15 @@ impl Body {
                 Curve::Line(_) | Curve::Conic(_) | Curve::Meet(_) => None,
             })
             .collect();
-        let clear = |about: &Sphere| {
-            (circles.iter())
-                .filter(|circle| !about.holds(circle, eps))
-                .map(|circle| about.gap_to_a_pole(circle))
-                .fold(f64::INFINITY, f64::min)
-        };
         let corners = [[1.0, 1.0], [1.0, -1.0], [-1.0, 1.0], [-1.0, -1.0]]
             .map(|[x, y]| DVec3::new(x, y, 1.0).normalize());
-        let axis = (circles.iter().map(|circle| circle.axis))
+        let axes = (circles.iter().map(|circle| circle.axis))
             .chain([DVec3::X, DVec3::Y, DVec3::Z])
-            .chain(corners)
-            .map(|axis| sphere.about(axis))
-            .filter(|about| off_the_poles(about, edged(self, &lying), eps))
-            .max_by(|one, other| clear(one).total_cmp(&clear(other)))
-            .map(|about| about.axis);
-        let Some(axis) = axis else {
+            .chain(corners);
+        let clearest = chart::clearest(sphere, &circles, axes, eps, |about| {
+            off_the_poles(about, edged(self, &lying), eps)
+        });
+        let Some(Sphere { axis, .. }) = clearest else {
             return;
         };
         for face in lying {
