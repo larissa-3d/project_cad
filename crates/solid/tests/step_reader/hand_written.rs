@@ -365,6 +365,11 @@ pub fn box_with_its_top_at(top: f64) -> String {
     draft.file(&faces)
 }
 
+/// A manifold solid whose closed shell lists no face, in a file that holds none.
+pub fn a_solid_listing_no_face() -> String {
+    Draft::new().file(&[])
+}
+
 /// A cylinder of radius 2 standing on (1, 1, 0) from height 0 to 5: two
 /// whole circles, one vertex each, and no seam.
 pub fn cylinder() -> String {

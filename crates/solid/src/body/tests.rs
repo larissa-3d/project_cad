@@ -88,6 +88,16 @@ fn a_circle_raised_encloses_the_arithmetics_volume() {
     );
 }
 
+#[test]
+fn a_mesh_of_no_triangle_encloses_zero_with_no_minus_sign() {
+    let volume = Body::of_facets(Vec::new()).volume();
+
+    assert!(
+        volume == 0.0 && volume.is_sign_positive(),
+        "it encloses {volume:?} mm³"
+    );
+}
+
 fn block(low: DVec2, high: DVec2, height: f64) -> Body {
     raised(
         &Body::default(),
