@@ -57,7 +57,12 @@ It can:
   carries which side the matter is on, not the surface. A rounding of the axis
   may still turn `u` a quarter: a body read from a STEP file that writes one
   wall twice has the curves round both faces read from the reference of the
-  wall they are laid on (#1209, `brep/listed/rewalled.rs`).
+  wall they are laid on (#1209, `brep/listed/rewalled.rs`). Such a body has the
+  faces of one surface laid on one, as a raise or a turn would lay them: a face
+  is laid on a surface already there where it holds each edge of the face at its
+  two ends and at its thirds (`PLACES`, `brep/listed.rs`), never at its middle,
+  which on a whole circle stands across from its one end, both on every plane
+  through that diameter.
 - **A tolerance of its own.** A body carries the scale its places are told
   apart at: its reach, and, read from a STEP file whose corners stand off their
   edges, the slack they ask for (#1290, `brep/scale.rs`);
@@ -75,7 +80,10 @@ It can:
   chart. Where a torus's window is cut and a sphere has its poles, the step
   that lays it keeps clear of its edges; a STEP file says nothing of it, so a
   body read from one has both moved off its edges before it is laid (#1209,
-  `brep/listed/charted.rs`). Every curve on
+  `brep/listed/charted.rs`). A ball with a cylinder of the body on its axis
+  keeps that axis where two arcs of its rim only join at a pole: they are
+  meridians of the chart, and turned, its grid would no longer be lined up with
+  the cylinder's. Every curve on
   a cylinder or a cone is either a ruling or a graph over `θ`, a conic a plane
   cuts it along included, which is what point location, tessellation and the
   volume stand on.
@@ -194,34 +202,7 @@ It can:
   point and the surfaces they lie on, edges with their curve and parameter
   range, faces with their surface, their side, and loops of oriented uses of
   edges. A loop has its face on its left, seen from outside the matter.
-- **The volume and the areas** stand on a closed boundary (#1317,
-  `brep/volume/closing.rs`). The volume is a third of the flux of the
-  position out through the faces, and each face's flux, as its area, is read
-  along its loops. That holds for a boundary with no gap, and the body's is
-  closed within the tolerance only: an edge ends within `eps` of its vertex
-  (decision 5) and lies within `eps` of a face that uses it (decision 6),
-  the slack of a part read from a file counted in `eps` (#1290). A
-  gap left open is wrong by its width times its length times the distance to
-  the origin, whatever the size of the part. So a face is read as the region
-  its edges' feet mark on its own surface, each edge run on to its vertex;
-  and the flux through the strip from the edge to its foot is added, the
-  strips of the faces round an edge meeting along that edge. At a pole or an
-  apex the edge is run on along its own meridian, where the 1-form is
-  nought: the turn there is the floors'. So a corner a file writes off its
-  edges is not counted as matter: the faces stay on the planes the file gives
-  them, and FreeCAD's box with one corner moved encloses the plain box's
-  volume to a millionth of a mm³, carried far from the origin too. An edge
-  that stands off a wall and has no closed form there is read along its foot,
-  so at the wall's own radius, never at the edge's distance to the axis. An
-  edge that ends on its vertices and lies on its faces, to within so many
-  roundings of the reach (`ROUNDINGS`), is owed nothing and is read where it
-  stands, to the bit. The reach is that of everything the body has met, a far
-  tool included, since a corner that tool cut carries the rounding of its
-  coordinates. What gap that leaves would still cost a plane its width times
-  the distance of the face from the origin of the plane's parameters, the
-  plane's flux being its offset times the area its loops sweep from there: a
-  plane whose face stands far from that origin, against the face's own size,
-  is read from the face instead (#1316, `brep/volume/plane.rs`).
+- **The volume and the areas** are on [`the_volume.md`](the_volume.md).
 - **No seams.** A cylinder's face may go all the way round, and a whole ring
   torus too, its chart cut at a seam that is no edge. A whole circle is an
   edge with no vertex — which is how the application will want to pick it, and

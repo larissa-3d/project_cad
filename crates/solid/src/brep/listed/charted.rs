@@ -22,6 +22,18 @@
 //! at a pole, as those of a ball turned part of the way do, are meridians of
 //! that chart, and it is kept.
 //!
+//! Two arcs joined at the pole itself, within the tolerance, are two meridians
+//! too, straight on or not, and the ball keeps its axis there where a cylinder
+//! of the body stands on it: the grids of the two are lined up only while they
+//! share that axis (`tessellation/sampling/cone/lined_up.rs`), and on any other
+//! the thin ring a shaft a hair under a ball's radius leaves of it folded, and
+//! took minutes to draw. With no cylinder there the ball is turned: a pin
+//! under half a ball written about a line across the pin was drawn, and no
+//! longer once bored along its own axis, the one the turn gives the ball. A
+//! cone on the axis keeps nothing, no grid being lined up with a cone's. An arc
+//! that runs on past the pole is no meridian there, and the ball is turned
+//! whatever stands on its axis.
+//!
 //! Every face on that ring or that ball is read so with it, to lie on one
 //! surface; a body none of whose edges runs so is left as it was, to the bit.
 
@@ -154,13 +166,19 @@ impl Body {
     }
 
     /// Whether the loop `lap` of a face on `sphere` runs straight on through a
-    /// pole of its chart, along one arc or from one onto another.
+    /// pole of its chart, along one arc or, no wall standing on that axis, from
+    /// one onto another.
     fn runs_through_a_pole(&self, lap: &[Coedge], sphere: &Sphere, eps: f64) -> bool {
+        let walled = self.walled_about(sphere, eps);
         [-1.0, 1.0].into_iter().any(|side| {
             let pole = sphere.middle() + sphere.axis * (side * sphere.radius);
-            let ways: Vec<DVec3> = (lap.iter())
-                .flat_map(|coedge| self.ways_from(pole, self.edge(coedge.edge), eps))
+            let arcs: Vec<Vec<DVec3>> = (lap.iter())
+                .map(|coedge| self.ways_from(pole, self.edge(coedge.edge), eps))
                 .collect();
+            if walled {
+                return arcs.iter().any(|ways| ways.len() == 2);
+            }
+            let ways = arcs.concat();
             (ways.iter().enumerate()).any(|(rank, one)| {
                 (ways[rank + 1..].iter())
                     .any(|other| (*one + *other).length() * sphere.radius <= eps)
@@ -168,8 +186,18 @@ impl Body {
         })
     }
 
+    /// Whether a cylinder of the body stands on the axis of `sphere`.
+    fn walled_about(&self, sphere: &Sphere, eps: f64) -> bool {
+        self.surfaces.iter().any(|surface| {
+            matches!(surface, Surface::Cylinder(wall)
+                if wall.axis.cross(sphere.axis).length() * sphere.radius <= eps
+                    && wall.axis.cross(sphere.middle() - wall.origin).length() <= eps)
+        })
+    }
+
     /// The unit directions `edge`, an arc through `point`, leaves it along:
-    /// both ways, or one where it ends there; none of an edge that misses it.
+    /// both ways, or one where it ends within `eps` of it; none of an edge that
+    /// misses it.
     fn ways_from(&self, point: DVec3, edge: &Edge, eps: f64) -> Vec<DVec3> {
         let Curve::Circle(circle) = self.curve(edge.curve) else {
             return Vec::new();
@@ -178,7 +206,7 @@ impl Body {
         if circle.point(at).distance(point) > eps {
             return Vec::new();
         }
-        let beside = 2.0 * eps / circle.radius;
+        let beside = eps / circle.radius;
         [-1.0, 1.0]
             .into_iter()
             .filter(|way| (at + way * beside - edge.from).rem_euclid(TAU) < edge.to - edge.from)

@@ -26,6 +26,13 @@ use super::topology::{Body, Coedge, CurveId, Edge, EdgeId, Face, SurfaceId, Vert
 /// seen to be needed.
 const LAYINGS: usize = 6;
 
+/// Where along an edge, as shares of it, a face is held against a surface
+/// already laid: at its ends and at both its thirds. Its ends and its middle
+/// would not do: a whole circle's are the two ends of one diameter, which
+/// every plane through that diameter holds, and the disc a post ends in was
+/// laid on the wall leaning through it.
+const PLACES: [f64; 4] = [0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0];
+
 /// Why a listing is laid into no body: a corner stands too far off its edges,
 /// by the rank of the edge it stands furthest off, or the kernel declines it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -130,15 +137,17 @@ impl Body {
         let mut laying = Laying::new(scale.eps());
         let mut faces = std::mem::take(&mut body.faces);
         for face in &mut faces {
-            let corners: Vec<_> = (face.loops.iter().flatten())
+            let places: Vec<_> = (face.loops.iter().flatten())
                 .flat_map(|coedge| {
                     let edge = body.edge(coedge.edge);
-                    let middle = (edge.from + edge.to) / 2.0;
-                    [edge.from, middle, edge.to].map(|t| body.curve(edge.curve).point(t))
+                    PLACES.map(|share| {
+                        let at = edge.from + (edge.to - edge.from) * share;
+                        body.curve(edge.curve).point(at)
+                    })
                 })
                 .collect();
             let own = *body.surface(face.surface);
-            face.surface = laying.surface(own, &corners);
+            face.surface = laying.surface(own, &places);
             let laid = *laying.body.surface(face.surface);
             if let Surface::Cylinder(wall) = laid
                 && laid != own

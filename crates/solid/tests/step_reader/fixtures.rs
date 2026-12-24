@@ -272,7 +272,7 @@ pub static OPEN: [Fixture; 47] = [
     fixture!(
         "nist_ftc_06_asme1_rd.stp",
         [144, 310, 165],
-        3323546.070763789
+        3323546.070784991
     ),
     fixture!("nist_ftc_11_asme1_rb.stp", [6, 6, 0], 5129.386136422676),
 ];

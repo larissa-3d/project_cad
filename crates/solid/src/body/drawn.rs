@@ -137,14 +137,18 @@ impl Drawn {
             .sum()
     }
 
-    /// The area of the triangles cut from the faces `among` keeps.
-    pub fn area(&self, among: impl Fn(FaceId) -> bool) -> f64 {
-        self.triangles
-            .iter()
-            .zip(&self.faces)
-            .filter(|(_, id)| among(**id))
-            .map(|([a, b, c], _)| (b - a).cross(c - a).length() / 2.0)
-            .sum()
+    /// What the triangles of each of a body's `count` faces enclose with
+    /// `middle`, and their area, by the face's rank.
+    pub fn shares(&self, middle: DVec3, count: usize) -> Vec<[f64; 2]> {
+        let mut shares = vec![[0.0; 2]; count];
+        for (triangle, face) in self.triangles.iter().zip(&self.faces) {
+            let [a, b, c] = triangle.map(|corner| corner - middle);
+            let across = (b - a).cross(c - a);
+            let [volume, area] = &mut shares[face.0 as usize];
+            *volume += a.dot(across) / 6.0;
+            *area += across.length() / 2.0;
+        }
+        shares
     }
 
     /// The lowest and the highest corner of the box the triangles fit in.
