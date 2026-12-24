@@ -40,11 +40,17 @@ const STEPS: usize = 32;
 
 /// How many times a piece of that walk is halved where the distance could
 /// come to nothing in it, which brings it to one of the `SAMPLES` a search
-/// reads. Two places it comes low at within one such piece are read as one,
-/// closed in on once as a search closes in about a sample, and a piece left
-/// whole, where the distance cannot come to nothing, hides none that stand
-/// further apart along the curve than their two distances added.
+/// reads. Two places it comes low at nearer one another than such a piece is
+/// long, or a little further, are read as one, not always the lower: two
+/// passes 8 apart along a circle wider than about 450. A piece left whole,
+/// where the distance cannot come to nothing, hides no two places it holds
+/// that stand further apart along the curve than their two distances added.
 const HALVINGS: usize = 4;
+
+/// How much longer the way along a step may be than its two ends say, run at
+/// the greater of their speeds: the curve two walls meet along swings about
+/// an axis fastest between them, by up to 1.057 times.
+const SWING: f64 = 1.1;
 
 /// `(√5 − 1) / 2`, the share of its bracket a golden section keeps.
 const GOLDEN: f64 = 0.618_033_988_749_894_8;
@@ -158,10 +164,9 @@ impl Stretch {
 
     /// The least `f` reads about each place along the stretch it reads no
     /// higher at than a step away either way. `f` is taken to change no
-    /// faster than the curve is run along, at the greater speed of the two
-    /// ends of a step: a speed that peaks between them, as a curve two walls
-    /// meet along does swinging about an axis, hides a place the halving
-    /// would have found.
+    /// faster than the curve is run along. Where it is infinite, as the
+    /// distance to a face off its rim is, the stretch is walked by whole
+    /// steps: a face narrower than one, between two of its places, is missed.
     pub(in crate::brep) fn lows<'a>(
         &'a self,
         f: impl Fn(DVec3) -> f64 + 'a,
@@ -207,7 +212,7 @@ impl Stretch {
         read: &mut Vec<(f64, f64)>,
     ) {
         let speed = |t: f64| self.curve.derivative(t).length();
-        let way = (two.0 - one.0) * speed(one.0).max(speed(two.0));
+        let way = SWING * (two.0 - one.0) * speed(one.0).max(speed(two.0));
         if halvings > 0 && one.1 + two.1 <= way {
             let at = (one.0 + two.0) / 2.0;
             let middle = (at, f(at));

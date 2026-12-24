@@ -10,13 +10,25 @@
 //! - Every place an edge passes close by is read, not the closest alone, for a
 //!   thin place hides behind a closer one that is no thin place at all —
 //!   `an_open_arc_comes_low_at_an_end_as_well_as_where_it_bulges`,
-//!   `a_whole_circle_comes_low_across_the_place_it_starts_at`,
-//!   `a_stretch_comes_low_only_where_there_is_a_distance_to_read`,
+//!   `a_whole_circle_comes_low_across_the_place_it_starts_at` and
+//!   `a_stretch_comes_low_only_where_there_is_a_distance_to_read`
+//! - A line that crosses over an arc, or over the rim of a small hole, twice is
+//!   near it at both places, whichever is asked first —
 //!   `a_line_that_crosses_over_an_arc_twice_is_near_it_twice` and
-//!   `a_long_line_over_a_small_hole_is_near_its_rim_twice`
-//! - However wide one of the two edges is, however short the way between two of
-//!   its close passes, and whichever is asked first, none of them is lost —
+//!   `a_long_line_over_a_small_hole_is_near_its_rim_twice`, which hold what a
+//!   campaign of mutants left alive, not the correction below
+//! - Whichever of two edges is asked first, no close pass of an edge is lost on
+//!   the edges the test holds, up to a radius of 200. Two passes nearer along
+//!   an edge than a 512th of its length are read as one, and so are some a
+//!   little further apart: the test's two, 8 apart, at some starts of a circle
+//!   from a radius of 480 and at every start from 520, where a 512th of the
+//!   circle is 6.4 (it is 8 at about 650). The one kept is not always the
+//!   lower: from a radius of 550 it is mostly the higher —
 //!   `no_close_pass_is_lost_whichever_of_two_edges_is_asked_first`
+//! - On the curve two walls meet along, whose speed peaks between the two ends
+//!   of a step of the walk, a line that passes close by at two places is read
+//!   at both, the closer included —
+//!   `a_line_passing_twice_close_to_the_curve_two_walls_meet_along_is_read_at_both_places`
 //! - A closed edge starts somewhere, and is low there only where it would be
 //!   had it started anywhere else —
 //!   `a_closed_edge_comes_low_once_at_each_low_and_nowhere_else_wherever_it_starts`
@@ -25,14 +37,19 @@
 //! flat, so the points are held to a millionth where their distance is held to
 //! a billionth. Two edges passing one over the other are told apart by a
 //! hundredth, and held to a ten-thousandth, which is far more than how they
-//! lean moves the place they are nearest at.
+//! lean moves the place they are nearest at. The places a curve two walls meet
+//! along comes close to a line at are worked out another way than by the
+//! stretch: its distance read at a million places, and closed in on about each
+//! place no higher than the two beside it, held to ten billionths.
 
 use std::f64::consts::PI;
 
 use super::*;
 use crate::brep::conic::{Conic, Round};
+use crate::brep::curve::Wall;
+use crate::brep::meet::Meeting;
 use crate::brep::scale::Scale;
-use crate::brep::surface::{Cylinder, Plane};
+use crate::brep::surface::{Cylinder, EllipticCylinder, Plane};
 
 fn segment(start: [f64; 3], end: [f64; 3]) -> Stretch {
     let [start, end] = [start, end].map(DVec3::from);
@@ -115,6 +132,68 @@ fn circle_over(middle: DVec3, along: DVec3, out: DVec3) -> Stretch {
         to: start + TAU,
         whole: true,
     }
+}
+
+/// The one component of the curve two walls meet along that they make, whole.
+fn meet_along(one: Wall, other: Wall) -> Stretch {
+    let meeting = Meeting::of(&one, &other, Scale::of(100.0));
+    let meet = meeting.components[0];
+    Stretch {
+        curve: Curve::Meet(meet),
+        from: 0.0,
+        to: meet
+            .period()
+            .expect("a component of two walls' meeting closes"),
+        whole: true,
+    }
+}
+
+/// How far `point` is from the segment from `start` to `end`, worked out here
+/// rather than by the stretch.
+fn gap_to_segment(point: DVec3, start: DVec3, end: DVec3) -> f64 {
+    let run = end - start;
+    let along = ((point - start).dot(run) / run.length_squared()).clamp(0.0, 1.0);
+    point.distance(start + run * along)
+}
+
+/// How many places a whole curve is read at, one after the other, by
+/// `passes_read_densely`: far more than the stretch reads it at.
+const READINGS: usize = 1 << 20;
+
+/// The least `f` comes to between `low` and `high`, by ternary sections.
+fn least_between(mut low: f64, mut high: f64, f: impl Fn(f64) -> f64) -> f64 {
+    for _ in 0..200 {
+        let third = (high - low) / 3.0;
+        let (left, right) = (low + third, high - third);
+        if f(left) <= f(right) {
+            high = right;
+        } else {
+            low = left;
+        }
+    }
+    f((low + high) / 2.0)
+}
+
+/// How near `gap` comes at each place a whole stretch comes nearer than
+/// `within`, the lowest first: its curve read at `READINGS` equal steps, each
+/// reading no higher than the two beside it closed in on between them.
+fn passes_read_densely(stretch: &Stretch, gap: impl Fn(DVec3) -> f64, within: f64) -> Vec<f64> {
+    let width = (stretch.to - stretch.from) / READINGS as f64;
+    let at = |step: usize| stretch.from + width * step as f64;
+    let gap_at = |t: f64| gap(stretch.curve.point(t));
+    let gaps: Vec<f64> = (0..READINGS).map(|step| gap_at(at(step))).collect();
+    let mut passes: Vec<f64> = (0..READINGS)
+        .filter(|&step| {
+            let (before, after) = (
+                gaps[(step + READINGS - 1) % READINGS],
+                gaps[(step + 1) % READINGS],
+            );
+            gaps[step] < within && gaps[step] <= before && gaps[step] < after
+        })
+        .map(|step| least_between(at(step) - width, at(step) + width, gap_at))
+        .collect();
+    passes.sort_by(f64::total_cmp);
+    passes
 }
 
 fn assert_all_read(case: &str, read: &[f64], expected: &[f64]) {
@@ -354,6 +433,72 @@ fn no_close_pass_is_lost_whichever_of_two_edges_is_asked_first() {
         "each pair passes {PASSES:?} apart, and is read within {bound}\n{}",
         lost.join("\n")
     );
+}
+
+#[test]
+fn a_line_passing_twice_close_to_the_curve_two_walls_meet_along_is_read_at_both_places() {
+    let within = 1e-3;
+    let cases = [
+        (
+            "two cylinders of radius 5, their axes a millionth apart",
+            meet_along(
+                Wall::Cylinder(Cylinder::about(DVec3::ZERO, DVec3::Z, 5.0)),
+                Wall::Cylinder(Cylinder::about(DVec3::new(0.0, 1e-6, 0.0), DVec3::X, 5.0)),
+            ),
+            [
+                [3.2198748726582345, -3.8252324530392436, -3.2198732983437117],
+                [0.42806646383709823, -4.981644029810586, 0.4280534810334002],
+            ],
+            [7.586e-8, 1.9428e-6],
+        ),
+        (
+            "an elliptic wall and a cylinder of radius 3, their axes a ten-thousandth apart",
+            meet_along(
+                Wall::Elliptic(EllipticCylinder::about(
+                    DVec3::ZERO,
+                    DVec3::Z,
+                    DVec3::X * 5.0,
+                    3.0,
+                )),
+                Wall::Cylinder(Cylinder::about(DVec3::new(0.0, 1e-4, 0.0), DVec3::X, 3.0)),
+            ),
+            [
+                [-0.9632806494433392, -2.943799376256951, 0.5774584101637996],
+                [-2.789098016292566, -2.4898876963591845, -1.6733077879753637],
+            ],
+            [4.014e-7, 1.3485e-6],
+        ),
+    ];
+    let mut wrong = Vec::new();
+    for (case, meet, [start, end], worked_out) in cases {
+        let [start, end] = [start, end].map(DVec3::from);
+        let (from, to) = (start - (end - start), end + (end - start));
+        let truth = passes_read_densely(&meet, |point| gap_to_segment(point, from, to), within);
+        let agrees = |read: &[f64], expected: &[f64]| {
+            read.len() == expected.len()
+                && (read.iter().zip(expected))
+                    .all(|(read, expected)| (read - expected).abs() < 1e-10)
+        };
+        if !agrees(&truth, &worked_out) {
+            wrong.push(format!(
+                "{case}: the dense read finds {truth:?}, not {worked_out:?}"
+            ));
+        }
+        let line = segment(from.to_array(), to.to_array());
+        for (order, one, other) in [
+            ("the curve first", &meet, &line),
+            ("the line first", &line, &meet),
+        ] {
+            let mut read: Vec<f64> = (one.approaches(other))
+                .filter(|gap| *gap < within)
+                .collect();
+            read.sort_by(f64::total_cmp);
+            if !agrees(&read, &truth) {
+                wrong.push(format!("{case}, {order}: read {read:?}, not {truth:?}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 #[test]

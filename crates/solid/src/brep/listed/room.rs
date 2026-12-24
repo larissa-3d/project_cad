@@ -20,6 +20,8 @@
 //!   two bores crossing a hair apart: they stay two surfaces whatever the
 //!   slack, and nothing is lost of either;
 //! - one edge or one face across itself, a hole narrower than the slack;
+//! - a face an edge passes over within a thirty-second of its length, between
+//!   two of the places it is read at;
 //! - two places far apart whose surfaces are nearly one, as two pads of which
 //!   one stands higher by less than the slack: they are laid on one surface;
 //! - a feature thinner than the hair, twenty billionths of the reach, by
