@@ -7,6 +7,9 @@
 //! - A slack never swallows a thin place, whichever two places face one
 //!   another across it, and never refuses one it leaves room for —
 //!   `two_places_nearer_than_the_bound_crowd_a_body_and_as_far_as_it_leave_room`
+//! - A thin place is seen beside a roomier one, whichever of the two edges
+//!   that pass there the body holds first —
+//!   `two_ridges_that_cross_twice_crowd_a_body_at_the_closer_crossing_whichever_is_laid_first`
 //! - What stands beside a face is not near it, however little higher —
 //!   `two_pads_side_by_side_at_nearly_one_height_leave_each_other_room`
 //!
@@ -93,6 +96,22 @@ fn bar_across(corner: [f64; 2], gap: f64, middle: f64) -> Body {
     Body::raised(&outline, &[], frame, along * 10.0).expect("a bar raises")
 }
 
+/// A ring whose section is a roof with a square ridge: the ridge, of `radius`
+/// round `center`, looks along `up`, and the rest of it stands behind.
+fn ridged(center: DVec3, up: DVec3, radius: f64) -> Body {
+    let frame = Frame {
+        origin: center,
+        u: up.any_orthonormal_vector(),
+        v: up,
+    };
+    let section = [
+        ([-2.0, radius - 2.0], None),
+        ([-2.0, radius + 2.0], None),
+        ([0.0, radius], None),
+    ];
+    Body::turned(&bent(&[&section]), frame, &about_y(360.0)).expect("a ring turns")
+}
+
 #[test]
 fn two_places_nearer_than_the_bound_crowd_a_body_and_as_far_as_it_leave_room() {
     let aside = GAP * FRAC_1_SQRT_2;
@@ -146,4 +165,33 @@ fn two_pads_side_by_side_at_nearly_one_height_leave_each_other_room() {
     let body = low.joined(&high).expect("two pads apart are joined");
 
     assert!(!body.crowded(GAP * 1.01));
+}
+
+#[test]
+fn two_ridges_that_cross_twice_crowd_a_body_at_the_closer_crossing_whichever_is_laid_first() {
+    let roomy = GAP * 3.0;
+    let wide = ridged(DVec3::ZERO, DVec3::Y, 50.0);
+    for turn in [0.0_f64, 0.05, 0.1, 0.15] {
+        let out = DVec3::new(turn.cos(), 0.0, turn.sin());
+        let along = out.cross(DVec3::Y);
+        let (between_the_crossings, apart) = ((50.0_f64 * 50.0 - 16.0).sqrt(), 8.0);
+        let center = out * (between_the_crossings + 3.0) + DVec3::Y * (GAP + roomy) / 2.0;
+        let down = along * (roomy - GAP) / apart - DVec3::Y;
+        let small = ridged(center, down.normalize(), 5.0);
+        for (order, first, second) in [
+            ("the wide ring first", &wide, &small),
+            ("the small ring first", &small, &wide),
+        ] {
+            let body = first.joined(second).expect("two rings apart are joined");
+
+            assert!(
+                body.crowded(GAP * 1.01),
+                "{order}, the small one {turn} round: not seen a hair past"
+            );
+            assert!(
+                !body.crowded(GAP * 0.99),
+                "{order}, the small one {turn} round: seen where there is room"
+            );
+        }
+    }
 }
