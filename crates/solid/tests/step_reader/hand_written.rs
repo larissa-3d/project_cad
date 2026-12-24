@@ -3,45 +3,69 @@
 
 use glam::{DAffine3, DVec3};
 
-struct Draft {
+pub(super) struct Draft {
     lines: Vec<String>,
+    pub(super) unit_of_angle: Angle,
+}
+
+/// The unit a file gives its plane angles in.
+#[derive(Clone, Copy, Debug)]
+pub enum Angle {
+    Radian,
+    Degree,
+}
+
+impl Angle {
+    pub(super) fn in_a_radian(self) -> f64 {
+        match self {
+            Angle::Radian => 1.0,
+            Angle::Degree => 1f64.to_degrees(),
+        }
+    }
 }
 
 impl Draft {
-    fn new() -> Draft {
-        Draft { lines: Vec::new() }
+    pub(super) fn new() -> Draft {
+        Draft {
+            lines: Vec::new(),
+            unit_of_angle: Angle::Radian,
+        }
     }
 
-    fn add(&mut self, entity: String) -> usize {
+    pub(super) fn add(&mut self, entity: String) -> usize {
         self.lines.push(entity);
         self.lines.len()
     }
 
-    fn point(&mut self, at: DVec3) -> usize {
+    pub(super) fn point(&mut self, at: DVec3) -> usize {
         self.add(format!(
             "CARTESIAN_POINT('',({:?},{:?},{:?}))",
             at.x, at.y, at.z
         ))
     }
 
-    fn direction(&mut self, along: DVec3) -> usize {
+    pub(super) fn direction(&mut self, along: DVec3) -> usize {
         self.add(format!(
             "DIRECTION('',({:?},{:?},{:?}))",
             along.x, along.y, along.z
         ))
     }
 
-    fn placement(&mut self, origin: DVec3, z: DVec3, x: DVec3) -> usize {
+    pub(super) fn placement(&mut self, origin: DVec3, z: DVec3, x: DVec3) -> usize {
         let (origin, z, x) = (self.point(origin), self.direction(z), self.direction(x));
         self.add(format!("AXIS2_PLACEMENT_3D('',#{origin},#{z},#{x})"))
     }
 
-    fn vertex(&mut self, at: DVec3) -> usize {
+    pub(super) fn vertex(&mut self, at: DVec3) -> usize {
         let point = self.point(at);
         self.add(format!("VERTEX_POINT('',#{point})"))
     }
 
-    fn straight(&mut self, (start, from): (usize, DVec3), (end, to): (usize, DVec3)) -> usize {
+    pub(super) fn straight(
+        &mut self,
+        (start, from): (usize, DVec3),
+        (end, to): (usize, DVec3),
+    ) -> usize {
         let origin = self.point(from);
         let along = self.direction(to - from);
         let vector = self.add(format!("VECTOR('',#{along},{:?})", (to - from).length()));
@@ -60,7 +84,12 @@ impl Draft {
         ))
     }
 
-    fn face(&mut self, surface: usize, same_sense: bool, loops: &[&[(usize, bool)]]) -> usize {
+    pub(super) fn face(
+        &mut self,
+        surface: usize,
+        same_sense: bool,
+        loops: &[&[(usize, bool)]],
+    ) -> usize {
         let bounds: Vec<String> = loops
             .iter()
             .enumerate()
@@ -89,26 +118,37 @@ impl Draft {
         ))
     }
 
-    fn circle(&mut self, center: DVec3, radius: f64) -> usize {
+    pub(super) fn circle(&mut self, center: DVec3, radius: f64) -> usize {
         let start = self.vertex(center + DVec3::X * radius);
         let placement = self.placement(center, DVec3::Z, DVec3::X);
         let circle = self.add(format!("CIRCLE('',#{placement},{radius:?})"));
         self.add(format!("EDGE_CURVE('',#{start},#{start},#{circle},.T.)"))
     }
 
-    fn level_plane(&mut self, at: DVec3) -> usize {
+    pub(super) fn level_plane(&mut self, at: DVec3) -> usize {
         let placement = self.placement(at, DVec3::Z, DVec3::X);
         self.add(format!("PLANE('',#{placement})"))
     }
 
-    fn upright_cylinder(&mut self, foot: DVec3, radius: f64) -> usize {
+    pub(super) fn upright_cylinder(&mut self, foot: DVec3, radius: f64) -> usize {
         let placement = self.placement(foot, DVec3::Z, DVec3::X);
         self.add(format!("CYLINDRICAL_SURFACE('',#{placement},{radius:?})"))
     }
 
-    fn file(mut self, faces: &[usize]) -> String {
+    pub(super) fn file(mut self, faces: &[usize]) -> String {
         let length = self.add("(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.))".into());
-        let angle = self.add("(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.))".into());
+        let mut angle = self.add("(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.))".into());
+        if let Angle::Degree = self.unit_of_angle {
+            let turned = 1f64.to_radians();
+            let measure = self.add(format!(
+                "PLANE_ANGLE_MEASURE_WITH_UNIT(PLANE_ANGLE_MEASURE({turned:?}),#{angle})"
+            ));
+            let exponents = self.add("DIMENSIONAL_EXPONENTS(0.,0.,0.,0.,0.,0.,0.)".into());
+            angle = self.add(format!(
+                "(CONVERSION_BASED_UNIT('DEGREE',#{measure})NAMED_UNIT(#{exponents})\
+                 PLANE_ANGLE_UNIT())"
+            ));
+        }
         let solid_angle =
             self.add("(NAMED_UNIT(*)SI_UNIT($,.STERADIAN.)SOLID_ANGLE_UNIT())".into());
         let uncertainty = self.add(format!(
@@ -141,7 +181,7 @@ impl Draft {
     }
 }
 
-fn flag(value: bool) -> &'static str {
+pub(super) fn flag(value: bool) -> &'static str {
     if value { ".T." } else { ".F." }
 }
 

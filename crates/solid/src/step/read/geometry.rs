@@ -26,11 +26,14 @@ pub(super) struct Bounding<'a> {
 
 /// The kernel's curve an edge follows, whether its parameter grows the way
 /// the file's does, and the points of the file's curve it was found through:
-/// none where the file writes the curve itself.
+/// none where the file writes the curve itself. Where the kernel's curve only
+/// stands in for the file's, on an edge that goes away once the shell is
+/// tidied, what the file is declined as if that edge does not go.
 pub(super) struct Followed {
     pub curve: Curve,
     pub agrees: bool,
     pub points: Vec<DVec3>,
+    pub unless_gone: Option<Unread>,
 }
 
 impl Followed {
@@ -39,6 +42,7 @@ impl Followed {
             curve,
             agrees,
             points: Vec::new(),
+            unless_gone: None,
         }
     }
 }

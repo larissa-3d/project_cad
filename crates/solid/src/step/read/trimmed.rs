@@ -1,11 +1,16 @@
 //! An edge's curve written trimmed — the curve it trims, run its way or
 //! against it, between two trims, each a point, a parameter along that curve,
-//! or both — or written as a polyline of two points, which is a line. Each
+//! or both — or written as a polyline of points in line, which is a line. Each
 //! trim the reader can place, and each end of a polyline, stands on the
 //! edge's vertex at its end, as near as the edge's points stand to its faces:
 //! a parameter is placed along a line as that many times its vector's
 //! length, in the file's unit, and round a circle or an ellipse as an angle
 //! in the file's unit of plane angle; along any other curve it is not placed.
+//!
+//! The curve trimmed may be a trimmed curve itself. It is unwound down to the
+//! first curve that is none: a parameter `s` along a trimmed curve stands at
+//! `t + s` along the curve it trims, `t` its first trim there, or at `t − s`
+//! where it runs against it. A trim given as a point stands on them all.
 
 use glam::DVec3;
 
@@ -20,34 +25,42 @@ use crate::step::Unread;
 /// A trim as the file gives it: a point, a parameter as written, or both.
 type Trim = (Option<DVec3>, Option<f64>);
 
+/// How many trimmed curves deep a trimmed curve is unwound: far past what a
+/// program nests, and what keeps one trimming itself round in a loop from
+/// being followed for ever.
+const DEEPEST: usize = 16;
+
+/// What a trimmed curve trims, unwound of every trimmed curve among it: the
+/// number of the curve underneath, that curve where the reader places points
+/// on it, and how what is trimmed runs along it — where on it its own
+/// parameter is nought, and whether that grows the way of the curve's.
+struct Unwound {
+    basis: usize,
+    analytic: Option<Analytic>,
+    starts: f64,
+    forward: bool,
+}
+
 impl Exchange {
     /// The kernel's curve of the curve a trimmed curve trims, and whether its
     /// parameter grows the way the trimmed curve runs, from its first trim
-    /// to its second. A trimmed curve of a trimmed curve or of a curve on
-    /// surfaces is not taken, which keeps a file naming them round in a loop
-    /// from being followed for ever.
+    /// to its second.
     pub(super) fn trimmed(&self, curve: &Entity, along: &Bounding) -> Result<Followed, Unread> {
-        let basis = curve.reference(1)?;
-        if matches!(
-            self.entity(basis).map(|basis| basis.keyword),
-            Ok("TRIMMED_CURVE" | "SURFACE_CURVE" | "SEAM_CURVE")
-        ) {
-            return Err(curve.unheld());
-        }
-        let sense = curve.flag(4)?;
+        let unwound = self.unwound(curve)?;
+        let sense = curve.flag(4)? == unwound.forward;
         let on_basis = Bounding {
             same_sense: along.same_sense == sense,
             ..*along
         };
-        let read = self.curve(basis, &on_basis)?;
-        let analytic = self.analytic(basis)?;
+        let read = self.curve(unwound.basis, &on_basis)?;
         for (rank, first) in [(2, true), (3, false)] {
             let (point, parameter) = self.trim(curve, rank)?;
             if let Some(point) = point {
                 self.on_its_vertex(point, first, along)?;
             }
-            if let (Some(analytic), Some(parameter)) = (&analytic, parameter) {
-                let placed = analytic.at(self.along(analytic, parameter)?).0;
+            if let (Some(analytic), Some(parameter)) = (&unwound.analytic, parameter) {
+                let along_it = self.along(analytic, parameter)?;
+                let placed = analytic.at(unwound.reached(along_it)).0;
                 self.on_its_vertex(placed, first, along)?;
             }
         }
@@ -57,50 +70,109 @@ impl Exchange {
         })
     }
 
-    /// The stretch a trimmed curve keeps of `analytic`, the curve it trims,
-    /// from its first trim to its second the way its sense agreement says.
-    /// Nothing checks such a stretch afterwards, so the trimmed curve is
-    /// malformed where a trim's parameter lands off its point, or where a
-    /// conic's stretch is no stretch of one turn.
-    pub(super) fn stretch(&self, curve: &Entity, analytic: &Analytic) -> Result<Stretch, Unread> {
-        let forward = curve.flag(4)?;
-        let allowance = self.allowance(Scale::of(analytic.reach()));
-        let mut ends = [0.0; 2];
-        for (end, rank) in ends.iter_mut().zip([2, 3]) {
-            *end = match self.trim(curve, rank)? {
-                (point, Some(parameter)) => {
-                    let along = self.along(analytic, parameter)?;
-                    let gap = point.map_or(0.0, |point| analytic.at(along).0.distance(point));
-                    if gap.is_nan() || gap > allowance {
-                        return Err(curve.malformed());
-                    }
-                    along
-                }
-                (Some(point), None) => analytic.parameter(point),
-                (None, None) => return Err(curve.malformed()),
-            };
-        }
-        (analytic.stretch(ends[0], ends[1], forward)).ok_or_else(|| curve.malformed())
+    /// The line, the circle or the ellipse a trimmed curve comes down to, and
+    /// the stretch it keeps of it, from its first trim to its second the way
+    /// it runs. Unheld where it comes down to another curve. Nothing checks
+    /// such a stretch afterwards, so the trimmed curve is malformed where a
+    /// trim's parameter lands off its point, or where a conic's stretch is no
+    /// stretch of one turn.
+    pub(super) fn stretch(&self, curve: &Entity) -> Result<(Analytic, Stretch), Unread> {
+        let unwound = self.unwound(curve)?;
+        let from = self.placed(curve, 2, &unwound)?;
+        let to = self.placed(curve, 3, &unwound)?;
+        let forward = curve.flag(4)? == unwound.forward;
+        let analytic = unwound.analytic.ok_or_else(|| curve.unheld())?;
+        let stretch = (analytic.stretch(from, to, forward)).ok_or_else(|| curve.malformed())?;
+        Ok((analytic, stretch))
     }
 
-    /// The line a polyline of two points is, and whether its parameter grows
-    /// from the first to the second, each standing on the edge's vertex at
-    /// its end. A polyline of more points is several edges' curves, which no
-    /// one edge runs along.
+    /// The line a polyline of points in line is, and whether its parameter
+    /// grows from the first to the last, each of those standing on the edge's
+    /// vertex at its end. One bent, or turning back on itself, by more than
+    /// the edge's points may stand off its faces is several edges' curves,
+    /// which no one edge runs along.
     pub(super) fn polyline(&self, curve: &Entity, along: &Bounding) -> Result<Followed, Unread> {
-        let [from, to] = match curve.references(1)?[..] {
-            [from, to] => [self.point(from)?, self.point(to)?],
-            [_, _, _, ..] => return Err(curve.unheld()),
-            _ => return Err(curve.malformed()),
+        let points = (curve.references(1)?.into_iter())
+            .map(|point| self.point(point))
+            .collect::<Result<Vec<_>, _>>()?;
+        let [from, between @ .., to] = &points[..] else {
+            return Err(curve.malformed());
         };
-        self.on_its_vertex(from, true, along)?;
-        self.on_its_vertex(to, false, along)?;
-        let direction = (to - from)
-            .try_normalize()
-            .ok_or_else(|| curve.malformed())?;
-        let line = Line::through(from, direction);
+        self.on_its_vertex(*from, true, along)?;
+        self.on_its_vertex(*to, false, along)?;
+        let Some(direction) = (*to - *from).try_normalize() else {
+            return Err(if between.is_empty() {
+                curve.malformed()
+            } else {
+                curve.unheld()
+            });
+        };
+        let allowed = self.allowance(along.scale);
+        let mut reached = 0.0;
+        for point in &points[1..] {
+            let past = *point - *from;
+            let ahead = past.dot(direction);
+            let in_line = past.distance(direction * ahead) <= allowed && ahead >= reached - allowed;
+            if !in_line {
+                return Err(curve.unheld());
+            }
+            reached = ahead.max(reached);
+        }
+        let line = Line::through(*from, direction);
         let agrees = line.direction.dot(direction) > 0.0;
         Ok(Followed::written(Curve::Line(line), agrees))
+    }
+
+    /// What `curve`, a trimmed curve, trims. One nested deeper than is
+    /// followed, or coming down to a curve on surfaces, which may carry a
+    /// trimmed curve in turn, is not taken.
+    fn unwound(&self, curve: &Entity) -> Result<Unwound, Unread> {
+        let mut basis = curve.reference(1)?;
+        let mut between = Vec::new();
+        while let Ok(trimmed) = self.entity(basis)
+            && trimmed.keyword == "TRIMMED_CURVE"
+            && between.len() < DEEPEST
+        {
+            basis = trimmed.reference(1)?;
+            between.push(trimmed);
+        }
+        if matches!(
+            self.entity(basis).map(|basis| basis.keyword),
+            Ok("TRIMMED_CURVE" | "SURFACE_CURVE" | "SEAM_CURVE")
+        ) {
+            return Err(curve.unheld());
+        }
+        let mut unwound = Unwound {
+            basis,
+            analytic: self.analytic(basis)?,
+            starts: 0.0,
+            forward: true,
+        };
+        for trimmed in between.iter().rev() {
+            if unwound.analytic.is_some() {
+                unwound.starts = self.placed(trimmed, 2, &unwound)?;
+            }
+            unwound.forward = trimmed.flag(4)? == unwound.forward;
+        }
+        Ok(unwound)
+    }
+
+    /// Where the trim at `rank` of `curve` stands along the curve under what
+    /// it trims, malformed where its parameter lands off its point.
+    fn placed(&self, curve: &Entity, rank: usize, on: &Unwound) -> Result<f64, Unread> {
+        let analytic = on.analytic.as_ref().ok_or_else(|| curve.unheld())?;
+        match self.trim(curve, rank)? {
+            (point, Some(parameter)) => {
+                let at = on.reached(self.along(analytic, parameter)?);
+                let gap = point.map_or(0.0, |point| analytic.at(at).0.distance(point));
+                if gap.is_nan() || gap > self.allowance(Scale::of(analytic.reach())) {
+                    return Err(curve.malformed());
+                }
+                Ok(at)
+            }
+            (Some(point), None) => Ok(analytic.parameter(point)),
+            (None, None) => Err(curve.malformed()),
+        }
     }
 
     /// The point and the parameter of the trim at `rank`, as written.
@@ -143,5 +215,17 @@ impl Exchange {
             return Err(Unread::TrimOffItsVertex { edge: along.edge });
         }
         Ok(())
+    }
+}
+
+impl Unwound {
+    /// Where along the curve underneath `along`, a length or an angle along
+    /// what is trimmed, stands.
+    fn reached(&self, along: f64) -> f64 {
+        if self.forward {
+            self.starts + along
+        } else {
+            self.starts - along
+        }
     }
 }

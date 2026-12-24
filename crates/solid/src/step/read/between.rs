@@ -5,13 +5,15 @@
 //! their line. Points of the file's curve say which component the edge
 //! follows and which way, once held to both surfaces. An edge between a face
 //! and itself, or two faces on one surface, follows a curve the kernel cuts
-//! that surface along with a plane: a ruling, a meridian or a parallel.
+//! that surface along with a plane: a ruling, a meridian or a parallel. On one
+//! plane it may be any curve at all, and needs none: the faces it parts are
+//! one once the shell is tidied, and the edge is gone.
 
 use glam::DVec3;
 
 use super::geometry::{Bounding, Followed};
 use super::{Entity, Exchange};
-use crate::brep::{Curve, Plane, Relation, Scale, Surface, relation};
+use crate::brep::{Curve, Line, Plane, Relation, Scale, Surface, relation};
 use crate::step::Unread;
 
 /// How many times the uncertainty a file declares its edges may stray from
@@ -49,6 +51,9 @@ impl Exchange {
             return Err(Unread::EdgeOffItsFaces { edge: along.edge });
         }
         let candidates = match relation(&one, &other, along.scale) {
+            Relation::Same { .. } if matches!(one, Surface::Plane(_)) => {
+                return parting(curve, along);
+            }
             Relation::Same { .. } => own(&one, &points, along.scale),
             met => curves(met),
         };
@@ -72,15 +77,34 @@ impl Exchange {
             curve: found,
             agrees,
             points: samples,
+            unless_gone: None,
         })
     }
+}
+
+/// What stands in for `curve`, drawn in one plane between two faces lying on
+/// it: the line between the edge's two ends, which holds nothing of the curve
+/// and is never to be kept. Unheld where the edge ends where it starts, which
+/// leaves no line.
+fn parting(curve: &Entity, along: &Bounding) -> Result<Followed, Unread> {
+    let [start, end] = along.through;
+    let way = (end - start)
+        .try_normalize()
+        .ok_or_else(|| curve.unheld())?;
+    let line = Line::through(start, way);
+    let forward = line.direction.dot(way) > 0.0;
+    Ok(Followed {
+        unless_gone: Some(curve.unheld()),
+        ..Followed::written(Curve::Line(line), forward == along.same_sense)
+    })
 }
 
 /// The curves an edge `points` run along may follow on a surface alone — a
 /// seam, or the edge between two faces on one surface: those a plane holding
 /// the surface's axis cuts it along, a ruling or a meridian, and those a
 /// plane square to the axis cuts, a parallel, each plane through the point
-/// furthest from the axis. None on a plane, which has no axis.
+/// furthest from the axis. None on a plane, which has no axis, and where
+/// [`parting`] answers instead.
 fn own(surface: &Surface, points: &[DVec3], scale: Scale) -> Vec<Curve> {
     let (origin, axis) = match surface {
         Surface::Plane(_) => return Vec::new(),

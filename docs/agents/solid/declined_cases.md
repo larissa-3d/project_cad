@@ -1,8 +1,8 @@
 # The exact kernel: what it declines, and what it tells apart first
 
-Read this page when a step is a broken step: the reasons the kernel declines (`Declined`), how a panic is caught at `Body`, faces at a slant that never touch, and the revolution of a profile with an ellipse.
+Read this page when a step is a broken step: the reasons the kernel declines (`Declined`), how a panic is caught at `Body`, faces at a slant that never touch, and the revolution of a profile with an ellipse; or when a STEP file is declined for a form it writes: the forms that stay declined, each with its reason.
 
-It holds three items of "What the kernel can do, and what is left": decline with a reason, tell faces at a slant from faces that cross, and refuse a revolution with an ellipse.
+It holds three items of "What the kernel can do, and what is left": decline with a reason, tell faces at a slant from faces that cross, and refuse a revolution with an ellipse; then the forms of a STEP file the reader declines on purpose.
 
 What is left to other pages: What is not yet done is on [`what_is_left.md`](what_is_left.md); the turn itself is on [`turning.md`](turning.md).
 
@@ -44,3 +44,43 @@ Back to the [`larissa_solid` index](README.md).
   which took minutes past a few steps on the window's thread (5577103202:
   two minutes for the fifth step, twenty-two for the sixth). Refused at once,
   the step says what the exact kernel still lacks.
+
+## What a STEP file is declined for on purpose
+
+Each form is declined by the face, the edge or the curve that writes it, and
+held in `solid/tests/a_step_face_parted_on_its_plane_and_a_curve_trimmed_twice_read_exact.rs`
+(#1210), or in `solid/tests/a_part_other_cad_programs_wrote_reads_from_step.rs`
+where #1198 decided it.
+
+- **A curve that is no line or circle, drawn in one plane between two of its
+  faces**, is read where the two faces are one once the shell is tidied:
+  whatever it does between its ends, no edge of the solid runs along it. It is
+  laid along the line between its two ends, which must then be gone. Declined
+  by the curve: one closed on a single vertex, which leaves no line, one
+  between two faces facing opposite ways, which bound no solid along one edge,
+  and one whose edge is still there after the tidying, since that line is not
+  the file's curve.
+- **An offset of an elliptic wall**: the surface at one distance from an
+  ellipse raised is no ellipse raised, and the kernel holds no such surface.
+- **A trimmed curve nested deeper than a program nests one**, or trimming
+  itself round in a loop, and one trimming a curve on surfaces, which may carry
+  a trimmed curve in turn.
+- **A polyline that is bent or turns back on itself**: it is several edges'
+  curves, and no one curve. One whose points stand in line, in order, is a
+  straight edge.
+- **A whole line turned about an axis square to it, or a stretch of one whose
+  middle falls on the axis**: it covers its plane twice, once facing each way,
+  and ISO 10303-42 asks for a surface of revolution that does not cross itself.
+- **A cone turned from a line, whose face's corners all stand at its apex**:
+  nothing in the face says which of the two nappes it lies on.
+- **Trims that disagree**, a point and a parameter apart from each other: the
+  file says two things, and OpenCascade's way, to follow the one it calls
+  master, is kept for the day a real file needs it.
+- **A face written facing into its solid** (`Unread::FaceInsideOut`), which is
+  not turned round: no real file was found that needs it either.
+
+Two forms are read by a rule of this project's rather than declined. A whole
+circle crossing its axis, which ISO 10303-42 forbids, is read on the lobe its
+face faces out of. A vertex on two different conics is left where the file puts
+it, the kernel having no cheap crossing of two conics to lay it back onto: the
+slack of the body holds it (#1290).

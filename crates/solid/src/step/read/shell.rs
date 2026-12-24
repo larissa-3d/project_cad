@@ -13,7 +13,7 @@
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
-use glam::DVec3;
+use glam::{DVec2, DVec3};
 
 use super::geometry::{Bounding, Followed, Lying};
 use super::laid_back::{Run, laid_back};
@@ -27,10 +27,13 @@ use crate::step::Unread;
 type Bounds = Vec<Vec<(usize, bool)>>;
 
 /// The number in the file of each face and of each edge of a listing, by its
-/// rank there.
+/// rank there; and the ranks of the two faces on either side of each edge
+/// listed along a curve that only stands in for the file's, with what the file
+/// is declined as unless that edge is gone from the body.
 pub struct Numbers {
     pub faces: Vec<usize>,
     pub edges: Vec<usize>,
+    pub unless_gone: Vec<([usize; 2], Unread)>,
 }
 
 pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<(Listing, Numbers), Unread> {
@@ -65,11 +68,18 @@ pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<(Listing, Num
     let scale = Scale::of(reach);
     let mut read = Vec::new();
     let mut runs = Vec::new();
+    let mut unless_gone = Vec::new();
     for ((&edge, faces), ends) in sides.iter().zip(ends) {
         let on: Vec<Surface> = (faces.iter())
             .map(|&face| walk.listing.faces[face].surface)
             .collect();
         let followed = walk.curve(&ends, &on, scale)?;
+        if let (Some(unread), &[one, other]) = (&followed.unless_gone, &faces[..]) {
+            if !walk.face_one_way([one, other]) {
+                return Err(unread.clone());
+            }
+            unless_gone.push(([one, other], unread.clone()));
+        }
         runs.push(Run {
             curve: followed.curve,
             ends: [ends.start.0, ends.end.0],
@@ -109,7 +119,12 @@ pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<(Listing, Num
     if let Some(uncertainty) = exchange.uncertainty() {
         refitted(&mut walk.listing, uncertainty, scale.eps());
     }
-    Ok((walk.listing, Numbers { faces, edges }))
+    let numbers = Numbers {
+        faces,
+        edges,
+        unless_gone,
+    };
+    Ok((walk.listing, numbers))
 }
 
 /// The solid's closed shells, each with whether its faces keep the sense the
@@ -260,6 +275,17 @@ impl Walk<'_> {
             edge: ends.edge,
         };
         self.exchange.curve(ends.curve, &bounding)
+    }
+
+    /// Whether two faces lying on one plane face the same way, as two that are
+    /// one once the shell is tidied do.
+    fn face_one_way(&self, faces: [usize; 2]) -> bool {
+        let [one, other] = faces.map(|face| {
+            let face = &self.listing.faces[face];
+            let normal = face.surface.normal(DVec2::ZERO);
+            if face.outward { normal } else { -normal }
+        });
+        one.dot(other) > 0.0
     }
 
     /// The edge listed along the curve it follows, between its vertices as
