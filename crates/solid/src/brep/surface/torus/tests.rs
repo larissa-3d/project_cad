@@ -69,7 +69,7 @@ fn a_torus_turned_from_one_arc_either_way_is_the_same_bits() {
 }
 
 #[test]
-fn the_chart_is_centred_on_the_arc_s_middle() {
+fn a_ring_s_chart_is_centred_on_the_arc_s_middle() {
     let torus = ring();
     assert_eq!(torus.seam, 0.0);
     let crest = torus.point(DVec2::new(0.3, 0.0));
@@ -91,6 +91,41 @@ fn the_chart_is_centred_on_the_arc_s_middle() {
     assert!((window - (PI + 0.5)).abs() < CLOSE, "{window}");
     let behind = inner.parameters(inner.point(DVec2::new(0.0, -0.5))).y;
     assert!((behind - (TAU - 0.5)).abs() < CLOSE, "{behind}");
+}
+
+#[test]
+fn every_arc_of_a_spindle_or_a_horn_lays_one_torus_and_a_ring_s_chart_stands_at_its_arc() {
+    let radius = 2.0;
+    let through = |across: f64, at: f64| {
+        let center = DVec2::new(4.0, across);
+        Torus::through(
+            DVec3::new(1.0, -2.0, 3.0),
+            DVec3::new(0.0, 1.0, 1.0),
+            center,
+            radius,
+            center + DVec2::new(at.sin(), at.cos()) * radius,
+        )
+    };
+    let arcs = [FRAC_PI_2, -FRAC_PI_2, 1.0, -1.0, 0.3, -0.3];
+    for (what, across, arcs) in [
+        ("an apple", 1.0, &arcs[..]),
+        ("a lemon", -1.0, &arcs[2..]),
+        ("a horn", radius, &arcs[..]),
+    ] {
+        let crest = through(across, 0.0);
+        assert_eq!(crest.seam, 0.0, "{what}");
+        for at in arcs {
+            let torus = through(across, *at);
+            assert_eq!(torus, crest, "{what}, its arc {at} from the crest");
+        }
+    }
+    for at in arcs {
+        let seam = through(5.0, at).seam;
+        assert!(
+            (seam - at).abs() < CLOSE,
+            "a ring, its arc {at} from the crest, has its chart centred on {seam}"
+        );
+    }
 }
 
 #[test]
@@ -221,7 +256,7 @@ fn the_poles_of_a_spindle_stand_where_its_meridian_circle_meets_the_axis() {
     let [one, other] = horn.poles()[..] else {
         panic!("a horn's one point is both ends of its lobe");
     };
-    assert_eq!(one, other);
+    assert!((one.abs() - PI).abs().max((other.abs() - PI).abs()) < CLOSE);
     let near = horn.point(DVec2::new(0.0, PI - 1e-9));
     let from = near - horn.origin;
     let rho = (from - horn.axis * from.dot(horn.axis)).length();

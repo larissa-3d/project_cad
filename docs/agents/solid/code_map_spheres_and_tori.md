@@ -112,11 +112,15 @@ Back to the [crate page](README.md).
 - What closes the boundary the volume and the areas are read over, where an edge ends short of its
   vertex or stands off a face that uses it: the stretch run on to the vertex, on every surface, and
   the strip from the edge to its foot on the face, along which such an edge is read; nothing where
-  both stand within the rounding of the reach (#1317), a plane whose face stands far from its
-  parameters' origin read from the face (#1316). It reads how fast a place moves on a surface as its
-  parameters do, and how fast the parameters move as the place does
+  both stand within the rounding of the reach (#1317). It reads how fast a place moves on a surface
+  as its parameters do, and how fast the parameters move as the place does
   File: `solid/src/brep/volume/closing.rs`, `brep/surface/speeds.rs`
-  Way in: `Body::closing`, `Body::read_on`, `Reading`, `ROUNDINGS`, `Surface::tangents`, `Surface::pace`
+  Way in: `Body::closing`, `Reading`, `ROUNDINGS`, `Surface::tangents`, `Surface::pace`
+- The surface a face is integrated on: its own, but for a plane whose face stands far from the
+  origin of the plane's parameters against its own size, read from the face, so that what gap the
+  rounding leaves in its loops costs no more than the face's size (#1316)
+  File: `solid/src/brep/volume/plane.rs`
+  Way in: `Body::read_on`, `FAR`
 - The shortest distance between two vertices or edges of an exact body, by their names, whichever
   comes first, and the length of an edge between its own ends, on the true points and curves, never
   on the points they are drawn through: a line's and a circle's length, nearest point and two lines'

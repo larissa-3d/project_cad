@@ -119,14 +119,20 @@ It can:
   sphere keeps the origin, axis, `u` and `v` every cylinder of its axis has,
   the height `h_c` of its centre along the axis and its radius; a torus adds
   the ring radius `R`, signed as the profile reads it, and the seam its chart
-  is cut at. Both are read in `(θ, φ)` about the meridian circle's centre
-  `(h_c, R)`: `h(φ) = h_c + r sin φ`, `ρ(φ) = R + r cos φ`, and the normal
+  is centred on, cut at its antipode. Both are read in `(θ, φ)` about the
+  meridian circle's centre `(h_c, R)`: `h(φ) = h_c + r sin φ`, `ρ(φ) = R + r cos φ`, and the normal
   `N = A sin φ + radial(θ) cos φ` points away from that centre, the invariant
   the volume and `Face.flipped` stand on; near a horn, `ρ` is read as
   `(R − r) + 2 r cos²(φ/2)`, which keeps its bits at the point where the tube
   meets the axis. A sphere's poles are the two ends of the axis, a spindle's
-  its two ends short of it, a horn's one point on it; a ring has none, and
-  its chart is the window `(seam − π, seam + π]`. A face holds its poles as
+  its two ends short of it, a horn's one point on it; a ring has none. A
+  torus's chart is the window `(seam − π, seam + π]`: a ring's is centred on
+  the arc turned, and a spindle's or a horn's on the crest, `φ = 0`, wherever
+  on the lobe the arc stands, so that the lobe is whole in the window with its
+  low pole under its high one (#1316). Centred on an arc over or under the
+  ring of a tube wider than it, the window cut the lobe, one pole was read at
+  the far end of it, and a slice reaching neither was closed along that pole's
+  floor. A face holds its poles as
   vertices — `Face.poles`, at most two, a cone's apex among them — and a
   whole ball is one face with no loop and two poles, a whole ring one face
   with no loop and no vertex: both are legal on a closed surface, closed by
@@ -190,10 +196,7 @@ It can:
   (decision 5) and lies within `eps` of a face that uses it (decision 6),
   the slack of a part read from a file counted in `eps` (#1290). A
   gap left open is wrong by its width times its length times the distance to
-  the origin, whatever the size of the part; a plane's flux is its offset times
-  the area its loops sweep from the origin of its parameters, so a plane whose
-  face stands far from the point nearest the world's origin is read from the
-  face (#1316). So a face is read as the region
+  the origin, whatever the size of the part. So a face is read as the region
   its edges' feet mark on its own surface, each edge run on to its vertex;
   and the flux through the strip from the edge to its foot is added, the
   strips of the faces round an edge meeting along that edge. At a pole or an
@@ -208,7 +211,11 @@ It can:
   roundings of the reach (`ROUNDINGS`), is owed nothing and is read where it
   stands, to the bit. The reach is that of everything the body has met, a far
   tool included, since a corner that tool cut carries the rounding of its
-  coordinates.
+  coordinates. What gap that leaves would still cost a plane its width times
+  the distance of the face from the origin of the plane's parameters, the
+  plane's flux being its offset times the area its loops sweep from there: a
+  plane whose face stands far from that origin, against the face's own size,
+  is read from the face instead (#1316, `brep/volume/plane.rs`).
 - **No seams.** A cylinder's face may go all the way round, and a whole ring
   torus too, its chart cut at a seam that is no edge. A whole circle is an
   edge with no vertex — which is how the application will want to pick it, and

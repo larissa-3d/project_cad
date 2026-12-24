@@ -147,12 +147,15 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// so a step refused since 42 is built again (#1301).
 /// 55: a circular pattern keeps what it laid, rank by rank, which a cache
 /// written before does not know (#931).
+/// 56: the chart of a torus whose tube reaches the axis is centred on its
+/// crest, where it was centred on the arc turned: a face cached so would be
+/// closed along the floor of a pole it does not reach (#1316).
 ///
 /// Since #1196 a part may stand on a STEP file, so every change of the STEP
 /// reader that alters what it gives for a file it already read bumps it too.
 /// That replays the part and no more: its drawings and blends name the faces of
 /// that body by number, which such a change has to keep.
-const REBUILT_BY: u32 = 55;
+const REBUILT_BY: u32 = 56;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {
