@@ -1,7 +1,9 @@
 //! The chart a sphere and a torus share: `(θ, φ)`, the angle about the axis
 //! and the angle along the meridian circle, read about the circle's centre
 //! `(h_c, R)` in the meridian half-plane `(h, ρ)`. A sphere is the chart at
-//! `R = 0`; nothing here reads the seam a torus cuts its chart at.
+//! `R = 0`; nothing here reads the seam a torus cuts its chart at. How near a
+//! surface a root of a line stands to be on it is told here too, a cone's
+//! among them.
 
 use glam::{DVec2, DVec3};
 
@@ -11,6 +13,15 @@ use crate::brep::scale::Scale;
 /// How many roundings of the reach a root may stand off the surface and
 /// still be read as on it.
 pub(super) const ROUNDINGS: f64 = 16.0;
+
+/// How far off a surface laid from `laid` a point within `reach` of `origin`,
+/// along a line through it, is still read as on it. The points carry the
+/// rounding of how far they stand from the origin of the coordinates, not
+/// only of how far they stand from the surface (#1328).
+pub(super) fn rounding(laid: DVec3, origin: DVec3, reach: f64) -> f64 {
+    let along = laid.length() + (origin - laid).length() + reach;
+    ROUNDINGS * f64::EPSILON * along.max(1.0)
+}
 
 /// A surface of revolution whose meridian is the circle about `center`, in
 /// `(h, ρ)`, of `radius`; `origin`, `axis`, `u` and `v` as every cylinder of

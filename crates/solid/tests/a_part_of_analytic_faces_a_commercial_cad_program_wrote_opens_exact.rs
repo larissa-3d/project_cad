@@ -158,6 +158,15 @@
 //!   its shaft's costs when the ring between them folds and the folds are
 //!   taken out over finer and finer drawings —
 //!   `a_half_ball_cut_up_to_its_centre_by_a_shaft_a_hair_under_its_radius_reads_back_as_it_was_written`
+//!
+//! Closes #1328.
+//! - FTC-08 AP242 opens exact at the five moves above, with 247 faces and the
+//!   volume it has where NIST wrote it: once turned, moved by nothing, a tenth,
+//!   three tenths, the whole and one and a half times a move of 960 inches —
+//!   `the_part_nist_published_as_ftc_08_opens_exact_wherever_it_is_placed`,
+//!   which reads NIST's own file. The parts a gate can afford, and where the
+//!   roots of a surface are asked, are told in
+//!   `a_part_with_a_torus_opens_wherever_it_stands.rs`
 
 mod step_reader;
 
@@ -172,6 +181,8 @@ use larissa_solid::step::{self, Unread};
 use larissa_solid::turning::{Axis, Turn};
 use larissa_solid::{Body, Declined, Loop};
 use step_reader::hand_written::{self, Head, a_shaft_in_parts};
+use step_reader::held::{moved_by_its_place, told};
+use step_reader::{carried, turned};
 
 const GROUND: Frame = Frame {
     origin: DVec3::ZERO,
@@ -246,6 +257,13 @@ const FTC_06: Published = published(
     3_323_546.070_8,
 );
 
+const FTC_08: Published = published(
+    "nist_ftc_08_asme1_ap242-e2.stp",
+    247,
+    503_633.020_6,
+    503_633.020_6,
+);
+
 /// The eleven files #1209's table names, and no other: CTC-01's three, CTC-04's
 /// two, FTC-06's two, FTC-08's two, and STC-06's and STC-08's one each. The
 /// issue names no AP242 file of CTC-04's.
@@ -288,12 +306,7 @@ const PUBLISHED: [Published; 11] = [
         503_592.175_2,
         503_592.175_4,
     ),
-    published(
-        "nist_ftc_08_asme1_ap242-e2.stp",
-        247,
-        503_633.020_6,
-        503_633.020_6,
-    ),
+    FTC_08,
     published(
         "nist_stc_06_asme1_ap242-e3.stp",
         144,
@@ -1492,24 +1505,6 @@ fn the_part_nist_published_as_ftc_06_is_bored_at_its_half_ball_round_a_post_and_
     );
 }
 
-/// `text` with every point and every direction in it turned about the origin:
-/// the same part, standing otherwise.
-fn turned(text: &str, turn: DQuat) -> String {
-    let turned = |line: &str| {
-        if !line.contains("=CARTESIAN_POINT(") && !line.contains("=DIRECTION(") {
-            return line.to_owned();
-        }
-        let (head, numbers) = line.rsplit_once('(').expect("its numbers open");
-        let (numbers, tail) = numbers.split_once(')').expect("its numbers close");
-        let numbers: Vec<f64> = (numbers.split(','))
-            .map(|number| number.parse().expect("a number"))
-            .collect();
-        let [x, y, z] = (turn * DVec3::from_slice(&numbers)).to_array();
-        format!("{head}({x:?},{y:?},{z:?}){tail}")
-    };
-    text.lines().map(turned).collect::<Vec<_>>().join("\n")
-}
-
 /// Turns about (3, -5, 8), in radians. The first moves no corner of a part 300
 /// away by more than an ulp of where it stands.
 const TURNS: [f64; 7] = [1e-16, 1e-12, 1e-3, 0.4, 1.1, 1.9, 2.8];
@@ -1631,6 +1626,15 @@ fn step_files_under(folder: &Path) -> Vec<PathBuf> {
     found
 }
 
+/// The text of the one of `files` named `name`.
+fn text_of(files: &[PathBuf], name: &str) -> String {
+    let path = (files.iter())
+        .find(|path| path.file_name().is_some_and(|file| file == name))
+        .unwrap_or_else(|| panic!("the folder holds no {name}"));
+    let bytes = std::fs::read(path).expect("the file is read");
+    String::from_utf8_lossy(&bytes).into_owned()
+}
+
 #[test]
 #[ignore = "reads eleven of NIST's parts, from the folder LARISSA_NIST_STEP names"]
 fn the_parts_of_analytic_faces_nist_publishes_open_exact() {
@@ -1641,11 +1645,7 @@ fn the_parts_of_analytic_faces_nist_publishes_open_exact() {
     let files = step_files_under(Path::new(&folder));
     let mut outcomes = Vec::new();
     for part in &PUBLISHED {
-        let path = (files.iter())
-            .find(|path| path.file_name().is_some_and(|name| name == part.file))
-            .unwrap_or_else(|| panic!("the folder holds no {}", part.file));
-        let bytes = std::fs::read(path).expect("the file is read");
-        let text = String::from_utf8_lossy(&bytes);
+        let text = text_of(&files, part.file);
         let started = Instant::now();
         let read = step::read(&text, 1.0);
         let took = started.elapsed();
@@ -1677,4 +1677,53 @@ fn the_parts_of_analytic_faces_nist_publishes_open_exact() {
             Err(unread) => panic!("{}: does not open, {unread:?}", part.file),
         }
     }
+}
+
+/// The place FTC-08 is laid at in an assembly: its turn, and its move in
+/// inches, the unit of its file.
+const FTC_08_TURNED: (DVec3, f64) = (
+    DVec3::new(
+        -0.43814356701594354,
+        0.8949019549396621,
+        0.08473904488319746,
+    ),
+    3.0818729435639387,
+);
+const FTC_08_MOVED: DVec3 = DVec3::new(865.6255200347139, 408.68176906601684, 69.39261943070255);
+
+#[test]
+#[ignore = "reads one of NIST's parts, from the folder LARISSA_NIST_STEP names"]
+fn the_part_nist_published_as_ftc_08_opens_exact_wherever_it_is_placed() {
+    let Some(folder) = std::env::var_os("LARISSA_NIST_STEP") else {
+        eprintln!("LARISSA_NIST_STEP names no folder: nothing is read, and nothing held");
+        return;
+    };
+    let text = text_of(&step_files_under(Path::new(&folder)), FTC_08.file);
+    is_as_published(&FTC_08, &alone(FTC_08.file, &text));
+    let (axis, angle) = FTC_08_TURNED;
+    let turned = turned(&text, DQuat::from_axis_angle(axis.normalize(), angle));
+    let mut wrong = Vec::new();
+    for times in [0.0, 0.1, 0.3, 1.0, 1.5] {
+        let read = step::read(&carried(&turned, FTC_08_MOVED * times), 1.0);
+        let Ok([body]) = read.as_deref() else {
+            wrong.push(format!("{times} times its move: {}", told(&read)));
+            continue;
+        };
+        let (faces, off) = (faces(body), body.volume() - FTC_08.volume);
+        let within = WITHIN * FTC_08.volume + moved_by_its_place(body, FTC_08.faces);
+        println!("{times} times its move: {faces} faces, {off:e} mm³ off of {within:e}");
+        let triangles = body.triangles();
+        let drawn = (closed(&triangles), uncrossed(&triangles));
+        if !body.is_exact()
+            || faces != FTC_08.faces
+            || off.abs() > within
+            || drawn != (Ok(()), Ok(()))
+        {
+            wrong.push(format!(
+                "{times} times its move: exact is {}, {faces} faces, {off:e} mm³ off, drawn {drawn:?}",
+                body.is_exact()
+            ));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }

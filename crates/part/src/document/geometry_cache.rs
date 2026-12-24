@@ -157,12 +157,15 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// about, or whose cone rises by less than the file's uncertainty, is declined
 /// where a rounding chose its side, so a part standing on one is read again
 /// (#1210).
+/// 59: a line meets a torus, a cone or a ball at every root however far from
+/// the origin they stand, so a step refused there for a root lost is built
+/// (#1328).
 ///
 /// Since #1196 a part may stand on a STEP file, so every change of the STEP
 /// reader that alters what it gives for a file it already read bumps it too.
 /// That replays the part and no more: its drawings and blends name the faces of
 /// that body by number, which such a change has to keep.
-const REBUILT_BY: u32 = 58;
+const REBUILT_BY: u32 = 59;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {

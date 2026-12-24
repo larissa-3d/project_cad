@@ -32,7 +32,7 @@ pub fn told(answered: &Result<Vec<Body>, Unread>) -> String {
 
 /// The faces a body has, which are those it is written out with: one the file
 /// parted in two still answers to the number of each of its parts.
-fn faces(what: &str, body: &Body) -> usize {
+pub fn faces(what: &str, body: &Body) -> usize {
     let written = step::of(body, 1.0)
         .unwrap_or_else(|unwritten| panic!("{what}: not written out, {unwritten:?}"));
     instances(&written, "ADVANCED_FACE").len()
@@ -53,6 +53,16 @@ pub fn is_sound(what: &str, body: &Body, expected_faces: usize, expected_volume:
     let triangles = body.triangles();
     assert_eq!(closed(&triangles), Ok(()), "{what}: drawn open");
     assert_eq!(uncrossed(&triangles), Ok(()), "{what}: drawn crossed");
+}
+
+/// How far the volume of `body` may stand from the one it has at the origin,
+/// for how far away it stands: an area is said by edges known to a rounding of
+/// that distance, times the span of the body, and the volume takes it as many
+/// times over as the body stands away, once for every one of its faces.
+pub fn moved_by_its_place(body: &Body, faces: usize) -> f64 {
+    let (low, high) = body.bounds().expect("the part holds matter");
+    let away = low.abs().max(high.abs()).length();
+    faces as f64 * (high - low).length() * away * away * f64::EPSILON
 }
 
 /// The number of the instance a line of a file opens on.
