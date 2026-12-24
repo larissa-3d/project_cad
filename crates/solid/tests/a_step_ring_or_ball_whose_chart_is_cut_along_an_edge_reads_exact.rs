@@ -43,6 +43,10 @@
 //!   leaning any other way is declined as a face that cannot be drawn,
 //!   wherever the corners of its rims stand, and is held above to that or to
 //!   its volume
+//! - found by a review: half a ball whose rim is two half circles joined at its
+//!   poles, a pole on the circle or a ten-thousandth of a millimetre off it, is
+//!   read exact and at its volume —
+//!   `half_a_ball_whose_rim_is_two_arcs_joined_at_its_poles_reads_exact_a_pole_on_its_circle_or_off_it`
 //! - found on the way, on the round ends of pins and slots: a ball whose flat,
 //!   or whose rim, runs through the poles of its own axis is read —
 //!   `half_a_ball_reads_exact_whichever_way_the_axis_of_its_sphere_runs`,
@@ -64,6 +68,7 @@ use larissa_solid::{Body, Declined, Loop};
 use step::Unread;
 use step_reader::hand_written::{
     Past, a_bent_rod, a_pin_under_half_a_ball, a_quarter_of_a_rounded_bore, half_a_ball,
+    half_a_ball_in_two_arcs_joined_at_its_poles,
 };
 
 /// The share of a volume the kernel's sums and the arithmetic may differ by.
@@ -82,6 +87,9 @@ const LEANS: [f64; 3] = [0.0, 2e-16, -2e-16];
 /// Half a ball of radius 5, and a pin of that radius 10 high under it.
 const HALF_BALL: f64 = 250.0 * PI / 3.0;
 const PIN: f64 = 250.0 * PI + HALF_BALL;
+
+/// Half a ball of radius 9.
+const HALF_BALL_OF_NINE: f64 = 486.0 * PI;
 
 /// What a bore of radius 2 through the centre of a ball of radius 5 takes out
 /// of either half of it.
@@ -431,6 +439,18 @@ fn half_a_ball_reads_exact_whichever_way_the_axis_of_its_sphere_runs() {
         let read = alone(&what, &half_a_ball(axis));
 
         is_sound(&what, &read, 2, HALF_BALL);
+    }
+}
+
+#[test]
+fn half_a_ball_whose_rim_is_two_arcs_joined_at_its_poles_reads_exact_a_pole_on_its_circle_or_off_it()
+ {
+    for off in [0.0, 1e-4] {
+        let what = format!("half a ball in two arcs, a pole {off:e} off its circle");
+
+        let read = alone(&what, &half_a_ball_in_two_arcs_joined_at_its_poles(off));
+
+        is_sound(&what, &read, 2, HALF_BALL_OF_NINE);
     }
 }
 

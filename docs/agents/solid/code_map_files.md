@@ -47,8 +47,8 @@ Back to the [crate page](README.md).
   meets and finding the kernel's winding must hold matter there, and the body enclosing some volume,
   else declined by the face's number as a face turned into its solid; declined by the number of the
   edge its corners stand furthest off where they ask for a slack past 5e-3 mm or for one as wide as
-  half the room between two places of the body (#1290); declined `Unverified` where it does not measure
-  what it is drawn at (#1209); declined as a whole by the entity it stops at —
+  half the room between two places of the body (#1290); declined `Unverified` where it, or any of its
+  faces, does not measure what it is drawn at (#1209); declined as a whole by the entity it stops at —
   malformed, no solid, a surface, an instance or a unit it does not take, an edge standing off its
   faces, a trim off its vertex — or by the kernel building no body of what it holds, or by a
   placement not read — by another operator, between frames not held, against the

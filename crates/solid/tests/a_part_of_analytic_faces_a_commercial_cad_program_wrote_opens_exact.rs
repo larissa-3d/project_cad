@@ -31,11 +31,33 @@
 //!   `the_part_nist_published_as_ftc_06_opens_exact`; and the others, which are
 //!   not kept here, each at its faces and its volume, from NIST's own files —
 //!   `the_parts_of_analytic_faces_nist_publishes_open_exact`. Each volume is
-//!   held besides to the one OpenCascade reads in the same file. A part that
-//!   opens is one the next step takes: the two kept here are bored where the
-//!   faces that stopped them meet, and clear of every round —
+//!   held besides to the one OpenCascade reads in the same file. CTC-04
+//!   and STC-08 open at one to three faces fewer than their files hold: the
+//!   others are planes and fills, each in an open shell of its own beside the
+//!   solid, and none of the solid's. A part that opens is one the next step
+//!   takes: the two kept here are bored where the faces that stopped them meet,
+//!   and clear of every round —
 //!   `the_part_nist_published_as_ctc_01_is_bored_where_its_rounds_meet_and_through_its_boss`,
-//!   `the_part_nist_published_as_ftc_06_is_bored_at_its_half_ball_round_a_post_and_through_its_slab`
+//!   at (250, -150, -60), where the curve an upright and a lying round meet
+//!   along crosses itself on the side of a foot, which the bore parts in two,
+//!   and across that edge at another foot, the lying round there being one the
+//!   file writes askew by a rounding;
+//!   `the_part_nist_published_as_ftc_06_is_bored_at_its_half_ball_round_a_post_and_through_its_slab`,
+//!   down through a pole of the ball, both of which its rim runs through, and
+//!   up the axis of each post, taking with it the inner equator that bounds the
+//!   ring at its foot, a bore beside that axis across the ring being declined
+//! - found by a review: a part opens however it is turned in space, at the same
+//!   faces and the same volume, a face bounded by whole circles being read on
+//!   its own plane and on no other one that holds a chord of them. FTC-06 was
+//!   refused at every turn held here, one of them an ulp of its length, and
+//!   CTC-01, which lists no such face beside such a plane, at none —
+//!   `the_part_nist_published_as_ftc_06_opens_exact_however_it_is_turned`,
+//!   `the_part_nist_published_as_ctc_01_opens_exact_however_it_is_turned`;
+//!   the part turned is one the next step takes —
+//!   `the_part_nist_published_as_ftc_06_is_bored_through_its_slab_however_it_is_turned`;
+//!   and on a part of ours, not turned, whose post ends in a disc that a
+//!   leaning wall's plane runs through, along any chord of its rim —
+//!   `the_flat_end_of_a_post_is_read_flat_whichever_chord_of_its_rim_a_leaning_wall_runs_through`
 //! - CTC-04's AP242 file is left out of that list — no test: it is of analytic
 //!   faces too, but writes rims as B-splines run along two faces that touch,
 //!   and is declined by the first of them, `#8526`, until #1208 reads them
@@ -43,8 +65,10 @@
 //!   faced with one another pair by pair and every pair looked for among them
 //!   all, is held on a plate of as many bores —
 //!   `a_plate_of_four_times_the_bores_opens_in_less_than_sixteen_times_as_long`;
-//!   the time CTC-04 itself takes is printed, not held, a machine under load
-//!   being no measure, by `the_parts_of_analytic_faces_nist_publishes_open_exact`
+//!   the time CTC-04 itself takes, read alone, is held under a ceiling fifteen
+//!   times as high, for a machine under load, and printed beside the others',
+//!   all of them before any part is held, by
+//!   `the_parts_of_analytic_faces_nist_publishes_open_exact`
 //! - The files are in NIST's public set, "usable without restriction" (see
 //!   #1198's decision comment); a test credits NIST — no test: the credit is
 //!   the paragraph above
@@ -123,6 +147,14 @@
 //!   cylinder or a cone, reads and is cut as #1290 decided, its volume within
 //!   what the hair times the wall's area makes; a cylinder written in halves
 //!   and a ball are declined as unsupported
+//! - found by a review: a half ball cut by a shaft along its
+//!   own axis, a hair under its radius, up to its centre, written by us and
+//!   read back, is the body that was written — the same volume and faces, a
+//!   drawing closed and uncrossed, and no more than a quarter more triangles
+//!   than the one written, which is what a ball read about another axis than
+//!   its shaft's costs when the ring between them folds and the folds are
+//!   taken out over finer and finer drawings —
+//!   `a_half_ball_cut_up_to_its_centre_by_a_shaft_a_hair_under_its_radius_reads_back_as_it_was_written`
 
 mod step_reader;
 
@@ -130,10 +162,11 @@ use std::f64::consts::{FRAC_PI_2, PI, TAU};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use glam::{DVec2, DVec3};
+use glam::{DQuat, DVec2, DVec3};
 use larissa_solid::profile::{Contour, Frame, Profile, Run};
 use larissa_solid::soundness::{closed, uncrossed};
 use larissa_solid::step::{self, Unread};
+use larissa_solid::turning::{Axis, Turn};
 use larissa_solid::{Body, Declined, Loop};
 use step_reader::hand_written::{self, Head, a_shaft_in_parts};
 
@@ -210,9 +243,9 @@ const FTC_06: Published = published(
     3_323_546.070_8,
 );
 
-/// The parts #1209 names, but for CTC-04's AP242 file,
-/// `nist_ctc_04_asme1_ap242-e1.stp`: it waits for #1208 besides, which reads
-/// the rims it writes as B-splines.
+/// The eleven files #1209's table names, and no other: CTC-01's three, CTC-04's
+/// two, FTC-06's two, FTC-08's two, and STC-06's and STC-08's one each. The
+/// issue names no AP242 file of CTC-04's.
 const PUBLISHED: [Published; 11] = [
     CTC_01,
     published(
@@ -249,7 +282,7 @@ const PUBLISHED: [Published; 11] = [
     published(
         "nist_ftc_08_asme1_rc.stp",
         270,
-        503_592.190_3,
+        503_592.175_2,
         503_592.175_4,
     ),
     published(
@@ -267,10 +300,16 @@ const PUBLISHED: [Published; 11] = [
     published(
         "nist_stc_08_asme1_ap242-e3.stp",
         270,
-        503_592.191_5,
+        503_592.175_2,
         503_592.178_0,
     ),
 ];
+
+/// CTC-04, as its two files here name it, and the longest either may take to
+/// open: in a debug build they take about 2 s, and took over two minutes before
+/// #1209.
+const CTC_04: &str = "nist_ctc_04_";
+const LONGEST: Duration = Duration::from_secs(30);
 
 fn raised(outline: Contour, frame: Frame, travel: DVec3) -> Body {
     raised_round(outline, Vec::new(), frame, travel)
@@ -1266,6 +1305,102 @@ fn a_plate_of_four_times_the_bores_opens_in_less_than_sixteen_times_as_long() {
     assert!(many < few * 16, "80 bores in {few:?}, 320 in {many:?}");
 }
 
+/// The radius of the ball below, about the origin, and the ball.
+const BALL: f64 = 5.0;
+const WHOLE_BALL: f64 = 4.0 * PI / 3.0 * BALL * BALL * BALL;
+
+/// How far under the ball's radius each shaft below stands: 4e-4 first, where a
+/// read that folds the ring between the two walls fails soonest, so that a run
+/// that fails ends there; then 2e-4, 1e-5 and 1e-6, which it fails at later, and
+/// 1e-2, past the band where the drawing of such a cut is crossed.
+const HAIRS_UNDER_THE_BALL: [f64; 5] = [4e-4, 2e-4, 1e-5, 1e-6, 1e-2];
+
+/// The half ball y >= 0 of radius 5, its sphere's axis along Z: the half disc
+/// on the side of x, turned half a turn about Z.
+fn half_a_ball_about_z() -> Body {
+    let sampled: Vec<DVec2> = (0..=32)
+        .map(|step| DVec2::from_angle(-FRAC_PI_2 + PI * f64::from(step) / 32.0) * BALL)
+        .collect();
+    let half = Contour {
+        corners: vec![DVec2::new(0.0, -BALL), DVec2::new(0.0, BALL)],
+        runs: vec![
+            Run::Round {
+                center: DVec2::ZERO,
+                turn: PI,
+            },
+            Run::Straight,
+        ],
+    };
+    let profile = Profile {
+        exact: Some((half, Vec::new())),
+        sampled: Loop::straight(&sampled),
+        sampled_holes: Vec::new(),
+        triangles: &[],
+    };
+    let frame = Frame {
+        origin: DVec3::ZERO,
+        u: DVec3::X,
+        v: DVec3::Z,
+    };
+    let along_v = Axis {
+        origin: DVec2::ZERO,
+        direction: DVec2::Y,
+    };
+    Body::default()
+        .tool_turned(&profile, frame, &Turn::of(along_v, PI, 0.0, &profile))
+        .expect("the half ball is turned")
+}
+
+/// The half ball y >= 0 of radius 5 less a shaft along Z from z = -10 up to its
+/// centre, `hair` under its radius.
+fn half_a_ball_less_a_shaft(hair: f64) -> Body {
+    let half = half_a_ball_about_z();
+    let outline = Contour::circle(DVec2::ZERO, BALL - hair);
+    let frame = Frame {
+        origin: DVec3::Z * -BALL * 2.0,
+        u: DVec3::X,
+        v: DVec3::Y,
+    };
+    let profile = Profile {
+        exact: Some((outline, Vec::new())),
+        sampled: Loop::straight(&[]),
+        sampled_holes: Vec::new(),
+        triangles: &[],
+    };
+    let shaft = half
+        .tool_raised(&profile, frame, DVec3::Z * BALL * 2.0)
+        .expect("the shaft raises");
+    half.difference(&shaft).expect("the half ball is cut")
+}
+
+/// What `half_a_ball_less_a_shaft` leaves: the quarter of the ball above its
+/// centre, and half the ring the shaft leaves of the ball under it, between
+/// z = -a and 0 outside the wall, a = sqrt(r^2 - (r - h)^2): half of
+/// 2 PI a^3 / 3.
+fn left_by_the_shaft(hair: f64) -> f64 {
+    let reach = (hair * (2.0 * BALL - hair)).sqrt();
+    WHOLE_BALL / 4.0 + PI * reach.powi(3) / 3.0
+}
+
+#[test]
+fn a_half_ball_cut_up_to_its_centre_by_a_shaft_a_hair_under_its_radius_reads_back_as_it_was_written()
+ {
+    for hair in HAIRS_UNDER_THE_BALL {
+        let what = format!("the half ball less a shaft {hair:e} under its radius, read back");
+        let written = half_a_ball_less_a_shaft(hair);
+        let drawn = written.triangles().len();
+
+        let read = alone(&what, &exported(&written));
+
+        let redrawn = read.triangles().len();
+        assert!(
+            redrawn <= drawn + drawn / 4,
+            "{what}: drawn in {redrawn} triangles, where the body written is drawn in {drawn}"
+        );
+        is_sound(&what, &read, 4, left_by_the_shaft(hair));
+    }
+}
+
 #[test]
 fn the_part_nist_published_as_ctc_01_opens_exact() {
     let part = alone("CTC-01", include_str!("fixtures/nist_ctc_01_asme1_rd.stp"));
@@ -1278,12 +1413,6 @@ fn the_part_nist_published_as_ctc_01_opens_exact() {
     spans("CTC-01", &part, low, high);
 }
 
-/// Two rounds of CTC-01, one upright and one lying, run into the inner side of
-/// each foot, and the curve they meet along crosses itself there, at
-/// (250, -150, -60) for one of the four. The lying rounds of y > 0 are the
-/// walls the file writes askew by a rounding. Besides leaving its own wall, a
-/// bore at the crossing parts the foot's side in two, and one across the edge
-/// parts the upright round.
 #[test]
 fn the_part_nist_published_as_ctc_01_is_bored_where_its_rounds_meet_and_through_its_boss() {
     let part = alone("CTC-01", include_str!("fixtures/nist_ctc_01_asme1_rd.stp"));
@@ -1327,10 +1456,6 @@ fn the_part_nist_published_as_ftc_06_opens_exact() {
     spans("FTC-06", &part, low, high);
 }
 
-/// The rim of FTC-06's half ball runs through both poles of the ball's axis,
-/// and the first bore goes down through one of them. The second takes the
-/// inner equator that bounds the ring at the foot of a post: it runs up the
-/// post's own axis, a bore beside it across a ring being declined.
 #[test]
 fn the_part_nist_published_as_ftc_06_is_bored_at_its_half_ball_round_a_post_and_through_its_slab() {
     let part = alone("FTC-06", include_str!("fixtures/nist_ftc_06_asme1_rd.stp"));
@@ -1364,6 +1489,130 @@ fn the_part_nist_published_as_ftc_06_is_bored_at_its_half_ball_round_a_post_and_
     );
 }
 
+/// `text` with every point and every direction in it turned about the origin:
+/// the same part, standing otherwise.
+fn turned(text: &str, turn: DQuat) -> String {
+    let turned = |line: &str| {
+        if !line.contains("=CARTESIAN_POINT(") && !line.contains("=DIRECTION(") {
+            return line.to_owned();
+        }
+        let (head, numbers) = line.rsplit_once('(').expect("its numbers open");
+        let (numbers, tail) = numbers.split_once(')').expect("its numbers close");
+        let numbers: Vec<f64> = (numbers.split(','))
+            .map(|number| number.parse().expect("a number"))
+            .collect();
+        let [x, y, z] = (turn * DVec3::from_slice(&numbers)).to_array();
+        format!("{head}({x:?},{y:?},{z:?}){tail}")
+    };
+    text.lines().map(turned).collect::<Vec<_>>().join("\n")
+}
+
+/// Turns about (3, -5, 8), in radians. The first moves no corner of a part 300
+/// away by more than an ulp of where it stands.
+const TURNS: [f64; 7] = [1e-16, 1e-12, 1e-3, 0.4, 1.1, 1.9, 2.8];
+
+fn turn_by(angle: f64) -> DQuat {
+    DQuat::from_axis_angle(DVec3::new(3.0, -5.0, 8.0).normalize(), angle)
+}
+
+/// How far the volume of `body` may move as the part is turned: its walls'
+/// area by how far the turn's own arithmetic and the 17 digits it is written
+/// with move a wall, under 16 ulp of the furthest corner.
+fn moved_by_a_rounding(body: &Body) -> f64 {
+    let area: f64 = (0..body.faces_end())
+        .filter_map(|face| body.area_of(face))
+        .sum();
+    let (low, high) = body.bounds().expect("the part holds matter");
+    let furthest = low.abs().max(high.abs()).length();
+    area * 16.0 * f64::EPSILON * furthest
+}
+
+/// The part of `text` reads as `part` does however it is turned.
+fn opens_alike_turned(part: &Published, text: &str) {
+    let unturned = alone(part.file, text);
+    let within = moved_by_a_rounding(&unturned);
+    for angle in TURNS {
+        let what = format!("{} turned by {angle:?}", part.file);
+        let body = alone(&what, &turned(text, turn_by(angle)));
+        is_sound(&what, &body, part.faces, part.volume);
+        let off = body.volume() - unturned.volume();
+        assert!(
+            off.abs() <= within,
+            "{what}: {off:e} mm³ off, not {within:e}"
+        );
+    }
+}
+
+#[test]
+fn the_part_nist_published_as_ctc_01_opens_exact_however_it_is_turned() {
+    opens_alike_turned(&CTC_01, include_str!("fixtures/nist_ctc_01_asme1_rd.stp"));
+}
+
+#[test]
+fn the_part_nist_published_as_ftc_06_opens_exact_however_it_is_turned() {
+    opens_alike_turned(&FTC_06, include_str!("fixtures/nist_ftc_06_asme1_rd.stp"));
+}
+
+#[test]
+fn the_part_nist_published_as_ftc_06_is_bored_through_its_slab_however_it_is_turned() {
+    let text = include_str!("fixtures/nist_ftc_06_asme1_rd.stp");
+    for angle in TURNS {
+        let what = format!("FTC-06 turned by {angle:?}, through its slab");
+        let turn = turn_by(angle);
+        let foot = turn * DVec3::new(0.0, -50.0, -180.0);
+        let tool = rod(foot, (turn * DVec3::Z, turn * DVec3::X), BORE, 200.0);
+
+        let part = alone(&what, &turned(text, turn));
+
+        is_bored(&what, &part, &tool, 1, PI * BORE.powi(2) * 31.75);
+    }
+}
+
+/// A block 40 wide and 20 high with a post of radius 6 standing on it, 35 up
+/// along Z. One side of the block leans at 45 degrees over its upper 10, and
+/// its plane goes on through the chord of the post's rim that runs from
+/// `from` to `to`, in radians. Beside the block, its volume but for the post.
+fn a_post_beside_a_leaning_wall(from: f64, to: f64) -> (Body, f64) {
+    const RADIUS: f64 = 6.0;
+    let middle = (from + to) / 2.0;
+    let far = RADIUS * ((to - from) / 2.0).cos();
+    let corners = [
+        DVec2::new(-15.0, 0.0),
+        DVec2::new(far + 25.0, 0.0),
+        DVec2::new(far + 25.0, 10.0),
+        DVec2::new(far + 15.0, 20.0),
+        DVec2::new(-15.0, 20.0),
+    ];
+    let away = DVec3::new(middle.cos(), middle.sin(), 0.0);
+    let along = away.cross(DVec3::Z);
+    let side = Frame {
+        origin: along * -20.0,
+        u: away,
+        v: DVec3::Z,
+    };
+    let block = raised(Contour::straight(corners.to_vec()), side, along * 40.0);
+    let post = rod(DVec3::Z * 10.0, (DVec3::X, DVec3::Y), RADIUS, 25.0);
+    let whole = block.union(&post).expect("the post stands on the block");
+    let volume = 40.0 * (20.0 * (far + 40.0) - 50.0) + PI * RADIUS.powi(2) * 15.0;
+    (whole, volume)
+}
+
+#[test]
+fn the_flat_end_of_a_post_is_read_flat_whichever_chord_of_its_rim_a_leaning_wall_runs_through() {
+    let twelfths = (0..12).flat_map(|from| (from + 1..12).map(move |to| (from, to)));
+    for (from, to) in twelfths.filter(|(from, to)| to - from <= 6) {
+        let what = format!("a wall through the chord from {from} to {to} twelfths of the rim");
+        let [start, end] = [from, to].map(|twelfth| f64::from(twelfth) * TAU / 12.0);
+        let (part, volume) = a_post_beside_a_leaning_wall(start, end);
+
+        let read = alone(&what, &exported(&part));
+
+        is_sound(&what, &read, 9, volume);
+        let bore = rod(DVec3::Z * -10.0, (DVec3::X, DVec3::Y), BORE, 100.0);
+        is_bored(&what, &read, &bore, 1, PI * BORE.powi(2) * 35.0);
+    }
+}
+
 fn step_files_under(folder: &Path) -> Vec<PathBuf> {
     let entries = std::fs::read_dir(folder)
         .unwrap_or_else(|error| panic!("{} is not read: {error}", folder.display()));
@@ -1379,8 +1628,6 @@ fn step_files_under(folder: &Path) -> Vec<PathBuf> {
     found
 }
 
-/// The parts are read one after another, so that each time printed is that of
-/// one part alone, and the whole table is printed before any part is held.
 #[test]
 #[ignore = "reads eleven of NIST's parts, from the folder LARISSA_NIST_STEP names"]
 fn the_parts_of_analytic_faces_nist_publishes_open_exact() {
@@ -1398,23 +1645,29 @@ fn the_parts_of_analytic_faces_nist_publishes_open_exact() {
         let text = String::from_utf8_lossy(&bytes);
         let started = Instant::now();
         let read = step::read(&text, 1.0);
-        let took = started.elapsed().as_secs_f64();
+        let took = started.elapsed();
+        let seconds = took.as_secs_f64();
         match &read {
             Ok(bodies) => {
                 for body in bodies {
                     let (faces, volume) = (faces(body), body.volume());
                     println!(
-                        "{:32} {faces:4} faces {volume:17.4} mm³ {took:6.2} s",
+                        "{:32} {faces:4} faces {volume:17.4} mm³ {seconds:6.2} s",
                         part.file
                     );
                 }
             }
-            Err(unread) => println!("{:32} {unread:?} {took:6.2} s", part.file),
+            Err(unread) => println!("{:32} {unread:?} {seconds:6.2} s", part.file),
         }
-        outcomes.push((part, read));
+        outcomes.push((part, read, took));
     }
 
-    for (part, read) in outcomes {
+    for (part, read, took) in outcomes {
+        assert!(
+            !part.file.starts_with(CTC_04) || took <= LONGEST,
+            "{}: opened in {took:?}",
+            part.file
+        );
         match read.as_deref() {
             Ok([body]) => is_as_published(part, body),
             Ok(bodies) => panic!("{}: opens as {} solids", part.file, bodies.len()),

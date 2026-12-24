@@ -76,6 +76,8 @@ mod sampling;
 mod skins;
 mod sweep;
 
+use std::collections::BTreeSet;
+
 use glam::DVec3;
 
 use super::crossing::whole::first_crossing;
@@ -226,14 +228,32 @@ impl Body {
         self.cut_on(Samples::of(self, cutting), cutting)
     }
 
+    /// The faces some triangles of are left out for lying on one another's
+    /// where the body is cut by `cutting`, and those of a ring too thin to be
+    /// cut, two by two: what they are drawn at holds for them together only.
+    pub(crate) fn folded(&self, cutting: Cutting) -> BTreeSet<[FaceId; 2]> {
+        self.cut_and_folded(Samples::of(self, cutting), cutting).1
+    }
+
     /// The triangles standing on `samples`, which are those of `cutting`.
-    fn cut_on(&self, mut samples: Samples, cutting: Cutting) -> Cut {
+    fn cut_on(&self, samples: Samples, cutting: Cutting) -> Cut {
+        self.cut_and_folded(samples, cutting).0
+    }
+
+    fn cut_and_folded(
+        &self,
+        mut samples: Samples,
+        cutting: Cutting,
+    ) -> (Cut, BTreeSet<[FaceId; 2]>) {
         let tolerance = cutting.tolerance;
         let capped = samples.capped(self, tolerance);
         let rings = skins::rings(self, tolerance);
         let mut drawn = Vec::new();
         let mut uncut = Vec::new();
-        for id in self.face_ids().filter(|id| !rings.contains(id)) {
+        for id in self
+            .face_ids()
+            .filter(|id| !rings.iter().flatten().any(|ring| ring == id))
+        {
             let from = samples.count();
             let Some((outline, cut)) = Outline::cut_of(self, &mut samples, id, tolerance) else {
                 uncut.push(id);
@@ -274,19 +294,21 @@ impl Body {
                 ));
             }
         }
-        skins::cancelled(&mut oriented);
+        let mut folded = skins::cancelled(&mut oriented);
+        folded.extend(rings);
         let faces = oriented.iter().map(|(id, _)| *id).collect();
         let triangles = oriented
             .into_iter()
             .map(|(_, corners)| corners.map(|sample| samples.point(sample)))
             .collect();
-        Cut {
+        let cut = Cut {
             triangles,
             faces,
             uncut,
             capped,
             cutting,
-        }
+        };
+        (cut, folded)
     }
 }
 

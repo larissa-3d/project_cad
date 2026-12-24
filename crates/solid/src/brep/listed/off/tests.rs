@@ -65,7 +65,9 @@ fn tipped(bulge: f64) -> Listing {
 }
 
 fn wanted(bulge: f64, slack: f64) -> Option<f64> {
-    Body::laid(&tipped(bulge), slack)
+    Body::bare(&tipped(bulge))
+        .charted()
+        .laid(slack)
         .expect("the tipped post is laid")
         .slack_wanted()
 }

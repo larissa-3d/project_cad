@@ -1,0 +1,54 @@
+# The exact kernel: the volume and the areas
+
+Read this page when the work touches the exact volume of a body or the area of a face, how the gaps a tolerance leaves in a boundary are closed before they are read, or how the volume of a body read from a STEP file is held against its drawing.
+
+It holds the items of the section "The body" on the volume and the areas.
+
+What is left to other pages: What a body holds, and the 1-form each round face is read by, are on [`the_body.md`](the_body.md).
+
+Back to the [`larissa_solid` index](README.md).
+
+## The body
+
+- **The volume and the areas** stand on a closed boundary (#1317,
+  `brep/volume/closing.rs`). The volume is a third of the flux of the
+  position out through the faces, and each face's flux, as its area, is read
+  along its loops. That holds for a boundary with no gap, and the body's is
+  closed within the tolerance only: an edge ends within `eps` of its vertex
+  (decision 5) and lies within `eps` of a face that uses it (decision 6),
+  the slack of a part read from a file counted in `eps` (#1290). A
+  gap left open is wrong by its width times its length times the distance to
+  the origin, whatever the size of the part. So a face is read as the region
+  its edges' feet mark on its own surface, each edge run on to its vertex;
+  and the flux through the strip from the edge to its foot is added, the
+  strips of the faces round an edge meeting along that edge. At a pole or an
+  apex the edge is run on along its own meridian, where the 1-form is
+  nought: the turn there is the floors'. So a corner a file writes off its
+  edges is not counted as matter: the faces stay on the planes the file gives
+  them, and FreeCAD's box with one corner moved encloses the plain box's
+  volume to a millionth of a mm³, carried far from the origin too. An edge
+  that stands off a wall and has no closed form there is read along its foot,
+  so at the wall's own radius, never at the edge's distance to the axis. An
+  edge that ends on its vertices and lies on its faces, to within so many
+  roundings of the reach (`ROUNDINGS`), is owed nothing and is read where it
+  stands, to the bit. The reach is that of everything the body has met, a far
+  tool included, since a corner that tool cut carries the rounding of its
+  coordinates. What gap that leaves would still cost a plane its width times
+  the distance of the face from the origin of the plane's parameters, the
+  plane's flux being its offset times the area its loops sweep from there: a
+  plane whose face stands far from that origin, against the face's own size,
+  is read from the face instead (#1316, `brep/volume/plane.rs`).
+- **A body read from a STEP file measures what it is drawn at** (#1209,
+  `measures_what_it_draws`, `body/exact/listed.rs`), or is declined
+  `Unverified`. A chart read wrong moves a face's flux and not its triangles, so
+  the two are held together face by face, where no other face hides a fault or
+  takes it back, and about the middle of the body (`brep/volume/shares.rs`), as
+  the distance to the origin would magnify any gap on a face's boundary. The
+  triangles stand within the tolerance they are cut at of a curved face and of a
+  bent edge, and within the body's hair of a flat face and a straight edge: a
+  face may be off by that much over its area and along its rim, the whole body
+  over its areas alone, each rim being that of two faces. A face too thin to be
+  drawn is given its own area.
+  Two faces that leave out triangles lying on each other's, and those of a ring
+  too thin to be cut (`skins.rs`), are drawn right together only, and are held
+  together (`brep::Body::folded`, asked for only where a face is off).

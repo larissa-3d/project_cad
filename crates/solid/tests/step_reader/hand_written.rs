@@ -810,6 +810,36 @@ pub fn half_a_ball(axis: DVec3) -> String {
     draft.file(&faces)
 }
 
+/// The half of the ball of radius 9 about (512, -323, 415) that stands along
+/// +Y, its sphere written about Z: its poles stand on the rim of the flat, which
+/// is two half circles joined at them, the one at the south pole `off` from
+/// where the circle runs, along -X.
+pub fn half_a_ball_in_two_arcs_joined_at_its_poles(off: f64) -> String {
+    let mut draft = Draft::new();
+    let (center, radius) = (DVec3::new(512.0, -323.0, 415.0), 9.0);
+    let north = center + DVec3::Z * radius;
+    let south = center - DVec3::Z * radius - DVec3::X * off;
+    let [north, south] = [north, south].map(|pole| (draft.vertex(pole), pole));
+    let mut half = |from: (usize, DVec3), to: (usize, DVec3)| {
+        let seat = draft.placement(center, DVec3::Y, DVec3::X);
+        let circle = draft.add(format!("CIRCLE('',#{seat},{radius:?})"));
+        draft.add(format!(
+            "EDGE_CURVE('',#{},#{},#{circle},.T.)",
+            from.0, to.0
+        ))
+    };
+    let (by_the_east, by_the_west) = (half(north, south), half(south, north));
+    let flat = draft.placement(center, DVec3::NEG_Y, DVec3::X);
+    let flat = draft.add(format!("PLANE('',#{flat})"));
+    let seat = draft.placement(center, DVec3::Z, DVec3::X);
+    let ball = draft.add(format!("SPHERICAL_SURFACE('',#{seat},{radius:?})"));
+    let faces = [
+        draft.face(flat, true, &[&[(by_the_west, false), (by_the_east, false)]]),
+        draft.face(ball, true, &[&[(by_the_east, true), (by_the_west, true)]]),
+    ];
+    draft.file(&faces)
+}
+
 /// A pin of radius 5 standing on the ground up to 10 under half a ball of the
 /// same radius, whose sphere is written about `axis`: a level one has both its
 /// poles on the rim the ball stands on. The rim is four quarters of a circle,

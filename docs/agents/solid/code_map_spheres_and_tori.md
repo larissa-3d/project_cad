@@ -161,11 +161,12 @@ Back to the [crate page](README.md).
 - Where the chart of a ring may be cut and a ball have its poles clear of the edges on it, asked by a
   boolean of what it lays and by a body read from a file of what is written there: the widest band
   the edges leave free, the curves a cylinder bores the tube along following the cut, the axis whose
-  poles stand furthest from every circle (#1209)
+  poles stand furthest from every circle, and the axis a ball read from a file keeps, a cylinder
+  standing on it and two arcs of its rim joining at its pole (#1209)
   File: `solid/src/brep/chart.rs`, `brep/combine/seamed.rs`, `brep/combine/charted.rs`,
   `brep/listed/charted.rs`
   Way in: `cut_at`, `bands`, `widest`, `followed`, `off_the_poles`, `gap_to_a_pole`,
-  `cut_off_the_edges`, `turned_off_the_poles`
+  `cut_off_the_edges`, `turned_off_the_poles`, `walled_about`
 
 | What one is after | File | Way in |
 | --- | --- | --- |

@@ -19,6 +19,7 @@ mod cone;
 mod elliptic;
 mod plane;
 mod round;
+mod shares;
 
 use std::f64::consts::{PI, TAU};
 
