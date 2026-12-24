@@ -10,7 +10,10 @@
 //! stretch sampled, then closed in on about its nearest sample by golden
 //! sections, down to the rounding of the parameter; for two stretches, the
 //! one searched along is the one whose nearest point to a point costs most,
-//! the other read at each of its samples.
+//! the other read at each of its samples. Every place it comes near, rather
+//! than the nearest alone, is found by walking the stretch in steps, halving
+//! one where the distance could come to nothing in it, and closing in on each
+//! place the walk reads no higher at than either side.
 
 use std::collections::BTreeMap;
 use std::f64::consts::TAU;
@@ -32,9 +35,16 @@ const SAMPLES: usize = 512;
 const SECTIONS: usize = 60;
 
 /// How many equal pieces a stretch is walked in for the places it comes low
-/// at one after the other, each closed in on: a kernel curve bends towards
-/// another and away again over far more than one of them.
+/// at one after the other, each closed in on.
 const STEPS: usize = 32;
+
+/// How many times a piece of that walk is halved where the distance could
+/// come to nothing in it, which brings it to one of the `SAMPLES` a search
+/// reads. Two places it comes low at within one such piece are read as one,
+/// closed in on once as a search closes in about a sample, and a piece left
+/// whole, where the distance cannot come to nothing, hides none that stand
+/// further apart along the curve than their two distances added.
+const HALVINGS: usize = 4;
 
 /// `(√5 − 1) / 2`, the share of its bracket a golden section keeps.
 const GOLDEN: f64 = 0.618_033_988_749_894_8;
@@ -147,28 +157,64 @@ impl Stretch {
     }
 
     /// The least `f` reads about each place along the stretch it reads no
-    /// higher at than a step away either way.
+    /// higher at than a step away either way. `f` is taken to change no
+    /// faster than the curve is run along, at the greater speed of the two
+    /// ends of a step: a speed that peaks between them, as a curve two walls
+    /// meet along does swinging about an axis, hides a place the halving
+    /// would have found.
     pub(in crate::brep) fn lows<'a>(
         &'a self,
         f: impl Fn(DVec3) -> f64 + 'a,
     ) -> impl Iterator<Item = f64> + 'a {
-        let width = (self.to - self.from) / STEPS as f64;
         let f = move |t: f64| f(self.curve.point(t));
-        let read: Vec<f64> = (0..=STEPS)
-            .map(|step| f(self.from + width * step as f64))
-            .collect();
-        let low = move |step: usize| {
-            let before = match step.checked_sub(1) {
-                Some(before) => read[before],
-                None if self.whole => read[STEPS - 1],
-                None => f64::INFINITY,
+        let width = (self.to - self.from) / STEPS as f64;
+        let mut read = vec![(self.from, f(self.from))];
+        for step in 1..=STEPS {
+            let last = read[read.len() - 1];
+            let at = if step == STEPS {
+                self.to
+            } else {
+                self.from + width * step as f64
             };
-            let after = read.get(step + 1).copied().unwrap_or(f64::INFINITY);
-            read[step].is_finite() && read[step] <= before && read[step] <= after
-        };
-        (0..=STEPS)
-            .filter(move |&step| low(step))
-            .map(move |step| f(self.closed_in(self.from + width * step as f64, width, &f)))
+            let next = (at, f(at));
+            self.halved(last, next, HALVINGS, &f, &mut read);
+            read.push(next);
+        }
+        if self.whole {
+            let (at, value) = read[read.len() - 2];
+            read.insert(0, (at - (self.to - self.from), value));
+        } else {
+            read.insert(0, (self.from, f64::INFINITY));
+            read.push((self.to, f64::INFINITY));
+        }
+        let lows: Vec<[f64; 3]> = (read.windows(3))
+            .filter(|w| w[1].1.is_finite() && w[1].1 <= w[0].1 && w[1].1 <= w[2].1)
+            .map(|w| [w[1].0, w[0].0, w[2].0])
+            .collect();
+        (lows.into_iter()).map(move |[at, low, high]| f(self.closed_in(at, (low, high), &f)))
+    }
+
+    /// The samples between `one` and `two`, each a parameter and what `f`
+    /// reads there, pushed in order onto `read`: the middle of them, and of
+    /// each half in turn up to `halvings` times, where `f` could come to
+    /// nothing between them.
+    fn halved(
+        &self,
+        one: (f64, f64),
+        two: (f64, f64),
+        halvings: usize,
+        f: &impl Fn(f64) -> f64,
+        read: &mut Vec<(f64, f64)>,
+    ) {
+        let speed = |t: f64| self.curve.derivative(t).length();
+        let way = (two.0 - one.0) * speed(one.0).max(speed(two.0));
+        if halvings > 0 && one.1 + two.1 <= way {
+            let at = (one.0 + two.0) / 2.0;
+            let middle = (at, f(at));
+            self.halved(one, middle, halvings - 1, f, read);
+            read.push(middle);
+            self.halved(middle, two, halvings - 1, f, read);
+        }
     }
 
     /// The point halfway along the stretch's parameter: halfway along a line
@@ -250,19 +296,16 @@ impl Stretch {
             (0..=SAMPLES).map(|sample| self.from + width * sample as f64),
             |t| f(self.into(t)),
         );
-        self.closed_in(sampled, width, &f)
+        self.closed_in(sampled, (sampled - width, sampled + width), &f)
     }
 
-    /// The parameter at which `f` is least within `width` of `sampled`, by
+    /// The parameter at which `f` is least between `low` and `high`, by
     /// golden sections: `sampled` itself where they come no lower.
-    fn closed_in(&self, sampled: f64, width: f64, f: impl Fn(f64) -> f64) -> f64 {
+    fn closed_in(&self, sampled: f64, (low, high): (f64, f64), f: impl Fn(f64) -> f64) -> f64 {
         let f = |t: f64| f(self.into(t));
         let (mut low, mut high) = match self.whole {
-            true => (sampled - width, sampled + width),
-            false => (
-                (sampled - width).max(self.from),
-                (sampled + width).min(self.to),
-            ),
+            true => (low, high),
+            false => (low.max(self.from), high.min(self.to)),
         };
         let (mut left, mut right) = (high - GOLDEN * (high - low), low + GOLDEN * (high - low));
         let (mut at_left, mut at_right) = (f(left), f(right));

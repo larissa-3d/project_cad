@@ -14,10 +14,18 @@
 //!   `a_stretch_comes_low_only_where_there_is_a_distance_to_read`,
 //!   `a_line_that_crosses_over_an_arc_twice_is_near_it_twice` and
 //!   `a_long_line_over_a_small_hole_is_near_its_rim_twice`
+//! - However wide one of the two edges is, however short the way between two of
+//!   its close passes, and whichever is asked first, none of them is lost —
+//!   `no_close_pass_is_lost_whichever_of_two_edges_is_asked_first`
+//! - A closed edge starts somewhere, and is low there only where it would be
+//!   had it started anywhere else —
+//!   `a_closed_edge_comes_low_once_at_each_low_and_nowhere_else_wherever_it_starts`
 //!
 //! What is expected is plain geometry. A place a distance is least at is
 //! flat, so the points are held to a millionth where their distance is held to
-//! a billionth.
+//! a billionth. Two edges passing one over the other are told apart by a
+//! hundredth, and held to a ten-thousandth, which is far more than how they
+//! lean moves the place they are nearest at.
 
 use std::f64::consts::PI;
 
@@ -58,9 +66,15 @@ fn whole_circle(center: [f64; 3], radius: f64, start: f64) -> Stretch {
 /// The whole ellipse the plane `z = x` cuts the cylinder of radius 3 round Z
 /// along.
 fn whole_ellipse(start: f64) -> Stretch {
+    ellipse_round(3.0, start)
+}
+
+/// The whole ellipse the plane `z = x` cuts the cylinder of `radius` round Z
+/// along.
+fn ellipse_round(radius: f64, start: f64) -> Stretch {
     let plane = Plane::through(DVec3::ZERO, DVec3::new(-1.0, 0.0, 1.0)).0;
-    let cylinder = Cylinder::about(DVec3::ZERO, DVec3::Z, 3.0);
-    let cut = Conic::cut(&plane, &Round::Cylinder(cylinder), Scale::of(10.0));
+    let cylinder = Cylinder::about(DVec3::ZERO, DVec3::Z, radius);
+    let cut = Conic::cut(&plane, &Round::Cylinder(cylinder), Scale::of(4.0 * radius));
     let [ellipse] = cut[..] else {
         panic!("the plane cuts the cylinder along {} curves", cut.len());
     };
@@ -69,6 +83,36 @@ fn whole_ellipse(start: f64) -> Stretch {
         curve: Curve::Conic(ellipse),
         from: start,
         to: start + period,
+        whole: true,
+    }
+}
+
+/// How far over a wide edge the other of a pair passes 4 before the middle of
+/// the stretch between its two passes, and 4 past it.
+const PASSES: [f64; 2] = [0.01, 0.03];
+
+/// A line over the wide edge at both passes, `reach` long either side of
+/// their middle.
+fn line_over(middle: DVec3, along: DVec3, up: DVec3, reach: f64) -> Stretch {
+    let [first, last] = PASSES;
+    let over = middle + up * (first + last) / 2.0;
+    let run = (along + up * (last - first) / 8.0) * reach;
+    segment((over - run).to_array(), (over + run).to_array())
+}
+
+/// A whole circle of radius 5 over the wide edge at both passes, its center 3
+/// further `out` than their middle.
+fn circle_over(middle: DVec3, along: DVec3, out: DVec3) -> Stretch {
+    let [first, last] = PASSES;
+    let up = out.cross(along);
+    let center = middle + out * 3.0 + up * (first + last) / 2.0;
+    let axis = up - along * (last - first) / 8.0;
+    let circle = Circle::about(center, axis.normalize(), 5.0);
+    let start = circle.parameter(center + out);
+    Stretch {
+        curve: Curve::Circle(circle),
+        from: start,
+        to: start + TAU,
         whole: true,
     }
 }
@@ -242,4 +286,114 @@ fn a_long_line_over_a_small_hole_is_near_its_rim_twice() {
         let read: Vec<f64> = one.approaches(other).collect();
         assert_all_read(order, &read, &[0.02, 0.02]);
     }
+}
+
+#[test]
+fn no_close_pass_is_lost_whichever_of_two_edges_is_asked_first() {
+    let bound = 0.05;
+    let over_the_top = |radius: f64| DVec3::X * (radius * radius - 16.0).sqrt();
+    let small_over = |radius: f64| circle_over(over_the_top(radius), DVec3::Y, DVec3::X);
+    let short = Stretch {
+        from: small_over(200.0).from + PI - 1.5,
+        to: small_over(200.0).from + PI + 1.5,
+        whole: false,
+        ..small_over(200.0)
+    };
+    let slant = DVec3::new(1.0, 0.0, 1.0).normalize();
+    let over_the_side = DVec3::Y * 50.0 * (1.0 - 16.0 / 5000.0_f64).sqrt();
+    let mut lost = Vec::new();
+    for start in [0.0, 0.05, 0.1, 0.15] {
+        let circle = |radius: f64| whole_circle([0.0; 3], radius, start);
+        let cases = [
+            (
+                "a circle of 30 and one of 5",
+                circle(30.0),
+                small_over(30.0),
+            ),
+            (
+                "a circle of 50 and one of 5",
+                circle(50.0),
+                small_over(50.0),
+            ),
+            (
+                "a circle of 100 and one of 5",
+                circle(100.0),
+                small_over(100.0),
+            ),
+            (
+                "a long arc and a short one",
+                arc([0.0; 3], 200.0, start - 1.0, start + 1.0),
+                short,
+            ),
+            (
+                "an ellipse and a circle of 5",
+                ellipse_round(50.0, start),
+                circle_over(over_the_side, slant, DVec3::Y),
+            ),
+            (
+                "a circle of 50 and a long line grazing it",
+                circle(50.0),
+                line_over(over_the_top(50.0), DVec3::Y, DVec3::Z, 500.0),
+            ),
+        ];
+        for (case, wide, other) in cases {
+            for (order, one, two) in [
+                ("the wide one first", &wide, &other),
+                ("the other first", &other, &wide),
+            ] {
+                let read: Vec<f64> = (one.approaches(two)).filter(|gap| *gap <= bound).collect();
+                let found = |pass: f64| read.iter().any(|gap| (gap - pass).abs() < 1e-4);
+                if !PASSES.into_iter().all(found) {
+                    lost.push(format!("{case}, from {start}, {order}: {read:?}"));
+                }
+            }
+        }
+    }
+    assert!(
+        lost.is_empty(),
+        "each pair passes {PASSES:?} apart, and is read within {bound}\n{}",
+        lost.join("\n")
+    );
+}
+
+#[test]
+fn a_closed_edge_comes_low_once_at_each_low_and_nowhere_else_wherever_it_starts() {
+    let beyond_the_circle = DVec3::X * 8.0;
+    let beyond_the_ellipse = DVec3::new(1.0, 0.0, 1.0).normalize() * (3.0 * 2.0_f64.sqrt() + 4.0);
+    let line = segment([0.0, 3.0, 0.02], [1000.0, 3.0, 0.02]);
+    let mut wrong = Vec::new();
+    for start in [0.0, 0.1, 0.4, 1.0, 2.0, 3.0, 4.5, 5.9] {
+        let circle = whole_circle([0.0; 3], 5.0, start);
+        let rim = whole_circle([400.0, 0.0, 0.0], 5.0, start);
+        let ellipse = whole_ellipse(start);
+        let cases: [(&str, Vec<f64>, &[f64]); 3] = [
+            (
+                "a circle towards a point",
+                circle
+                    .lows(|point| point.distance(beyond_the_circle))
+                    .collect(),
+                &[3.0],
+            ),
+            (
+                "an ellipse towards a point",
+                ellipse
+                    .lows(|point| point.distance(beyond_the_ellipse))
+                    .collect(),
+                &[4.0],
+            ),
+            (
+                "a rim under a line",
+                rim.approaches(&line).collect(),
+                &[0.02, 0.02],
+            ),
+        ];
+        for (case, read, expected) in cases {
+            let same = read.len() == expected.len()
+                && (read.iter().zip(expected)).all(|(read, low)| (read - low).abs() < 1e-9);
+            if !same {
+                wrong.push(format!("{case}, from {start}: {read:?}, not {expected:?}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
