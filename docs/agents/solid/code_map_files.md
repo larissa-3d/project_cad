@@ -35,7 +35,9 @@ Back to the [crate page](README.md).
   shell turning its faces and their bounds inside out — to its faces' surfaces, its edges' curves
   and its points; a conic, a B-spline or a rational B-spline edge read as the kernel's own curve of
   the two surfaces it runs between, never as the file's numbers, the rational one sampled through
-  its weights, a seam or split face's edge on its surface's own ruling or circle, a vertex within
+  its weights, a seam or split face's edge on its surface's own ruling or circle, one parting a
+  flat face laid along the line between its two ends, which goes away as the shell is tidied, the
+  file declined by the curve where it does not (`unless_gone`, `gone_between`, #1210), a vertex within
   the declared uncertainty of a single conic laid back onto it, an edge ending where its curve
   crosses itself run between the passages the points of the file's curve stand between, one lobe
   where it comes back to the crossing, and every edge's two ends held to the surface of every face
@@ -66,7 +68,7 @@ Back to the [crate page](README.md).
   `solid/src/step/read/placing.rs`, `solid/src/step/read/occurring.rs`, `solid/src/step/facing.rs`
   Way in: `step::read` → `Unread`, `listings`, `placements`, `placed_from`, `occurrences`, `maps_elsewhere`, `Unread::FaceInsideOut`, `Unread::CornerOffItsEdges`, `WIDEST_SLACK`, `inside_out`, `listing`, `Numbers`, `Exchange`,
   `Entity`, `instances`, `Value`, `Record`, `shells`, `corners`, `Lying`, `Spline`, `rational`,
-  `own`, `allowance`, `Followed`, `laid_back`, `Run`, `run`, `passages`, `refitted`, `Analytic`,
+  `own`, `parting`, `allowance`, `Followed`, `laid_back`, `Run`, `run`, `passages`, `refitted`, `Analytic`,
   `analytic`, `parameter`, `Stretch`, `holds`, `reach`
 - The analytic surfaces and curves a STEP file writes swept, trimmed or offset, read onto the
   kernel's own: a surface of revolution of a line or a circle as the cylinder, cone, plane, sphere
@@ -79,16 +81,18 @@ Back to the [crate page](README.md).
   facing out as OpenCascade reads it; a trimmed conic's stretch kept as its middle, its half and
   whether it runs up the parameter (Stretch) and holding a point strictly inside it; a trimmed curve
   read as its basis run the way its sense says, each trim a point or a parameter in the file's
-  length or plane-angle unit checked on its edge's vertex, a stretch whose point and parameter trims
-  disagree or whose conic spans more than a turn declined as malformed, and a two-point polyline as
-  a straight edge whose ends stand on the edge's vertices; an offset of a plane, cylinder, cone,
+  length or plane-angle unit checked on its edge's vertex, one trimming trimmed curves unwound down
+  to the first that is none (Unwound), for an edge and for a swept surface alike, a stretch whose
+  point and parameter trims disagree or whose conic spans more than a turn declined as malformed,
+  and a polyline whose points stand in line, in order, as a straight edge whose ends stand on the
+  edge's vertices; an offset of a plane, cylinder, cone,
   sphere or torus as the same kind moved along the basis's normal, declined by name where the basis
-  is another surface or the offset closes a radius to nothing (#1198)
+  is another surface or the offset closes a radius to nothing (#1198, #1210)
   File: `solid/src/step/read/analytic.rs`, `solid/src/step/read/swept.rs`,
   `solid/src/step/read/trimmed.rs`, `solid/src/step/read/offset.rs`,
   `solid/src/step/read/geometry.rs`
   Way in: `Analytic`, `analytic`, `parameter`, `Stretch`, `holds`, `middle`, `reach`, `Lying`,
-  `revolved`, `extruded`, `trimmed`, `stretch`, `offset`
+  `revolved`, `extruded`, `trimmed`, `unwound`, `placed`, `stretch`, `polyline`, `offset`
 - A STEP file read back into a body — a block, a bored cylinder, a chamfered shaft, a ball, a ring,
   a spindle, a rugby ball, an elliptic post, a cone cut along a ruling, a shaft cut at a slant,
   mitred pipes, a box with a hole as OpenCascade writes it, the same in inches, in metres or in
@@ -111,6 +115,17 @@ Back to the [crate page](README.md).
   File: `solid/tests/a_part_other_cad_programs_wrote_reads_from_step.rs`,
   `solid/tests/fixtures/*.step`, `solid/tests/fixtures/*.stp`
   Way in: `step::read`
+- The forms #1210 read or declined for good, each written by hand the way OpenCascade writes it: a
+  flat face parted by B-splines from side to side, off one side or in its middle, then bored where
+  they ran; an edge, a raised wall and a turned pin along trimmed curves of trimmed curves; a
+  polyline of points in line; a corner off both the circles it stands on; and what is declined by
+  name: a B-spline off its plane or between two faces facing opposite ways, a trim landing off its
+  corner, a polyline bent or turning back, and the forms [`declined_cases.md`](declined_cases.md)
+  gives a reason for (#1210)
+  File: `solid/tests/a_step_face_parted_on_its_plane_and_a_curve_trimmed_twice_read_exact.rs`,
+  `solid/tests/step_reader/parted_tops.rs`, `solid/tests/step_reader/trimmed_curves.rs`,
+  `solid/tests/step_reader/unread_sweeps.rs`
+  Way in: `step::read`, `Unread::Unheld`, `Unread::UnheldSurface`
 - The NIST test parts of planes, cylinders, cones, spheres and tori alone, written by commercial CAD
   programs, open exact at their faces and their volume: CTC-01 and FTC-06 kept as NIST publishes
   them and bored once read, the others read by an ignored test from the folder `LARISSA_NIST_STEP`
@@ -129,8 +144,9 @@ Back to the [crate page](README.md).
 - A STEP file that bites back — a surface curve naming itself, two naming each other, a B-spline of
   an absurd degree or multiplicity, a rational B-spline weighing a pole by nought, by less than
   nought or past any number the machine holds, or one weight short of its poles, a trimmed curve
-  trimming itself or an offset surface offset from itself — declined as malformed, or by the keyword
-  of the curve or surface naming itself round, rather than crashing the reader (#1185, #1198)
+  trimming itself, two trimming each other, along an edge or swept, or an offset surface offset from
+  itself — declined as malformed, or by the keyword of the curve or surface naming itself round,
+  rather than crashing the reader (#1185, #1198, #1210)
   File: `solid/tests/a_broken_step_file_is_declined_rather_than_crashing.rs`
   Way in: `Unread::Malformed`
 - A STEP file whose corners stand a hair off its edges — FreeCAD's box with one corner moved, a plate

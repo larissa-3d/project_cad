@@ -44,6 +44,18 @@
 //!   overflows — `a_trimmed_curve_trimming_itself_is_declined_rather_than_followed_round`;
 //!   and so is an offset surface offset from itself, by its face —
 //!   `an_offset_surface_offset_from_itself_is_declined_rather_than_followed_round`
+//!
+//! Closes #1210 — the whole transcription is in
+//! `crates/solid/tests/a_step_face_parted_on_its_plane_and_a_curve_trimmed_twice_read_exact.rs`;
+//! these are the bullets on files no exporter means to write, a trimmed curve
+//! of a trimmed curve being read since.
+//! - trimmed curves trimming each other round in a loop, two of them or three,
+//!   are declined by the number and the keyword of one of them, as an edge's
+//!   curve —
+//!   `trimmed_curves_trimming_each_other_in_a_loop_are_declined_rather_than_followed_round`;
+//!   and so is a surface sweeping one, or sweeping one that trims itself, by
+//!   its face —
+//!   `a_surface_sweeping_a_loop_of_trimmed_curves_is_declined_rather_than_followed_round`
 
 use std::f64::consts::TAU;
 
@@ -383,6 +395,72 @@ fn a_trimmed_curve_trimming_itself_is_declined_rather_than_followed_round() {
         }),
         "a trimmed curve trimming itself is not declined by its keyword at #26"
     );
+}
+
+/// The trimmed curves `numbers`, each trimming the next and the last the first,
+/// their trims written `trims`.
+fn trimming_each_other(numbers: &[usize], trims: &str) -> String {
+    let next = numbers.iter().cycle().skip(1);
+    (numbers.iter().zip(next))
+        .map(|(one, other)| format!("#{one} = TRIMMED_CURVE('',#{other},{trims});\n"))
+        .collect()
+}
+
+#[test]
+fn trimmed_curves_trimming_each_other_in_a_loop_are_declined_rather_than_followed_round() {
+    let trimmed = include_str!(
+        "fixtures/a_box_with_a_hole_whose_edges_are_trimmed_curves_and_polylines.step"
+    );
+    let trims = "(#30),(#31),.T.,.CARTESIAN.";
+    let first = format!("#26 = TRIMMED_CURVE('',#27,{trims});\n");
+    assert!(
+        trimmed.contains(&first),
+        "the trimmed box's first edge no longer trims the line #27 by #26"
+    );
+    for numbers in [&[26, 9001][..], &[26, 9001, 9002]] {
+        let text = trimmed.replace(&first, &trimming_each_other(numbers, trims));
+
+        let read = step::read(&text, 1.0);
+
+        assert!(
+            matches!(
+                read.as_ref().err(),
+                Some(Unread::Unheld { entity, keyword })
+                    if keyword == "TRIMMED_CURVE" && numbers.contains(entity)
+            ),
+            "trimmed curves {numbers:?} trimming each other are not declined by one of them: {:?}",
+            read.err()
+        );
+    }
+}
+
+#[test]
+fn a_surface_sweeping_a_loop_of_trimmed_curves_is_declined_rather_than_followed_round() {
+    let swept =
+        include_str!("fixtures/a_box_with_a_hole_written_with_surfaces_of_linear_extrusion.step");
+    let line = "#53 = LINE('',#54,#55);\n";
+    assert!(
+        swept.contains(line)
+            && swept.contains("#52 = SURFACE_OF_LINEAR_EXTRUSION('',#53,#57);")
+            && swept.contains("#17 = ADVANCED_FACE('',(#18),#52,.F.);"),
+        "the swept box no longer lays its face #17 on the line #53 swept by #52"
+    );
+    let trims = "(PARAMETER_VALUE(0.)),(PARAMETER_VALUE(20.)),.T.,.PARAMETER.";
+    for numbers in [&[53][..], &[53, 9001], &[53, 9001, 9002]] {
+        let text = swept.replace(line, &trimming_each_other(numbers, trims));
+
+        let read = step::read(&text, 1.0);
+
+        assert_eq!(
+            read.err(),
+            Some(Unread::UnheldSurface {
+                face: 17,
+                name: String::new(),
+                keyword: "SURFACE_OF_LINEAR_EXTRUSION".to_owned(),
+            }),
+            "a surface sweeping trimmed curves {numbers:?} trimming each other"
+        );
+    }
 }
 
 #[test]

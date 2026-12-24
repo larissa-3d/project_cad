@@ -11,9 +11,11 @@ mod product;
 mod read;
 mod shell;
 
+use std::collections::BTreeSet;
+
 use crate::Body;
 use crate::body::caught::quietly;
-use crate::brep::{Declined, Listing, Scale, Unlaid};
+use crate::brep::{self, Declined, Listing, Scale, Unlaid};
 use instances::Instances;
 use read::Numbers;
 
@@ -129,7 +131,8 @@ pub fn read(text: &str, millimetres_per_unit: f64) -> Result<Vec<Body>, Unread> 
         .collect()
 }
 
-/// The body of a solid's listing, given no slack past `widest` and held to the
+/// The body of a solid's listing, given no slack past `widest`, rid of every
+/// edge listed along a curve that only stands in for the file's, and held to the
 /// way its faces face and to the volume it is drawn at, each face apart too, each
 /// face and each edge named by its number in the file.
 fn built(listing: &Listing, numbers: &Numbers, widest: f64) -> Result<Body, Unread> {
@@ -142,6 +145,11 @@ fn built(listing: &Listing, numbers: &Numbers, widest: f64) -> Result<Body, Unre
         }),
         Unlaid::Declined(declined) => Unread::Declined(declined),
     })?;
+    if let Some((_, unread)) = (numbers.unless_gone.iter())
+        .find(|(beside, _)| !body.brep().is_some_and(|brep| gone_between(brep, *beside)))
+    {
+        return Err(unread.clone());
+    }
     let (inside_out, measured) = quietly(|| {
         let inside_out = body.brep().and_then(facing::inside_out);
         (inside_out, body.measures_what_it_draws())
@@ -154,6 +162,16 @@ fn built(listing: &Listing, numbers: &Numbers, widest: f64) -> Result<Body, Unre
         None if !measured => Err(Unread::Declined(Declined::Unverified)),
         None => Ok(body),
     }
+}
+
+/// Whether the edges between two faces, by their ranks in the listing, are
+/// gone from the body: the two are one face, no edge of which it uses twice.
+fn gone_between(body: &brep::Body, beside: [usize; 2]) -> bool {
+    (body.face_ids().map(|face| body.face(face))).any(|face| {
+        let mut used = BTreeSet::new();
+        (beside.iter()).all(|&rank| face.numbers.contains(&(rank as u32)))
+            && (face.loops.iter().flatten()).all(|coedge| used.insert(coedge.edge))
+    })
 }
 
 #[cfg(test)]
