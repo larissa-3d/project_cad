@@ -19,9 +19,13 @@
 //! crosses the axis, which sweeps part of the ball twice. A whole circle
 //! reaching across the axis, with no corner off it to tell its lobe, lies on
 //! the lobe its face faces out of. A whole line square to the axis sweeps
-//! its plane twice over with nothing to tell the two apart, and is not read;
-//! nor is a stretch whose middle, where it alone would tell, is on the axis,
-//! or off it by no more than the uncertainty the file declares.
+//! its plane twice over with nothing to tell the two apart, and is not read.
+//!
+//! A point tells a side only past the uncertainty the file declares, and past
+//! the kernel's tolerance: nearer, its side is a rounding. A corner is held to
+//! it by how far it rises along the axis from a cone's apex, or stands off the
+//! axis on any other face, and a stretch's middle by how far it stands off the
+//! axis. One whose middle alone would tell, and does not, is not read.
 
 use glam::{DVec2, DVec3};
 
@@ -49,9 +53,9 @@ impl Swept {
 }
 
 /// The axis a surface is turned about, the kernel's tolerance there, how far
-/// off the axis a point must stand to tell a side of it — past that tolerance
-/// and past the uncertainty the file declares — and how far the file lets a
-/// point stray, which its trims were read within.
+/// off the axis, or along it from a cone's apex, a point must stand to tell a
+/// side of it — past that tolerance and past the uncertainty the file declares
+/// — and how far the file lets a point stray, which its trims were read within.
 struct Turn {
     origin: DVec3,
     axis: DVec3,
@@ -199,8 +203,8 @@ enum Turned {
 /// The cylinder a line along the axis turns into; the cone or the plane one
 /// crossing it does: a cone on the nappe the face's corner standing furthest
 /// along the axis from the apex is on, which a stretch's middle may not be,
-/// and a plane, or a cone of a face with no corner off its apex, on the side
-/// of the axis its stretch's middle stands. None for a line on the axis,
+/// and a plane, or a cone of a face with no corner clear of its apex, on the
+/// side of the axis its stretch's middle stands. None for a line on the axis,
 /// skew to it, or square to it whole, or where that middle is on the axis.
 fn turned_line(
     turn: &Turn,
@@ -227,7 +231,7 @@ fn turned_line(
     let height = |corner: &DVec3| (*corner - apex).dot(axis);
     let furthest = (corners.iter())
         .max_by(|one, other| height(one).abs().total_cmp(&height(other).abs()))
-        .filter(|corner| rise.abs() > Scale::RELATIVE && height(corner).abs() > eps);
+        .filter(|corner| rise.abs() > Scale::RELATIVE && height(corner).abs() > turn.sided);
     let at = match (furthest, stretch) {
         (Some(corner), _) => crossing + height(corner) / rise,
         (None, Some(Stretch { middle, .. }))
@@ -255,7 +259,7 @@ fn turned_line(
 /// middle where the stretch keeps to one side of the axis, and facing out of
 /// its ball otherwise. A circle reaching across the axis sweeps two lobes,
 /// the one on its centre's side and the one across: the face lies on the
-/// lobe its corner furthest from the axis stands on; with none off the axis,
+/// lobe its corner furthest from the axis stands on; with none clear of it,
 /// on the one its stretch's middle does, or, a whole circle, on the one the
 /// face faces out of. The torus is read at that lobe's crest. None for a
 /// circle in any other plane, or where that middle is on the axis.
@@ -288,7 +292,7 @@ fn turned_circle(
     let furthest = (lying.corners.iter())
         .map(seen)
         .max_by(|one, other| one.y.total_cmp(&other.y))
-        .filter(|corner| corner.y > eps);
+        .filter(|corner| corner.y > turn.sided);
     let across = radius > meridian.y
         && match (furthest, swept.stretch) {
             (Some(corner), _) => {

@@ -4,10 +4,9 @@
 //! counted two ways that keep two stretches and draw two solids. So is each
 //! swept or offset surface no body of ours can hold, or that says no one solid.
 //!
-//! Every part is written by hand, in the way OpenCascade writes these forms,
-//! by `step_reader/trimmed_curves.rs` and `step_reader/unread_sweeps.rs`, its
-//! volume worked out from its shape, and held to it as
-//! `step_reader/held.rs` says.
+//! Every part is written by hand, by `step_reader/trimmed_curves.rs` and
+//! `step_reader/unread_sweeps.rs`, its volume worked out from its shape, and
+//! held to it as `step_reader/held.rs` says.
 //!
 //! Closes #1210 — the bullets on flat faces, on the curves of edges, on the
 //! corner and on the two decisions of #1198 are in
@@ -26,7 +25,12 @@
 //!   along the curve underneath —
 //!   `a_sweep_whose_middle_start_is_used_by_nothing_reads_however_it_is_counted`;
 //!   one the outermost parameters are counted from is held to its point —
-//!   `a_sweep_whose_middle_start_is_used_and_lands_off_its_point_is_declined_as_malformed`.
+//!   `a_sweep_whose_middle_start_is_used_and_lands_off_its_point_is_declined_as_malformed`;
+//!   and one used by nothing still has to be a trim: naming an instance the
+//!   file does not hold, naming one that is no point, empty, or a
+//!   `PARAMETER_VALUE` of nothing, it is declined for that, by the instance at
+//!   fault —
+//!   `a_sweep_over_a_trimmed_curve_whose_start_is_broken_is_declined_for_it_though_nothing_uses_it`.
 //!   Trimmed curves nested as deep as they are followed are swept, and one
 //!   deeper is declined by the face —
 //!   `a_sweep_of_trimmed_curves_nested_to_the_bound_reads_and_one_deeper_is_declined_by_its_face`
@@ -62,7 +66,11 @@
 //!   `a_cone_whose_stretch_has_its_middle_off_its_apex_by_less_than_the_file_declares_is_declined_by_its_face`;
 //!   one clear of that lies on a nappe, which nothing closes, and is declined
 //!   for that —
-//!   `a_cone_whose_stretch_has_its_middle_clear_of_its_apex_is_placed_on_its_nappe_and_left_open`
+//!   `a_cone_whose_stretch_has_its_middle_clear_of_its_apex_is_placed_on_its_nappe_and_left_open`.
+//!   Nor does the corner itself say more, off the apex by less than that —
+//!   `a_cone_whose_one_corner_is_off_its_apex_by_less_than_the_file_declares_is_declined_by_its_face`;
+//!   clear of it, it places the face on its nappe, left open the same —
+//!   `a_cone_whose_one_corner_is_clear_of_its_apex_is_placed_on_its_nappe_and_left_open`
 //! - surfaces of revolution, a trimmed circle whose middle falls on the axis
 //!   stays declined where no corner of the face tells which of its two lobes it
 //!   lies on —
@@ -71,10 +79,18 @@
 //!   file declares tells no more, the two lobes being two solids —
 //!   `a_spindle_whose_stretch_has_its_middle_off_its_axis_by_less_than_the_file_declares_is_declined_by_its_face`;
 //!   one clear of that, and of the kernel's tolerance, tells the lobe —
-//!   `a_spindle_whose_stretch_has_its_middle_clear_of_its_axis_reads_on_the_lobe_that_middle_is_on`
+//!   `a_spindle_whose_stretch_has_its_middle_clear_of_its_axis_reads_on_the_lobe_that_middle_is_on`.
+//!   Nor does a corner off the axis by less than the file declares, which is a
+//!   rounding: the middle, or the way a whole circle's face faces, goes on
+//!   telling the lobe —
+//!   `a_spindle_whose_corners_are_off_its_axis_by_less_than_the_file_declares_keeps_its_lobe`;
+//!   and the face is declined where the middle tells nothing either —
+//!   `a_spindle_whose_corners_and_middle_are_off_its_axis_by_less_than_the_file_declares_is_declined_by_its_face`.
+//!   A corner clear of the axis tells the lobe, whatever the middle does —
+//!   `a_spindle_whose_corners_are_clear_of_its_axis_reads_on_the_lobe_they_are_on`
 //! - a whole circle crossing its axis stays read by the rule this project chose,
-//!   on the lobe the face faces out of — no test: nothing changes, and #1198
-//!   holds the rule in
+//!   on the lobe the face faces out of — no test: the rule does not change, and
+//!   #1198 holds it in
 //!   `a_part_other_cad_programs_wrote_reads_from_step.rs`, on
 //!   `a_spindle_turned_from_its_tube_whole_or_trimmed_to_its_lobe_reads_exact`
 
@@ -83,16 +99,20 @@ mod step_reader;
 use std::collections::BTreeMap;
 use std::f64::consts::{PI, TAU};
 
+use larissa_solid::Declined;
 use larissa_solid::step::{self, Unread};
 use step_reader::hand_written::Angle;
 use step_reader::held::{
-    alone, declaring, declined_for, instances, is_sound, its_first_trim_over_a_surface_curve, told,
+    alone, declaring, declined_for, encloses, instances, is_sound,
+    its_first_trim_over_a_surface_curve, read_with_its_first_trim_broken, told,
 };
 use step_reader::trimmed_curves::{
     By, Counted, Edges, Tip, Trimmed, Walls, a_pin_turned_from_trimmed_curves, a_plate,
+    started_for_nothing,
 };
 use step_reader::unread_sweeps::{
-    Cone, a_cone_turned_from_its_side, a_spindle_turned_from_a_stretch_across_an_apex,
+    Cone, a_cone_cornered_off_its_apex, a_cone_turned_from_its_side,
+    a_spindle_cornered_off_its_apexes, a_spindle_turned_from_a_stretch_across_an_apex,
     an_elliptic_post,
 };
 
@@ -338,6 +358,30 @@ fn a_sweep_whose_middle_start_is_used_and_lands_off_its_point_is_declined_as_mal
     );
 }
 
+#[test]
+fn a_sweep_over_a_trimmed_curve_whose_start_is_broken_is_declined_for_it_though_nothing_uses_it() {
+    let mut wrong = Vec::new();
+    for (chain, rank) in started_for_nothing() {
+        for solid in plates().iter().chain(&pins()) {
+            let text = (solid.written)([&chain, &chain]);
+            let nested = instances(&text, "TRIMMED_CURVE");
+            for curve in [nested[rank], nested[chain.len() + rank]] {
+                wrong.extend(
+                    (read_with_its_first_trim_broken(&text, curve).into_iter())
+                        .map(|answer| format!("{}: {answer}", solid.what)),
+                );
+            }
+        }
+    }
+
+    assert!(
+        wrong.is_empty(),
+        "sweeps over a curve whose first trim is broken, not declined for it, {} of them, first:\n{}",
+        wrong.len(),
+        wrong[..wrong.len().min(14)].join("\n")
+    );
+}
+
 /// `deep` trimmed curves, each trimming the one before it, some run its way and
 /// some against it.
 fn nested(deep: usize) -> Vec<Trimmed> {
@@ -517,20 +561,35 @@ fn a_spindle_turned_from_a_stretch_whose_middle_is_on_its_axis_is_declined_by_it
 fn told_a_side(what: &str, written: impl Fn(f64) -> String) -> Vec<String> {
     let mut wrong = Vec::new();
     for declared in DECLARED {
-        for beside in declared.too_near.into_iter().flat_map(|off| [off, -off]) {
-            let text = declaring(&written(beside), declared.uncertainty);
-            let turned = instances(&text, "SURFACE_OF_REVOLUTION")[0];
-            let by_its_face = declined_for(&text, turned, "SURFACE_OF_REVOLUTION");
+        let [near, far] = declared.too_near;
+        let besides = [near, -near, far, -far];
+        wrong.extend(told_a_side_declaring(what, &declared, &besides, &written));
+    }
+    wrong
+}
 
-            let answered = step::read(&text, 1.0);
+/// The same of the files that declare one uncertainty, their stretch's middle
+/// off the axis by each of `besides`.
+fn told_a_side_declaring(
+    what: &str,
+    declared: &Declared,
+    besides: &[f64],
+    written: impl Fn(f64) -> String,
+) -> Vec<String> {
+    let mut wrong = Vec::new();
+    for &beside in besides {
+        let text = declaring(&written(beside), declared.uncertainty);
+        let turned = instances(&text, "SURFACE_OF_REVOLUTION")[0];
+        let by_its_face = declined_for(&text, turned, "SURFACE_OF_REVOLUTION");
 
-            if !matches!(&answered, Err(unread) if *unread == by_its_face) {
-                wrong.push(format!(
-                    "{what}, its middle {beside:e} mm off the axis in a file declaring {}: {}",
-                    declared.uncertainty,
-                    told(&answered)
-                ));
-            }
+        let answered = step::read(&text, 1.0);
+
+        if !matches!(&answered, Err(unread) if *unread == by_its_face) {
+            wrong.push(format!(
+                "{what}, its middle {beside:e} mm off the axis in a file declaring {}: {}",
+                declared.uncertainty,
+                told(&answered)
+            ));
         }
     }
     wrong
@@ -568,6 +627,33 @@ fn a_cone_whose_stretch_has_its_middle_off_its_apex_by_less_than_the_file_declar
 }
 
 #[test]
+fn a_cone_whose_one_corner_is_off_its_apex_by_less_than_the_file_declares_is_declined_by_its_face()
+{
+    let mut wrong = Vec::new();
+    for declared in DECLARED {
+        for off in declared.too_near.into_iter().flat_map(|off| [off, -off]) {
+            let whole = |_| a_cone_cornered_off_its_apex(Cone::SideOfItsApexAlone, off);
+            let what = format!("a cone of a whole line, its corner {off:e} mm off its apex");
+            wrong.extend(told_a_side_declaring(&what, &declared, &[0.0], whole));
+
+            let stretch = |beside| {
+                a_cone_cornered_off_its_apex(Cone::SideOfAStretchAcrossItsApex { beside }, off)
+            };
+            let what = format!("a cone of a stretch, its corner {off:e} mm off its apex");
+            let besides = [0.0, off, -off];
+            wrong.extend(told_a_side_declaring(&what, &declared, &besides, stretch));
+        }
+    }
+
+    assert!(
+        wrong.is_empty(),
+        "on one nappe or on the other, not declined by their face, {} of them:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
+
+#[test]
 fn a_cone_whose_stretch_has_its_middle_clear_of_its_apex_is_placed_on_its_nappe_and_left_open() {
     for declared in DECLARED {
         for beside in declared.clear.into_iter().flat_map(|off| [off, -off]) {
@@ -577,11 +663,34 @@ fn a_cone_whose_stretch_has_its_middle_clear_of_its_apex_is_placed_on_its_nappe_
             let answered = step::read(&text, 1.0);
 
             assert!(
-                matches!(answered, Err(Unread::Declined(_))),
+                answered.as_ref().err() == Some(&Unread::Declined(Declined::Unverified)),
                 "{cone:?}, declaring {}: {}",
                 declared.uncertainty,
                 told(&answered)
             );
+        }
+    }
+}
+
+#[test]
+fn a_cone_whose_one_corner_is_clear_of_its_apex_is_placed_on_its_nappe_and_left_open() {
+    for declared in DECLARED {
+        for off in declared.clear.into_iter().flat_map(|off| [off, -off]) {
+            for cone in [
+                Cone::SideOfItsApexAlone,
+                Cone::SideOfAStretchAcrossItsApex { beside: 0.0 },
+            ] {
+                let text = a_cone_cornered_off_its_apex(cone, off);
+
+                let answered = step::read(&declaring(&text, declared.uncertainty), 1.0);
+
+                assert!(
+                    answered.as_ref().err() == Some(&Unread::Declined(Declined::Unverified)),
+                    "{cone:?}, its corner {off:e} mm off its apex, declaring {}: {}",
+                    declared.uncertainty,
+                    told(&answered)
+                );
+            }
         }
     }
 }
@@ -637,6 +746,110 @@ fn a_spindle_whose_stretch_has_its_middle_clear_of_its_axis_reads_on_the_lobe_th
                     }),
                     "{what}, its face turned the other way"
                 );
+            }
+        }
+    }
+}
+
+/// Where a spindle's corners stand `off` its axis, by how much aside of it and
+/// how much past its apexes: nearer the outer lobe, and nearer the inner one.
+fn aside(off: f64) -> [[f64; 2]; 2] {
+    [[off, 0.0], [off, -off]]
+}
+
+#[test]
+fn a_spindle_whose_corners_are_off_its_axis_by_less_than_the_file_declares_keeps_its_lobe() {
+    let [outer, inner] = lobes();
+    let mut wrong = Vec::new();
+    for declared in DECLARED {
+        let clear = declared.clear[0];
+        let told_by = [
+            (Some(clear), true, outer),
+            (Some(-clear), false, inner),
+            (None, true, outer),
+            (None, false, inner),
+        ];
+        for corners in declared.too_near.into_iter().flat_map(aside) {
+            for (beside, same_sense, volume) in told_by {
+                let turned = match beside {
+                    Some(beside) => format!("a stretch with its middle {beside:e} mm off the axis"),
+                    None => "a whole circle".to_owned(),
+                };
+                let what = format!(
+                    "a spindle of {volume:.1} mm³ turned from {turned}, its corners off by \
+                     {corners:?}, declaring {}",
+                    declared.uncertainty
+                );
+                let text = a_spindle_cornered_off_its_apexes(beside, same_sense, corners);
+
+                match step::read(&declaring(&text, declared.uncertainty), 1.0) {
+                    Ok(read) if read.len() == 1 => is_sound(&what, &read[0], 1, volume),
+                    answered => wrong.push(format!("{what}: {}", told(&answered))),
+                }
+            }
+        }
+    }
+
+    assert!(
+        wrong.is_empty(),
+        "spindles whose stretch, or whose face, tells the lobe, not read, {} of them:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
+
+#[test]
+fn a_spindle_whose_corners_and_middle_are_off_its_axis_by_less_than_the_file_declares_is_declined_by_its_face()
+ {
+    let mut wrong = Vec::new();
+    for declared in DECLARED {
+        for off in declared.too_near {
+            for corners in aside(off) {
+                for same_sense in WAYS {
+                    let what = format!(
+                        "a spindle facing as its surface does: {same_sense}, its corners off by \
+                         {corners:?}"
+                    );
+                    let written = |beside| {
+                        a_spindle_cornered_off_its_apexes(Some(beside), same_sense, corners)
+                    };
+                    let besides = [0.0, off, -off];
+                    wrong.extend(told_a_side_declaring(&what, &declared, &besides, written));
+                }
+            }
+        }
+    }
+
+    assert!(
+        wrong.is_empty(),
+        "of 363.2 mm³ by one lobe and 7.9 mm³ by the other, not declined by their face, {} of \
+         them:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
+
+#[test]
+fn a_spindle_whose_corners_are_clear_of_its_axis_reads_on_the_lobe_they_are_on() {
+    let [outer, inner] = lobes();
+    for declared in DECLARED {
+        for off in declared.clear {
+            for (center, same_sense, volume) in [(2.0, true, outer), (-2.0, false, inner)] {
+                let height = (9.0 - (off - center) * (off - center)).sqrt();
+                let corners = [off, height - 5f64.sqrt()];
+                let across = -off.copysign(center);
+                for beside in [Some(0.0), Some(across), None] {
+                    let what = format!(
+                        "a spindle with its corners {off:e} mm off its axis, on its lobe of \
+                         {volume:.1} mm³, its stretch's middle {beside:?}, declaring {}",
+                        declared.uncertainty
+                    );
+                    let text = a_spindle_cornered_off_its_apexes(beside, same_sense, corners);
+
+                    let read = alone(&what, &declaring(&text, declared.uncertainty));
+
+                    encloses(&what, &read, volume);
+                }
             }
         }
     }

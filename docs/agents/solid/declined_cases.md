@@ -89,19 +89,39 @@ where #1198 decided it.
   and ISO 10303-42 asks for a surface of revolution that does not cross itself.
 - **A cone turned from a line, whose face's corners all stand at its apex**:
   nothing in the face says which of the two nappes it lies on, unless it is
-  turned from a stretch whose middle is clear of the axis.
+  turned from a stretch whose middle is clear of the axis. A corner stands at
+  the apex where it rises from it, along the axis, by no more than the
+  uncertainty the file declares, or than the kernel's own tolerance where that
+  is the larger: a cone that rises by no more than that in all has no corner
+  clear of its apex, however wide it is. Being placed on a nappe, by a corner or
+  by that middle, is not being read: a face bounded by its apex alone is closed
+  by nothing, and its solid is then declined as left open
+  (`Declined::Unverified`).
 - **A trimmed circle reaching across the axis it is turned about, its middle on
   that axis and no corner of its face off it**: only that middle would say which
   of the two lobes the face lies on, and there its side is a rounding. A corner
-  off the axis by more than the kernel's tolerance, or a middle clear of it,
-  settles the lobe. On these three surfaces a middle is on the axis where it
-  stands off it by no more than the uncertainty the file declares, or than the
-  kernel's own tolerance where that is the larger.
-- **Trims that disagree**, a point and a parameter apart from each other, on the
-  trimmed curve an edge or a surface names, or at the first trim of one further
-  in that a sweep's parameter is counted from: the file says two things, and
-  OpenCascade's way, to follow the one it calls master, is kept for the day a
-  real file needs it.
+  clear of the axis settles the lobe, whatever the middle does, and with none a
+  middle clear of it does. A corner here, and a middle on these three surfaces,
+  is on the axis where it stands off it by no more than the uncertainty the file
+  declares, or than the kernel's own tolerance where that is the larger.
+- **Trims that disagree**, a point and a parameter apart from each other: the
+  file says two things, and OpenCascade's way, to follow the one it calls
+  master, is kept for the day a real file needs it. A surface is declined by the
+  trimmed curve that says them, where that is either trim of the outermost or
+  the first trim of one further in that the outermost parameters are counted
+  from. An edge is declined by its own number, where an outermost point does not
+  land on its vertex, or the outermost parameters do not by either counting. A
+  disagreement is not looked at where nothing rests on it: at a first trim
+  further in that no parameter is counted from; at any first trim further in
+  under an edge whose parameters land on its vertices counted along the curve
+  underneath; at the second trim of a curve further in, which nothing is ever
+  counted from; and under an edge along any curve but a line, a circle or an
+  ellipse, on which no parameter is placed.
+- **A first trim that is none**, on a trimmed curve further in: one naming an
+  instance the file does not hold, or one that is no point, one left empty, or a
+  parameter with no value. It is declined for that, by the instance at fault,
+  though nothing is counted from it. The second trim of such a curve is not
+  read at all, broken or not.
 - **A face written facing into its solid** (`Unread::FaceInsideOut`), which is
   not turned round: no real file was found that needs it either.
 

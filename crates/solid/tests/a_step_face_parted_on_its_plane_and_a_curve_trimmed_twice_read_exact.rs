@@ -4,19 +4,24 @@
 //! stands on open as the solid the file describes; and each form no body of
 //! ours can hold, or that says no one solid, is declined by name.
 //!
-//! Every part is written by hand, in the way OpenCascade writes these forms,
-//! by `step_reader/parted_tops.rs` and `step_reader/trimmed_curves.rs`, its
-//! volume worked out from its shape. "Reads exact" is what is meant by it
-//! since #1185, held by `step_reader/held.rs`: the body is exact, encloses
-//! that volume, holds the faces the solid has and is drawn closed and
-//! uncrossed.
+//! Every part is written by hand, by `step_reader/parted_tops.rs` and
+//! `step_reader/trimmed_curves.rs`, its volume worked out from its shape, each
+//! edge along its bare curve; one of each form is written again by
+//! `step_reader/surface_curves.rs` with its edges as OpenCascade writes them.
+//! "Reads exact" is what is meant by it since #1185, held by
+//! `step_reader/held.rs`: the body is exact, encloses that volume, holds the
+//! faces the solid has and is drawn closed and uncrossed.
 //!
 //! Closes #1210 — the bullets on the surfaces a curve sweeps are in
 //! `crates/solid/tests/a_step_surface_swept_from_a_trimmed_curve_reads_exact_or_is_declined_by_its_face.rs`;
 //! these are all the others.
 //! - Each form above, written the way OpenCascade writes it: it reads exact,
-//!   or the issue records why it stays declined — no test: it is answered form
-//!   by form, in the bullets below
+//!   or the issue records why it stays declined — it is answered form by form,
+//!   in the bullets below. Found in review: OpenCascade writes the curve of an
+//!   edge in a `SURFACE_CURVE`, beside a `PCURVE` on each of its two faces; a
+//!   face parted by a B-spline, an edge along a trimmed curve of a trimmed
+//!   curve and a polyline in line read so —
+//!   `each_form_reads_exact_with_its_edges_written_as_curves_on_their_faces`
 //! - a B-spline edge between two faces on one plane: the two faces are one,
 //!   whatever the curve does in the plane between its ends, straight, bent, in
 //!   several spans or rational, and whether the faces name one plane, two
@@ -61,9 +66,8 @@
 //!   `an_edge_along_a_trimmed_curve_of_a_trimmed_curve_reads_exact`; three deep
 //!   — `an_edge_along_a_curve_trimmed_three_times_reads_exact`; and in degrees —
 //!   `a_trim_of_a_trimmed_circle_is_read_in_the_unit_of_angle_of_the_file`
-//! - found in review: ISO 10303-42 is also read as counting a parameter along a
-//!   trimmed curve as the line or the circle underneath counts its own, which
-//!   is how OpenCascade does, dropping the trimmed curve between. An edge's
+//! - found in review: a parameter along a trimmed curve is also read as counted
+//!   along the line or the circle underneath, as that counts its own. An edge's
 //!   corners say which was meant: it reads exact counted so, each end trimmed
 //!   by a point, by a parameter or by both, in radians and in degrees —
 //!   `an_edge_whose_trims_are_counted_along_the_curve_underneath_reads_exact`,
@@ -72,6 +76,12 @@
 //!   corners by one counting at its first end and by the other at its last is
 //!   declined by the edge —
 //!   `an_edge_whose_two_trims_are_counted_apart_is_declined_by_its_edge`
+//! - found in review: a trimmed curve under the outermost starts where nothing
+//!   uses it once points tell the trims over it. Its first trim still has to be
+//!   one: naming an instance the file does not hold, naming one that is no
+//!   point, empty, or a `PARAMETER_VALUE` of nothing, it is declined for that,
+//!   by the instance at fault —
+//!   `an_edge_over_a_trimmed_curve_whose_start_is_broken_is_declined_for_it_though_nothing_uses_it`
 //! - found in review: trimmed curves nested as deep as they are followed read,
 //!   and one deeper is declined by the outermost —
 //!   `trimmed_curves_nested_to_the_bound_read_and_one_deeper_is_declined_by_name`
@@ -119,13 +129,16 @@ use larissa_solid::{Body, Loop};
 use step_reader::hand_written::{Angle, Head, a_shaft_in_parts};
 use step_reader::held::{
     alone, declaring, instance_of, instances, is_sound, its_first_trim_over_a_surface_curve,
-    naming, told,
+    naming, read_with_its_first_trim_broken, told,
 };
 use step_reader::parted_tops::{
     Imprint, Planes, Spline, a_cube_with_its_top_parted,
     a_cube_with_its_top_parted_along_curves_run,
 };
-use step_reader::trimmed_curves::{By, Counted, Edges, Trimmed, Walls, a_plate};
+use step_reader::surface_curves::with_its_edges_on_their_faces;
+use step_reader::trimmed_curves::{
+    By, Counted, Edges, Trimmed, Walls, a_plate, started_for_nothing,
+};
 
 /// The cube whose top is parted: 10 each way, six faces once its top is one.
 const CUBE: f64 = 1000.0;
@@ -790,6 +803,30 @@ fn a_trim_of_a_trimmed_curve_landing_off_its_corner_is_declined_by_its_edge() {
     }
 }
 
+#[test]
+fn an_edge_over_a_trimmed_curve_whose_start_is_broken_is_declined_for_it_though_nothing_uses_it() {
+    let mut wrong = Vec::new();
+    for (chain, rank) in started_for_nothing() {
+        for unit in UNITS {
+            let edges = Edges::Trimmed {
+                chain: &chain,
+                past: 0.0,
+            };
+            let text = a_plate(edges, Walls::Analytic, unit);
+            let nested = instances(&text, "TRIMMED_CURVE");
+            for curve in [nested[rank], nested[chain.len() + rank]] {
+                wrong.extend(read_with_its_first_trim_broken(&text, curve));
+            }
+        }
+    }
+
+    assert!(
+        wrong.is_empty(),
+        "plates with an edge over a curve whose first trim is broken, not declined for it: {}",
+        first_of(&wrong)
+    );
+}
+
 /// The plate, its straight edges polylines, in a file declaring an uncertainty.
 fn a_plate_of_polylines(shares: &[f64], aside: f64, declared: &str) -> String {
     let edges = Edges::Polylines { shares, aside };
@@ -831,6 +868,52 @@ fn a_polyline_in_line_within_the_kernel_s_tolerance_reads_however_little_the_fil
     );
 
     is_sound(what, &read, FACES_OF_THE_PLATE, PLATE);
+}
+
+#[test]
+fn each_form_reads_exact_with_its_edges_written_as_curves_on_their_faces() {
+    let cube = |(shape, curve): (&str, Spline)| {
+        let imprint = Imprint::Across(vec![curve]);
+        let text = a_cube_with_its_top_parted(&imprint, Planes::OneForEach);
+        let what = format!("a cube parted by a curve {shape}");
+        (what, text, FACES_OF_THE_CUBE, CUBE)
+    };
+    let twice = |by: By| {
+        let trimmed = |with, by| Trimmed { with, by };
+        let chain = [trimmed(false, By::Points), trimmed(true, by)];
+        let edges = Edges::Trimmed {
+            chain: &chain,
+            past: 0.0,
+        };
+        let text = a_plate(edges, Walls::Analytic, Angle::Radian);
+        let what = format!("a plate whose edges are trimmed twice, {chain:?}");
+        (what, text, FACES_OF_THE_PLATE, PLATE)
+    };
+    let in_line = a_plate_of_polylines(&[0.0, 0.2, 0.9, 1.0], 0.0, "1.E-07");
+    let polylines = (
+        "a plate of polylines".to_owned(),
+        in_line,
+        FACES_OF_THE_PLATE,
+        PLATE,
+    );
+    let trims = [
+        By::Points,
+        By::Both(Counted::FromItsFirstTrim),
+        By::Both(Counted::AlongTheCurveUnderneath),
+    ];
+    let written = (side_to_side().into_iter().map(cube))
+        .chain(trims.into_iter().map(twice))
+        .chain([polylines]);
+    for (what, bare, faces, volume) in written {
+        let edges = instances(&bare, "EDGE_CURVE").len();
+        let text = with_its_edges_on_their_faces(&bare);
+        let on_their_faces = ["SURFACE_CURVE", "PCURVE"].map(|name| instances(&text, name).len());
+        assert_eq!(on_their_faces, [edges, 2 * edges], "{what}: its edges");
+
+        let read = alone(&what, &text);
+
+        is_sound(&what, &read, faces, volume);
+    }
 }
 
 #[test]
