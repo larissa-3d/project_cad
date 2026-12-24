@@ -4,6 +4,7 @@ use super::*;
 use crate::brep::scale::Scale;
 use crate::profile::{Contour, Frame, Run};
 
+mod far;
 mod round;
 
 const EPS: f64 = 1e-9 * 40.0;

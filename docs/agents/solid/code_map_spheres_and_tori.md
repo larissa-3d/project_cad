@@ -5,7 +5,7 @@ Back to the [crate page](README.md).
 
 | What one is after | File | Way in |
 | --- | --- | --- |
-| A sphere and a torus: their placement, the chart `(θ, φ)` the two share, the poles, the meridian circle read against a coaxial line or circle (#576) | `solid/src/brep/surface/sphere.rs`, `brep/surface/torus.rs`, `brep/surface/round.rs` | `Sphere`, `Sphere::through`, `Torus`, `Torus::through`, `round`, `Round`, `poles`, `meridian`, `windowed` |
+| A sphere and a torus: their placement, the chart `(θ, φ)` the two share, the poles, the meridian circle read against a coaxial line or circle (#576); how near a sphere, a torus or a cone a line's root stands to be on it (#1328) | `solid/src/brep/surface/sphere.rs`, `brep/surface/torus.rs`, `brep/surface/round.rs` | `Sphere`, `Sphere::through`, `Torus`, `Torus::through`, `round`, `Round`, `poles`, `meridian`, `windowed`, `rounding` |
 
 - How a sphere or a torus meets a plane square to or holding its axis, and a coaxial cylinder, cone,
   sphere or torus: rims with a touch decided once, meridians and their poles; a sphere and a plane

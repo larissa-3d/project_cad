@@ -15,7 +15,7 @@ use std::f64::consts::{PI, TAU};
 use glam::{DVec2, DVec3};
 use serde::{Deserialize, Serialize};
 
-use super::round::{ROUNDINGS, Round, polished};
+use super::round::{Round, polished, rounding};
 use super::{canonical_direction, reference};
 use crate::brep::curve::Circle;
 
@@ -245,8 +245,8 @@ impl Torus {
         let inflections = quadratic(12.0 * a2 * a2, 12.0 * a1 * a2, bend);
         let critical = between(&dp, low, high, &inflections);
 
-        let along = from.length() + (direction * high.abs().max(low.abs())).length();
-        let rounding = ROUNDINGS * f64::EPSILON * along.max(1.0);
+        let reach = (direction * high.abs().max(low.abs())).length();
+        let rounding = rounding(self.origin, origin, reach);
         let mut found = Vec::new();
         let mut touched = vec![false; critical.len() + 1];
         for (rank, t) in critical.iter().enumerate() {

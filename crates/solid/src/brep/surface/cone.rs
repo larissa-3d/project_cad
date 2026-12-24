@@ -11,6 +11,7 @@
 use glam::{DVec2, DVec3};
 use serde::{Deserialize, Serialize};
 
+use super::round::{ROUNDINGS, rounding};
 use super::{canonical_direction, reference};
 use crate::brep::curve::{Circle, Line};
 use crate::brep::scale::Scale;
@@ -247,7 +248,7 @@ impl Cone {
         } else {
             let discriminant = half * half - square * rest;
             let size = half * half + (square * rest).abs();
-            if discriminant.abs() <= 16.0 * f64::EPSILON * size {
+            if discriminant.abs() <= ROUNDINGS * f64::EPSILON * size {
                 return self.hair_apart(origin, direction, -half / square);
             }
             if discriminant < 0.0 {
@@ -278,8 +279,7 @@ impl Cone {
     /// touching a cone is found at its touch, once.
     fn hair_apart(&self, origin: DVec3, direction: DVec3, middle: f64) -> [Option<f64>; 2] {
         let (root, off) = self.polished(origin, direction, middle);
-        let along = (origin - self.origin).length() + (direction * root).length();
-        let on = off.abs() <= 16.0 * f64::EPSILON * along.max(1.0);
+        let on = off.abs() <= rounding(self.origin, origin, (direction * root).length());
         [on.then_some(root), None]
     }
 

@@ -151,7 +151,10 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// 56: a ball cut or joined through its centre by a bore, a shaft or a round
 /// whose rim runs by a pole of its chart is read about another axis, so a step
 /// refused there is built (#1209).
-const REBUILT_BY: u32 = 56;
+/// 57: a line meets a torus, a cone or a ball at every root however far from
+/// the origin they stand, so a step refused there for a root lost is built
+/// (#1328).
+const REBUILT_BY: u32 = 57;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {

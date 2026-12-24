@@ -5,6 +5,8 @@ use glam::{DVec2, DVec3};
 use super::Torus;
 use crate::brep::curve::Circle;
 use crate::brep::surface::Cylinder;
+use crate::brep::topology::tests::far::{Asked, Turned};
+use crate::soundness::Random;
 
 const CLOSE: f64 = 1e-12;
 
@@ -432,4 +434,44 @@ fn a_torus_reaches_its_ring_and_tube_along_any_direction() {
     }
     assert!(low <= nearest && furthest <= high);
     assert!(high - furthest < 0.5 && nearest - low < 0.5);
+}
+
+/// The lines of `seeds` rings of many sizes, each asked near the origin and
+/// as far from it as a part placed in an assembly stands.
+fn asked_of_rings(seeds: u64, ask: impl Fn(&Turned, &mut Random, DVec2, f64) -> Asked) -> Asked {
+    (0..seeds).fold(Asked::default(), |asked, seed| {
+        let mut random = Random::seeded(seed);
+        let center = DVec2::new(random.between(-15.0, 15.0), random.between(2.0, 15.0));
+        let radius = center.y * random.between(0.2, 0.8);
+        let ring = Turned {
+            off: &|at| (at - center).length() - radius,
+            roots: &|[point, axis], [start, along]| {
+                let middle = center + DVec2::Y * radius;
+                let torus = Torus::through(point, axis, center, radius, middle);
+                torus.roots(start, along).into_iter().flatten().collect()
+            },
+        };
+        asked.and(ask(&ring, &mut random, center, radius))
+    })
+}
+
+#[test]
+fn a_line_meets_a_torus_where_it_does_near_the_origin_however_far_both_are_carried() {
+    let asked = asked_of_rings(1000, |ring, random, center, radius| {
+        ring.asked(random, 10, center.length() + radius)
+    });
+    let [crossing, clear] = [asked.crossing, asked.clear];
+    assert!(crossing >= 2000 && clear >= 2000, "{crossing}, {clear}");
+    asked.holds();
+}
+
+#[test]
+fn a_line_a_hair_inside_a_torus_meets_it_twice_and_one_a_hair_outside_never_however_far_both_are_carried()
+ {
+    let asked = asked_of_rings(2000, |ring, random, center, radius| {
+        let around = random.between(-1.2, 1.2);
+        let out = DVec2::new(around.sin(), around.cos());
+        ring.touched(random, center + out * radius, out)
+    });
+    asked.holds();
 }
