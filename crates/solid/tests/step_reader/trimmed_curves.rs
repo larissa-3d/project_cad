@@ -39,6 +39,30 @@ pub enum Counted {
     AlongTheCurveUnderneath,
 }
 
+/// Curves trimmed two to four times over, by points but for one under the
+/// outermost, trimmed by points and parameters, with the rank of that one:
+/// nothing is counted from where it starts.
+pub fn started_for_nothing() -> Vec<(Vec<Trimmed>, usize)> {
+    let mut chains = Vec::new();
+    for deep in 2..=4 {
+        for rank in 0..deep - 1 {
+            for with in [true, false] {
+                let by_points = Trimmed {
+                    with: true,
+                    by: By::Points,
+                };
+                let mut chain = vec![by_points; deep];
+                chain[rank] = Trimmed {
+                    with,
+                    by: By::Both(Counted::FromItsFirstTrim),
+                };
+                chains.push((chain, rank));
+            }
+        }
+    }
+    chains
+}
+
 /// How the curves of the edges of [`a_plate`] are written.
 #[derive(Clone, Copy, Debug)]
 pub enum Edges<'a> {

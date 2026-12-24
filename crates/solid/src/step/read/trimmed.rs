@@ -10,16 +10,19 @@
 //! The curve trimmed may be a trimmed curve itself. It is unwound down to the
 //! first curve that is none: a parameter `s` along a trimmed curve stands at
 //! `t + s` along the curve it trims, `t` its first trim there, or at `t − s`
-//! where it runs against it. A trim given as a point stands on them all, and a
-//! first trim no parameter is counted from is held to nothing.
+//! where it runs against it. A trim given as a point stands on them all. A
+//! first trim broken in itself is declined whether or not a parameter is
+//! counted from it; one whose own parameter lands off its point, only where
+//! one is.
 //!
 //! ISO 10303-42 is also read as counting that parameter along the curve
 //! underneath. The trims of an edge's curve are only checked against its
 //! vertices, the curve underneath being one either way: they stand where both
 //! land on them counted from the first trims, or both along the curve
-//! underneath. Nothing on a swept surface says which was meant, so the
-//! outermost trims of a trimmed curve of a trimmed curve must carry points
-//! there, and a parameter beside one is counted from the first trims.
+//! underneath, no first trim then being counted from. Nothing on a swept
+//! surface says which was meant, so the outermost trims of a trimmed curve of
+//! a trimmed curve must carry points there, and a parameter beside one is
+//! counted from the first trims.
 //!
 //! A polyline's points are the file's own, not fitted: they are held in line
 //! within the uncertainty the file declares, or the kernel's own tolerance
@@ -38,6 +41,10 @@ use crate::step::Unread;
 /// A trim as the file gives it: a point, a parameter as written, or both.
 type Trim = (Option<DVec3>, Option<f64>);
 
+/// Where along the curve underneath a trim stands, or why nothing is counted
+/// from there: a decline only of what counts from it.
+type Start = Result<f64, Unread>;
+
 /// How many trimmed curves deep a trimmed curve is unwound: far past what a
 /// program nests, and what keeps one trimming itself round in a loop from
 /// being followed for ever.
@@ -46,12 +53,12 @@ const DEEPEST: usize = 16;
 /// What a trimmed curve trims, unwound of every trimmed curve among it: the
 /// number of the curve underneath, that curve where the reader places points
 /// on it, and how what is trimmed runs along it — where on it its own
-/// parameter is nought, or why no such place is found, and whether that
-/// parameter grows the way of the curve's.
+/// parameter is nought, or why nothing is counted from there, and whether
+/// that parameter grows the way of the curve's.
 struct Unwound {
     basis: usize,
     analytic: Option<Analytic>,
-    starts: Result<f64, Unread>,
+    starts: Start,
     forward: bool,
 }
 
@@ -103,8 +110,8 @@ impl Exchange {
             }
         }
         let unwound = self.unwound(curve)?;
-        let from = self.placed(curve, 2, &unwound)?;
-        let to = self.placed(curve, 3, &unwound)?;
+        let from = self.placed(curve, 2, &unwound)??;
+        let to = self.placed(curve, 3, &unwound)??;
         let forward = curve.flag(4)? == unwound.forward;
         let analytic = unwound.analytic.ok_or_else(|| curve.unheld())?;
         let stretch = (analytic.stretch(from, to, forward)).ok_or_else(|| curve.malformed())?;
@@ -174,28 +181,32 @@ impl Exchange {
             forward: true,
         };
         for trimmed in between.iter().rev() {
-            unwound.starts = self.placed(trimmed, 2, &unwound);
+            unwound.starts = self.placed(trimmed, 2, &unwound)?;
             unwound.forward = trimmed.flag(4)? == unwound.forward;
         }
         Ok(unwound)
     }
 
-    /// Where the trim at `rank` of `curve` stands along the curve under what
-    /// it trims, malformed where its parameter lands off its point.
-    fn placed(&self, curve: &Entity, rank: usize, on: &Unwound) -> Result<f64, Unread> {
-        let analytic = on.analytic.as_ref().ok_or_else(|| curve.unheld())?;
-        match self.trim(curve, rank)? {
-            (point, Some(parameter)) => {
-                let at = on.reached(self.along(analytic, parameter)?)?;
-                let gap = point.map_or(0.0, |point| analytic.at(at).0.distance(point));
-                if gap.is_nan() || gap > self.allowance(Scale::of(analytic.reach())) {
-                    return Err(curve.malformed());
-                }
-                Ok(at)
+    /// Where the trim at `rank` of `curve`, which has to be one, stands along
+    /// the curve under what it trims, or why it stands nowhere on it for what
+    /// is counted from there: the reader places nothing on that curve, or the
+    /// trim's parameter, or one it is counted from, lands off its point.
+    fn placed(&self, curve: &Entity, rank: usize, on: &Unwound) -> Result<Start, Unread> {
+        Ok(match (self.trim(curve, rank)?, &on.analytic) {
+            ((None, None), _) => return Err(curve.malformed()),
+            (_, None) => Err(curve.unheld()),
+            ((Some(point), None), Some(analytic)) => Ok(analytic.parameter(point)),
+            ((point, Some(parameter)), Some(analytic)) => {
+                let along = self.along(analytic, parameter)?;
+                on.reached(along).and_then(|at| {
+                    let gap = point.map_or(0.0, |point| analytic.at(at).0.distance(point));
+                    if gap.is_nan() || gap > self.allowance(Scale::of(analytic.reach())) {
+                        return Err(curve.malformed());
+                    }
+                    Ok(at)
+                })
             }
-            (Some(point), None) => Ok(analytic.parameter(point)),
-            (None, None) => Err(curve.malformed()),
-        }
+        })
     }
 
     /// The point and the parameter of the trim at `rank`, as written.

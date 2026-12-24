@@ -27,6 +27,12 @@ pub enum Cone {
 /// The cone of radius 3 on the ground and height 4, its side the whole line
 /// through (3, 0, 0) and its apex, 5 along it, turned about Z.
 pub fn a_cone_turned_from_its_side(cone: Cone) -> String {
+    a_cone_cornered_off_its_apex(cone, 0.0)
+}
+
+/// [`a_cone_turned_from_its_side`], the corner of a side bounded by nothing
+/// but its apex written `off` it along the axis.
+pub fn a_cone_cornered_off_its_apex(cone: Cone, off: f64) -> String {
     let of_its_apex_alone = matches!(
         cone,
         Cone::SideOfItsApexAlone | Cone::SideOfAStretchAcrossItsApex { .. }
@@ -56,7 +62,7 @@ pub fn a_cone_turned_from_its_side(cone: Cone) -> String {
         draft.add(format!("SURFACE_OF_REVOLUTION('',#{across},#{axis})"))
     };
     let side = if of_its_apex_alone {
-        draft.face_of_corners(side, true, &[top])
+        draft.face_of_corners(side, true, &[top + DVec3::Z * off])
     } else {
         draft.face(side, true, &[&[(rim, true)]])
     };
@@ -70,17 +76,30 @@ pub fn a_cone_turned_from_its_side(cone: Cone) -> String {
 /// has its middle `beside` the axis at the upper one, on the side of the
 /// circle's centre where that is more than nought, and ends at the lower.
 pub fn a_spindle_turned_from_a_stretch_across_an_apex(beside: f64, same_sense: bool) -> String {
+    a_spindle_cornered_off_its_apexes(Some(beside), same_sense, [0.0, 0.0])
+}
+
+/// [`a_spindle_turned_from_a_stretch_across_an_apex`], or the one its whole
+/// circle turns where no middle is given, its two corners written `aside` of
+/// the axis, the way of the circle's centre, and `past` their apexes along it.
+pub fn a_spindle_cornered_off_its_apexes(
+    beside: Option<f64>,
+    same_sense: bool,
+    [aside, past]: [f64; 2],
+) -> String {
     let mut draft = Draft::new();
-    let apex = DVec3::Z * 5f64.sqrt();
     let placement = draft.placement(DVec3::X * 2.0, DVec3::NEG_Y, DVec3::X);
-    let circle = draft.add(format!("CIRCLE('',#{placement},3.)"));
-    let upper = |off: f64| ((off - 2.0) / 3.0).acos();
-    let lower = TAU - upper(0.0);
-    let stretch = draft.stretch(circle, [2.0 * upper(beside) - lower, lower]);
+    let mut turned = draft.add(format!("CIRCLE('',#{placement},3.)"));
+    if let Some(beside) = beside {
+        let upper = |off: f64| ((off - 2.0) / 3.0).acos();
+        let lower = TAU - upper(0.0);
+        turned = draft.stretch(turned, [2.0 * upper(beside) - lower, lower]);
+    }
     let (origin, up) = (draft.point(DVec3::ZERO), draft.direction(DVec3::Z));
     let axis = draft.add(format!("AXIS1_PLACEMENT('',#{origin},#{up})"));
-    let turned = draft.add(format!("SURFACE_OF_REVOLUTION('',#{stretch},#{axis})"));
-    let face = draft.face_of_corners(turned, same_sense, &[-apex, apex]);
+    let turned = draft.add(format!("SURFACE_OF_REVOLUTION('',#{turned},#{axis})"));
+    let corner = |way: f64| DVec3::new(aside, 0.0, way * (5f64.sqrt() + past));
+    let face = draft.face_of_corners(turned, same_sense, &[corner(-1.0), corner(1.0)]);
     draft.file(&[face])
 }
 

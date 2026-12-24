@@ -38,13 +38,17 @@ fn faces(what: &str, body: &Body) -> usize {
     instances(&written, "ADVANCED_FACE").len()
 }
 
-pub fn is_sound(what: &str, body: &Body, expected_faces: usize, expected_volume: f64) {
+pub fn encloses(what: &str, body: &Body, expected_volume: f64) {
     assert!(body.is_exact(), "{what}: not exact");
     let volume = body.volume();
     assert!(
         (volume - expected_volume).abs() <= WITHIN * expected_volume,
         "{what}: {volume} mm³ instead of {expected_volume}"
     );
+}
+
+pub fn is_sound(what: &str, body: &Body, expected_faces: usize, expected_volume: f64) {
+    encloses(what, body, expected_volume);
     assert_eq!(faces(what, body), expected_faces, "{what}: its faces");
     let triangles = body.triangles();
     assert_eq!(closed(&triangles), Ok(()), "{what}: drawn open");
@@ -97,17 +101,21 @@ pub fn declaring(text: &str, uncertainty: &str) -> String {
     text.replace(written, &format!("LENGTH_MEASURE({uncertainty})"))
 }
 
+/// The highest number an instance of the file has.
+pub fn the_last_of(text: &str) -> usize {
+    (text.lines())
+        .filter(|line| line.starts_with('#'))
+        .map(instance_of)
+        .max()
+        .expect("the file holds instances")
+}
+
 /// The file with its first trimmed curve trimming a curve on a surface: the
 /// curve it trimmed, on the file's first plane.
 pub fn its_first_trim_over_a_surface_curve(text: &str) -> String {
     let trimmed = format!("#{}=", instances(text, "TRIMMED_CURVE")[0]);
     let plane = instances(text, "PLANE")[0];
-    let over = 1
-        + (text.lines())
-            .filter(|line| line.starts_with('#'))
-            .map(instance_of)
-            .max()
-            .expect("the file holds instances");
+    let over = 1 + the_last_of(text);
     let rewritten: Vec<String> = (text.lines())
         .map(|line| {
             if !line.starts_with(&trimmed) {
@@ -121,4 +129,52 @@ pub fn its_first_trim_over_a_surface_curve(text: &str) -> String {
         })
         .collect();
     rewritten.join("\n") + "\n"
+}
+
+/// What the file is answered by with the first trim of its trimmed curve
+/// `curve`, a point and a parameter, written so that it is broken in itself,
+/// each way it can be, where that is not the answer that names what is broken.
+pub fn read_with_its_first_trim_broken(text: &str, curve: usize) -> Vec<String> {
+    let opening = format!("#{curve}=TRIMMED_CURVE(");
+    let written = (text.lines())
+        .find(|line| line.starts_with(&opening))
+        .unwrap_or_else(|| panic!("#{curve} is no trimmed curve"));
+    let first = (written.split_once(",("))
+        .and_then(|(_, trims)| trims.split_once("),("))
+        .map(|(first, _)| first)
+        .expect("it is trimmed twice");
+    let (point, parameter) = first.split_once(',').expect("a point and a parameter");
+    let (nowhere, direction) = (1 + the_last_of(text), instances(text, "DIRECTION")[0]);
+
+    let malformed = |entity: usize| Unread::Malformed {
+        entity: Some(entity),
+    };
+    let no_point = Unread::Unheld {
+        entity: direction,
+        keyword: "DIRECTION".to_owned(),
+    };
+    let broken = [
+        (format!("#{nowhere}"), malformed(nowhere)),
+        (format!("#{nowhere},{parameter}"), malformed(nowhere)),
+        (format!("#{direction}"), no_point.clone()),
+        (format!("#{direction},{parameter}"), no_point),
+        (String::new(), malformed(curve)),
+        ("PARAMETER_VALUE()".to_owned(), malformed(curve)),
+        (format!("{point},PARAMETER_VALUE()"), malformed(curve)),
+    ];
+    (broken.into_iter())
+        .filter_map(|(trim, expected)| {
+            let rewritten = written.replacen(&format!(",({first}),"), &format!(",({trim}),"), 1);
+            assert_ne!(rewritten, written, "#{curve}: its first trim is not found");
+
+            let answered = step::read(&text.replacen(written, &rewritten, 1), 1.0);
+
+            (answered.as_ref().err() != Some(&expected)).then(|| {
+                format!(
+                    "#{curve} trimmed from ({trim}): {} instead of {expected:?}",
+                    told(&answered)
+                )
+            })
+        })
+        .collect()
 }

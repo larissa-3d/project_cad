@@ -117,17 +117,18 @@ Back to the [crate page](README.md).
   File: `solid/tests/a_part_other_cad_programs_wrote_reads_from_step.rs`,
   `solid/tests/fixtures/*.step`, `solid/tests/fixtures/*.stp`
   Way in: `step::read`
-- The forms #1210 read or declined for good, each written by hand the way OpenCascade writes it: a
-  flat face parted by B-splines from side to side, off one side or in its middle, then bored where
-  they ran, or slit along one, never read as another solid; an edge along trimmed curves of trimmed
-  curves; a polyline of points in line; a corner off both the circles it stands on; and what is
-  declined by name: a B-spline off its plane or between two faces facing opposite ways, a trim landing off its corner, a
+- The forms #1210 read or declined for good, each written by hand, and one of each form read again
+  with its edges written as curves on their faces, as OpenCascade writes them: a flat face parted by
+  B-splines from side to side, off one side or in its middle, then bored where they ran, or slit
+  along one, never read as another solid; an edge along trimmed curves of trimmed curves; a polyline
+  of points in line; a corner off both the circles it stands on; and what is declined by name: a
+  B-spline off its plane or between two faces facing opposite ways, a trim landing off its corner, a
   trimmed curve over a curve on surfaces, a polyline bent or turning back; `held.rs` holds what
   every such file is held to once read, its faces, its volume and its drawing, or the instance it is
   declined for (#1210)
   File: `solid/tests/a_step_face_parted_on_its_plane_and_a_curve_trimmed_twice_read_exact.rs`,
   `solid/tests/step_reader/parted_tops.rs`, `solid/tests/step_reader/trimmed_curves.rs`,
-  `solid/tests/step_reader/held.rs`
+  `solid/tests/step_reader/surface_curves.rs`, `solid/tests/step_reader/held.rs`
   Way in: `step::read`, `Unread::Unheld`, `is_sound`, `declined_for`
 - The surfaces #1210 read swept from a trimmed curve of a trimmed curve, a raised wall and a turned
   pin whose outermost trims carry points, and the swept or offset ones declined by their face: an
