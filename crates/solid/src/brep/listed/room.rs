@@ -218,3 +218,6 @@ fn spanned(points: Vec<DVec3>) -> [DVec3; 2] {
         |[low, high], point| [low.min(point), high.max(point)],
     )
 }
+
+#[cfg(test)]
+mod tests;
