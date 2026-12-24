@@ -8,9 +8,11 @@
 //! the distance to the origin, so each body is held at the three [`PLACES`].
 //! It is held to what the nudge sweeps, worked out by hand: nothing where an
 //! edge is cut short along its own curve, or a corner moved off the end of all
-//! its edges, since the way there and back is one on every face; and where an
-//! edge stands off its two faces, what lies between it, their corner and its
-//! feet on them.
+//! its edges, since the way there and back is one on every face; nothing
+//! either where an edge touches its wall at some places and leaves it between
+//! them, what lies between the two adding up to nothing; and where an edge
+//! stands off its two faces, what lies between it, their corner and its feet
+//! on them.
 
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
@@ -18,7 +20,7 @@ use super::*;
 use crate::brep::scale::Scale;
 use crate::brep::turned::tests::about_y;
 use crate::brep::turned::tests::round::{apple, ball, bent, cap, zone};
-use crate::brep::{EdgeId, FaceId, VertexId};
+use crate::brep::{Conic, EdgeId, EllipticCylinder, FaceId, Line, VertexId};
 use crate::profile::Run;
 use crate::turning::Straight;
 
@@ -595,4 +597,140 @@ fn a_slanted_rim_standing_off_its_faces_changes_the_same_wherever_the_body_stand
     ] {
         assert_changed_by_the_same(kind, cut_at_a_slant(profile, h));
     }
+}
+
+/// The radius of the pin whose edges touch its wall at some places and leave
+/// it between them: so small that a chord of it, its ends moved by [`NUDGE`],
+/// bows off the wall by several times what an edge may stand off by and
+/// still lie on it.
+const PIN: f64 = 0.5;
+
+/// How long the pin is.
+const LONG: f64 = 8.0;
+
+fn pin() -> Straight {
+    straight(&[[2.0, 0.0], [2.0 + LONG, 0.0], [2.0 + LONG, PIN], [2.0, PIN]])
+}
+
+/// The round wall an edge of the pin bounds, if it bounds it.
+fn wall_beside(body: &Body, edge: EdgeId) -> Option<Cylinder> {
+    let surfaces = body.uses(edge).into_iter();
+    surfaces
+        .map(|(face, _)| *body.surface(body.face(face).surface))
+        .find_map(|surface| match surface {
+            Surface::Cylinder(wall) => Some(wall),
+            _ => None,
+        })
+}
+
+/// Whether an edge lies on the pin's wall, as far as a volume tells, at each
+/// of these shares of its length.
+fn touching<const N: usize>(body: &Body, edge: EdgeId, shares: [f64; N]) -> [bool; N] {
+    let wall = wall_beside(body, edge).expect("the edge bounds the wall");
+    let stretch = body.edge(edge);
+    shares.map(|share| {
+        let point = body.point_on(edge, stretch.from + (stretch.to - stretch.from) * share);
+        wall.point(wall.parameters(point)).distance(point) <= body.told()
+    })
+}
+
+/// How far off the pin's wall a chord of it stands halfway, its ends on the
+/// wall and [`NUDGE`] round it from one ruling, either side: `r (1 − cos δ)`,
+/// `δ` the angle of that nudge.
+fn sagitta() -> f64 {
+    2.0 * PIN * (NUDGE / PIN / 2.0).sin().powi(2)
+}
+
+/// Every ruling that bounds the pin's wall in turn, swung about its middle
+/// either way to the chord whose ends stand on the wall [`NUDGE`] round it
+/// from the ruling's own. Below its middle it is as far to one side of the
+/// ruling as to the other above, and gives the one half what it takes from
+/// the other: the pin holds what it held, and its flat side alone is less, by
+/// the [`sagitta`] all along.
+fn each_ruling_laid_as_a_chord(body: &Body) -> Vec<Moved> {
+    body.edge_ids()
+        .filter(|&edge| matches!(body.curve(body.edge(edge).curve), Curve::Line(_)))
+        .filter_map(|edge| Some((edge, wall_beside(body, edge)?)))
+        .flat_map(|(edge, wall)| [1.0, -1.0].map(|way| (edge, wall, way)))
+        .map(|(edge, wall, way)| {
+            let mut moved = body.clone();
+            let stretch = &mut moved.edges[edge.0 as usize];
+            let [start, end] = [(stretch.from, way), (stretch.to, -way)].map(|(t, way)| {
+                let at = wall.parameters(body.point_on(edge, t));
+                wall.point(at + DVec2::X * (way * NUDGE / PIN))
+            });
+            let chord = Line::through(start, end - start);
+            [stretch.from, stretch.to] = [start, end].map(|end| chord.parameter(end));
+            moved.curves[stretch.curve.0 as usize] = Curve::Line(chord);
+            assert_eq!(
+                touching(&moved, edge, [0.0, 0.5, 1.0]),
+                [true, false, true],
+                "a chord lies on the wall at its two ends alone"
+            );
+            (format!("edge {} laid as a chord by {way}", edge.0), moved)
+        })
+        .collect()
+}
+
+#[test]
+fn a_chord_of_a_round_wall_that_touches_it_at_its_ends_alone_changes_nothing() {
+    let built = quarter(pin(), 25.0);
+    assert_eq!(
+        each_ruling_laid_as_a_chord(&built(DVec3::ZERO)).len(),
+        4,
+        "two rulings bound the wall, each swung two ways"
+    );
+    let bowed = [0.0, sagitta() * LONG];
+    assert_none(off_by_more_than(bowed, built, each_ruling_laid_as_a_chord));
+}
+
+/// The half-axes of the ellipse a rim of the pin is flattened to, the longer
+/// one [`NUDGE`] past its radius: their squares add up to twice the radius's,
+/// so that it crosses the rim halfway between them, at every quarter turn.
+fn flattened() -> [f64; 2] {
+    let major = PIN + NUDGE;
+    [major, (2.0 * PIN * PIN - major * major).sqrt()]
+}
+
+/// Every rim of the pin in turn [`flattened`] in the plane of its cap, and
+/// run from a place it crosses the wall at. All that lies between it and the
+/// wall is in that plane: the pin holds what it held, and the cap alone is
+/// less, by what the ellipse is less than the disc.
+fn each_rim_flattened(body: &Body) -> Vec<Moved> {
+    body.edge_ids()
+        .filter(|&edge| body.edge(edge).ends.is_none())
+        .map(|edge| {
+            let mut moved = body.clone();
+            let stretch = &mut moved.edges[edge.0 as usize];
+            let Curve::Circle(rim) = *body.curve(stretch.curve) else {
+                unreachable!("a rim of the pin is a circle")
+            };
+            let [major, minor] = flattened();
+            let (cap, _) = Plane::through(rim.center, rim.axis);
+            let oval = EllipticCylinder::about(rim.center, rim.axis, rim.u * major, minor);
+            let flat = Conic::rim(&cap, &oval);
+            let turn = flat.period().expect("an ellipse closes");
+            [stretch.from, stretch.to] = [turn / 8.0, turn / 8.0 + turn];
+            moved.curves[stretch.curve.0 as usize] = Curve::Conic(flat);
+            assert_eq!(
+                touching(&moved, edge, [0.0, 0.125, 0.25, 0.5, 0.75, 1.0]),
+                [true, false, true, true, true, true],
+                "the ellipse crosses the wall at every quarter turn, and leaves it between"
+            );
+            (format!("rim {} flattened", edge.0), moved)
+        })
+        .collect()
+}
+
+#[test]
+fn a_rim_that_crosses_its_wall_at_every_quarter_turn_changes_nothing() {
+    let built = turned_from(pin(), 0.0, 360.0);
+    assert_eq!(
+        each_rim_flattened(&built(DVec3::ZERO)).len(),
+        2,
+        "the pin has two rims"
+    );
+    let [major, minor] = flattened();
+    let less = [0.0, PI * (PIN * PIN - major * minor)];
+    assert_none(off_by_more_than(less, built, each_rim_flattened));
 }
