@@ -27,7 +27,11 @@ const HALVINGS: usize = 100;
 /// world's origin, and at `center.y` from the axis; `u` and `v` are those
 /// every cylinder of the axis has. `seam` is the angle along the meridian
 /// the chart is centred on: the chart is cut at its antipode, and every face
-/// the turn lays sits inside the window `(seam − π, seam + π]`.
+/// the turn lays sits inside the window `(seam − π, seam + π]`. On a ring it
+/// is where the arc turned stands; on a spindle or a horn it is the crest,
+/// nought, about which the own lobe lies, so that the window holds the lobe
+/// whole, from its low pole up to its high one, wherever on it the arc stands
+/// (#1316).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Torus {
     pub origin: DVec3,
@@ -41,10 +45,10 @@ pub struct Torus {
 
 impl Torus {
     /// The torus an arc about `center`, in `(h, ρ)` from `point` along
-    /// `axis`, turns into about the line through `point` along `axis`, the
-    /// chart centred on `middle`, a point of the arc: the same bits whichever
-    /// way the run is read and whichever way the axis points, and the
-    /// `origin`, `u` and `v` a cylinder about the same line has.
+    /// `axis`, turns into about the line through `point` along `axis`, a
+    /// ring's chart centred on `middle`, a point of the arc: the same bits
+    /// whichever way the run is read and whichever way the axis points, and
+    /// the `origin`, `u` and `v` a cylinder about the same line has.
     pub fn through(point: DVec3, axis: DVec3, center: DVec2, radius: f64, middle: DVec2) -> Torus {
         let (axis, turned) = canonical_direction(axis);
         let shift = axis.dot(point);
@@ -53,6 +57,11 @@ impl Torus {
         let center = laid(center);
         let from = laid(middle) - center;
         let u = reference(axis);
+        let seam = if lobe(center.y, radius).is_some() {
+            0.0
+        } else {
+            from.x.atan2(from.y)
+        };
         Torus {
             origin: point - axis * shift,
             axis,
@@ -60,7 +69,7 @@ impl Torus {
             v: axis.cross(u),
             center,
             radius,
-            seam: from.x.atan2(from.y),
+            seam,
         }
     }
 
@@ -117,11 +126,8 @@ impl Torus {
         self.round().normal(at)
     }
 
-    /// Where the meridian circle meets the axis, as the angle `φ_max` of the
-    /// own lobe `|φ| ≤ φ_max`; none on a ring, which never reaches it.
     fn lobe(&self) -> Option<f64> {
-        let (big, r) = (self.center.y, self.radius);
-        (big.abs() <= r).then(|| (-big / r).acos())
+        lobe(self.center.y, self.radius)
     }
 
     /// How far `point` stands outside the torus, negative inside: across the
@@ -157,14 +163,13 @@ impl Torus {
         self.point(DVec2::new(theta, phi))
     }
 
-    /// The angles along the meridian the poles stand at, in the window, the
-    /// low end of the own lobe first and the high end second: none on a
-    /// ring, two on a spindle, the one point of a horn twice.
+    /// The angles along the meridian the poles stand at, the low end of the
+    /// own lobe first and the high end second: none on a ring, two on a
+    /// spindle, the one point of a horn twice, at the window's two ends.
     pub fn poles(&self) -> Vec<f64> {
-        let Some(reach) = self.lobe() else {
-            return Vec::new();
-        };
-        vec![self.windowed(-reach), self.windowed(reach)]
+        self.lobe()
+            .map(|reach| vec![-reach, reach])
+            .unwrap_or_default()
     }
 
     /// The circle about the axis at height `h` and of `radius`: the very
@@ -268,6 +273,13 @@ impl Torus {
         let kept = kept(self, origin, direction, found, rounding);
         [0, 1, 2, 3].map(|rank| kept.get(rank).copied())
     }
+}
+
+/// Where a meridian circle of radius `r` centred `big` from the axis meets it,
+/// as the angle `φ_max` of the own lobe `|φ| ≤ φ_max`; none on a ring, which
+/// never reaches it.
+fn lobe(big: f64, r: f64) -> Option<f64> {
+    (big.abs() <= r).then(|| (-big / r).acos())
 }
 
 /// The real roots of `a t² + b t + c`, ascending.

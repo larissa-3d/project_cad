@@ -145,7 +145,10 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// 54: two walls decided to touch at one point touch wherever they stand within
 /// the tolerance, and a cone's curve is seen on a third wall a hair beside it,
 /// so a step refused since 42 is built again (#1301).
-const REBUILT_BY: u32 = 54;
+/// 55: the chart of a torus whose tube reaches the axis is centred on its
+/// crest, where it was centred on the arc turned: a face cached so would be
+/// closed along the floor of a pole it does not reach (#1316).
+const REBUILT_BY: u32 = 55;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {

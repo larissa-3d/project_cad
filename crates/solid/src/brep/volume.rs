@@ -17,6 +17,7 @@ mod area;
 mod closing;
 mod cone;
 mod elliptic;
+mod plane;
 mod round;
 
 use std::f64::consts::{PI, TAU};
@@ -62,7 +63,7 @@ impl Body {
 
     /// What each use of an edge adds to the integral over a face, a face of
     /// a cone anchored where `cone.rs` says, a face of a sphere or a torus
-    /// where `round.rs` says, a plane read from where `closing.rs` says, with
+    /// where `round.rs` says, a plane read from where `plane.rs` says, with
     /// the stretches of its floors after them.
     fn integrals(&self, face: FaceId, integrand: Integrand) -> impl Iterator<Item = f64> + '_ {
         let surface = self.read_on(face);
