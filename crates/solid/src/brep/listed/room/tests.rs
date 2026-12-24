@@ -6,7 +6,7 @@
 //! drawn true.
 //! - A slack never swallows a thin place, whichever two places face one
 //!   another across it, and never refuses one it leaves room for —
-//!   `two_places_nearer_than_the_bound_crowd_a_body_and_as_far_as_it_leave_room`
+//!   `two_places_nearer_than_the_bound_crowd_a_body_and_as_far_as_it_leaves_room`
 //! - A thin place is seen beside a roomier one, whichever of the two edges
 //!   that pass there the body holds first —
 //!   `two_ridges_that_cross_twice_crowd_a_body_at_the_closer_crossing_whichever_is_laid_first`
@@ -113,7 +113,7 @@ fn ridged(center: DVec3, up: DVec3, radius: f64) -> Body {
 }
 
 #[test]
-fn two_places_nearer_than_the_bound_crowd_a_body_and_as_far_as_it_leave_room() {
+fn two_places_nearer_than_the_bound_crowd_a_body_and_as_far_as_it_leaves_room() {
     let aside = GAP * FRAC_1_SQRT_2;
     let cases = [
         (
