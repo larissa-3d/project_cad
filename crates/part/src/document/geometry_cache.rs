@@ -160,12 +160,16 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// 59: a line meets a torus, a cone or a ball at every root however far from
 /// the origin they stand, so a step refused there for a root lost is built
 /// (#1328).
+/// 60: a rim a bend shares with a straight pipe, a cone, a ball or a second bend
+/// is drawn with the points of both, where it had the first bend's alone, so a
+/// step refused there is built and the triangles along such a rim change
+/// (#1311).
 ///
 /// Since #1196 a part may stand on a STEP file, so every change of the STEP
 /// reader that alters what it gives for a file it already read bumps it too.
 /// That replays the part and no more: its drawings and blends name the faces of
 /// that body by number, which such a change has to keep.
-const REBUILT_BY: u32 = 59;
+const REBUILT_BY: u32 = 60;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {

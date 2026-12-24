@@ -9,6 +9,7 @@
 // repository.
 #![allow(dead_code)]
 
+pub mod bent_pipes;
 pub mod fixtures;
 pub mod hand_written;
 pub mod held;
