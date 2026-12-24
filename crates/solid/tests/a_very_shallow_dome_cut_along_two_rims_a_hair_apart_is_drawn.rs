@@ -17,12 +17,16 @@
 //! this dome, at each of these hairs, either half. Nothing else in the
 //! repository held that bound (#1209).
 //!
-//! The matter is held by what the triangles enclose, not by `Body::volume`:
-//! the exact volume of a sphere of this radius is a sum of terms of the order
-//! of its cube, 8e15, and the double that holds it keeps 1e-16 of that, so the
-//! plain dome reads 184.28 where it holds 185.32. What the triangles enclose
-//! falls short of the arithmetic by what the chords of the cylinder's wall
-//! sag by, 2e-5 of it, measured; `FACETS` is five times that.
+//! The matter is held by `Body::volume`, which read these domes a whole mm³
+//! short before #1316, and beside it by what the triangles enclose. The volume
+//! stands under the arithmetic by less than 3e-12 of it at each of these hairs,
+//! measured: the height the flat is cut at is a difference of lengths of
+//! 200 000, which a double holds to 3e-11, and over the dome's foot that makes
+//! 1.4e-11 of its matter. `WITHIN` is seven times that, and a tenth of what the
+//! hair itself leaves standing at the narrowest of them: a volume that read the
+//! two circles as one would not pass. What the triangles enclose falls short of
+//! the arithmetic by what the chords of the cylinder's wall sag by, 2e-5 of it,
+//! measured; `FACETS` is five times that.
 //!
 //! The same dome cut at a hair of 2e-5 to 4e-5 is drawn crossed today, as `main`
 //! draws a dome of 20 000 cut at radii 5e-6 apart: no part of this holds them.
@@ -44,6 +48,10 @@ const BELOW_THE_FLAT: f64 = 0.0003;
 /// From 3e-10 to 5e-10 of a radian on the sphere: where the dome is drawn
 /// whole, and where a drawing merging by `CLEAR` alone declines it.
 const HAIRS: [f64; 3] = [6e-5, 8e-5, 1e-4];
+
+/// The share of the arithmetic's matter the volume may stand off it: seven
+/// times what an ulp of the sphere's radius makes over the dome's foot.
+const WITHIN: f64 = 1e-10;
 
 /// The share of the arithmetic's matter the triangles may fall short of or
 /// pass: five times what the chords of the wall's cylinder take off.
@@ -214,6 +222,11 @@ fn a_very_shallow_dome_cut_along_two_rims_a_hair_apart_is_drawn_closed_uncrossed
             assert_eq!(closed(&triangles), Ok(()), "{what}: drawn open");
             assert_eq!(uncrossed(&triangles), Ok(()), "{what}: drawn crossed");
             let kept = left_by_the_arithmetic(hair);
+            let volume = cut.volume();
+            assert!(
+                (volume - kept).abs() <= WITHIN * kept,
+                "{what}: its volume is {volume} where the arithmetic leaves {kept}"
+            );
             let drawn = enclosed(&triangles);
             assert!(
                 (drawn - kept).abs() <= FACETS * kept,

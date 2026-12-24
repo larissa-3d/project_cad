@@ -58,9 +58,12 @@
 //!   and on a part of ours, not turned, whose post ends in a disc that a
 //!   leaning wall's plane runs through, along any chord of its rim —
 //!   `the_flat_end_of_a_post_is_read_flat_whichever_chord_of_its_rim_a_leaning_wall_runs_through`
-//! - CTC-04's AP242 file is left out of that list — no test: it is of analytic
-//!   faces too, but writes rims as B-splines run along two faces that touch,
-//!   and is declined by the first of them, `#8526`, until #1208 reads them
+//! - NIST publishes CTC-04 as AP242 too, a file the issue does not name —
+//!   no test: the list `the_parts_of_analytic_faces_nist_publishes_open_exact`
+//!   holds is the issue's, which names that part by its two AP203 files alone.
+//!   The AP242 one is of analytic faces as well, but writes rims as B-splines
+//!   run along two faces that touch, and is declined by the first of them,
+//!   `#8526`: reading them is #1208's
 //! - CTC-04 reads in a time a user can wait for: what made it wait, the walls
 //!   faced with one another pair by pair and every pair looked for among them
 //!   all, is held on a plate of as many bores —
