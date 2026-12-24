@@ -84,7 +84,8 @@ impl Body {
 
     /// What one use of an edge adds to the integral over its face: in
     /// closed form where `closed` or `area.rs` has one, by quadrature along
-    /// the curve for any other, and what `closing.rs` closes the boundary by.
+    /// the curve for any other where the edge lies on the face, and what
+    /// `closing.rs` closes the boundary by.
     fn integral_along(
         &self,
         surface: &Surface,
@@ -99,10 +100,6 @@ impl Body {
             Integrand::Flux => closed(surface, anchor, trace),
             Integrand::Area => area::closed(surface, anchor, trace),
         });
-        let integral = known.unwrap_or_else(|| match integrand {
-            Integrand::Flux => along(curve, edge.from, edge.to, surface, anchor),
-            Integrand::Area => area::along(curve, edge.from, edge.to, surface, anchor),
-        });
         let reading = Reading {
             surface,
             anchor,
@@ -113,7 +110,16 @@ impl Body {
             trace,
             closed: known.is_some(),
         };
-        let integral = integral + self.closing(edge, &reading);
+        let fits = reading.fits(self.told());
+        let integral = if fits {
+            known.unwrap_or_else(|| match integrand {
+                Integrand::Flux => along(curve, edge.from, edge.to, surface, anchor),
+                Integrand::Area => area::along(curve, edge.from, edge.to, surface, anchor),
+            })
+        } else {
+            known.unwrap_or(0.0) + reading.standing_off()
+        };
+        let integral = integral + self.closing(edge, &reading, fits);
         if coedge.forward { integral } else { -integral }
     }
 }
@@ -348,15 +354,11 @@ fn planar(plane: &Plane, point: DVec3, speed: DVec3) -> f64 {
     plane.offset() * at.perp_dot(pace) / 2.0
 }
 
-/// Of the wall's own radius, the curve standing at another where it was
-/// taken for a curve of the wall (#1317).
 fn radial(cylinder: &Cylinder, point: DVec3, speed: DVec3) -> f64 {
     let from = point - cylinder.origin;
     let height = from.dot(cylinder.axis);
-    let radial = from - cylinder.axis * height;
-    let rho = radial.length();
-    let outward = radial / rho;
-    let turning = speed.dot(cylinder.axis.cross(outward)) * (cylinder.radius / rho);
+    let outward = (from - cylinder.axis * height).normalize();
+    let turning = speed.dot(cylinder.axis.cross(outward));
     -height * (cylinder.radius + cylinder.origin.dot(outward)) * turning
 }
 

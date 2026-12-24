@@ -54,7 +54,11 @@ use larissa_solid::{Body, Loop, step};
 
 /// What rounding may cost a volume or an area, as a share of the largest
 /// numbers it is summed from: what the issue asks of a body whose edges lie on
-/// its faces, some thousands of times what one operation loses.
+/// its faces, some thousands of times what one operation loses. A volume is a
+/// third of what the position sweeps through the faces, so its numbers are no
+/// larger than the area times the reach; an area is summed along the edges, from
+/// numbers no larger than their length times the reach, and is itself the
+/// number where the face has no edge.
 const ROUNDING: f64 = 1e-12;
 
 fn profile(outline: Contour, sampled: &[DVec2]) -> Profile<'_> {
@@ -152,6 +156,8 @@ impl Hollowed {
     /// The area of the sliver between the round and its tangent over the
     /// width of the pocket, `∫ x²/2r dx`: matter the pocket does not take, and
     /// that the kernel takes with it where it is thinner than its tolerance.
+    /// The flats lose it then, and the pocket's far side and the round beyond
+    /// it meet anywhere across it, `width²/2r` thick there.
     fn sliver(&self, width: f64) -> f64 {
         width.powi(3) / (6.0 * self.radius)
     }
@@ -217,10 +223,6 @@ fn a_pocket_wide_enough_to_leave_a_sliver_along_a_very_large_round_takes_its_own
     }
 }
 
-/// The faces of the plate and of its pocket, each found by a ray meeting it
-/// away from its edges. The flats may lose the sliver to the pocket, and the
-/// pocket's far side and the round beyond it may meet anywhere across the
-/// sliver, which is `width²/2r` thick there.
 #[test]
 fn the_faces_round_a_pocket_along_a_very_large_round_hold_their_areas() {
     let mut wrong = Vec::new();
@@ -336,8 +338,9 @@ fn the_faces_round_a_pocket_along_a_very_large_round_hold_their_areas() {
     );
 }
 
-/// The fixtures the reader declines, each held to its reason in
-/// `a_part_other_cad_programs_wrote_reads_from_step.rs`.
+/// The fixtures the reader declines, each held to its reason: the steradians
+/// and the grams in `a_part_read_from_step.rs`, the offset of a B-spline surface
+/// in `a_part_other_cad_programs_wrote_reads_from_step.rs`.
 const DECLINED: [&str; 3] = [
     "a_box_with_a_countersunk_hole_written_with_its_plane_angles_in_steradians.step",
     "a_box_with_a_hole_whose_top_is_an_offset_of_a_b_spline_surface.step",
@@ -412,7 +415,8 @@ fn millimetres_per_unit(text: &str) -> f64 {
 
 /// The text of a STEP file with every point in space it writes moved `by`, in
 /// the file's own unit, and nothing else of it touched: neither its
-/// directions, nor the points its curves are drawn through on a surface.
+/// directions, nor the points its curves are drawn through on a surface. A
+/// body has no way of its own to be moved.
 fn carried(text: &str, by: DVec3) -> String {
     const POINT: &str = "CARTESIAN_POINT";
     let mut moved = String::with_capacity(text.len() * 2);
@@ -464,10 +468,6 @@ fn areas(name: &str, body: &Body) -> Vec<f64> {
         .collect()
 }
 
-/// The body is carried by the points of its file: a body has no way of its own
-/// to be moved. Its volume is a third of what the position sweeps through its
-/// faces, so the numbers it is summed from are no larger than its area times
-/// its reach.
 #[test]
 fn every_step_fixture_carried_away_keeps_its_volume() {
     let mut wrong = Vec::new();
@@ -493,8 +493,6 @@ fn every_step_fixture_carried_away_keeps_its_volume() {
     );
 }
 
-/// A face's area is summed along its edges, from numbers no larger than their
-/// length times the reach, and the area itself where the face has no edge.
 #[test]
 fn every_step_fixture_carried_away_keeps_the_area_of_each_of_its_faces() {
     let mut wrong = Vec::new();
@@ -541,7 +539,7 @@ const BORE_RADIUS: f64 = 0.03;
 
 /// How deep the column goes that stands beside the block and takes nothing of
 /// it: a body keeps the reach of every tool that cut it, and decides at a
-/// billionth of it from then on.
+/// billionth of it from then on, 4.8 thousandths, a sixth of the bore's radius.
 const COLUMN: f64 = 4.848e6;
 
 fn the_block() -> Body {
@@ -647,13 +645,19 @@ fn holds_what_the_rays_leave(bored: &Body, merged: f64) {
     );
 }
 
-/// The tolerance is 4.8 thousandths, a sixth of the bore's radius, and the
-/// bore's rim is taken for the ball's foot circle as long as it runs within it.
-/// The bore's wall is run on to the circle there. What that takes or leaves
-/// has, across the rim, the section of a triangle: its tip on the circle, no
-/// further than the tolerance off the wall, and its foot along the wall, no
-/// longer than twice the tolerance over the tangent of the least angle a face
-/// meets the wall at, the axis's own with the top.
+/// What the kernel may take or leave along the bore's rim, taken for the ball's
+/// foot circle as long as it runs within `tolerance` of it: the bore's wall is
+/// run on to the circle there. Across the rim that has the section of a
+/// triangle: its tip on the circle, no further than the tolerance off the wall,
+/// and its foot along the wall, no longer than twice the tolerance over the
+/// tangent of the least angle a face meets the wall at, the axis's own with the
+/// top.
+fn merged_along_the_rim(tolerance: f64) -> f64 {
+    let slope = BORE_ALONG.z / BORE_ALONG.truncate().length();
+    let rim = TAU * BORE_RADIUS * BORE_ALONG.length() / BORE_ALONG.z;
+    tolerance * tolerance / slope * rim
+}
+
 #[test]
 fn a_leaning_bore_whose_rim_runs_within_the_tolerance_of_a_ball_s_foot_circle_takes_its_own_volume()
 {
@@ -667,9 +671,7 @@ fn a_leaning_bore_whose_rim_runs_within_the_tolerance_of_a_ball_s_foot_circle_ta
         .expect("the bore cuts the block and its ball");
 
     let tolerance = Scale::of(COLUMN).eps();
-    let slope = BORE_ALONG.z / BORE_ALONG.truncate().length();
-    let rim = TAU * BORE_RADIUS * BORE_ALONG.length() / BORE_ALONG.z;
-    holds_what_the_rays_leave(&bored, tolerance * tolerance / slope * rim);
+    holds_what_the_rays_leave(&bored, merged_along_the_rim(tolerance));
 }
 
 #[test]

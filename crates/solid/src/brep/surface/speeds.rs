@@ -9,7 +9,7 @@ use super::Surface;
 impl Surface {
     /// The derivatives of the point at `at` with respect to its two
     /// parameters.
-    pub fn tangents(&self, at: DVec2) -> [DVec3; 2] {
+    pub(in crate::brep) fn tangents(&self, at: DVec2) -> [DVec3; 2] {
         match self {
             Surface::Plane(plane) => [plane.u, plane.v],
             Surface::Cylinder(cylinder) => [
@@ -45,7 +45,7 @@ impl Surface {
 
     /// The derivative of the parameters of a point passing through `point` at
     /// `speed`; the angle about an axis does not turn on that axis.
-    pub fn pace(&self, point: DVec3, speed: DVec3) -> DVec2 {
+    pub(in crate::brep) fn pace(&self, point: DVec3, speed: DVec3) -> DVec2 {
         match self {
             Surface::Plane(plane) => DVec2::new(speed.dot(plane.u), speed.dot(plane.v)),
             Surface::Cylinder(cylinder) => {

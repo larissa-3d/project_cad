@@ -4,6 +4,8 @@ use super::*;
 use crate::brep::curve::{Circle, Line};
 use crate::brep::scale::Scale;
 
+mod speeds;
+
 const CLOSE: f64 = 1e-12;
 
 #[test]

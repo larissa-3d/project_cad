@@ -6,8 +6,10 @@ use super::*;
 use crate::profile::{Contour, Frame};
 
 mod conic;
+mod fitting;
 mod pole;
 mod round;
+mod standing_off;
 
 fn ground() -> Frame {
     Frame {
