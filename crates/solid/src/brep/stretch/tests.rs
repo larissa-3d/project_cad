@@ -28,10 +28,16 @@
 //! - On the curve two walls meet along, whose speed peaks between the two ends
 //!   of a step of the walk, a line that passes close by at two places is read
 //!   at both, the closer included —
-//!   `a_line_passing_twice_close_to_the_curve_two_walls_meet_along_is_read_at_both_places`
+//!   `a_line_passing_twice_close_to_the_curve_two_walls_meet_along_is_read_at_both_places`,
+//!   and on a part ten or a hundred times larger as well —
+//!   `both_passes_close_to_the_curve_two_walls_meet_along_are_read_on_a_far_larger_part_as_well`
 //! - A closed edge starts somewhere, and is low there only where it would be
 //!   had it started anywhere else —
 //!   `a_closed_edge_comes_low_once_at_each_low_and_nowhere_else_wherever_it_starts`
+//! - What passes close by a closed edge just before the place it starts at, or
+//!   just past it, is read as near as it comes, not as near as the place the
+//!   edge starts at stands —
+//!   `a_rod_reaching_near_a_ring_beside_the_place_it_starts_at_is_read_as_near_as_it_comes`
 //!
 //! What is expected is plain geometry. A place a distance is least at is
 //! flat, so the points are held to a millionth where their distance is held to
@@ -40,7 +46,8 @@
 //! lean moves the place they are nearest at. The places a curve two walls meet
 //! along comes close to a line at are worked out another way than by the
 //! stretch: its distance read at a million places, and closed in on about each
-//! place no higher than the two beside it, held to ten billionths.
+//! place no higher than the two beside it, held to ten billionths. On a part so
+//! many times larger, they are the same distances as many times larger.
 
 use std::f64::consts::PI;
 
@@ -134,9 +141,10 @@ fn circle_over(middle: DVec3, along: DVec3, out: DVec3) -> Stretch {
     }
 }
 
-/// The one component of the curve two walls meet along that they make, whole.
-fn meet_along(one: Wall, other: Wall) -> Stretch {
-    let meeting = Meeting::of(&one, &other, Scale::of(100.0));
+/// The one component of the curve two walls meet along that they make, whole,
+/// on a part that reaches `reach`.
+fn meet_along(one: Wall, other: Wall, reach: f64) -> Stretch {
+    let meeting = Meeting::of(&one, &other, Scale::of(reach));
     let meet = meeting.components[0];
     Stretch {
         curve: Curve::Meet(meet),
@@ -146,6 +154,46 @@ fn meet_along(one: Wall, other: Wall) -> Stretch {
             .expect("a component of two walls' meeting closes"),
         whole: true,
     }
+}
+
+/// Two curves two walls meet along, `times` as large as walls of radius 5 and
+/// 3 make them: each with the ends of the middle third of a line that passes
+/// close by it at two places, and how near it comes at each, the closer first.
+fn curves_passed_twice(times: f64) -> [(&'static str, Stretch, [DVec3; 2], [f64; 2]); 2] {
+    let round = |center: DVec3, axis: DVec3, radius: f64| {
+        Wall::Cylinder(Cylinder::about(center * times, axis, radius * times))
+    };
+    let elliptic =
+        EllipticCylinder::about(DVec3::ZERO, DVec3::Z, DVec3::X * 5.0 * times, 3.0 * times);
+    let ends = |ends: [[f64; 3]; 2]| ends.map(|end| DVec3::from(end) * times);
+    [
+        (
+            "two cylinders of radius 5, their axes a millionth apart",
+            meet_along(
+                round(DVec3::ZERO, DVec3::Z, 5.0),
+                round(DVec3::new(0.0, 1e-6, 0.0), DVec3::X, 5.0),
+                100.0 * times,
+            ),
+            ends([
+                [3.2198748726582345, -3.8252324530392436, -3.2198732983437117],
+                [0.42806646383709823, -4.981644029810586, 0.4280534810334002],
+            ]),
+            [7.586e-8, 1.9428e-6].map(|gap| gap * times),
+        ),
+        (
+            "an elliptic wall and a cylinder of radius 3, their axes a ten-thousandth apart",
+            meet_along(
+                Wall::Elliptic(elliptic),
+                round(DVec3::new(0.0, 1e-4, 0.0), DVec3::X, 3.0),
+                100.0 * times,
+            ),
+            ends([
+                [-0.9632806494433392, -2.943799376256951, 0.5774584101637996],
+                [-2.789098016292566, -2.4898876963591845, -1.6733077879753637],
+            ]),
+            [4.014e-7, 1.3485e-6].map(|gap| gap * times),
+        ),
+    ]
 }
 
 /// How far `point` is from the segment from `start` to `end`, worked out here
@@ -438,40 +486,8 @@ fn no_close_pass_is_lost_whichever_of_two_edges_is_asked_first() {
 #[test]
 fn a_line_passing_twice_close_to_the_curve_two_walls_meet_along_is_read_at_both_places() {
     let within = 1e-3;
-    let cases = [
-        (
-            "two cylinders of radius 5, their axes a millionth apart",
-            meet_along(
-                Wall::Cylinder(Cylinder::about(DVec3::ZERO, DVec3::Z, 5.0)),
-                Wall::Cylinder(Cylinder::about(DVec3::new(0.0, 1e-6, 0.0), DVec3::X, 5.0)),
-            ),
-            [
-                [3.2198748726582345, -3.8252324530392436, -3.2198732983437117],
-                [0.42806646383709823, -4.981644029810586, 0.4280534810334002],
-            ],
-            [7.586e-8, 1.9428e-6],
-        ),
-        (
-            "an elliptic wall and a cylinder of radius 3, their axes a ten-thousandth apart",
-            meet_along(
-                Wall::Elliptic(EllipticCylinder::about(
-                    DVec3::ZERO,
-                    DVec3::Z,
-                    DVec3::X * 5.0,
-                    3.0,
-                )),
-                Wall::Cylinder(Cylinder::about(DVec3::new(0.0, 1e-4, 0.0), DVec3::X, 3.0)),
-            ),
-            [
-                [-0.9632806494433392, -2.943799376256951, 0.5774584101637996],
-                [-2.789098016292566, -2.4898876963591845, -1.6733077879753637],
-            ],
-            [4.014e-7, 1.3485e-6],
-        ),
-    ];
     let mut wrong = Vec::new();
-    for (case, meet, [start, end], worked_out) in cases {
-        let [start, end] = [start, end].map(DVec3::from);
+    for (case, meet, [start, end], worked_out) in curves_passed_twice(1.0) {
         let (from, to) = (start - (end - start), end + (end - start));
         let truth = passes_read_densely(&meet, |point| gap_to_segment(point, from, to), within);
         let agrees = |read: &[f64], expected: &[f64]| {
@@ -495,6 +511,70 @@ fn a_line_passing_twice_close_to_the_curve_two_walls_meet_along_is_read_at_both_
             read.sort_by(f64::total_cmp);
             if !agrees(&read, &truth) {
                 wrong.push(format!("{case}, {order}: read {read:?}, not {truth:?}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn both_passes_close_to_the_curve_two_walls_meet_along_are_read_on_a_far_larger_part_as_well() {
+    let mut wrong = Vec::new();
+    for times in [10.0, 100.0] {
+        for (case, meet, [start, end], expected) in curves_passed_twice(times) {
+            let run = end - start;
+            let line = segment((start - run).to_array(), (end + run).to_array());
+            for (order, one, other) in [
+                ("the curve first", &meet, &line),
+                ("the line first", &line, &meet),
+            ] {
+                let mut read: Vec<f64> = (one.approaches(other))
+                    .filter(|gap| *gap < 1e-3 * times)
+                    .collect();
+                read.sort_by(f64::total_cmp);
+                let same = read.len() == expected.len()
+                    && (read.iter().zip(expected))
+                        .all(|(read, expected)| (read - expected).abs() < 1e-10 * times);
+                if !same {
+                    wrong.push(format!(
+                        "{case}, {times} times larger, {order}: read {read:?}, not {expected:?}"
+                    ));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn a_rod_reaching_near_a_ring_beside_the_place_it_starts_at_is_read_as_near_as_it_comes() {
+    let towards = |angle: f64| DVec3::new(angle.cos(), angle.sin(), 0.0);
+    let mut wrong = Vec::new();
+    for start in [0.0, 0.4, 1.0, 2.0, 3.0, 4.5, 5.9] {
+        let ring = whole_circle([0.0; 3], 5.0, start);
+        for beside in [-0.09, -0.05, -0.01, 0.01, 0.05, 0.09] {
+            let there = towards(start + beside);
+            for (case, near, far) in [
+                ("its end 1 away there", there * 4.0, there * -3.0),
+                ("its end 2 away there", there * -4.0, there * 3.0),
+            ] {
+                let rod = segment(near.to_array(), far.to_array());
+                for (order, one, other) in [
+                    ("the ring first", &ring, &rod),
+                    ("the rod first", &rod, &ring),
+                ] {
+                    let mut read: Vec<f64> = one.approaches(other).collect();
+                    read.sort_by(f64::total_cmp);
+                    let same = read.len() == 2
+                        && (read.iter().zip([1.0, 2.0]))
+                            .all(|(read, gap)| (read - gap).abs() < 1e-9);
+                    if !same {
+                        wrong.push(format!(
+                            "{beside} from the start at {start}, {case}, {order}: read {read:?}, \
+                             not [1.0, 2.0]"
+                        ));
+                    }
+                }
             }
         }
     }
