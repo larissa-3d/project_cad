@@ -46,7 +46,8 @@ is the one that carries a part, not an exclusive one.
   file of version n into a file of version n + 1, so that a part written by an
   older release opens in the current one. It reads a document as plain values
   and knows nothing of `larissa_part`'s types: it holds each past shape of the
-  format as it was. At version 1 the chain holds no step.
+  format as it was. The chain holds no step yet: a file of version 1 is read as
+  it stands beside one of version 2 (#1196).
 - **`larissa_prefs` — the preferences.** Themes, shortcuts, toolbar layout,
   profiles, recent files. Its language is profile, theme, chord, layout. It
   shares no invariant with the part, its lifetime is the installation rather

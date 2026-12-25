@@ -83,6 +83,9 @@ fn step(lang: &Catalogue, unread: &Unread) -> String {
         Unread::Malformed { entity: None } => lang.t("part_file.step_malformed"),
         Unread::NoSolid => lang.t("part_file.step_no_solid"),
         Unread::PlacedSolids => lang.t("part_file.step_placed_solids"),
+        Unread::EmptyShell { shell } => {
+            lang.t_with("part_file.step_empty_shell", &[("shell", &number(shell))])
+        }
         Unread::UnheldSurface {
             face,
             name,
@@ -116,6 +119,10 @@ fn step(lang: &Catalogue, unread: &Unread) -> String {
         ),
         Unread::TrimOffItsVertex { edge } => lang.t_with(
             "part_file.step_trim_off_its_vertex",
+            &[("edge", &number(edge))],
+        ),
+        Unread::CornerOffItsEdges { edge } => lang.t_with(
+            "part_file.step_corner_off_its_edges",
             &[("edge", &number(edge))],
         ),
         Unread::FaceInsideOut { face } => {

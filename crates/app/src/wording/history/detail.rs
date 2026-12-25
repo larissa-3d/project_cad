@@ -185,7 +185,8 @@ fn unfolded(
         } => sized::fillet(lang, variables, number(*sketch), corners.len(), radius),
         Operation::CutChange(change) => super::cut_change::detail(lang, variables, change, number),
         Operation::EditMatter { to, .. } => super::label(lang, variables, to),
-        Operation::SaveSection(_)
+        Operation::Import(_)
+        | Operation::SaveSection(_)
         | Operation::EditSection { .. }
         | Operation::DeleteSection { .. }
         | Operation::Blend { .. } => String::new(),

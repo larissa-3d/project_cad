@@ -6,6 +6,8 @@ use super::Sphere;
 use crate::brep::curve::Circle;
 use crate::brep::scale::Scale;
 use crate::brep::surface::Cylinder;
+use crate::brep::topology::tests::far::{Asked, Turned};
+use crate::soundness::Random;
 
 const CLOSE: f64 = 1e-12;
 
@@ -481,4 +483,43 @@ fn a_circle_tilted_nearly_along_the_axis_which_runs_through_it_by_its_rim_turns_
             }
         }
     }
+}
+
+/// The lines of `seeds` balls of many sizes, each asked near the origin and
+/// as far from it as a part placed in an assembly stands.
+fn asked_of_balls(seeds: u64, ask: impl Fn(&Turned, &mut Random, DVec2, f64) -> Asked) -> Asked {
+    (0..seeds).fold(Asked::default(), |asked, seed| {
+        let mut random = Random::seeded(seed);
+        let middle = DVec2::new(random.between(-15.0, 15.0), 0.0);
+        let radius = random.between(1.0, 15.0);
+        let ball = Turned {
+            off: &|at| (at - middle).length() - radius,
+            roots: &|[point, axis], [start, along]| {
+                let sphere = Sphere::through(point, axis, middle.x, radius);
+                sphere.roots(start, along).into_iter().flatten().collect()
+            },
+        };
+        asked.and(ask(&ball, &mut random, middle, radius))
+    })
+}
+
+#[test]
+fn a_line_meets_a_ball_where_it_does_near_the_origin_however_far_both_are_carried() {
+    let asked = asked_of_balls(1000, |ball, random, middle, radius| {
+        ball.asked(random, 10, middle.length() + radius)
+    });
+    let [crossing, clear] = [asked.crossing, asked.clear];
+    assert!(crossing >= 2000 && clear >= 2000, "{crossing}, {clear}");
+    asked.holds();
+}
+
+#[test]
+fn a_line_a_hair_inside_a_ball_meets_it_twice_and_one_a_hair_outside_never_however_far_both_are_carried()
+ {
+    let asked = asked_of_balls(2000, |ball, random, middle, radius| {
+        let around = random.between(-FRAC_PI_2, FRAC_PI_2);
+        let out = DVec2::new(around.sin(), around.cos());
+        ball.touched(random, middle + out * radius, out)
+    });
+    asked.holds();
 }

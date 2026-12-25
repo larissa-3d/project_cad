@@ -30,8 +30,8 @@ Back to the [`larissa_solid` index](README.md).
   radius is reduced like any other too large, and `Filleted` reports the
   radius asked and the radius taken. The floor is the chamfer's, read twice,
   and under either a radius is `Declined::Distance`: on the radius itself —
-  not a number, nought or less, or shorter than four `Scale::HAIR`
-  tolerances — and on how far the round taken would stand off the two faces
+  not a number, nought or less, or shorter than four hairs
+  (`Scale::hair`) — and on how far the round taken would stand off the two faces
   at the middle of its turn, where it stands furthest from both,
   `r · (1 − sin(α/2))`. The second grows with the radius, and an edge bent
   nearly flat keeps it small: on a part of 30 bent to 179.9°, the round
@@ -42,11 +42,10 @@ Back to the [`larissa_solid` index](README.md).
   bent from 170° to 179.9°, such a round came back flat on one of the
   halves, or was declined for another reason — `Unverified`, `Tie`,
   `Profile`, `Unsupported` — while one standing some two tolerances off was
-  rounded soundly. The floor keeps the chamfer's four `Scale::HAIR`
-  tolerances rather than that edge, read at the part's scale: one
-  `Scale::HAIR` is how far the kernel moves an operand to lay it on another,
-  so a round within a few of the faces may be laid back on them. A result
-  whose round is no face of its own — some face answering to its number,
+  rounded soundly. The floor keeps the chamfer's four hairs rather than that
+  edge, read at the part's scale: one hair is how far the kernel moves an
+  operand to lay it on another, so a round within a few of the faces may be
+  laid back on them. A result whose round is no face of its own — some face answering to its number,
   each curved and answering to nothing else, the edge gone — is declined
   `Distance` too: a net the floor leaves nothing to catch. The section
   square to the edge (`Wedge::rounded`) starts with the arc from where the
@@ -89,3 +88,12 @@ Back to the [`larissa_solid` index](README.md).
   the floor off the faces, which the kernel builds soundly on a bent front
   and the floor declines; and the knife edges the chamfer is tested on,
   which the fillet has no test for.
+- On a part read from a file whose corners stand off its edges (#1290),
+  what closes a corner of a chamfer or a fillet is read off the lines of the
+  edges that meet there, which their faces hold, not off the vertex: the way
+  each edge runs (`away`, in `body/exact/wedge/corners.rs`), and where the
+  round of the odd edge of a corner of mixed sense has its axis (`met`, in
+  `body/exact/wedge/odd.rs`). Read from vertex to vertex, a way leans off its
+  edge by what the corner is off, and a plane square to it cuts the edge's
+  round in an ellipse, along which no sphere closes the corner. A corner that
+  lies where its edges end is read as it was, to the bit.

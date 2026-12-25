@@ -11,7 +11,7 @@ use glam::DVec3;
 use crate::brep::{Curve, Surface};
 
 /// An edge as the laying back reads it: its curve, its two vertices by rank,
-/// one twice for a whole closed curve, and the surfaces of the faces on
+/// one twice for an edge back to its start, and the surfaces of the faces on
 /// either side of it.
 pub(super) struct Run {
     pub curve: Curve,

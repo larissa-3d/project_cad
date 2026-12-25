@@ -8,6 +8,8 @@ use serde::{Deserialize, Serialize};
 mod blend;
 mod cut_change;
 mod edits;
+mod ellipse_resize;
+mod import;
 mod insertion;
 mod key_steps;
 mod matter_change;
@@ -24,6 +26,9 @@ mod step;
 mod table;
 pub use blend::BlendShape;
 pub use cut_change::{CutAsked, CutChange};
+pub use ellipse_resize::EllipseResize;
+pub(crate) use import::NoBody;
+pub use import::{Import, LONGEST_IMPORT};
 pub use mirror_asked::MirrorAsked;
 pub use operation::Operation;
 pub use pattern_change::PatternChange;
@@ -215,7 +220,7 @@ impl History {
         };
         history.regroup();
         history.number_the_unnumbered();
-        Some(history)
+        history.stands_on_what_it_lists().then_some(history)
     }
 
     /// Puts every operation back under the step it edits.
@@ -279,7 +284,7 @@ impl History {
     }
 
     pub fn can_undo(&self) -> bool {
-        self.applied > 0
+        self.applied > self.floor()
     }
 
     pub fn can_redo(&self) -> bool {
@@ -288,8 +293,8 @@ impl History {
 
     /// Records a new operation. Anything that had been undone is dropped: the
     /// part has taken a different turn, and keeping the old branch would leave
-    /// a redo that no longer follows from what is on screen. A change no step
-    /// in effect can take records nothing, and drops nothing.
+    /// a redo that no longer follows from what is on screen. An operation the
+    /// history does not take records nothing, and drops nothing.
     pub fn push(&mut self, operation: Operation) {
         if !self.takes(&operation) {
             return;
@@ -384,9 +389,10 @@ impl History {
     }
 
     /// Moves the cursor anywhere in the list, which is how the history tree
-    /// puts the part back the way it was at a given step.
+    /// puts the part back the way it was at a given step, short of the import a
+    /// part stands on.
     pub fn rewind_to(&mut self, applied: usize) {
-        self.applied = applied.min(self.operations.len());
+        self.applied = applied.min(self.operations.len()).max(self.floor());
     }
 }
 

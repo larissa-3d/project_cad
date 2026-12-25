@@ -16,8 +16,8 @@ Back to the [crate page](README.md).
 | What stands where a list has nothing to show: a dashed frame round an icon, what is missing and how to fill it | `app/src/ui/empty_state.rs` | `empty_state` |
 | A number field with its − and + | `app/src/ui/number_field.rs` | `number_field`, `nudged` |
 | The eye beside a row: the `eye` icon while what the row names is shown, `eye-off` while it is not, called what a click on it does; the same button wearing a volume's `body-opaque`, `body-see-through` or `body-hidden` | `app/src/ui/eye.rs` | `eye`, `visibility` |
-| A secondary button (C15): transparent within a border, greyed while it would do nothing | `app/src/ui/secondary_button.rs` | `secondary_button` |
-| A line of a history: its number in monospace, its name, and its detail beneath, quieter while undone | `app/src/ui/history_line.rs` | `history_line`, `HistoryLine` |
+| A secondary button (C15): transparent within a border, greyed while it would do nothing | `app/src/ui/secondary_button.rs` | `secondary_button`, `secondary_button_width` |
+| A line of a history: its number in monospace, its name, and its detail beneath, quieter while undone; a quiet mark at the end of the name's line, or in the place of a detail it has not | `app/src/ui/history_line.rs` | `history_line`, `HistoryLine` |
 
 - The step reader's card: ◀ and ▶ at the ends of a row of boxes that scrolls sideways under a thin
   quiet bar of its own, brought to the box read to whenever it changes, a box solid while played and
@@ -54,7 +54,7 @@ Back to the [crate page](README.md).
 | The redesign's icons, embedded from `docs/redesign/icons/`, handed to egui drawn in white so that a widget's tint gives their colour, and drawn at the three sizes the redesign uses | `app/src/ui/icon.rs` | `Icon`, `IconSize`, `install`, `Icon::image` |
 | A button of the ribbon: its icon above its name, its icon alone with names off, or a row of a menu, the icon in the colour of the name | `app/src/ui/tool_button.rs` | `tool_button`, `icon_button`, `menu_entry` |
 | A toggle of the ribbon's header: its icon beside its name, pressed while its panel shows; « Préférences » wears the same face | `app/src/ui/panel_toggle.rs` | `panel_toggle`, `panel_button` |
-| A short run of text on a rounded patch of its own, as the view stands at the end of the title bar; the message on a patch with round ends and a dot before it, centred where it is told and never over what the row holds, coloured by its tone and cut short when the row has no room left | `app/src/ui/pill.rs` | `pill`, `message_pill`, `Tone` |
+| A short run of text on a rounded patch of its own, as the view stands at the end of the title bar, and the same or a name cut short past a width; the message on a patch with round ends and a dot before it, centred where it is told and never over what the row holds, coloured by its tone and cut short when the row has no room left | `app/src/ui/pill.rs` | `pill`, `pill_within`, `name_within`, `message_pill`, `Tone` |
 | The text logo at the head of the tab row, amber with its letters spaced out, shown on a fresh install and switched off in the preferences; the same amber drawn at the screen title's 52 points over the home screen | `app/src/ui/logo.rs`, `prefs/src/toolbar/standard.rs` | `logo`, `screen_title`; `show_logo` |
 | The chrome's theme: dark whatever the system says, its `Visuals` and `Style`, the two typefaces | `app/src/ui/theme.rs` | `install`, `font_definitions` |
 | The redesign's tokens the chrome wears, each named after its path in `docs/redesign/tokens.json` | `app/src/ui/theme/tokens.rs` | `BACKGROUND_PANEL`, `TEXT_PRIMARY`, `ACCENT_AMBER_TEXT`, … |

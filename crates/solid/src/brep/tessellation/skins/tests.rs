@@ -138,26 +138,22 @@ fn ring(under: f64) -> Body {
     ring
 }
 
-/// The faces of `body` on a sphere and on a cylinder: every face of the
-/// ring a shaft through the ball leaves, one of each.
-fn faces_of_the_ring(body: &Body) -> BTreeSet<FaceId> {
-    let faces: BTreeSet<FaceId> = body.face_ids().collect();
+/// The faces of `body` on a sphere and on a cylinder, in that order: every
+/// face of the ring a shaft through the ball leaves, one of each.
+fn faces_of_the_ring(body: &Body) -> BTreeSet<[FaceId; 2]> {
     let [spheres, cylinders] = [
         |surface: &Surface| matches!(surface, Surface::Sphere(_)),
         |surface: &Surface| matches!(surface, Surface::Cylinder(_)),
     ]
     .map(|kind| {
-        faces
-            .iter()
-            .filter(|face| kind(body.surface(body.face(**face).surface)))
-            .count()
+        body.face_ids()
+            .filter(|face| kind(body.surface(body.face(*face).surface)))
+            .collect::<Vec<_>>()
     });
-    assert_eq!(
-        (faces.len(), spheres, cylinders),
-        (2, 1, 1),
-        "the ring is a face of the sphere and one of the wall"
-    );
-    faces
+    let ([ball], [wall], 2) = (&spheres[..], &cylinders[..], body.face_ids().count()) else {
+        panic!("the ring is a face of the sphere and one of the wall: {spheres:?}, {cylinders:?}");
+    };
+    BTreeSet::from([[*ball, *wall]])
 }
 
 /// The ring a shaft through the ball leaves, drawn at a tolerance coarse

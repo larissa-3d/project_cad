@@ -120,11 +120,26 @@ Back to the [`larissa_solid` index](README.md).
   is tried last because it lays the most triangles and can take as long as two
   of the others. A body that no way makes right pays for this cut, the finest,
   on top of all the others, each time it is drawn, and is drawn as first cut
-  all the same. A way that would make a cut over again is skipped: dropping the
-  relays of a body with none, joining touches where the samples hold none
-  apart. The first cut whole, closed and
-  uncrossed is drawn — capped only where the first was, an export refusing a
-  capped cut — and the first of all when none is. A relay (#866) is a third
+  all the same, unless a cut was given up. **The folds that stay are tried
+  within a count** (#1335): where the grids of two walls a hair apart are not
+  lined up, the ring between them folds all round, no flip undoes it, and
+  trying them all took minutes. The triangles looked at for a fold that stays
+  are counted over all the cuts of a body together, up to `LOOKED_AT`, one
+  million, or `LOOKED_AT_EACH`, fifty, for each triangle of its first cut,
+  before its folds are undone, where that is more: a large part folding in many
+  places is not declined for being large. A fold that comes out gives back what
+  it cost: some bodies drawn right take out so many that a bound on all the
+  work would decline them. A count, never seconds: every machine draws or
+  declines the same. A cut that uses the count up is given up, the face it was
+  at listed in `Cut::uncut`, and `ONCE_GIVEN_UP`, 0.35, is the one way still
+  tried, right only if it folds nowhere. Where it is not, the body is declined
+  `Undrawn`, whichever cut was given up. The triangles near one and along its
+  sides are found in `folds/nearby.rs` and `folds/sides.rs`, laid at the first
+  fold. A way that would make a cut over again is skipped: dropping the relays
+  of a body with none, joining touches where the samples hold none apart. The
+  first cut whole, closed and uncrossed is drawn — capped only where the first
+  was, an export refusing a capped cut — and the first of all when none is. A
+  relay (#866) is a third
   wall crossing two walls that lean a hair off each other: it carries the
   angles of its meet with one across to its meet with the other, a drift
   further off the tip of a cap the two leave each time the meets are sampled,
@@ -143,8 +158,8 @@ Back to the [`larissa_solid` index](README.md).
   them cured one body and crossed another (#761, #764, #866, #872). A cut
   replaced only when it is wrong leaves every other as it was, bit for bit. A
   step whose first cut leaves a face uncut is declined `Undrawn` only when no
-  other way cuts it right either: a body declined before #786 may be built. A
-  cut of more than `WEIGHED` triangles is not read for a crossing, and is
+  other way tried cuts it right either: a body declined before #786 may be
+  built. A cut of more than `WEIGHED` triangles is not read for a crossing, and is
   drawn crossed or not: reading it costs more than cutting it, and the bodies
   found cut wrong are cut into a few thousand at most. `Cut::cutting` is the
   way the cut was made, which the edges must be sampled by to stand on its

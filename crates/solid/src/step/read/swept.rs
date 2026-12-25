@@ -3,10 +3,10 @@
 //! of them: a line turned into a cylinder, a cone or a plane, a circle into a
 //! sphere or a torus; a line raised into a plane, a circle into a cylinder or
 //! an elliptic wall, an ellipse into an elliptic wall. The curve may be a
-//! stretch of one of them, trimmed. Any other sweep is no surface the kernel
-//! holds. The sweep's own normal, which the kernel's is held to at a point of
-//! the curve, is `(V × (C − A)) × C′` turned about the axis through `A` along
-//! `V`, and `C′ × V` raised along `V`.
+//! stretch of one of them, trimmed however many times over. Any other sweep is
+//! no surface the kernel holds. The sweep's own normal, which the kernel's is
+//! held to at a point of the curve, is `(V × (C − A)) × C′` turned about the
+//! axis through `A` along `V`, and `C′ × V` raised along `V`.
 //!
 //! A curve crossing the axis sweeps the same points twice, once each way.
 //! A cone's face lies on the nappe its corners stand on, and faces the way
@@ -20,6 +20,12 @@
 //! reaching across the axis, with no corner off it to tell its lobe, lies on
 //! the lobe its face faces out of. A whole line square to the axis sweeps
 //! its plane twice over with nothing to tell the two apart, and is not read.
+//!
+//! A point tells a side only past the uncertainty the file declares, and past
+//! the kernel's tolerance: nearer, its side is a rounding. A corner is held to
+//! it by how far it rises along the axis from a cone's apex, or stands off the
+//! axis on any other face, and a stretch's middle by how far it stands off the
+//! axis. One whose middle alone would tell, and does not, is not read.
 
 use glam::{DVec2, DVec3};
 
@@ -46,12 +52,15 @@ impl Swept {
     }
 }
 
-/// The axis a surface is turned about, the kernel's tolerance there, and
-/// how far the file lets a point stray, which its trims were read within.
+/// The axis a surface is turned about, the kernel's tolerance there, how far
+/// off the axis, or along it from a cone's apex, a point must stand to tell a
+/// side of it — past that tolerance and past the uncertainty the file declares
+/// — and how far the file lets a point stray, which its trims were read within.
 struct Turn {
     origin: DVec3,
     axis: DVec3,
     eps: f64,
+    sided: f64,
     allowance: f64,
 }
 
@@ -78,10 +87,12 @@ impl Exchange {
         let swept = self.swept(surface)?;
         let placement = self.expect(surface.reference(2)?, "AXIS1_PLACEMENT")?;
         let origin = self.point(placement.reference(1)?)?;
+        let eps = Scale::of(origin.abs().max_element().max(swept.curve.reach())).eps();
         let turn = Turn {
             origin,
             axis: self.direction(placement.reference(2)?)?,
-            eps: Scale::of(origin.abs().max_element().max(swept.curve.reach())).eps(),
+            eps,
+            sided: self.uncertainty().unwrap_or(0.0).max(eps),
             allowance: self.allowance(Scale::of(swept.curve.reach())),
         };
         let turned = match swept.curve {
@@ -160,20 +171,25 @@ impl Exchange {
 
     /// The curve a swept surface sweeps — a line, a circle or an ellipse, or
     /// a stretch of one a trimmed curve keeps — and that stretch. Any other
-    /// is no curve the reader sweeps into a surface the kernel holds, a
-    /// trimmed curve of a trimmed one among them.
+    /// is no curve the reader sweeps into a surface the kernel holds.
     fn swept(&self, surface: &Entity) -> Result<Swept, Unread> {
         let number = surface.reference(1)?;
-        let (basis, trimmed) = match self.entity(number) {
-            Ok(curve) if curve.keyword == "TRIMMED_CURVE" => (curve.reference(1)?, Some(curve)),
-            _ => (number, None),
-        };
-        let curve = (self.analytic(basis)?).ok_or_else(|| surface.unheld())?;
-        let stretch = match trimmed {
-            Some(trimmed) => Some(self.stretch(&trimmed, &curve)?),
-            None => None,
-        };
-        Ok(Swept { curve, stretch })
+        if let Ok(trimmed) = self.entity(number)
+            && trimmed.keyword == "TRIMMED_CURVE"
+        {
+            return match self.stretch(&trimmed) {
+                Err(Unread::Unheld { entity, .. }) if entity == number => Err(surface.unheld()),
+                read => read.map(|(curve, stretch)| Swept {
+                    curve,
+                    stretch: Some(stretch),
+                }),
+            };
+        }
+        let curve = (self.analytic(number)?).ok_or_else(|| surface.unheld())?;
+        Ok(Swept {
+            curve,
+            stretch: None,
+        })
     }
 }
 
@@ -187,9 +203,9 @@ enum Turned {
 /// The cylinder a line along the axis turns into; the cone or the plane one
 /// crossing it does: a cone on the nappe the face's corner standing furthest
 /// along the axis from the apex is on, which a stretch's middle may not be,
-/// and a plane, or a cone of a face with no corner off its apex, on the side
-/// of the axis its stretch's middle stands. None for a line on the axis,
-/// skew to it, or square to it whole.
+/// and a plane, or a cone of a face with no corner clear of its apex, on the
+/// side of the axis its stretch's middle stands. None for a line on the axis,
+/// skew to it, or square to it whole, or where that middle is on the axis.
 fn turned_line(
     turn: &Turn,
     point: DVec3,
@@ -215,11 +231,15 @@ fn turned_line(
     let height = |corner: &DVec3| (*corner - apex).dot(axis);
     let furthest = (corners.iter())
         .max_by(|one, other| height(one).abs().total_cmp(&height(other).abs()))
-        .filter(|corner| rise.abs() > Scale::RELATIVE && height(corner).abs() > eps);
+        .filter(|corner| rise.abs() > Scale::RELATIVE && height(corner).abs() > turn.sided);
     let at = match (furthest, stretch) {
         (Some(corner), _) => crossing + height(corner) / rise,
-        (None, Some(stretch)) => stretch.middle,
-        (None, None) => return None,
+        (None, Some(Stretch { middle, .. }))
+            if turn.off(point + direction * middle).length() > turn.sided =>
+        {
+            middle
+        }
+        (None, _) => return None,
     };
     let on = point + direction * at;
     let toward = turn.off(on).try_normalize()?;
@@ -239,10 +259,10 @@ fn turned_line(
 /// middle where the stretch keeps to one side of the axis, and facing out of
 /// its ball otherwise. A circle reaching across the axis sweeps two lobes,
 /// the one on its centre's side and the one across: the face lies on the
-/// lobe its corner furthest from the axis stands on; with none off the axis,
+/// lobe its corner furthest from the axis stands on; with none clear of it,
 /// on the one its stretch's middle does, or, a whole circle, on the one the
 /// face faces out of. The torus is read at that lobe's crest. None for a
-/// circle in any other plane.
+/// circle in any other plane, or where that middle is on the axis.
 fn turned_circle(
     turn: &Turn,
     swept: &Swept,
@@ -272,14 +292,20 @@ fn turned_circle(
     let furthest = (lying.corners.iter())
         .map(seen)
         .max_by(|one, other| one.y.total_cmp(&other.y))
-        .filter(|corner| corner.y > eps);
+        .filter(|corner| corner.y > turn.sided);
     let across = radius > meridian.y
         && match (furthest, swept.stretch) {
             (Some(corner), _) => {
                 let off = |about: DVec2| ((corner - about).length() - radius).abs();
                 off(mirrored) < off(meridian)
             }
-            (None, Some(stretch)) => turn.off(swept.at(stretch.middle).0).dot(toward) < 0.0,
+            (None, Some(stretch)) => {
+                let side = turn.off(swept.at(stretch.middle).0).dot(toward);
+                if side.abs() <= turn.sided {
+                    return None;
+                }
+                side < 0.0
+            }
             (None, None) => {
                 let (point, running) = swept.at(swept.curve.parameter(center + toward * radius));
                 let swept_out = axis.cross(point - origin).cross(running);

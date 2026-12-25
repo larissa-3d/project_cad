@@ -131,10 +131,25 @@ impl Drawn {
     /// The volume the triangles enclose, from the signed volumes of the
     /// tetrahedra they make with the origin.
     pub fn volume(&self) -> f64 {
-        self.triangles
-            .iter()
+        let volume: f64 = (self.triangles.iter())
             .map(|[a, b, c]| a.dot(b.cross(*c)) / 6.0)
-            .sum()
+            .sum();
+        // The sum of no float is -0.0, which adding 0.0 turns to 0.0.
+        volume + 0.0
+    }
+
+    /// What the triangles of each of a body's `count` faces enclose with
+    /// `middle`, and their area, by the face's rank.
+    pub fn shares(&self, middle: DVec3, count: usize) -> Vec<[f64; 2]> {
+        let mut shares = vec![[0.0; 2]; count];
+        for (triangle, face) in self.triangles.iter().zip(&self.faces) {
+            let [a, b, c] = triangle.map(|corner| corner - middle);
+            let across = (b - a).cross(c - a);
+            let [volume, area] = &mut shares[face.0 as usize];
+            *volume += a.dot(across) / 6.0;
+            *area += across.length() / 2.0;
+        }
+        shares
     }
 
     /// The lowest and the highest corner of the box the triangles fit in.

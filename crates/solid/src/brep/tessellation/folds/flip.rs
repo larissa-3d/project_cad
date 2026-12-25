@@ -2,8 +2,9 @@
 //! when the triangles made still cross triangles of other faces, and no fewer
 //! than those they replaced did.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
+use super::sides::Sides;
 use super::{At, Folds, opens};
 
 /// Flips made, each two triangles of a face and what they were before.
@@ -53,6 +54,9 @@ impl Folds<'_> {
                     .map(Some),
             );
             for first in ways {
+                if self.left.get() == 0 {
+                    return None;
+                }
                 let mut undo = Undo::new();
                 if let Some(other) = first {
                     let Some(was) = self.flip(partner, other) else {
@@ -140,36 +144,20 @@ impl Folds<'_> {
         }
     }
 
+    fn sides(&self, face: usize) -> &Sides {
+        self.sides[face].get_or_init(|| Sides::of(&self.drawn[face]))
+    }
+
     /// The sides of a triangle, by their two corners in the outline, that are
     /// no segment of it.
     fn inner_sides(&self, (face, triangle): At) -> Vec<[usize; 2]> {
-        let drawn = &self.drawn[face];
-        let bounds: BTreeSet<[usize; 2]> = drawn
-            .outline
-            .segments
-            .iter()
-            .map(|&[a, b]| [a.min(b), a.max(b)])
-            .collect();
-        let corners = drawn.triangles[triangle];
-        (0..3)
-            .map(|side| {
-                let (one, other) = (corners[side], corners[(side + 1) % 3]);
-                [one.min(other), one.max(other)]
-            })
-            .filter(|side| !bounds.contains(side))
-            .collect()
+        self.sides(face).inner(self.drawn[face].triangles[triangle])
     }
 
     /// The other triangle of the face along a side.
-    fn beyond(&self, (face, triangle): At, [one, other]: [usize; 2]) -> Option<At> {
-        let triangles = &self.drawn[face].triangles;
-        (0..triangles.len())
-            .find(|each| {
-                *each != triangle
-                    && triangles[*each].contains(&one)
-                    && triangles[*each].contains(&other)
-            })
-            .map(|each| (face, each))
+    fn beyond(&self, (face, triangle): At, side: [usize; 2]) -> Option<At> {
+        let beyond = self.sides(face).beyond(triangle, side)?;
+        Some((face, beyond))
     }
 
     /// Replaces two triangles of a face sharing a side by the two the other
@@ -208,8 +196,16 @@ impl Folds<'_> {
     fn replace(&mut self, at: At, partner: At, one: [usize; 3], other: [usize; 3]) {
         self.index(at, false);
         self.index(partner, false);
-        self.drawn[at.0].triangles[at.1] = one;
-        self.drawn[partner.0].triangles[partner.1] = other;
+        for (at, now) in [(at, one), (partner, other)] {
+            let was = std::mem::replace(&mut self.drawn[at.0].triangles[at.1], now);
+            if let Some(sides) = self.sides[at.0].get_mut() {
+                sides.replace(at.1, was, now);
+            }
+            let bounds = self.corners(at).map(|corners| self.boxed(corners));
+            if let Some(nearby) = self.nearby.get_mut() {
+                nearby.moved(at, bounds);
+            }
+        }
         self.index(at, true);
         self.index(partner, true);
     }

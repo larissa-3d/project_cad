@@ -9,7 +9,7 @@
 //! lengthen its chords past the tolerance.
 
 use std::cell::OnceCell;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::f64::consts::TAU;
 
 use glam::{DVec2, DVec3};
@@ -303,10 +303,10 @@ struct Known {
 
 /// Every two parallel walls of a body, and every two leaning a hair off it
 /// within two chords' sags of each other where either holds a face, and
-/// where they face each other; and the relays dropped
-/// ([`relays`](super::relays)), none when they are kept.
+/// where they face each other, by their names, the lower first; and the
+/// relays dropped ([`relays`](super::relays)), none when they are kept.
 pub(in crate::brep::tessellation) struct Zones<'a> {
-    pub(super) pairs: Vec<Facing<'a>>,
+    pub(super) pairs: BTreeMap<[SurfaceId; 2], Facing<'a>>,
     pub(in crate::brep::tessellation) dropped: BTreeSet<(EdgeId, usize)>,
 }
 
@@ -326,7 +326,7 @@ impl<'a> Zones<'a> {
                 held
             }
         };
-        let mut pairs = Vec::new();
+        let mut pairs = BTreeMap::new();
         for (at, one) in walls.iter().enumerate() {
             for other in &walls[at + 1..] {
                 let leaning = || {
@@ -335,7 +335,7 @@ impl<'a> Zones<'a> {
                     within_two_sags(&surfaces[0], &surfaces[1], &within, body.scale())
                 };
                 if one.1.axis.cross(other.1.axis).length() <= Scale::RELATIVE || leaning() {
-                    pairs.push(Facing::of(body, one, other));
+                    pairs.insert(named(one.0, other.0), Facing::of(body, one, other));
                 }
             }
         }
@@ -347,10 +347,7 @@ impl<'a> Zones<'a> {
 
     /// Where two walls, parallel or leaning a hair off it, face each other.
     pub(super) fn between(&self, one: SurfaceId, other: SurfaceId) -> Option<&Facing<'a>> {
-        self.pairs.iter().find(|facing| {
-            let [first, second] = facing.walls.map(|(id, _)| id);
-            (first, second) == (one, other) || (first, second) == (other, one)
-        })
+        self.pairs.get(&named(one, other))
     }
 
     /// Whether `point`, on `cylinder`, stands within the room of a wall,
@@ -391,7 +388,7 @@ impl<'a> Zones<'a> {
 
     /// Whether a pair of `cylinder` that `counts` crowds `point`, `at` read last, as it costs most.
     fn crowding(&self, cylinder: Cylinder, point: DVec3, counts: impl Fn(&Facing) -> bool) -> bool {
-        self.pairs.iter().any(|facing| {
+        self.pairs.values().any(|facing| {
             let [one, other] = facing.walls;
             (one.1 == cylinder || other.1 == cylinder)
                 && counts(facing)
@@ -399,6 +396,11 @@ impl<'a> Zones<'a> {
                 && facing.at(point)
         })
     }
+}
+
+/// The names of two walls as [`Zones`] keeps the pair, whichever comes first.
+fn named(one: SurfaceId, other: SurfaceId) -> [SurfaceId; 2] {
+    [one.min(other), one.max(other)]
 }
 
 #[cfg(test)]

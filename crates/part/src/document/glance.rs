@@ -1,9 +1,11 @@
 //! A part looked at without being opened: what it holds and the picture it
 //! carries, out of one read of its archive.
 
+use std::io::Cursor;
 use std::path::Path;
 
-use super::{PartDocument, StepCounts, archive_in, design, picture_entries};
+use super::{PartDocument, StepCounts, design, picture_entries};
+use crate::file_name;
 use crate::picture::Picture;
 use crate::ports::Files;
 
@@ -17,6 +19,14 @@ pub struct Glance {
 }
 
 impl PartDocument {
+    /// The picture a part carries, pulled out of the archive on its own.
+    ///
+    /// Opening the part would replay its whole history — the cost the picture
+    /// exists to avoid. A panel listing a folder must not pay it once a row.
+    pub fn picture_in(files: &impl Files, path: &Path) -> Option<Picture> {
+        picture_entries::read(&mut archive_in(files, path)?)
+    }
+
     /// What `step_counts_in` and `picture_in` say, out of one read of the
     /// file: a panel listing parts reads each one once.
     pub fn glance_in(files: &impl Files, path: &Path) -> Glance {
@@ -30,4 +40,17 @@ impl PartDocument {
             picture: picture_entries::read(&mut archive),
         }
     }
+}
+
+/// The archive at `path`, opened to look at an entry or two without reading the
+/// part; nothing when there is no archive there. Only a part's file is read: a
+/// STEP is listed beside the parts, holds no archive and may be large.
+pub(super) fn archive_in(
+    files: &impl Files,
+    path: &Path,
+) -> Option<zip::ZipArchive<Cursor<Vec<u8>>>> {
+    if !file_name::is_a_part(path) {
+        return None;
+    }
+    zip::ZipArchive::new(Cursor::new(files.read(path).ok()?)).ok()
 }

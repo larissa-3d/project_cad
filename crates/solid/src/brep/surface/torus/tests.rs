@@ -5,6 +5,8 @@ use glam::{DVec2, DVec3};
 use super::Torus;
 use crate::brep::curve::Circle;
 use crate::brep::surface::Cylinder;
+use crate::brep::topology::tests::far::{Asked, Turned};
+use crate::soundness::Random;
 
 const CLOSE: f64 = 1e-12;
 
@@ -69,7 +71,7 @@ fn a_torus_turned_from_one_arc_either_way_is_the_same_bits() {
 }
 
 #[test]
-fn the_chart_is_centred_on_the_arc_s_middle() {
+fn a_ring_s_chart_is_centred_on_the_arc_s_middle() {
     let torus = ring();
     assert_eq!(torus.seam, 0.0);
     let crest = torus.point(DVec2::new(0.3, 0.0));
@@ -91,6 +93,41 @@ fn the_chart_is_centred_on_the_arc_s_middle() {
     assert!((window - (PI + 0.5)).abs() < CLOSE, "{window}");
     let behind = inner.parameters(inner.point(DVec2::new(0.0, -0.5))).y;
     assert!((behind - (TAU - 0.5)).abs() < CLOSE, "{behind}");
+}
+
+#[test]
+fn every_arc_of_a_spindle_or_a_horn_lays_one_torus_and_a_ring_s_chart_stands_at_its_arc() {
+    let radius = 2.0;
+    let through = |across: f64, at: f64| {
+        let center = DVec2::new(4.0, across);
+        Torus::through(
+            DVec3::new(1.0, -2.0, 3.0),
+            DVec3::new(0.0, 1.0, 1.0),
+            center,
+            radius,
+            center + DVec2::new(at.sin(), at.cos()) * radius,
+        )
+    };
+    let arcs = [FRAC_PI_2, -FRAC_PI_2, 1.0, -1.0, 0.3, -0.3];
+    for (what, across, arcs) in [
+        ("an apple", 1.0, &arcs[..]),
+        ("a lemon", -1.0, &arcs[2..]),
+        ("a horn", radius, &arcs[..]),
+    ] {
+        let crest = through(across, 0.0);
+        assert_eq!(crest.seam, 0.0, "{what}");
+        for at in arcs {
+            let torus = through(across, *at);
+            assert_eq!(torus, crest, "{what}, its arc {at} from the crest");
+        }
+    }
+    for at in arcs {
+        let seam = through(5.0, at).seam;
+        assert!(
+            (seam - at).abs() < CLOSE,
+            "a ring, its arc {at} from the crest, has its chart centred on {seam}"
+        );
+    }
 }
 
 #[test]
@@ -221,7 +258,7 @@ fn the_poles_of_a_spindle_stand_where_its_meridian_circle_meets_the_axis() {
     let [one, other] = horn.poles()[..] else {
         panic!("a horn's one point is both ends of its lobe");
     };
-    assert_eq!(one, other);
+    assert!((one.abs() - PI).abs().max((other.abs() - PI).abs()) < CLOSE);
     let near = horn.point(DVec2::new(0.0, PI - 1e-9));
     let from = near - horn.origin;
     let rho = (from - horn.axis * from.dot(horn.axis)).length();
@@ -397,4 +434,44 @@ fn a_torus_reaches_its_ring_and_tube_along_any_direction() {
     }
     assert!(low <= nearest && furthest <= high);
     assert!(high - furthest < 0.5 && nearest - low < 0.5);
+}
+
+/// The lines of `seeds` rings of many sizes, each asked near the origin and
+/// as far from it as a part placed in an assembly stands.
+fn asked_of_rings(seeds: u64, ask: impl Fn(&Turned, &mut Random, DVec2, f64) -> Asked) -> Asked {
+    (0..seeds).fold(Asked::default(), |asked, seed| {
+        let mut random = Random::seeded(seed);
+        let center = DVec2::new(random.between(-15.0, 15.0), random.between(2.0, 15.0));
+        let radius = center.y * random.between(0.2, 0.8);
+        let ring = Turned {
+            off: &|at| (at - center).length() - radius,
+            roots: &|[point, axis], [start, along]| {
+                let middle = center + DVec2::Y * radius;
+                let torus = Torus::through(point, axis, center, radius, middle);
+                torus.roots(start, along).into_iter().flatten().collect()
+            },
+        };
+        asked.and(ask(&ring, &mut random, center, radius))
+    })
+}
+
+#[test]
+fn a_line_meets_a_torus_where_it_does_near_the_origin_however_far_both_are_carried() {
+    let asked = asked_of_rings(1000, |ring, random, center, radius| {
+        ring.asked(random, 10, center.length() + radius)
+    });
+    let [crossing, clear] = [asked.crossing, asked.clear];
+    assert!(crossing >= 2000 && clear >= 2000, "{crossing}, {clear}");
+    asked.holds();
+}
+
+#[test]
+fn a_line_a_hair_inside_a_torus_meets_it_twice_and_one_a_hair_outside_never_however_far_both_are_carried()
+ {
+    let asked = asked_of_rings(2000, |ring, random, center, radius| {
+        let around = random.between(-1.2, 1.2);
+        let out = DVec2::new(around.sin(), around.cos());
+        ring.touched(random, center + out * radius, out)
+    });
+    asked.holds();
 }

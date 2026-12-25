@@ -54,7 +54,7 @@ fn grown(moving: &Surface, feet: &[[DVec3; 2]], scale: Scale) -> Option<Surface>
     let [[fixed_one, _], [fixed_other, _]] = feet[..] else {
         return None;
     };
-    let hair = Scale::HAIR * scale.eps();
+    let hair = scale.hair();
     let center = (fixed_one + fixed_other) / 2.0;
     match moving {
         Surface::Cylinder(round) => {

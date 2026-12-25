@@ -60,7 +60,13 @@ Back to the [`larissa_solid` index](README.md).
    the sphere's own chart than the drawing lays a circle of another axis
    (#962): a shaft of a ball's radius through its centre square to its
    axis touches it along a great circle through both poles, which no trace
-   reads. Any other plane cuts a sphere (#805) along
+   reads. The boolean so declined is asked again with the sphere read about
+   the shaft's own axis or, where a circle on it, its own or one the other
+   operand meets it along, runs by the poles of that axis, the one whose
+   poles stand furthest from them all, its latitudes there aside
+   (#1209, `cleared` in `combine/charted.rs`), so that it stays declined
+   only where the sphere carries a curve that is no circle or where no axis
+   tried stands clear of them all. Any other plane cuts a sphere (#805) along
    the circle about the foot of its centre on the plane, square to the
    plane, of radius `√(r² − d²)`, `d` the centre's distance from the plane,
    written as a product — `Relation::Circle`, a circle of another axis than

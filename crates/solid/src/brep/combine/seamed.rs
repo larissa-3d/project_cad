@@ -22,8 +22,8 @@ use std::f64::consts::{PI, TAU};
 use glam::DVec2;
 
 use super::{Arena, Operands, Operation};
+use crate::brep::chart;
 use crate::brep::curve::{Circle, Curve, Wall};
-use crate::brep::scale::Scale;
 use crate::brep::surface::{Surface, Torus};
 use crate::brep::topology::{Edge, EdgeId, SurfaceId};
 
@@ -61,22 +61,16 @@ pub(super) fn seamed(arena: &mut Arena, operands: &Operands, operation: Operatio
         }) {
             continue;
         }
-        let mut angles = rims(arena, surface, &torus, eps);
-        angles.sort_by(f64::total_cmp);
-        angles.dedup();
+        let bands = chart::bands(rims(arena, surface, &torus, eps));
         let other = operands.bodies[1 - owner];
         let kept_inside = operation == Operation::AndNot && owner == 1;
-        let middles = (0..angles.len()).map(|at| {
-            let next = angles.get(at + 1).copied().unwrap_or(angles[0] + TAU);
-            (angles[at] + next) / 2.0
-        });
-        let cut = middles.into_iter().find(|&middle| {
+        let cut = bands.map(|(_, middle)| middle).find(|&middle| {
             other
                 .winding(torus.point(DVec2::new(0.0, middle)), eps)
                 .is_ok_and(|winding| (winding != 0) != kept_inside)
         });
         if let Some(cut) = cut {
-            arena.body.surfaces[rank] = cut_at(torus, cut);
+            arena.body.surfaces[rank] = Surface::Torus(torus.cut_at(cut));
         }
     }
 }
@@ -96,7 +90,7 @@ pub(super) fn seamed(arena: &mut Arena, operands: &Operands, operation: Operatio
 /// every angle it spans, read at even places along it: a hole across the
 /// cut would be read half at the window's top and half at its bottom.
 pub(super) fn reseamed(arena: &mut Arena, operands: &Operands) {
-    let eps = operands.eps();
+    let (eps, hair) = (operands.eps(), operands.scale.hair());
     for rank in 0..arena.body.surfaces.len() {
         let Surface::Torus(torus) = arena.body.surfaces[rank] else {
             continue;
@@ -119,15 +113,9 @@ pub(super) fn reseamed(arena: &mut Arena, operands: &Operands) {
             )
             .map(|angle| angle.rem_euclid(TAU))
             .collect();
-        let room = Scale::HAIR * eps / torus.radius;
         let cut = torus.seam + PI;
-        let on_the_cut = |angle: &f64| ((angle - cut + PI).rem_euclid(TAU) - PI).abs() <= room;
-        let across = |span: &Vec<f64>| {
-            let low = span.iter().copied().fold(f64::INFINITY, f64::min) - room;
-            let high = span.iter().copied().fold(f64::NEG_INFINITY, f64::max) + room;
-            low + (cut - low).rem_euclid(TAU) <= high
-        };
-        if !angles.iter().any(on_the_cut) && !loops.iter().any(across) {
+        let across = |span: &Vec<f64>| torus.runs_over(span, cut, hair);
+        if !angles.iter().any(|&angle| torus.on_the_cut(angle, hair)) && !loops.iter().any(across) {
             continue;
         }
         let antipodes: Vec<f64> = angles
@@ -135,50 +123,15 @@ pub(super) fn reseamed(arena: &mut Arena, operands: &Operands) {
             .map(|angle| (angle + PI).rem_euclid(TAU))
             .collect();
         angles.extend(antipodes);
-        angles.sort_by(f64::total_cmp);
-        angles.dedup();
-        let widest = (0..angles.len())
-            .map(|at| {
-                let next = angles.get(at + 1).copied().unwrap_or(angles[0] + TAU);
-                (next - angles[at], (angles[at] + next) / 2.0)
-            })
-            .max_by(|one, other| one.0.total_cmp(&other.0));
-        if let Some((_, middle)) = widest {
-            arena.body.surfaces[rank] = cut_at(torus, middle);
+        if let Some(middle) = chart::widest(chart::bands(angles)) {
+            arena.body.surfaces[rank] = Surface::Torus(torus.cut_at(middle));
         }
     }
-    for curve in &mut arena.body.curves {
-        let Curve::Meet(meet) = curve else {
-            continue;
-        };
-        let (Wall::Cylinder(_), Wall::Torus(ring)) = (meet.first, meet.second) else {
-            continue;
-        };
-        let cut = arena
-            .body
-            .surfaces
-            .iter()
-            .find_map(|surface| match surface {
-                Surface::Torus(torus) if meet.own(&Wall::Torus(*torus), eps) == Some(false) => {
-                    Some(torus.seam)
-                }
-                _ => None,
-            });
-        if let Some(seam) = cut {
-            meet.second = Wall::Torus(Torus { seam, ..ring });
-        }
-    }
+    chart::followed(&mut arena.body.curves, &arena.body.surfaces, eps);
 }
 
-/// Places along each loop a cylinder bores a torus's tube along that the
-/// angle along the meridian is read at.
-const PLACES: usize = 64;
-
 /// The angles along the meridian of the loops lying on `surface`, `torus`,
-/// that a cylinder bores its tube along, each at [`PLACES`] even places
-/// along the loop, each angle within half a turn of the one before; none of
-/// a loop winding round the tube, which crosses the cut wherever it is, a
-/// plane's oval at a slant.
+/// that a cylinder bores its tube along, as [`Torus::bored`] reads them.
 fn loops(arena: &Arena, surface: SurfaceId, torus: &Torus, eps: f64) -> Vec<Vec<f64>> {
     arena
         .supports
@@ -193,18 +146,7 @@ fn loops(arena: &Arena, surface: SurfaceId, torus: &Torus, eps: f64) -> Vec<Vec<
             if meet.own(&Wall::Torus(*torus), eps) != Some(false) {
                 return None;
             }
-            let mut angles: Vec<f64> = Vec::with_capacity(PLACES + 1);
-            for place in 0..=PLACES {
-                let t = edge.from + (edge.to - edge.from) * place as f64 / PLACES as f64;
-                let raw = torus.parameters(meet.point(t)).y;
-                angles.push(match angles.last() {
-                    Some(last) => raw + TAU * ((last - raw) / TAU).round(),
-                    None => raw,
-                });
-            }
-            let low = angles.iter().copied().fold(f64::INFINITY, f64::min);
-            let high = angles.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-            (high - low < PI).then_some(angles)
+            torus.bored(meet, [edge.from, edge.to])
         })
         .collect()
 }
@@ -226,15 +168,6 @@ fn rims(arena: &Arena, surface: SurfaceId, torus: &Torus, eps: f64) -> Vec<f64> 
             }
         })
         .collect()
-}
-
-/// The torus with its chart cut at the angle `cut` along the meridian.
-fn cut_at(torus: Torus, cut: f64) -> Surface {
-    let seam = cut + PI;
-    Surface::Torus(Torus {
-        seam: seam - TAU * (seam / TAU).round(),
-        ..torus
-    })
 }
 
 /// The angle along the meridian a latitude circle of the torus stands at,

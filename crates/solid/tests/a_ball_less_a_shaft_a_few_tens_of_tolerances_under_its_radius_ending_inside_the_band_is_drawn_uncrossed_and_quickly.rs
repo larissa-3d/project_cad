@@ -53,7 +53,8 @@
 //!   added to `src/brep/tessellation/sampling/axis/tests.rs`,
 //!   `src/brep/tessellation/sampling/tests/conic.rs` and
 //!   `src/brep/tessellation/sampling/tests/crossed.rs`; running them
-//!   unchanged is the answer
+//!   unchanged is the answer, but for #956's ball turned about x, whose
+//!   decline near its chart's poles #1209 turned into a build
 //!
 //! Beyond the criteria: the same cuts drawn within the drawing's tolerance of
 //! their surfaces, as #1138 holds the knife-edge rim a shaft less a ball

@@ -21,10 +21,15 @@ impl History {
     }
 
     /// Whether an operation is one to record: anything but a change naming no
-    /// step of matter in effect, or turning it into another shape, and a change
-    /// naming no circular pattern in effect in its sketch.
+    /// step of matter in effect, or turning it into another shape; a change
+    /// naming no circular pattern in effect in its sketch; an import once
+    /// anything is recorded, undone or not; and a gesture holding any of them.
     pub(crate) fn takes(&self, operation: &Operation) -> bool {
         match operation {
+            Operation::Import(_) => self.is_empty(),
+            Operation::Gesture(done) => done
+                .iter()
+                .all(|one| !matches!(one, Operation::Import(_)) && self.takes(one)),
             Operation::EditMatter { raised_by, to } => {
                 let in_effect = self
                     .position_of(*raised_by)

@@ -238,11 +238,11 @@ fn drift(facing: &Facing) -> Option<f64> {
 
 impl Zones<'_> {
     /// The pairs of walls leaning a hair off parallel that share their rays,
-    /// in the order they were taken, each with its drift.
+    /// in the order of their names, each with its drift.
     pub(in crate::brep::tessellation) fn sharing(
         &self,
     ) -> impl Iterator<Item = ([Cylinder; 2], f64)> {
-        self.pairs.iter().filter_map(|facing| {
+        self.pairs.values().filter_map(|facing| {
             let walls = facing.walls().map(|(_, wall)| wall);
             let leaning = walls[0].axis.cross(walls[1].axis).length() > Scale::RELATIVE;
             leaning

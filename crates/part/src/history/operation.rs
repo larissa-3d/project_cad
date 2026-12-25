@@ -7,8 +7,8 @@ use larissa_solid::EdgeName;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    BlendShape, ChamferAsked, CutChange, ExtrusionMode, FaceAnchor, MirrorAsked, PatternChange,
-    PointRef, RepeatsAsked, RevolutionAxis, SectionAsked,
+    BlendShape, ChamferAsked, CutChange, EllipseResize, ExtrusionMode, FaceAnchor, Import,
+    MirrorAsked, PatternChange, PointRef, RepeatsAsked, RevolutionAxis, SectionAsked,
 };
 use crate::{formula::Formula, variables::VariableChange};
 
@@ -23,6 +23,9 @@ pub enum Operation {
     /// A change to the part's variables. It belongs to no step: the variables
     /// are a table of the whole part, which every step reads its sizes from.
     Variable(VariableChange),
+    /// The STEP file the part stands on, always the first thing done to it.
+    #[serde(skip)]
+    Import(Import),
     CreateSketch {
         /// Where the drawing was laid. On a face it is worked out again at
         /// every replay from `on`, and this is what is left to fall back on
@@ -158,13 +161,8 @@ pub enum Operation {
         arc: ArcId,
         reach: f64,
     },
-    /// Dragging an ellipse by its curve: scaled whole about its centre, until
-    /// its first axis reaches `reach` from it.
-    ResizeEllipse {
-        sketch: usize,
-        ellipse: EllipseId,
-        reach: f64,
-    },
+    /// Dragging an ellipse by its curve.
+    ResizeEllipse(EllipseResize),
     /// Dragging a whole selection: every point named moves by the same step,
     /// so the shapes travel together instead of being pulled apart.
     MoveMany {

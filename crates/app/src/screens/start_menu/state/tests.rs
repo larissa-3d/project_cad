@@ -1,7 +1,10 @@
 //! What app · screens/start_menu/state.rs is held to: when the home screen
 //! reads what each recent part holds and the picture it carries, and what a
-//! line says when that cannot be read. What a line reads on screen is driven whole in
-//! `crates/app/tests/the_recent_parts.rs`, where #745 is transcribed.
+//! line says when that cannot be read, or of a STEP file, which holds no sketch
+//! to count. What a line reads on screen is driven whole in
+//! `crates/app/tests/the_recent_parts.rs`, where #745 is transcribed, and a
+//! STEP's in `crates/app/tests/opening_a_step_file_from_anywhere.rs`, where
+//! #1214 is.
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -264,4 +267,62 @@ fn a_recent_part_whose_contents_cannot_be_read_says_only_where_it_lies() {
     );
 
     assert_eq!(details(&menu), ["Dossier des pièces"]);
+}
+
+#[test]
+fn a_recent_step_says_where_it_lies_as_any_part_does_and_that_it_is_a_step_file() {
+    let files = InMemoryFiles::default();
+    let recents = [
+        "/parts/bracket.step",
+        "/parts/Brides/Anciennes/PLATINE.STP",
+        "/downloads/cover.stp",
+    ]
+    .map(|lies_at| {
+        let path = Path::new(lies_at);
+        files
+            .write(path, b"ISO-10303-21;")
+            .expect("the file is written");
+        opened(path, "", "2026-11-05T15:32:00Z")
+    });
+    let mut menu = StartMenu::default();
+
+    menu.follow(&recents, &files);
+
+    assert_eq!(
+        details(&menu),
+        [
+            "Dossier des pièces · Fichier STEP",
+            "Brides / Anciennes · Fichier STEP",
+            "/downloads · Fichier STEP",
+        ],
+    );
+}
+
+#[test]
+fn a_recent_step_is_not_read_to_show_its_line_which_has_no_picture() {
+    let files = CountedFiles::default();
+    let path = Path::new(PARTS).join("PLATINE.STP");
+    files
+        .write(&path, b"ISO-10303-21;")
+        .expect("the file is written");
+    let mut menu = StartMenu::default();
+
+    menu.follow(
+        &[opened(&path, "PLATINE.STP", "2026-11-05T15:32:00Z")],
+        &files,
+    );
+
+    assert_eq!(
+        (
+            menu.lines_counted(&Catalogue::french()),
+            menu.picture_of(&path)
+        ),
+        (Some("1 pièce".to_owned()), None),
+    );
+    assert_eq!(
+        files.reads_of(&path),
+        0,
+        "a STEP file, which may weigh tens of megabytes, is read whole to show a line \
+         that says nothing out of it",
+    );
 }

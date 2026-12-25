@@ -55,6 +55,43 @@ corner's piece is sunk. Its reach stays within a few times the part's, so
 none of its pairs lies between the two tolerances. A solid built otherwise
 is not to be read so.
 
+A body read from a STEP file may ask for a wider tolerance of its own (#1290).
+Another program writes a corner a hair off the edges that end there, or where
+no place is on every face round it, and further off than `EPS` the corner is
+the end of no edge: the edge loses its stretch, the face its outline, and every
+step on the part is refused, wherever it is laid. So the listing of a file is
+laid at `EPS`, how far its corners stand off is measured (`brep/listed/off.rs`),
+and where that is past `EPS` the listing is laid again at it: the **slack** its
+scale carries, at which two places are one from then on, on that body and on
+what is made of it, `EPS` being the larger of the two. It is laid again rather
+than read wider because a wall the file writes twice, a hair apart, has to
+become one surface: a corner lies on no curve whose surfaces are apart from its
+own. The slack counts a gap to a surface twice, since what a step holds a
+corner to is where another edge crosses that surface, further off the more the
+edge leans. The six configurations read at twenty times `EPS` stay at twenty
+times `1e-9 · reach`, or at the slack where it is wider (`Scale::hair`): they
+say how far matter is moved, and twenty slacks would move it by a depth the
+part may have been drawn with. A body of our own has no slack, and is written
+and read without one.
+
+So a length taken from the tolerance covers the slack once: `scale.hair()`,
+never `Scale::HAIR * eps`, which the two are to the bit where there is no
+slack. That holds for the room the drawing leaves round an end of the curve
+two walls meet along, round a corner a ruling comes near and between the
+samples of two loops a hair apart — at twenty slacks it took every sample of a
+small bore's rim for its end, and the body was not drawn — and for how near its
+seam a torus is cut again. What a chamfer or a fillet makes of a slack is on
+[`chamfer_a_straight_edge.md`](chamfer_a_straight_edge.md) and
+[`fillet_a_straight_edge.md`](fillet_a_straight_edge.md).
+
+One allowance follows the tolerance twenty times over, slack or none: how far
+two arcs lying on two surfaces decided to touch may part and still be one
+(decision 6). It moves no matter — both arcs stand within `EPS` of both
+surfaces already — and what they part by is `EPS` over the sine of the angle a
+third surface crosses at, which grows with whatever `EPS` is. A tool, raised or
+turned from its drawing, is read at its own reach, without the slack of the
+part it is laid on: twenty of its `EPS` are its hair.
+
 The decisions, in the order taken, once per operation:
 
 1. **Surface identity.** Each surface of the second operand is compared with

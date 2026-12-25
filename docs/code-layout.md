@@ -64,7 +64,8 @@ crates/app/src/
 ```
 
 The shell has two ports. `ports/file_dialogs.rs`: the preferences ask it
-where to export a profile and which file to import, and a test plays the
+where to export a profile and which file to import, the shell which STEP or STL
+file to import and where to save an import made editable, and a test plays the
 dialogs in place of the platform's through `CaoApp::with_file_dialogs`.
 `ports/releases.rs`: the shell asks it once a launch for the latest release, on
 a thread of its own, and a test plays the releases in place of GitHub's through
@@ -80,9 +81,10 @@ given, `wording/plane.rs` how a `PlaneKind` is called, `wording/cube.rs` how a
 `wording/settings.rs` what a profile is called, `wording/part_file.rs` and
 `wording/storage.rs` what went wrong with a part or with the settings, and
 `wording/file.rs` the three ways the disk can refuse, said once for the two
-ports that report them. One module per source so that no
-single one gathers the whole application, and so that the eventual translation
-system has one directory to pass under.
+ports that report them, `wording/making_editable.rs` why an import is not made a
+part of its own. One module per source so that no single one gathers the whole
+application, and so that the eventual translation system has one directory to
+pass under.
 
 A `wording/` module names a key; it no longer holds the sentence. What the key
 says lives in `lang/fr.json`, embedded in the binary, with any other language

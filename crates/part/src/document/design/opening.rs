@@ -3,10 +3,11 @@
 
 use super::{Opening, Stands};
 use crate::errors::PartFileError;
-use crate::history::{Operation, SectionAsked, StepKind};
+use crate::history::{Import, Operation, SectionAsked, StepKind};
 
 pub(super) fn kind_of(stands_on: &Stands) -> StepKind {
     match stands_on {
+        Stands::Import => StepKind::Import,
         Stands::Sketch { .. } => StepKind::Sketch,
         Stands::Extrusion { .. } => StepKind::Extrusion,
         Stands::Revolution { .. } => StepKind::Revolution,
@@ -19,6 +20,12 @@ pub(super) fn kind_of(stands_on: &Stands) -> StepKind {
 /// folder keeps.
 pub(super) fn taken_apart(opening: &Operation) -> Result<(Stands, Option<Opening>), PartFileError> {
     Ok(match opening {
+        Operation::Import(import) => (
+            Stands::Import,
+            Some(Opening::Import {
+                name: import.name().to_owned(),
+            }),
+        ),
         Operation::CreateSketch { plane, on } => (
             Stands::Sketch {
                 plane: *plane,
@@ -94,12 +101,15 @@ pub(super) fn taken_apart(opening: &Operation) -> Result<(Stands, Option<Opening
     })
 }
 
-/// The same operation, back in one piece.
+/// The same operation, back in one piece, `import` reading the STEP file of that
+/// name when it is one that stands on a file.
 pub(super) fn put_together(
     stands_on: Stands,
     opening: Option<Opening>,
+    import: impl FnOnce(String) -> Result<Import, PartFileError>,
 ) -> Result<Operation, PartFileError> {
     Ok(match (stands_on, opening) {
+        (Stands::Import, Some(Opening::Import { name })) => Operation::Import(import(name)?),
         (
             Stands::Sketch {
                 plane,

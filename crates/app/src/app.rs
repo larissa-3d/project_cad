@@ -39,8 +39,8 @@ pub struct CaoApp {
     /// What takes a part's picture. Nothing when the platform gave no GPU.
     painter: Option<crate::picture::Painter>,
     window: WindowKeeper,
-    /// The platform's file dialogs, through which a profile is shared and a
-    /// STEP file imported.
+    /// The platform's file dialogs, through which a profile is shared, a STEP
+    /// file imported, and an import made a part of its own.
     file_dialogs: Box<dyn crate::ports::file_dialogs::FileDialogs>,
     /// An STL file chosen to import, waiting for the unit of its numbers.
     unit_asked: Option<unit_question::UnitAsked>,
@@ -97,7 +97,9 @@ impl CaoApp {
             newer_version: None,
         };
         if let Some(part) = opening {
-            app.open_part(part);
+            // Remembered by this path, and the next start may be from another
+            // folder.
+            app.open_part(std::path::absolute(&part).unwrap_or(part));
         }
         app
     }
@@ -177,8 +179,8 @@ impl CaoApp {
         // An error raised on this screen goes to the title bar's pill, which
         // the frame's end settles; until then the shell holds it.
         let at_start = editor.message.clone();
-        let (mut back_to_menu, alerted) =
-            screens::title_bar::run(ui, doc, path, editor, viewport, title_bar, lang);
+        let on_the_bar = screens::title_bar::run(ui, doc, path, editor, viewport, title_bar, lang);
+        let mut back_to_menu = on_the_bar.home;
         let mut changed = false;
         let mut asked: Vec<Command> = Vec::new();
 
@@ -259,7 +261,13 @@ impl CaoApp {
             variables,
             blend,
         };
-        changed |= crate::panels::beside_the_part(ui, &mut worked_on, viewport, beside, alerted);
+        changed |= crate::panels::beside_the_part(
+            ui,
+            &mut worked_on,
+            viewport,
+            beside,
+            on_the_bar.of_the_tree,
+        );
 
         let view = egui::CentralPanel::no_frame().show(ui, |ui| {
             let mut context = screens::SketchContext {
@@ -324,7 +332,7 @@ impl CaoApp {
             self.error.take(),
             at_start.as_deref(),
             &mut editor.message,
-            commanded || over_the_view.is_some() || back_to_menu,
+            commanded || over_the_view.is_some() || back_to_menu || on_the_bar.make_editable,
         );
         if settled != title_bar.covering {
             ui.ctx().request_repaint();
@@ -340,6 +348,8 @@ impl CaoApp {
         if back_to_menu {
             self.put_the_part_away();
             self.screen = Screen::StartMenu;
+        } else if on_the_bar.make_editable {
+            self.make_editable();
         }
     }
 }

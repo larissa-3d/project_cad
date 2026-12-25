@@ -114,10 +114,24 @@
 //! Set aside in review: the row carried is not drawn under the pointer. The
 //! row hands its path over with `dnd_set_drag_payload` and keeps its click and
 //! its double-click; `dnd_drag_source`, which would draw it, takes both.
+//!
+//! Closes #1214 — the whole transcription is in
+//! `crates/app/tests/opening_a_step_file_from_anywhere.rs`; these bullets are
+//! the presenter's share.
+//! - the field a STEP file is renamed in starts from its name without its
+//!   extension, which stays its own; a folder's starts from its whole name,
+//!   whatever it is called —
+//!   `a_step_s_rename_starts_from_its_name_without_its_extension`
+//! - the row of a STEP file shows no picture, and its file is not read to find
+//!   that out — `a_step_s_row_is_drawn_without_reading_its_file`
+//! - found in review: a rename confirmed with nothing typed renames nothing,
+//!   a STEP or a part, though its file bears characters a name typed here is
+//!   cleaned of —
+//!   `a_rename_confirmed_with_nothing_typed_leaves_the_file_its_name`
 
 use std::path::Path;
 
-use larissa_part::{Files, InMemoryFiles, PartDocument, PartFileError};
+use larissa_part::{FileError, Files, InMemoryFiles, PartDocument, PartFileError};
 
 use super::*;
 
@@ -539,5 +553,101 @@ fn a_naming_started_under_a_filter_clears_it_so_the_field_is_drawn() {
         [(String::new(), true), (String::new(), true)],
         "a part the filter hides being renamed, then an empty folder made under `bri`: \
          (what the filter holds, whether the tree drawn shows what is named)",
+    );
+}
+
+#[test]
+fn a_step_s_rename_starts_from_its_name_without_its_extension() {
+    let files = library_of(&[
+        "/CAO/bracket.step",
+        "/CAO/PLATINE.STP",
+        "/CAO/Received.step/plate.lpart",
+    ]);
+    let mut explorer = panel_on(&files);
+
+    let starts_from = [
+        "/CAO/bracket.step",
+        "/CAO/PLATINE.STP",
+        "/CAO/Received.step",
+    ]
+    .map(|selected| {
+        explorer.select(Path::new(selected));
+        explorer.start_rename();
+        match explorer.naming() {
+            Some(Naming::Rename { typed, .. }) => typed.clone(),
+            other => panic!("no name is asked for {selected}: {other:?}"),
+        }
+    });
+
+    assert_eq!(
+        starts_from,
+        ["bracket", "PLATINE", "Received.step"],
+        "two STEP files, then a folder named as one",
+    );
+}
+
+#[test]
+fn a_rename_confirmed_with_nothing_typed_leaves_the_file_its_name() {
+    let written = InMemoryFiles::default();
+    let archive = written
+        .read(&written_part(&written, "/CAO", "bracket"))
+        .expect("reads");
+    let received = ["/CAO/bracket (1).step", "/CAO/bracket (1).lpart"];
+
+    let left = received.map(|path| {
+        let files = InMemoryFiles::default();
+        files.write(Path::new(path), &archive).expect("writes");
+        let mut explorer = panel_on(&files);
+        explorer.select(Path::new(path));
+
+        explorer.start_rename();
+        explorer.confirm_naming(&files, &files);
+
+        assert!(
+            explorer.trouble().is_none() && explorer.naming().is_none(),
+            "{path} is refused its own name: {:?}",
+            explorer.trouble(),
+        );
+        let listed: Vec<PathBuf> = (explorer.library().parts.iter())
+            .map(|part| part.path.clone())
+            .collect();
+        (explorer.selected().map(Path::to_path_buf), listed)
+    });
+
+    assert_eq!(
+        left,
+        received.map(|path| (Some(PathBuf::from(path)), vec![PathBuf::from(path)])),
+        "(what is selected, what the library lists)",
+    );
+}
+
+/// Files no row may read.
+struct Unreadable;
+
+impl Files for Unreadable {
+    fn read(&self, path: &Path) -> Result<Vec<u8>, FileError> {
+        panic!("{} is read to draw its row", path.display())
+    }
+
+    fn write(&self, path: &Path, _bytes: &[u8]) -> Result<(), FileError> {
+        Err(FileError::Refused(path.to_path_buf()))
+    }
+
+    fn exists(&self, _path: &Path) -> bool {
+        true
+    }
+}
+
+#[test]
+fn a_step_s_row_is_drawn_without_reading_its_file() {
+    let steps = ["/CAO/bracket.step", "/CAO/PLATINE.STP"];
+    let mut explorer = panel_on(&library_of(&steps));
+
+    explorer.wants_pictures_of(steps.map(PathBuf::from).to_vec());
+    explorer.read_pictures(&Unreadable);
+
+    assert_eq!(
+        steps.map(|step| explorer.picture_of(Path::new(step)).cloned()),
+        [None, None],
     );
 }

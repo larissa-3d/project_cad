@@ -72,7 +72,18 @@ Back to the [`larissa_solid` index](README.md).
   round's angles as a cone's rim is on the cone's, and every meridian arc on
   the round's rows, the opening and the closing meridian of a turn on the
   same rows whatever circle each lies on, none within the round's room of a
-  latitude circle or a pole of the face it bounds. A face is cut at no row
+  latitude circle or a pole of the face it bounds. A meridian arc whose other
+  face is laid out along it too — the rim a bend of a pipe shares with a
+  straight stretch, a cone, a ball or a flare it is no meridian of, or a
+  second bend — is sampled at the places of every face it bounds (#1311,
+  `tessellation/sampling/rim.rs`): the rows, the levels and the cut of each
+  round it is a meridian of, and those the circle takes on its own wall as any
+  other does, merged along the arc, two within the kernel's tolerance being
+  one and the round's kept. On the first ring's rows alone, a pipe turned in
+  space was declined `Undrawn`: its straight stretch had no angle of its grid
+  both its rims pass at a sample to be cut open at, nor had a ball in the
+  chart read about its rim, nor a second ring its own rows. An arc between one
+  round and planes stands on the round's rows alone. A face is cut at no row
   within a hundredth of a step of an end or a level of it, where the strip
   left beside it would be a sliver, its triangles nearer a face across a
   sharp edge than that face's chords sag (#956) — but where a wall runs
@@ -151,9 +162,13 @@ Back to the [`larissa_solid` index](README.md).
   rather than where its point reads back; a point the boundary only passes
   through along a meridian, a vertex where an edge of another face parts
   it, is no level of the strips; a face's meridians within `CLEAR` of each
-  other stand at one angle, and a loop laid through a pole's floor is moved
-  back onto the bits it was read at before the face is cut open at an
-  angle (`outline/strips.rs`, `outline/round.rs`, `outline/round/floors.rs`);
+  other stand at one angle, as do its latitude circles where the kernel's
+  tolerance at the round's radius makes them one too — a file writes a rim in
+  several arcs, each on a circle of its own (#1209), while two rims of a
+  shallow dome that near in angle may be two — and a loop laid through a
+  pole's floor is moved back onto the bits it was read at before the face is
+  cut open at an angle (`outline/strips.rs`, `outline/round.rs`,
+  `outline/round/floors.rs`);
   and a face winding round the tube is gridded for the crest even where all
   its rims stand at the inner equator, beside a shaft touching it there. A
   round's latitude

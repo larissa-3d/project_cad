@@ -22,7 +22,7 @@ use std::f64::consts::FRAC_PI_2;
 use glam::{DVec2, DVec3};
 use serde::{Deserialize, Serialize};
 
-use super::round::{ROUNDINGS, Round, polished};
+use super::round::{ROUNDINGS, Round, polished, rounding};
 use super::{canonical_direction, reference};
 use crate::brep::curve::Circle;
 
@@ -168,8 +168,7 @@ impl Sphere {
         let size = half * half + (speed * rest).abs();
         if discriminant.abs() <= ROUNDINGS * f64::EPSILON * size {
             let (root, off) = polished(&self.round(), origin, direction, -half / speed);
-            let along = (origin - self.origin).length() + (direction * root).length();
-            let on = off.abs() <= ROUNDINGS * f64::EPSILON * along.max(1.0);
+            let on = off.abs() <= rounding(self.origin, origin, (direction * root).length());
             return [on.then_some(root), None];
         }
         if discriminant < 0.0 {

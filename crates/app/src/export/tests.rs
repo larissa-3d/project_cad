@@ -49,6 +49,14 @@
 //!   and `a_step_export_writes_the_exact_solid_where_the_user_chose_and_says_where`
 //!   only hold that the file holds what the writer writes of the body, byte for
 //!   byte, not that those bytes are the ones written before this change
+//!
+//! Closes #1329 — the whole transcription is in
+//! `crates/solid/tests/a_step_solid_with_no_face_is_refused_read_or_written.rs`;
+//! this is the application's half of the export of an empty part.
+//! - A test exports an empty body and is told so, with no file left behind — a
+//!   new part, and one a cut took everything from: no place is asked, nothing is
+//!   written, and the message says why —
+//!   `a_step_export_of_a_part_holding_nothing_asks_no_destination_writes_nothing_and_says_so`
 
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
@@ -60,6 +68,7 @@ use larissa_part::{
 };
 use larissa_prefs::Command;
 use larissa_sketch::{DimensionTarget, SegmentId, WorkPlane};
+use larissa_solid::step::Unwritten;
 
 use super::{step, stl};
 use crate::export::export_request;
@@ -439,6 +448,40 @@ fn a_step_file_the_system_refuses_is_handed_back_as_an_error() {
         error.contains(&path.display().to_string()),
         "the error names the file refused: {error}"
     );
+}
+
+/// The block of [`a_block`], cut twice as deep as it is high.
+fn a_block_cut_away_whole() -> PartDocument {
+    let mut document = a_block();
+    document.apply(Operation::Extrude {
+        sketch: 0,
+        areas: document.areas_at(0, &[DVec2::new(5.0, 10.0)]),
+        distance: 20.0.into(),
+        mode: ExtrusionMode::Cut,
+    });
+    document
+}
+
+#[test]
+fn a_step_export_of_a_part_holding_nothing_asks_no_destination_writes_nothing_and_says_so() {
+    let refused = wording::export::unwritten(&Catalogue::french(), Unwritten::Empty);
+
+    for (what, mut document) in [
+        ("a new part", PartDocument::new("Platine", Utc::now())),
+        ("a block cut away whole", a_block_cut_away_whole()),
+    ] {
+        assert!(document.body().is_empty(), "{what} holds matter");
+        let files = InMemoryFiles::default();
+
+        let said = exported_to_step(&mut document, &files, never_asked);
+
+        assert_eq!(said.message.as_ref(), Some(&refused), "{what}");
+        assert_eq!(said.error, None, "{what}");
+        assert!(
+            !files.exists(Path::new("/")),
+            "{what} is written somewhere all the same"
+        );
+    }
 }
 
 #[test]

@@ -43,6 +43,7 @@ pub fn label(lang: &Catalogue, variables: &Variables, operation: &Operation) -> 
             .map(|first| label(lang, variables, first))
             .unwrap_or_default(),
         Operation::Variable(change) => variable(lang, variables, change),
+        Operation::Import(import) => lang.t_with("history.import", &[("name", import.name())]),
         Operation::CreateSketch { plane, on } => {
             lang.t_with("history.sketch", &[("plane", &laid_on(lang, plane, on))])
         }

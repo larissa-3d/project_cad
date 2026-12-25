@@ -54,12 +54,36 @@ It can:
   normal with a fixed sign; a cylinder the point of its axis nearest the origin,
   an axis with a fixed sign, and a reference direction `u` read off the axis
   alone, so that parallel cylinders share where their angles start. The face
-  carries which side the matter is on, not the surface.
+  carries which side the matter is on, not the surface. A rounding of the axis
+  may still turn `u` a quarter: a body read from a STEP file that writes one
+  wall twice has the curves round both faces read from the reference of the
+  wall they are laid on (#1209, `brep/listed/rewalled.rs`). Such a body has the
+  faces of one surface laid on one, as a raise or a turn would lay them: a face
+  is laid on a surface already there where it holds each edge of the face at its
+  two ends and at its thirds (`PLACES`, `brep/listed.rs`), never at its middle,
+  which on a whole circle stands across from its one end, both on every plane
+  through that diameter.
+- **A tolerance of its own.** A body carries the scale its places are told
+  apart at: its reach, and, read from a STEP file whose corners stand off their
+  edges, the slack they ask for (#1290, `brep/scale.rs`);
+  [`deciding_once.md`](deciding_once.md#deciding-once) says how that is taken.
+  The file such a body is written to declares the slack as its uncertainty
+  where it is the wider of the two.
+  A slack past 5e-3 mm, or one that would take two places of the body for one —
+  two of them nearer one another than twice the slack — is refused, naming the
+  edge that stands furthest off its corners (`brep/listed/room.rs`, which says
+  what it does not see).
 - **Parameters.** A plane is read in `(s, t)` along its `u` and `v`; a cylinder
   in `(θ, h)`, the angle from `u` and the height along the axis; a sphere or a
   torus in `(θ, φ)`, the angle about the axis and the angle along the meridian
   circle, so that every latitude circle and every meridian is a line of the
-  chart. Every curve on
+  chart. Where a torus's window is cut and a sphere has its poles, the step
+  that lays it keeps clear of its edges; a STEP file says nothing of it, so a
+  body read from one has both moved off its edges before it is laid (#1209,
+  `brep/listed/charted.rs`). A ball with a cylinder of the body on its axis
+  keeps that axis where two arcs of its rim only join at a pole: they are
+  meridians of the chart, and turned, its grid would no longer be lined up with
+  the cylinder's. Every curve on
   a cylinder or a cone is either a ruling or a graph over `θ`, a conic a plane
   cuts it along included, which is what point location, tessellation and the
   volume stand on.
@@ -109,14 +133,20 @@ It can:
   sphere keeps the origin, axis, `u` and `v` every cylinder of its axis has,
   the height `h_c` of its centre along the axis and its radius; a torus adds
   the ring radius `R`, signed as the profile reads it, and the seam its chart
-  is cut at. Both are read in `(θ, φ)` about the meridian circle's centre
-  `(h_c, R)`: `h(φ) = h_c + r sin φ`, `ρ(φ) = R + r cos φ`, and the normal
+  is centred on, cut at its antipode. Both are read in `(θ, φ)` about the
+  meridian circle's centre `(h_c, R)`: `h(φ) = h_c + r sin φ`, `ρ(φ) = R + r cos φ`, and the normal
   `N = A sin φ + radial(θ) cos φ` points away from that centre, the invariant
   the volume and `Face.flipped` stand on; near a horn, `ρ` is read as
   `(R − r) + 2 r cos²(φ/2)`, which keeps its bits at the point where the tube
   meets the axis. A sphere's poles are the two ends of the axis, a spindle's
-  its two ends short of it, a horn's one point on it; a ring has none, and
-  its chart is the window `(seam − π, seam + π]`. A face holds its poles as
+  its two ends short of it, a horn's one point on it; a ring has none. A
+  torus's chart is the window `(seam − π, seam + π]`: a ring's is centred on
+  the arc turned, and a spindle's or a horn's on the crest, `φ = 0`, wherever
+  on the lobe the arc stands, so that the lobe is whole in the window with its
+  low pole under its high one (#1316). Centred on an arc over or under the
+  ring of a tube wider than it, the window cut the lobe, one pole was read at
+  the far end of it, and a slice reaching neither was closed along that pole's
+  floor. A face holds its poles as
   vertices — `Face.poles`, at most two, a cone's apex among them — and a
   whole ball is one face with no loop and two poles, a whole ring one face
   with no loop and no vertex: both are legal on a closed surface, closed by
@@ -164,15 +194,22 @@ It can:
   ray through a sphere is the quadratic a wall gives, through a torus a
   quartic bracketed between the critical points of its own level; `Hits::At`
   carries four, and a graze is a doubtful hit (`ray/hits.rs`). The volume is
-  the flux of the position through the face, anchored at a pole
-  (`volume/round.rs`).
+  the flux of the position through the face, anchored at a pole, or at the
+  start of an edge where the face reaches none, and read from the anchor, so
+  that a shallow cap of a sphere of any radius keeps its digits (#1316,
+  `volume/round.rs`).
 - **Topology** is arenas of plain structs with `u32` ids: vertices with their
   point and the surfaces they lie on, edges with their curve and parameter
   range, faces with their surface, their side, and loops of oriented uses of
   edges. A loop has its face on its left, seen from outside the matter.
+- **The volume and the areas** are on [`the_volume.md`](the_volume.md).
 - **No seams.** A cylinder's face may go all the way round, and a whole ring
   torus too, its chart cut at a seam that is no edge. A whole circle is an
   edge with no vertex — which is how the application will want to pick it, and
-  how Parasolid holds it.
+  how Parasolid holds it — unless another edge ends on it: where a bore touches
+  a face, its rim runs from the end of the line they touch along back to it. A
+  STEP file gives every closed edge a vertex; it is read with it only where
+  another edge that is no seam ends there (`shared`, `step/read/shell.rs`,
+  #1334).
 - **Non-manifold edges** have four uses, or six: two blocks touching along an
   edge, a hole tangent to a wall.

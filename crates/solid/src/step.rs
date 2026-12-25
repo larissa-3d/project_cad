@@ -11,22 +11,32 @@ mod product;
 mod read;
 mod shell;
 
+use std::collections::BTreeSet;
+
 use crate::Body;
 use crate::body::caught::quietly;
-use crate::brep::{Declined, Listing, Scale};
+use crate::brep::{self, Declined, Listing, Scale, Unlaid};
 use instances::Instances;
+use read::Numbers;
 
-/// Why a body is not written: it is a drawing clipped behind a plane, or a
-/// mesh an STL file held, made of facets rather than of exact surfaces; or one of
-/// its curves no STEP entity holds would take a B-spline of more pieces than
-/// the cap to stand within the tolerance.
+/// The widest slack a body read from a file is given for its corners standing
+/// off its edges, in millimetres: half a hundredth, the smallest length the
+/// interface shows.
+const WIDEST_SLACK: f64 = 5e-3;
+
+/// Why a body is not written: it holds no matter, and a solid of no face says
+/// nothing to the program that opens it; it is a drawing clipped behind a plane,
+/// or a mesh an STL file held, made of facets rather than of exact surfaces; or
+/// one of its curves no STEP entity holds would take a B-spline of more pieces
+/// than the cap to stand within the tolerance.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Unwritten {
+    Empty,
     Faceted,
     Unfitted,
 }
 
-pub use Unwritten::{Faceted, Unfitted};
+pub use Unwritten::{Empty, Faceted, Unfitted};
 
 /// The body's exact solid, as [`of_bodies`] writes a part of one.
 pub fn of(body: &Body, millimetres_per_unit: f64) -> Result<String, Unwritten> {
@@ -35,18 +45,23 @@ pub fn of(body: &Body, millimetres_per_unit: f64) -> Result<String, Unwritten> {
 
 /// The exact solid of each body of one part, in their order and in
 /// millimetres, declaring the widest the kernel moves a surface by at the
-/// furthest of their reaches. One body refused refuses them all.
+/// furthest of their reaches, or the widest of their slacks where a body read
+/// from another file stands further off its own edges: declared finer, the
+/// file would be refused when read back. One body refused refuses them all.
 pub fn of_bodies(bodies: &[Body], millimetres_per_unit: f64) -> Result<String, Unwritten> {
+    if bodies.iter().any(Body::is_empty) {
+        return Err(Empty);
+    }
     let mut instances = Instances::new(millimetres_per_unit);
     let mut solids = Vec::new();
-    let mut reach: f64 = 0.0;
+    let mut scale = Scale::of(0.0);
     for body in bodies {
         let brep = body.brep().ok_or(Faceted)?;
         let solid = shell::written(&mut instances, &brep.listing())?;
         solids.push(format!("#{solid}"));
-        reach = reach.max(brep.reach());
+        scale = scale.joined(Scale::of(brep.reach()).slackened(brep.scale().slack()));
     }
-    let context = product::context(&mut instances, Scale::HAIR * Scale::of(reach).eps());
+    let context = product::context(&mut instances, scale.hair());
     let representation = instances.add(format!(
         "ADVANCED_BREP_SHAPE_REPRESENTATION('',({}),#{context})",
         solids.join(",")
@@ -58,18 +73,24 @@ pub fn of_bodies(bodies: &[Body], millimetres_per_unit: f64) -> Result<String, U
 /// Why a file is not read: it is not the clear text of an exchange file, or
 /// an instance in it does not hold what its keyword takes, by the instance
 /// when one is to blame; it holds no manifold solid, or it places one in a way
-/// not read; or one of its solids gives a reason of its own: a face of it stands on a surface of a kind the reader does not take —
-/// the first the shell lists, by its number, its name and its
-/// surface's keyword; another instance the solid is made of is of a kind the
-/// reader does not take where it stands, by its number and its keyword; its
-/// length unit, or the plane angle unit a cone of it is written in, is none
-/// the reader makes sense of, by its number; an edge it reads as the curve
-/// two surfaces meet along, or a vertex of a face, stands off them further
-/// than the file's uncertainty allows, by the edge's number; an end the file
-/// trims an edge's curve at, or a polyline's end, misses the edge's vertex
-/// there, by the edge's number; a face faces into the solid rather than out
-/// of it, by the face's number; or the kernel builds no body of what it
-/// holds.
+/// not read; or one of its solids gives a reason of its own: a closed shell of
+/// it, its outer one or a void's, lists no face, by the shell's number,
+/// answered before any face of the solid is read; a face of it stands on a
+/// surface of a kind the reader does not take — the first the shell lists, by
+/// its number, its name and its surface's keyword; another instance the solid
+/// is made of is of a kind the reader does not take where it stands, by its
+/// number and its keyword; its length unit, or the plane angle unit a cone of
+/// it is written in, is none the reader makes sense of, by its number; an edge
+/// it reads as the curve two surfaces meet along, or a vertex of a face, stands
+/// off them further than the file's uncertainty allows, by the edge's number;
+/// an end the file trims an edge's curve at, or a polyline's end, misses the
+/// edge's vertex there, by the edge's number; a corner stands so far off the
+/// edges that end there that no step could be taken on the solid, or so far
+/// that a ledge or a wall of it no thicker than that would be lost, by the
+/// number of the edge it stands furthest off, the first of them where it stands
+/// as far off several; a face faces into the solid rather than out of it, by
+/// the face's number; or the kernel builds no body of what it holds, or one
+/// that does not measure what it is drawn at, whole or on one of its faces.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Unread {
     Malformed {
@@ -77,6 +98,9 @@ pub enum Unread {
     },
     NoSolid,
     PlacedSolids,
+    EmptyShell {
+        shell: usize,
+    },
     UnheldSurface {
         face: usize,
         name: String,
@@ -95,6 +119,9 @@ pub enum Unread {
     TrimOffItsVertex {
         edge: usize,
     },
+    CornerOffItsEdges {
+        edge: usize,
+    },
     FaceInsideOut {
         face: usize,
     },
@@ -110,26 +137,52 @@ pub fn read(text: &str, millimetres_per_unit: f64) -> Result<Vec<Body>, Unread> 
     let listings = quietly(|| read::listings(text, millimetres_per_unit))
         .unwrap_or(Err(Unread::Declined(Declined::Panicked)))?;
     (listings.into_iter())
-        .map(|(listing, faces)| built(&listing, &faces))
+        .map(|(listing, numbers)| built(&listing, &numbers, WIDEST_SLACK / millimetres_per_unit))
         .collect()
 }
 
-/// The body of a solid's listing, held to the way its faces face, each face
-/// named by its number in the file.
-fn built(listing: &Listing, faces: &[usize]) -> Result<Body, Unread> {
-    let body = Body::listed(listing).map_err(Unread::Declined)?;
-    let inside_out = match body.brep() {
-        Some(brep) => {
-            quietly(|| facing::inside_out(brep)).ok_or(Unread::Declined(Declined::Panicked))?
-        }
-        None => None,
+/// The body of a solid's listing, given no slack past `widest`, rid of every
+/// edge listed along a curve that only stands in for the file's, and held to the
+/// way its faces face and to the volume it is drawn at, each face apart too, each
+/// face and each edge named by its number in the file.
+fn built(listing: &Listing, numbers: &Numbers, widest: f64) -> Result<Body, Unread> {
+    let named = |numbers: &[usize], rank: usize, unread: fn(usize) -> Unread| {
+        (numbers.get(rank).copied()).map_or(Unread::Declined(Declined::Unverified), unread)
     };
+    let body = Body::listed(listing, widest).map_err(|unlaid| match unlaid {
+        Unlaid::CornerOff { edge } => named(&numbers.edges, edge, |edge| {
+            Unread::CornerOffItsEdges { edge }
+        }),
+        Unlaid::Declined(declined) => Unread::Declined(declined),
+    })?;
+    if let Some((_, unread)) = (numbers.unless_gone.iter())
+        .find(|(beside, _)| !body.brep().is_some_and(|brep| gone_between(brep, *beside)))
+    {
+        return Err(unread.clone());
+    }
+    let (inside_out, measured) = quietly(|| {
+        let inside_out = body.brep().and_then(facing::inside_out);
+        (inside_out, body.measures_what_it_draws())
+    })
+    .ok_or(Unread::Declined(Declined::Panicked))?;
     match inside_out {
-        Some(rank) => Err(faces
-            .get(rank)
-            .map_or(Unread::Declined(Declined::Unverified), |&face| {
-                Unread::FaceInsideOut { face }
-            })),
+        Some(rank) => Err(named(&numbers.faces, rank, |face| Unread::FaceInsideOut {
+            face,
+        })),
+        None if !measured => Err(Unread::Declined(Declined::Unverified)),
         None => Ok(body),
     }
 }
+
+/// Whether the edges between two faces, by their ranks in the listing, are
+/// gone from the body: the two are one face, no edge of which it uses twice.
+fn gone_between(body: &brep::Body, beside: [usize; 2]) -> bool {
+    (body.face_ids().map(|face| body.face(face))).any(|face| {
+        let mut used = BTreeSet::new();
+        (beside.iter()).all(|&rank| face.numbers.contains(&(rank as u32)))
+            && (face.loops.iter().flatten()).all(|coedge| used.insert(coedge.edge))
+    })
+}
+
+#[cfg(test)]
+mod tests;

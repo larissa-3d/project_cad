@@ -75,8 +75,9 @@
 //! ten-thousandths apart and a ring of crossed triangles:
 //! `a_ball_turned_at_a_slant_joined_with_or_cut_by_a_shaft_along_z_through_its_centre_even_a_hair_under_its_radius_is_built_sound_and_of_the_arithmetic_s_volume`.
 //! Where those circles run within the drawing's reach of a pole of the
-//! ball's own chart (#962), the boolean is declined:
-//! `a_ball_turned_about_x_joined_with_or_cut_by_a_shaft_along_z_through_its_centre_is_declined_where_the_rims_pass_near_its_chart_s_poles_and_built_further_off`.
+//! ball's own chart (#962), the ball is read about the shaft's axis (#1209),
+//! and the boolean built as sound:
+//! `a_ball_turned_about_x_joined_with_or_cut_by_a_shaft_along_z_through_its_centre_is_built_sound_and_of_the_arithmetic_s_volume_even_where_the_rims_run_through_its_chart_s_poles`.
 //! The same with a plane a hair above a rim the first criterion's bore
 //! leaves is built sound, the plane laid onto the rim as it is beside a ball
 //! turned about z:
@@ -119,6 +120,13 @@
 //! far less than the drawing sees but more than the tolerance at the ball's
 //! radius, are read about one —
 //! `a_ball_cut_at_a_slant_through_its_pole_joined_with_or_cut_by_a_ball_of_its_centre_and_radius_turned_about_an_axis_a_hair_off_the_cut_s_is_built_sound_and_of_the_arithmetic_s_volume`.
+//!
+//! A ring and a cone whose axis runs through a sphere's centre along another
+//! than its chart's meet it along circles of their own axis, and the sphere is
+//! read about that one: a ball about x, and a ring or a cone at a slant to it
+//! whose rims run by its poles, join and each cut the other, built sound
+//! (#1209) —
+//! `a_ball_joined_with_or_cut_by_a_ring_or_a_cone_about_another_axis_through_its_centre_is_built_sound_and_of_the_arithmetic_s_volume`.
 //!
 //! The rest is held beside the code it reaches: a cone and a cylinder whose
 //! axis runs through a sphere's centre along another, and how far a plane
@@ -705,12 +713,6 @@ fn ball_and_shaft(radius: f64, from: f64) -> [f64; 4] {
     ]
 }
 
-/// The cosine of the angle off a sphere's chart axis the drawing lays a
-/// circle of another axis at, `tessellation/outline/central.rs`'s, which no
-/// public constant gives: a rim nearer a pole than that, about 2.9°, is no
-/// circle the drawing closes a face along (#962).
-const FRONT: f64 = 0.05;
-
 /// The shafts along z through the ball's centre the two tests below hold,
 /// each with where it starts and whether it stands a hair under the ball's
 /// radius: of radius 1 and 3, and of the ball's radius, touching it along its
@@ -774,40 +776,32 @@ fn a_ball_turned_at_a_slant_joined_with_or_cut_by_a_shaft_along_z_through_its_ce
 }
 
 /// The ball turned about x, and each of [`shafts`]. Those of 1 and 3 meet
-/// the sphere along circles far from its chart's poles, and are built as
-/// beside the ball turned at a slant. The rest meet it along its equator
-/// about z, or a few ten-thousandths either side of it, which runs through
-/// the poles of its chart about x: nearer them than [`FRONT`] lays a circle,
-/// no trace of the sphere reads the circle and the drawing leaves the face
-/// open, and each boolean is declined `Unsupported` rather than built so.
+/// the sphere along circles far from its chart's poles. The rest meet it
+/// along its equator about z, or a few ten-thousandths either side of it,
+/// which runs through the poles of its chart about x, nearer them than the
+/// drawing lays a circle of another axis (#962): the ball is read about z,
+/// the shaft's own axis, where those circles are latitudes (#1209). Each
+/// boolean is held as beside the ball turned at a slant.
 #[test]
-fn a_ball_turned_about_x_joined_with_or_cut_by_a_shaft_along_z_through_its_centre_is_declined_where_the_rims_pass_near_its_chart_s_poles_and_built_further_off()
+fn a_ball_turned_about_x_joined_with_or_cut_by_a_shaft_along_z_through_its_centre_is_built_sound_and_of_the_arithmetic_s_volume_even_where_the_rims_run_through_its_chart_s_poles()
  {
     let ball = ball_about(DVec3::X);
-    let beyond = (1.0 - FRONT * FRONT).sqrt();
-    for (radius, from, _) in shafts() {
+    for (radius, from, hair) in shafts() {
         let shaft = shaft_along_z_from(&ball, radius, from);
         let exactly = ball_and_shaft(radius, from);
+        let laid = ball_and_shaft(RADIUS, from);
+        let within = EXACT * (BALL + exactly[0]);
         for (index, (way, built)) in booleans(&ball, &shaft).into_iter().enumerate() {
             let what = format!(
                 "the ball turned about x {way} a shaft along z through its centre of radius \
                  {radius} from z = {from}"
             );
-            if radius / RADIUS > beyond {
-                assert_eq!(
-                    built.map(|body| body.volume()),
-                    Err(Declined::Unsupported),
-                    "{what}: its rims within {}° of the chart's poles",
-                    FRONT.asin().to_degrees()
-                );
+            let volumes = if hair {
+                vec![exactly[index], laid[index]]
             } else {
-                built_sound_holding_one_of(
-                    built,
-                    &[exactly[index]],
-                    EXACT * (BALL + exactly[0]),
-                    &what,
-                );
-            }
+                vec![exactly[index]]
+            };
+            built_sound_holding_one_of(built, &volumes, within, &what);
         }
     }
 }
@@ -1260,6 +1254,87 @@ fn a_half_ball_on_a_shaft_s_top_a_hair_wider_than_it_whose_meridian_arcs_end_a_h
                 EXACT * (BALL + laid[0]),
                 &what,
             );
+        }
+    }
+}
+
+/// `outline`, drawn on a plane holding the line through the origin along
+/// `axis`, its x the distance to that line and its y the height along it,
+/// turned whole about it.
+fn turned_outline(outline: Contour, axis: DVec3) -> Body {
+    let profile = exact(outline);
+    let frame = Frame {
+        origin: DVec3::ZERO,
+        u: axis.any_orthonormal_vector(),
+        v: axis,
+    };
+    let along_v = Axis {
+        origin: DVec2::ZERO,
+        direction: DVec2::Y,
+    };
+    Body::default()
+        .tool_turned(&profile, frame, &Turn::of(along_v, TAU, 0.0, &profile))
+        .expect("the exact kernel turns the outline")
+}
+
+/// A ring about the line through the origin along `axis`, its section a circle
+/// of 1.5 whose middle stands 4 from it, its volume, and what of it the ball
+/// holds. The two meet where the section's circle leaves the ball, `out` past
+/// the section's middle and as high either side of it; short of there the ring
+/// is the thinner, past it the ball, and the cubes of that height the two sums
+/// end on cancel.
+fn ring_about(axis: DVec3) -> (Body, f64, f64) {
+    let (far, section) = (4.0_f64, 1.5_f64);
+    let ring = turned_outline(Contour::circle(DVec2::X * far, section), axis);
+    let out = (RADIUS * RADIUS + far * far - section * section) / (2.0 * far) - far;
+    let high = (section * section - out * out).sqrt();
+    let turned = (out / section).asin() + PI / 2.0;
+    (
+        ring,
+        TAU * PI * far * section * section,
+        TAU * far * (out * high + section * section * turned),
+    )
+}
+
+/// A cone about the line through the origin along `axis`, 4 round 20 before it
+/// and 4.5 round 20 past it, its volume, and what of it the ball holds: the
+/// cone between the two heights its wall crosses the ball at, and the ball's
+/// cap past each.
+fn cone_about(axis: DVec3) -> (Body, f64, f64) {
+    let corners = [[0.0, -20.0], [4.0, -20.0], [4.5, 20.0], [0.0, 20.0]].map(DVec2::from);
+    let cone = turned_outline(Contour::straight(corners.to_vec()), axis);
+    let (middle, slope) = (4.25_f64, 0.0125_f64);
+    let between = |from: f64, to: f64| {
+        let [near, far] = [from, to].map(|height| middle + slope * height);
+        PI * (to - from) / 3.0 * (near * near + near * far + far * far)
+    };
+    let square = 1.0 + slope * slope;
+    let half = middle * slope;
+    let apart = (half * half + square * (RADIUS * RADIUS - middle * middle)).sqrt();
+    let [low, high] = [-apart, apart].map(|apart| (apart - half) / square);
+    (
+        cone,
+        between(-20.0, 20.0),
+        between(low, high) + cap(RADIUS - high) + cap(RADIUS + low),
+    )
+}
+
+#[test]
+fn a_ball_joined_with_or_cut_by_a_ring_or_a_cone_about_another_axis_through_its_centre_is_built_sound_and_of_the_arithmetic_s_volume()
+ {
+    let ball = ball_about(DVec3::X);
+    let ring = ring_about(DVec3::new(1.0, 2.0, 3.0).normalize());
+    let cone = cone_about(DVec3::ONE.normalize());
+    for (name, (other, volume, shared)) in [("ring", ring), ("cone", cone)] {
+        let left = [
+            BALL + volume - shared,
+            BALL + volume - shared,
+            BALL - shared,
+            volume - shared,
+        ];
+        for ((way, built), left) in booleans(&ball, &other).into_iter().zip(left) {
+            let what = format!("the ball about x {way} a {name} at a slant through its centre");
+            built_sound_holding_one_of(built, &[left], EXACT * BALL, &what);
         }
     }
 }

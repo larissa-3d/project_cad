@@ -104,12 +104,25 @@ Back to the [crate page](README.md).
 | The exact kernel's triangles, every edge sampled once | `solid/src/brep/tessellation.rs` and `tessellation/` | `Body::triangles(tolerance)` |
 
 - A body built from a listing rather than laid by an operation: its faces and edges answering to
-  their rank in the listing, its surfaces shared where a raise or a turn would share them, its scale
+  their rank in the listing, a ring with an edge ending on the cut of its chart cut elsewhere and a
+  ball whose rim runs through a pole of its own read about another axis before it is laid, but where
+  two arcs only join there and a cylinder stands on its axis (#1209),
+  its surfaces shared where a raise or a turn would share them, each curve two walls meet along
+  read from the reference of the wall its face is laid on (#1209), its scale
   read from its own reach and each corner made to lie on the surfaces of the faces round it, tidied
-  and verified as an operation's result is; declined when the listing bounds no solid or the kernel
-  cannot draw it whole (#1185)
-  File: `solid/src/brep/listed.rs`, `solid/src/body/exact/listed.rs`
-  Way in: `brep::Body::listed`, `Body::listed`, `tidied`, `Laying`
+  and verified as an operation's result is; laid again at a slack of its own where its corners stand
+  off the edges that end there or the faces round them by more than its tolerance, so that a later
+  step takes it (#1290), and refused by the edge furthest off where that slack is past the widest
+  asked for or would take two places of the body for one; declined when the listing bounds no solid
+  or the kernel cannot draw it whole (#1185), and held by its reader, each face apart and all of them
+  together, to the volume it is drawn at, as near as its triangles tell it (#1209)
+  File: `solid/src/brep/listed.rs`, `solid/src/brep/listed/charted.rs`,
+  `solid/src/brep/listed/rewalled.rs`, `solid/src/brep/listed/off.rs`,
+  `solid/src/brep/listed/room.rs`, `solid/src/brep/scale.rs`, `solid/src/body/exact/listed.rs`,
+  `solid/src/brep/volume/shares.rs`
+  Way in: `brep::Body::listed`, `Body::listed`, `Unlaid`, `charted`, `rewalled`, `slack_wanted`, `furthest`,
+  `crowded`, `Stretch::approaches`, `Scale::slack`, `Scale::hair`, `tidied`, `Laying`,
+  `measures_what_it_draws`, `Body::shares`, `Drawn::shares`, `brep::Body::folded`
 
 | What one is after | File | Way in |
 | --- | --- | --- |
@@ -118,6 +131,8 @@ Back to the [crate page](README.md).
 | Whether two triangles cross or lie on each other: the one definition the tessellation's folds refuse a flip by and `uncrossed` reads, with `NEAR` and `reach` (#762) | `solid/src/brep/crossing.rs` | `crossing`, `Facet`, `NEAR`, `reach` |
 | Whether a whole surface passes through itself, every two of its triangles near each other weighed: what a drawing is cut again by, and `uncrossed` reads (#786) | `solid/src/brep/crossing/whole.rs` and `whole/` | `first_crossing` |
 | The ways a body cut wrong is cut again, finer, with the relays of a third wall dropped or with the places two edges touch at joined, in the order they are tried (#755, #786, #866, #872) | `solid/src/brep/tessellation.rs`, `tessellation/contact/own.rs`, `tessellation/sampling/touches.rs` | `Cutting`, `AGAIN`, `contact::relays`, `Samples::join_touches` |
+| How many triangles may be looked at for the folds of a body that stay before a cut is given up, and the one way tried then (#1335) | `solid/src/brep/tessellation.rs` | `LOOKED_AT`, `LOOKED_AT_EACH`, `ONCE_GIVEN_UP` |
+| The triangles near one, and along its sides, without trying them all, as the folds are undone (#1335) | `solid/src/brep/tessellation/folds/nearby.rs`, `folds/sides.rs` | `Nearby::near`, `Sides::beyond`, `Folds::given_up` |
 | Whether a surface passes through itself along a line of edges, which no two triangles show alone: the one rule `uncrossed` reads and the folds' clear flips are held to (#768) | `solid/src/brep/crossing/lines.rs` | `Lines`, `passes_along` |
 | Solids drawn at random, shrunk and printed as Rust | `solid/tests/random_solids/` | `Case::drawn`, `Case::smaller`, `check` |
 | A campaign over random solids | `solid/tests/every_solid_keeps_its_rules.rs` | `a_campaign_of_random_solids_keeps_every_rule` |

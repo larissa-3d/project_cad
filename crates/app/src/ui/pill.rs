@@ -32,18 +32,37 @@ pub const fn bottom_below_the_edge(row_height: f32) -> f32 {
 /// A short run of text on a rounded patch of its own, set apart from what
 /// stands beside it on a bar.
 pub fn pill(ui: &mut Ui, text: &str) -> Response {
+    patch(ui, |ui| note(ui, text, TEXT_BUTTON))
+}
+
+/// The same, no wider than `widest`: a text too long for it is cut short, the
+/// whole of it on hover.
+pub fn pill_within(ui: &mut Ui, text: &str, widest: f32) -> Response {
+    let said = RichText::new(text)
+        .color(TEXT_BUTTON)
+        .size(TYPOGRAPHY_SIZES_DETAIL);
+    patch(ui, |ui| cut_short(ui, said, widest - 2.0 * SPACING_L))
+}
+
+fn patch(ui: &mut Ui, contents: impl FnOnce(&mut Ui) -> Response) -> Response {
     Frame::new()
         .fill(BACKGROUND_HOVER)
         .corner_radius(RADIUS_BUTTON)
         .inner_margin(Margin::symmetric(SPACING_L as i8, SPACING_S as i8))
-        .show(ui, |ui| {
-            ui.label(
-                RichText::new(text)
-                    .color(TEXT_BUTTON)
-                    .size(TYPOGRAPHY_SIZES_DETAIL),
-            )
-        })
+        .show(ui, contents)
         .inner
+}
+
+/// A name on a bar in the strongest ink, no wider than `widest`, cut short as
+/// `pill_within` cuts its text.
+pub fn name_within(ui: &mut Ui, name: &str, widest: f32) -> Response {
+    let name = RichText::new(name).strong();
+    ui.scope(|ui| cut_short(ui, name, widest)).inner
+}
+
+fn cut_short(ui: &mut Ui, text: RichText, widest: f32) -> Response {
+    ui.set_max_width(widest.min(ui.available_width()).max(0.0));
+    ui.add(Label::new(text).truncate())
 }
 
 /// A pill standing over a view, its middle on the view's and its top a little

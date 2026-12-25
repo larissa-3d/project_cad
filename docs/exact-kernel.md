@@ -12,13 +12,14 @@ says what was reached on which day.
 This page is an index. The design and the state of the exact kernel are now pages of the agents' tree, one per subject and short enough to read at once; start from the [index of the pages](agents/README.md) or pick one below. A section too long for one page is cut at an item of its list, and each item is on exactly one page; only decision 2 of "Deciding once" is one item cut in two, at a sentence, and its halves are on two pages.
 
 - [`the_body.md`](agents/solid/the_body.md): The body and what it can do. Sections: What the kernel can do, and what is left (opening; computing the part; raising a profile whose loops touch); The body.
+- [`the_volume.md`](agents/solid/the_volume.md): The volume and the areas. Sections: The body (the volume and the areas; a body read from a STEP file measures what it is drawn at).
 - [`turning.md`](agents/solid/turning.md): Turning a profile. Sections: What the kernel can do, and what is left (turning a profile; the surfaces decided); Turning.
 - [`face_and_edge_names.md`](agents/solid/face_and_edge_names.md): The numbers of faces, the names of edges and vertices. Sections: What the kernel can do, and what is left (numbering faces; naming edges and vertices).
 - [`chamfer_a_straight_edge.md`](agents/solid/chamfer_a_straight_edge.md): Chamfering one straight edge. Sections: What the kernel can do, and what is left (chamfer one straight edge).
 - [`fillet_a_straight_edge.md`](agents/solid/fillet_a_straight_edge.md): Filleting one straight edge. Sections: What the kernel can do, and what is left (fillet one straight edge).
 - [`fill_a_concave_edge.md`](agents/solid/fill_a_concave_edge.md): Filling a concave straight edge. Sections: What the kernel can do, and what is left (fill a concave straight edge).
 - [`chamfer_and_fillet_a_circular_edge.md`](agents/solid/chamfer_and_fillet_a_circular_edge.md): Chamfering and filleting a circular edge. Sections: What the kernel can do, and what is left (chamfer and fillet a circular edge).
-- [`declined_cases.md`](agents/solid/declined_cases.md): What it declines, and what it tells apart first. Sections: What the kernel can do, and what is left (decline with a reason; tell faces at a slant from faces that cross; refuse a revolution with an ellipse).
+- [`declined_cases.md`](agents/solid/declined_cases.md): What it declines, and what it tells apart first. Sections: What the kernel can do, and what is left (decline with a reason; tell faces at a slant from faces that cross; refuse a revolution with an ellipse); what a STEP file is declined for on purpose.
 - [`what_is_left.md`](agents/solid/what_is_left.md): What is left, and what is known and still open. Sections: What the kernel can do, and what is left (Left, in the order #497 set; Known and still open).
 - [`scope.md`](agents/solid/scope.md): Scope. Sections: Scope.
 - [`deciding_once.md`](agents/solid/deciding_once.md): Deciding once, and the surface identity. Sections: Deciding once (opening; decision 1; decision 2, first half).

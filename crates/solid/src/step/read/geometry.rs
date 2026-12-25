@@ -24,6 +24,29 @@ pub(super) struct Bounding<'a> {
     pub edge: usize,
 }
 
+/// The kernel's curve an edge follows, whether its parameter grows the way
+/// the file's does, and the points of the file's curve it was found through:
+/// none where the file writes the curve itself. Where the kernel's curve only
+/// stands in for the file's, on an edge that goes away once the shell is
+/// tidied, what the file is declined as if that edge does not go.
+pub(super) struct Followed {
+    pub curve: Curve,
+    pub agrees: bool,
+    pub points: Vec<DVec3>,
+    pub unless_gone: Option<Unread>,
+}
+
+impl Followed {
+    pub(super) fn written(curve: Curve, agrees: bool) -> Followed {
+        Followed {
+            curve,
+            agrees,
+            points: Vec::new(),
+            unless_gone: None,
+        }
+    }
+}
+
 /// What the face lying on a surface tells of it, which a surface swept twice
 /// needs to know which part of it the face is on: the points of the face's
 /// vertices, and whether it faces the way the file's surface does as its
@@ -87,13 +110,13 @@ impl Exchange {
         }
     }
 
-    /// The curve of an edge, and whether its parameter grows the way the
-    /// file's does. A curve on surfaces, a seam's among them, is the curve in
-    /// space it carries: the kernel reads its own curve on each surface. One
-    /// carrying another curve on surfaces is malformed, which is what keeps a
-    /// file naming them round in a loop from being followed for ever. A
-    /// rational B-spline is read as any B-spline is, its poles weighed.
-    pub(super) fn curve(&self, number: usize, along: &Bounding) -> Result<(Curve, bool), Unread> {
+    /// The curve of an edge. A curve on surfaces, a seam's among them, is the
+    /// curve in space it carries: the kernel reads its own curve on each
+    /// surface. One carrying another curve on surfaces is malformed, which is
+    /// what keeps a file naming them round in a loop from being followed for
+    /// ever. A rational B-spline is read as any B-spline is, its poles
+    /// weighed.
+    pub(super) fn curve(&self, number: usize, along: &Bounding) -> Result<Followed, Unread> {
         if let Some(spline) = self.rational(number)? {
             return self.fitted(&spline, along);
         }
@@ -114,12 +137,14 @@ impl Exchange {
                 let vector = self.expect(curve.reference(2)?, "VECTOR")?;
                 let direction = self.direction(vector.reference(1)?)?;
                 let line = Line::through(origin, direction);
-                Ok((Curve::Line(line), line.direction.dot(direction) > 0.0))
+                let agrees = line.direction.dot(direction) > 0.0;
+                Ok(Followed::written(Curve::Line(line), agrees))
             }
             "CIRCLE" => {
                 let (center, axis) = self.placement(curve.reference(1)?)?;
                 let circle = Circle::about(center, axis, self.radius(&curve, 2)?);
-                Ok((Curve::Circle(circle), circle.axis.dot(axis) > 0.0))
+                let agrees = circle.axis.dot(axis) > 0.0;
+                Ok(Followed::written(Curve::Circle(circle), agrees))
             }
             "ELLIPSE" | "HYPERBOLA" | "PARABOLA" => self.conic(&curve, along),
             "TRIMMED_CURVE" => self.trimmed(&curve, along),

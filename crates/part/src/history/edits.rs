@@ -1,7 +1,7 @@
 //! Which sketch an operation edits, which is what files it under a step of
 //! the design.
 
-use super::{MirrorAsked, Operation};
+use super::{EllipseResize, MirrorAsked, Operation};
 
 impl Operation {
     /// The sketch this operation edits, when it edits one.
@@ -23,6 +23,7 @@ impl Operation {
     pub(crate) fn edits(&self) -> Option<usize> {
         match self {
             Self::CreateSketch { .. }
+            | Self::Import(_)
             | Self::Extrude { .. }
             | Self::Revolve { .. }
             | Self::CreateSketchOnSection { .. }
@@ -43,7 +44,7 @@ impl Operation {
             | Self::MovePoint { sketch, .. }
             | Self::ResizeCircle { sketch, .. }
             | Self::ResizeArc { sketch, .. }
-            | Self::ResizeEllipse { sketch, .. }
+            | Self::ResizeEllipse(EllipseResize { sketch, .. })
             | Self::MoveMany { sketch, .. }
             | Self::MoveSegment { sketch, .. }
             | Self::TurnShape { sketch, .. }

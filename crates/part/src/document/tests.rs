@@ -6,15 +6,22 @@
 //!   `a_part_s_sketches_and_extrusions_are_counted_from_its_index_with_no_step_read`;
 //!   what is counted is what the part shows once opened, decided on the way —
 //!   `an_undone_extrusion_is_not_counted_among_what_a_part_holds`
+//!
+//! What a part does with a STEP file its reader no longer takes is held here
+//! too; the criteria of #1196 are transcribed in
+//! `crates/part/tests/an_import_is_made_a_part_of_its_own.rs`.
 
 use larissa_sketch::{DimensionTarget, SegmentId, WorkPlane};
 use std::path::Path;
 
 use crate::adapters::InMemoryFiles;
-use crate::history::PointRef;
+use crate::broken::Broken;
+use crate::history::{Import, PointRef};
 use glam::DVec2;
 
 use super::*;
+
+mod made_editable_in;
 
 fn at(text: &str) -> DateTime<Utc> {
     text.parse().expect("a date")
@@ -416,6 +423,66 @@ fn an_undone_extrusion_is_not_counted_among_what_a_part_holds() {
         }),
         "the line says what the part shows once opened, and an extrusion waiting to \
          be redone is not shown",
+    );
+}
+
+/// FreeCAD's box of 40 by 30 by 20 mm, bored through along Z by a hole of
+/// radius 6.
+const BOX_WITH_A_HOLE: &[u8] =
+    include_bytes!("../../../solid/tests/fixtures/a_box_with_a_hole_exported_by_freecad.step");
+
+#[test]
+fn a_part_whose_step_file_is_no_longer_read_opens_on_its_cache_and_keeps_the_file() {
+    let expected = 40.0 * 30.0 * 20.0 - std::f64::consts::PI * 6.0 * 6.0 * 20.0;
+    let holds_the_box =
+        |part: &PartDocument| (part.body().volume() - expected).abs() <= 1e-9 * expected;
+    let files = InMemoryFiles::default();
+    let path = Path::new("/parts/piece.lpart");
+    let now = at("2026-12-23T10:00:00Z");
+    let read = Import::new("box.step", BOX_WITH_A_HOLE)
+        .body()
+        .expect("the box is read")
+        .clone();
+    let no_longer_read: &[u8] = b"ISO-10303-21; what a reader before this one took";
+    let mut part = PartDocument::new("Test", now);
+    part.metadata.schema_version = 2;
+    part.apply(Operation::Import(
+        Import::new("box.step", no_longer_read).read_as(read),
+    ));
+    assert!(holds_the_box(&part), "the part does not stand on the box");
+    part.put_away(&files, path, now)
+        .expect("the part is put away");
+
+    let mut reopened = PartDocument::load(&files, path)
+        .unwrap_or_else(|error| panic!("a part with a valid cache does not open: {error:?}"));
+    assert!(
+        holds_the_box(&reopened),
+        "opened on its cache, the part holds {} mm³, not {expected} mm³",
+        reopened.body().volume()
+    );
+    reopened.rewind_to(1);
+    assert_eq!(
+        reopened.state.broken,
+        [Broken::Operation(1)],
+        "replayed on a file no longer read, the import is not said to be broken"
+    );
+
+    reopened
+        .save(&files, path, now)
+        .expect("the part is saved all the same");
+    let bytes = files.read(path).expect("the archive is there");
+    let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).expect("a zip archive");
+    assert_eq!(
+        read_entry(&mut archive, "design/import-0/source.step")
+            .expect("the STEP file is in the archive")
+            .as_bytes(),
+        no_longer_read,
+        "the file no longer read is not kept as it was"
+    );
+    let refused = PartDocument::load(&files, path).map(|part| part.body().volume());
+    assert!(
+        matches!(refused, Err(PartFileError::Unread(_))),
+        "with no cache and a file no longer read, the part comes back as {refused:?}"
     );
 }
 

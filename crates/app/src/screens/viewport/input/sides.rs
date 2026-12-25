@@ -4,6 +4,7 @@
 //! preview shown while the hand moves, and the step written once on release.
 
 use larissa_part::Operation;
+use larissa_part::history::EllipseResize;
 use larissa_sketch::{Curved, LengthOutcome, SegmentId, SideDrag, Turn};
 
 use crate::screens::SketchContext;
@@ -127,11 +128,11 @@ pub(super) fn resize_operation(index: usize, curve: Curved, reach: f64) -> Opera
             arc,
             reach,
         },
-        Curved::Ellipse(ellipse) => Operation::ResizeEllipse {
+        Curved::Ellipse(ellipse) => Operation::ResizeEllipse(EllipseResize {
             sketch: index,
             ellipse,
             reach,
-        },
+        }),
     }
 }
 

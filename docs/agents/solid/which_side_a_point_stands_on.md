@@ -99,7 +99,13 @@ Each sign decision the exact kernel takes on points is one of three kinds.
   `GRAZING`, or one within `eps` of where the ray starts is a doubt, and the
   ray is cast again along the next of eight directions; the way a crossing
   goes through is read only past `GRAZING`. Where a ray meets a surface is a
-  root of a quadratic or a quartic: a curve.
+  root of a quadratic or a quartic: a curve. A root of a torus, and the
+  one a cone or a sphere is met at where its two stand a hair apart, is kept
+  only where it lands on the surface to rounding (`surface/round.rs`,
+  `rounding`), counted from how far the surface and the line stand from the
+  origin of the coordinates, not only from each other:
+  read from their distance apart alone, a torus carried far lost a root, and
+  the part was refused as a face inside out (#1328).
 - **The location of a point in a face** (`domain.rs`, `domain/crossing.rs`):
   tolerance. A point within `eps` of an edge or a pole is on the boundary,
   and only past it is the parity of the heights above it counted; an

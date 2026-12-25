@@ -21,12 +21,24 @@ pub struct TitleBar<'a> {
     pub path: &'a Path,
     pub view: String,
     /// What stands on the bar for as long as the part is a body read from
-    /// another program's file.
+    /// another program's file, or a part made from one.
     pub notice: Option<String>,
+    /// The way to a part of one's own, on a part that is a body read from
+    /// another program's file.
+    pub make_editable: Option<MakeEditable>,
     pub said: Option<Said<'a>>,
     pub alerts: Vec<Alert>,
     /// How many alerts there are, while there is one.
     pub alerts_button: Option<AlertsButton>,
+}
+
+/// « Rendre modifiable (expérimental)… »: greyed when the file gives no part
+/// of one's own.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MakeEditable {
+    pub enabled: bool,
+    /// What it does, or why it is greyed.
+    pub on_hover: String,
 }
 
 /// What the title bar holds from one frame to the next: the error on its
@@ -176,9 +188,8 @@ impl<'a> TitleBar<'a> {
             name: document.name(),
             path,
             view: standing_on(lang, standing),
-            notice: document
-                .is_reference()
-                .then(|| reference_notice(path, lang)),
+            notice: notice(document, path, lang),
+            make_editable: make_editable(document, lang),
             said: error
                 .map(Said::Error)
                 .or(editor.message.as_deref().map(Said::Message)),
@@ -237,13 +248,29 @@ fn blends_not_built<'a>(
     })
 }
 
-/// That the part is a reference, named by the file it was read from.
-fn reference_notice(path: &Path, lang: &Catalogue) -> String {
-    let file = path.file_name().map_or_else(
-        || path.display().to_string(),
-        |name| name.to_string_lossy().into_owned(),
-    );
-    lang.t_with("app.reference_notice", &[("file", &file)])
+/// That the part is a reference, named by the file it was read from, or that
+/// it was made from an import, named by the file it keeps a copy of.
+fn notice(document: &PartDocument, path: &Path, lang: &Catalogue) -> Option<String> {
+    if document.is_reference() {
+        let file = path.file_name().map_or_else(
+            || path.display().to_string(),
+            |name| name.to_string_lossy().into_owned(),
+        );
+        return Some(lang.t_with("app.reference_notice", &[("file", &file)]));
+    }
+    let import = document.stands_on_an_import()?;
+    Some(lang.t_with("app.import_notice", &[("file", import)]))
+}
+
+fn make_editable(document: &PartDocument, lang: &Catalogue) -> Option<MakeEditable> {
+    let refused = document.why_not_editable();
+    document.is_reference().then(|| MakeEditable {
+        enabled: refused.is_none(),
+        on_hover: refused.map_or_else(
+            || lang.t("making_editable.what_it_does"),
+            |why| wording::making_editable::why_not(lang, why),
+        ),
+    })
 }
 
 fn counted(alerts: &[Alert], lang: &Catalogue) -> Option<AlertsButton> {

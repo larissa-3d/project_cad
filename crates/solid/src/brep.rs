@@ -6,6 +6,7 @@
 
 mod assembly;
 mod canonical;
+mod chart;
 mod combine;
 mod conic;
 pub(crate) mod crossing;
@@ -37,6 +38,7 @@ pub(crate) use combine::VIEWED;
 pub use conic::{Arm, Conic, On, Round};
 pub use curve::{Circle, Curve, Line, Meet, Wall};
 pub use domain::Location;
+pub(crate) use listed::Unlaid;
 pub use listing::{ListedEdge, ListedFace, Listing};
 pub use meet::{Configuration, Meeting, Node};
 pub use names::{EdgeName, Lost, VertexName};
@@ -91,14 +93,18 @@ pub enum Declined {
     Unsupported,
     /// Two curves touch more closely than their curvatures can order.
     Tie,
-    /// The result failed the check of its own listing.
+    /// The result failed the check of its own listing, or, read from a file,
+    /// does not measure what it is drawn at.
     Unverified,
     /// Not written yet.
     Unfinished,
-    /// The body was built, but a face of it could not be cut into triangles:
-    /// drawn, it would show a hole where there is matter. Never said by the
-    /// kernel itself: [`crate::Body`] draws what it builds, and declines what
-    /// it cannot draw whole.
+    /// The body was built, but a face of it could not be cut into triangles, or
+    /// still folded onto another once the count of triangles looked at for the
+    /// folds that stay ran out, and no other way of cutting it tried came out
+    /// right (#1335): drawn, it would show a hole where there is matter, or a
+    /// skin passing through itself. Never said by the kernel itself:
+    /// [`crate::Body`] draws what it builds, and declines what it cannot draw
+    /// whole.
     Undrawn,
     /// The kernel stopped on a bug of its own. Never said by the kernel
     /// itself: [`crate::Body`] catches the stop, so that a shape nobody tried

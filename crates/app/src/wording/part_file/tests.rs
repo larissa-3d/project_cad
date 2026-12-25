@@ -37,6 +37,26 @@
 //! - A placement form the reader cannot read is declined, for a file of one
 //!   solid too, so the sentence counts no solids —
 //!   `a_step_of_solids_moved_into_place_is_told_it_is_the_placement_that_is_not_read`
+//!
+//! Closes #1290 — the whole transcription is in
+//! `crates/solid/tests/a_step_part_whose_corners_stand_off_its_edges.rs`; this
+//! is the sentence the interface says for a STEP refused by its corners.
+//! - A file whose corners are past the cap is refused on opening, with a
+//!   reason of its own: it names the corner by an edge that ends there —
+//!   `a_step_refused_for_a_corner_is_told_which_edge_the_corner_ends`; told
+//!   apart, the three naming one edge, from an edge off its faces and from a
+//!   trim off its corner —
+//!   `every_other_way_a_step_file_is_declined_is_told_apart_naming_what_it_stops_at`
+//!
+//! Closes #1329 — the whole transcription is in
+//! `crates/solid/tests/a_step_solid_with_no_face_is_refused_read_or_written.rs`;
+//! this is the sentence the interface says for a STEP of an empty solid.
+//! - Reading: a solid whose `CLOSED_SHELL` lists no face is refused by a reason
+//!   of its own, said in French in the window like the others: the solid is
+//!   empty, by the number of its shell —
+//!   `a_step_of_a_solid_with_no_face_is_told_which_shell_is_empty`; told apart
+//!   from every other —
+//!   `every_other_way_a_step_file_is_declined_is_told_apart_naming_what_it_stops_at`
 
 use std::collections::BTreeSet;
 
@@ -225,8 +245,29 @@ fn a_step_of_solids_moved_into_place_is_told_it_is_the_placement_that_is_not_rea
 }
 
 #[test]
+fn a_step_refused_for_a_corner_is_told_which_edge_the_corner_ends() {
+    let said = declined(Unread::CornerOffItsEdges { edge: 94 });
+
+    assert_eq!(
+        said,
+        "Le sommet au bout de l'arête #94 de ce fichier STEP en est trop éloigné : \
+         le solide ne se ferme pas à cet endroit."
+    );
+}
+
+#[test]
+fn a_step_of_a_solid_with_no_face_is_told_which_shell_is_empty() {
+    let said = declined(Unread::EmptyShell { shell: 166 });
+
+    assert_eq!(
+        said,
+        "Le solide que décrit ce fichier STEP est vide : sa coque #166 n'a aucune face."
+    );
+}
+
+#[test]
 fn every_other_way_a_step_file_is_declined_is_told_apart_naming_what_it_stops_at() {
-    let ways: [(Unread, &[&str]); 10] = [
+    let ways: [(Unread, &[&str]); 12] = [
         (Unread::Malformed { entity: Some(12) }, &["#12"]),
         (Unread::Malformed { entity: None }, &[]),
         (Unread::NoSolid, &[]),
@@ -240,8 +281,10 @@ fn every_other_way_a_step_file_is_declined_is_told_apart_naming_what_it_stops_at
         ),
         (Unread::UnheldUnit { entity: 431 }, &["#431"]),
         (Unread::EdgeOffItsFaces { edge: 585 }, &["#585"]),
-        (Unread::TrimOffItsVertex { edge: 71 }, &["#71"]),
+        (Unread::TrimOffItsVertex { edge: 585 }, &["#585"]),
+        (Unread::CornerOffItsEdges { edge: 585 }, &["#585"]),
         (Unread::FaceInsideOut { face: 17 }, &["#17"]),
+        (Unread::EmptyShell { shell: 166 }, &["#166"]),
         (Unread::Declined(Declined::Unsupported), &[]),
     ];
 
@@ -252,6 +295,10 @@ fn every_other_way_a_step_file_is_declined_is_told_apart_naming_what_it_stops_at
     })]);
     for (unread, told) in ways {
         let sentence = declined(unread.clone());
+        assert!(
+            !sentence.starts_with("part_file."),
+            "{unread:?} is told by a key the catalogue does not hold: {sentence}"
+        );
         for each in told {
             assert!(
                 sentence.contains(each),
@@ -263,7 +310,7 @@ fn every_other_way_a_step_file_is_declined_is_told_apart_naming_what_it_stops_at
 
     assert_eq!(
         said.len(),
-        11,
+        13,
         "two ways a STEP file is declined read the same: {said:?}"
     );
 }

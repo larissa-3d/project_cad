@@ -7,10 +7,9 @@
 
 use glam::{DVec3, DVec4};
 
-use super::geometry::Bounding;
+use super::geometry::{Bounding, Followed};
 use super::text::Value;
 use super::{Entity, Exchange};
-use crate::brep::Curve;
 use crate::step::Unread;
 
 /// A B-spline curve as a file writes it: the record it is named by, its
@@ -63,13 +62,9 @@ impl Exchange {
         }))
     }
 
-    pub(super) fn fitted(
-        &self,
-        spline: &Spline,
-        along: &Bounding,
-    ) -> Result<(Curve, bool), Unread> {
+    pub(super) fn fitted(&self, spline: &Spline, along: &Bounding) -> Result<Followed, Unread> {
         let samples = self.samples(spline)?;
-        self.between(&spline.named, along, &samples)
+        self.between(&spline.named, along, samples)
     }
 
     /// Points of a B-spline, two in each of its knot spans, in the order its

@@ -46,10 +46,14 @@ pub use broken::Broken;
 pub use compaction::compact;
 pub use copying::Capped;
 pub use dimensioning::DimensionOutcome;
-pub use document::{Glance, PartDocument, PartMetadata, Refused, SCHEMA_VERSION, StepCounts, Use};
+pub use document::{
+    Glance, NotEditable, NotMade, PartDocument, PartMetadata, Refused, SCHEMA_VERSION, StepCounts,
+    Use,
+};
 #[cfg(any(test, feature = "test-support"))]
 pub use drawn_to_order::Recipe;
 pub use errors::PartFileError;
+pub use file_name::{PART_EXTENSION, is_a_step};
 pub use formula::{Formula, Unreadable};
 pub use history::{ExtrusionMode, History, Operation, PointRef, RevolutionAxis};
 pub use outcome::Outcome;

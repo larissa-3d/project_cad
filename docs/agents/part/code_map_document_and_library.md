@@ -7,7 +7,7 @@ Back to the [crate page](README.md).
 | --- | --- | --- |
 | Changing the variables, and what is refused | `part/src/document/variables.rs` | `PartDocument::change_variable`, `Refused`, `Use`, `uses_of`, `formula_of` |
 | The variables through a compaction | `part/src/compaction/variables.rs` | `compact_variables`, `Renumbered` |
-| The `.lpart` file (zip) | `part/src/document.rs` | `PartDocument`, `SCHEMA_VERSION = 1` |
+| The `.lpart` file (zip) | `part/src/document.rs` | `PartDocument`, `SCHEMA_VERSION = 2` |
 
 - A part read from a STEP file: the bodies another program drew, one for each solid, named after the
   file and held as they were read, with no history to replay and never written back over the file nor
@@ -16,10 +16,28 @@ Back to the [crate page](README.md).
   File: `part/src/document/reference.rs`, `part/src/document.rs`, `part/src/document/insertion.rs`,
   `part/src/document/variables.rs`
   Way in: `PartDocument::imported`, `is_reference`, `bodies`, `Refused::Reference`
+- That reference made a part of its own: a new part whose first step is the import of the STEP file,
+  the bytes and the name of which the reference kept, or why it is not made one — an STL, several
+  bodies, a file too long. The import is read once for every replay of an open part, never undone nor
+  rewound past, laid first by a compaction, and fixes the unit at a millimetre; a part whose STEP
+  file is missing or declined does not open. Written under version 2, every other part under version
+  1 (#1196)
+  File: `part/src/document/reference.rs`, `part/src/history/import.rs`,
+  `part/src/document.rs`, `part/src/compaction.rs`
+  Way in: `PartDocument::made_editable`, `why_not_editable`, `NotEditable`, `stands_on_an_import`,
+  `Import`, `Operation::Import`, `StepKind::Import`, `History::import`, `History::floor`,
+  `History::can_compact`;
+  `part/tests/an_import_is_made_a_part_of_its_own.rs`
+- That part written in the file asked for and named after it: refused at a path that is not a
+  `.lpart` and where a file already is, and nothing written when the reference is not made editable
+  (#1196)
+  File: `part/src/document/reference.rs`
+  Way in: `PartDocument::made_editable_in`, `NotMade`; `part/src/document/tests/made_editable_in.rs`
 
 | What one is after | File | Way in |
 | --- | --- | --- |
 | The design folder: the index, one folder per step, and the line between them | `part/src/document/design.rs`, `part/src/document/design/opening.rs` | `laid_out`, `read`, `taken_apart`, `put_together` |
+| The STEP file a part stands on, deflated once and copied as it is into each archive (#1196) | `part/src/document/design/source.rs` | `SOURCE_ENTRY`, `write`, `read` |
 
 - A section kept in the part: what making or changing one asks, the step it is, the plane it is
   found on again at every replay and tilted by its two angles (#693), broken when its face is gone,
@@ -39,16 +57,17 @@ Back to the [crate page](README.md).
 
 | What one is after | File | Way in |
 | --- | --- | --- |
-| The geometry a part is cached with | `part/src/document/geometry_cache.rs` | `write`, `read`, `GEOMETRY_ENTRY` |
+| The geometry a part is cached with, and the number bumped when a replay or the STEP reader comes to give another | `part/src/document/geometry_cache.rs` | `write`, `read`, `GEOMETRY_ENTRY`, `REBUILT_BY` |
 | A part drawn to order, for a test or a measurement | `part/src/drawn_to_order.rs` | `Recipe`, `Recipe::drawn` |
 | Writing one out, and timing what it costs | `part/examples/draw_a_part.rs` | `cargo run --release -p larissa_part --features test-support --example draw_a_part -- /tmp/big.lpart sketches=6 storeys=4` |
 | The picture a part carries of itself | `part/src/picture.rs` | `Picture` |
-| Pulling that picture out without replaying | `part/src/document.rs`, `part/src/document/picture_entries.rs` | `PartDocument::picture_in`, `picture_entries::read` |
+| Pulling that picture out without replaying, no file but a part's being read for it | `part/src/document/glance.rs`, `part/src/document/picture_entries.rs` | `PartDocument::picture_in`, `picture_entries::read` |
 | Counting a part's sketches and extrusions in effect from its index alone, no step's folder read (#745); that and its picture out of one read of the file | `part/src/document/step_counts.rs`, `part/src/document/glance.rs`, `part/src/document/design.rs` | `PartDocument::step_counts_in`, `StepCounts`, `PartDocument::glance_in`, `Glance`, `design::index_in` |
 | What fails when opening a part, a STEP file the reader declines among them | `part/src/errors.rs` | `PartFileError`, `PartFileError::Unread` |
 | What a part asks of a filesystem | `part/src/ports/files.rs` | `Files`, `FileError` |
 | What browsing a folder of parts asks of it | `part/src/ports/folders.rs` | `Folders`, `Entry` |
-| The tree of folders and parts under a root | `part/src/library/mod.rs` | `read`, `Folder`, `Part` |
-| Making a folder, renaming, throwing away | `part/src/library/tidying.rs` | `create_folder`, `rename_folder`, `rename_part`, `discard` |
+| Which files the library lists — a part, and a `.step` or a `.stp` in any case, not an `.stl` — and what tells one from the other (#1214) | `part/src/file_name.rs` | `is_listed`, `is_a_part`, `is_a_step`, `PART_EXTENSION` |
+| The tree of folders and parts under a root, a STEP file among the parts under its name with its extension (#1214) | `part/src/library/mod.rs` | `read`, `Folder`, `Part`, `name_to_retype`, `name_of` (written in `file_name.rs`) |
+| Making a folder, renaming, moving, throwing away; a STEP renamed keeps its extension as it is written, its file moved and never written (#1214) | `part/src/library/tidying.rs` | `create_folder`, `rename_folder`, `rename_part`, `move_part`, `discard`, `file_name::asked_for` |
 | A filesystem for tests | `part/src/adapters/in_memory_files.rs` | `InMemoryFiles`, behind `test-support` |
 | The real filesystem, atomic writes | `app/src/adapters/files.rs` | `DiskFiles` |

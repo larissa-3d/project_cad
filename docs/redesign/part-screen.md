@@ -17,6 +17,7 @@ From top to bottom:
   - It keeps the instructions, refusals and confirmations; **the part's problems no longer go there** (see P2).
 - **On the right**: the Alerts button (P2).
 > Decided otherwise in #722 (inventory T4, T1): file, save and export errors also go to the pill, in red; and the native OS frame stays.
+> Since #1196, an import opened read only has a secondary button (C15) after its notice, « Rendre modifiable (expérimental)… ».
 
 ## P2 — Alerts (new)
 - Pill button « ⚠ N alertes »: background `state.error_background`, border in light red.

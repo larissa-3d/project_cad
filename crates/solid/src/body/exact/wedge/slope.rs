@@ -50,7 +50,7 @@ fn farthest((low, high): (DVec3, DVec3), point: DVec3) -> f64 {
 /// set-back the kernel keeps, [`SHORTEST`] hairs.
 fn past(along: DVec3, wedge: &Wedge, scale: Scale, bounds: (DVec3, DVec3)) -> f64 {
     let part = along.cross(wedge.along).length() * farthest(bounds, wedge.point);
-    part + SHORTEST * Scale::HAIR * scale.eps()
+    part + SHORTEST * scale.hair()
 }
 
 impl Wedge {

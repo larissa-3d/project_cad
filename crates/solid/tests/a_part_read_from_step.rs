@@ -195,6 +195,14 @@
 //!   past its end leave the edge as it is. A bound on one multiplicity of a
 //!   B-spline loosened, `*` or `+` for `+` and `-`, lets nothing through the
 //!   count of every knot checked after it
+//!
+//! For #1196, a part standing on a STEP file, whose drawings, chamfers and
+//! fillets name the faces of that file by number, and are found again by the
+//! number the next reading gives them:
+//! - a pin, green the day it was written: the faces of a solid are numbered in
+//!   the order its closed shells list them, the outer shell first and then each
+//!   void's —
+//!   `the_faces_of_a_step_solid_are_numbered_in_the_order_of_its_shells`
 
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI, TAU};
 
@@ -2509,4 +2517,67 @@ fn a_block_rounded_at_its_four_upright_edges_reads_back_exact() {
         &block_rounded_at_its_upright_edges(),
         &["CIRCLE", "CYLINDRICAL_SURFACE"],
     );
+}
+
+/// The faces of a block standing square to the axes, as FreeCAD lists them:
+/// the way each faces, and how far along it its plane stands.
+fn faces_of_a_block(low: DVec3, high: DVec3) -> [(DVec3, f64); 6] {
+    [
+        (DVec3::NEG_X, -low.x),
+        (DVec3::NEG_Y, -low.y),
+        (DVec3::Z, high.z),
+        (DVec3::Y, high.y),
+        (DVec3::NEG_Z, -low.z),
+        (DVec3::X, high.x),
+    ]
+}
+
+fn assert_flat_faces_numbered(body: &Body, expected: &[(DVec3, f64)], what: &str) {
+    for (face, &(normal, level)) in expected.iter().enumerate() {
+        let plane = body
+            .plane_of(face)
+            .unwrap_or_else(|| panic!("{what}: face {face} is not flat"));
+        assert!(
+            plane.normal.abs_diff_eq(normal, 1e-9)
+                && !plane.corners.is_empty()
+                && (plane.corners.iter()).all(|corner| (corner.dot(normal) - level).abs() <= 1e-9),
+            "{what}: face {face} faces {} and holds {:?}, not the plane facing {normal} that \
+             stands {level} along it",
+            plane.normal,
+            plane.corners
+        );
+    }
+}
+
+#[test]
+fn the_faces_of_a_step_solid_are_numbered_in_the_order_of_its_shells() {
+    let bored = "the box with a hole";
+    let read = read_solid(
+        include_str!("fixtures/a_box_with_a_hole_exported_by_freecad.step"),
+        1.0,
+    )
+    .unwrap_or_else(|unread| panic!("{bored} is not read: {unread:?}"));
+    let outer = faces_of_a_block(DVec3::ZERO, DVec3::new(40.0, 30.0, 20.0));
+    assert_eq!(read.faces_end(), 7, "{bored}: where its numbers end");
+    assert_flat_faces_numbered(&read, &outer, bored);
+    let wall = read
+        .ray_hit(DVec3::new(20.0, 15.0, 10.0), DVec3::X)
+        .expect("a ray from within the hole meets its wall");
+    assert_eq!(wall.face, 6, "{bored}: the wall of its hole");
+
+    let hollow = "the box with a cubic void";
+    let read = read_solid(
+        include_str!("fixtures/a_box_with_a_cubic_void_exported_by_freecad.step"),
+        1.0,
+    )
+    .unwrap_or_else(|unread| panic!("{hollow} is not read: {unread:?}"));
+    let void = faces_of_a_block(DVec3::new(10.0, 12.0, 14.0), DVec3::new(20.0, 22.0, 24.0))
+        .map(|(normal, level)| (-normal, -level));
+    let shells = [
+        faces_of_a_block(DVec3::ZERO, DVec3::splat(40.0)).as_slice(),
+        void.as_slice(),
+    ]
+    .concat();
+    assert_eq!(read.faces_end(), 12, "{hollow}: where its numbers end");
+    assert_flat_faces_numbered(&read, &shells, hollow);
 }

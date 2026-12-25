@@ -26,9 +26,8 @@ use glam::{DVec2, DVec3};
 use super::chords::{halved, straight};
 use super::cone::{Grid, Spun};
 use super::elliptic::{on_the_wall, reached_by_planes};
-use super::ends::grazed;
+use super::ends::{Near, grazed};
 use super::{divisions_in, on_a_plane, taken, touching_planes};
-use crate::brep::Scale;
 use crate::brep::curve::{Meet, Wall};
 use crate::brep::surface::Cone;
 use crate::brep::tessellation::contact::{self, Contact, Zones};
@@ -39,7 +38,7 @@ mod twin;
 
 /// Why a parameter is a sample, the stronger reason first: of two places
 /// closer than the kernel's tolerance, the one kept is the stronger. Either
-/// end takes every place within a hair ([`Scale::HAIR`]) of it: two a few
+/// end takes every place within a hair (`Scale::hair`) of it: two a few
 /// tolerances off it at a stationary angle, out of order, would zigzag
 /// (122431270514586). Only an end, and never the other end: two walls a hair
 /// apart have grid angles a few tolerances apart along the meet, and each
@@ -72,7 +71,7 @@ fn on_meet_by(
     meet: &Meet,
     edge: &Edge,
     tolerance: f64,
-    eps: f64,
+    Near { eps, hair }: Near,
     rays: [&[f64]; 2],
     steps: [usize; 2],
     clear: &dyn Fn(DVec3) -> bool,
@@ -105,9 +104,8 @@ fn on_meet_by(
             !whole
                 && [low, high].into_iter().any(|end| {
                     unturned(t, end)
-                        && angle(&wall, meet.point(t)).is_some_and(|angle| {
-                            on_ray(&wall, angle, meet.point(end), eps * Scale::HAIR)
-                        })
+                        && angle(&wall, meet.point(t))
+                            .is_some_and(|angle| on_ray(&wall, angle, meet.point(end), hair))
                 })
         };
         let turned = turns.iter().flat_map(|t| within(*t, low, high));
@@ -141,7 +139,7 @@ fn on_meet_by(
 
     let reach = |one: Reason, other: Reason| {
         if (one == Reason::End) != (other == Reason::End) {
-            eps * Scale::HAIR
+            hair
         } else {
             eps
         }
@@ -300,7 +298,7 @@ fn alone(
         meet,
         edge,
         tolerance,
-        eps,
+        Near::of(body.scale()),
         [&rays[0], &rays[1]],
         steps,
         &clear,
@@ -395,5 +393,6 @@ pub(super) fn on_meet(
 ) -> Vec<DVec3> {
     let steps =
         [meet.first, meet.second].map(|wall| divisions_in(size(&wall, meet), tolerance, span));
-    on_meet_by(meet, edge, tolerance, eps, rays, steps, clear)
+    let near = Near::unslackened(eps);
+    on_meet_by(meet, edge, tolerance, near, rays, steps, clear)
 }

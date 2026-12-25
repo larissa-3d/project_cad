@@ -3,6 +3,10 @@ use glam::{DVec2, DVec3};
 use super::*;
 use crate::brep::curve::{Circle, Line};
 use crate::brep::scale::Scale;
+use crate::brep::topology::tests::far::{Asked, Turned};
+use crate::soundness::Random;
+
+mod speeds;
 
 const CLOSE: f64 = 1e-12;
 
@@ -353,4 +357,68 @@ fn a_line_passing_a_cone_by_a_hair_or_crossing_its_other_nappe_never_crosses_it(
     ] {
         assert_eq!(cone.roots(origin, DVec3::X), [None, None], "{origin}");
     }
+}
+
+/// The lines of `seeds` cones of many openings, one corner of the meridian of
+/// each `rise` from the other along its axis, each asked near the origin and
+/// as far from it as a part placed in an assembly stands.
+fn asked_of_cones(
+    seeds: u64,
+    rise: impl Fn(&mut Random) -> f64,
+    ask: impl Fn(&Turned, &mut Random, [DVec2; 2]) -> Asked,
+) -> Asked {
+    (0..seeds).fold(Asked::default(), |asked, seed| {
+        let mut random = Random::seeded(seed);
+        let low = DVec2::new(random.between(-15.0, 15.0), random.between(1.0, 5.0));
+        let high = low + DVec2::new(rise(&mut random), random.between(1.0, 10.0));
+        let ruling = (high - low).normalize();
+        let out = DVec2::new(-ruling.y, ruling.x) * ruling.x.signum();
+        let cone = Turned {
+            off: &|at| (at - low).dot(out),
+            roots: &|[point, axis], [start, along]| {
+                let cone = Cone::through(point, axis, [low, high]);
+                cone.roots(start, along).into_iter().flatten().collect()
+            },
+        };
+        let on = low.lerp(high, random.unit());
+        asked.and(ask(&cone, &mut random, [on, out]))
+    })
+}
+
+fn either_way(random: &mut Random, low: f64, high: f64) -> f64 {
+    let rise = random.between(low, high);
+    if random.chance(0.5) { rise } else { -rise }
+}
+
+#[test]
+fn a_line_meets_a_cone_where_it_does_near_the_origin_however_far_both_are_carried() {
+    let rise = |random: &mut Random| either_way(random, 1.0, 10.0);
+    let asked = asked_of_cones(1000, rise, |cone, random, [on, _]| {
+        cone.asked(random, 10, on.length())
+    });
+    let [crossing, clear] = [asked.crossing, asked.clear];
+    assert!(crossing >= 2000 && clear >= 1000, "{crossing}, {clear}");
+    asked.holds();
+}
+
+#[test]
+fn a_line_meets_a_cone_a_hair_from_a_disc_where_it_does_near_the_origin_however_far_both_are_carried()
+ {
+    let rise = |random: &mut Random| either_way(random, 1e-7, 1e-6);
+    let asked = asked_of_cones(1000, rise, |cone, random, [on, _]| {
+        cone.asked(random, 10, on.length())
+    });
+    let [crossing, clear] = [asked.crossing, asked.clear];
+    assert!(crossing >= 2000 && clear >= 1000, "{crossing}, {clear}");
+    asked.holds();
+}
+
+#[test]
+fn a_line_a_hair_inside_a_cone_meets_it_twice_and_one_a_hair_outside_never_however_far_both_are_carried()
+ {
+    let rise = |random: &mut Random| either_way(random, 1.0, 10.0);
+    let asked = asked_of_cones(2000, rise, |cone, random, [on, out]| {
+        cone.touched(random, on, out)
+    });
+    asked.holds();
 }

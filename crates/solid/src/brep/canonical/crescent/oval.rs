@@ -89,7 +89,7 @@ fn hair_off(
 ) -> Option<(f64, DVec3)> {
     let eps = scale.eps();
     let parallel = known.axis.cross(own.axis).length() * 2.0 * scale.reach() <= eps;
-    if !parallel || !known.within(own, Scale::HAIR * eps) {
+    if !parallel || !known.within(own, scale.hair()) {
         return None;
     }
     let between = known.origin - own.origin;

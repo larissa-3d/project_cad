@@ -7,7 +7,7 @@
 //! each sketch as the points, segments, circles, arcs, ellipses, constraints
 //! and dimensions it is rebuilt down to — so a `PointId` never has to be renamed in
 //! place, which would silently point a later step at a different piece of the
-//! drawing.
+//! drawing. The import a part stands on is kept as it is, and first.
 
 use std::collections::{BTreeMap, HashSet};
 
@@ -37,6 +37,12 @@ pub fn compact(history: &History) -> History {
     let mut new_history = history.following();
     let mut new_state = PartState::default();
     let mut sketch_maps: Vec<SketchIdMap> = Vec::new();
+    // Before the variables, or the first of them would take its place: undo
+    // stops at an import only where it is the first thing done.
+    if let Some(import) = history.import() {
+        let import = Operation::Import(import.clone());
+        record(import, &mut new_history, &mut new_state);
+    }
     let renumbered = compact_variables(&old_state.variables, &mut new_history, &mut new_state);
 
     let changes = history.changes_named_by();
@@ -140,8 +146,9 @@ pub fn compact(history: &History) -> History {
             | Operation::DeleteSection { .. } => {
                 record(operation.clone(), &mut new_history, &mut new_state)
             }
-            // Every other operation reshapes a sketch already covered, in full,
-            // by the `CreateSketch` branch above.
+            // The import and the variables are laid already, and every other
+            // operation reshapes a sketch covered, in full, by the
+            // `CreateSketch` branch above.
             _ => {}
         }
     }

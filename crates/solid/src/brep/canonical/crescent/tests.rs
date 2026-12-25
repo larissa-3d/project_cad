@@ -1,6 +1,6 @@
-use std::f64::consts::PI;
+use std::f64::consts::{PI, TAU};
 
-use glam::{DVec2, DVec3};
+use glam::{DQuat, DVec2, DVec3};
 
 use super::*;
 use crate::brep::surface::{Cone, Cylinder, Sphere};
@@ -42,6 +42,26 @@ fn slot(from: DVec2, to: DVec2, radius: f64) -> Body {
 
 fn post(center: DVec2, radius: f64) -> Body {
     raised(&Contour::circle(center, radius))
+}
+
+/// An elliptic post raised off the ground as `turn` leaves it.
+fn oval_post(center: DVec2, [major, minor]: [f64; 2], turn: DQuat) -> Body {
+    let ground = Frame {
+        origin: DVec3::ZERO,
+        u: turn * DVec3::X,
+        v: turn * DVec3::Y,
+    };
+    let first = DVec2::X * major;
+    let outline = Contour {
+        corners: vec![center + first],
+        runs: vec![Run::Oval {
+            center,
+            first,
+            second: minor,
+            turn: TAU,
+        }],
+    };
+    Body::raised(&outline, &[], ground, ground.normal() * 10.0).expect("an ellipse raises")
 }
 
 fn cylinders(body: &Body) -> Vec<Cylinder> {
@@ -154,6 +174,30 @@ fn a_wall_of_another_radius_or_further_than_a_hair_is_not_moved() {
     ] {
         assert!(closed(&one, &other, scale()).is_none());
     }
+}
+
+#[test]
+fn an_elliptic_wall_a_hair_from_another_s_size_is_laid_on_it_about_its_axis_and_never_beside_it_or_leaning()
+ {
+    let less_than_a_hair = scale().hair() / 2.0;
+    let upright = DQuat::IDENTITY;
+    let nearly_round = [2.0 + less_than_a_hair, 2.0 - less_than_a_hair];
+    let round = post(DVec2::ZERO, 2.0);
+    let about_it = oval_post(DVec2::ZERO, nearly_round, upright);
+    let beside_it = oval_post(DVec2::X * 8.0, nearly_round, upright);
+    let laid = |one: &Body, other: &Body| closed(one, other, scale()).is_some();
+    assert!(laid(&round, &about_it) && laid(&about_it, &round));
+    assert!(!laid(&round, &beside_it), "a wall was moved 8 mm");
+    assert!(!laid(&beside_it, &round), "a wall was moved 8 mm");
+
+    let wider = [4.0 + less_than_a_hair, 2.0];
+    let oval = oval_post(DVec2::ZERO, [4.0, 2.0], upright);
+    let leaning = DQuat::from_rotation_x(1.5e-6);
+    assert!(laid(&oval, &oval_post(DVec2::ZERO, wider, upright)));
+    assert!(
+        !laid(&oval, &oval_post(DVec2::ZERO, wider, leaning)),
+        "a wall leaning a dozen hairs over its height was stood upright"
+    );
 }
 
 #[test]

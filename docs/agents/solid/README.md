@@ -16,6 +16,7 @@ Back to the [index](../README.md).
 - [`code_map_spheres_and_tori.md`](code_map_spheres_and_tori.md): read it when the work touches a sphere, a torus, a round face or its triangles, or a distance between two elements of an exact body.
 - [`code_map_surface_meets.md`](code_map_surface_meets.md): read it when the work touches two walls at an angle, a cone pair, a conic or a plane a hair from an edge.
 - [`code_map_files.md`](code_map_files.md): read it when the work touches an STL or a STEP file, written or read.
+- [`code_map_step_tests.md`](code_map_step_tests.md): read it when looking for the test that holds a part or a form of a STEP file read, or before adding one.
 
 ## Subject pages
 
@@ -29,13 +30,14 @@ below; read [`extrusion.md`](../../extrusion.md) for the drawn area becoming a v
 The design and the state of the exact kernel, one page per subject. Read the one you need, not the others:
 
 - [`the_body.md`](the_body.md): read it when the work touches what `Body` holds, how a profile is raised into the exact kernel's solid, a profile whose loops touch at one point, or how the body's surfaces, curves and faces are kept canonical.
+- [`the_volume.md`](the_volume.md): read it when the work touches the exact volume of a body or the area of a face, the gaps of a boundary closed before they are read, or the volume of a body read from a STEP file held against its drawing.
 - [`turning.md`](turning.md): read it when the work touches a revolution in the exact kernel: a profile of straight runs and arcs turned about an axis, the cones, spheres and tori it makes, a partial turn, or what a turn declines.
 - [`face_and_edge_names.md`](face_and_edge_names.md): read it when a drawing laid on a face, or a step pointing at an edge or a vertex, must find it again after a size changes: the numbering of faces, the names of edges and vertices, and what they do not catch.
 - [`chamfer_a_straight_edge.md`](chamfer_a_straight_edge.md): read it when the work touches a chamfer of one straight edge or of several edges of a step: `Body::chamfer`, the cut and the join, corners where edges meet, and what a chamfer declines.
 - [`fillet_a_straight_edge.md`](fillet_a_straight_edge.md): read it when the work touches a fillet of one straight edge or of several: `Body::fillet`, the round it lays, the corner it closes, and what it declines.
 - [`fill_a_concave_edge.md`](fill_a_concave_edge.md): read it when the work touches the join of a concave edge, a chamfer or a fillet that adds matter, a rib or a slot and their ends, or a fill against a cone, a sphere or a ring.
 - [`chamfer_and_fillet_a_circular_edge.md`](chamfer_and_fillet_a_circular_edge.md): read it when the work touches a chamfer or a fillet on a circular edge: `body/exact/wedge/circular.rs`, and what it does and declines.
-- [`declined_cases.md`](declined_cases.md): read it when a step is a broken step: the reasons the kernel declines (`Declined`), how a panic is caught at `Body`, faces at a slant that never touch, and the revolution of a profile with an ellipse.
+- [`declined_cases.md`](declined_cases.md): read it when a step is a broken step: the reasons the kernel declines (`Declined`), how a panic is caught at `Body`, faces at a slant that never touch, and the revolution of a profile with an ellipse; or when a STEP file is declined for a form it writes: the forms that stay declined, each with its reason.
 - [`what_is_left.md`](what_is_left.md): read it to know where the next step of the exact kernel starts: what is left in the order #497 set, and the failures known and still open.
 - [`scope.md`](scope.md): read it for the surfaces, the curves and the operations the exact kernel holds, and nothing else.
 - [`deciding_once.md`](deciding_once.md): read it when the work touches the one tolerance `EPS`, the rule that each geometric fact is decided once and stored as a symbol, the surface identity (decision 1), or the first half of the relation of a pair of surfaces (decision 2).

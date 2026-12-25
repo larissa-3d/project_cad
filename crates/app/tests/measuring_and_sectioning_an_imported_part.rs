@@ -154,8 +154,9 @@
 //! - from the issue's "What must not break", a measure writes nothing in the
 //!   part: after a face, a vertex and edges are measured, the history is still
 //!   empty and no sketch is open; and once the part is left, the file it came
-//!   from is as it was, nothing is written beside it, and it is not among the
-//!   recent parts — `measuring_an_imported_step_body_writes_nothing_in_the_part`
+//!   from is as it was, nothing is written beside it, and the recent parts are
+//!   as opening it left them, which remembers it since #1214 —
+//!   `measuring_an_imported_step_body_writes_nothing_in_the_part`
 //! - On an imported STL, « Mesurer » writes nothing and says a mesh has no
 //!   faces — the tool pointed at the mesh, where an exact body would have a
 //!   face, a corner and an edge, lights nothing and writes nothing, and the top
@@ -222,8 +223,10 @@
 
 mod driver;
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
+use driver::step_files::{a_block_s_step, in_one_file};
+use driver::{corners_of, out_of_the_view};
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use glam::{DVec2, DVec3};
 use larissa_app::app::on_screen::{Along, MeasureLit, MeasureWritten};
@@ -849,28 +852,6 @@ fn is_near(pointed: Option<DVec3>, point: DVec3) -> bool {
     pointed.is_some_and(|pointed| pointed.distance(point) <= 0.05)
 }
 
-/// Every file and folder below `folder`, as paths relative to it, sorted.
-fn everything_under(folder: &Path) -> Vec<String> {
-    let mut found = Vec::new();
-    let mut pending = vec![folder.to_path_buf()];
-    while let Some(current) = pending.pop() {
-        for entry in std::fs::read_dir(&current).into_iter().flatten().flatten() {
-            let path = entry.path();
-            found.push(
-                path.strip_prefix(folder)
-                    .unwrap_or(&path)
-                    .display()
-                    .to_string(),
-            );
-            if path.is_dir() {
-                pending.push(path);
-            }
-        }
-    }
-    found.sort();
-    found
-}
-
 /// What the tree of a part with no step says.
 const NO_STEP: &str = "Rien encore. Commencez par une esquisse.";
 
@@ -886,7 +867,7 @@ const NO_STEP: &str = "Rien encore. Commencez par une esquisse.";
 fn the_section_view_cuts_an_imported_step_body_through_its_void_and_leaves_the_part_as_it_was() {
     let test = "the_section_view_cuts_an_imported_step_body_through_its_void";
     let mut app = imported(test, "hollow.step", BOX_WITH_A_SPHERICAL_VOID);
-    let laid = everything_under(&documents(test));
+    let laid = driver::everything_under(&documents(test));
     let uncut = pointed_at(&mut app, ON_THE_VOID_S_WALL);
     let outside = |point: DVec3| {
         point
@@ -941,7 +922,7 @@ fn the_section_view_cuts_an_imported_step_body_through_its_void_and_leaves_the_p
         "the STEP file the part came from is written over"
     );
     assert_eq!(
-        everything_under(&documents(test)),
+        driver::everything_under(&documents(test)),
         laid,
         "a file is written for the imported part"
     );
@@ -1058,15 +1039,14 @@ fn with_the_section_view_on_the_measure_lights_only_what_is_on_the_opaque_side_a
 /// edge and the rim again, 9 apart: the view writes them as it does, the history
 /// is still empty and no sketch is open, and once the part is left for the
 /// start screen, the STEP file is as it was, nothing is written in the
-/// documents beside it, the recent parts are as they were and the box is not
-/// among them.
+/// documents beside it, and the recent parts are as opening it left them.
 #[test]
 fn measuring_an_imported_step_body_writes_nothing_in_the_part() {
     let test = "measuring_an_imported_step_body_writes_nothing_in_the_part";
+    let mut app = measuring_the_box(test);
     let recents = driver::locations_of(test).config.join("recents.json");
     let remembered = std::fs::read(&recents).ok();
-    let mut app = measuring_the_box(test);
-    let laid = everything_under(&documents(test));
+    let laid = driver::everything_under(&documents(test));
 
     let read: Vec<Vec<String>> = [
         ON_THE_TOP,
@@ -1106,18 +1086,14 @@ fn measuring_an_imported_step_body_writes_nothing_in_the_part() {
         "the STEP file the part came from is written over"
     );
     assert_eq!(
-        everything_under(&documents(test)),
+        driver::everything_under(&documents(test)),
         laid,
         "a file is written for the measured part"
     );
     assert_eq!(
         std::fs::read(&recents).ok(),
         remembered,
-        "the recent parts are written for the measured part"
-    );
-    assert!(
-        driver::among_the_recent_parts(&app, "box").is_none(),
-        "the measured part is among the recent parts"
+        "the recent parts are written by measuring the part"
     );
 }
 
@@ -2132,49 +2108,6 @@ fn on_a_part_of_one_s_own_another_tool_taken_drops_the_measure_and_empties_the_p
     );
 }
 
-/// A block standing on XY from `low` to `high` across, raised `height`, as a
-/// STEP file of it alone writes it.
-fn a_block_s_step(low: DVec2, high: DVec2, height: f64) -> String {
-    let mut part = PartDocument::new("Bloc", "2026-12-22T09:00:00Z".parse().expect("a date"));
-    part.apply(Operation::CreateSketch {
-        plane: WorkPlane::XY,
-        on: None,
-    });
-    part.apply(Operation::AddRectangle {
-        sketch: 0,
-        corner: PointRef::New(low),
-        opposite: PointRef::New(high),
-        construction: false,
-    });
-    let areas = part.areas_at(0, &[(low + high) / 2.0]);
-    part.apply(Operation::Extrude {
-        sketch: 0,
-        areas,
-        distance: height.into(),
-        mode: ExtrusionMode::Add,
-    });
-    larissa_solid::step::of(part.body(), 1.0).expect("the block is written")
-}
-
-/// The solids of two STEP files in one, the second's instances numbered clear
-/// of the first's.
-fn in_one_file(first: &str, second: &str) -> String {
-    const APART: usize = 100_000;
-    let (_, data) = second.split_once("DATA;").expect("a data section");
-    let (data, _) = data.rsplit_once("ENDSEC;").expect("the data closes");
-    let mut pieces = data.split('#');
-    let mut renumbered = pieces.next().unwrap_or_default().to_owned();
-    for piece in pieces {
-        let end = piece
-            .find(|c: char| !c.is_ascii_digit())
-            .expect("a number is followed by something");
-        let number: usize = piece[..end].parse().expect("an instance number");
-        renumbered += &format!("#{}{}", number + APART, &piece[end..]);
-    }
-    let (before, after) = first.rsplit_once("ENDSEC;").expect("the data closes");
-    format!("{before}{renumbered}ENDSEC;{after}")
-}
-
 /// Two blocks in one STEP file: one of 40 by 30 by 20 at the origin, and one
 /// of 12 by 8 by 30 from `x = 50`, its top of 96 mm².
 fn two_blocks() -> String {
@@ -2365,32 +2298,6 @@ fn the_section_s_handle_lies_over_the_middle_of_both_bodies_and_is_pulled_past_t
          the first block's top and on the second's cut meets {first:?} and {second:?}, not \
          {ON_THE_TOP} and {pulled_to}"
     );
-}
-
-/// The eight corners of the box from `low` to `high`.
-fn corners_of(low: DVec3, high: DVec3) -> [DVec3; 8] {
-    std::array::from_fn(|n| {
-        DVec3::new(
-            if n & 1 == 0 { low.x } else { high.x },
-            if n & 2 == 0 { low.y } else { high.y },
-            if n & 4 == 0 { low.z } else { high.z },
-        )
-    })
-}
-
-/// Those of `points` of the world the view does not show.
-fn out_of_the_view(app: &mut driver::App, points: &[DVec3]) -> Vec<DVec3> {
-    driver::hold_the_canvas(app);
-    points
-        .iter()
-        .copied()
-        .filter(|&point| {
-            !app.state().where_the_view_shows(point).is_some_and(|at| {
-                let dot = egui::Rect::from_center_size(at, egui::Vec2::ZERO);
-                driver::stands_inside_the_view(app, dot)
-            })
-        })
-        .collect()
 }
 
 #[test]

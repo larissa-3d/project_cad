@@ -57,12 +57,12 @@ const THIN: f64 = Scale::HAIR * Scale::HAIR;
 /// of the view's tolerance thick or more.
 const SHOWN: f64 = 1e-2;
 
-/// The faces of every ring between a face of a sphere and a face of a
+/// The two faces of every ring between a face of a sphere and a face of a
 /// cylinder bounded by the same edges, each a circle of the cylinder, the
 /// sphere standing within [`THIN`] of the kernel's tolerances, and within
 /// [`SHOWN`] of `tolerance`, of the cylinder all the way between them:
 /// neither face is drawn.
-pub(super) fn rings(body: &Body, tolerance: f64) -> BTreeSet<FaceId> {
+pub(super) fn rings(body: &Body, tolerance: f64) -> BTreeSet<[FaceId; 2]> {
     let thin = (THIN * body.scale().eps()).min(SHOWN * tolerance);
     let bounds = |face: FaceId| {
         let mut edges: Vec<EdgeId> = (body.face(face).loops.iter().flatten())
@@ -88,7 +88,7 @@ pub(super) fn rings(body: &Body, tolerance: f64) -> BTreeSet<FaceId> {
         let edges = bounds(ball);
         for (wall, cylinder, theirs) in &walls {
             if *theirs == edges && thinner(body, sphere, cylinder, &edges, thin) {
-                rings.extend([ball, *wall]);
+                rings.insert([ball, *wall]);
             }
         }
     }
@@ -129,8 +129,9 @@ fn thinner(body: &Body, sphere: &Sphere, cylinder: &Cylinder, edges: &[EdgeId], 
 }
 
 /// Leaves out every two triangles of different faces standing on the same
-/// three samples and facing opposite ways, each corner a sample.
-pub(super) fn cancelled(oriented: &mut Vec<(FaceId, [usize; 3])>) {
+/// three samples and facing opposite ways, each corner a sample; and the
+/// faces some were left out of, each two together.
+pub(super) fn cancelled(oriented: &mut Vec<(FaceId, [usize; 3])>) -> BTreeSet<[FaceId; 2]> {
     let mut seen: BTreeMap<[usize; 3], Vec<usize>> = BTreeMap::new();
     for (index, (_, corners)) in oriented.iter().enumerate() {
         let mut key = *corners;
@@ -144,6 +145,7 @@ pub(super) fn cancelled(oriented: &mut Vec<(FaceId, [usize; 3])>) {
         turns == 2
     };
     let mut dropped = BTreeSet::new();
+    let mut folded = BTreeSet::new();
     for indices in seen.values() {
         for (place, &one) in indices.iter().enumerate() {
             if dropped.contains(&one) {
@@ -157,6 +159,7 @@ pub(super) fn cancelled(oriented: &mut Vec<(FaceId, [usize; 3])>) {
             if let Some(other) = other {
                 dropped.insert(one);
                 dropped.insert(other);
+                folded.insert([oriented[one].0, oriented[other].0]);
             }
         }
     }
@@ -165,6 +168,7 @@ pub(super) fn cancelled(oriented: &mut Vec<(FaceId, [usize; 3])>) {
         index += 1;
         !dropped.contains(&(index - 1))
     });
+    folded
 }
 
 #[cfg(test)]

@@ -12,7 +12,7 @@ pub fn create_folder(
     name: &str,
 ) -> Result<PathBuf, PartFileError> {
     let path = file_name::folder_asked_for(inside, name).ok_or(PartFileError::BlankName)?;
-    refuse_if_taken(folders, inside, &path)?;
+    refuse_if_taken(folders, inside, &path, None)?;
     folders.create(&path)?;
     Ok(path)
 }
@@ -28,7 +28,7 @@ pub fn rename_folder(
     if path == folder {
         return Ok(path);
     }
-    refuse_if_taken(folders, inside, &path)?;
+    refuse_if_taken(folders, inside, &path, None)?;
     folders.rename(folder, &path)?;
     Ok(path)
 }
@@ -45,19 +45,30 @@ pub fn rename_folder(
 ///
 /// The part is written back under the hour it already carried: giving
 /// something a new name is not working on it.
+///
+/// A STEP carries no name of this application's inside, and is never written:
+/// its file is moved, and nothing more.
+///
+/// Given the very name its field starts from, the file stays as it is: it may
+/// bear characters a name typed here is cleaned of.
 pub fn rename_part(
     files: &impl Files,
     folders: &impl Folders,
     part: &Path,
     name: &str,
 ) -> Result<PathBuf, PartFileError> {
+    if name == super::name_to_retype(part) {
+        return Ok(part.to_path_buf());
+    }
     let inside = above(part)?;
-    let path = file_name::asked_for(inside, name).ok_or(PartFileError::BlankName)?;
+    let path = file_name::asked_for(inside, part, name).ok_or(PartFileError::BlankName)?;
     if path == part {
         return Ok(path);
     }
-    if !the_same_file(&path, part) {
-        refuse_if_taken(folders, inside, &path)?;
+    refuse_if_taken(folders, inside, &path, Some(part))?;
+    if file_name::is_a_step(part) {
+        folders.rename(part, &path)?;
+        return Ok(path);
     }
 
     let mut document = PartDocument::load(files, part)?;
@@ -82,7 +93,7 @@ pub fn move_part(
     if path == part {
         return Ok(path);
     }
-    refuse_if_taken(folders, into, &path)?;
+    refuse_if_taken(folders, into, &path, None)?;
     folders.rename(part, &path)?;
     Ok(path)
 }
@@ -98,15 +109,19 @@ fn above(path: &Path) -> Result<&Path, PartFileError> {
         .ok_or_else(|| PartFileError::File(FileError::Absent(path.to_path_buf())))
 }
 
+/// `renamed` is the one entry that may bear the name already, told by its exact
+/// path: on a disk that tells the case apart, the same name in another case is
+/// another file's.
 fn refuse_if_taken(
     folders: &impl Folders,
     inside: &Path,
     wanted: &Path,
+    renamed: Option<&Path>,
 ) -> Result<(), PartFileError> {
     let taken = folders
         .entries(inside)?
         .into_iter()
-        .any(|entry| the_same_file(&entry.path, wanted));
+        .any(|entry| Some(entry.path.as_path()) != renamed && the_same_file(&entry.path, wanted));
     if taken {
         return Err(PartFileError::NameTaken(wanted.to_path_buf()));
     }

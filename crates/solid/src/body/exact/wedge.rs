@@ -42,7 +42,7 @@ use flush::{Flush, Stop};
 pub(super) use odd::Around;
 use overlap::OVERLAPS;
 pub(super) use pairs::{Together, together};
-pub(super) use section::Side;
+pub(super) use section::{Side, least_standoff};
 pub(super) use sphere::{cell, hollowed_across, rounded_across, sphere_across};
 use step::Kind;
 pub(super) use triangle::{cut_across, joined_across, polygon_across, tip};
@@ -360,20 +360,19 @@ fn raised_over((outline, frame, travel): &Prism) -> Result<Exact, Declined> {
     })
 }
 
-/// The shortest distance a chamfer is set back, in `Scale::HAIR`
-/// tolerances: the kernel moves an operand that far to lay it on another,
-/// and reads a plane or a corner that near an edge or a corner onto it, so
-/// a chamfer within a few such moves of its edge is read back onto it. On
+/// The shortest distance a chamfer is set back, in hairs, [`Scale::hair`]:
+/// the kernel moves an operand that far to lay it on another, and reads a
+/// plane or a corner that near an edge or a corner onto it, so a chamfer
+/// within a few such moves of its edge is read back onto it. On
 /// every edge of a block, a hexagonal prism and a trapezoid, chamfers of
 /// one and a half came back declined or unsound, and from two and a half
 /// every edge was cut; four leaves room.
 const SHORTEST: f64 = 4.0;
 
 /// Whether a length is none the kernel can set a cut back by, at the scale
-/// of the part: not a number, or shorter than [`SHORTEST`] `Scale::HAIR`
-/// tolerances.
+/// of the part: not a number, or shorter than [`SHORTEST`] hairs.
 pub(super) fn too_short(length: f64, scale: Scale) -> bool {
-    length.is_nan() || length < SHORTEST * Scale::HAIR * scale.eps()
+    length.is_nan() || length < SHORTEST * scale.hair()
 }
 
 /// What an edge a step lays meets.

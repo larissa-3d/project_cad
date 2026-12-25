@@ -59,7 +59,8 @@ Back to the [crate page](README.md).
   click anywhere on it opening the part; the folder read below the parts folder, the root as the
   parts folder and a folder outside it by its whole path; what each part holds, from its archive's
   index, and its picture read in one glance at its file once its line changes, never every frame nor
-  for a line left as it was (#745)
+  for a line left as it was (#745); a STEP's line « folder · Fichier STEP » with no picture, its
+  file never read for it (#1214)
   File: `app/src/screens/start_menu/state.rs`, `app/src/screens/start_menu/view.rs`,
   `app/src/wording/library.rs`
   Way in: `StartMenu::follow`, `StartMenu::lines`, `StartMenu::lines_counted`,
@@ -76,15 +77,30 @@ Back to the [crate page](README.md).
   dialog, which offers the extensions a file may be named with in either case, a file named `.stl`
   in any case is read as a mesh, once a modal has asked in which unit its numbers are written —
   millimetres, centimetres, metres or inches, millimetres chosen first, « Annuler » opening nothing
-  — and any other as STEP at once, and the file is opened as a reference part — named after it, out
-  of the recent parts, its title saying it cannot be modified (#1185, #1186)
+  — and any other as STEP at once, and the file is opened as a reference part — named after it, its
+  title bar saying it cannot be modified (#1185, #1186); a STEP handed to `open_part`, as the command
+  line, the recent parts and the library's column do, is imported the same way, while an `.stl` is
+  refused there, its unit being asked by the import alone; so a STEP that opened is among the recent
+  parts, under its file's name with its extension, and an STL is not (#1214)
   File: `app/src/app/opening.rs`, `app/src/app/unit_question.rs`, `app/src/screens/start_menu.rs`,
   `app/src/screens/start_menu/view.rs`, `app/src/ports/file_dialogs.rs`,
   `app/src/adapters/file_dialogs.rs`
-  Way in: `CaoApp::import`, `import_stl`, `open_imported`, `ask_the_unit`, `UnitAsked`, `Unit`,
-  `create_new_part`, `open_part`, `open_unremembered`, `StartMenuAction::Import`,
-  `FileDialogs::open_from`, `extensions_offered`, `IMPORTED_EXTENSIONS`;
-  `app/tests/importing_a_step_file.rs`, `app/tests/importing_an_stl_file.rs`
+  Way in: `CaoApp::import`, `import_step`, `import_stl`, `open_imported`, `ask_the_unit`,
+  `UnitAsked`, `Unit`, `create_new_part`, `open_part`, `is_a_step`, `open_document`,
+  `open_unremembered`, `StartMenuAction::Import`, `FileDialogs::open_from`, `extensions_offered`,
+  `IMPORTED_EXTENSIONS`;
+  `app/tests/importing_a_step_file.rs`, `app/tests/importing_an_stl_file.rs`,
+  `app/tests/opening_a_step_file_from_anywhere.rs`
+- An import made editable, from the button beside the notice that it cannot be modified: the save
+  dialog on its name, the part written there by `larissa_part`, which checks the path, and only then
+  opened in the import's place, seen from where the import was; a refusal or a failed write leaves
+  the import open and takes the pill; greyed with its reason on an STL, on several bodies and on a
+  file too long (#1196)
+  File: `app/src/app/opening.rs`, `app/src/screens/title_bar/`,
+  `app/src/screens/viewport/opening_view.rs`, `app/src/wording/making_editable.rs`
+  Way in: `CaoApp::make_editable`, `PartDocument::made_editable_in`; `TitleBar::make_editable`,
+  `Asked`; `ViewportState::stand_as`; `why_not`, `not_made`;
+  `app/tests/making_an_import_editable.rs`
 - A reference part changes under no command and takes no new sketch: every command that would draw
   in it, raise or cut matter, blend an edge, move through its history or rewrite it is neither
   offered nor run, while the views, the exports, the history panel and the window around it stay; a
@@ -94,11 +110,11 @@ Back to the [crate page](README.md).
   Way in: `changes_the_part`, `is_enabled`, `run`, `choose_a_plane`
 - Title bar of the part screen: « Accueil » with its icon, the part's name, its path on hover, and
   where the view stands in a pill — the sketch open, the section view, the kept section shown, the
-  plane, or the free view, and on a reference part a pill naming the file it was read from — then
-  the message, in the middle of the window, or an error in its place until the next message or
-  command
+  plane, or the free view, and a pill naming the file a reference part was read from, or the import
+  a part was made from, a long name cut short before it pushes the rest out of the window — then the
+  message, in the middle of the window, or an error in its place until the next message or command
   File: `app/src/screens/title_bar/`, `app/src/screens/mod.rs`, `app/src/wording/view.rs`
-  Way in: `state.rs` `TitleBar::of`, `Said`, `Covering`, `settle`, `reference_notice`, `view.rs`
+  Way in: `state.rs` `TitleBar::of`, `Said`, `Covering`, `settle`, `notice`, `view.rs`
   `show`; `OpenPart::covering`; `Standing`, `standing_on`
 - The part's alerts: one for each element wearing a badge in the tree, and one for each chamfer or
   fillet of an edge a replay could not build, which has no row — its history line's name,

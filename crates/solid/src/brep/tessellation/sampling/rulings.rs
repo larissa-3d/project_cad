@@ -21,8 +21,8 @@ use std::f64::consts::{PI, TAU};
 
 use glam::{DVec2, DVec3};
 
+use super::ends::Near;
 use super::{Samples, TOLD};
-use crate::brep::Scale;
 use crate::brep::curve::Curve;
 use crate::brep::surface::{Cone, Surface};
 use crate::brep::topology::{Body, EdgeId};
@@ -95,7 +95,7 @@ impl Samples {
                     }
                 }
             }
-            if !self.took(taken, body.scale().eps()) {
+            if !self.took_within(taken, Near::of(body.scale())) {
                 break;
             }
         }
@@ -117,8 +117,10 @@ impl Samples {
     }
 
     /// Each edge given the places `taken` holds for it, in its order, but
-    /// those it has already; whether any was.
-    fn took(&mut self, taken: BTreeMap<EdgeId, Vec<Place>>, eps: f64) -> bool {
+    /// those it has already, within `eps` of a sample or `hair` of a vertex;
+    /// whether any was.
+    fn took_within(&mut self, taken: BTreeMap<EdgeId, Vec<Place>>, near: Near) -> bool {
+        let Near { eps, hair } = near;
         let mut any = false;
         for (edge, mut places) in taken {
             places.sort_by(|one, other| one.0.cmp(&other.0).then(one.1.total_cmp(&other.1)));
@@ -127,11 +129,7 @@ impl Samples {
             let mut last: Option<DVec3> = None;
             for (rank, _, point, source) in places {
                 let held = run.iter().any(|&sample| {
-                    let room = if self.is_vertex(sample) {
-                        eps * Scale::HAIR
-                    } else {
-                        eps
-                    };
+                    let room = if self.is_vertex(sample) { hair } else { eps };
                     self.points[sample].distance(point) <= room
                 });
                 if held || last.is_some_and(|last| last.distance(point) <= eps) {
@@ -159,6 +157,12 @@ impl Samples {
                 .collect();
         }
         any
+    }
+
+    /// [`Samples::took_within`], on a body of no slack.
+    #[cfg(test)]
+    fn took(&mut self, taken: BTreeMap<EdgeId, Vec<Place>>, eps: f64) -> bool {
+        self.took_within(taken, Near::unslackened(eps))
     }
 
     /// Where the ruling of `cone` at `read` crosses the edge `to` between

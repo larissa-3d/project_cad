@@ -62,7 +62,7 @@ fn offset(first: &Body, second: &Body, plane: &Plane, scale: Scale) -> Option<DV
             continue;
         }
         let gap = known.offset() * known.normal.dot(plane.normal).signum() - plane.offset();
-        if gap.abs() > Scale::HAIR * eps || nearest.is_some_and(|least| least.abs() <= gap.abs()) {
+        if gap.abs() > scale.hair() || nearest.is_some_and(|least| least.abs() <= gap.abs()) {
             continue;
         }
         let walled = first

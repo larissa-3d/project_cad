@@ -396,6 +396,57 @@ fn a_meet_is_sampled_at_the_angle_of_every_ray_the_circles_of_either_cylinder_ta
 }
 
 #[test]
+fn a_meet_is_sampled_on_each_of_two_rays_a_few_tolerances_apart_and_on_none_as_near_to_its_end() {
+    let mut build = fixtures::Build::new();
+    let stock = build.cylinder(DVec3::ZERO, DVec3::Z, fixtures::STOCK_RADIUS);
+    let bore = build.cylinder(DVec3::Z * 5.0, DVec3::X, 3.0);
+    let meet = build
+        .meeting(stock, bore, fixtures::STOCK_RADIUS)
+        .components[0];
+    let [from, to] = [1.0, 2.0];
+    let ends = [from, to].map(|t| build.vertex(meet.point(t)));
+    let edge = build.meet_edge(meet, Some(ends), from, to);
+    let body = build.finish(fixtures::STOCK_RADIUS);
+    let (eps, hair) = (body.scale().eps(), body.scale().hair());
+
+    let first_is_the_bore = matches!(meet.first, Wall::Cylinder(wall) if wall.radius == 3.0);
+    let bored = if first_is_the_bore {
+        meet.first
+    } else {
+        meet.second
+    };
+    let Wall::Cylinder(bored) = bored else {
+        unreachable!("the bore is round")
+    };
+    let a_little_past = |t: f64| t + 5.0 * eps / Curve::Meet(meet).derivative(t).length();
+    let beside_the_end = a_little_past(from);
+    let abreast = [1.5, a_little_past(1.5)];
+    let rays = [beside_the_end, abreast[0], abreast[1]]
+        .map(|t| bored.parameters(meet.point(t)).x.rem_euclid(TAU));
+    let rays: [&[f64]; 2] = if first_is_the_bore {
+        [&rays, &[]]
+    } else {
+        [&[], &rays]
+    };
+    for tolerance in [1e-3, 0.02, 0.5] {
+        let fineness = (tolerance, span(&body));
+        let points = super::meet::on_meet(&meet, body.edge(edge), fineness, eps, rays, &|_| true);
+        let end = meet.point(from);
+        assert!(
+            points.iter().all(|point| point.distance(end) > hair),
+            "a place is sampled a few tolerances from the end within {tolerance}"
+        );
+        for t in abreast {
+            let place = meet.point(t);
+            assert!(
+                points.iter().any(|point| point.distance(place) < eps / 2.0),
+                "the ray at {t} is missed within {tolerance}"
+            );
+        }
+    }
+}
+
+#[test]
 fn a_meet_between_two_vertices_runs_from_the_first_to_the_last_with_every_sample_between() {
     let mut build = fixtures::Build::new();
     let stock = build.cylinder(DVec3::ZERO, DVec3::Z, fixtures::STOCK_RADIUS);

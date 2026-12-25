@@ -32,13 +32,14 @@ use super::sections::SectionChoices;
 use crate::errors::PartFileError;
 use crate::formula::Formula;
 use crate::history::{
-    BlendShape, ExtrusionMode, FaceAnchor, History, Index, Operation, RevolutionAxis, SideDrawing,
-    Step, StepKind,
+    BlendShape, ExtrusionMode, FaceAnchor, History, Import, Index, Operation, RevolutionAxis,
+    SideDrawing, Step, StepKind,
 };
 use crate::variables::VariableChange;
 use opening::{kind_of, put_together, taken_apart};
 
 mod opening;
+mod source;
 
 pub(super) const INDEX_ENTRY: &str = "design/history.json";
 /// The changes made to the part's variables. A table of the whole part rather
@@ -49,6 +50,8 @@ pub(super) const VARIABLES_ENTRY: &str = "design/variables.json";
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 enum Stands {
+    /// On nothing: it is what the part stands on.
+    Import,
     Sketch {
         plane: WorkPlane,
         #[serde(default)]
@@ -99,6 +102,10 @@ fn one_or_several<'de, D: serde::Deserializer<'de>>(
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "opens", rename_all = "lowercase")]
 enum Opening {
+    /// The STEP file itself is beside the folder's `steps.json`.
+    Import {
+        name: String,
+    },
     Extrusion {
         distance: Formula,
         mode: ExtrusionMode,
@@ -245,6 +252,7 @@ pub(super) fn write<W: Write + Seek>(
     archive: &mut zip::ZipWriter<W>,
     options: zip::write::SimpleFileOptions,
     files: &[Written],
+    import: Option<&Import>,
 ) -> Result<(), PartFileError> {
     for file in files {
         archive.start_file(&file.path, options)?;
@@ -252,7 +260,7 @@ pub(super) fn write<W: Write + Seek>(
             .write_all(file.text.as_bytes())
             .map_err(zip::result::ZipError::from)?;
     }
-    Ok(())
+    import.map_or(Ok(()), |import| source::write(archive, options, import))
 }
 
 /// The design, the text every one of its files held, and what the hand chose
@@ -274,9 +282,14 @@ pub(super) fn read<R: Read + Seek>(
 
     for listed in contents.steps {
         let kind = kind_of(&listed.stands_on);
+        if kind == StepKind::Import && !steps.is_empty() {
+            return Err(PartFileError::BrokenDesign);
+        }
         let text = super::read_entry(archive, &ranks.folder_of(kind))?;
         let folder: Folder = serde_json::from_str(&text)?;
-        operations.push(put_together(listed.stands_on, folder.opening)?);
+        operations.push(put_together(listed.stands_on, folder.opening, |name| {
+            source::read(archive, name)
+        })?);
         operations.extend(folder.operations);
         steps.push(Step::listed(kind, listed.operations, listed.number));
         read.push(text);
@@ -326,6 +339,7 @@ pub(super) fn index_in<R: Read + Seek>(
 /// those operations call 1.
 #[derive(Default)]
 struct Ranks {
+    imports: usize,
     sketches: usize,
     extrusions: usize,
     revolutions: usize,
@@ -336,6 +350,7 @@ struct Ranks {
 impl Ranks {
     fn folder_of(&mut self, kind: StepKind) -> String {
         let seen = match kind {
+            StepKind::Import => &mut self.imports,
             StepKind::Sketch => &mut self.sketches,
             StepKind::Extrusion => &mut self.extrusions,
             StepKind::Revolution => &mut self.revolutions,

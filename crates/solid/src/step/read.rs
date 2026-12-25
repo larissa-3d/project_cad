@@ -12,7 +12,9 @@ mod geometry;
 mod laid_back;
 mod occurring;
 mod offset;
+mod passages;
 mod placing;
+mod refitted;
 mod shell;
 mod swept;
 mod text;
@@ -26,6 +28,8 @@ use glam::DAffine3;
 use super::Unread;
 use crate::brep::Listing;
 use text::{Record, Value};
+
+pub use shell::Numbers;
 
 /// The keywords of a manifold solid: one closed shell, or one with voids.
 const SOLIDS: [&str; 2] = ["MANIFOLD_SOLID_BREP", "BREP_WITH_VOIDS"];
@@ -47,16 +51,13 @@ const INSTANCES: usize = 10_000;
 
 /// The listing of each instance of each of the file's manifold solids, the
 /// solids in the order of their numbers, its lengths, read in the unit its own
-/// representation assigns, in units of `millimetres_per_unit`, and the number
-/// in the file of each face it lists, each instance standing where the file
-/// places it. A file placing a solid in a way not read, listing it in
+/// representation assigns, in units of `millimetres_per_unit`, and the numbers
+/// in the file of the faces and the edges it lists, each instance standing where
+/// the file places it. A file placing a solid in a way not read, listing it in
 /// representations of which one is placed apart, mapping elsewhere a
 /// representation on a solid's way up, or placing its solids more times than
 /// are read, is declined.
-pub fn listings(
-    text: &str,
-    millimetres_per_unit: f64,
-) -> Result<Vec<(Listing, Vec<usize>)>, Unread> {
+pub fn listings(text: &str, millimetres_per_unit: f64) -> Result<Vec<(Listing, Numbers)>, Unread> {
     let instances = text::instances(text)?;
     let solids: Vec<usize> = (instances.iter())
         .filter(|(_, records)| {

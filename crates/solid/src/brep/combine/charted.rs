@@ -16,7 +16,28 @@
 //! either operand, meets it but one whose axis holds its centre — a bore, a
 //! knob or a ring about its chart's axis or another, which meets it along
 //! the same circles whatever axis it is read about (#956, #1107); anywhere
-//! else it is left as it is, and the step stays declined.
+//! else it is left as it is.
+//!
+//! A bore, a knob or a ring whose axis holds the sphere's centre is refused
+//! where one of its rims passes within the drawing's reach of a pole of the
+//! chart (#962), though the same rim of a sphere read about another axis is
+//! built. A sphere already cut has its poles wherever its own edges left
+//! room for them, a ball read from a file above all (`listed/charted.rs`),
+//! and was bored at one radius and refused at the next (#1209). So a boolean
+//! still declined is asked once more with each sphere so refused read about
+//! the axis of the surface it is refused against: the rims are latitudes
+//! there, and a bore takes both poles off with the ball it takes. A pole left
+//! on a face with rims about several axes is laid out another way, which can
+//! take minutes to draw.
+//!
+//! Where another circle on the sphere, its own or one a surface of the other
+//! operand near it meets it along, runs by the poles of that axis, the sphere
+//! is read about the axis whose poles stand furthest from every one of them,
+//! those it has for latitudes there aside: the axis of one of those circles,
+//! or a direction among many laid evenly all round. It is read about either
+//! only where it carries nothing but circles and every one of them stands out
+//! of the drawing's reach of the new poles; anywhere else, and where planes
+//! alone are what declined the boolean, the step stays declined.
 //!
 //! Two spheres of one centre and radius are one surface whatever axes their
 //! charts were laid about (#956), and a boolean between them is built as if
@@ -25,25 +46,72 @@
 //! pole of that chart, the first's about the second's, laid again whole as
 //! above; where neither may be, both are left as they are.
 
+use std::cell::OnceCell;
+
+use glam::DVec3;
+
 use crate::brep::assembly::tidied;
-use crate::brep::curve::Curve;
-use crate::brep::relation::{Relation, about_its_centre, relation};
+use crate::brep::chart::{self, edged, off_the_poles};
+use crate::brep::curve::{Circle, Curve};
+use crate::brep::relation::{Relation, about_its_centre, relation, whatever_its_chart};
 use crate::brep::scale::Scale;
 use crate::brep::surface::{Sphere, Surface};
+use crate::brep::tessellation::FRONT;
 use crate::brep::topology::{Body, FaceId, SurfaceId};
+
+/// The axis a sphere of `body`, one of its surfaces, is to be read about
+/// before a boolean with another body; none where it is to be left as it is.
+type Reading = fn(&Body, SurfaceId, &Sphere, &Other, Scale) -> Option<Sphere>;
+
+/// The box a face stands in, from its low corner to its high one.
+type Room = [DVec3; 2];
+
+/// The other operand of the one whose spheres are read, and the box each of
+/// its faces stands in beside the surface it lies on, worked out once for them
+/// all and only where one asks: of two parts of many balls and faces, doing so
+/// for each sphere took several times as long as the boolean.
+struct Other<'a> {
+    body: &'a Body,
+    rooms: OnceCell<Vec<(SurfaceId, Room)>>,
+}
 
 /// Each operand with every sphere the other's planes cut through a pole of
 /// its chart read about the circle they cut it along, where it may be; none
 /// for an operand left as it is.
 pub(super) fn charted(first: &Body, second: &Body, scale: Scale) -> [Option<Body>; 2] {
-    [(first, second), (second, first)].map(|(body, other)| recharted(body, other, scale))
+    recharted(first, second, scale, about_a_circle)
 }
 
-fn recharted(body: &Body, other: &Body, scale: Scale) -> Option<Body> {
+/// Each operand with every sphere a surface of the other is refused against
+/// for its chart alone read about the axis whose poles stand clearest, where
+/// it may be, and the spheres the two then share about one axis; none for an
+/// operand left as it is.
+pub(super) fn cleared(first: &Body, second: &Body, scale: Scale) -> [Option<Body>; 2] {
+    let [one, other] = recharted(first, second, scale, about_a_wall);
+    if one.is_none() && other.is_none() {
+        return [None, None];
+    }
+    let [first, second] = aligned(
+        one.as_ref().unwrap_or(first),
+        other.as_ref().unwrap_or(second),
+        scale,
+    );
+    [first.or(one), second.or(other)]
+}
+
+fn recharted(first: &Body, second: &Body, scale: Scale, reading: Reading) -> [Option<Body>; 2] {
+    [(first, second), (second, first)].map(|(body, other)| read_so(body, other, scale, reading))
+}
+
+fn read_so(body: &Body, other: &Body, scale: Scale, reading: Reading) -> Option<Body> {
+    let other = &Other {
+        body: other,
+        rooms: OnceCell::new(),
+    };
     let read: Vec<(usize, Sphere)> = (body.surfaces.iter().enumerate())
         .filter_map(|(rank, surface)| match surface {
             Surface::Sphere(sphere) => {
-                about(body, SurfaceId(rank as u32), sphere, other, scale).map(|about| (rank, about))
+                reading(body, SurfaceId(rank as u32), sphere, other, scale).map(|read| (rank, read))
             }
             Surface::Plane(_)
             | Surface::Cylinder(_)
@@ -117,24 +185,25 @@ fn laid_again(body: &Body, read: Vec<(usize, Sphere)>) -> Option<Body> {
 /// plane of `other` whose face may meet one of `body` on it cuts it along
 /// through a pole of its chart, as the module says; none where it is to be
 /// left as it is.
-fn about(
+fn about_a_circle(
     body: &Body,
     rank: SurfaceId,
     sphere: &Sphere,
-    other: &Body,
+    other: &Other,
     scale: Scale,
 ) -> Option<Sphere> {
     let eps = scale.eps();
     let own = Surface::Sphere(*sphere);
     let lying = lying(body, rank);
     let planes = || {
-        (other.surfaces.iter().enumerate())
+        (other.body.surfaces.iter().enumerate())
             .filter(|(_, surface)| matches!(surface, Surface::Plane(_)))
             .map(|(at, plane)| (SurfaceId(at as u32), relation(&own, plane, scale)))
     };
     let through = planes().find_map(|(plane, found)| match found {
         Relation::Circle(circle)
-            if sphere.through_a_pole(&circle, eps) && facing(body, &lying, other, plane, eps) =>
+            if sphere.through_a_pole(&circle, eps)
+                && other.faces_one_of(&rooms(body, &lying, eps), plane, eps) =>
         {
             Some(circle)
         }
@@ -143,7 +212,7 @@ fn about(
     let besides = (body.surfaces.iter().enumerate())
         .filter(|&(at, _)| at != rank.0 as usize)
         .map(|(_, surface)| surface);
-    let ruled_by_the_axis = (other.surfaces.iter().chain(besides)).any(|surface| {
+    let ruled_by_the_axis = (other.body.surfaces.iter().chain(besides)).any(|surface| {
         !matches!(surface, Surface::Plane(_))
             && !about_its_centre(&own, surface, scale)
             && relation(&own, surface, scale) != Relation::Unsupported
@@ -156,6 +225,65 @@ fn about(
     off_the_poles(&about, cut.chain(edged(body, &lying)), eps).then_some(about)
 }
 
+/// `sphere`, the surface `rank` of `body`, read about the axis of a surface
+/// of `other` facing it and refused against it for its chart alone, or else
+/// about the axis whose poles stand clearest of every circle on it, as the
+/// module says; none where no surface is so refused, or where no axis clears
+/// every circle.
+fn about_a_wall(
+    body: &Body,
+    rank: SurfaceId,
+    sphere: &Sphere,
+    other: &Other,
+    scale: Scale,
+) -> Option<Sphere> {
+    let eps = scale.eps();
+    let own = Surface::Sphere(*sphere);
+    let lying = lying(body, rank);
+    let rooms = rooms(body, &lying, eps);
+    let met: Vec<(&Surface, Relation)> = (other.body.surfaces.iter().enumerate())
+        .filter(|&(at, _)| other.faces_one_of(&rooms, SurfaceId(at as u32), eps))
+        .map(|(_, surface)| (surface, whatever_its_chart(sphere, surface, scale)))
+        .collect();
+    let refused: Vec<DVec3> = (met.iter())
+        .filter(|(surface, met)| {
+            *met != Relation::Unsupported && relation(&own, surface, scale) == Relation::Unsupported
+        })
+        .flat_map(|(_, met)| met.curves())
+        .filter_map(|curve| circled(curve).map(|circle| circle.axis))
+        .collect();
+    if refused.is_empty() {
+        return None;
+    }
+    let circles: Vec<Circle> = (met.iter().flat_map(|(_, met)| met.curves()))
+        .chain(edged(body, &lying))
+        .map(circled)
+        .collect::<Option<_>>()?;
+    let clear = |about: &Sphere| {
+        (circles.iter()).all(|circle| about.holds(circle, eps) || !about.near_a_pole(circle, FRONT))
+    };
+    chart::clearest(sphere, &circles, refused.into_iter(), eps, clear).or_else(|| {
+        let axes = (circles.iter().map(|circle| circle.axis)).chain(every_way());
+        chart::clearest(sphere, &circles, axes, eps, clear)
+    })
+}
+
+fn circled(curve: Curve) -> Option<Circle> {
+    match curve {
+        Curve::Circle(circle) => Some(circle),
+        Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) => None,
+    }
+}
+
+/// Directions all round, the faces, edges and corners of a cube and those
+/// halfway between them, for one to stand clear of a few circles.
+fn every_way() -> impl Iterator<Item = DVec3> {
+    let steps = || (-2..=2).map(f64::from);
+    steps()
+        .flat_map(move |x| steps().flat_map(move |y| steps().map(move |z| DVec3::new(x, y, z))))
+        .filter_map(DVec3::try_normalize)
+}
+
 /// The faces of `body` lying on its surface `rank`.
 fn lying(body: &Body, rank: SurfaceId) -> Vec<FaceId> {
     body.face_ids()
@@ -163,34 +291,22 @@ fn lying(body: &Body, rank: SurfaceId) -> Vec<FaceId> {
         .collect()
 }
 
-/// The curves of the edges bounding `faces` of `body`.
-fn edged<'a>(body: &'a Body, faces: &'a [FaceId]) -> impl Iterator<Item = Curve> + 'a {
-    faces
-        .iter()
-        .flat_map(|&face| body.face(face).loops.iter().flatten())
-        .map(|coedge| *body.curve(body.edge(coedge.edge).curve))
+/// The boxes the faces `lying` of `body` stand in.
+fn rooms(body: &Body, lying: &[FaceId], eps: f64) -> Vec<Room> {
+    lying.iter().map(|&face| body.boxed(face, eps)).collect()
 }
 
-/// Whether every one of `curves` is a circle standing clear of the poles of
-/// `sphere`.
-fn off_the_poles(sphere: &Sphere, mut curves: impl Iterator<Item = Curve>, eps: f64) -> bool {
-    curves.all(|curve| match curve {
-        Curve::Circle(circle) => !sphere.through_a_pole(&circle, eps),
-        Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) => false,
-    })
-}
-
-/// Whether a face of `other` on `plane` stands in a box meeting that of one
-/// of the faces `lying` of `body`.
-fn facing(body: &Body, lying: &[FaceId], other: &Body, plane: SurfaceId, eps: f64) -> bool {
-    let boxes: Vec<_> = lying.iter().map(|&face| body.boxed(face, eps)).collect();
-    other
-        .face_ids()
-        .filter(|&face| other.face(face).surface == plane)
-        .map(|face| other.boxed(face, eps))
-        .any(|[low, high]| {
-            boxes
-                .iter()
-                .any(|[from, to]| low.cmple(*to).all() && from.cmple(high).all())
+impl Other<'_> {
+    /// Whether a face of it on its surface `on` stands in a box meeting one of
+    /// `rooms`.
+    fn faces_one_of(&self, rooms: &[Room], on: SurfaceId, eps: f64) -> bool {
+        let mine = self.rooms.get_or_init(|| {
+            (self.body.face_ids())
+                .map(|face| (self.body.face(face).surface, self.body.boxed(face, eps)))
+                .collect()
+        });
+        (mine.iter().filter(|(surface, _)| *surface == on)).any(|(_, [low, high])| {
+            (rooms.iter()).any(|[from, to]| low.cmple(*to).all() && from.cmple(*high).all())
         })
+    }
 }

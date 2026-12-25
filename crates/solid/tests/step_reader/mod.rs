@@ -9,16 +9,28 @@
 // repository.
 #![allow(dead_code)]
 
+pub mod bent_pipes;
+pub mod fixtures;
 pub mod hand_written;
+pub mod held;
+pub mod loose_walls;
 mod measure;
+pub mod off_its_edges;
+pub mod parted_tops;
+pub mod surface_curves;
 mod text;
+pub mod thin_features;
+pub mod trimmed_curves;
+pub mod turned_features;
+pub mod unread_sweeps;
+pub mod whole_circles;
 
 mod geometry;
 
 use std::collections::BTreeMap;
 use std::collections::btree_map::Entry;
 
-use glam::DVec3;
+use glam::{DQuat, DVec3};
 
 use geometry::{Curve, Surface, at, boolean, list, number_of, reference};
 use text::{Exchange, Value, references};
@@ -521,4 +533,50 @@ fn worst(faces: &[Face], edges: &BTreeMap<usize, Edge>) -> f64 {
         }
     }
     worst
+}
+
+/// The text of a STEP file with every point in space it writes moved `by`, in
+/// the file's own unit, and nothing else of it touched: neither its
+/// directions, nor the points its curves are drawn through on a surface.
+pub fn carried(text: &str, by: DVec3) -> String {
+    laid_anew(text, "CARTESIAN_POINT", |point| point + by)
+}
+
+/// The text of a STEP file with every point and every direction in space it
+/// writes turned about the origin of its places, and nothing else touched.
+pub fn turned(text: &str, turn: DQuat) -> String {
+    let points = laid_anew(text, "CARTESIAN_POINT", |point| turn * point);
+    laid_anew(&points, "DIRECTION", |way| turn * way)
+}
+
+/// `text` with the three numbers of every `kind` laid anew, whether it writes
+/// them on one line or several, with spaces or none; those of two are left.
+fn laid_anew(text: &str, kind: &str, lay: impl Fn(DVec3) -> DVec3) -> String {
+    let mut anew = String::with_capacity(text.len() * 2);
+    let mut rest = text;
+    while let Some(at) = rest.find(kind) {
+        let (before, after) = rest.split_at(at + kind.len());
+        anew += before;
+        rest = after;
+        if !rest.trim_start().starts_with('(') {
+            continue;
+        }
+        let name_ends = rest.find(',').expect("its name ends");
+        let open = name_ends + rest[name_ends..].find('(').expect("its numbers open") + 1;
+        let close = open + rest[open..].find(')').expect("its numbers close");
+        let numbers: Vec<f64> = rest[open..close]
+            .split(',')
+            .map(|number| number.trim().parse().expect("a number"))
+            .collect();
+        anew += &rest[..open];
+        match numbers[..] {
+            [x, y, z] => {
+                let [x, y, z] = lay(DVec3::new(x, y, z)).to_array();
+                anew += &format!("{x:?},{y:?},{z:?}").replace('e', "E");
+            }
+            _ => anew += &rest[open..close],
+        }
+        rest = &rest[close..];
+    }
+    anew + rest
 }

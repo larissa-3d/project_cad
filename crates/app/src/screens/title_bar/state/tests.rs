@@ -110,6 +110,15 @@
 //!   reliable, and offering no « Modifier » on a body nothing modifies; the
 //!   part of a closed mesh lists none —
 //!   `an_open_mesh_is_one_warning_saying_its_volume_is_not_reliable_and_a_closed_one_none`
+//!
+//! Closes #1196 — the whole transcription is in
+//! `crates/app/tests/making_an_import_editable.rs`; this is the bullet the
+//! title bar's presenter holds.
+//! - from the design: a part made of an import says for as long as it is open
+//!   that it stands on one, experimentally, and names its file, where the
+//!   import it was made from said it could not be modified; a part of one's
+//!   own says neither, and none of the three is an alert —
+//!   `a_part_standing_on_an_import_says_so_and_names_its_file`
 
 use chrono::{DateTime, Utc};
 use glam::{DVec2, DVec3};
@@ -1010,5 +1019,48 @@ fn an_open_mesh_is_one_warning_saying_its_volume_is_not_reliable_and_a_closed_on
     assert!(
         !alert.offers(AlertButton::Modify),
         "an open mesh's alert offers to modify a body nothing modifies",
+    );
+}
+
+/// What the title bar says of `document`, opened from `path`, for as long as
+/// it is open, and how many alerts it lists.
+fn the_standing_notice_of(document: &PartDocument, path: &str) -> (Option<String>, usize) {
+    let editor = SketchEditor::default();
+    let viewport = ViewportState::default();
+    let lang = Catalogue::french();
+    let bar = TitleBar::of(document, Path::new(path), &editor, &viewport, None, &lang);
+    (bar.notice, bar.alerts.len())
+}
+
+#[test]
+fn a_part_standing_on_an_import_says_so_and_names_its_file() {
+    let drawn = a_part_of(&[a_block]);
+    let text = larissa_solid::step::of(drawn.body(), 1.0).expect("the block is written to STEP");
+    let files = larissa_part::InMemoryFiles::default();
+    let step = "/imports/bracket.step";
+    larissa_part::Files::write(&files, Path::new(step), text.as_bytes()).expect("the file is laid");
+    let import = PartDocument::imported(&files, Path::new(step), at("2026-01-02T10:00:00Z"))
+        .expect("the block's STEP opens");
+    let made_editable = import
+        .made_editable(at("2026-01-02T10:00:00Z"))
+        .expect("the import is made editable");
+
+    let read = [
+        the_standing_notice_of(&import, step),
+        the_standing_notice_of(&made_editable, "/CAO/Support.lpart"),
+        the_standing_notice_of(&drawn, "/CAO/Bloc.lpart"),
+    ];
+
+    let import_s = "Corps de référence importé de bracket.step : il ne peut pas être modifié.";
+    let editable_s = "Pièce construite sur un import (expérimental) : bracket.step";
+    assert_eq!(
+        read,
+        [
+            (Some(import_s.to_string()), 0),
+            (Some(editable_s.to_string()), 0),
+            (None, 0),
+        ],
+        "the title bar does not say what each part stands on, as (its notice, its alerts), on \
+         an import, on the part made of it, and on a part of one's own",
     );
 }

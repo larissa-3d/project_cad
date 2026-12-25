@@ -109,7 +109,7 @@ wording. Where a term carries a rule, the rule is on the line under it.
 | on the axis, `ON_THE_AXIS` | — | A point of a profile within a thousandth of the area's furthest point from the axis it turns about, on either side. It is laid on the axis before either kernel turns it: a corner the solver left a hair off is what the drawing meant (#487, #488). An area with points past that band on both sides lies across its axis, and is cut along it and turned side by side. |
 | laid straight, `Straight` | — | A profile read against its axis: every run parallel or square to it within the drawing's resolution laid exactly so, every other slanted as drawn between the levels of its corners, every arc laid by its centre and radius with its turn read again between its corners, levels a hair apart made one, and a wall or a gap between them gone. What the exact kernel turns, arcs since #576; a profile that cannot be laid straight is a broken step since #632. |
 | `Sphere` | — | The surface an arc turns into when its centre lies on the turn's axis (#576): the height of its centre on the axis and its radius, read in the round's chart. A whole ball is one face with two poles and no loop. Never named above `larissa_solid`. |
-| `Torus` | — | The surface an arc turns into when its centre stands off the turn's axis (#576): the centre `(height, ring radius)`, the tube's radius, and the seam its chart is cut at. Ring, horn or spindle by whether the ring radius is larger than, equal to, or smaller than the tube's. Never named above `larissa_solid`. |
+| `Torus` | — | The surface an arc turns into when its centre stands off the turn's axis (#576): the centre `(height, ring radius)`, the tube's radius, and the seam its chart is centred on, the crest on a horn or a spindle. Ring, horn or spindle by whether the ring radius is larger than, equal to, or smaller than the tube's. Never named above `larissa_solid`. |
 | round, `Round` | — | A sphere or a torus, as one surface family, and the chart `(θ, φ)` the two share (`brep/surface/round.rs`): `θ` about the axis, `φ` along the meridian circle, so that every latitude circle and every meridian is a line of the chart. Never named above `larissa_solid`. |
 | pole, `Face.poles` | — | The end of a round's axis, where every meridian meets: two for a sphere or a spindle, one for a horn, none for a ring. A pole is a vertex of its face and closes it, with a face holding one within it taking its floor as a loop. |
 | rim, `Relation::Rims` | — | A circle where a round crosses a coaxial plane, cylinder, cone, sphere or torus, carrying whether the two surfaces only touch along it. Up to two, and a touch is built as that one circle. |
@@ -123,7 +123,11 @@ wording. Where a term carries a rule, the rule is on the line under it.
 | --- | --- | --- |
 | `Operation` | opération | One thing the user did, recorded. |
 | `History` | historique | The list of them, in order, grouped into the steps of the design. |
-| `Step` | étape | One major step — a sketch, an extrusion — and the operations under it. |
+| `Step` | étape | One major step — an import, a sketch, an extrusion — and the operations under it. |
+| `Import`, `StepKind::Import` | import | The STEP file a part stands on: its first step, kept whole in the `.lpart` and read again at a replay. |
+| `is_reference` | corps de référence | A part that is only what a STEP or an STL file held: no history, never changed, never written. |
+| `made_editable`, `NotEditable` | rendre modifiable | A reference made a part of its own, standing on the import of its file; or why it is not. |
+| `made_editable_in`, `NotMade` | rendre modifiable | The same, written in the file the user chose; or why no part is made there. |
 | `PartState` | — | The geometry, rebuilt from the history. |
 | `rebuild` | — | Replaying the history from nothing. |
 | `PartDocument` | pièce | The history and its metadata. What a `.lpart` holds. |
@@ -143,6 +147,10 @@ wording. Where a term carries a rule, the rule is on the line under it.
 > a projection of it, cached in the file and dropped for a replay the moment it
 > stops answering to that design. Undo, redo and stepping back are the same
 > operation, which is why they cannot disagree.
+
+> **An import is not a reference.** Both come from a file another program wrote.
+> A reference (`is_reference`) is looked at and exported; a part standing on an
+> import (`stands_on_an_import`) is one's own, drawn on and saved like any other.
 
 > **An `Operation` is immutable once written.** Its meaning is frozen: changing
 > how one replays changes what every existing file draws. A new behaviour is a

@@ -134,6 +134,14 @@ impl PartState {
                 self.values = self.variables.values();
                 None
             }
+            Operation::Import(import) => {
+                self.fix_a_unit_at_a_millimetre();
+                self.raising(|state| match import.body() {
+                    Ok(body) => state.body = body.clone(),
+                    Err(_) => state.broke(Broken::Operation(state.replaying)),
+                });
+                None
+            }
             Operation::CreateSketch { plane, on } => {
                 let plane = self.plane_for(*plane, on);
                 self.lay_sketch(Sketch::new(plane));
@@ -203,11 +211,9 @@ impl PartState {
                 ellipse,
                 between,
             } => self.trim_ellipse(*sketch, *ellipse, *between),
-            Operation::ResizeEllipse {
-                sketch,
-                ellipse,
-                reach,
-            } => self.resize_ellipse(*sketch, *ellipse, *reach),
+            Operation::ResizeEllipse(asked) => {
+                self.resize_ellipse(asked.sketch, asked.ellipse, asked.reach)
+            }
             Operation::MoveMany { sketch, points, by } => self.move_many(*sketch, points, *by),
             Operation::MoveSegment {
                 sketch,
