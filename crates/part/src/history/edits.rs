@@ -64,6 +64,7 @@ impl Operation {
             | Self::CircularPattern { sketch, .. }
             | Self::RectangularPattern { sketch, .. } => Some(*sketch),
             Self::CutChange(change) => Some(change.sketch()),
+            Self::PatternChange(change) => Some(change.sketch),
         }
     }
 }

@@ -11,6 +11,8 @@
 //! while the design keeps it in the folder of the step that was open when it
 //! was drawn, so that replaying it keeps the order it happened in.
 
+use std::collections::HashMap;
+
 use larissa_part::PartDocument;
 use larissa_part::VolumeState;
 use larissa_part::history::{ExtrusionMode, Operation};
@@ -93,6 +95,14 @@ pub struct Body {
     pub selected: bool,
 }
 
+/// A circular pattern of a sketch, and the copies it laid that still stand.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Pattern {
+    /// The number of the operation that laid it.
+    pub number: u32,
+    pub copies: Vec<Row>,
+}
+
 /// One sketch, and what is drawn on it, by kind.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Drawn {
@@ -110,6 +120,7 @@ pub struct Drawn {
     pub selected: bool,
     pub areas: Vec<Row>,
     pub strokes: Vec<Row>,
+    pub patterns: Vec<Pattern>,
     pub dimensions: Vec<Row>,
     pub rules: Vec<Row>,
 }
@@ -302,6 +313,40 @@ fn drawn(
         },
     }));
 
+    let mut patterns: Vec<Pattern> = document
+        .patterns_of(index)
+        .into_iter()
+        .map(|number| Pattern {
+            number,
+            copies: Vec::new(),
+        })
+        .collect();
+    let laid_by: HashMap<Element, usize> = patterns
+        .iter()
+        .enumerate()
+        .flat_map(|(rank, pattern)| {
+            document
+                .copies_of(pattern.number)
+                .into_iter()
+                .map(move |copy| (copy, rank))
+        })
+        .collect();
+    let strokes = strokes
+        .into_iter()
+        .filter_map(|stroke| {
+            let Points::Element { element, .. } = stroke.points else {
+                return Some(stroke);
+            };
+            match laid_by.get(&element) {
+                Some(rank) => {
+                    patterns[*rank].copies.push(stroke);
+                    None
+                }
+                None => Some(stroke),
+            }
+        })
+        .collect();
+
     Drawn {
         sketch: index,
         badge: None,
@@ -322,6 +367,7 @@ fn drawn(
             })
             .collect(),
         strokes,
+        patterns,
         dimensions: (0..sketch.dimensions().len())
             .map(|rank| Row {
                 name: numbered(lang, "part_tree.dimension", rank + 1),

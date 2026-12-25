@@ -11,6 +11,7 @@ use crate::screens::ribbon::Ribbon;
 use crate::screens::sketch::SketchEditor;
 use crate::screens::variables::VariablesPanel;
 use crate::screens::viewport::ViewportState;
+use crate::screens::viewport::reopen_pattern;
 use crate::screens::{self, SketchContext};
 
 /// What the panels keep between frames: which of them are open, and what the
@@ -50,6 +51,15 @@ pub(crate) fn beside_the_part(
         least = needed;
         screens::part_tree::state::hover(doc, editor, viewport, hovered);
         changed |= carry_out(action, doc, editor, extrusion, blend, viewport, ribbon);
+        if let TreeAction::EditPattern { number, .. } = action {
+            let mut context = SketchContext {
+                document: &mut *doc,
+                editor: &mut *editor,
+                extrusion: &mut *extrusion,
+                lang,
+            };
+            reopen_pattern(&mut context, number);
+        }
     } else {
         screens::part_tree::state::hover(doc, editor, viewport, None);
         viewport.light_out();
@@ -130,12 +140,10 @@ pub(crate) fn carry_out(
         TreeAction::MarkSketch(_) | TreeAction::MarkVolume(_) | TreeAction::SwitchSectionOn(_)
     );
     match action {
-        TreeAction::EditSketch(sketch) => {
-            if let Some(plane) = doc.sketches().get(sketch).map(|s| s.plane) {
-                viewport.light_out();
-                editor.begin_editing(sketch, plane);
-                let (center, radius) = commands::sketch_framing(doc, Some(sketch), plane);
-                viewport.look_at_plane(plane, center, radius);
+        TreeAction::EditSketch(sketch) => enter_sketch(doc, editor, viewport, sketch),
+        TreeAction::EditPattern { sketch, .. } => {
+            if editor.active_sketch() != Some(sketch) {
+                enter_sketch(doc, editor, viewport, sketch);
             }
         }
         TreeAction::MarkSketch(sketch) => viewport.mark_sketch(sketch),
@@ -201,6 +209,20 @@ pub(crate) fn carry_out(
         TreeAction::None => {}
     }
     changed
+}
+
+fn enter_sketch(
+    doc: &PartDocument,
+    editor: &mut SketchEditor,
+    viewport: &mut ViewportState,
+    sketch: usize,
+) {
+    if let Some(plane) = doc.sketches().get(sketch).map(|s| s.plane) {
+        viewport.light_out();
+        editor.begin_editing(sketch, plane);
+        let (center, radius) = commands::sketch_framing(doc, Some(sketch), plane);
+        viewport.look_at_plane(plane, center, radius);
+    }
 }
 
 fn delete_section(doc: &mut PartDocument, section: usize) -> bool {

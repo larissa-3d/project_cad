@@ -21,15 +21,19 @@ impl History {
     }
 
     /// Whether an operation is one to record: anything but a change naming no
-    /// step of matter in effect, or turning it into another shape.
-    pub(super) fn takes(&self, operation: &Operation) -> bool {
-        let Operation::EditMatter { raised_by, to } = operation else {
-            return true;
-        };
-        let in_effect = self
-            .position_of(*raised_by)
-            .is_some_and(|at| at < self.applied);
-        in_effect && self.stands_for(*raised_by, to)
+    /// step of matter in effect, or turning it into another shape, and a change
+    /// naming no circular pattern in effect in its sketch.
+    pub(crate) fn takes(&self, operation: &Operation) -> bool {
+        match operation {
+            Operation::EditMatter { raised_by, to } => {
+                let in_effect = self
+                    .position_of(*raised_by)
+                    .is_some_and(|at| at < self.applied);
+                in_effect && self.stands_for(*raised_by, to)
+            }
+            Operation::PatternChange(change) => self.holds_the_pattern_of(change),
+            _ => true,
+        }
     }
 
     /// Whether `to` can stand for the operation of that number: a step of

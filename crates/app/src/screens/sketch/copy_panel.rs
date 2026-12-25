@@ -6,6 +6,8 @@ use larissa_sketch::{ChosenAxis, Element, PointId, Selection, Sketch, ToolState}
 
 use super::{LiveInput, SketchEditor, Tool};
 
+mod reopened;
+
 /// A slot of the panel the mirror and the patterns gather what they need in,
 /// top to bottom.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -97,6 +99,9 @@ pub struct CopyPanel {
     values: &'static [CopyValue],
     steps: &'static [CopyStep],
     rotation: Rotation,
+    /// The number of the circular pattern this panel changes, when it was
+    /// reopened on one laid already.
+    reopens: Option<u32>,
     /// The box being pulled across the drawing while Elements is active.
     pub(crate) band: Option<(DVec2, DVec2)>,
 }
@@ -235,6 +240,10 @@ impl CopyPanel {
 
     pub fn value_kinds(&self) -> &'static [CopyValue] {
         self.values
+    }
+
+    pub fn reopens(&self) -> Option<u32> {
+        self.reopens
     }
 
     pub fn rotation(&self) -> Rotation {

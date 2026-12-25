@@ -15,6 +15,7 @@ use super::trim::{LOUDER, push_going};
 use super::{emphasis, live_offset, tint, tint_at};
 use crate::screens::SketchContext;
 use crate::screens::part_tree::state::Points;
+use crate::screens::viewport::input::copying::previewed_again as pattern_shows_again;
 use crate::screens::viewport::input::{copying_shows, corner_shows};
 use crate::screens::viewport::visibility::Seen;
 use crate::screens::viewport::{PICK_PIXELS, ViewScale};
@@ -110,7 +111,13 @@ pub(crate) fn what_would_be_laid(
     scale: ViewScale,
 ) -> Option<Preview> {
     let units = context.document.scale();
-    if context.editor.copy_panel().is_some() {
+    if let Some(panel) = context.editor.copy_panel() {
+        let laid = panel
+            .reopens()
+            .and_then(|number| context.document.pattern_laid(number));
+        if let Some(laid) = laid {
+            return pattern_shows_again(sketch, context.editor, laid);
+        }
         return copying_shows(sketch, context.editor, units);
     }
     let cursor = context.editor.cursor?;

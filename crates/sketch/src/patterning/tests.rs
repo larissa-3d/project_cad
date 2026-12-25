@@ -392,3 +392,89 @@ fn a_pattern_asked_for_more_than_a_full_turn_lays_a_full_turn() {
         "three copies beside the original, and no fifth onto it"
     );
 }
+
+#[test]
+fn a_pattern_changed_to_more_copies_keeps_the_ones_it_had_and_lays_the_rest_after() {
+    let (mut sketch, centre, held) = a_trait_beside_a_centre();
+    let laid = sketch
+        .lay_pattern(&held, centre, 60.0, 4)
+        .expect("a pattern");
+    let had: Vec<Element> = laid.copies().collect();
+    let drawn = sketch.segments().len();
+
+    let changed = sketch
+        .change_pattern(&laid, &held, centre, 60.0, 6)
+        .expect("a change");
+
+    let now: Vec<Element> = changed.laid.copies().collect();
+    assert_eq!(&now[..3], &had[..]);
+    assert_eq!(now.len(), 5);
+    assert!(
+        now[3..]
+            .iter()
+            .all(|copy| matches!(copy, Element::Segment(id) if id.0 >= drawn))
+    );
+    assert_eq!((changed.rules, changed.values), (0, 0));
+}
+
+#[test]
+fn a_pattern_changed_to_fewer_copies_forgets_the_ones_it_drops_and_lays_them_fresh_later() {
+    let (mut sketch, centre, held) = a_trait_beside_a_centre();
+    let laid = sketch
+        .lay_pattern(&held, centre, 60.0, 6)
+        .expect("a pattern");
+    let had: Vec<Element> = laid.copies().collect();
+
+    let fewer = sketch
+        .change_pattern(&laid, &held, centre, 60.0, 3)
+        .expect("a change");
+    let again = sketch
+        .change_pattern(&fewer.laid, &held, centre, 60.0, 6)
+        .expect("a change");
+
+    assert_eq!(fewer.laid.copies().collect::<Vec<_>>(), had[..2].to_vec());
+    let now: Vec<Element> = again.laid.copies().collect();
+    assert_eq!(&now[..2], &had[..2]);
+    assert!(now[2..].iter().all(|copy| !had.contains(copy)));
+    assert!(had[2..].iter().all(|gone| !sketch.is_drawn(*gone)));
+    assert_eq!(sketch.live_segments().count(), 6);
+}
+
+#[test]
+fn an_original_added_to_a_pattern_shares_its_corner_with_its_neighbour_s_copy_at_every_rank() {
+    let (mut sketch, centre, held) = a_trait_beside_a_centre();
+    let laid = sketch
+        .lay_pattern(&held, centre, 90.0, 4)
+        .expect("a pattern");
+    let Element::Segment(first) = held[0] else {
+        panic!("a trait");
+    };
+    let (_, far) = (
+        sketch.segments()[first.0].start,
+        sketch.segments()[first.0].end,
+    );
+    let beyond = sketch.add_point(DVec2::new(5.0, 3.0));
+    let next = Element::Segment(sketch.add_segment(far, beyond));
+    let points = sketch.live_points().count();
+
+    let changed = sketch
+        .change_pattern(&laid, &[held[0], next], centre, 90.0, 4)
+        .expect("a change");
+
+    assert_eq!(changed.laid.copies().count(), 6);
+    assert_eq!(
+        sketch.live_points().count(),
+        points + 3,
+        "each rank lays one new corner and shares the one its neighbour's copy already stands on"
+    );
+    for rank in 1..4 {
+        let turn = DVec2::from_angle(std::f64::consts::FRAC_PI_2 * rank as f64);
+        let at = sketch.point(centre);
+        let corner = at + turn.rotate(sketch.point(far) - at);
+        let stood_there = sketch
+            .live_points()
+            .filter(|(_, place)| place.distance(corner) < TOLERANCE)
+            .count();
+        assert_eq!(stood_there, 1, "one corner at rank {rank}");
+    }
+}

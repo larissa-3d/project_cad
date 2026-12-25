@@ -89,6 +89,18 @@
 //!   both traits — `erasing_one_trait_of_a_mirrored_pair_reads_both_traits_erased`
 //! - An erase with no twin reads as it does today —
 //!   `erasing_a_trait_with_no_twin_reads_as_it_always_has`
+//!
+//! Closes #931, the history line of criterion 3.
+//! - The history keeps one line for a circular pattern, reading the new values
+//!   once it is changed, and a change is not counted among the actions —
+//!   `a_pattern_changed_reads_its_new_values_on_its_one_line`,
+//!   `a_pattern_changed_is_not_counted_in_the_actions`
+//! - Going back to the pattern's line keeps the change, and the line standing
+//!   current is the right one, after an undo of the change and with steps laid
+//!   between the pattern and its change —
+//!   `going_back_to_the_pattern_s_line_keeps_the_change`,
+//!   `after_an_undo_of_the_change_the_pattern_s_line_is_current_and_reads_its_former_values`,
+//!   `a_change_belongs_to_the_line_before_it_whatever_stands_between_it_and_the_pattern`
 
 use larissa_part::history::{BlendShape, MirrorAsked};
 use larissa_sketch::ChosenAxis;
@@ -639,5 +651,200 @@ fn erasing_a_trait_with_no_twin_reads_as_it_always_has() {
         ),
         "a trait no mirror speaks of, holding a rule nobody selected, erased \
          beside a mirrored pair left untouched",
+    );
+}
+
+const THE_RING_AS_LAID: (f64, f64) = (90.0, 4.0);
+const THE_RING_CHANGED: (f64, f64) = (60.0, 6.0);
+
+fn a_sketch_with_a_trait() -> PartDocument {
+    let mut document = PartDocument::new("Test", at("2026-01-02T09:00:00Z"));
+    document.apply(Operation::CreateSketch {
+        plane: WorkPlane::XY,
+        on: None,
+    });
+    a_trait(&mut document, DVec2::new(10.0, 0.0), DVec2::new(20.0, 0.0));
+    document
+}
+
+fn the_ring((degrees, count): (f64, f64)) -> Operation {
+    Operation::CircularPattern {
+        sketch: 0,
+        elements: vec![Element::Segment(SegmentId(0))],
+        centre: larissa_sketch::Sketch::ORIGIN,
+        degrees: degrees.into(),
+        count: count.into(),
+    }
+}
+
+fn change_the_ring(document: &mut PartDocument, (degrees, count): (f64, f64)) {
+    let laid_by = *document
+        .patterns_of(0)
+        .last()
+        .expect("the pattern is in effect");
+    document.apply(Operation::PatternChange(
+        larissa_part::history::PatternChange {
+            laid_by,
+            sketch: 0,
+            elements: vec![Element::Segment(SegmentId(0))],
+            centre: larissa_sketch::Sketch::ORIGIN,
+            degrees: degrees.into(),
+            count: count.into(),
+        },
+    ));
+}
+
+fn a_ring_laid(values: (f64, f64)) -> PartDocument {
+    let mut document = a_sketch_with_a_trait();
+    document.apply(the_ring(values));
+    document
+}
+
+/// The line of the pattern, whatever stands after it.
+fn the_ring_s_line(history: &History) -> &super::super::history::HistoryLine {
+    history
+        .lines
+        .iter()
+        .find(|line| line.name == "Réseau circulaire")
+        .expect("the pattern has its line")
+}
+
+#[test]
+fn a_pattern_changed_reads_its_new_values_on_its_one_line() {
+    let mut document = a_ring_laid(THE_RING_AS_LAID);
+    let before = History::of(&document, &french()).lines.len();
+    change_the_ring(&mut document, THE_RING_CHANGED);
+
+    let history = History::of(&document, &french());
+
+    let from_scratch = History::of(&a_ring_laid(THE_RING_CHANGED), &french());
+    assert_eq!(history.lines.len(), before, "the change takes no line");
+    assert_eq!(
+        history
+            .lines
+            .iter()
+            .filter(|line| line.name == "Réseau circulaire")
+            .count(),
+        1,
+        "one line for the pattern, none for its change: {:?}",
+        read(&history),
+    );
+    assert_eq!(
+        the_ring_s_line(&history).detail,
+        the_ring_s_line(&from_scratch).detail,
+        "the line reads the values in effect, as if the pattern had been laid with them",
+    );
+    assert!(
+        the_ring_s_line(&history).detail.contains("6 fois"),
+        "the new count is read: {:?}",
+        the_ring_s_line(&history).detail,
+    );
+}
+
+#[test]
+fn a_pattern_changed_is_not_counted_in_the_actions() {
+    let mut document = a_ring_laid(THE_RING_AS_LAID);
+    let laid = History::of(&document, &french()).actions;
+    assert_eq!(laid, "3 actions");
+    change_the_ring(&mut document, THE_RING_CHANGED);
+
+    let history = History::of(&document, &french());
+
+    assert_eq!(history.actions, laid, "the list counts what it lists");
+    assert_eq!(
+        History::actions_of(&document, &french()),
+        Some(laid),
+        "and so does the folded header"
+    );
+    assert_eq!(numbers(&history), [1, 2, 3]);
+}
+
+#[test]
+fn going_back_to_the_pattern_s_line_keeps_the_change() {
+    let mut document = a_ring_laid(THE_RING_AS_LAID);
+    change_the_ring(&mut document, THE_RING_CHANGED);
+    let applied = document.history.applied();
+
+    let history = History::of(&document, &french());
+
+    let line = the_ring_s_line(&history);
+    assert_eq!(
+        line.back_to, applied,
+        "going back to the pattern's line leaves the change applied"
+    );
+    assert!(
+        line.current,
+        "the part stands just after the pattern's line"
+    );
+    document.rewind_to(line.back_to);
+    assert_eq!(
+        the_ring_s_line(&History::of(&document, &french())).detail,
+        line.detail,
+        "and the values it read are still read"
+    );
+}
+
+#[test]
+fn after_an_undo_of_the_change_the_pattern_s_line_is_current_and_reads_its_former_values() {
+    let mut document = a_ring_laid(THE_RING_AS_LAID);
+    let as_laid = the_ring_s_line(&History::of(&document, &french()))
+        .detail
+        .clone();
+    change_the_ring(&mut document, THE_RING_CHANGED);
+    document.undo();
+
+    let history = History::of(&document, &french());
+
+    let line = the_ring_s_line(&history);
+    assert_eq!(
+        line.detail, as_laid,
+        "the change is undone: the former values"
+    );
+    assert!(
+        line.current,
+        "the part stands right after the pattern's line"
+    );
+    assert!(!line.undone, "the pattern itself is still in effect");
+    assert_eq!(
+        history.actions, "3 actions",
+        "an undone change is no action"
+    );
+    assert_eq!(line.back_to, document.history.applied());
+}
+
+#[test]
+fn a_change_belongs_to_the_line_before_it_whatever_stands_between_it_and_the_pattern() {
+    let mut document = a_ring_laid(THE_RING_AS_LAID);
+    a_trait(&mut document, DVec2::new(30.0, 0.0), DVec2::new(40.0, 0.0));
+    change_the_ring(&mut document, THE_RING_CHANGED);
+    let applied = document.history.applied();
+
+    let history = History::of(&document, &french());
+
+    assert_eq!(numbers(&history), [1, 2, 3, 4], "no line for the change");
+    let (pattern, after) = (&history.lines[2], &history.lines[3]);
+    assert_eq!(pattern.name, "Réseau circulaire");
+    assert!(
+        after.current && !pattern.current,
+        "the part stands after the line just before the change, the trait: {:?}",
+        history
+            .lines
+            .iter()
+            .map(|line| line.current)
+            .collect::<Vec<_>>(),
+    );
+    assert_eq!(after.back_to, applied, "going back to it keeps the change");
+    assert!(
+        pattern.detail.contains("6 fois"),
+        "the pattern's line reads the values in effect: {:?}",
+        pattern.detail
+    );
+    document.rewind_to(pattern.back_to);
+    let rewound = History::of(&document, &french());
+    assert!(
+        rewound.lines[2].current && rewound.lines[2].detail.contains("4 fois"),
+        "going back to the pattern's line, before the trait that stands between, \
+         leaves the change after it, taken back: the line reads the values it was laid with: {:?}",
+        rewound.lines[2],
     );
 }

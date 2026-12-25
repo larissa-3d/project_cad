@@ -20,6 +20,7 @@ mod geometry_cache;
 mod glance;
 mod insertion;
 mod matter;
+mod patterns;
 mod picture_entries;
 mod reference;
 mod rule_in_place;
@@ -185,6 +186,9 @@ impl PartDocument {
         }
         if matches!(operation, Operation::EditMatter { .. }) {
             return self.change_matter(operation);
+        }
+        if !self.history.takes(&operation) {
+            return None;
         }
         let made = self.sections_made_if_undone();
         let before = matches!(operation, Operation::Blend { .. }).then(|| self.state.clone());

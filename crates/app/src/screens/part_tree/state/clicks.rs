@@ -15,6 +15,13 @@ pub enum TreeAction {
     None,
     /// Reopen this sketch for drawing.
     EditSketch(usize),
+    /// Reopen the circular pattern laid by the operation of that number, in
+    /// its sketch, which is entered first when it is not the one being drawn
+    /// on.
+    EditPattern {
+        sketch: usize,
+        number: u32,
+    },
     /// Stand this sketch's row selected, the sketch left closed.
     MarkSketch(usize),
     /// Stand the row of the volume made at this step of the history selected,

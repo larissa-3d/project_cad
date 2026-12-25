@@ -32,6 +32,7 @@ Back to the [crate page](README.md).
 | A point, a trait, a symmetric trait or a rectangle laid down again as the history replays it | `part/src/straight.rs` | `PartState::add_point`, `add_segment`, `add_symmetric_segment`, `add_rectangle` |
 | What a drawing's curves became, so a name written before a cut can be read after it | `part/src/descent.rs` | `Descent::record`, `Descent::follow` |
 | What a part does when a tool lays copies down | `part/src/copying.rs` | `PartState::mirror`, `PartState::pattern_around`, `PartState::pattern_along` |
+| A circular pattern changed after it was laid, as one step: the operation, its replay, and what the patterns of a drawing hold | `part/src/history/pattern_change.rs`, `part/src/copying.rs`, `part/src/document/patterns.rs` | `PatternChange`, `PartState::change_pattern`, `PartDocument::patterns_of`, `pattern_as_it_stands`, `pattern_that_laid`, `copies_of` |
 | What an operation has to say for itself | `part/src/outcome.rs` | `Outcome` |
 | What a typed value does to a part, and what it measures back | `part/src/dimensioning.rs` | `DimensionOutcome`, `PartState::measured`, `apply_written_dimension` |
 | A size as the user wrote it: read, worked out, written back | `part/src/formula.rs`, `formula/reading.rs`, `formula/writing.rs` | `Formula::read`, `value`, `whole`, `written`, `stored` |

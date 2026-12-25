@@ -220,6 +220,14 @@ fn unfolded(
             degrees,
             count,
         ),
+        Operation::PatternChange(change) => sized::circular_pattern(
+            lang,
+            variables,
+            (number(change.sketch), change.elements.len()),
+            change.centre,
+            &change.degrees,
+            &change.count,
+        ),
         Operation::RectangularPattern {
             sketch,
             elements,

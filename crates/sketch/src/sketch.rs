@@ -36,7 +36,7 @@ pub struct Segment {
 pub struct Sketch {
     pub plane: WorkPlane,
     points: Vec<DVec2>,
-    segments: Vec<Segment>,
+    pub(crate) segments: Vec<Segment>,
     #[serde(default)]
     pub(crate) circles: Vec<Circle>,
     #[serde(default)]

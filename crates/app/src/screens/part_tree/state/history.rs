@@ -1,6 +1,7 @@
 //! The history at the bottom of the Part panel: one flat line per action,
 //! numbered as the list reads. A section is a way of looking at the part, not
-//! an action on it, and takes no line.
+//! an action on it, and takes no line; nor does a change to a circular
+//! pattern, which belongs to the line of the step before it.
 //!
 //! A sketch and a volume go by the names their rows above give them — a
 //! sketch by the number the part gave it, a volume ranked over every step,
@@ -54,7 +55,7 @@ impl History {
         let (mut sketches, mut volumes) = (0, 0);
         let mut lines = Vec::new();
         for (step, operation) in document.history.operations().iter().enumerate() {
-            if operation.is_about_a_section() {
+            if operation.takes_no_line() {
                 continue;
             }
             let started = matches!(
@@ -108,6 +109,14 @@ impl History {
                     };
                     drawn(lang, document, &erased)
                 }
+                Operation::CircularPattern { .. } => {
+                    let standing = document
+                        .history
+                        .number_at(step)
+                        .and_then(|number| document.pattern_as_it_stands(number))
+                        .map(Operation::PatternChange);
+                    drawn(lang, document, standing.as_ref().unwrap_or(operation))
+                }
                 _ => drawn(lang, document, operation),
             };
             let ends = Feature::line_ends(&document.history, step);
@@ -138,7 +147,7 @@ impl History {
             .history
             .operations()
             .iter()
-            .filter(|operation| !operation.is_about_a_section())
+            .filter(|operation| !operation.takes_no_line())
             .count();
         (count > 0).then(|| counted(lang, count))
     }

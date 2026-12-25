@@ -97,14 +97,16 @@ impl PartState {
             if was
                 .get(&changed.number)
                 .is_none_or(|count| *count == changed.count())
-                || named(changed.number)
+                || named(changed.faults_under)
             {
                 return None;
             }
             let next_in_its_sketch = laid[at + 1..]
                 .iter()
-                .find(|later| later.sketch == changed.sketch)
-                .map(|later| later.number);
+                .find(|later| {
+                    later.sketch == changed.sketch && later.faults_under != changed.faults_under
+                })
+                .map(|later| later.faults_under);
             let raised_from_it = || {
                 self.replay
                     .raised
@@ -114,7 +116,7 @@ impl PartState {
             };
             let followed_by = next_in_its_sketch.or_else(raised_from_it)?;
             Some(Broken::Renumbered {
-                changed: changed.number,
+                changed: changed.faults_under,
                 followed_by,
             })
         })

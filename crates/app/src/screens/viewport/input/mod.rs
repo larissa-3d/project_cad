@@ -218,6 +218,10 @@ pub(crate) fn handle_sketch_input(
                 Some(Selection::Cut(cut)) if response.double_clicked() => {
                     open_cut_values(context, index, cut)
                 }
+                Some(Selection::Element(copy))
+                    if response.double_clicked()
+                        && !adding
+                        && reopen_the_pattern_of(context, index, copy) => {}
                 _ => context.editor.select(None, None),
             }
         }
@@ -288,6 +292,20 @@ pub(crate) fn handle_sketch_input(
         Tool::Constrain(rule) => constrain(context, index, rule, cursor, snap),
         Tool::Select | Tool::None => false,
     }
+}
+
+/// Opens the panel of the circular pattern an element is a copy of, and says
+/// whether it is one.
+fn reopen_the_pattern_of(
+    context: &mut SketchContext<'_>,
+    index: usize,
+    element: larissa_sketch::Element,
+) -> bool {
+    let Some(number) = context.document.pattern_that_laid(index, element) else {
+        return false;
+    };
+    copying::reopen_pattern(context, number);
+    true
 }
 
 /// Points the constraint tool at something, and lays the rule down as soon as

@@ -1,4 +1,3 @@
-use glam::DVec2;
 use serde::{Deserialize, Serialize};
 
 use crate::axis::ChosenAxis;
@@ -6,7 +5,10 @@ use crate::duplicating::Duplicated;
 use crate::element::Element;
 use crate::sketch::{PointId, Sketch};
 
+mod laid;
 mod span;
+
+pub use laid::{LaidPattern, PatternChanged};
 
 /// One direction of a rectangular pattern: how far apart the copies stand, and
 /// how many of them there are with the original among them.
@@ -65,27 +67,8 @@ impl Sketch {
         degrees: f64,
         count: usize,
     ) -> Option<Duplicated> {
-        let at = *self.points().get(centre.0)?;
-        let count = largest_count_around(degrees).map_or(count, |largest| count.min(largest));
-        if self.is_erased_point(centre) || count < 2 {
-            return None;
-        }
-        let step = degrees.to_radians();
-        if step.abs() <= NO_STEP {
-            return None;
-        }
-
-        let mut made = Duplicated::default();
-        for rank in 1..count {
-            let turn = DVec2::from_angle(step * rank as f64);
-            let laid = self.duplicate(of, |place| at + turn.rotate(place - at));
-            made.points.extend(laid.points);
-            made.segments.extend(laid.segments);
-            made.circles.extend(laid.circles);
-            made.arcs.extend(laid.arcs);
-            made.ellipses.extend(laid.ellipses);
-        }
-        Some(made)
+        let laid = self.lay_around(&LaidPattern::default(), of, centre, degrees, count)?;
+        Some(laid.0)
     }
 
     /// Repeats what is held in rows square to a direction of the drawing: so

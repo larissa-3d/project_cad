@@ -24,6 +24,8 @@ pub enum Outcome {
         /// it is counted and said, rather than silently dropped.
         refused: usize,
     },
+    /// What went with the copies a circular pattern no longer lays, counted.
+    PatternChanged { rules: usize, values: usize },
     /// A rule the drawing could not hold, whatever gave way: the drawing is as
     /// it was, and the rule was not laid.
     RuleRefused,

@@ -20,6 +20,16 @@
 //!   edge gone, an edge the step does not handle, or the computation failing —
 //!   `a_chamfer_or_a_fillet_broken_on_a_later_replay_says_why_in_the_user_s_words`
 
+//!
+//! Closes #931 — the whole transcription is in
+//! `crates/app/tests/a_circular_pattern_is_reopened.rs`; this is the sentence
+//! the sketch says when a changed pattern drops copies.
+//! - The message says how many dimensions and rules went with the copies, in
+//!   the singular, the plural, and both together —
+//!   `a_pattern_that_dropped_copies_says_what_went_with_them_in_good_french`,
+//!   and nothing when nothing went —
+//!   `a_pattern_that_dropped_nothing_with_it_says_nothing`
+
 use larissa_part::history::BlendShape;
 use larissa_solid::{Declined, Lost};
 
@@ -93,6 +103,39 @@ fn a_cut_that_took_nothing_with_it_says_nothing() {
                 rules: 0,
                 values: 0,
                 refused: 0
+            })
+        ),
+        None,
+    );
+}
+
+#[test]
+fn a_pattern_that_dropped_copies_says_what_went_with_them_in_good_french() {
+    let lang = Catalogue::french();
+    for (rules, values, sentence) in [
+        (0, 1, "1 cote retirée"),
+        (0, 2, "2 cotes retirées"),
+        (1, 0, "1 règle retirée"),
+        (2, 0, "2 règles retirées"),
+        (1, 1, "2 cotes et règles retirées"),
+        (2, 3, "5 cotes et règles retirées"),
+    ] {
+        assert_eq!(
+            message(&lang, Some(Outcome::PatternChanged { rules, values })).as_deref(),
+            Some(sentence),
+            "{rules} rules and {values} values",
+        );
+    }
+}
+
+#[test]
+fn a_pattern_that_dropped_nothing_with_it_says_nothing() {
+    assert_eq!(
+        message(
+            &Catalogue::french(),
+            Some(Outcome::PatternChanged {
+                rules: 0,
+                values: 0
             })
         ),
         None,

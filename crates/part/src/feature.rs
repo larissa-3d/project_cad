@@ -60,7 +60,7 @@ impl Feature {
     pub fn line_ends(history: &History, at: usize) -> usize {
         let operations = history.operations();
         (at + 1..operations.len())
-            .find(|after| !operations[*after].is_about_a_section())
+            .find(|after| !operations[*after].takes_no_line())
             .unwrap_or(operations.len())
     }
 }

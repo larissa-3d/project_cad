@@ -416,6 +416,7 @@ use crate::screens::sketch::{SketchEditor, Tool};
 use crate::screens::viewport::ViewportState;
 use crate::wording::part_tree as said;
 
+mod copies;
 mod history;
 mod reader;
 

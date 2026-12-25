@@ -7,8 +7,8 @@ use larissa_solid::EdgeName;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    BlendShape, ChamferAsked, CutChange, ExtrusionMode, FaceAnchor, MirrorAsked, PointRef,
-    RepeatsAsked, RevolutionAxis, SectionAsked,
+    BlendShape, ChamferAsked, CutChange, ExtrusionMode, FaceAnchor, MirrorAsked, PatternChange,
+    PointRef, RepeatsAsked, RevolutionAxis, SectionAsked,
 };
 use crate::{formula::Formula, variables::VariableChange};
 
@@ -208,8 +208,7 @@ pub enum Operation {
         value: Formula,
         /// Where the annotation goes, in sketch units. Carried by the same
         /// step rather than a `MoveDimension` of its own: a dimension put down
-        /// somewhere is one action, and reading "Cote 60 mm" then "Cote
-        /// déplacée" for every single click says nothing extra.
+        /// somewhere is one action.
         #[serde(default)]
         placement: Option<DVec2>,
     },
@@ -248,9 +247,8 @@ pub enum Operation {
     /// Takes a stretch out of a trait, between two of the points sitting on
     /// it. What is left of the trait stays, as traits of its own.
     ///
-    /// The two points are recorded rather than worked out again on replay:
-    /// which points count as sitting on a trait depends on the reach the
-    /// cursor had at the time, so re-deriving it later could cut elsewhere.
+    /// The two points are recorded rather than worked out again: which points
+    /// sit on a trait depends on the reach the cursor had at the time.
     Trim {
         sketch: usize,
         segment: SegmentId,
@@ -380,6 +378,8 @@ pub enum Operation {
     },
     /// A fillet or a chamfer changed after it was laid.
     CutChange(CutChange),
+    /// A circular pattern changed after it was laid.
+    PatternChange(PatternChange),
     /// The step of matter `raised_by` raised, replayed as `to` from then on.
     EditMatter {
         raised_by: u32,

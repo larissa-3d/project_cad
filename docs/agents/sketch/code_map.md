@@ -9,11 +9,12 @@ Back to the [crate page](README.md).
 | Erasing an element and what leans on it | `sketch/src/sketch.rs` | `Sketch::erase` |
 | Two points made one — a drop, « Coïncidence », « Concentrique » — and everything that named the one that goes handed to the one that stays | `sketch/src/sketch/merging.rs` | `Sketch::join_points`, `merge_points` |
 | Whether a rule still speaks of a drawing that has it | `sketch/src/sketch/holds_up.rs` | `Sketch::holds_up` |
-| Laying a second copy of part of the drawing down, under any transform, its corner cuts with it whatever their sides | `sketch/src/duplicating.rs` | `Sketch::duplicate` → `Duplicated` |
+| Laying a second copy of part of the drawing down, under any transform, its corner cuts with it whatever their sides | `sketch/src/duplicating.rs`, the cuts in `duplicating/cuts.rs` | `Sketch::duplicate` → `Duplicated` |
 | Running a change against a copy of the drawing, to show it before it is made | `sketch/src/preview.rs` | `Sketch::preview` → `Preview`, `Laid` |
 | The straight line a click names, and the direction it runs in | `sketch/src/axis.rs` | `ChosenAxis`, `Sketch::axis_line` |
 | Copying a selection across an axis | `sketch/src/mirroring.rs` | `Sketch::mirror` |
 | Repeating a selection round a centre, or in rows | `sketch/src/patterning.rs` | `Sketch::pattern_around`, `Sketch::pattern_along`, `Repeats` |
+| What a circular pattern laid, original beside copy at each rank round, and changing it afterwards | `sketch/src/patterning/laid.rs` | `Sketch::lay_pattern` → `LaidPattern`, `Sketch::change_pattern` → `PatternChanged` |
 | How wide a held selection stands, whichever way it is measured | `sketch/src/patterning/span.rs` | `Sketch::widest_span` |
 | Placing or removing a constraint | `sketch/src/sketch.rs` | `add_constraint`, `erase_constraint` |
 | A rule or a value landing, the first thing clicked held while it does | `sketch/src/sketch/settling/landing.rs` | `Sketch::lay_rule`, `land_value` |

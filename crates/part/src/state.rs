@@ -70,6 +70,10 @@ pub struct PartState {
     /// The circular patterns laying a full turn short of their count, by number.
     #[serde(default)]
     pub(crate) capped: BTreeMap<u32, crate::copying::Capped>,
+    /// What each circular pattern laid, by the number of its operation: a
+    /// change to one works on the copies the drawing already holds.
+    #[serde(default)]
+    pub(crate) patterns: BTreeMap<u32, crate::copying::PatternLaid>,
     /// The edges blended at less than they asked, by number.
     #[serde(default)]
     pub(crate) reduced: BTreeMap<u32, crate::blending::Reduced>,
@@ -303,6 +307,7 @@ impl PartState {
             } => self.fillet(*sketch, corners, radius, *construction),
             Operation::Blend { edges, shape, size } => self.blend(edges, *shape, size),
             Operation::CutChange(change) => self.change_cut(change),
+            Operation::PatternChange(change) => self.change_pattern(change),
             // The history replays the step it changes as it now stands.
             Operation::EditMatter { .. } => None,
             Operation::SaveSection(_)

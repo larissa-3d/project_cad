@@ -316,7 +316,7 @@ fn a_pattern_shows_its_values_while_the_centre_is_awaited() {
     driver::create_a_part(&mut app, "Platine");
     driver::start_a_sketch(&mut app);
     driver::draw_a_segment(&mut app);
-    driver::click(&mut app, "Réseau circulaire");
+    driver::click_the_ribbon_button_named(&mut app, "Réseau circulaire");
     driver::click_at_sketch_point(&mut app, driver::ON_THE_SEGMENT);
 
     driver::press(&mut app, egui::Key::Enter);

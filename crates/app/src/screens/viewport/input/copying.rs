@@ -1,22 +1,24 @@
 use glam::DVec2;
-use larissa_part::history::{MirrorAsked, RepeatsAsked};
-use larissa_part::{Formula, Operation, Variables};
-use larissa_sketch::{
-    ChosenAxis, LockedInput, Repeats, Selection, Sketch, axis_under, largest_count_around,
-};
+use larissa_part::history::{MirrorAsked, PatternChange, RepeatsAsked};
+use larissa_part::{Formula, Operation};
+use larissa_sketch::{ChosenAxis, LockedInput, Repeats, Selection, Sketch, axis_under};
 
 use crate::screens::SketchContext;
-use crate::screens::sketch::{CopySlot, CopyTarget, LiveInput, Tool};
+use crate::screens::sketch::{CopySlot, CopyTarget, Tool};
 
 use super::super::values::refused_for_what_is_typed;
 use super::{ViewScale, ViewportState, pick};
 
 mod asking;
+mod full_turn;
 mod opening;
 mod preview;
+mod reopening;
 use asking::say_what_is_asked;
 pub(crate) use asking::{activate_in_the_panel, command_of};
-pub(crate) use preview::previewed;
+pub(crate) use full_turn::count_brought_down;
+pub(crate) use preview::{previewed, previewed_again};
+pub(crate) use reopening::reopen_pattern;
 
 /// One click of a tool that lays a copy down — the mirror, or either pattern.
 /// It fills the active slot of the panel, and only that one: the tool never
@@ -203,7 +205,16 @@ fn lay(context: &mut SketchContext<'_>, asked: Option<Operation>) -> bool {
     let Some(operation) = asked else {
         return false;
     };
-    context.document.apply(operation);
+    let reopened = context
+        .editor
+        .copy_panel()
+        .is_some_and(|panel| panel.reopens().is_some());
+    let outcome = context.document.apply(operation);
+    if reopened {
+        context.editor.cancel_the_copy();
+        context.editor.message = crate::wording::outcome::message(context.lang, outcome);
+        return true;
+    }
     context.editor.live.clear();
     take_up(context, Vec::new());
     true
@@ -248,6 +259,16 @@ fn around(
         context.editor.message = Some(crate::wording::formula::not_a_count(context.lang));
         return None;
     };
+    if let Some(laid_by) = context.editor.copy_panel()?.reopens() {
+        return Some(Operation::PatternChange(PatternChange {
+            laid_by,
+            sketch: index,
+            elements,
+            centre,
+            degrees,
+            count,
+        }));
+    }
     Some(Operation::CircularPattern {
         sketch: index,
         elements,
@@ -327,23 +348,6 @@ fn filled(typed: [Option<f64>; 4]) -> Option<(Repeats, Repeats)> {
     let along = run(typed[0], typed[1])?;
     let across = run(typed[2], typed[3])?;
     (along.count * across.count >= 2).then_some((along, across))
-}
-
-/// Brings a circular pattern's count down to what a full turn of its step
-/// holds, the moment the two no longer agree, and answers that full turn for
-/// as long as the count stands brought down to it.
-pub(crate) fn count_brought_down(live: &mut LiveInput, variables: &Variables) -> Option<usize> {
-    let largest = live.typed(1).and_then(largest_count_around);
-    match (largest, live.typed(0).map(f64::round)) {
-        (Some(largest), Some(count)) if count > largest as f64 => {
-            live.field(0).text = largest.to_string();
-            live.take(0, variables, None);
-            live.brought_down = Some(largest);
-        }
-        (Some(largest), Some(count)) if count == largest as f64 => {}
-        _ => live.brought_down = None,
-    }
-    live.brought_down
 }
 
 /// The step and the count a pattern was given, once both have been typed —

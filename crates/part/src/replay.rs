@@ -66,6 +66,9 @@ pub(crate) struct Replay {
 pub(crate) struct Laid {
     pub(crate) number: u32,
     pub(crate) sketch: usize,
+    /// The number its own faults are noted under: a circular pattern's, for a
+    /// change to it.
+    pub(crate) faults_under: u32,
     before: [usize; 5],
     after: [usize; 5],
 }
@@ -258,6 +261,10 @@ impl PartState {
         self.replay.laid.push(Laid {
             number,
             sketch,
+            faults_under: match operation {
+                Operation::PatternChange(change) => change.laid_by,
+                _ => number,
+            },
             before: before.elements,
             after: after.elements,
         });
