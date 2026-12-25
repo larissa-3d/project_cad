@@ -206,6 +206,10 @@ It can:
 - **No seams.** A cylinder's face may go all the way round, and a whole ring
   torus too, its chart cut at a seam that is no edge. A whole circle is an
   edge with no vertex — which is how the application will want to pick it, and
-  how Parasolid holds it.
+  how Parasolid holds it — unless another edge ends on it: where a bore touches
+  a face, its rim runs from the end of the line they touch along back to it. A
+  STEP file gives every closed edge a vertex; it is read with it only where
+  another edge that is no seam ends there (`shared`, `step/read/shell.rs`,
+  #1334).
 - **Non-manifold edges** have four uses, or six: two blocks touching along an
   edge, a hole tangent to a wall.

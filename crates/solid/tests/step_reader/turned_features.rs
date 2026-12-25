@@ -49,17 +49,17 @@ pub fn turned() -> [Turned; 4] {
     [
         Turned {
             what: "a ball standing on its top",
-            block: block().union(&ball(MIDDLE)),
+            block: block().union(&ball(MIDDLE, 6.0)),
             tools: over_a_ball,
         },
         Turned {
             what: "a ball let into its top",
-            block: block().difference(&ball(MIDDLE)),
+            block: block().difference(&ball(MIDDLE, 6.0)),
             tools: bores(),
         },
         Turned {
             what: "a ring standing on its top",
-            block: block().union(&ring(MIDDLE)),
+            block: block().union(&ring(MIDDLE, 6.0, 2.0)),
             tools: vec![
                 (
                     "a cut 0.02 under its crest",
@@ -77,7 +77,7 @@ pub fn turned() -> [Turned; 4] {
         },
         Turned {
             what: "a groove turned into its top",
-            block: block().difference(&ring(MIDDLE + DVec3::Z)),
+            block: block().difference(&ring(MIDDLE + DVec3::Z, 6.0, 2.0)),
             tools: vec![
                 (
                     "a cut 0.05 over its foot",
@@ -125,7 +125,7 @@ pub fn crossed() -> [Turned; 3] {
         Turned {
             what: "a ring hollowed out inside it, notched down to 0.05 over its middle",
             block: block()
-                .difference(&ring(inside))
+                .difference(&ring(inside, 6.0, 2.0))
                 .and_then(|hollow| hollow.difference(&sector(inside + DVec3::Z * 0.05))),
             tools: vec![(
                 "a slant cut through the middle of the ring",
@@ -190,8 +190,7 @@ fn sector(tip: DVec3) -> Body {
     raised(outline, level, 12.0)
 }
 
-fn ball(middle: DVec3) -> Body {
-    let radius = 6.0;
+pub fn ball(middle: DVec3, radius: f64) -> Body {
     let half = Contour {
         corners: vec![DVec2::new(0.0, -radius), DVec2::new(0.0, radius)],
         runs: vec![
@@ -206,8 +205,9 @@ fn ball(middle: DVec3) -> Body {
     turned_about(upright(middle), half, &along.collect::<Vec<_>>())
 }
 
-fn ring(middle: DVec3) -> Body {
-    let (center, radius) = (DVec2::X * 6.0, 2.0);
+/// The ring whose tube of `radius` runs `around` its upright axis.
+pub fn ring(middle: DVec3, around: f64, radius: f64) -> Body {
+    let center = DVec2::X * around;
     let tube = Contour {
         corners: vec![center + DVec2::X * radius],
         runs: vec![Run::Round { center, turn: TAU }],
@@ -230,7 +230,7 @@ fn upright(middle: DVec3) -> Frame {
 
 /// The outline turned about the `v` of its frame, `sampled` being points along
 /// it.
-fn turned_about(frame: Frame, outline: Contour, sampled: &[DVec2]) -> Body {
+pub fn turned_about(frame: Frame, outline: Contour, sampled: &[DVec2]) -> Body {
     let profile = Profile {
         exact: Some((outline, Vec::new())),
         sampled: Loop::straight(sampled),
