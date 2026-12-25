@@ -90,7 +90,12 @@ impl Draft {
     }
 
     /// The arc about `axis` from one vertex to another.
-    fn arc(&mut self, [start, end]: [(usize, DVec3); 2], center: DVec3, axis: DVec3) -> usize {
+    pub(super) fn arc(
+        &mut self,
+        [start, end]: [(usize, DVec3); 2],
+        center: DVec3,
+        axis: DVec3,
+    ) -> usize {
         let from = start.1 - center;
         let placement = self.placement(center, axis, from.normalize());
         let circle = self.add(format!("CIRCLE('',#{placement},{:?})", from.length()));

@@ -46,9 +46,10 @@ Where a body is written to and read from STL and STEP live. The tests that hold 
   file's curve stand between, one lobe where it comes back to the crossing, a closed edge listed
   with the vertex the file gives it where another edge ends there (`shared`, #1334), and every
   edge's two ends held to the surface of every face
-  it bounds; a torus its face's edges stand off by more than the body's tolerance built again from
-  the circles bounding that face, where every edge then lies on it and nothing of it moves past the
-  declared uncertainty (#1209); a complex instance named by its first meaningful record; the body
+  it bounds; a torus, a ball, a cylinder or a cone its faces' edges stand off by more than the
+  body's tolerance built again from the circles bounding them, those of one ball, cylinder or cone
+  together and where no other curve bounds them, where every edge then lies on it and no face moves
+  past the declared uncertainty (#1209, #1330); a complex instance named by its first meaningful record; the body
   built from the listing then held to the way its faces face, `inside_out` stepping behind every
   face from its point inside along its inward normal no further than the next crossing the line
   meets and finding the kernel's winding must hold matter there, and the body enclosing some volume,
@@ -70,11 +71,13 @@ Where a body is written to and read from STL and STEP live. The tests that hold 
   `solid/src/step/read/geometry.rs`, `solid/src/step/read/shell.rs`,
   `solid/src/step/read/between.rs`, `solid/src/step/read/conic.rs`, `solid/src/step/read/fitted.rs`,
   `solid/src/step/read/laid_back.rs`, `solid/src/step/read/passages.rs`,
-  `solid/src/step/read/refitted.rs`, `solid/src/step/read/analytic.rs`,
-  `solid/src/step/read/placing.rs`, `solid/src/step/read/occurring.rs`, `solid/src/step/facing.rs`
+  `solid/src/step/read/refitted.rs`, `solid/src/step/read/refitted/torus.rs`,
+  `solid/src/step/read/refitted/ball.rs`, `solid/src/step/read/refitted/wall.rs`,
+  `solid/src/step/read/analytic.rs`, `solid/src/step/read/placing.rs`,
+  `solid/src/step/read/occurring.rs`, `solid/src/step/facing.rs`
   Way in: `step::read` → `Unread`, `listings`, `placements`, `placed_from`, `occurrences`, `maps_elsewhere`, `Unread::EmptyShell`, `Unread::FaceInsideOut`, `Unread::CornerOffItsEdges`, `WIDEST_SLACK`, `inside_out`, `listing`, `Numbers`, `Exchange`,
   `Entity`, `instances`, `Value`, `Record`, `shells`, `corners`, `Lying`, `Spline`, `rational`,
-  `own`, `parting`, `touched`, `allowance`, `Followed`, `laid_back`, `Run`, `run`, `passages`, `refitted`, `Analytic`,
+  `own`, `parting`, `touched`, `allowance`, `Followed`, `laid_back`, `Run`, `run`, `passages`, `refitted`, `Outline`, `Analytic`,
   `analytic`, `parameter`, `Stretch`, `holds`, `reach`
 - The analytic surfaces and curves a STEP file writes swept, trimmed or offset, read onto the
   kernel's own: a surface of revolution of a line or a circle as the cylinder, cone, plane, sphere

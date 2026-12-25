@@ -127,6 +127,12 @@ where #1198 decided it, or in
   parameter with no value. It is declined for that, by the instance at fault,
   though nothing is counted from it. The second trim of such a curve is not
   read at all, broken or not.
+- **A ball, a cylinder or a cone off its circles that a cut crosses along no
+  circle**: a cross hole, a slant plane, a bore beside the axis. Off its circles
+  alone it is laid back onto them (#1330), but the edge of the cut is the
+  kernel's own, computed on the surfaces as the file writes them, and would lie
+  on the one laid back no more. The wall stays as written: some such parts open
+  all the same, the others are declined as undrawn or unsupported (#1355).
 - **A face written facing into its solid** (`Unread::FaceInsideOut`), which is
   not turned round: no real file was found that needs it either.
 
