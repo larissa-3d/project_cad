@@ -155,15 +155,28 @@ pub fn read(text: &str, millimetres_per_unit: f64) -> Result<Vec<Body>, Unread> 
 /// The body of a solid's listing, given no slack past `widest`, rid of every
 /// edge listed along a curve that only stands in for the file's, and held to the
 /// way its faces face and to the volume it is drawn at, each face apart too, each
-/// face and each edge named by its number in the file.
+/// face and each edge named by its number in the file. A face turned over in its
+/// loops that such a curve still bounds is not said to be: the curve may be what
+/// turns it over.
 fn built(listing: &Listing, numbers: &Numbers, widest: f64) -> Result<Body, Unread> {
-    let named = |numbers: &[usize], rank: usize, unread: fn(usize) -> Unread| {
-        (numbers.get(rank).copied()).map_or(Unread::Declined(Declined::Unverified), unread)
+    let inside_out = |faces: &[u32]| {
+        (faces.first())
+            .and_then(|&rank| numbers.faces.get(rank as usize))
+            .map_or(Unread::Declined(Declined::Unverified), |&face| {
+                Unread::FaceInsideOut { face }
+            })
     };
     let body = Body::listed(listing, widest).map_err(|unlaid| match unlaid {
-        Unlaid::CornerOff { edge } => named(&numbers.edges, edge, |edge| {
-            Unread::CornerOffItsEdges { edge }
-        }),
+        Unlaid::CornerOff { edge } => (numbers.edges.get(edge))
+            .map_or(Unread::Declined(Declined::Unverified), |&edge| {
+                Unread::CornerOffItsEdges { edge }
+            }),
+        Unlaid::TurnedOver { faces } => {
+            let within = |face: &usize| faces.contains(&(*face as u32));
+            (numbers.unless_gone.iter())
+                .find(|([one, other], _)| within(one) != within(other))
+                .map_or_else(|| inside_out(&faces), |(_, unread)| unread.clone())
+        }
         Unlaid::Declined(declined) => Unread::Declined(declined),
     })?;
     if let Some((_, unread)) = (numbers.unless_gone.iter())
@@ -171,15 +184,14 @@ fn built(listing: &Listing, numbers: &Numbers, widest: f64) -> Result<Body, Unre
     {
         return Err(unread.clone());
     }
-    let (inside_out, measured) = quietly(|| {
-        let inside_out = body.brep().and_then(facing::inside_out);
-        (inside_out, body.measures_what_it_draws())
+    let (facing_in, measured) = quietly(|| {
+        let facing_in = (body.brep())
+            .and_then(|brep| facing::covered(brep, listing).or_else(|| facing::inside_out(brep)));
+        (facing_in, body.measures_what_it_draws())
     })
     .ok_or(Unread::Declined(Declined::Panicked))?;
-    match inside_out {
-        Some(rank) => Err(named(&numbers.faces, rank, |face| Unread::FaceInsideOut {
-            face,
-        })),
+    match facing_in {
+        Some(faces) => Err(inside_out(faces)),
         None if !measured => Err(Unread::Declined(Declined::Unverified)),
         None => Ok(body),
     }

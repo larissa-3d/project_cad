@@ -34,10 +34,13 @@ const LAYINGS: usize = 6;
 const PLACES: [f64; 4] = [0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0];
 
 /// Why a listing is laid into no body: a corner stands too far off its edges,
-/// by the rank of the edge it stands furthest off, or the kernel declines it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// by the rank of the edge it stands furthest off, the loops of a face run round
+/// it the wrong way for the side it faces, by the ranks it answers to, or the
+/// kernel declines it.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Unlaid {
     CornerOff { edge: usize },
+    TurnedOver { faces: Vec<u32> },
     Declined(Declined),
 }
 

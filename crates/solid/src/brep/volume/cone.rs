@@ -13,29 +13,37 @@
 //! runs along adds nothing, as it must. On any other face the loops go round
 //! the axis nought times, net, so the anchor cancels, and it is taken at the
 //! foot of the meridian line, within the box, where the apex of a cone a
-//! hair from a cylinder would stand a hundred million reaches away.
+//! hair from a cylinder would stand a hundred million reaches away. Such a
+//! face's area is anchored where an edge of it starts, as a ball's is (#1346):
+//! the foot of a small cone far from the origin stands as far off as the
+//! origin, and an angle a rounding out would count for all the cone between.
 
 use glam::{DVec2, DVec3};
 
+use super::Integrand;
 use crate::brep::surface::Cone;
 use crate::brep::topology::{Body, FaceId};
 
 impl Body {
-    /// The length along the ruling a face of `cone` anchors its flux at.
-    pub(super) fn anchor(&self, face: FaceId, cone: &Cone) -> f64 {
+    /// The length along the ruling a face of `cone` anchors its `integrand` at.
+    pub(super) fn anchor(&self, face: FaceId, cone: &Cone, integrand: Integrand) -> f64 {
         let apex = cone.apex();
         let eps = self.scale.eps();
-        let at_the_apex = self.face(face).loops.iter().flatten().any(|coedge| {
-            self.edge(coedge.edge)
-                .ends
-                .iter()
-                .flatten()
+        let edges =
+            || (self.face(face).loops.iter().flatten()).map(|coedge| self.edge(coedge.edge));
+        let at_the_apex = edges().any(|edge| {
+            (edge.ends.iter().flatten())
                 .any(|vertex| self.vertex(*vertex).point.distance(apex) <= eps)
         });
         if at_the_apex || !self.poles_held(face).is_empty() {
-            cone.apex_at()
-        } else {
-            0.0
+            return cone.apex_at();
+        }
+        match (integrand, edges().next()) {
+            (Integrand::Area, Some(edge)) => {
+                let start = self.curve(edge.curve).point(edge.from);
+                cone.parameters(start).y
+            }
+            _ => 0.0,
         }
     }
 }

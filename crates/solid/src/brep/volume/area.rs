@@ -24,6 +24,49 @@ impl Body {
         let area: f64 = self.integrals(face, Integrand::Area).sum();
         if self.face(face).flipped { -area } else { area }
     }
+
+    /// The first face whose loops run the wrong way round it: its area reads
+    /// negative, by more than a face that is right ever does. The loops of one
+    /// pass within the body's tolerance, slack included, of corners that bound
+    /// an area, and take off it no more than that all along the rim; far from
+    /// the origin `rounding` takes more. A face of a sphere or of a ring
+    /// reads the part of its surface left of its loops, never negative, and is
+    /// never found.
+    pub(crate) fn turned_over(&self) -> Option<FaceId> {
+        self.face_ids().find(|&face| {
+            let area = self.area(face);
+            let rounding = self.rounding(face);
+            area < -rounding
+                && (self.perimeter(&[face]))
+                    .is_some_and(|rim| area < -rounding - self.scale.eps() * rim)
+        })
+    }
+
+    /// What rounding may take off the area of a face, its places read off by no
+    /// more than `told`. It is no bound on what is read far from the origin: a
+    /// wall's loop that slips there by a large part of a turn reads off by far
+    /// more.
+    ///
+    /// A wall counts each angle turned for the height it is turned at times the
+    /// speed of its section, and that height, counted from the point of the axis
+    /// nearest the origin, is as much as the reach. On a round wall an angle is
+    /// off by what its place is over the radius and counts for the radius: the
+    /// radius cancels, however small. On an elliptic one it is off by as much as
+    /// that over the small half axis, and counts for as much as the great one:
+    /// their ratio stays. The speed, read at that angle, is off by no more.
+    ///
+    /// No other surface has such a ratio. A cone's `Q` over the radius there
+    /// would be one, did it count from as far as the origin; anchored on the
+    /// face, it is no more than the face's own length and radii give, and what
+    /// it is off by falls short of the area by as much as a rounding does of the
+    /// arc turned. A plane so far away is read from a place of its own.
+    fn rounding(&self, face: FaceId) -> f64 {
+        let stretched = match self.surface(self.face(face).surface) {
+            Surface::Elliptic(wall) => wall.major / wall.minor,
+            _ => 1.0,
+        };
+        self.told() * self.scale.reach() * stretched
+    }
 }
 
 /// What a trace adds to the area in closed form: along a plane's lines and

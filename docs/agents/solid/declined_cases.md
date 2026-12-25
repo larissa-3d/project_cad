@@ -137,7 +137,25 @@ where #1198 decided it, or in
   on the one laid back no more. The wall stays as written: some such parts open
   all the same, the others are declined as undrawn or unsupported (#1355).
 - **A face written facing into its solid** (`Unread::FaceInsideOut`), which is
-  not turned round: no real file was found that needs it either.
+  not turned round: no real file was found that needs it either. A flat, a wall
+  or a cone is told by its own loops, any other face by the matter missing
+  behind most of the places of it that can be trusted, at most five of them;
+  evenly divided, they leave it untold. A part of a ball or of a ring turned
+  over is the other part of that ball or ring. Where another face of the part is
+  on the same one, the two lie on top of each other and the file is refused, by
+  either of them. Two balls or rings the file writes further apart than
+  rounding, their centres computed apart by about 1e-11 mm or more on a small
+  part, are taken for two: the file may then open crossing itself, the price of
+  telling the two sides of a thin sheet apart. Where no other face is on it, as
+  on the nose of a hole or a bead, and the faces round it agree, the file
+  describes another solid, which opens. Nor is a face of a sheet thinner than
+  twenty times the kernel's tolerance, which is a billionth of how far the part
+  reaches, or one narrower than that tolerance, wherever its loops do not tell
+  it: it is not told whichever way it faces. The loops themselves do not tell a
+  face whose area is no more than rounding takes off it so far from the origin,
+  nor an elliptic wall whose area is no more than that times the ratio of its
+  two half axes. None is refused for being untold, but a body enclosing no
+  matter is, by its first face, whatever its faces were told (#1346, #1350).
 
 Two forms are read by a rule of this project's rather than declined. A whole
 circle crossing its axis, which ISO 10303-42 forbids, is read on the lobe its

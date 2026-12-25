@@ -1104,4 +1104,5 @@ mod cone;
 mod conic;
 mod elliptic;
 mod round;
+mod shares;
 mod spindle;

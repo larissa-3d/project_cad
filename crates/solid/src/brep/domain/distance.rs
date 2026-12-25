@@ -48,6 +48,11 @@ impl Unrolling {
         }
     }
 
+    /// How long a stretch of the first parameter is on the surface, at `at`.
+    pub(super) fn across(self, stretch: f64, at: DVec2) -> f64 {
+        stretch * self.radius_at(at).unwrap_or(1.0)
+    }
+
     /// What the second parameter unrolls at: one where it is a length
     /// already, the tube's radius where it is the angle along the meridian.
     fn along(self) -> f64 {

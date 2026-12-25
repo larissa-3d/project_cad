@@ -77,7 +77,7 @@ Where a body is written to and read from STL and STEP live. The tests that hold 
   `solid/src/step/read/refitted/ball.rs`, `solid/src/step/read/refitted/wall.rs`,
   `solid/src/step/read/analytic.rs`, `solid/src/step/read/placing.rs`,
   `solid/src/step/read/occurring.rs`, `solid/src/step/facing.rs`
-  Way in: `step::read` → `Unread`, `listings`, `placements`, `placed_from`, `occurrences`, `maps_elsewhere`, `Unread::EmptyShell`, `Unread::FaceInsideOut`, `Unread::CornerOffItsEdges`, `WIDEST_SLACK`, `inside_out`, `listing`, `Numbers`, `Exchange`,
+  Way in: `step::read` → `Unread`, `listings`, `placements`, `placed_from`, `occurrences`, `maps_elsewhere`, `Unread::EmptyShell`, `Unread::FaceInsideOut`, `Unread::CornerOffItsEdges`, `WIDEST_SLACK`, `inside_out`, `wraps_behind`, `Rays::clear_from`, `point_inside_at`, `listing`, `Numbers`, `Exchange`,
   `Entity`, `instances`, `Value`, `Record`, `shells`, `corners`, `Lying`, `Spline`, `rational`,
   `own`, `parting`, `touched`, `allowance`, `Followed`, `laid_back`, `Run`, `run`, `passages`, `refitted`, `Outline`, `Analytic`,
   `analytic`, `parameter`, `Stretch`, `holds`, `reach`

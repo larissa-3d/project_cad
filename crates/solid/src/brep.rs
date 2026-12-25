@@ -34,6 +34,7 @@ mod volume;
 
 use serde::{Deserialize, Serialize};
 
+pub(crate) use canonical::gap;
 pub(crate) use combine::VIEWED;
 pub use conic::{Arm, Conic, On, Round};
 pub use curve::{Circle, Curve, Line, Meet, Wall};
@@ -43,6 +44,7 @@ pub use listing::{ListedEdge, ListedFace, Listing};
 pub use meet::{Configuration, Meeting, Node};
 pub use names::{EdgeName, Lost, VertexName};
 pub use overlay::{Arc, Overlay, Region};
+pub(crate) use ray::Rays;
 pub use relation::{Crossing, Crossings, Relation, crossings, relation};
 pub use scale::Scale;
 pub use stretch::Stretch;

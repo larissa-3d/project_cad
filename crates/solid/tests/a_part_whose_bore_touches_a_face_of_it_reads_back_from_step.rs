@@ -28,20 +28,20 @@
 
 mod step_reader;
 
-use std::f64::consts::{FRAC_PI_2, PI};
+use std::f64::consts::PI;
 
-use glam::{DVec2, DVec3};
-use larissa_solid::profile::{Contour, Frame, Run};
+use glam::DVec3;
 use larissa_solid::step::{self, Unread};
 use larissa_solid::{Body, Declined};
+use step_reader::half_balls::{
+    HALF_BALL, bored_out_of_the_half_ball, half_ball_cut, half_ball_turned, level_rod,
+};
 use step_reader::hand_written::{cylinder, half_a_ball};
-use step_reader::held::{alone, encloses, instances, is_sound, naming, told};
-use step_reader::thin_features::{cuboid, post, raised};
-use step_reader::turned_features::{ball, ring, turned_about};
+use step_reader::held::{alone, encloses, instances, is_sound, told};
+use step_reader::rewritten::{face_on, line_of, named_by, rewritten, turned_over};
+use step_reader::thin_features::{cuboid, post};
+use step_reader::turned_features::{ball, ring};
 use step_reader::whole_circles::closing_towards;
-
-/// Half a ball of radius 5.
-const HALF_BALL: f64 = 250.0 * PI / 3.0;
 
 /// A plate 20 by 16 and 10 thick, and a shaft of radius 10 and 20 long.
 const PLATE: f64 = 20.0 * 16.0 * 10.0;
@@ -135,45 +135,6 @@ fn where_rims_cross(apart: f64, [first, second]: [f64; 2]) -> DVec3 {
     DVec3::new(along - apart, (first * first - along * along).sqrt(), 0.0)
 }
 
-/// A rod along x about the line at `at`, its y and its z.
-fn level_rod(at: [f64; 2], radius: f64, from: f64, to: f64) -> Body {
-    let across = Frame {
-        origin: DVec3::X * from,
-        u: DVec3::Y,
-        v: DVec3::Z,
-    };
-    raised(Contour::circle(DVec2::from(at), radius), across, to - from)
-}
-
-/// The half of the ball of radius 5 about the origin that stands along +Y,
-/// its rim one circle.
-fn half_ball_turned() -> Body {
-    let quarter = Contour {
-        corners: vec![DVec2::ZERO, DVec2::X * 5.0, DVec2::Y * 5.0],
-        runs: vec![
-            Run::Straight,
-            Run::Round {
-                center: DVec2::ZERO,
-                turn: FRAC_PI_2,
-            },
-            Run::Straight,
-        ],
-    };
-    let about_y = Frame {
-        origin: DVec3::ZERO,
-        u: DVec3::Z,
-        v: DVec3::Y,
-    };
-    turned_about(about_y, quarter, &[])
-}
-
-/// The same half ball, its rim two arcs joined at the poles of the ball.
-fn half_ball_cut() -> Body {
-    let below = cuboid([-9.0; 3], [9.0, 0.0, 9.0]);
-    let half = ball(DVec3::ZERO, 5.0).difference(&below);
-    half.expect("the ball is cut in half")
-}
-
 /// The half ball, built each way, bored by radius 1 along x at each `[y, z]`.
 fn half_balls_bored(places: &[[f64; 2]]) -> Vec<Part> {
     [("turned", half_ball_turned()), ("cut", half_ball_cut())]
@@ -188,30 +149,6 @@ fn half_balls_bored(places: &[[f64; 2]]) -> Vec<Part> {
             })
         })
         .collect()
-}
-
-/// What that bore takes out of the half ball, whose flat it stands clear of or
-/// opens: over its width, y = `at[0]` - cos t, the integral of
-/// 2 sqrt(25 - y² - z²) up its height, which is
-/// z sqrt(k² - z²) + k² asin(z / k) where k² = 25 - y².
-fn bored_out_of_the_half_ball([y, z]: [f64; 2]) -> f64 {
-    let up_to = |k_squared: f64, z: f64| {
-        z * (k_squared - z * z).sqrt() + k_squared * (z / k_squared.sqrt()).asin()
-    };
-    let steps = 4096;
-    let from = y.min(1.0).acos();
-    let step = (PI - from) / f64::from(steps);
-    let slices = (0..=steps).map(|rank| {
-        let (sin, cos) = (from + step * f64::from(rank)).sin_cos();
-        let k_squared = 25.0 - (y - cos).powi(2);
-        let weight = match rank {
-            _ if rank == 0 || rank == steps => 1.0,
-            _ if rank % 2 == 1 => 4.0,
-            _ => 2.0,
-        };
-        weight * sin * (up_to(k_squared, z + sin) - up_to(k_squared, z - sin))
-    });
-    slices.sum::<f64>() * step / 3.0
 }
 
 fn each_reads_back(parts: &[Part]) {
@@ -233,39 +170,6 @@ fn each_reads_back(parts: &[Part]) {
         is_sound(what, &read, part.count[0].1, part.volume);
         assert_eq!(count(what, &read), part.count, "{what}: what it is made of");
     }
-}
-
-/// The line of the file that instance `number` is written on.
-fn line_of(text: &str, number: usize) -> &str {
-    let opening = format!("#{number}=");
-    (text.lines())
-        .find(|line| line.starts_with(&opening))
-        .unwrap_or_else(|| panic!("no instance is numbered #{number}"))
-}
-
-/// The file with `from` written `to` on the line of instance `number`.
-fn rewritten(text: &str, number: usize, from: &str, to: &str) -> String {
-    let line = line_of(text, number);
-    assert_eq!(line.matches(from).count(), 1, "{from} on the line {line}");
-    text.replacen(line, &line.replacen(from, to, 1), 1)
-}
-
-/// The instances named on the line of instance `number`, in its order.
-fn named_by(text: &str, number: usize) -> Vec<usize> {
-    let line = line_of(text, number);
-    let (_, named) = line.split_once('=').expect("an instance line");
-    (named.split('#').skip(1))
-        .map(|after| {
-            let digits = after.split(|sign: char| !sign.is_ascii_digit()).next();
-            let digits = digits.expect("a number follows");
-            digits.parse().expect("an instance number")
-        })
-        .collect()
-}
-
-/// The first face of the file on a surface of `keyword`.
-fn face_on(text: &str, keyword: &str) -> usize {
-    naming(text, "ADVANCED_FACE", "),", instances(text, keyword)[0])
 }
 
 /// The one loop of a face, and the first of its oriented edges that runs along
@@ -293,16 +197,6 @@ fn without(text: &str, number: usize, named: usize) -> String {
         format!(",#{named}")
     };
     rewritten(text, number, &listed, "")
-}
-
-fn turned_over(text: &str, number: usize) -> String {
-    let line = line_of(text, number);
-    let [sense, other] = if line.contains(".T.") {
-        [".T.", ".F."]
-    } else {
-        [".F.", ".T."]
-    };
-    rewritten(text, number, sense, other)
 }
 
 #[test]

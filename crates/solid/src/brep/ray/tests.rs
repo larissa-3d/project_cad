@@ -4,6 +4,7 @@ use super::*;
 use crate::brep::scale::Scale;
 use crate::profile::{Contour, Frame, Run};
 
+mod clear;
 mod far;
 mod round;
 

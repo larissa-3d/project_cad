@@ -43,6 +43,14 @@
 //!   `an_edge_still_stands_between_two_faces_or_within_one_that_uses_it_twice`;
 //!   and the body is then declined by what the reader says of it —
 //!   `a_body_an_edge_still_stands_in_is_declined_by_what_is_said_of_that_edge`
+//!
+//! Closes #1346 and #1350 — the whole transcription is in
+//! `crates/solid/tests/a_face_touched_at_its_middle_or_far_from_the_origin_is_told_to_face_out_or_in.rs`;
+//! this is a body enclosing no matter whose faces, those that can be told, are
+//! all right, which no file known holds near the origin.
+//! - found in review: a body enclosing no matter is refused, whatever its faces
+//!   were told —
+//!   `a_body_enclosing_no_matter_is_refused_though_every_face_that_can_be_told_is_right`
 
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI, TAU};
 
@@ -478,6 +486,13 @@ fn an_edge_still_stands_between_two_faces_or_within_one_that_uses_it_twice() {
     );
 }
 
+fn a_curve_not_held() -> Unread {
+    Unread::Unheld {
+        entity: 7,
+        keyword: "B_SPLINE_CURVE_WITH_KNOTS".to_owned(),
+    }
+}
+
 #[test]
 fn a_body_an_edge_still_stands_in_is_declined_by_what_is_said_of_that_edge() {
     let (listing, mut numbers) = a_cube_parted_in_two();
@@ -486,13 +501,116 @@ fn a_body_an_edge_still_stands_in_is_declined_by_what_is_said_of_that_edge() {
         (read.as_ref()).is_ok_and(|volume| (volume - 1000.0).abs() <= 1e-9 * 1000.0),
         "the cube of 1000 mm³ made one again: {read:?}"
     );
-    let said = Unread::Unheld {
-        entity: 7,
-        keyword: "B_SPLINE_CURVE_WITH_KNOTS".to_owned(),
-    };
-    numbers.unless_gone.push(([0, 3], said.clone()));
+    numbers.unless_gone.push(([0, 3], a_curve_not_held()));
 
     let read = built(&listing, &numbers, WIDEST_SLACK).map(|body| body.volume());
 
-    assert_eq!(read, Err(said));
+    assert_eq!(read, Err(a_curve_not_held()));
+}
+
+fn a_cube_parted_with_a_face_turned_over(rank: usize) -> (Listing, Numbers) {
+    let (mut listing, numbers) = a_cube_parted_in_two();
+    listing.faces[rank].outward = !listing.faces[rank].outward;
+    (listing, numbers)
+}
+
+#[test]
+fn a_face_turned_over_is_named_by_its_number_where_no_stand_in_curve_bounds_it() {
+    for rank in 2..7 {
+        let (listing, mut numbers) = a_cube_parted_with_a_face_turned_over(rank);
+        let named = Unread::FaceInsideOut {
+            face: numbers.faces[rank],
+        };
+        let read = built(&listing, &numbers, WIDEST_SLACK).map(|body| body.volume());
+        assert_eq!(read, Err(named.clone()), "the curve gone from the top");
+
+        let others: Vec<usize> = (0..7).filter(|&other| other != rank).collect();
+        for pair in others.windows(2) {
+            numbers.unless_gone = vec![([pair[0], pair[1]], a_curve_not_held())];
+            let read = built(&listing, &numbers, WIDEST_SLACK).map(|body| body.volume());
+            assert_eq!(read, Err(named.clone()), "a curve between {pair:?}");
+        }
+    }
+}
+
+#[test]
+fn a_stand_in_curve_gone_from_within_a_face_turned_over_does_not_bound_it() {
+    let (mut listing, numbers) = a_cube_parted_with_a_face_turned_over(0);
+    listing.faces[1].outward = listing.faces[0].outward;
+    let read = built(&listing, &numbers, WIDEST_SLACK).map(|body| body.volume());
+    let named = Unread::FaceInsideOut {
+        face: numbers.faces[0],
+    };
+    assert_eq!(read, Err(named));
+}
+
+#[test]
+fn a_face_turned_over_that_a_stand_in_curve_bounds_is_refused_by_what_is_said_of_that_curve() {
+    let other = Unread::Unheld {
+        entity: 8,
+        keyword: "BEZIER_CURVE".to_owned(),
+    };
+    for rank in 2..7 {
+        let beside = if rank == 6 { 2 } else { rank + 1 };
+        for bounds in [[rank, beside], [beside, rank], [0, rank]] {
+            let (listing, mut numbers) = a_cube_parted_with_a_face_turned_over(rank);
+            numbers.unless_gone = vec![([0, 1], other.clone()), (bounds, a_curve_not_held())];
+            let read = built(&listing, &numbers, WIDEST_SLACK).map(|body| body.volume());
+            assert_eq!(read, Err(a_curve_not_held()), "a curve between {bounds:?}");
+        }
+    }
+}
+
+fn cuboid([across, thick]: [f64; 2], at: DVec3) -> brep::Body {
+    let outline = Contour::rectangle(DVec2::ZERO, DVec2::splat(across));
+    let frame = Frame {
+        origin: at,
+        u: DVec3::X,
+        v: DVec3::Y,
+    };
+    brep::Body::raised(&outline, &[], frame, DVec3::Z * thick).expect("a cuboid is raised")
+}
+
+/// A block of 8 mm³ beside a sheet of 12, too thin for a place of any of its
+/// faces to be trusted.
+fn a_block_beside_a_thin_sheet() -> brep::Body {
+    let block = cuboid([2.0; 2], DVec3::new(0.0, 0.0, 10.0));
+    let sheet = cuboid([2000.0, 3e-6], DVec3::ZERO);
+    block.joined(&sheet).expect("the two are one body")
+}
+
+#[test]
+fn a_body_enclosing_no_matter_is_refused_though_every_face_that_can_be_told_is_right() {
+    let right = a_block_beside_a_thin_sheet();
+    let mut inside_out = right.clone();
+    let mut reversed = 0;
+    for face in right.face_ids() {
+        let corners = right.face(face).loops.iter().flatten().flat_map(|coedge| {
+            let ends = right.edges[coedge.edge.0 as usize].ends;
+            ends.expect("a cuboid has corners")
+        });
+        let of_the_sheet =
+            (corners.into_iter()).all(|corner| right.vertices[corner.0 as usize].point.z < 1.0);
+        if of_the_sheet {
+            let face = &mut inside_out.faces[face.0 as usize];
+            face.flipped = !face.flipped;
+            for lap in &mut face.loops {
+                lap.reverse();
+                for coedge in lap {
+                    coedge.forward = !coedge.forward;
+                }
+            }
+            reversed += 1;
+        }
+    }
+    assert_eq!((reversed, right.face_ids().count()), (6, 12));
+    assert!((right.volume() - 20.0).abs() <= 1e-6, "{}", right.volume());
+    let volume = inside_out.volume();
+    assert!((volume + 4.0).abs() <= 1e-6, "{volume}");
+
+    assert!(facing::inside_out(&right).is_none(), "the body as built");
+    assert!(
+        facing::inside_out(&inside_out).is_some(),
+        "a body of {volume} mm³ is let through"
+    );
 }

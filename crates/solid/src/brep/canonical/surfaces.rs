@@ -101,7 +101,7 @@ const ROUNDING: f64 = 1e-6;
 /// How far apart two surfaces one within the tolerance stand: their offsets
 /// along the normal, their axes and radii, their axes and meridian lines, or
 /// their axes and half-axes.
-fn gap(one: &Surface, other: &Surface) -> f64 {
+pub(crate) fn gap(one: &Surface, other: &Surface) -> f64 {
     match (one, other) {
         (Surface::Plane(one), Surface::Plane(other)) => {
             let facing = one.normal.dot(other.normal).signum();

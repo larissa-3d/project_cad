@@ -80,7 +80,7 @@ type Run = [DVec3; 2];
 
 impl Body {
     /// How far off a place may stand and still be where it is said to be.
-    pub(super) fn told(&self) -> f64 {
+    pub(crate) fn told(&self) -> f64 {
         ROUNDINGS * f64::EPSILON * self.scale.reach()
     }
 

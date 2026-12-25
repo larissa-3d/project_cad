@@ -70,7 +70,7 @@ impl Body {
     fn integrals(&self, face: FaceId, integrand: Integrand) -> impl Iterator<Item = f64> + '_ {
         let surface = self.read_on(face);
         let anchor = match &surface {
-            Surface::Cone(cone) => self.anchor(face, cone),
+            Surface::Cone(cone) => self.anchor(face, cone, integrand),
             Surface::Sphere(_) | Surface::Torus(_) => self.round_anchor(face, &surface),
             Surface::Plane(_) | Surface::Cylinder(_) | Surface::Elliptic(_) => 0.0,
         };
