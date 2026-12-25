@@ -67,6 +67,18 @@
 //! every one from 0.15 down parted them. It comes last because it lays the most
 //! triangles and can take as long as two of the others. A body no way makes
 //! right pays for it on top of all the others, each time it is cut.
+//!
+//! Trying folds that no flip undoes is what can take minutes (#1335), so the
+//! triangles looked at for a fold that stays are counted, over all the cuts of a
+//! body together, and a cut whose folds use up what they may ([`LOOKED_AT`]) is
+//! given up: the face it was at counts as uncut. What a fold that comes out cost
+//! is not counted. The count is of triangles and never of seconds, so that a
+//! part is drawn or declined the same on every machine. Once a cut is given up,
+//! [`ONCE_GIVEN_UP`] is the one way still tried, with nothing left to look at:
+//! it is right only if it folds nowhere. Where it is not, the body is declined
+//! for the face given up, whichever cut that was. A body that never uses up its
+//! count goes through every way, and is drawn as its first cut stands when none
+//! is right, crossed or not.
 
 mod closing;
 mod contact;
@@ -140,9 +152,14 @@ const AGAIN: [Cutting; 8] = [
     finer(0.9),
     finer(0.75),
     finer(0.5),
-    finer(0.35),
+    ONCE_GIVEN_UP,
     finer(0.1),
 ];
+
+/// The one way of [`AGAIN`] still tried once the folds of a cut are given up:
+/// fine enough to part a ball of 5 from a shaft 0.0004 under its radius, for
+/// far fewer triangles than the last (#1335).
+const ONCE_GIVEN_UP: Cutting = finer(0.35);
 
 const fn as_asked(relays: Relays, touches: Touches) -> Cutting {
     Cutting {
@@ -166,6 +183,17 @@ const fn finer(tolerance: f64) -> Cutting {
 /// stands, crossed or not. A cut made again is weighed whatever its size.
 const WEIGHED: usize = 20_000;
 
+/// The most triangles looked at for the folds of a body that stay, over all its
+/// cuts: some three times what any body of the tests drawn right takes. Or
+/// [`LOOKED_AT_EACH`] for each triangle of its first cut, read before the folds
+/// are undone, where that is more: a large part that folds in many places is not
+/// declined for being large. No bound parts every body a way draws right from
+/// those none does: a tube of a wall some hundred-thousandths of its radius, cut
+/// at a slant and drawn finely, may be right in its last cut alone, after more
+/// than this. It is declined, rather than waited for (#1300).
+const LOOKED_AT: usize = 1_000_000;
+const LOOKED_AT_EACH: usize = 50;
+
 impl Body {
     /// Triangles standing within `tolerance` of the true surfaces, closed,
     /// facing out of the matter. A face that cannot be laid out or cut is
@@ -184,7 +212,8 @@ impl Body {
     pub fn triangles_by_face(&self, tolerance: f64) -> Cut {
         let asked = Cutting::from(tolerance);
         let samples = Samples::of(self, asked);
-        let first = self.cut_on(samples.clone(), asked);
+        let mut left = None;
+        let mut first = self.cut_on(samples.clone(), asked, &mut left);
         let curved = self
             .face_ids()
             .any(|id| !matches!(self.surface(self.face(id).surface), Surface::Plane(_)));
@@ -194,6 +223,9 @@ impl Body {
         let mut kept = Some(samples);
         let mut dropped = None;
         for way in AGAIN {
+            if left == Some(0) && way != ONCE_GIVEN_UP {
+                continue;
+            }
             let way = Cutting {
                 tolerance: way.tolerance * tolerance,
                 ..way
@@ -214,9 +246,12 @@ impl Body {
             if way.touches == Touches::Joined && !samples.join_touches(self.scale().eps()) {
                 continue;
             }
-            let again = self.cut_on(samples, way);
+            let again = self.cut_on(samples, way, &mut left);
             if again.stands_in_for(&first) {
                 return again;
+            }
+            if left == Some(0) && first.uncut.is_empty() {
+                first.uncut = again.uncut;
             }
         }
         first
@@ -225,25 +260,30 @@ impl Body {
     #[cfg(test)]
     fn cut_at(&self, cutting: impl Into<Cutting>) -> Cut {
         let cutting = cutting.into();
-        self.cut_on(Samples::of(self, cutting), cutting)
+        self.cut_on(Samples::of(self, cutting), cutting, &mut None)
     }
 
     /// The faces some triangles of are left out for lying on one another's
     /// where the body is cut by `cutting`, and those of a ring too thin to be
     /// cut, two by two: what they are drawn at holds for them together only.
     pub(crate) fn folded(&self, cutting: Cutting) -> BTreeSet<[FaceId; 2]> {
-        self.cut_and_folded(Samples::of(self, cutting), cutting).1
+        self.cut_and_folded(Samples::of(self, cutting), cutting, &mut None)
+            .1
     }
 
     /// The triangles standing on `samples`, which are those of `cutting`.
-    fn cut_on(&self, samples: Samples, cutting: Cutting) -> Cut {
-        self.cut_and_folded(samples, cutting).0
+    /// `left` is how many triangles may still be looked at for the folds that
+    /// stay, in this cut and the next, none before the first cut of the body,
+    /// which sets it.
+    fn cut_on(&self, samples: Samples, cutting: Cutting, left: &mut Option<usize>) -> Cut {
+        self.cut_and_folded(samples, cutting, left).0
     }
 
     fn cut_and_folded(
         &self,
         mut samples: Samples,
         cutting: Cutting,
+        left: &mut Option<usize>,
     ) -> (Cut, BTreeSet<[FaceId; 2]>) {
         let tolerance = cutting.tolerance;
         let capped = samples.capped(self, tolerance);
@@ -270,7 +310,12 @@ impl Body {
             });
         }
         folds::cut_alike(&mut drawn, self, &samples, self.scale().eps(), tolerance);
-        folds::unfolded(&mut drawn, &samples, self.scale().eps(), tolerance);
+        let left = left.get_or_insert_with(|| {
+            let triangles: usize = drawn.iter().map(|each| each.triangles.len()).sum();
+            LOOKED_AT.max(LOOKED_AT_EACH * triangles)
+        });
+        let eps = self.scale().eps();
+        uncut.extend(folds::unfolded(&mut drawn, &samples, eps, tolerance, left));
         let mut oriented = Vec::new();
         for Drawn {
             face: id,
@@ -338,9 +383,14 @@ impl Body {
 }
 
 /// The triangles of a body, the face each belongs to, the faces that could
-/// not be laid out or cut, left open, whether some round was too wide to be
+/// not be laid out or cut, left open, and the one its folds were given up on
+/// ([`LOOKED_AT`]), drawn as it was then, whether some round was too wide to be
 /// held within the tolerance by the most steps a turn is cut into, and the way
 /// they were cut: the one asked, or one of those the body was cut again in.
+///
+/// A body no way draws right is handed back as its first cut stands. Where the
+/// folds of a later one were given up, the face they were given up on is among
+/// the uncut ones all the same, though drawn here: the body is declined for it.
 ///
 /// A face cut into nothing is not among them: one thinner than the
 /// tolerance — a sliver a hair wide between a bore and a wall — has its

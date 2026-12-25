@@ -14,6 +14,12 @@
 //!   `a_face_with_a_corner_partway_along_another_s_edge_passes_through_it_there_seen_from_each_triangle`
 //! - no draw regresses against `main`, seed by seed, on the three sets, both
 //!   kernels — no test: a campaign compared seed by seed, on the pull request
+//!
+//! What the folds look up rather than scan for is held in [`found`], and what
+//! they may look at before they are given up in [`given_up`] (#1335).
+
+mod found;
+mod given_up;
 
 use glam::{DVec2, DVec3};
 

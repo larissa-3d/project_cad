@@ -164,12 +164,15 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// is drawn with the points of both, where it had the first bend's alone, so a
 /// step refused there is built and the triangles along such a rim change
 /// (#1311).
+/// 61: a body whose folds that stay use up a count of triangles looked at, and
+/// that no way of cutting it draws right, is declined, so a step drawn crossed,
+/// often after minutes, is refused, and a few are drawn finer (#1335).
 ///
 /// Since #1196 a part may stand on a STEP file, so every change of the STEP
 /// reader that alters what it gives for a file it already read bumps it too.
 /// That replays the part and no more: its drawings and blends name the faces of
 /// that body by number, which such a change has to keep.
-const REBUILT_BY: u32 = 60;
+const REBUILT_BY: u32 = 61;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {

@@ -4,6 +4,7 @@ mod closing;
 mod cones;
 mod conics;
 pub(crate) mod fixtures;
+mod given_up;
 mod rounds;
 pub(crate) mod slanted;
 

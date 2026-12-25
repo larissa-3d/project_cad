@@ -28,11 +28,25 @@
 //! held by one of another face, that one is cut the other way too, and the
 //! two flips stand or fall together. Two faces whose triangles end up on the
 //! same three samples are a skin of no thickness ([`super::skins`]).
+//!
+//! Each fold is undone by looking at the triangles near it and along its sides
+//! alone, found in [`nearby`] and [`sides`], both laid when a first fold asks
+//! for them: a drawing that folds nowhere pays for neither. Where the grids of
+//! two walls a hair apart are not lined up, the ring between them folds all
+//! round, and no flip undoes it: every fold is then tried every way for
+//! nothing. The triangles looked at for a fold that stays are counted, and the
+//! folds given up once they have cost what the cuts of the body are allowed
+//! (#1335). Those looked at for a fold that comes out are not: some bodies
+//! drawn right take out so many that a bound on all the work would decline
+//! them, and the passes taking them out end by themselves.
 
 mod flip;
 mod lines;
+mod nearby;
+mod sides;
 mod through;
 
+use std::cell::{Cell, OnceCell};
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
@@ -45,6 +59,8 @@ use crate::brep::surface::Surface;
 use crate::brep::topology::FaceId;
 use crate::orientation::{beside, turn};
 pub(super) use lines::cut_alike;
+use nearby::{Bounds, Nearby};
+use sides::Sides;
 use through::through;
 
 /// A face cut into triangles in its surface's parameters, each corner a point
@@ -87,13 +103,29 @@ const STALLS: usize = 1;
 /// pass takes a flip and meets fewer folds than the fewest met so far, or as
 /// many no more than `STALLS` times in a row: that number cannot fall for
 /// ever, and the passes end.
-pub(super) fn unfolded(drawn: &mut [Drawn], samples: &Samples, eps: f64, tolerance: f64) {
+///
+/// The triangles looked at for a fold that stays are taken off `left`, each time
+/// a pass meets it, and the folds are given up at the first one that leaves none:
+/// the face it was met on, none where the passes ended by themselves.
+pub(super) fn unfolded(
+    drawn: &mut [Drawn],
+    samples: &Samples,
+    eps: f64,
+    tolerance: f64,
+    left: &mut usize,
+) -> Option<FaceId> {
     let mut folds = Folds::of(drawn, samples, eps, tolerance);
+    folds.left.set(*left);
     let (mut fewest, mut stalled) = (usize::MAX, 0);
     loop {
         let (found, taken) = folds.pass();
-        if !taken || found > fewest || (found == fewest && stalled == STALLS) {
-            return;
+        if folds.given_up.is_some()
+            || !taken
+            || found > fewest
+            || (found == fewest && stalled == STALLS)
+        {
+            *left = folds.left.get();
+            return folds.given_up;
         }
         stalled = if found == fewest { stalled + 1 } else { 0 };
         fewest = found;
@@ -111,6 +143,13 @@ struct Folds<'a> {
     edges: BTreeMap<[usize; 2], Vec<At>>,
     /// Each sample, and the triangles with a corner there.
     around: BTreeMap<usize, Vec<At>>,
+    nearby: OnceCell<Nearby>,
+    /// The sides of each drawing's triangles.
+    sides: Vec<OnceCell<Sides>>,
+    /// How many triangles may still be looked at for the folds that stay.
+    left: Cell<usize>,
+    /// The face of the fold that left none to look at.
+    given_up: Option<FaceId>,
 }
 
 impl<'a> Folds<'a> {
@@ -122,6 +161,7 @@ impl<'a> Folds<'a> {
                 each.triangles.iter().map(move |corners| corners.map(point))
             })
             .collect();
+        let sides = drawn.iter().map(|_| OnceCell::new()).collect();
         let mut folds = Folds {
             drawn,
             samples,
@@ -130,6 +170,10 @@ impl<'a> Folds<'a> {
             room: NEAR * reach(&triangles),
             edges: BTreeMap::new(),
             around: BTreeMap::new(),
+            nearby: OnceCell::new(),
+            sides,
+            left: Cell::new(usize::MAX),
+            given_up: None,
         };
         for face in 0..folds.drawn.len() {
             for triangle in 0..folds.drawn[face].triangles.len() {
@@ -140,7 +184,9 @@ impl<'a> Folds<'a> {
     }
 
     /// Undoes each fold, face by face: how many it met, counted as it goes
-    /// and changes them, and whether a flip was taken.
+    /// and changes them, and whether a flip was taken. A fold that comes out
+    /// gives back what was looked at for it; the pass stops at one that leaves
+    /// no triangle to look at, `given_up`.
     fn pass(&mut self) -> (usize, bool) {
         let (mut found, mut taken) = (0, false);
         for face in 0..self.drawn.len() {
@@ -149,8 +195,16 @@ impl<'a> Folds<'a> {
                     continue;
                 };
                 found += 1;
-                taken |= self.unfold((face, triangle), DEPTH).is_some()
-                    || (self.folded(other).is_some() && self.unfold(other, DEPTH).is_some());
+                let left = self.left.get();
+                if self.unfold((face, triangle), DEPTH).is_some()
+                    || (self.folded(other).is_some() && self.unfold(other, DEPTH).is_some())
+                {
+                    self.left.set(left);
+                    taken = true;
+                } else if self.left.get() == 0 {
+                    self.given_up = Some(self.drawn[face].face);
+                    return (found, taken);
+                }
             }
         }
         (found, taken)
@@ -249,22 +303,26 @@ impl<'a> Folds<'a> {
     }
 
     /// The triangles, with their samples, whose box meets that of the triangle
-    /// on the samples `corners`.
+    /// on the samples `corners`, each counted as looked at.
     fn near(&self, corners: [usize; 3]) -> impl Iterator<Item = (At, [usize; 3])> + '_ {
-        let boxed = |corners: [usize; 3]| {
-            let [a, b, c] = corners.map(|id| self.samples.point(id));
-            (a.min(b).min(c) - self.eps, a.max(b).max(c) + self.eps)
-        };
-        let (low, high) = boxed(corners);
-        (0..self.drawn.len())
-            .flat_map(move |other| {
-                (0..self.drawn[other].triangles.len()).map(move |each| (other, each))
-            })
-            .filter_map(move |other| {
-                let theirs = self.corners(other)?;
-                let (from, to) = boxed(theirs);
-                (low.cmple(to).all() && from.cmple(high).all()).then_some((other, theirs))
-            })
+        let nearby = self.nearby.get_or_init(|| {
+            Nearby::of(self.drawn.iter().enumerate().map(|(face, each)| {
+                (0..each.triangles.len())
+                    .map(|triangle| Some(self.boxed(self.corners((face, triangle))?)))
+                    .collect()
+            }))
+        });
+        let found = nearby.near(self.boxed(corners));
+        self.left.set(self.left.get().saturating_sub(found.len()));
+        found
+            .into_iter()
+            .filter_map(|at| Some((at, self.corners(at)?)))
+    }
+
+    /// The box of a triangle, as far around it as the kernel's tolerance.
+    fn boxed(&self, corners: [usize; 3]) -> Bounds {
+        let [a, b, c] = corners.map(|id| self.samples.point(id));
+        [a.min(b).min(c) - self.eps, a.max(b).max(c) + self.eps]
     }
 
     /// A triangle of another face the triangle at `at` lies on, or is lain on
