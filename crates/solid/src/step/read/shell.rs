@@ -3,7 +3,9 @@
 //! oriented edges — or held at a pole by a loop of one vertex — each edge
 //! along its curve between two vertices, or, from a vertex back to itself,
 //! the whole of a closed one or one lobe of one crossing itself there, listed
-//! the way the kernel lists a body. The edges are read once every face is: a
+//! the way the kernel lists a body: a whole closed edge with no vertex, unless
+//! another edge ends on the one the file gives it, where a loop goes on from
+//! the one to the other (#1334). The edges are read once every face is: a
 //! conic is the kernel's own cut of the two surfaces it runs between. Each
 //! edge's stretch is read once every curve is, between its vertices as they
 //! are laid back onto their conic; an edge one of whose vertices stands off a
@@ -11,7 +13,7 @@
 //! then built again from its circles (`refitted.rs`).
 
 use std::cmp::Ordering;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use glam::{DVec2, DVec3};
 
@@ -62,6 +64,7 @@ pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<(Listing, Num
     let ends = (sides.keys())
         .map(|&edge| walk.ends(edge))
         .collect::<Result<Vec<_>, _>>()?;
+    let shared = shared(&sides, &ends);
     let reach = (walk.listing.vertices.iter())
         .map(|point| point.abs().max_element())
         .fold(0.0, f64::max);
@@ -104,7 +107,7 @@ pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<(Listing, Num
     let mut ranks = BTreeMap::new();
     let edges = read.iter().map(|&(edge, ..)| edge).collect();
     for (edge, ends, followed) in read {
-        ranks.insert(edge, walk.edge(&ends, &followed, scale)?);
+        ranks.insert(edge, walk.edge(&ends, &followed, &shared, scale)?);
     }
     for (face, loops) in walk.listing.faces.iter_mut().zip(bounds) {
         face.loops = (loops.into_iter())
@@ -127,6 +130,24 @@ pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<(Listing, Num
         unless_gone,
     };
     Ok((walk.listing, numbers))
+}
+
+/// The vertices two edges or more reach, a seam — an edge one face alone
+/// uses, both its ways — not counted: a closed edge keeps such a vertex, where
+/// its loops go on to the edges beside it.
+fn shared(sides: &BTreeMap<usize, Vec<usize>>, ends: &[Ends]) -> BTreeSet<usize> {
+    let (mut reached, mut shared) = (BTreeSet::new(), BTreeSet::new());
+    for (faces, ends) in sides.values().zip(ends) {
+        if matches!(faces[..], [one, other] if one == other) {
+            continue;
+        }
+        for vertex in BTreeSet::from([ends.start.0, ends.end.0]) {
+            if !reached.insert(vertex) {
+                shared.insert(vertex);
+            }
+        }
+    }
+    shared
 }
 
 /// The solid's closed shells, each with whether its faces keep the sense the
@@ -305,6 +326,7 @@ impl Walk<'_> {
         &mut self,
         ends: &Ends,
         followed: &Followed,
+        shared: &BTreeSet<usize>,
         scale: Scale,
     ) -> Result<(usize, bool), Unread> {
         let curve = followed.curve;
@@ -316,7 +338,7 @@ impl Walk<'_> {
         };
         let points = [first, last].map(|vertex| self.listing.vertices[vertex]);
         let [from, to] = passages::run(followed, points, scale.eps());
-        let whole = first == last && from == to;
+        let whole = first == last && from == to && !shared.contains(&first);
         let to = match curve.period() {
             Some(period) if to <= from => to + period,
             _ => to,

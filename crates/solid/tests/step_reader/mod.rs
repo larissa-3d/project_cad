@@ -22,6 +22,7 @@ pub mod thin_features;
 pub mod trimmed_curves;
 pub mod turned_features;
 pub mod unread_sweeps;
+pub mod whole_circles;
 
 mod geometry;
 

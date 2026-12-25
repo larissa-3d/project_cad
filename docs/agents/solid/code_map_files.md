@@ -43,8 +43,9 @@ Where a body is written to and read from STL and STEP live. The tests that hold 
   as the shell is tidied, the file declined by the curve where it does not (`unless_gone`,
   `gone_between`, #1210), a vertex within the declared uncertainty of a single conic laid back onto
   it, an edge ending where its curve crosses itself run between the passages the points of the
-  file's curve stand between, one lobe
-  where it comes back to the crossing, and every edge's two ends held to the surface of every face
+  file's curve stand between, one lobe where it comes back to the crossing, a closed edge listed
+  with the vertex the file gives it where another edge ends there (`shared`, #1334), and every
+  edge's two ends held to the surface of every face
   it bounds; a torus its face's edges stand off by more than the body's tolerance built again from
   the circles bounding that face, where every edge then lies on it and nothing of it moves past the
   declared uncertainty (#1209); a complex instance named by its first meaningful record; the body

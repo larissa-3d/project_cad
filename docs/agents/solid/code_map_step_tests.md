@@ -70,6 +70,12 @@ Which parts and which forms of a STEP file are held, and by which test. The code
   File: `solid/tests/the_forms_nist_s_ctc_04_and_ctc_05_are_written_in_read_from_step.rs`,
   `solid/tests/step_reader/hand_written.rs`
   Way in: `step::read`
+- A part whose wall touches a face of it along a line — a half ball, a plate or a shaft bored so, two
+  bores side by side, a boss, a pocket, a pin — read back as it was built, refused still once its
+  file is wrong, and the corner a file gives a whole circle changing nothing (#1334)
+  File: `solid/tests/a_part_whose_bore_touches_a_face_of_it_reads_back_from_step.rs`,
+  `solid/tests/step_reader/whole_circles.rs`
+  Way in: `step::read`
 - A STEP file that bites back — a surface curve naming itself, two naming each other, a B-spline of
   an absurd degree or multiplicity, a rational B-spline weighing a pole by nought, by less than
   nought or past any number the machine holds, or one weight short of its poles, a trimmed curve

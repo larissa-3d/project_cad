@@ -32,7 +32,8 @@ pub struct ListedFace {
 }
 
 /// An edge: its exact curve and the stretch of its parameter it runs over,
-/// its two vertices by rank — none for a whole circle — and the faces on
+/// its two vertices by rank, one twice for an edge back to its start — none
+/// for a whole closed curve a body holds no vertex on — and the faces on
 /// either side, each with the way it runs along the edge.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ListedEdge {
