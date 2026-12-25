@@ -9,8 +9,9 @@
 //! conic is the kernel's own cut of the two surfaces it runs between. Each
 //! edge's stretch is read once every curve is, between its vertices as they
 //! are laid back onto their conic; an edge one of whose vertices stands off a
-//! face it bounds is declined. A torus standing off the edges of its face is
-//! then built again from its circles (`refitted.rs`).
+//! face it bounds is declined. A torus, a ball, a cylinder or a cone standing
+//! off the edges of its faces is then built again from their circles
+//! (`refitted.rs`).
 
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};

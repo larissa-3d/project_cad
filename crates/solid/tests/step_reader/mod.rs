@@ -13,6 +13,7 @@ pub mod bent_pipes;
 pub mod fixtures;
 pub mod hand_written;
 pub mod held;
+pub mod loose_walls;
 mod measure;
 pub mod off_its_edges;
 pub mod parted_tops;

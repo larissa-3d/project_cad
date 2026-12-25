@@ -70,6 +70,17 @@ Which parts and which forms of a STEP file are held, and by which test. The code
   File: `solid/tests/the_forms_nist_s_ctc_04_and_ctc_05_are_written_in_read_from_step.rs`,
   `solid/tests/step_reader/hand_written.rs`
   Way in: `step::read`
+- Half a ball, a ball on a neck, a cylinder, a frustum and a cone up to its tip whose surface is
+  written up to 1e-4 mm off its edges, in one face or two, open and take a bore, as do the walls of a
+  hollow — a pocket of a ball, a countersink, a hole, a hollow cone — and either along a diagonal of
+  two world axes, its axis an ulp off its circles' and read the other way round; a cone all but a
+  cylinder keeps the side it faces where its surface opens the other way; a cone or a ball a hair off
+  its circles and cut by a bore or a plane along no circle opens as drawn; a ball is laid back by how
+  far its face moves, not its centre; one holding its edges is read as written, one ten times past the
+  uncertainty is refused (#1330)
+  File: `solid/tests/a_ball_a_cylinder_or_a_cone_a_little_off_its_edges_opens_from_step.rs`,
+  `solid/tests/step_reader/loose_walls.rs`
+  Way in: `step::read`
 - A part whose wall touches a face of it along a line — a half ball, a plate or a shaft bored so, two
   bores side by side, a boss, a pocket, a pin — read back as it was built, refused still once its
   file is wrong, and the corner a file gives a whole circle changing nothing (#1334)

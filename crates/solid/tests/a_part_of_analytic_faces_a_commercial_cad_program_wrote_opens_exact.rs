@@ -144,11 +144,10 @@
 //!   and a torus further off its circles than the file declares is still
 //!   declined —
 //!   `a_torus_further_off_its_circles_than_the_file_declares_is_declined`
-//! - found beside it: a cylinder, a cone or a ball as far off its circles is
-//!   read on no other surface — no test: one bounded by whole circles, a
-//!   cylinder or a cone, reads and is cut as #1290 decided, its volume within
-//!   what the hair times the wall's area makes; a cylinder written in halves
-//!   and a ball are declined as unsupported
+//! - found beside it: a cylinder, a cone or a ball as far off its circles was
+//!   read on no other surface — no test: here, they are laid back as a torus is
+//!   since #1330, and held in
+//!   `a_ball_a_cylinder_or_a_cone_a_little_off_its_edges_opens_from_step.rs`
 //! - found by a review: a half ball cut by a shaft along its
 //!   own axis, a hair under its radius, up to its centre, written by us and
 //!   read back, is the body that was written — the same volume and faces, a
