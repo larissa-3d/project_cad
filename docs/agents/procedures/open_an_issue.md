@@ -89,6 +89,26 @@ and say so. If a blocked issue is freed by the delivery, move its label.
 English, as `AGENTS.md`, *Language*, says; a sentence the user sees is quoted
 inside it.
 
+## An issue on the kernel says how likely it is
+
+The kernel can be worked on for ever by curing corner cases: each one cured
+turns up others. So an issue on the exact kernel, or on what the STEP reader
+hands it, carries one label that says how likely a user is to meet it, and *Why
+now* says what that rests on: which gesture, or which real file.
+
+- `odds:very-likely`: a gesture most users make, or a file most programs write.
+- `odds:likely`: an ordinary part or file meets it now and then.
+- `odds:unlikely`: a real part could meet it, and none is known to.
+- `odds:very-unlikely`: met only by a random draw, a file made by hand, or an
+  extreme value, such as a gap of a hair or a part half a kilometre from the
+  origin. It also carries `parked`.
+
+Between two, take the lower. An issue about tests or tools alone carries none.
+
+The likeliest is worked on first, and an unlikely one only when no likelier one
+is ready. A case the kernel declines still gets its issue: opening it is not
+doing it.
+
 ## An issue that decides rather than builds
 
 Label it `decision`. It carries the options, **what each one costs**, and a
