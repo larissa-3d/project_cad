@@ -153,12 +153,16 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// 57: a ball cut or joined through its centre by a bore, a shaft or a round
 /// whose rim runs by a pole of its chart is read about another axis, so a step
 /// refused there is built (#1209).
+/// 58: a STEP file whose trimmed circle has its middle on the axis it is turned
+/// about, or whose cone rises by less than the file's uncertainty, is declined
+/// where a rounding chose its side, so a part standing on one is read again
+/// (#1210).
 ///
 /// Since #1196 a part may stand on a STEP file, so every change of the STEP
 /// reader that alters what it gives for a file it already read bumps it too.
 /// That replays the part and no more: its drawings and blends name the faces of
 /// that body by number, which such a change has to keep.
-const REBUILT_BY: u32 = 57;
+const REBUILT_BY: u32 = 58;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {
