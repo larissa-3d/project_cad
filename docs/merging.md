@@ -103,17 +103,30 @@ status goes to `blocked` while the CI the force-push started runs; wait for it
 with `gh pr checks <n> --watch`, then merge. One more reason to delete the
 parent branch last.
 
-## `main` takes pull requests through a merge queue
+## `main` wants the tip green, and up to date
 
-The ruleset of `main` asks for Formatting, Clippy and Tests; the Windows
-executable and the application builds run, and block nothing. A pull request
-whose checks are green joins the queue, which tests it on top of `main` and of
-those ahead of it, one run each, up to five side by side, then squash-merges;
-the one that fails is taken out. No branch has to be up to date first (#1298).
+The ruleset of `main` refuses a merge until Formatting, Clippy and Tests have
+passed **on the tip as pushed**, and until the branch is up to date with `main`.
+The Windows executable and the application builds run, and block nothing.
+Auto-merge is disabled, so `--auto` is not an option, and `--admin` is never
+reached for. A CI takes about a quarter of an hour when runners are free.
 
-Once a human has said to merge, `gh pr merge <n>` puts the pull request in the
-queue. `--admin` is never reached for. A pull request that conflicts with
-another of the batch is not taken: rebase it once the other has landed.
+Once a human has said to merge:
+
+1. Update the branch if `mergeStateStatus` reads `BEHIND`: `gh pr update-branch
+   <n> --rebase` does it on GitHub's side. A stacked child is replayed by hand,
+   as above.
+2. Wait in the background for the checks to end, with a command that announces
+   its own end (`gh pr checks <n> --watch`, or the pattern of
+   [`long_commands_and_worktrees.md`](agents/long_commands_and_worktrees.md), *Waiting for a long command*).
+3. Merge with `gh pr merge <n> --squash --match-head-commit <sha>`, so that a
+   tip which moved meanwhile is not merged unchecked.
+
+**One pull request, one commit on `main`.** A line of them is not folded into a
+single pull request to go faster: #1363 did it for sixteen, and none of the
+sixteen can be reverted alone. A merge queue was tried from #1298 to #1364, and
+taken off: it suits pull requests that do not depend on each other, and a
+stacked one conflicts in it once its parent is squashed.
 
 ## After the word: `cargo clean` in the background
 
@@ -133,6 +146,9 @@ Whoever merges also takes `in-progress` off each issue the merge closes;
 A lesson of 2026-11-26, when seven pull requests of the kernel (#1131 to
 #1145, one of them a stack on #1139) were merged one at a time:
 
+- **Each merge puts every other pull request behind**, so that is one CI per
+  pull request, one at a time, and updating them all at once buys nothing. Say
+  the cost before starting, and merge as they come rather than let them pile up.
 - **Two pull requests that are each under the file-size budget can be over it
   together.** `sampling/axis.rs` reached 417 lines by merging #1132 and #1139, and
   `cargo test --workspace` stops at the first failing binary, the architecture
@@ -142,5 +158,3 @@ A lesson of 2026-11-26, when seven pull requests of the kernel (#1131 to
   --test architecture --test language`: a minute when warm. After code has been
   moved, tests that say `use super::*` lose the imports of their parent;
   clippy with `--all-targets` sees it, a plain build does not.
-
-The merge queue now catches the second kind before it reaches `main`.
