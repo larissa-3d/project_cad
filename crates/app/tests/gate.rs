@@ -12,7 +12,8 @@
 //! Closes #1298.
 //! - the test parts add up to the suite and `Tests` ends in under 15 minutes —
 //!   no test: read on the CI run
-//! - the merge queue takes a pull request — no test: a setting of the repository
+//! - the merge queue takes a pull request — no test: a setting of the repository,
+//!   taken back since by #1364
 
 use std::collections::BTreeSet;
 use std::fs;

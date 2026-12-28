@@ -1,12 +1,10 @@
 name: CI
 
 # Every branch, and pull_request deliberately absent: with both, each push to a
-# branch under review would run the whole workflow twice. The merge queue is
-# tested through merge_group, so its own branches are left out of push.
+# branch under review would run the whole workflow twice.
 on:
   push:
-    branches: ['**', '!gh-readonly-queue/**']
-  merge_group:
+    branches: ['**']
 
 permissions:
   contents: read
