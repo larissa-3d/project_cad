@@ -49,7 +49,9 @@ Where a body is written to and read from STL and STEP live. The tests that hold 
   it bounds; a torus, a ball, a cylinder or a cone its faces' edges stand off by more than the
   body's tolerance built again from the circles bounding them, those of one ball, cylinder or cone
   together and where no other curve bounds them, where every edge then lies on it and no face moves
-  past the declared uncertainty (#1209, #1330); a complex instance named by its first meaningful record; the body
+  past the declared uncertainty (#1209, #1330); a complex instance named by its first meaningful record; a solid
+  declined `Unverified` so listed built again with two vertices a loop steps between with no edge
+  made one within `Scale::eps` (`stepped_over`, #1342); the body
   built from the listing then held to the way its faces face, `inside_out` stepping behind every
   face from its point inside along its inward normal no further than the next crossing the line
   meets and finding the kernel's winding must hold matter there, and the body enclosing some volume,
@@ -68,7 +70,7 @@ Where a body is written to and read from STL and STEP live. The tests that hold 
   it by a map of another kind; a saved view, whose map starts from a camera, places nothing
   (#1185, #1198, #1216, #1215, #1209)
   File: `solid/src/step/read.rs`, `solid/src/step/read/text.rs`, `solid/src/step/read/units.rs`,
-  `solid/src/step/read/geometry.rs`, `solid/src/step/read/shell.rs`,
+  `solid/src/step/read/geometry.rs`, `solid/src/step/read/shell.rs`, `solid/src/step/read/ends.rs`,
   `solid/src/step/read/between.rs`, `solid/src/step/read/conic.rs`, `solid/src/step/read/fitted.rs`,
   `solid/src/step/read/laid_back.rs`, `solid/src/step/read/passages.rs`,
   `solid/src/step/read/refitted.rs`, `solid/src/step/read/refitted/torus.rs`,

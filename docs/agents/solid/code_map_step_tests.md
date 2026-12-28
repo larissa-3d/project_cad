@@ -87,6 +87,16 @@ Which parts and which forms of a STEP file are held, and by which test. The code
   File: `solid/tests/a_part_whose_bore_touches_a_face_of_it_reads_back_from_step.rs`,
   `solid/tests/step_reader/whole_circles.rs`
   Way in: `step::read`
+- FreeCAD's exports of parts whose wall touches a face of theirs, where OpenCascade gives a circle a
+  vertex of its own at the very place of the line's, open exact; an edge or a gap a little longer
+  than the uncertainty the file declares keeps both its ends, two shells touching at a point keep a
+  vertex each, and a rim whose own vertex is off the line, by three times the kernel's tolerance or
+  more, or a loop missing its line, stays refused; a pocket's wall in two faces, whose dividing lines
+  end within that tolerance of its rims' corners, opens (#1342)
+  File:
+  `solid/tests/a_step_file_whose_circle_has_a_vertex_of_its_own_on_the_line_two_faces_touch_along_opens.rs`,
+  `solid/tests/step_reader/touching_shells.rs`, `solid/tests/fixtures/export_the_touching_fixtures.py`
+  Way in: `step::read`
 - A STEP file that bites back — a surface curve naming itself, two naming each other, a B-spline of
   an absurd degree or multiplicity, a rational B-spline weighing a pole by nought, by less than
   nought or past any number the machine holds, or one weight short of its poles, a trimmed curve

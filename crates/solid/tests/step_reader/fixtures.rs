@@ -11,7 +11,10 @@
 //! that nothing moves it unseen. No test works it out again: that was done once,
 //! the day it was written, from the file's own planes, cylinders, lines and
 //! circles and no code of the kernel's, and gave 331938.32446475. OpenCascade
-//! reads 331938.272. Names, text and numbers alone, so that the tests inside the
+//! reads 331938.272. Of a later date too are the eight parts whose wall touches,
+//! or just breaks through, a face of theirs (#1342): seven opened as nothing, and are
+//! held to what they opened as with the vertices written at one place made one by
+//! hand in their text. Names, text and numbers alone, so that the tests inside the
 //! crate, which see the scale a body is laid at, go through the same files as
 //! those outside it.
 
@@ -43,7 +46,7 @@ pub static DECLINED: [&str; 3] = [
     "a_box_with_a_hole_written_the_way_open_cascade_writes_it_in_grams.step",
 ];
 
-pub static OPEN: [Fixture; 47] = [
+pub static OPEN: [Fixture; 55] = [
     fixture!(
         "a_ball_drilled_beside_its_centre_exported_by_freecad.step",
         [2, 2, 0],
@@ -53,6 +56,21 @@ pub static OPEN: [Fixture; 47] = [
         "a_ball_exported_by_freecad.step",
         [1, 0, 2],
         14137.16694115407
+    ),
+    fixture!(
+        "a_box_bored_along_its_floor_exported_by_freecad.step",
+        [9, 19, 12],
+        2948.672587712816
+    ),
+    fixture!(
+        "a_box_bored_twice_side_by_side_exported_by_freecad.step",
+        [9, 19, 12],
+        2948.672587712816
+    ),
+    fixture!(
+        "a_box_with_a_boss_reaching_its_edge_exported_by_freecad.step",
+        [8, 15, 9],
+        3341.3716694115406
     ),
     fixture!(
         "a_box_with_a_countersunk_hole_written_in_degrees.step",
@@ -140,6 +158,11 @@ pub static OPEN: [Fixture; 47] = [
         21738.053289415875
     ),
     fixture!(
+        "a_box_with_a_pocket_reaching_its_edge_exported_by_freecad.step",
+        [8, 15, 9],
+        3058.6283305884594
+    ),
+    fixture!(
         "a_box_with_a_spherical_void_exported_by_freecad.step",
         [7, 12, 10],
         59811.2097952136
@@ -170,6 +193,21 @@ pub static OPEN: [Fixture; 47] = [
         2617.993877994258
     ),
     fixture!(
+        "a_half_ball_bored_a_hair_through_its_flat_exported_by_freecad.step",
+        [5, 9, 8],
+        235.7871433602712
+    ),
+    fixture!(
+        "a_half_ball_bored_along_its_flat_near_its_middle_exported_by_freecad.step",
+        [5, 8, 6],
+        232.0111603772617
+    ),
+    fixture!(
+        "a_half_ball_bored_along_its_flat_off_its_middle_exported_by_freecad.step",
+        [5, 8, 6],
+        235.78626470142285
+    ),
+    fixture!(
         "a_plate_with_a_countersunk_hole_exported_by_freecad.step",
         [8, 15, 8],
         15052.286216166789
@@ -178,6 +216,11 @@ pub static OPEN: [Fixture; 47] = [
         "a_ring_exported_by_freecad.step",
         [1, 0, 0],
         9869.604401089355
+    ),
+    fixture!(
+        "a_shaft_bored_along_its_wall_exported_by_freecad.step",
+        [4, 5, 2],
+        5717.6986295334245
     ),
     fixture!(
         "a_shaft_cut_at_a_slant_exported_by_freecad.step",

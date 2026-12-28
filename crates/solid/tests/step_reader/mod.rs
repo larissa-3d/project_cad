@@ -20,6 +20,7 @@ pub mod parted_tops;
 pub mod surface_curves;
 mod text;
 pub mod thin_features;
+pub mod touching_shells;
 pub mod trimmed_curves;
 pub mod turned_features;
 pub mod unread_sweeps;

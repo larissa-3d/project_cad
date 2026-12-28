@@ -132,12 +132,23 @@ pub enum Unread {
 /// file places it, the solids in the order of their numbers, its lengths read in millimetres and given back in units of
 /// `millimetres_per_unit`, each face answering to its rank in the closed
 /// shells of its solid, the outer one first and then each void's. One solid
-/// declined declines the file.
+/// declined declines the file. A solid is built with every vertex where the file
+/// puts it, and again with those its loops step between made one only where the
+/// first is declined `Unverified`, as a loop that does not close is; declined
+/// both ways, it is for the first reason.
 pub fn read(text: &str, millimetres_per_unit: f64) -> Result<Vec<Body>, Unread> {
     let listings = quietly(|| read::listings(text, millimetres_per_unit))
         .unwrap_or(Err(Unread::Declined(Declined::Panicked)))?;
     (listings.into_iter())
-        .map(|(listing, numbers)| built(&listing, &numbers, WIDEST_SLACK / millimetres_per_unit))
+        .map(|(listing, numbers)| {
+            let built = |listing| built(listing, &numbers, WIDEST_SLACK / millimetres_per_unit);
+            built(&listing).or_else(|unread| match &numbers.stepped {
+                Some(stepped) if unread == Unread::Declined(Declined::Unverified) => {
+                    built(stepped).map_err(|_| unread)
+                }
+                _ => Err(unread),
+            })
+        })
         .collect()
 }
 
