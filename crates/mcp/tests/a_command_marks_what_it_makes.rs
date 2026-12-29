@@ -2,7 +2,7 @@
 //! lines the user made before stay the user's, in the part and in its file.
 //!
 //! Slice 1 of #1369; the whole transcription is in
-//! `crates/part/tests/a_model_s_step_is_marked.rs`. The name asserted here is
+//! `crates/app/tests/a_model_works_in_the_open_application.rs`. The name asserted here is
 //! `History::is_by_a_model(position)`, read off the file; what signs is the
 //! session, for every command at once, once the command is one step.
 //!

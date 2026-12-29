@@ -26,11 +26,18 @@ pub struct Client {
     lines: Receiver<String>,
     next_id: u64,
     pub every_line: Vec<String>,
+    /// Kept for as long as the process runs in it.
+    home: Option<Folder>,
 }
 
 impl Client {
+    /// At a home of its own, so that it never meets the application whoever
+    /// runs the tests may have open.
     pub fn start() -> Self {
-        Self::run(&mut Command::new(env!("CARGO_BIN_EXE_larissa-3d")))
+        let home = Folder::new("a_home");
+        let mut client = Self::start_at_home(home.path());
+        client.home = Some(home);
+        client
     }
 
     /// The same for a user whose home folder is `home`, and who told the system
@@ -69,6 +76,7 @@ impl Client {
             lines,
             next_id: 0,
             every_line: Vec::new(),
+            home: None,
         }
     }
 

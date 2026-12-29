@@ -6,18 +6,20 @@ use larissa_render::SceneRenderer;
 use crate::adapters::window_place::WindowKeeper;
 use crate::remembered::Remembered;
 use crate::screens::explorer::Explorer;
-use crate::screens::{self, OpenPart, Screen, start_menu::StartMenuAction};
+use crate::screens::{self, OpenPart, Screen};
 use crate::shortcuts::shortcuts_pressed;
 use crate::{MSAA_SAMPLES, adapters::files::DiskFiles, wording};
 use crate::{commands, export};
 mod about_window;
 mod library_column;
+mod models_beside;
 mod native_options;
 mod newer_version_notice;
 pub mod on_screen;
 mod opening;
 mod put_away;
 mod settings_window;
+mod start_menu;
 mod unit_question;
 
 pub use crate::screens::viewport::EDGE_REACH;
@@ -47,6 +49,9 @@ pub struct CaoApp {
     /// Whether a newer version is published, asked only of the releases the
     /// launch is handed.
     newer_version: Option<crate::newer_version::NewerVersion>,
+    /// The models at work on the part shown, heard only once the launch says
+    /// where.
+    models: crate::models_at_work::ModelsAtWork,
 }
 
 impl CaoApp {
@@ -95,6 +100,7 @@ impl CaoApp {
             file_dialogs: Box::new(crate::adapters::file_dialogs::NativeFileDialogs),
             unit_asked: None,
             newer_version: None,
+            models: Default::default(),
         };
         if let Some(part) = opening {
             // Remembered by this path, and the next start may be from another
@@ -111,40 +117,6 @@ impl CaoApp {
             ));
         } else if let Some(err) = self.remembered.save_profiles() {
             self.error = Some(wording::storage::say(self.remembered.lang(), &err));
-        }
-    }
-
-    fn show_start_menu(&mut self, ui: &mut egui::Ui) {
-        // Always here: choosing a part is the whole of what this screen is for.
-        if self.show_the_library(ui) {
-            return;
-        }
-        let settings = self.remembered.lang().t("app.settings");
-        let about = self.remembered.lang().t("app.about");
-        egui::Panel::bottom("start_menu_settings").show(ui, |ui| {
-            ui.horizontal(|ui| {
-                if ui.button(settings).clicked() {
-                    self.settings_open = true;
-                }
-                if ui.button(about).clicked() {
-                    self.about_open = !self.about_open;
-                }
-            });
-        });
-        let action = screens::start_menu::show(
-            ui,
-            &mut self.start_menu,
-            self.remembered.recents(),
-            &self.explorer,
-            self.remembered.lang(),
-            &DiskFiles,
-        );
-
-        match action {
-            StartMenuAction::CreateNew { name, folder } => self.create_new_part(name, folder),
-            StartMenuAction::Open(path) => self.open_part(path),
-            StartMenuAction::Import => self.import(),
-            StartMenuAction::None => {}
         }
     }
 
@@ -165,6 +137,7 @@ impl CaoApp {
             ribbon,
             variables,
             title_bar,
+            ..
         } = part.as_mut();
 
         // The viewport reads its own copy: it is handed to the renderer every
@@ -285,6 +258,8 @@ impl CaoApp {
         let finish_on = settings.shortcuts.chord_for(Command::FinishSketch);
         let finished = screens::sketch_pill::SketchPill::of(doc, editor, finish_on, lang)
             .is_some_and(|pill| screens::sketch_pill::show(ui.ctx(), view.response.rect, &pill));
+        let free = (view.response.rect, editor.active_sketch().is_some());
+        self.models.show_the_pill(ui.ctx(), free, lang);
         let mut worked_on = screens::SketchContext {
             document: doc,
             editor,
@@ -355,6 +330,10 @@ impl CaoApp {
 }
 
 impl eframe::App for CaoApp {
+    fn logic(&mut self, _ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.carry_on_with_the_models();
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.window.follow();
         let error_before = self.error.clone();
@@ -378,6 +357,7 @@ impl eframe::App for CaoApp {
         self.show_about(ui);
         self.ask_the_unit(ui);
         screens::viewport::repaint_if_the_atlas_grew(ui.ctx());
+        self.look_again_at_the_models();
         // An error found at the end of a frame is drawn by the next one, which
         // nothing else may be about to ask for.
         if self.error != error_before {

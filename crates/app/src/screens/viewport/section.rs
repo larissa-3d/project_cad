@@ -52,6 +52,14 @@ struct Held {
 /// and the smallest move of the pointer would throw the cut across the part.
 pub(crate) const GRAZING_DEGREES: f64 = 5.0;
 
+impl super::ViewportState {
+    /// Whether the hand holds a handle of the view: the section's, or the
+    /// arrow of the extrusion.
+    pub(crate) fn a_handle_is_held(&self) -> bool {
+        self.extrusion_handle.is_held() || self.section.as_ref().is_some_and(Section::is_held)
+    }
+}
+
 impl Section {
     pub(crate) fn new(plane: WorkPlane) -> Self {
         Self {

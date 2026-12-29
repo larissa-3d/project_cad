@@ -19,6 +19,13 @@ Back to the [crate page](README.md).
   off `https://github.com/` is refused; `app/tests/the_newer_version_notice.rs`,
   `app/src/newer_version/tests.rs`, `app/src/adapters/github_releases/tests.rs`
 
+- The models that work beside the application: heard, carried out on the part shown, seen and
+  stopped; its own page is [beside the running application](../mcp/beside_the_application.md)
+  File: `app/src/models_at_work.rs`, `app/src/app/models_beside.rs`, `app/src/ports/models.rs`,
+  `app/src/adapters/local_socket.rs`, `app/src/screens/busy.rs`,
+  `app/src/screens/selected_by_hand.rs`, `app/src/screens/model_pill/`, `app/src/main.rs`
+  Way in: `CaoApp::be_reached_at`, `ModelsAtWork::carry_on`, `busy`, `SelectedByHand::follow`
+
 - The about box, in a window over whatever is open: the name, the version the build was given and
   the third-party licences; « À propos » on the start menu and in the ribbon's header opens and
   closes it

@@ -5,6 +5,7 @@ mod commands;
 pub mod crash;
 mod export;
 mod lang;
+mod models_at_work;
 mod newer_version;
 mod panels;
 pub mod picture;

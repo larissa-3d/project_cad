@@ -2,7 +2,7 @@
 //! Part panel of the whole application, the part opened from its file.
 //!
 //! Slice 1 of #1369; the whole transcription is in
-//! `crates/part/tests/a_model_s_step_is_marked.rs`. The part is signed there
+//! `a_model_works_in_the_open_application.rs`. The part is signed there
 //! by `History::sign_as_a_model(since)`; the panel shows the quiet word of a
 //! line, `HistoryLine::mark`, said by `part_tree.history.by_a_model` in
 //! `lang/fr.json`.

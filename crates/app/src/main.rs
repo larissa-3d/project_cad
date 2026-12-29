@@ -7,6 +7,7 @@ use std::path::Path;
 
 use larissa_app::adapters::files::DiskFiles;
 use larissa_app::adapters::github_releases::GithubReleases;
+use larissa_app::adapters::local_socket::{Address, TheApplication};
 use larissa_app::picture::Photographer;
 use larissa_app::remembered::Remembered;
 use larissa_app::{adapters, app, crash};
@@ -35,7 +36,11 @@ fn main() -> Result<(), Box<dyn Error>> {
         app::native_options(),
         Box::new(|cc| {
             let releases = GithubReleases::asked_by(app::this_version());
-            let app = app::CaoApp::new(cc, locations, opening).with_releases(releases);
+            let reached_at = locations.as_ref().map(Address::of);
+            let mut app = app::CaoApp::new(cc, locations, opening).with_releases(releases);
+            if let Some(at) = reached_at {
+                app.be_reached_at(&at, &cc.egui_ctx);
+            }
             Ok(Box::new(app))
         }),
     )?;
@@ -43,8 +48,10 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 
 /// The parts go where a window opened now would put them, the installation read
-/// and settled as a launch does.
+/// and settled as a launch does. The application that runs beside is reached
+/// where that launch would be heard.
 fn serve_a_model(locations: Option<Locations>) -> Result<(), Box<dyn Error>> {
+    let beside = locations.as_ref().map(Address::of);
     let mut remembered = Remembered::read(locations);
     if let Some(error) = remembered.take_unsaved_at_launch() {
         // Stdout carries the protocol alone.
@@ -53,5 +60,9 @@ fn serve_a_model(locations: Option<Locations>) -> Result<(), Box<dyn Error>> {
     let folder = remembered.projects_dir();
     let session = larissa_mcp::Session::new(DiskFiles, chrono::Utc::now, folder)
         .with_pictures(Photographer::new());
+    let session = match beside {
+        Some(at) => session.with_application(TheApplication::at(&at), app::this_version()),
+        None => session,
+    };
     Ok(larissa_mcp::serve(session)?)
 }

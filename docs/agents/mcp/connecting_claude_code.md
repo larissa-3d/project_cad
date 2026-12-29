@@ -58,11 +58,20 @@ The commands are listed by the server with what each takes; the table is in
 `crates/app/tests/every_tool_has_its_command.rs` holds this list to the
 application's own commands.
 
-## A part is not open in the application at the same time
+## Beside the open application
 
-Close a part in the application before a model works on it, and open it there
-again afterwards. The two do not see each other: the application does not read a
-file again once it is open, and its next save writes over what the model did. The
-other way, a model finds that the file changed: a command that changes the part
-does nothing, reads the part again and says so, and one that only looks at it
-reads it again, answers and notes it.
+A part open in the application is worked on there: each command shows as it lands,
+marked « modèle » in the history, and is saved. `open_part` with no path takes the
+part on the screen, and `selected` names what the user selected in it. A command
+waits for the gesture under way to end. While a model works a pill says so, and
+its « Arrêter » button stops it; what was made stays, and « Annuler » takes back
+the last step, whoever made it.
+
+A part that is not on the screen is worked on in its file. Only the first
+application started is reached: a part open in a second one is not to be given to
+a model, since that window does not read its file again and its next save writes
+over what the model did. The other way, a model finds that the file changed: a
+command that changes the part does nothing, reads the part again and says so, and
+one that only looks at it reads it again, answers and notes it.
+
+How the two talk: [beside_the_application.md](beside_the_application.md).

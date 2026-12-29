@@ -18,10 +18,12 @@ mod asked;
 mod clamping;
 mod compaction;
 mod framing;
+mod landing;
 pub(crate) use asked::Asked;
 pub(crate) use clamping::clamp_editor_to_document;
 pub(crate) use compaction::compact_history;
 pub(crate) use framing::sketch_framing;
+pub(crate) use landing::land;
 
 /// Carries out one command, wherever it came from.
 ///

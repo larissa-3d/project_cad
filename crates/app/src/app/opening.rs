@@ -73,7 +73,11 @@ impl CaoApp {
     pub(super) fn import_stl(&mut self, path: PathBuf, millimetres_per_unit: f64) {
         let now = chrono::Utc::now();
         let imported = PartDocument::imported_stl(&DiskFiles, &path, millimetres_per_unit, now);
+        let is_read = imported.is_ok();
         self.open_imported(imported, path);
+        if let (true, Screen::PartOpened(part)) = (is_read, &mut self.screen) {
+            part.mm_per_unit = Some(millimetres_per_unit);
+        }
     }
 
     /// A part of several bodies opens framed on all of them: another program
@@ -151,6 +155,7 @@ impl CaoApp {
         self.screen = Screen::PartOpened(Box::new(OpenPart {
             doc,
             path,
+            mm_per_unit: None,
             autosave: Autosave::default(),
             viewport: ViewportState::default(),
             editor: SketchEditor::default(),
@@ -159,6 +164,7 @@ impl CaoApp {
             ribbon: Ribbon::new(),
             variables: screens::variables::VariablesPanel::default(),
             title_bar: Default::default(),
+            selected: Default::default(),
         }));
     }
 }

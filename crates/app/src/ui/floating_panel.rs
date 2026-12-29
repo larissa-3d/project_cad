@@ -91,7 +91,17 @@ fn floated<R>(
         });
     let size = shown.response.rect.size();
     if let Some(title) = titled {
-        shown.response.labelled_by(title);
+        let panel = shown.response.labelled_by(title);
+        // An area tells whoever reads the screen its name, and not where it is.
+        ctx.accesskit_node_builder(panel.id, |node| {
+            let egui::Rect { min, max } = panel.rect;
+            node.set_bounds(egui::accesskit::Rect {
+                x0: min.x.into(),
+                y0: min.y.into(),
+                x1: max.x.into(),
+                y1: max.y.into(),
+            });
+        });
     }
     let now = at + moved;
     ctx.data_mut(|data| data.insert_temp(id, (now, size)));

@@ -50,6 +50,7 @@ pub(in crate::screens::viewport::input) fn read_the_part(
         return false;
     };
     let rank = state.part_measure.lit_on;
+    let named = picked.named(rank);
     let element = match picked {
         Under::Face { face, at, .. } => Err((*face, *at)),
         Under::Vertex { name, .. } => Ok(Element::Vertex(name.clone())),
@@ -59,6 +60,10 @@ pub(in crate::screens::viewport::input) fn read_the_part(
         return false;
     };
     let measure = &mut state.part_measure;
+    if element.is_err() || measure.first.is_none() {
+        measure.picked.clear();
+    }
+    measure.picked.push(named);
     let read = match (element, measure.first.take()) {
         (Err((face, at)), _) => body.area_of(face).map(|area| {
             let perimeter = body.perimeter_of(face);

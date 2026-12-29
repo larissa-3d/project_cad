@@ -2,12 +2,15 @@ pub mod annotations;
 pub mod blend;
 mod blend_row;
 mod blinking;
+pub mod busy;
 pub mod explorer;
 pub mod extrusion;
+pub mod model_pill;
 pub mod new_card;
 pub mod origin_view;
 pub mod part_tree;
 pub mod ribbon;
+pub mod selected_by_hand;
 pub mod settings;
 pub mod sketch;
 pub mod sketch_pill;
@@ -33,6 +36,8 @@ use viewport::ViewportState;
 pub struct OpenPart {
     pub doc: PartDocument,
     pub path: PathBuf,
+    /// The unit an STL file was opened with.
+    pub mm_per_unit: Option<f64>,
     pub autosave: crate::autosave::Autosave,
     pub viewport: ViewportState,
     pub editor: SketchEditor,
@@ -44,6 +49,8 @@ pub struct OpenPart {
     /// The error the title bar's pill holds over the message, if one does, and
     /// whether the list of alerts is open.
     pub title_bar: title_bar::Held,
+    /// What a model means by `selected`.
+    pub selected: selected_by_hand::SelectedByHand,
 }
 
 /// The part being worked on, borrowed for one gesture or one command: what the

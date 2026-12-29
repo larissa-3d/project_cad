@@ -121,7 +121,7 @@ macro_rules! commands {
             }
 
             /// Whether it neither changes a part nor writes a file.
-            pub(crate) fn only_looks(&self) -> bool {
+            pub fn only_looks(&self) -> bool {
                 match *self.asked {
                     $(Asked::$asked(_) => $asked::ONLY_LOOKS,)+
                 }
@@ -220,6 +220,12 @@ pub struct Tool {
 }
 
 impl Command {
+    /// Whether it changes the part it is given for: one that only looks does
+    /// not, nor does an export.
+    pub fn changes_the_part(&self) -> bool {
+        !self.only_looks() && !self.is_about_files() && self.exports().is_none()
+    }
+
     pub(crate) fn takes_what_is_selected(&self) -> bool {
         selection::is_named_in(&self.arguments)
     }

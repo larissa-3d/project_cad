@@ -22,32 +22,23 @@
 //! raised it or changed it; the line of a variable, as soon as a model added it
 //! or changed it. What was undone is dropped, and counts for nothing.
 //!
-//! Closes #1369
-//! - A command of the model acts on the part open on the screen and shows as it
-//!   lands — no test: here, a later slice of the issue
-//! - A command may name the user's selection: "this face" is the face selected
-//!   — no test: here, a later slice of the issue
-//! - A step made by the model is marked in the history — recorded,
-//!   `a_line_recorded_as_a_model_s_says_so_and_one_by_hand_does_not`; undone
-//!   and redone, `undoing_and_redoing_leave_each_line_to_its_author`; dropped,
-//!   `what_is_recorded_after_a_model_s_line_was_dropped_is_not_a_model_s`;
-//!   folded, `a_gesture_folded_from_what_a_model_made_is_a_model_s`; compacted,
-//!   `compacting_marks_a_step_as_soon_as_a_model_made_any_of_it`,
+//! Slice 1 of #1369; the whole transcription is in
+//! `crates/app/tests/a_model_works_in_the_open_application.rs`.
+//! - recorded — `a_line_recorded_as_a_model_s_says_so_and_one_by_hand_does_not`
+//! - undone and redone — `undoing_and_redoing_leave_each_line_to_its_author`
+//! - dropped — `what_is_recorded_after_a_model_s_line_was_dropped_is_not_a_model_s`
+//! - folded — `a_gesture_folded_from_what_a_model_made_is_a_model_s`
+//! - compacted — `compacting_marks_a_step_as_soon_as_a_model_made_any_of_it`,
 //!   `compacting_drops_the_mark_of_what_was_undone`,
-//!   `compacting_marks_a_variable_as_soon_as_a_model_wrote_it`; edited,
-//!   `a_model_s_step_changed_by_hand_stays_a_model_s_and_the_change_does_not`;
-//!   moved, `a_model_s_step_put_in_among_the_others_keeps_its_mark`; saved,
-//!   `the_marks_are_there_when_the_part_is_opened_again`. That every command of
-//!   a model marks what it makes is held in
-//!   `crates/mcp/tests/a_command_marks_what_it_makes.rs`, and the word the
-//!   panel shows in `crates/app/tests/a_model_s_step_in_the_history.rs`
-//! - The application shows that a model is working, and a button stops it. The
-//!   steps it already made stay — no test: here, a later slice of the issue
-//! - Ctrl+Z takes back the last thing done, whoever did it — no test: here, a
-//!   later slice of the issue
-//! - With no model connected, working by hand is unchanged — the file's half,
-//!   `a_part_made_by_hand_is_written_as_it_was_before_the_marks`; the rest is a
-//!   later slice of the issue
+//!   `compacting_marks_a_variable_as_soon_as_a_model_wrote_it`
+//! - edited — `a_model_s_step_changed_by_hand_stays_a_model_s_and_the_change_does_not`
+//! - moved — `a_model_s_step_put_in_among_the_others_keeps_its_mark`
+//! - saved — `the_marks_are_there_when_the_part_is_opened_again`
+//! - by hand alone — `a_part_made_by_hand_is_written_as_it_was_before_the_marks`
+//!
+//! That every command of a model marks what it makes is held in
+//! `crates/mcp/tests/a_command_marks_what_it_makes.rs`, and the word the panel
+//! shows in `crates/app/tests/a_model_s_step_in_the_history.rs`.
 
 use std::cell::RefCell;
 use std::io::{Cursor, Read};

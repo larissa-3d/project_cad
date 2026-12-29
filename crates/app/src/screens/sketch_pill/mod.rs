@@ -6,4 +6,4 @@ mod state;
 mod view;
 
 pub use state::{SketchPill, laid_on};
-pub use view::{BOTTOM_BELOW_THE_EDGE, show};
+pub use view::{BOTTOM_BELOW_THE_EDGE, show, where_it_stands};
