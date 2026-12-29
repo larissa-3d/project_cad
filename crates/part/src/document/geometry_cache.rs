@@ -170,12 +170,14 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// 62: a STEP file whose ball or ring has several faces, one of them turned
 /// over, is declined where a few opened crossing themselves, so a part standing
 /// on one is read again (#1346).
+/// 63: a body far from the origin is drawn as finely as its size asks, so a
+/// step there refused for a drawing that crossed is built (#1347).
 ///
 /// Since #1196 a part may stand on a STEP file, so every change of the STEP
 /// reader that alters what it gives for a file it already read bumps it too.
 /// That replays the part and no more: its drawings and blends name the faces of
 /// that body by number, which such a change has to keep.
-const REBUILT_BY: u32 = 62;
+const REBUILT_BY: u32 = 63;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {

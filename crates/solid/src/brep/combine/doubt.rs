@@ -17,8 +17,6 @@
 //! is not looked at.
 
 use super::Declined;
-use crate::brep::closed;
-use crate::brep::crossing::whole::first_crossing;
 use crate::brep::relation::COARSEST_DRAWN;
 use crate::brep::topology::Body;
 
@@ -40,13 +38,14 @@ pub(crate) const VIEWED: f64 = 2e-4;
 /// holds, and declined as unsupported otherwise, whatever it was declined
 /// for — the pair let through, or one an earlier step let through, is why.
 pub(super) fn kept_where_drawn(answered: Result<Body, Declined>) -> Result<Body, Declined> {
-    match answered {
-        Ok(body) if drawn(&body) => Ok(Body {
+    answered
+        .ok()
+        .map(|body| Body {
             doubt: true,
             ..body
-        }),
-        Ok(_) | Err(_) => Err(Declined::Unsupported),
-    }
+        })
+        .filter(drawn)
+        .ok_or(Declined::Unsupported)
 }
 
 /// Whether the body's triangles are whole, closed and uncrossed as coarse as
@@ -58,8 +57,5 @@ fn drawn(body: &Body) -> bool {
         VIEWED * body.reach_of_its_own(),
     ]
     .into_iter()
-    .all(|tolerance| {
-        let cut = body.triangles_by_face(tolerance);
-        cut.uncut.is_empty() && closed(&cut.triangles) && first_crossing(&cut.triangles).is_none()
-    })
+    .all(|tolerance| body.triangles_by_face(tolerance).holds())
 }

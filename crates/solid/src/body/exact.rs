@@ -309,7 +309,7 @@ impl Exact {
     }
 
     pub fn triangles_within(&self, tolerance: f64) -> Option<Vec<[DVec3; 3]>> {
-        let cut = quietly(|| self.brep.triangles_by_face(tolerance))?;
+        let cut = quietly(|| self.brep.cut_within(tolerance))?;
         (cut.uncut.is_empty() && !cut.capped).then_some(cut.triangles)
     }
 
