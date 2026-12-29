@@ -75,11 +75,11 @@ impl Exact {
     /// answering to the one number where the steps' numbers ended, and the
     /// value taken; none where they are not on one such run, two of them find
     /// one edge, or the value is shorter than the kernel can set a cut back by,
-    /// for the step to read as it reads any edges. Declined `Lost` where a name no longer finds its edge,
-    /// `Distance` where the blend would stand off the edge by less than that,
-    /// and `Unsupported` where at the value taken its set-backs meet, or an
-    /// arc is left too short to hold, or something else of the body stands in
-    /// the matter taken off.
+    /// for the step to read as it reads any edges. Declined `Lost` where a
+    /// name no longer finds its edge, `Distance` where the blend would stand
+    /// off the edge by less than that, and `Unsupported` where at the value
+    /// taken its set-backs meet, or an arc is left too short to hold, or
+    /// something else of the body stands in the matter taken off.
     pub(in crate::body::exact) fn blended_round(
         &self,
         names: &[EdgeName],
