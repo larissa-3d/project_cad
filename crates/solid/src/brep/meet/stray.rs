@@ -128,7 +128,9 @@ fn fastest(wall: &Surface, at: DVec2, along: usize) -> f64 {
         (Surface::Torus(torus), _) => torus.radius,
         (Surface::Cylinder(_) | Surface::Cone(_), _) => 1.0,
         // No strip is laid on these.
-        (Surface::Plane(_) | Surface::Elliptic(_) | Surface::Sphere(_), _) => f64::NAN,
+        (Surface::Plane(_) | Surface::Elliptic(_) | Surface::Sphere(_) | Surface::Spline(_), _) => {
+            f64::NAN
+        }
     }
 }
 

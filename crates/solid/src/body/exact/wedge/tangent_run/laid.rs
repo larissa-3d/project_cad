@@ -154,6 +154,6 @@ fn set_back(
             };
             Some(([Curve::Circle(set_back), Curve::Circle(lowered)], surface))
         }
-        Curve::Meet(_) | Curve::Conic(_) => None,
+        Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_) => None,
     }
 }

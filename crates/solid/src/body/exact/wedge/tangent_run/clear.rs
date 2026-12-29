@@ -108,6 +108,7 @@ impl Ring<'_> {
             Surface::Cone(cone) => (cone.axis, false),
             Surface::Sphere(sphere) => (sphere.axis, false),
             Surface::Torus(torus) => (torus.axis, false),
+            Surface::Spline(_) => return false,
         };
         if by_its_edges {
             (held.loops.iter().flatten()).all(|coedge| self.is_clear_along(coedge.edge))
@@ -158,6 +159,7 @@ impl Ring<'_> {
                 let [low, high] = conic.bounds(from.min(to), from.max(to));
                 Some((middle - low).max(high - middle).length())
             }
+            Curve::Spline(_) => None,
         }
     }
 
