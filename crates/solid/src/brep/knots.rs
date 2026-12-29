@@ -4,16 +4,21 @@
 //! a part 3 m away reads as well as one beside it. A curve is a surface that
 //! does not run its second way.
 
+mod furthest;
+mod near;
 mod nearest;
 mod net;
+mod quotient;
 
 use std::fmt;
 
 use glam::{DVec2, DVec3, DVec4, Vec4Swizzles};
 
-pub use nearest::{Foot, nearest};
-pub use net::Net;
-use net::Pole;
+pub use furthest::{Bounded, Whole, furthest};
+pub use near::solved;
+pub use nearest::{BOXES, Foot, nearest};
+use net::shares_and_under;
+pub use net::{Net, Pole, binomials};
 
 /// How near two places of a free form are one, in millimetres.
 pub const HAIR: f64 = 1e-9;
@@ -199,21 +204,33 @@ impl Pieces {
             let ends = &self.ends[way];
             at[way].clamp(ends[0], ends[ends.len() - 1])
         });
+        let rank = self.rank_at(at);
+        let within = self.held[rank].within(at);
+        let net = &self.held[rank].net;
+        let [first, second] = [0, 1].map(|way| shares_and_under(net.counts[way], within[way]));
+        let place = net.weighed(&first[0], &second[0]);
+        let point = place.xyz() / place.w;
+        let shares = [[&first[1], &second[0]], [&first[0], &second[1]]];
+        let [first, second] = [0, 1].map(|way| {
+            let run = self.runs[way][rank].weighed(shares[way][0], shares[way][1]);
+            (run.xyz() - point * run.w) / place.w
+        });
+        [self.origin + point, first, second]
+    }
+
+    /// The piece `at` is read on: of two either side of a knot, the later one.
+    pub fn piece_at(&self, at: [f64; 2]) -> &Piece {
+        &self.held[self.rank_at(at)]
+    }
+
+    fn rank_at(&self, at: [f64; 2]) -> usize {
         let [row, column] = [0, 1].map(|way| {
             let ends = &self.ends[way];
             ends.partition_point(|&end| end <= at[way])
                 .clamp(1, ends.len() - 1)
                 - 1
         });
-        let rank = row * (self.ends[1].len() - 1) + column;
-        let within = self.held[rank].within(at);
-        let place = self.held[rank].net.at(within);
-        let point = place.xyz() / place.w;
-        let [first, second] = [0, 1].map(|way| {
-            let run = self.runs[way][rank].at(within);
-            (run.xyz() - point * run.w) / place.w
-        });
-        [self.origin + point, first, second]
+        row * (self.ends[1].len() - 1) + column
     }
 
     /// How near two places are one: a [`HAIR`], or what rounding may part them

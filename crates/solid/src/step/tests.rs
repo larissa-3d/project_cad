@@ -54,11 +54,16 @@
 //!
 //! Closes #1406 — the whole transcription is in the tests of the free forms
 //! themselves, in `brep/` and in `body/exact/tests/free_form.rs`; this is a
-//! body one face of which is not weighed yet, made so by hand: the reader
-//! gives none.
+//! body one face of which cannot be weighed, made so by hand: the reader gives
+//! none.
 //! - found in review: a body whose volume is no number is not taken for one
 //!   that encloses matter —
-//!   `a_body_that_is_not_weighed_is_not_told_to_face_out`
+//!   `a_body_that_cannot_be_weighed_is_not_told_to_face_out`
+//!
+//! Closes #1415 — its criteria are answered in `brep/domain/tests/free_form.rs`
+//! and the files it names; this is what the reader makes of a body weighed.
+//! - a body with a free-form face is told to face out or in by what it weighs —
+//!   `a_body_with_a_free_form_face_is_told_to_face_out_or_in_by_what_it_weighs`
 
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI, TAU};
 
@@ -600,14 +605,7 @@ fn a_body_enclosing_no_matter_is_refused_though_every_face_that_can_be_told_is_r
         let of_the_sheet =
             (corners.into_iter()).all(|corner| right.vertices[corner.0 as usize].point.z < 1.0);
         if of_the_sheet {
-            let face = &mut inside_out.faces[face.0 as usize];
-            face.flipped = !face.flipped;
-            for lap in &mut face.loops {
-                lap.reverse();
-                for coedge in lap {
-                    coedge.forward = !coedge.forward;
-                }
-            }
+            turn_over(&mut inside_out.faces[face.0 as usize]);
             reversed += 1;
         }
     }
@@ -623,20 +621,18 @@ fn a_body_enclosing_no_matter_is_refused_though_every_face_that_can_be_told_is_r
     );
 }
 
-#[test]
-fn a_body_that_is_not_weighed_is_not_told_to_face_out() {
-    let plain = cuboid([10.0; 2], DVec3::ZERO);
-    assert!(facing::inside_out(&plain).is_none(), "the plain cuboid");
-
-    let mut bulging = plain.clone();
-    let top = (plain.surfaces.iter())
+/// A cube of 10, its top a bulge whose middle pole stands 3 over it, all of the
+/// patch `up` off the four edges round it.
+fn a_cube_with_a_bulging_top(up: f64) -> brep::Body {
+    let mut bulging = cuboid([10.0; 2], DVec3::ZERO);
+    let top = (bulging.surfaces.iter())
         .position(|surface| surface.distance(DVec3::new(5.0, 5.0, 10.0)).abs() < 1e-9)
         .expect("the cuboid has a top");
     let poles = (0..9).map(|rank| {
         DVec3::new(
             5.0 * f64::from(rank / 3),
             5.0 * f64::from(rank % 3),
-            if rank == 4 { 13.0 } else { 10.0 },
+            up + if rank == 4 { 13.0 } else { 10.0 },
         )
     });
     let over = WrittenSurface {
@@ -648,10 +644,51 @@ fn a_body_that_is_not_weighed_is_not_told_to_face_out() {
     };
     bulging.surfaces[top] =
         Surface::Spline(SplineSurface::try_from(over).expect("the bulge is held"));
+    bulging
+}
+
+/// The face turned over, its loops run the other way round.
+fn turn_over(face: &mut brep::Face) {
+    face.flipped = !face.flipped;
+    for lap in &mut face.loops {
+        lap.reverse();
+        for coedge in lap {
+            coedge.forward = !coedge.forward;
+        }
+    }
+}
+
+#[test]
+fn a_body_that_cannot_be_weighed_is_not_told_to_face_out() {
+    let plain = cuboid([10.0; 2], DVec3::ZERO);
+    assert!(facing::inside_out(&plain).is_none(), "the plain cuboid");
+
+    let bulging = a_cube_with_a_bulging_top(1.0);
     let volume = bulging.volume();
-    assert!(volume.is_nan(), "a free form is weighed now: {volume}");
+    assert!(volume.is_nan(), "a patch off its edges is weighed {volume}");
     assert!(
         facing::inside_out(&bulging).is_some(),
+        "a body of {volume} mm³ is let through"
+    );
+}
+
+#[test]
+fn a_body_with_a_free_form_face_is_told_to_face_out_or_in_by_what_it_weighs() {
+    let bulging = a_cube_with_a_bulging_top(0.0);
+    let volume = bulging.volume();
+    let expected = 1000.0 + 3.0 * 100.0 / 9.0;
+    assert!(
+        (volume - expected).abs() <= 1e-12 * expected,
+        "{volume}, not {expected}"
+    );
+    assert_eq!(facing::inside_out(&bulging), None, "the body as built");
+
+    let mut inside_out = bulging.clone();
+    inside_out.faces.iter_mut().for_each(turn_over);
+    let volume = inside_out.volume();
+    assert!((volume + expected).abs() <= 1e-12 * expected, "{volume}");
+    assert!(
+        facing::inside_out(&inside_out).is_some(),
         "a body of {volume} mm³ is let through"
     );
 }

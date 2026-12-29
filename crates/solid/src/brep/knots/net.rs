@@ -8,7 +8,7 @@ pub trait Pole: Copy + Default + Add<Output = Self> + Mul<f64, Output = Self> {}
 impl<T: Copy + Default + Add<Output = T> + Mul<f64, Output = T>> Pole for T {}
 
 /// `counts[0]` rows of `counts[1]` poles, row by row.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Net<T> {
     pub counts: [usize; 2],
     pub poles: Vec<T>,
@@ -47,6 +47,11 @@ impl<T: Pole> Net<T> {
 
     pub fn at(&self, at: [f64; 2]) -> T {
         let [first, second] = [0, 1].map(|way| shares(self.counts[way], at[way]));
+        self.weighed(&first, &second)
+    }
+
+    /// The sum of the poles, each times what its row and its column weigh.
+    pub fn weighed(&self, first: &[f64], second: &[f64]) -> T {
         (first.iter())
             .flat_map(|one| second.iter().map(move |other| one * other))
             .zip(&self.poles)
@@ -72,11 +77,18 @@ impl<T: Pole> Net<T> {
 
     /// The first half and the second along `way`.
     pub fn halved(&self, way: usize) -> [Net<T>; 2] {
+        self.parted(way, 0.5)
+    }
+
+    /// What stands before the `share` of the way along `way`, and what stands
+    /// after it.
+    pub fn parted(&self, way: usize, share: f64) -> [Net<T>; 2] {
+        let mean = |one: T, other: T| one * (1.0 - share) + other * share;
         let first = self.along(way, |line| {
             let mut held = line.to_vec();
             for round in 1..held.len() {
                 for at in (round..held.len()).rev() {
-                    held[at] = (held[at - 1] + held[at]) * 0.5;
+                    held[at] = mean(held[at - 1], held[at]);
                 }
             }
             held
@@ -85,7 +97,7 @@ impl<T: Pole> Net<T> {
             let mut held = line.to_vec();
             for round in 1..held.len() {
                 for at in 0..held.len() - round {
-                    held[at] = (held[at] + held[at + 1]) * 0.5;
+                    held[at] = mean(held[at], held[at + 1]);
                 }
             }
             held
@@ -148,15 +160,33 @@ fn shares(count: usize, at: f64) -> Vec<f64> {
         *first = 1.0;
     }
     for degree in 1..count {
-        for rank in (1..=degree).rev() {
-            held[rank] = held[rank] * (1.0 - at) + held[rank - 1] * at;
-        }
-        held[0] *= 1.0 - at;
+        raise(&mut held[..=degree], at);
     }
     held
 }
 
-fn binomials(degree: usize) -> Vec<f64> {
+/// The shares of one pole more, the last of `held` being nought.
+fn raise(held: &mut [f64], at: f64) {
+    for rank in (1..held.len()).rev() {
+        held[rank] = held[rank] * (1.0 - at) + held[rank - 1] * at;
+    }
+    held[0] *= 1.0 - at;
+}
+
+/// What each of `count` poles weighs at `at`, and what each of one less does.
+pub fn shares_and_under(count: usize, at: f64) -> [Vec<f64>; 2] {
+    let under = shares(count - 1, at);
+    let mut held = under.clone();
+    held.push(0.0);
+    if count == 1 {
+        held[0] = 1.0;
+    } else {
+        raise(&mut held, at);
+    }
+    [held, under]
+}
+
+pub fn binomials(degree: usize) -> Vec<f64> {
     (0..=degree)
         .scan(1.0, |held, rank| {
             let here = *held;

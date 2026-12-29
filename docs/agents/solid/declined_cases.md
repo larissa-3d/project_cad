@@ -27,7 +27,9 @@ Back to the [`larissa_solid` index](README.md).
   go up, so a number is never given twice.
 - **decline a step on a body with a free form**, a B-spline face or edge
   (`Declined::FreeForm`, #1406), before anything is read of it:
-  [`free_forms.md`](free_forms.md).
+  [`free_forms.md`](free_forms.md). A nearest place on one, or an edge lying on
+  one, that the search cannot prove is `Declined::Unproven` (#1415), which is
+  not a word on the shape but on the search.
 - **tell faces at a slant that never touch from faces that cross**: two
   walls the kernel declines at a skew angle (#577), a cylinder or a cone off
   a cone's axis, are decided apart on the faces themselves before the kernel

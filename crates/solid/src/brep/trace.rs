@@ -2,11 +2,16 @@
 //! cylinder, `(θ, l)` on a cone, with `θ` unwrapped along the trace so that it
 //! never jumps by a turn in the middle of one.
 
+use std::sync::Arc;
+
 use glam::DVec2;
 
 use super::conic::{Conic, On};
 use super::curve::{Circle, Meet};
 use super::surface::{Cylinder, Sphere};
+pub use cast::{Cast, PLACES, Run};
+
+mod cast;
 
 // A trace is cloned as a loop is closed; boxing the curve two cylinders meet
 // along would allocate at each clone.
@@ -52,6 +57,10 @@ pub enum Trace {
         from: f64,
         to: f64,
     },
+    /// An edge read by its shadow: a line, a circle or a free-form curve on a
+    /// free form, or a free-form curve on a plane or a wall (#1415). A conic or
+    /// the curve two walls meet along on a free form is not traced.
+    Cast(Arc<Cast>),
 }
 
 impl Trace {
@@ -109,6 +118,7 @@ impl Trace {
                 let [point, first, second] = sphere.seen_along(&circle, from + span * u);
                 [point, first * span, second * span * span]
             }
+            Trace::Cast(ref cast) => cast.at(u),
         }
     }
 
@@ -126,7 +136,8 @@ impl Trace {
             | Trace::Round { .. }
             | Trace::Tilted { .. }
             | Trace::Graph { .. }
-            | Trace::Conic { .. } => self.at(u)[0],
+            | Trace::Conic { .. }
+            | Trace::Cast(_) => self.at(u)[0],
         }
     }
 
@@ -188,6 +199,7 @@ impl Trace {
                 from: to,
                 to: from,
             },
+            Trace::Cast(ref cast) => Trace::Cast(Arc::new(cast.reversed())),
         }
     }
 }

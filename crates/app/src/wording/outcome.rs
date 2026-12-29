@@ -54,6 +54,8 @@ pub fn blend_declined(
         (Declined::Unsupported, BlendShape::Fillet, true) => "blend.unsupported_fillet_many",
         (Declined::FreeForm, BlendShape::Chamfer, _) => "blend.free_form_chamfer",
         (Declined::FreeForm, BlendShape::Fillet, _) => "blend.free_form_fillet",
+        (Declined::Unproven, BlendShape::Chamfer, _) => "blend.unproven_chamfer",
+        (Declined::Unproven, BlendShape::Fillet, _) => "blend.unproven_fillet",
         (_, BlendShape::Chamfer, false) => "blend.failed_chamfer",
         (_, BlendShape::Chamfer, true) => "blend.failed_chamfer_many",
         (_, BlendShape::Fillet, false) => "blend.failed_fillet",

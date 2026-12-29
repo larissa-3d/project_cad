@@ -6,22 +6,38 @@
 //! whole surface. Along a torus's own axis the furthest points make a whole
 //! circle, the top of the tube; two of them are read, and a face holding
 //! neither holds none of that circle, or its boundary crosses the circle at
-//! the same height.
+//! the same height. On a free form there is no closed form of such a point, nor
+//! one alone of them: the furthest place the face holds is searched for, and
+//! proven ([`Body::summits`], #1415).
 
 use std::f64::consts::{PI, TAU};
 
 use glam::{DVec2, DVec3};
 
 use super::{Body, FaceId};
-use crate::brep::domain::Location;
-use crate::brep::surface::{Surface, Torus};
+use crate::brep::domain::{Domain, Location};
+use crate::brep::knots::{self, Bounded};
+use crate::brep::surface::{SplineSurface, Surface, Torus};
+use crate::brep::trace::Trace;
 
 impl Body {
     /// The points of a face's sphere or torus that go furthest along
     /// `direction` or against it, kept where the face holds them
-    /// ([`Body::held`]). None for any other surface.
+    /// ([`Body::held`]); those of a free form, where they go further than its
+    /// border does. None for any other surface.
     pub(crate) fn bulges(&self, face: FaceId, direction: DVec3) -> Vec<DVec3> {
         let surface = self.surface(self.face(face).surface);
+        if let Surface::Spline(patch) = surface {
+            let edges = self.face(face).loops.iter().flatten();
+            let border: Vec<DVec3> = edges
+                .flat_map(|coedge| self.extremes(self.edge(coedge.edge)))
+                .collect();
+            let ways = [direction, -direction].map(|way| {
+                let beat = border.iter().map(|point| way.dot(*point));
+                (way, beat.fold(f64::NEG_INFINITY, f64::max))
+            });
+            return self.summits(face, patch, &ways);
+        }
         self.held(face, furthest(surface, direction))
     }
 
@@ -36,24 +52,49 @@ impl Body {
     /// rounding. None, and no box read, for any other surface.
     pub(in crate::brep) fn bulges_held(&self, face: FaceId) -> Vec<DVec3> {
         match self.surface(self.face(face).surface) {
-            Surface::Sphere(_) | Surface::Torus(_) => self.bulges_past(face, self.edged(face)),
-            Surface::Plane(_)
-            | Surface::Cylinder(_)
-            | Surface::Cone(_)
-            | Surface::Elliptic(_)
-            | Surface::Spline(_) => Vec::new(),
+            Surface::Sphere(_) | Surface::Torus(_) | Surface::Spline(_) => {
+                self.bulges_past(face, self.edged(face))
+            }
+            Surface::Plane(_) | Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_) => {
+                Vec::new()
+            }
         }
     }
 
     /// The same, past a box already read off the face.
     pub(in crate::brep) fn bulges_past(&self, face: FaceId, [low, high]: [DVec3; 2]) -> Vec<DVec3> {
         let surface = self.surface(self.face(face).surface);
+        if let Surface::Spline(patch) = surface {
+            let ways: Vec<(DVec3, f64)> = (DVec3::AXES.into_iter())
+                .flat_map(|axis| [(axis, axis.dot(high)), (-axis, -axis.dot(low))])
+                .collect();
+            return self.summits(face, patch, &ways);
+        }
         let past = DVec3::AXES
             .into_iter()
             .flat_map(|axis| furthest(surface, axis))
             .filter(|point| point.cmplt(low).any() || point.cmpgt(high).any())
             .collect();
         self.held(face, past)
+    }
+
+    /// Where a face on a free form goes furthest each way asked, where that is
+    /// past what is given beside it, which its border reaches: found as the
+    /// places of the patch are bounded, never off a list of the places it is
+    /// level at, which may be a whole line.
+    fn summits(&self, face: FaceId, patch: &SplineSurface, ways: &[(DVec3, f64)]) -> Vec<DVec3> {
+        let pieces = patch.pieces();
+        let within = Within {
+            domain: self.domain(face),
+            eps: self.scale().eps(),
+        };
+        (ways.iter())
+            .filter_map(|&(way, beat)| {
+                let beat = beat - way.dot(pieces.origin);
+                knots::furthest(&pieces.held, way, beat, &within)
+            })
+            .map(|point| point + pieces.origin)
+            .collect()
     }
 
     /// The box of a face's edges' extremes and of the poles it holds within
@@ -99,6 +140,28 @@ impl Body {
             }
         }
         kept
+    }
+}
+
+/// The places of a patch a face holds.
+struct Within<'a> {
+    domain: Domain<'a>,
+    eps: f64,
+}
+
+impl Bounded for Within<'_> {
+    /// All of them where the domain cannot be read: a box too wide is safe.
+    fn holds(&self, at: DVec2) -> bool {
+        self.domain.locate(at, self.eps) != Ok(Location::Outside)
+    }
+
+    fn parts(&self, spans: [[f64; 2]; 2]) -> bool {
+        self.domain.loops().map_or(true, |loops| {
+            loops.iter().flatten().any(|trace| match trace {
+                Trace::Cast(cast) => cast.enters(spans),
+                _ => true,
+            })
+        })
     }
 }
 

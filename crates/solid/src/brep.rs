@@ -99,9 +99,11 @@ pub enum Declined {
     /// is no solid.
     Unsupported,
     /// A body the step takes holds a free form, a face on a B-spline patch or an
-    /// edge on a B-spline curve (#1406): no step is taken on one. Said too of a
-    /// place whose nearest point on such a patch could not be proven.
+    /// edge on a B-spline curve (#1406): no step is taken on one.
     FreeForm,
+    /// The nearest place of a free form, or that an edge lies on one, could not
+    /// be proven (#1415): the search looked at as many places as it may.
+    Unproven,
     /// Two curves touch more closely than their curvatures can order.
     Tie,
     /// The result failed the check of its own listing, or, read from a file,

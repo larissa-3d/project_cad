@@ -48,8 +48,7 @@ impl Surface {
     /// `speed`; the angle about an axis does not turn on that axis.
     pub(in crate::brep) fn pace(&self, point: DVec3, speed: DVec3) -> DVec2 {
         match self {
-            // No edge is traced on a free form yet, so none runs across one.
-            Surface::Spline(_) => DVec2::ZERO,
+            Surface::Spline(patch) => patch.pace(patch.parameters(point), speed),
             Surface::Plane(plane) => DVec2::new(speed.dot(plane.u), speed.dot(plane.v)),
             Surface::Cylinder(cylinder) => {
                 let (turning, _, along) = about(cylinder.origin, cylinder.axis, point, speed);

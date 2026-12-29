@@ -203,6 +203,9 @@ fn a_body_laid_again_is_noted_and_in_doubt_as_the_one_it_is_laid_from() {
 
 pub(in crate::brep) mod conic;
 pub(in crate::brep) mod far;
+pub(crate) mod free_form;
+mod free_form_away;
+mod free_form_ridge;
 mod meet;
 mod rotated;
 pub(in crate::brep) mod round;

@@ -277,7 +277,8 @@ impl Renumbering {
 /// use starting where the one before it ends, or a whole closed curve alone.
 /// A face of a cone, a sphere, a torus or a free form whose loops its surface cannot
 /// trace is declined as the trace declines: the poles it holds are read off
-/// them.
+/// them. So is any face with a free-form edge, which nothing else has held
+/// against its surface.
 fn verified(body: &Body) -> Result<(), Declined> {
     let mut runs = vec![[0_usize; 2]; body.edges.len()];
     for face in &body.faces {
@@ -288,7 +289,15 @@ fn verified(body: &Body) -> Result<(), Declined> {
             Surface::Cone(_) | Surface::Sphere(_) | Surface::Torus(_) | Surface::Spline(_) => {
                 body.traces_of(face)?;
             }
-            Surface::Plane(_) | Surface::Cylinder(_) | Surface::Elliptic(_) => {}
+            Surface::Plane(_) | Surface::Cylinder(_) | Surface::Elliptic(_) => {
+                let free = |coedge: &Coedge| {
+                    let edge = body.edge(coedge.edge);
+                    matches!(body.curve(edge.curve), Curve::Spline(_))
+                };
+                if face.loops.iter().flatten().any(free) {
+                    body.traces_of(face)?;
+                }
+            }
         }
         for lap in &face.loops {
             for coedge in lap {
