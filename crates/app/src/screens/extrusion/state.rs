@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use glam::DVec2;
 use larissa_part::{
     ExtrusionMode, Formula, Operation, PartDocument, RevolutionAxis, Unusable, Variables,
-    VolumeState,
+    VolumeState, raises, same_matter, turns,
 };
 use larissa_sketch::{Area, SketchAxis};
 
@@ -196,8 +196,7 @@ impl ExtrusionState {
     /// The sweep typed, in degrees, as written and as what it comes to, signed
     /// by the chosen direction.
     pub fn angle(&self, variables: &Variables) -> Option<(Formula, f64)> {
-        signed(&self.angle_input, self.reversed, variables)
-            .filter(|(_, value)| value.abs() <= 360.0)
+        signed(&self.angle_input, self.reversed, variables).filter(|(_, value)| turns(*value))
     }
 
     /// What is wrong with the value typed for the shape in hand, when it does
@@ -246,14 +245,11 @@ impl Reopened {
     }
 }
 
-/// A value typed no further from zero than this raises nothing.
-const NOTHING: f64 = 1e-6;
-
 fn signed(input: &str, reversed: bool, variables: &Variables) -> Option<(Formula, f64)> {
     let (written, value) = variables
         .size_of(input)
         .ok()
-        .filter(|(_, value)| value.abs() > NOTHING)?;
+        .filter(|(_, value)| raises(*value))?;
     Some(match reversed {
         true => (written.negated(), -value),
         false => (written, value),
@@ -342,7 +338,7 @@ pub fn apply_extrusion_with(
         Some(around) => around,
         None => (before, doc.body().volume()),
     };
-    *notice = (!alerted && unchanged(before, after)).then(|| {
+    *notice = (!alerted && same_matter(before, after)).then(|| {
         lang.t(match (mode, extrusion.is_revolving()) {
             (_, true) => "extrusion.nothing_from_revolution",
             (ExtrusionMode::Add, false) => "extrusion.nothing_added",
@@ -364,17 +360,6 @@ fn read_around(doc: &PartDocument, step: u32) -> Option<(f64, f64)> {
     let through = |rank: usize| doc.shown_through(&all_opaque, rank).body.volume();
     let before = rank.checked_sub(1).map_or(0.0, through);
     Some((before, through(rank)))
-}
-
-/// How near two volumes stand, relative to the larger, to be the same
-/// matter.
-const SAME_MATTER: f64 = 1e-9;
-
-/// Whether the matter is what it was, read off its volume rather than off the
-/// body: the exact kernel hands back a body built anew even from a cut that
-/// missed.
-fn unchanged(before: f64, after: f64) -> bool {
-    (after - before).abs() <= SAME_MATTER * before.abs().max(after.abs())
 }
 
 #[cfg(test)]

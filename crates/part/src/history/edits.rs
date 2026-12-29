@@ -20,7 +20,7 @@ impl Operation {
     ///
     /// The match has no wildcard arm, so an operation added later has to say
     /// where it belongs instead of quietly landing wherever the list ends.
-    pub(crate) fn edits(&self) -> Option<usize> {
+    pub fn edits(&self) -> Option<usize> {
         match self {
             Self::CreateSketch { .. }
             | Self::Import(_)

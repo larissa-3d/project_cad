@@ -1,18 +1,25 @@
 //! A sketch as a model reads it: what is drawn, by the names the commands use,
 //! in millimetres, and what holds it.
 
-use glam::DVec2;
 use larissa_part::PartDocument;
 use larissa_sketch::{Element, PointId, SegmentId, Sketch};
 use serde_json::{Value, json};
 
+use crate::areas::inside;
 use crate::names::{of_dimension, of_element, of_rule, sketch_number};
 
+mod body;
 mod copies;
 mod cuts;
+mod kinds;
+mod part;
 pub(crate) mod rules;
+mod space;
 mod variables;
 
+pub(crate) use body::body;
+pub(crate) use part::part;
+pub(crate) use space::plane;
 pub(crate) use variables::variables;
 
 pub(crate) fn sketch(document: &PartDocument, rank: usize) -> Value {
@@ -20,6 +27,7 @@ pub(crate) fn sketch(document: &PartDocument, rank: usize) -> Value {
     let scale = document.scale();
     json!({
         "sketch": sketch_number(document, rank),
+        "plane": plane(document, rank),
         "points": points(drawing, scale),
         "lines": lines(drawing),
         "circles": circles(drawing, scale),
@@ -118,28 +126,19 @@ fn ellipses(drawing: &Sketch) -> Vec<Value> {
 }
 
 /// Each closed area with a place inside it, which is how a later command names
-/// it: the middle of its largest triangle, the hollows of the area left out.
+/// it.
 fn areas(drawing: &Sketch, scale: f64) -> Vec<Value> {
     drawing
         .regions()
         .iter()
         .filter_map(|region| {
-            let inside = region
-                .face_triangles()
-                .into_iter()
-                .max_by(|one, other| triangle_size(one).total_cmp(&triangle_size(other)))
-                .map(|[a, b, c]| (a + b + c) / 3.0)
-                .filter(|place| region.contains(*place))?;
+            let inside = inside(region)?;
             Some(json!({
                 "inside": {"x": inside.x * scale, "y": inside.y * scale},
                 "area": region.area() * scale * scale,
             }))
         })
         .collect()
-}
-
-fn triangle_size([a, b, c]: &[DVec2; 3]) -> f64 {
-    (*b - *a).perp_dot(*c - *a).abs()
 }
 
 /// The value of a readout is what the drawing measures now, as the application

@@ -11,7 +11,7 @@ use crate::refusal::Refusal;
 use crate::report::Report;
 use crate::session::Session;
 
-/// Describes a sketch and changes nothing. Answers with its `points` (name, x, y in millimetres, the origin first), `lines` (name, from, to, construction), `circles` (name, center, radius), `arcs` (name, center, start, end, radius, sweep_degrees), `ellipses` (name, center, first_axis and second_axis, which are lines), `areas` (a place `inside` each closed area and its `area` in square millimetres, which an extrusion names the area by), `dimensions` (name, which `dimension` it is, `of` what, value, `driven` when it only reads what the rest settles, `at` where it is written, `formula` when it was typed as one), `patterns` (the `step` each was laid in, which kind of `pattern`, its `elements`, then its `centre`, `count` and `angle_between`, or its `direction`, `along` and `across`), `mirrors` (`step`, `elements`, `axis`), `rules` (name, rule, `of` what) and `degrees_of_freedom` (how much of it can still move). Only what is drawn now is described.
+/// Describes a sketch and changes nothing. Answers with its `plane` (how it lies in the part: `origin` in millimetres, `x_axis`, `y_axis` and `normal`), its `points` (name, x, y in millimetres, the origin first), `lines` (name, from, to, construction), `circles` (name, center, radius), `arcs` (name, center, start, end, radius, sweep_degrees), `ellipses` (name, center, first_axis and second_axis, which are lines), `areas` (a place `inside` each closed area and its `area` in square millimetres, which an extrusion names the area by), `dimensions` (name, which `dimension` it is, `of` what, value, `driven` when it only reads what the rest settles, `at` where it is written, `formula` when it was typed as one), `patterns` (the `step` each was laid in, which kind of `pattern`, its `elements`, then its `centre`, `count` and `angle_between`, or its `direction`, `along` and `across`), `mirrors` (`step`, `elements`, `axis`), `rules` (name, rule, `of` what) and `degrees_of_freedom` (how much of it can still move). Only what is drawn now is described.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct DescribeSketch {
@@ -36,5 +36,27 @@ pub struct DescribeVariables {}
 impl Carried for DescribeVariables {
     fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
         session.look(|document| Ok(Report::answering(describing::variables(document))))
+    }
+}
+
+/// Describes the matter of the part and changes nothing, in millimetres and in the part's own axes. Answers its `volume`; `from` and `to`, the lowest and highest corners of the box round it, and its `size`, null when there is no matter; `faces`, each with its `name`, its `kind` (flat, cylinder, cone, sphere, torus or elliptic), a `point` on it, its `normal` there, out of the matter, its `area` and the `step` that made it; and `edges`, each with its `name`, `from`, `to` (the same place for a closed one), `length` and the two `faces` it lies between. The names are those of the part as it stands now: after any change, read them again.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DescribeBody {}
+
+impl Carried for DescribeBody {
+    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
+        session.look(|document| Ok(Report::answering(describing::body(document))))
+    }
+}
+
+/// Describes the part and its history and changes nothing. Answers its `name`, its `millimeters_per_unit`, null until the part has a scale, and its `steps` in order: each with its number, `step`, its `kind`, and `undone`, true for one taken back that redo would do again. One started or drawn in a sketch has the `sketch`, and one starting it what it lies `on` (xy, xz, yz, face, section or plane). One of matter has its `sketch`, `mode` and `distance`, or `angle` and `axis`, or how many `edges` and their `size`, with the `taken` one when the faces gave less; its `formula` when it was written as one; `built`, false when its matter cannot be computed, and `broken`, true when a size or an area of it no longer holds.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DescribePart {}
+
+impl Carried for DescribePart {
+    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
+        session.look(|document| Ok(Report::answering(describing::part(document))))
     }
 }

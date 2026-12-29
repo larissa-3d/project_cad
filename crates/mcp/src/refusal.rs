@@ -3,6 +3,8 @@
 use larissa_part::{PartFileError, Unreadable, Unusable};
 
 use crate::cut_values::CutKind;
+use crate::not_built::NotBuilt;
+use crate::place::Spot;
 use crate::variable_words::NameWhy;
 
 /// Nothing is left of a command refused: not in the part, not in its file.
@@ -195,8 +197,36 @@ pub enum Refusal {
     AxisOfAnEllipse(String),
     #[error("{0} is no curve to resize: say a circle, an arc or an ellipse")]
     NotResizable(String),
-    #[error("the edge cannot be cut that way: {0:?}")]
-    BlendDeclined(larissa_solid::Declined),
+    #[error("say what the sketch lies on by either plane or face, one of the two")]
+    PlaneOrFace,
+    #[error("the part has no face called {0}: describe_body lists those it has now")]
+    NoSuchFace(String),
+    #[error("the part has no edge called {0}: describe_body lists those it has now")]
+    NoSuchEdge(String),
+    #[error("{0} is curved: a sketch lies on a flat face, as describe_body tells by its kind")]
+    CurvedFace(String),
+    #[error("{0} is named twice")]
+    EdgeTwice(String),
+    #[error("sketch {0} has no closed area: describe_sketch lists the areas of a sketch")]
+    NoAreaAtAll(u32),
+    #[error("no closed area at {0}: describe_sketch gives a place inside each")]
+    NoAreaThere(Spot),
+    #[error("the sketch has {0} closed areas: say which in areas, as describe_sketch gives them")]
+    SeveralAreas(usize),
+    #[error("the place at {0} is in the same area as another: name each area once")]
+    AreaTwice(Spot),
+    #[error("the distance has to be other than 0")]
+    NoDistanceToRaise,
+    #[error("the angle has to be other than 0")]
+    NoAngleToTurn,
+    #[error("the angle cannot be {0} degrees: a whole turn is 360, either way")]
+    PastAWholeTurn(f64),
+    #[error("that adds nothing: the part already holds that matter")]
+    AddsNothing,
+    #[error("that removes nothing, no matter being there: a negative size goes the other way")]
+    RemovesNothing,
+    #[error("that cannot be built, and nothing was done: {0}")]
+    NotBuilt(NotBuilt),
     #[error("the name {name:?} does not do: {why}")]
     BadName { name: String, why: NameWhy },
     #[error("that makes a loop: {0} lean on one another, and a variable cannot lean on itself")]

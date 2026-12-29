@@ -323,7 +323,7 @@ fn read_element(name: &str) -> Option<Element> {
     }
 }
 
-fn kind_and_number(name: &str) -> Option<(&str, usize)> {
+pub(crate) fn kind_and_number(name: &str) -> Option<(&str, usize)> {
     let (kind, number) = name.trim().rsplit_once(' ')?;
     Some((kind.trim_end(), number.parse().ok()?))
 }

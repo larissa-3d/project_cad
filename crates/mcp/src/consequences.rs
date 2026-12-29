@@ -1,6 +1,6 @@
 //! What a command did beyond what it drew: the scale it gave the part, the
-//! later steps it left standing on nothing, and the corner cuts it left no
-//! room for.
+//! later steps it left standing on nothing, the blends it left smaller than
+//! they were asked, and the corner cuts it left no room for.
 
 use larissa_part::{Broken, PartDocument};
 use larissa_sketch::{CornerCutId, Sketch};
@@ -12,15 +12,34 @@ pub(crate) fn between(before: &PartDocument, after: &PartDocument) -> Vec<Note> 
     let scale = (after.has_scale() && !before.has_scale()).then(|| Note::ScaleDefined {
         millimeters_per_unit: after.scale(),
     });
+    let declined_now = |number: u32| after.is_declined(number) && !before.is_declined(number);
     let broken = after
         .broken_since(before)
         .into_iter()
+        // One whose matter cannot be computed is said as that.
+        .filter(|broken| !matches!(broken, Broken::Operation(number) if declined_now(*number)))
         .map(|broken| said(after, broken));
-    let declined = (0..after.history.applied())
+    let matter = (0..after.history.applied())
         .filter_map(|at| after.history.number_at(at))
-        .filter(|number| after.is_declined(*number) && !before.is_declined(*number))
-        .map(|number| Note::StepNotBuilt {
-            step: names::step(after, number),
+        .flat_map(|number| {
+            let step = names::step(after, number);
+            let declined = declined_now(number).then_some(Note::StepNotBuilt { step });
+            let reduced = after
+                .reduced_at(number)
+                .filter(|now| before.reduced_at(number) != Some(*now))
+                .map(|now| Note::BlendReduced {
+                    step,
+                    asked: now.asked,
+                    taken: now.taken,
+                });
+            let unstable = after
+                .unstable_at(number)
+                .filter(|now| before.unstable_at(number) != Some(*now))
+                .map(|now| Note::BuiltOnAHair {
+                    step,
+                    degrees: now.degrees,
+                });
+            [declined, reduced, unstable].into_iter().flatten()
         });
     let too_tight = (0..after.sketches().len())
         .flat_map(|sketch| {
@@ -36,7 +55,7 @@ pub(crate) fn between(before: &PartDocument, after: &PartDocument) -> Vec<Note> 
     scale
         .into_iter()
         .chain(broken)
-        .chain(declined)
+        .chain(matter)
         .chain(too_tight)
         .collect()
 }

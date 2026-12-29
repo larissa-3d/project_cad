@@ -50,6 +50,7 @@ Back to the [crate page](README.md).
 
 | What one is after | File | Way in |
 | --- | --- | --- |
+| Every face and every edge of a body, one by one: the kind of a face, a place on it with its normal out of the matter, an edge's ends, length and two faces | `solid/src/body/listed_whole.rs` | `Body::faces`, `kind_of`, `point_on`, `edges` |
 | The numbers a whole turn names, counted without a mesh on the points the profile was sampled into, as they were counted when the flats did, so a part saved then keeps the numbers of its faces; and the count for a step the exact kernel declines | `solid/src/body/turned.rs` | `numbers_turned_whole`, `numbers_turned`, `swept` |
 
 - A profile of straight runs and arcs turned by the exact kernel: cylinders, cones, spheres, tori,

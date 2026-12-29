@@ -56,6 +56,10 @@ pub struct PartState {
     /// being replayed, which is what names a step whose size does not hold.
     #[serde(skip)]
     pub(crate) broken: Vec<Broken>,
+    /// Whether the state was read from the cache, which carries none of the
+    /// sizes that do not hold.
+    #[serde(skip)]
+    pub(crate) broken_unread: bool,
     #[serde(skip)]
     pub(crate) replaying: u32,
     /// The steps of matter the kernel declined, by number, each with the

@@ -39,7 +39,7 @@ impl<'a> Attempt<'a> {
         if self.document.history.next_number() == number {
             return Err(match outcome {
                 Some(Outcome::RuleRefused) => Refusal::RuleRefused,
-                Some(Outcome::BlendDeclined(reason)) => Refusal::BlendDeclined(reason),
+                Some(Outcome::BlendDeclined(reason)) => Refusal::NotBuilt(reason.into()),
                 _ => Refusal::NotTaken,
             });
         }

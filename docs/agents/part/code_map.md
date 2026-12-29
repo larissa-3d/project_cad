@@ -47,7 +47,8 @@ Back to the [crate page](README.md).
 | The part's table of variables: names, loops, what a typed size comes to | `part/src/variables.rs` | `Variables`, `VariableChange`, `check_name`, `loop_through`, `size_of` |
 | Where the changes to the variables sit in the history | `part/src/history/table.rs` | `History::variable_changes`, `table_operations` |
 | The sizes a chamfer or a pattern was asked for, as written | `part/src/history/sizes.rs` | `ChamferAsked`, `RepeatsAsked`, `Operation::sizes` |
-| A size that does not hold once the part is rebuilt | `part/src/broken.rs` | `Broken`, `PartState::size`, `broken_since` |
+| A size that does not hold once the part is rebuilt | `part/src/broken.rs` | `Broken`, `PartState::size`, `broken_since`, `PartDocument::broken_steps` |
+| When a size raises nothing, and when a step left the matter as it was: one answer for the panel, a model's command and the replay | `part/src/nothing_raised.rs` | `raises`, `turns`, `same_matter` |
 | Which faces of the part a step of matter made, the pieces a later cut parted from them among them | `part/src/extrusion.rs`, `part/src/document/matter.rs` | `PartState::raising`, `PartState::faces_made`, `Body::pieces`, `PartDocument::faces_made_by` |
 | An area handed to the kernel as runs and as steps, an ellipse as its arcs | `part/src/profile.rs` | `profile` |
 | A step of matter the exact kernel declined: broken under its own number, its faces counted all the same, its reason kept, carried by the cache | `part/src/extrusion.rs`, `part/src/document/matter.rs` | `declined_with`, `PartState::declined`, `PartDocument::is_declined`, `declined_because` |

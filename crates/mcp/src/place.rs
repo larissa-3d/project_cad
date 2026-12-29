@@ -1,6 +1,8 @@
 //! A place in a sketch as a model says it, and what a point laid there refers
 //! to: the application's own landing, for a click that falls exactly.
 
+use std::fmt;
+
 use glam::DVec2;
 use larissa_part::landing::{AT_A_CROSSING, joined_or_born};
 use larissa_part::{Operation, PartDocument, PointRef};
@@ -40,6 +42,12 @@ pub struct Place {
 pub struct Spot {
     x: f64,
     y: f64,
+}
+
+impl fmt::Display for Spot {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "x {}, y {}", self.x, self.y)
+    }
 }
 
 impl Spot {

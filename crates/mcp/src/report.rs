@@ -65,6 +65,12 @@ pub enum Note {
     StepBroken { step: usize },
     /// The matter of that step can no longer be computed.
     StepNotBuilt { step: usize },
+    /// The faces of the edges of that step gave less than the size asked, in
+    /// millimetres: the blend is laid at what they gave.
+    BlendReduced { step: usize, asked: f64, taken: f64 },
+    /// That step was built, with a surface leaning so little off square or
+    /// parallel to another that a change too small to see may change it.
+    BuiltOnAHair { step: usize, degrees: f64 },
     /// That step lays another number of elements, which `followed_by` names.
     StepRenumbered { step: usize, followed_by: usize },
     /// A dimension of that sketch no longer holds.

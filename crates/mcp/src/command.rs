@@ -12,6 +12,7 @@ use crate::report::Report;
 use crate::session::Session;
 
 mod arcs;
+mod blending_edges;
 mod changing_pattern;
 mod circles;
 mod corner_cuts;
@@ -21,6 +22,7 @@ mod dimensions;
 mod drawing;
 mod ellipses;
 mod erasing;
+mod extruding;
 mod history;
 mod mirroring;
 mod moving;
@@ -36,6 +38,7 @@ mod sketch;
 mod variables;
 
 use arcs::{DrawArc, DrawArcThrough};
+use blending_edges::BlendEdges;
 use changing_pattern::ChangeCircularPattern;
 use circles::{DrawCircle, DrawCircleThrough, DrawTangentCircle};
 use corner_cuts::{ChangeCornerCut, RemoveCornerCuts, SwapChamferSides};
@@ -45,6 +48,7 @@ use dimensions::{MoveDimension, SetDimension};
 use drawing::DrawLine;
 use ellipses::{DrawEllipse, DrawHalfEllipse};
 use erasing::Erase;
+use extruding::{Extrude, Revolve};
 use history::{Redo, Undo};
 use mirroring::Mirror;
 use moving::MovePoint;
@@ -52,7 +56,7 @@ use moving_shapes::{MoveElements, MoveLine, TurnElements};
 use part::{CreatePart, OpenPart};
 use patterns::{CircularPattern, RectangularPattern};
 use points::{DrawPoint, DrawSymmetricLine};
-use reading::{DescribeSketch, DescribeVariables};
+use reading::{DescribeBody, DescribePart, DescribeSketch, DescribeVariables};
 use rectangle::DrawRectangle;
 use resizing::ResizeCurve;
 use rules::{AddRule, MergePoints};
@@ -96,6 +100,8 @@ macro_rules! commands {
 commands! {
     create_part: CreatePart,
     open_part: OpenPart,
+    describe_part: DescribePart,
+    describe_body: DescribeBody,
     start_sketch: StartSketch,
     describe_sketch: DescribeSketch,
     draw_point: DrawPoint,
@@ -130,6 +136,9 @@ commands! {
     turn_elements: TurnElements,
     resize_curve: ResizeCurve,
     erase: Erase,
+    extrude: Extrude,
+    revolve: Revolve,
+    blend_edges: BlendEdges,
     set_variable: SetVariable,
     rename_variable: RenameVariable,
     delete_variable: DeleteVariable,
