@@ -106,6 +106,8 @@ use crate::screens::sketch::SketchEditor;
 use crate::screens::title_bar::TitleBar;
 use crate::screens::viewport::ViewportState;
 
+mod by_command;
+
 fn a_part_with_a_square() -> PartDocument {
     let mut document = PartDocument::new("part", Utc::now());
     document.apply(Operation::CreateSketch {

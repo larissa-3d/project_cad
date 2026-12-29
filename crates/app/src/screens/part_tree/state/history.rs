@@ -8,7 +8,6 @@
 //! undone ones included; any other action keeps the name the history has
 //! always given it.
 
-use larissa_part::feature::Feature;
 use larissa_part::history::{BlendShape, Operation, PointRef, StepKind};
 use larissa_part::{Formula, PartDocument, Variables};
 
@@ -54,14 +53,12 @@ pub struct History {
 impl History {
     pub fn of(document: &PartDocument, lang: &Catalogue) -> Self {
         let variables = document.variables();
-        let applied = document.history.applied();
         let experimental = experimental(document, lang);
         let (mut sketches, mut volumes) = (0, 0);
         let mut lines = Vec::new();
-        for (step, operation) in document.history.operations().iter().enumerate() {
-            if operation.takes_no_line() {
-                continue;
-            }
+        for line in document.history.lines() {
+            let step = line.position;
+            let operation = &document.history.operations()[step];
             let started = matches!(
                 operation,
                 Operation::CreateSketch { .. } | Operation::CreateSketchOnSection { .. }
@@ -123,15 +120,14 @@ impl History {
                 }
                 _ => drawn(lang, document, operation),
             };
-            let ends = Feature::line_ends(&document.history, step);
             lines.push(HistoryLine {
-                number: lines.len() + 1,
+                number: line.number,
                 name,
                 detail,
-                undone: step >= applied,
-                current: step < applied && applied <= ends,
-                back_to: applied.clamp(step + 1, ends),
-                sketch: (started && step < applied).then(|| sketches - 1),
+                undone: line.undone,
+                current: line.current,
+                back_to: line.back_to,
+                sketch: (started && !line.undone).then(|| sketches - 1),
                 blend,
                 capped: document
                     .history
@@ -148,12 +144,7 @@ impl History {
     /// What the folded header reads, « N actions », worked out without
     /// naming a single line; nothing while nothing was done to the part.
     pub fn actions_of(document: &PartDocument, lang: &Catalogue) -> Option<String> {
-        let count = document
-            .history
-            .operations()
-            .iter()
-            .filter(|operation| !operation.takes_no_line())
-            .count();
+        let count = document.history.lines().count();
         (count > 0).then(|| counted(lang, count))
     }
 }

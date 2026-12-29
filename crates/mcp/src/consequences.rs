@@ -1,12 +1,14 @@
 //! What a command did beyond what it drew: the scale it gave the part, the
-//! later steps it left standing on nothing, the blends it left smaller than
-//! they were asked, and the corner cuts it left no room for.
+//! later steps and the sections it left standing on nothing, the blends it left
+//! smaller than they were asked, and the corner cuts it left no room for.
 
 use larissa_part::{Broken, PartDocument};
 use larissa_sketch::{CornerCutId, Sketch};
 
 use crate::names;
 use crate::report::Note;
+use crate::section_names;
+use crate::steps;
 
 pub(crate) fn between(before: &PartDocument, after: &PartDocument) -> Vec<Note> {
     let scale = (after.has_scale() && !before.has_scale()).then(|| Note::ScaleDefined {
@@ -22,7 +24,7 @@ pub(crate) fn between(before: &PartDocument, after: &PartDocument) -> Vec<Note> 
     let matter = (0..after.history.applied())
         .filter_map(|at| after.history.number_at(at))
         .flat_map(|number| {
-            let step = names::step(after, number);
+            let step = steps::of(after, number);
             let declined = declined_now(number).then_some(Note::StepNotBuilt { step });
             let reduced = after
                 .reduced_at(number)
@@ -41,6 +43,14 @@ pub(crate) fn between(before: &PartDocument, after: &PartDocument) -> Vec<Note> 
                 });
             [declined, reduced, unstable].into_iter().flatten()
         });
+    let was = before.sections();
+    let lost = after
+        .sections()
+        .into_iter()
+        .filter(|now| now.broken && was.iter().any(|kept| kept.id == now.id && !kept.broken))
+        .map(|now| Note::SectionLost {
+            section: section_names::number(now.id),
+        });
     let too_tight = (0..after.sketches().len())
         .flat_map(|sketch| {
             let was = before.sketches().get(sketch).map(unfit).unwrap_or_default();
@@ -55,6 +65,7 @@ pub(crate) fn between(before: &PartDocument, after: &PartDocument) -> Vec<Note> 
     scale
         .into_iter()
         .chain(broken)
+        .chain(lost)
         .chain(matter)
         .chain(too_tight)
         .collect()
@@ -76,7 +87,7 @@ fn said(document: &PartDocument, broken: Broken) -> Note {
             sketch: names::sketch_number(document, sketch),
         },
         Broken::Operation(number) => Note::StepBroken {
-            step: names::step(document, number),
+            step: steps::of(document, number),
         },
         Broken::Variable(variable) => Note::VariableBroken {
             name: document
@@ -89,8 +100,8 @@ fn said(document: &PartDocument, broken: Broken) -> Note {
             changed,
             followed_by,
         } => Note::StepRenumbered {
-            step: names::step(document, changed),
-            followed_by: names::step(document, followed_by),
+            step: steps::of(document, changed),
+            followed_by: steps::of(document, followed_by),
         },
         Broken::Adrift(sketch) => Note::FaceLost {
             sketch: names::sketch_number(document, sketch),

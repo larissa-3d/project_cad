@@ -8,8 +8,7 @@ use crate::history::{History, StepKind};
 /// they speak are the ones "go back to this step" moves the cursor to. An
 /// edit to an earlier sketch belongs to that sketch's step and is replayed
 /// with it, and still shows here where it was typed. The history the user
-/// reads is a flat list and groups nothing by step; `line_ends` is what it
-/// takes from here.
+/// reads is a flat list and groups nothing by step: it is `History::lines`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Feature {
     pub start: usize,
@@ -53,15 +52,6 @@ impl Feature {
             });
         }
         features
-    }
-
-    /// Where the line at `at` ends: past the sections kept right after it,
-    /// which the list leaves out, so that going back to that line keeps them.
-    pub fn line_ends(history: &History, at: usize) -> usize {
-        let operations = history.operations();
-        (at + 1..operations.len())
-            .find(|after| !operations[*after].takes_no_line())
-            .unwrap_or(operations.len())
     }
 }
 

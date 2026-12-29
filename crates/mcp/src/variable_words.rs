@@ -4,6 +4,7 @@
 use larissa_part::{Broken, NameProblem, PartDocument, Use, VariableId};
 
 use crate::names;
+use crate::steps;
 
 /// Why a variable may not go by a name, as a model reads it.
 #[derive(Clone, Copy, Debug, PartialEq, thiserror::Error)]
@@ -53,7 +54,7 @@ fn dimension_of(document: &PartDocument, sketch: usize, rank: Option<usize>) -> 
 }
 
 fn step_words(document: &PartDocument, number: u32) -> String {
-    format!("step {}", names::step(document, number))
+    format!("step {}", steps::of(document, number))
 }
 
 fn rank_of(
@@ -69,8 +70,20 @@ fn rank_of(
         .position(|dimension| dimension.target == target)
 }
 
-/// Something written from a variable.
-pub(crate) fn used_by(document: &PartDocument, used: Use) -> String {
+/// Everything written from a variable, each once: a pattern changed since it
+/// was laid is written from it twice, in one step.
+pub(crate) fn all_used_by(document: &PartDocument, uses: Vec<Use>) -> Vec<String> {
+    let mut said: Vec<String> = Vec::with_capacity(uses.len());
+    for used in uses {
+        let words = used_by(document, used);
+        if !said.contains(&words) {
+            said.push(words);
+        }
+    }
+    said
+}
+
+fn used_by(document: &PartDocument, used: Use) -> String {
     match used {
         Use::Variable(variable) => format!("variable {}", name_of(document, variable)),
         Use::Dimension { sketch, target } => {

@@ -14,6 +14,7 @@ use crate::names;
 use crate::refusal::Refusal;
 use crate::report::Report;
 use crate::session::Session;
+use crate::steps;
 
 /// Repeats things of a sketch round a point, in one step. Give angle_between or total_angle, one of the two. The copies are drawn once and hold no rule to the originals. More copies than a full turn holds are brought down to it, and a note `capped` says so. Answers with the `step` it is, which change_circular_pattern takes.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -141,6 +142,6 @@ impl Carried for RectangularPattern {
 
 fn laid_in_a_step(attempt: &Attempt<'_>, sketch: usize, cuts: usize) -> Result<Report, Refusal> {
     let mut report = Report::making(laid(attempt, sketch, cuts)?);
-    report.answer = Some(json!({ "step": attempt.document().history.applied() }));
+    report.answer = Some(json!({ "step": steps::in_effect(attempt.document()) }));
     Ok(report)
 }

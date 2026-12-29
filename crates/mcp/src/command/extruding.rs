@@ -2,7 +2,7 @@
 //! normal, or turned about an axis.
 
 use larissa_part::{Files, Operation, RevolutionAxis, raises, turns};
-use larissa_sketch::ChosenAxis;
+use larissa_sketch::{ChosenAxis, Sketch};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -46,6 +46,31 @@ pub struct Revolve {
     mode: Mode,
 }
 
+/// Holds a distance to one that raises something.
+pub(super) fn far_enough(millimeters: f64) -> Result<(), Refusal> {
+    match raises(millimeters) {
+        true => Ok(()),
+        false => Err(Refusal::NoDistanceToRaise),
+    }
+}
+
+/// Holds an angle to one that turns something, a whole turn at most.
+pub(super) fn an_angle(degrees: f64) -> Result<(), Refusal> {
+    match (raises(degrees), turns(degrees)) {
+        (false, _) => Err(Refusal::NoAngleToTurn),
+        (true, false) => Err(Refusal::PastAWholeTurn(degrees)),
+        (true, true) => Ok(()),
+    }
+}
+
+/// What an area is turned about, by its name.
+pub(super) fn axis_of(drawing: &Sketch, name: &str) -> Result<RevolutionAxis, Refusal> {
+    Ok(match names::line_or_axis(drawing, name)? {
+        ChosenAxis::Sketch(axis) => RevolutionAxis::Sketch(axis),
+        ChosenAxis::Trait(line) => RevolutionAxis::Segment(line),
+    })
+}
+
 impl Carried for Extrude {
     fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
         session.change(|attempt| {
@@ -53,16 +78,14 @@ impl Carried for Extrude {
             let sketch = names::sketch(document, self.sketch)?;
             let areas = areas::asked(document, sketch, self.areas.as_deref())?;
             let (distance, millimeters) = self.distance.read(document)?;
-            if !raises(millimeters) {
-                return Err(Refusal::NoDistanceToRaise);
-            }
+            far_enough(millimeters)?;
             let step = Operation::Extrude {
                 sketch,
                 areas,
                 distance,
                 mode: self.mode.into(),
             };
-            raised(attempt, step, self.mode)
+            raised(attempt, step, self.mode.into())
         })
     }
 }
@@ -73,17 +96,9 @@ impl Carried for Revolve {
             let document = attempt.document();
             let sketch = names::sketch(document, self.sketch)?;
             let areas = areas::asked(document, sketch, self.areas.as_deref())?;
-            let axis = match names::line_or_axis(&document.sketches()[sketch], &self.axis)? {
-                ChosenAxis::Sketch(axis) => RevolutionAxis::Sketch(axis),
-                ChosenAxis::Trait(line) => RevolutionAxis::Segment(line),
-            };
+            let axis = axis_of(&document.sketches()[sketch], &self.axis)?;
             let (angle, degrees) = self.angle.read(document)?;
-            if !raises(degrees) {
-                return Err(Refusal::NoAngleToTurn);
-            }
-            if !turns(degrees) {
-                return Err(Refusal::PastAWholeTurn(degrees));
-            }
+            an_angle(degrees)?;
             let step = Operation::Revolve {
                 sketch,
                 areas,
@@ -91,7 +106,7 @@ impl Carried for Revolve {
                 angle,
                 mode: self.mode.into(),
             };
-            raised(attempt, step, self.mode)
+            raised(attempt, step, self.mode.into())
         })
     }
 }

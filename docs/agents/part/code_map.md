@@ -13,10 +13,12 @@ Back to the [crate page](README.md).
 | The major steps a design is grouped into | `part/src/history/step.rs` | `Step`, `StepKind` |
 | Which sketch an operation edits, and so which step it is filed under | `part/src/history/edits.rs` | `Operation::edits` |
 | Which step an operation that opens none is filed under: the sketch it edits, or the section it changes | `part/src/history/step.rs` | `StepKind::owner`, `StepKind::opened_by` |
-| Where a step begins and ends in the list, which no screen reads since the history became a flat list | `part/src/feature.rs` | `Feature::all`, `Feature::line_ends` |
+| The history as it is read, one numbered line per action, undone or not, and how far going back to a line rewinds: for the panel and for a command | `part/src/history/lines.rs` | `History::lines` → `Line`, `line_after` |
+| Where a step begins and ends in the list, which no screen reads since the history became a flat list | `part/src/feature.rs` | `Feature::all` |
 | Replaying the history for the geometry | `part/src/replay.rs`, `part/src/state.rs` | `PartState::rebuild`, `PartState::apply` → `Outcome` |
 | What a replay notes: what each operation laid, what was raised, which values left the drawing | `part/src/replay.rs` | `Replay`, `Laid`, `SetBy`, `next_value_set` |
 | The part shown with each volume's state: the history replayed apart, an invisible step left out, a see-through addition left out and a see-through cut applied, the raw tool of each see-through step kept as a ghost numbered as the part numbers it | `part/src/showing.rs` | `PartDocument::shown` → `Shown`, `Ghost`, `VolumeState`, `PartState::rebuild_showing` |
+| The volume of the part without one of its steps of matter, which a change of that step is judged against | `part/src/showing.rs` | `PartDocument::volume_without` |
 | The part read through one of its key steps, as the step reader reads it: the design replayed through the step that key step opens, each step whole as it now stands, nothing after it; through the last, the part shown | `part/src/showing.rs`, `part/src/replay.rs` | `PartDocument::shown_through`, `where_reading_stops`, `PartState::stops_at` |
 
 - The ways a curve of a drawing is replaced by other curves — trimmed as a trait, an arc, a circle
@@ -74,7 +76,7 @@ Back to the [crate page](README.md).
   File: `part/src/history/matter_change.rs`, `part/src/blending.rs`, `part/src/replay.rs`,
   `part/src/showing.rs`, `part/src/document/matter.rs`, `part/src/compaction/matter.rs`
   Way in: `History::stands_for`, `changes_named_by`, `blends_first_laid`,
-  `PartState::named_against`, `PartDocument::edges_before`, `shown_before`, `change_matter`,
+  `PartState::named_against`, `PartDocument::edges_before`, `blend_stands_as`, `shown_before`, `change_matter`,
   `blend_written`, `put_in_before`
 - A blend step reopened, laid alone as it changes: the part before it replayed once, every volume
   opaque, and kept; the changed blend laid on a copy of it under the step's number, in the block of

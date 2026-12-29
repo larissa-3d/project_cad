@@ -14,12 +14,15 @@ mod cuts;
 mod kinds;
 mod part;
 pub(crate) mod rules;
+mod sections;
 mod space;
 mod variables;
 
-pub(crate) use body::body;
+pub(crate) use body::{body, body_before};
+pub(crate) use kinds::of as kind_of;
 pub(crate) use part::part;
-pub(crate) use space::plane;
+pub(crate) use sections::cut_of;
+pub(crate) use space::{plane, vector};
 pub(crate) use variables::variables;
 
 pub(crate) fn sketch(document: &PartDocument, rank: usize) -> Value {

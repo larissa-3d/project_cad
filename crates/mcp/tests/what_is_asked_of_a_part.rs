@@ -43,7 +43,11 @@ fn undo_takes_a_line_back_and_redo_brings_it_again() {
 
     assert_eq!(
         undone.answer,
-        Some(json!({"steps_in_effect": 1, "steps_to_redo": 1})),
+        Some(json!({
+            "undone": [{"kind": "line", "step": 2}],
+            "steps_in_effect": 1,
+            "steps_to_redo": 1,
+        })),
         "undo does not say where the part stands"
     );
     assert_eq!(
@@ -54,7 +58,11 @@ fn undo_takes_a_line_back_and_redo_brings_it_again() {
     let redone = model.done("redo", json!({}));
     assert_eq!(
         redone.answer,
-        Some(json!({"steps_in_effect": 2, "steps_to_redo": 0})),
+        Some(json!({
+            "redone": [{"kind": "line", "step": 2}],
+            "steps_in_effect": 2,
+            "steps_to_redo": 0,
+        })),
         "redo does not say where the part stands"
     );
     assert!(

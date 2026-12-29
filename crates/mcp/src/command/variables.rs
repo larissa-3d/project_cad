@@ -11,7 +11,7 @@ use crate::measures::Size;
 use crate::refusal::Refusal;
 use crate::report::Report;
 use crate::session::Session;
-use crate::variable_words::{broken, name_of, used_by};
+use crate::variable_words::{all_used_by, broken, name_of};
 
 /// Makes a variable, or writes an existing one again, in one step. A size written as a formula over it ("width / 2" in set_dimension, a radius, a count) follows it. A name the part does not have makes a variable and is made; one it has changes it and makes nothing. Answers the `variable` and its `value`. Refused when the new value would break a size, or make a loop.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -144,11 +144,7 @@ fn refusal(document: &PartDocument, name: &str, named: String, refused: Refused)
         )),
         Refused::InUse(uses) => Refusal::VariableInUse {
             name: name.to_string(),
-            uses: list(
-                uses.into_iter()
-                    .map(|used| used_by(document, used))
-                    .collect(),
-            ),
+            uses: list(all_used_by(document, uses)),
         },
         Refused::Breaks(sizes) => Refusal::WouldBreak(list(
             sizes

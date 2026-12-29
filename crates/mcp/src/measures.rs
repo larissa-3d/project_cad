@@ -37,3 +37,24 @@ impl Size {
         }
     }
 }
+
+/// Whether two numbers are one, a hair of rounding aside.
+pub(crate) fn same_number(one: f64, other: f64) -> bool {
+    (one - other).abs() < 1e-9
+}
+
+/// Whether two sizes are written alike.
+pub(crate) fn written_alike(one: &Formula, other: &Formula) -> bool {
+    match (one.as_number(), other.as_number()) {
+        (Some(one), Some(other)) => same_number(one, other),
+        _ => one == other,
+    }
+}
+
+/// The size asked, or the one that stands when the two are written alike.
+pub(crate) fn kept_or(asked: Formula, standing: &Formula) -> Formula {
+    match written_alike(&asked, standing) {
+        true => standing.clone(),
+        false => asked,
+    }
+}

@@ -44,7 +44,8 @@ Back to the [crate page](README.md).
   found on again at every replay and tilted by its two angles (#693), broken when its face is gone,
   and the drawings laid on it (#692)
   File: `part/src/history/section.rs`, `part/src/sections.rs`, `part/src/document/sections.rs`
-  Way in: `SectionAsked`, `SideDrawing`, `SavedSection::cutting_plane`, `pivot_of`, `pivot_kept_on`,
+  Way in: `SectionAsked`, `SideDrawing`, `SavedSection::cutting_plane`, `middle_of`,
+  `to_the_middle`, `pivot_of`, `pivot_kept_on`,
   `PartState::apply_to_sections`, `PartDocument::sections`, `section_under`, `drawings_on_sections`,
   `is_stood_on`
 - A kept section's eye opened or shut by hand: no step of the history, written in the index beside

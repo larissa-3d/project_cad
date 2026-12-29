@@ -79,4 +79,6 @@ pub enum Note {
     VariableBroken { name: String },
     /// That sketch lost the face it was laid on, and stays where it was.
     FaceLost { sketch: u32 },
+    /// That section lost the face it was laid on, and cuts nothing.
+    SectionLost { section: usize },
 }

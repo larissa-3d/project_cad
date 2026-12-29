@@ -64,7 +64,8 @@ Back to the [crate page](README.md).
   row ends kept between frames in `part_tree/view.rs`)
   File: `app/src/screens/part_tree/state/history.rs`, `app/src/screens/part_tree/view/history.rs`,
   `app/src/panels.rs`
-  Way in: `History::of`, `HistoryLine`; `history`, `compact_confirm`; `TreeAction::ToggleHistory`,
+  Way in: `History::of`, over `larissa_part`'s `History::lines`, `HistoryLine`; `history`,
+  `compact_confirm`; `TreeAction::ToggleHistory`,
   `RewindTo`, `AskToCompact`, `EditBlend`
 - The step reader of the Part panel: one box per key step of the history, those applied, in the
   part's order — the import a part is made from, each sketch, each volume, each section kept —, the

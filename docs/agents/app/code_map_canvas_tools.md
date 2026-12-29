@@ -32,7 +32,7 @@ Back to the [crate page](README.md).
 | What one is after | File | Way in |
 | --- | --- | --- |
 | Canvas: the circular pattern in the view — its copies dashed in amber, the circle through them, the radius, the centre marked, the arrowed arc and its step | `app/src/screens/viewport/render/pattern.rs` | `turning_guides`, `step_arc`, `arrow_wings`, `middle`, `dashes_its_copies` |
-| Canvas: the section view — its plane, its two tilts about a pivot chosen with the plane (`WorkPlane::tilted`), its distance along the tilted normal, each side's state, which way « Inverser » turns its arrow, its handle pulled along the normal | `app/src/screens/viewport/section.rs` | `Section`, `Section::tilted`, `Section::facing`, `closest_along`, `to_the_middle` |
+| Canvas: the section view — its plane, its two tilts about a pivot chosen with the plane (`WorkPlane::tilted`), its distance along the tilted normal, each side's state, which way « Inverser » turns its arrow, its handle pulled along the normal | `app/src/screens/viewport/section.rs` | `Section`, `Section::tilted`, `Section::facing`, `closest_along`, over `larissa_part::middle_of` and `to_the_middle` |
 | Canvas: the section view's panel, its handle drawn over the view, and its plane drawn as a see-through square with an arrow, the same size on screen at any zoom (#693); « Enregistrer la coupe » keeps it in the part | `app/src/screens/viewport/render/section_panel.rs` | `paint_section_panel`, `paint_section_handle`, `push_section_plane` |
 
 - Canvas: the section view's four numbered steps — face, distance, the two tilts, the sides with

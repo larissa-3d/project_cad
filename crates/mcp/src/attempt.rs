@@ -62,6 +62,11 @@ impl<'a> Attempt<'a> {
         self.document.history.applied()
     }
 
+    /// Rewrites the history as the steps that still describe the part.
+    pub fn compact(&mut self) {
+        self.document.compact_history();
+    }
+
     /// The names of what the attempt drew in a sketch; a refusal when it drew
     /// nothing, which the part records without a word.
     pub fn drawn_in(&self, sketch: usize) -> Result<Vec<String>, Refusal> {

@@ -139,13 +139,14 @@ use crate::screens::sketch::SketchEditor;
 use crate::screens::viewport::matter::shown;
 use crate::screens::viewport::section::Section;
 use larissa_part::{PartDocument, VolumeState};
+use larissa_render::camera::view_angles_towards;
 use larissa_render::{MatterInFront, OrbitCamera};
 use larissa_solid::profile::{Contour, Run};
 
 mod undoing;
 
 /// Which way is up on screen once the view has swung onto a face — the same
-/// answer `once_facing` gives, without a viewport to ask.
+/// answer `WorkPlane::up_facing` gives, without a viewport to ask.
 fn facing(normal: DVec3) -> DVec3 {
     let mut camera = OrbitCamera::default();
     let (yaw, pitch) = view_angles_towards(normal.as_vec3());

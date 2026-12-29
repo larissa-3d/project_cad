@@ -70,7 +70,7 @@ pub use outcome::Outcome;
 pub use picture::Picture;
 pub use ports::{Entry, FileError, Files, Folders};
 pub use ruling::{NoRule, rule_asked};
-pub use sections::{SavedSection, pivot_kept_on, pivot_of};
+pub use sections::{SavedSection, middle_of, pivot_kept_on, pivot_of, to_the_middle};
 pub use showing::{Ghost, Shown, VolumeState};
 pub use state::PartState;
 pub use trimming::trim_at;

@@ -8,13 +8,16 @@ use larissa_sketch::{Element, WorkPlane};
 use serde_json::{Map, Value, json};
 
 use super::kinds;
+use super::sections::sections;
 use crate::names;
+use crate::steps;
 
 pub(crate) fn part(document: &PartDocument) -> Value {
     json!({
         "name": document.name(),
         "millimeters_per_unit": document.has_scale().then(|| document.scale()),
         "steps": steps(document),
+        "sections": sections(document),
     })
 }
 
@@ -63,7 +66,7 @@ impl Line<'_> {
         let operation = document.raised_as(self.number).unwrap_or(recorded);
         let mut said = Map::new();
         let mut say = |field: &str, value: Value| said.insert(field.to_string(), value);
-        say("step", json!(names::step(document, self.number)));
+        say("step", json!(steps::of(document, self.number)));
         say("kind", json!(kinds::of(operation)));
         say("undone", json!(self.undone));
         if let Some(sketch) = sketch {
@@ -81,7 +84,7 @@ impl Line<'_> {
                 say("on", json!("section"));
             }
             Operation::EditMatter { raised_by, .. } => {
-                say("changes_step", json!(names::step(document, *raised_by)));
+                say("changes_step", json!(steps::of(document, *raised_by)));
             }
             _ => {}
         }
@@ -108,7 +111,7 @@ impl Line<'_> {
     }
 }
 
-fn of_plane(plane: &WorkPlane) -> &'static str {
+pub(super) fn of_plane(plane: &WorkPlane) -> &'static str {
     match plane {
         plane if *plane == WorkPlane::XY => "xy",
         plane if *plane == WorkPlane::XZ => "xz",

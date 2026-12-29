@@ -284,4 +284,6 @@ pub mod a_drawing;
 pub mod copies;
 pub mod corners;
 pub mod matter;
+pub mod sections;
+pub mod steps;
 pub mod variables;

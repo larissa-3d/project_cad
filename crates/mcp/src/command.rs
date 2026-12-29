@@ -13,6 +13,7 @@ use crate::session::Session;
 
 mod arcs;
 mod blending_edges;
+mod changing_matter;
 mod changing_pattern;
 mod circles;
 mod corner_cuts;
@@ -24,6 +25,7 @@ mod ellipses;
 mod erasing;
 mod extruding;
 mod history;
+mod measuring;
 mod mirroring;
 mod moving;
 mod moving_shapes;
@@ -34,11 +36,13 @@ mod reading;
 mod rectangle;
 mod resizing;
 mod rules;
+mod sections;
 mod sketch;
 mod variables;
 
 use arcs::{DrawArc, DrawArcThrough};
-use blending_edges::BlendEdges;
+use blending_edges::{BlendEdges, ChangeEdgeBlend};
+use changing_matter::{ChangeExtrusion, ChangeRevolution};
 use changing_pattern::ChangeCircularPattern;
 use circles::{DrawCircle, DrawCircleThrough, DrawTangentCircle};
 use corner_cuts::{ChangeCornerCut, RemoveCornerCuts, SwapChamferSides};
@@ -49,7 +53,8 @@ use drawing::DrawLine;
 use ellipses::{DrawEllipse, DrawHalfEllipse};
 use erasing::Erase;
 use extruding::{Extrude, Revolve};
-use history::{Redo, Undo};
+use history::{CompactHistory, GoBackToStep, Redo, Undo};
+use measuring::Measure;
 use mirroring::Mirror;
 use moving::MovePoint;
 use moving_shapes::{MoveElements, MoveLine, TurnElements};
@@ -60,6 +65,7 @@ use reading::{DescribeBody, DescribePart, DescribeSketch, DescribeVariables};
 use rectangle::DrawRectangle;
 use resizing::ResizeCurve;
 use rules::{AddRule, MergePoints};
+use sections::{ChangeSection, DeleteSection, SaveSection};
 use sketch::StartSketch;
 use variables::{DeleteVariable, RenameVariable, SetVariable};
 
@@ -102,6 +108,7 @@ commands! {
     open_part: OpenPart,
     describe_part: DescribePart,
     describe_body: DescribeBody,
+    measure: Measure,
     start_sketch: StartSketch,
     describe_sketch: DescribeSketch,
     draw_point: DrawPoint,
@@ -139,12 +146,20 @@ commands! {
     extrude: Extrude,
     revolve: Revolve,
     blend_edges: BlendEdges,
+    change_extrusion: ChangeExtrusion,
+    change_revolution: ChangeRevolution,
+    change_edge_blend: ChangeEdgeBlend,
+    save_section: SaveSection,
+    change_section: ChangeSection,
+    delete_section: DeleteSection,
     set_variable: SetVariable,
     rename_variable: RenameVariable,
     delete_variable: DeleteVariable,
     describe_variables: DescribeVariables,
     undo: Undo,
     redo: Redo,
+    go_back_to_step: GoBackToStep,
+    compact_history: CompactHistory,
 }
 
 /// A command as a model is told of it.

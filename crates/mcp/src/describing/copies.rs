@@ -7,7 +7,8 @@ use larissa_sketch::Element;
 use serde_json::{Map, Value, json};
 
 use super::rules;
-use crate::names::{of_element, step};
+use crate::names::of_element;
+use crate::steps;
 
 /// Every operation in effect with the step it is in, one folded with others
 /// included.
@@ -22,7 +23,8 @@ fn laid(document: &PartDocument) -> impl Iterator<Item = (usize, &Operation)> {
                 Operation::Gesture(parts) => parts.as_slice(),
                 alone => std::slice::from_ref(alone),
             };
-            parts.iter().map(move |part| (position + 1, part))
+            let step = document.history.line_after(position + 1);
+            parts.iter().map(move |part| (step, part))
         })
 }
 
@@ -37,7 +39,7 @@ fn originals(document: &PartDocument, sketch: usize, elements: &[Element]) -> Ve
 
 pub(super) fn patterns(document: &PartDocument, sketch: usize) -> Vec<Value> {
     let round = document.patterns_of(sketch).into_iter().filter_map(|id| {
-        let at = step(document, id);
+        let at = steps::of(document, id);
         let standing = document.pattern_as_it_stands(id)?;
         Some((at, circular(document, id, at, &standing)))
     });

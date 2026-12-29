@@ -2,8 +2,8 @@ use std::collections::BTreeMap;
 
 use glam::DVec2;
 use larissa_part::{
-    ExtrusionMode, Formula, Operation, PartDocument, RevolutionAxis, Unusable, Variables,
-    VolumeState, raises, same_matter, turns,
+    ExtrusionMode, Formula, Operation, PartDocument, RevolutionAxis, Unusable, Variables, raises,
+    same_matter, turns,
 };
 use larissa_sketch::{Area, SketchAxis};
 
@@ -310,10 +310,7 @@ pub fn apply_extrusion_with(
     // changes, as a new step is by what it does to the part as it stands.
     let new = reopened.is_none();
     let before = match &reopened {
-        Some(reopened) => {
-            let left_out = BTreeMap::from([(reopened.raised_by, VolumeState::Invisible)]);
-            doc.shown(&left_out).body.volume()
-        }
+        Some(reopened) => doc.volume_without(reopened.raised_by),
         None => doc.body().volume(),
     };
     record(

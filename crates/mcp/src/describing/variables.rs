@@ -3,7 +3,7 @@
 use larissa_part::PartDocument;
 use serde_json::{Value, json};
 
-use crate::variable_words::used_by;
+use crate::variable_words::all_used_by;
 
 pub(crate) fn variables(document: &PartDocument) -> Value {
     let all = document.variables();
@@ -11,11 +11,7 @@ pub(crate) fn variables(document: &PartDocument) -> Value {
     let each: Vec<Value> = all
         .live()
         .map(|(id, variable)| {
-            let uses: Vec<String> = document
-                .uses_of(id)
-                .into_iter()
-                .map(|used| used_by(document, used))
-                .collect();
+            let uses = all_used_by(document, document.uses_of(id));
             json!({
                 "name": variable.name(),
                 "formula": all.written(variable.formula()),

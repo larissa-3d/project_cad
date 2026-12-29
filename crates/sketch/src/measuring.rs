@@ -250,6 +250,27 @@ pub fn point_and_trait(sketch: &Sketch, point: PointId, segment: SegmentId) -> D
     ))
 }
 
+impl Sketch {
+    /// The gap between two traits that run the same way, which open no angle:
+    /// one end of the first taken square onto the second. Which end says
+    /// nothing about the answer — that is what parallel means — so the one it
+    /// starts at is as good as any. Nothing for two that open an angle.
+    pub fn gap_between_parallels(
+        &self,
+        first: SegmentId,
+        second: SegmentId,
+    ) -> Option<DimensionTarget> {
+        if second == first || !self.run_the_same_way(first, second) {
+            return None;
+        }
+        let target = DimensionTarget::PointToSegment {
+            point: self.segments().get(first.0)?.start,
+            segment: second,
+        };
+        self.read(target).is_some().then_some(target)
+    }
+}
+
 /// Why a point has no distance to a trait, when it has none: it lies on the
 /// trait's line — held there by a rule, or genuinely on it — either between the
 /// trait's two ends, its own ends included, or beyond them.

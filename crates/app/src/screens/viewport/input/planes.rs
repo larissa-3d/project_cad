@@ -6,8 +6,6 @@ use std::slice::from_ref;
 
 use glam::{DVec2, DVec3};
 use larissa_part::history::{FaceAnchor, Operation};
-#[cfg(test)]
-use larissa_render::camera::view_angles_towards;
 use larissa_sketch::WorkPlane;
 use larissa_solid::Body;
 

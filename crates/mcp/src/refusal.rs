@@ -197,13 +197,31 @@ pub enum Refusal {
     AxisOfAnEllipse(String),
     #[error("{0} is no curve to resize: say a circle, an arc or an ellipse")]
     NotResizable(String),
-    #[error("say what the sketch lies on by either plane or face, one of the two")]
+    #[error("say what the sketch lies on by either plane, face or section, and only one")]
+    PlaneFaceOrSection,
+    #[error("say what the section lies on by either plane or face, one of the two")]
     PlaneOrFace,
+    #[error("the part has no section {number}; its sections: {standing}")]
+    NoSuchSection { number: usize, standing: String },
+    #[error("section {0} lost its face and cuts nothing: change_section lays it on another")]
+    SectionCutsNothing(usize),
+    #[error("give at least one of distance, plane, face, the tilts, in_front and behind")]
+    NoSectionValue,
+    #[error("section {0} is already that way")]
+    SectionAlreadySo(usize),
+    #[error("{sketches} on section {section} would follow nothing more: say leave_sketches true")]
+    SectionStoodOn { section: usize, sketches: String },
     #[error("the part has no face called {0}: describe_body lists those it has now")]
     NoSuchFace(String),
     #[error("the part has no edge called {0}: describe_body lists those it has now")]
     NoSuchEdge(String),
-    #[error("{0} is curved: a sketch lies on a flat face, as describe_body tells by its kind")]
+    #[error("the part had no {edge} before step {step}: describe_body lists them by before_step")]
+    NoSuchEdgeBefore { edge: String, step: usize },
+    #[error("the part has no corner called {0}: describe_body lists those it has now")]
+    NoSuchCorner(String),
+    #[error("{0:?} is no face, edge or corner of the part: for a thing drawn, give its sketch")]
+    NotOfTheBody(String),
+    #[error("{0} is curved: it has to be a flat face, as describe_body tells by its kind")]
     CurvedFace(String),
     #[error("{0} is named twice")]
     EdgeTwice(String),
@@ -227,6 +245,34 @@ pub enum Refusal {
     RemovesNothing,
     #[error("that cannot be built, and nothing was done: {0}")]
     NotBuilt(NotBuilt),
+    #[error("step {0} is not an extrusion in effect: describe_part lists the steps")]
+    NotAnExtrusion(usize),
+    #[error("step {0} is not a revolution in effect: describe_part lists the steps")]
+    NotARevolution(usize),
+    #[error("step {0} is not a fillet or a chamfer in effect: describe_part lists the steps")]
+    NotABlend(usize),
+    #[error("step {0} is not an extrusion, a revolution or an edge blend in effect")]
+    NotAStepOfMatter(usize),
+    #[error("give at least one of distance, areas and mode")]
+    NoExtrusionValue,
+    #[error("give at least one of angle, axis, areas and mode")]
+    NoRevolutionValue,
+    #[error("give at least one of size, shape and edges")]
+    NoBlendValue,
+    #[error("step {0} already stands with those values")]
+    StepAlreadySo(usize),
+    #[error("name one or two things to measure")]
+    OneOrTwo,
+    #[error("say what to measure by either of or inside, and inside only with a sketch")]
+    OfOrInside,
+    #[error("{0} has no measure by itself: name two things to measure between")]
+    MeasuredAlone(String),
+    #[error("{0} is named twice: there is nothing between it and itself")]
+    MeasuredTwice(String),
+    #[error("{0} is a face, which is measured alone")]
+    FaceAlone(String),
+    #[error("nothing is measured of {0}: the description of measure says what is")]
+    NothingRead(String),
     #[error("the name {name:?} does not do: {why}")]
     BadName { name: String, why: NameWhy },
     #[error("that makes a loop: {0} lean on one another, and a variable cannot lean on itself")]
@@ -247,6 +293,10 @@ pub enum Refusal {
     NotSoFarBack { asked: usize, possible: usize },
     #[error("there is nothing to redo")]
     NothingToRedo,
+    #[error("the part already stands at step {0}")]
+    AlreadyAtStep(usize),
+    #[error("there is nothing to compact: nothing was done to the part")]
+    NothingToCompact,
     #[error("the command stopped on a bug and nothing was changed: try it another way")]
     Crashed,
 }

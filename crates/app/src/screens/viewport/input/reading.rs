@@ -7,8 +7,7 @@
 
 use glam::DVec2;
 use larissa_sketch::{
-    DimensionMode, DimensionPick, DimensionPicks, DimensionTarget, Measured, SegmentId, Sketch,
-    ToolState,
+    DimensionMode, DimensionPick, DimensionPicks, DimensionTarget, Measured, Sketch, ToolState,
 };
 
 use crate::screens::SketchContext;
@@ -130,9 +129,7 @@ fn show(
 /// The drawing's own `refine` answers for everything the dimension tool can
 /// also say. What it stops at is two traits running the same way: they open no
 /// angle, so a dimension has nothing to put down there. A measure does — how
-/// far apart they stand — and that is one end of the first taken square onto
-/// the second, which is the same reading as a point to a trait and so needs no
-/// machinery of its own.
+/// far apart they stand.
 fn refined(
     sketch: &Sketch,
     target: DimensionTarget,
@@ -145,23 +142,7 @@ fn refined(
     let DimensionTarget::Length(first) = target else {
         return None;
     };
-    let second = sketch.nearest_segment(cursor, snap)?;
-    if second == first || !sketch.run_the_same_way(first, second) {
-        return None;
-    }
-    across_to(sketch, first, second)
-}
-
-/// The gap between two traits that run the same way. Which end of the first is
-/// taken says nothing about the answer — that is what parallel means — so the
-/// one it starts at is as good as any.
-fn across_to(sketch: &Sketch, first: SegmentId, second: SegmentId) -> Option<DimensionTarget> {
-    let point = sketch.segments().get(first.0)?.start;
-    let target = DimensionTarget::PointToSegment {
-        point,
-        segment: second,
-    };
-    sketch.read(target).is_some().then_some(target)
+    sketch.gap_between_parallels(first, sketch.nearest_segment(cursor, snap)?)
 }
 
 /// What the measure tool has on screen right now, and nothing when another

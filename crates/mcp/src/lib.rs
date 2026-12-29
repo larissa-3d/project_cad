@@ -21,8 +21,10 @@ mod on_disk;
 mod place;
 mod refusal;
 mod report;
+mod section_names;
 mod server;
 mod session;
+mod steps;
 mod variable_words;
 
 pub use command::{Command, Tool};

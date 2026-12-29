@@ -19,18 +19,23 @@ claude mcp add larissa -- <path>/larissa-3d --mcp
 | The one table of the commands: name, arguments, what carries each out | `mcp/src/command.rs` | `commands!`, `Command::tools`, `Command::read` |
 | The commands themselves, by subject | `mcp/src/command/` | one struct of arguments and its `Carried` each; the shapes (`points`, `rectangle`, `circles`, `arcs`, `ellipses`) lay what `larissa_part::shapes` lays for the tools; `dimensions`, `rules` and `erasing` ask `PartDocument::typed_value`, `rule_asked` and `erasure_of`; `corners` and `corner_cuts` ask `cut_fits` and `Sketch::whole_group_at`; `cutting` asks `trim_at` and `Sketch::crossing_at` |
 | The commands that copy, and those that move, turn or resize | `mcp/src/command/` | `mirroring`, `patterns` and `changing_pattern` ask `mcp/src/copies.rs`; `moving`, `moving_shapes` and `resizing` ask `larissa_part::dragging` |
-| Areas raised or turned, edges rounded or chamfered, a sketch started on a face | `mcp/src/command/` | `extruding`, `blending_edges`, `sketch` |
-| A step of matter tried: refused when it cannot be built or changes nothing, answered with its step and the volume | `mcp/src/matter.rs` | `raised`, `laid`, over `larissa_part::same_matter` |
+| Areas raised or turned, edges rounded or chamfered, a sketch started on a plane, a face or a section | `mcp/src/command/` | `extruding`, `blending_edges`, `sketch` |
+| Such a step changed in place: an extrusion, a revolution, a blend of edges | `mcp/src/command/` | `changing_matter`; `ChangeEdgeBlend`, over `PartDocument::edges_before`, `step_reopened` and `blend_stands_as` |
+| A step of matter tried, new or changed: refused when it cannot be built or changes nothing, answered with its step and the volume | `mcp/src/matter.rs` | `raised`, `laid`, `raised_again`, `laid_again`, over `larissa_part::same_matter` and `PartDocument::volume_without` |
+| The sections kept, changed and deleted, and what they are called | `mcp/src/command/sections.rs`, `mcp/src/section_names.rs` | `SaveSection`, `ChangeSection`, `DeleteSection`, over `larissa_part::middle_of`, `to_the_middle` and `pivot_of` |
+| Undo, redo, going back to a step, compacting | `mcp/src/command/history.rs` | `Undo`, `Redo`, `GoBackToStep`, `CompactHistory` |
+| What a step number names, both ways | `mcp/src/steps.rs` | `of`, `in_effect`, `line`, `operation`, over `History::lines` |
+| What is measured of a drawing or of the matter | `mcp/src/command/measuring.rs`, `measuring/of_the_body.rs` | `Measure`, over `Sketch::read`, `gap_between_parallels` and `Body::nearest_points_between` |
 | The closed areas a place names, and a place inside each | `mcp/src/areas.rs` | `asked`, `inside` |
-| What faces and edges are called: `face 3`, `edge 7` | `mcp/src/body_names.rs` | `face`, `edges`, `of_face`, `of_edge` |
+| What faces, edges and corners are called: `face 3`, `edge 7`, `corner 2` | `mcp/src/body_names.rs` | `face`, `edges`, `corners`, `named`, `of_face`, `of_edge`, `of_corner` |
 | Why the kernel did not build a step, a sentence for each `Declined` | `mcp/src/not_built.rs` | `NotBuilt` |
-| The body and the part read back | `mcp/src/describing/` | `body.rs`, `part.rs`, the kinds of steps in `kinds.rs`, planes and directions in `space.rs` |
+| The body, as it stands or before a step, the part and its sections read back | `mcp/src/describing/` | `body.rs`, `part.rs`, `sections.rs`, the kinds of steps in `kinds.rs`, planes and directions in `space.rs` |
 | Which cut the values given are of, and their names both ways | `mcp/src/cut_values.rs` | `CutValues::read`, `named`, `CutKind` |
 | What the mirror and the patterns share: the things copied with their ends, a whole count, the angle between copies or in total, the cap at a full turn, the names laid | `mcp/src/copies.rs` | `originals`, `Count`, `Angle`, `within_a_turn`, `laid` |
 | What left a sketch besides what was asked | `mcp/src/gone.rs` | `besides` |
 | The open part, a command tried on a copy then kept and saved, or dropped | `mcp/src/session.rs` | `Session::carry_out`, `Session::change` |
 | The copy a command works on, its operations folded into one step | `mcp/src/attempt.rs` | `Attempt::apply`, `drawn_in`, `go_to` |
-| What a command did besides: a scale defined, a later step broken or not built, a blend reduced, a corner cut with no room left | `mcp/src/consequences.rs` | `between` |
+| What a command did besides: a scale defined, a later step broken or not built, a section that lost its face, a blend reduced, a corner cut with no room left | `mcp/src/consequences.rs` | `between` |
 | The variables: made, written again, renamed, deleted, and read back with what uses each | `mcp/src/command/variables.rs`, `describing/variables.rs` | `SetVariable`, `RenameVariable`, `DeleteVariable`, `DescribeVariables`; `Attempt::change_variable` asks `PartDocument::change_variable` |
 | What a use of a variable or a size it would break is called, and why a name does not do | `mcp/src/variable_words.rs` | `used_by`, `broken`, `NameWhy` |
 | The file beside the open part, and whether something else changed it | `mcp/src/on_disk.rs` | `OnDisk::as_last_seen` |
@@ -79,13 +84,21 @@ claude mcp add larissa -- <path>/larissa-3d --mcp
   size left declined or without room comes back in the notes of the command.
 - A pattern count capped to what already stands is refused, saying the most a
   full turn holds.
-- `face 3` and `edge 7` are ranks in the part as it stands: a change may give
-  the name to another. A step records the face or the edge itself, never its
-  rank.
+- `face 3`, `edge 7` and `corner 2` are ranks in the part as it stands: a change
+  may give the name to another. The edges `change_edge_blend` takes are ranks in
+  the part before the step, which `describe_body {before_step}` reads. A step
+  records the face or the edge itself, never its rank.
 - An extrusion or a revolution that leaves the volume as it was is refused,
-  where the panel records it and says so.
-- A step number is the line of the history panel, always read off
-  `names::step`.
+  where the panel records it and says so. A change of one is judged against the
+  part without that step.
+- A step number is the line of the history panel, always read off `steps::of`,
+  never off the count of operations: a section and a change of a circular
+  pattern take no line and shift none. `undo` and `redo` still go one operation
+  at a time, those included.
+- A section is no step. Its number is its rank among the sections ever made,
+  and one a sketch lies on is deleted only with `leave_sketches`.
+- `measure` answers in millimetres, the scale of the part applied to the matter
+  as to a drawing.
 - `describe_part` replays a part opened on its cached geometry, once a call: the
   cache does not hold which steps are broken.
 - A sentence is written in a `///` or an `#[error(…)]` and nowhere else.

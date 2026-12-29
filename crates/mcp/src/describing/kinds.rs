@@ -5,7 +5,7 @@ use larissa_part::history::BlendShape;
 
 /// The kind of a step. One folded from several goes by the first that is not
 /// an erasing, as the history the user reads names it.
-pub(super) fn of(operation: &Operation) -> &'static str {
+pub(crate) fn of(operation: &Operation) -> &'static str {
     match operation {
         Operation::Gesture(done) => done
             .iter()

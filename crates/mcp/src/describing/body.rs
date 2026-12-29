@@ -1,33 +1,56 @@
-//! The matter of the part, face by face and edge by edge.
+//! The matter of the part, face by face, edge by edge and corner by corner.
 
 use std::collections::BTreeMap;
 
-use larissa_part::PartDocument;
-use larissa_solid::FaceKind;
+use larissa_part::{PartDocument, StepReopened};
+use larissa_solid::{Body, FaceKind};
 use serde_json::{Value, json};
 
 use super::space::vector;
-use crate::body_names::{of_edge, of_face};
+use crate::body_names::{corners, of_corner, of_edge, of_face};
 use crate::matter::volume;
-use crate::names;
+use crate::steps;
 
 pub(crate) fn body(document: &PartDocument) -> Value {
-    let scale = document.scale();
-    let bounds = document.body().bounds();
-    let numbers = document.body().faces();
-    json!({
-        "volume": volume(document),
-        "from": bounds.map(|(low, _)| vector(low * scale)),
-        "to": bounds.map(|(_, high)| vector(high * scale)),
-        "size": bounds.map(|(low, high)| vector((high - low) * scale)),
-        "faces": faces(document, &numbers),
-        "edges": edges(document, &numbers),
+    described(document, document.body(), |step| {
+        document.faces_made_by(step)
     })
 }
 
-fn faces(document: &PartDocument, numbers: &[usize]) -> Vec<Value> {
-    let (body, scale) = (document.body(), document.scale());
-    let made_by = steps_by_face(document);
+/// The matter as it stood just before a step, by the names a change of that
+/// step takes.
+pub(crate) fn body_before(document: &PartDocument, reopened: &StepReopened) -> Value {
+    described(document, reopened.body(), |step| {
+        reopened.faces_made_by(step)
+    })
+}
+
+fn described(
+    document: &PartDocument,
+    body: &Body,
+    faces_made_by: impl Fn(u32) -> Vec<usize>,
+) -> Value {
+    let scale = document.scale();
+    let bounds = body.bounds();
+    let numbers = body.faces();
+    let made_by = steps_by_face(document, faces_made_by);
+    json!({
+        "volume": volume(body, scale),
+        "from": bounds.map(|(low, _)| vector(low * scale)),
+        "to": bounds.map(|(_, high)| vector(high * scale)),
+        "size": bounds.map(|(low, high)| vector((high - low) * scale)),
+        "faces": faces(body, scale, &numbers, &made_by),
+        "edges": edges(body, scale, &numbers),
+        "corners": standing(body, scale),
+    })
+}
+
+fn faces(
+    body: &Body,
+    scale: f64,
+    numbers: &[usize],
+    made_by: &BTreeMap<usize, usize>,
+) -> Vec<Value> {
     numbers
         .iter()
         .enumerate()
@@ -47,23 +70,23 @@ fn faces(document: &PartDocument, numbers: &[usize]) -> Vec<Value> {
 
 /// The step that made each face. One lying on faces of two steps goes by the
 /// number of the earlier, which is the step it is given to.
-fn steps_by_face(document: &PartDocument) -> BTreeMap<usize, usize> {
+fn steps_by_face(
+    document: &PartDocument,
+    faces_made_by: impl Fn(u32) -> Vec<usize>,
+) -> BTreeMap<usize, usize> {
     let history = &document.history;
     (0..history.applied())
         .filter_map(|position| history.number_at(position))
         .flat_map(|number| {
-            let step = names::step(document, number);
-            let made = document.faces_made_by(number);
+            let step = steps::of(document, number);
+            let made = faces_made_by(number);
             made.into_iter().map(move |face| (face, step))
         })
         .collect()
 }
 
-fn edges(document: &PartDocument, numbers: &[usize]) -> Vec<Value> {
-    let scale = document.scale();
-    document
-        .body()
-        .edges()
+fn edges(body: &Body, scale: f64, numbers: &[usize]) -> Vec<Value> {
+    body.edges()
         .into_iter()
         .enumerate()
         .map(|(rank, edge)| {
@@ -82,6 +105,14 @@ fn edges(document: &PartDocument, numbers: &[usize]) -> Vec<Value> {
                 "faces": between,
             })
         })
+        .collect()
+}
+
+fn standing(body: &Body, scale: f64) -> Vec<Value> {
+    corners(body)
+        .iter()
+        .enumerate()
+        .map(|(rank, corner)| json!({"name": of_corner(rank), "at": vector(corner.point * scale)}))
         .collect()
 }
 

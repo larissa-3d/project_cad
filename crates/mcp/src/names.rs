@@ -50,15 +50,6 @@ pub(crate) fn of_sketch(document: &PartDocument, sketch: usize) -> Vec<String> {
     vec![format!("sketch {}", sketch_number(document, sketch))]
 }
 
-/// Where a step stands in the history as the application counts it, from the
-/// number of its operation. One folded into the step just done is that step.
-pub(crate) fn step(document: &PartDocument, number: u32) -> usize {
-    let history = &document.history;
-    history
-        .position_of(number)
-        .map_or(history.applied(), |position| position + 1)
-}
-
 pub(crate) fn of_element(element: Element) -> String {
     match element {
         Element::Point(ORIGIN) => "origin".to_string(),
