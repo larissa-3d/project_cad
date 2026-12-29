@@ -38,13 +38,15 @@
 //! `a_trait_hung_on_what_stays_is_not_swung_by_one_end`,
 //! `a_distance_to_a_trait_lands_the_same_whichever_way_the_trait_is_drawn` —
 //! and a trait with one end fixed keeps it —
-//! `a_distance_to_a_trait_with_one_end_fixed_leaves_that_end`.
+//! `a_distance_to_a_trait_with_one_end_fixed_leaves_that_end`. The second found
+//! the near side sent off where a step between the two is typed —
+//! `a_width_to_the_near_side_moves_the_far_one_past_a_step_already_typed`.
 //! Its criteria are held in
 //! `crates/part/tests/the_width_of_a_slot_set_from_a_point_to_a_trait_is_changed.rs`.
 
 use glam::DVec2;
 
-use crate::constraints::{Constraint, DimensionTarget};
+use crate::constraints::{Constraint, DimensionTarget, SketchAxis};
 use crate::laid_from::LaidFrom;
 use crate::plane::WorkPlane;
 use crate::sketch::{Element, LengthOutcome, PointId, SegmentId, Sketch};
@@ -635,6 +637,50 @@ fn a_distance_to_a_trait_with_one_end_fixed_leaves_that_end() {
                 let drawn = corner + DVec2::new(40.0 * which as f64, 0.0);
                 assert_at(&sketch, ends[which], drawn, "the fixed end");
             }
+        }
+    }
+}
+
+#[test]
+fn a_width_to_the_near_side_moves_the_far_one_past_a_step_already_typed() {
+    let places = [
+        (10.0, 55.0),
+        (55.0, 55.0),
+        (55.0, 42.0),
+        (28.0, 42.0),
+        (28.0, 24.0),
+        (10.0, 24.0),
+    ]
+    .map(DVec2::from);
+    for value in [40.0, 30.0, 25.0, 15.0, 60.0] {
+        let mut sketch = Sketch::new(WorkPlane::XY);
+        let corners = places.map(|place| sketch.add_point(place));
+        let sides = [0, 1, 2, 3, 4, 5]
+            .map(|side| sketch.add_segment(corners[side], corners[(side + 1) % 6]));
+        for (side, segment) in sides.into_iter().enumerate() {
+            let axis = [SketchAxis::U, SketchAxis::V][side % 2];
+            sketch.add_constraint(Constraint::AxisParallel { segment, axis });
+        }
+        let step = DimensionTarget::Projected {
+            from: Sketch::ORIGIN,
+            to: corners[3],
+            axis: SketchAxis::U,
+        };
+        sketch.set_dimension(step, 28.0, false);
+        let width = DimensionTarget::PointToSegment {
+            point: corners[1],
+            segment: sides[5],
+        };
+        sketch.set_dimension(width, 45.0, false);
+
+        type_value(&mut sketch, width, value);
+
+        for (corner, mut place) in places.into_iter().enumerate() {
+            if place.x == 55.0 {
+                place.x = 10.0 + value;
+            }
+            let what = format!("corner {corner}, {value} wide,");
+            assert_at(&sketch, corners[corner], place, &what);
         }
     }
 }
