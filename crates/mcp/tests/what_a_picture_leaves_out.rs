@@ -25,9 +25,11 @@ mod a_model_at_work;
 use std::sync::{Arc, Mutex};
 
 use a_model_at_work::imports::{a_drawing_alone, beside_a_file};
-use a_model_at_work::matter::{a_block, is_in_plain_words};
+use a_model_at_work::matter::{
+    a_block, a_block_with_a_pocket, holds_a_volume_of, is_in_plain_words,
+};
 use a_model_at_work::rich_part::a_rich_part;
-use a_model_at_work::{Model, texts};
+use a_model_at_work::{Model, at, texts};
 use glam::{DVec2, DVec3};
 use larissa_mcp::{Asked, NoPicture, Pictures, Taken};
 use larissa_part::{PartDocument, Picture};
@@ -192,6 +194,25 @@ fn a_sketch_whose_step_is_broken_is_drawn() {
 
     assert_eq!(order.sketches, [0], "the picture is blank");
     assert!(answer.get("sketches_not_drawn").is_none(), "{answer}");
+}
+
+#[test]
+fn a_sketch_whose_cut_takes_nothing_is_drawn() {
+    let mut model = a_block_with_a_pocket();
+    model.done(
+        "move_elements",
+        json!({"sketch": 2, "elements": ["circle 1"], "by": at(200.0, 0.0)}),
+    );
+    holds_a_volume_of(&mut model, 12000.0);
+
+    let (order, answer) = looked_at(&model, json!({}));
+
+    assert_eq!(order.sketches, [1], "the cut's sketch is among those drawn");
+    assert_eq!(
+        answer["sketches_not_drawn"],
+        json!(["sketch 1"]),
+        "{answer}"
+    );
 }
 
 #[test]
