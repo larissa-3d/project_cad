@@ -11,6 +11,9 @@ use crate::names::{of_dimension, of_element, of_rule, sketch_number};
 mod copies;
 mod cuts;
 pub(crate) mod rules;
+mod variables;
+
+pub(crate) use variables::variables;
 
 pub(crate) fn sketch(document: &PartDocument, rank: usize) -> Value {
     let drawing = &document.sketches()[rank];

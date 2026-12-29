@@ -27,3 +27,14 @@ impl Carried for DescribeSketch {
         })
     }
 }
+
+/// Lists the part's variables and changes nothing. Answers `variables`, in the order they were made: each with its `name`, its `formula` as it is written ("120" for a plain number), its `value` and `used_by`, what is written from it ("variable half", "dimension 1 of sketch 1", "step 7").
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DescribeVariables {}
+
+impl Carried for DescribeVariables {
+    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
+        session.look(|document| Ok(Report::answering(describing::variables(document))))
+    }
+}

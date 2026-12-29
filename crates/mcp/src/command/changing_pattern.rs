@@ -134,15 +134,23 @@ impl ChangeCircularPattern {
         if let Some(copy) = of_its_own {
             return Err(Refusal::OwnCopy(names::of_element(copy)));
         }
-        if same(&count.written, &standing.count)
-            && same(&degrees, &standing.degrees)
-            && centre == standing.centre
-            && elements.len() == standing_on.len()
-            && elements.iter().all(|element| standing_on.contains(element))
-        {
+        let stands_as_it_does = |count: &Formula| {
+            same(count, &standing.count)
+                && same(&degrees, &standing.degrees)
+                && centre == standing.centre
+                && elements.len() == standing_on.len()
+                && elements.iter().all(|element| standing_on.contains(element))
+        };
+        if stands_as_it_does(&count.written) {
             return Err(Refusal::PatternAlreadySo(self.step));
         }
         let (count, number, capped) = within_a_turn(count, step)?;
+        if capped.is_some() && stands_as_it_does(&count) {
+            return Err(Refusal::AlreadyAtTheMost {
+                step: self.step,
+                most: number,
+            });
+        }
         let change = PatternChange {
             laid_by: standing.laid_by,
             sketch: standing.sketch,

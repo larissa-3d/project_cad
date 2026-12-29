@@ -33,6 +33,7 @@ mod rectangle;
 mod resizing;
 mod rules;
 mod sketch;
+mod variables;
 
 use arcs::{DrawArc, DrawArcThrough};
 use changing_pattern::ChangeCircularPattern;
@@ -51,11 +52,12 @@ use moving_shapes::{MoveElements, MoveLine, TurnElements};
 use part::{CreatePart, OpenPart};
 use patterns::{CircularPattern, RectangularPattern};
 use points::{DrawPoint, DrawSymmetricLine};
-use reading::DescribeSketch;
+use reading::{DescribeSketch, DescribeVariables};
 use rectangle::DrawRectangle;
 use resizing::ResizeCurve;
 use rules::{AddRule, MergePoints};
 use sketch::StartSketch;
+use variables::{DeleteVariable, RenameVariable, SetVariable};
 
 macro_rules! commands {
     ($($name:ident: $asked:ident,)+) => {
@@ -128,6 +130,10 @@ commands! {
     turn_elements: TurnElements,
     resize_curve: ResizeCurve,
     erase: Erase,
+    set_variable: SetVariable,
+    rename_variable: RenameVariable,
+    delete_variable: DeleteVariable,
+    describe_variables: DescribeVariables,
     undo: Undo,
     redo: Redo,
 }

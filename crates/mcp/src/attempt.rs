@@ -1,6 +1,6 @@
 //! A command being tried: a copy of the part, worked on beside the one kept.
 
-use larissa_part::{Operation, Outcome, PartDocument};
+use larissa_part::{Operation, Outcome, PartDocument, Refused, VariableChange};
 
 use crate::consequences;
 use crate::names;
@@ -45,6 +45,14 @@ impl<'a> Attempt<'a> {
         }
         self.recorded += 1;
         Ok(outcome)
+    }
+
+    /// Changes the variables, as the panel does, or says why the part would
+    /// not. It takes a change that changes nothing: the command refuses that.
+    pub fn change_variable(&mut self, change: VariableChange) -> Result<(), Refused> {
+        self.document.change_variable(change)?;
+        self.recorded += 1;
+        Ok(())
     }
 
     /// Goes back, or forward again, to the part after that many steps, and

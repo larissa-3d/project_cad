@@ -3,6 +3,7 @@
 use larissa_part::{PartFileError, Unreadable, Unusable};
 
 use crate::cut_values::CutKind;
+use crate::variable_words::NameWhy;
 
 /// Nothing is left of a command refused: not in the part, not in its file.
 #[derive(Debug, thiserror::Error)]
@@ -174,6 +175,8 @@ pub enum Refusal {
     NoPatternValue,
     #[error("the pattern of step {0} already stands with those values")]
     PatternAlreadySo(usize),
+    #[error("a full turn holds {most} copies at most, as the pattern of step {step} already has")]
+    AlreadyAtTheMost { step: usize, most: usize },
     #[error("{0} is a copy that pattern laid: name what it was copied from")]
     OwnCopy(String),
     #[error("nothing would change: {0} is that way already")]
@@ -194,6 +197,20 @@ pub enum Refusal {
     NotResizable(String),
     #[error("the edge cannot be cut that way: {0:?}")]
     BlendDeclined(larissa_solid::Declined),
+    #[error("the name {name:?} does not do: {why}")]
+    BadName { name: String, why: NameWhy },
+    #[error("that makes a loop: {0} lean on one another, and a variable cannot lean on itself")]
+    VariableLoop(String),
+    #[error("{name} is still used by {uses}: change those first")]
+    VariableInUse { name: String, uses: String },
+    #[error("that value would break {0}: a size, or a face a sketch stands on, would not hold")]
+    WouldBreak(String),
+    #[error("the part has no variable named {0}: describe_variables lists them")]
+    NoSuchVariable(String),
+    #[error("{0} is already so: nothing would change")]
+    VariableAlreadySo(String),
+    #[error("the part is a reference read from another file: its variables are not changed")]
+    ReferencePart,
     #[error("the part does not take that step")]
     NotTaken,
     #[error("{asked} steps cannot be undone: {possible} can")]
@@ -209,7 +226,7 @@ pub enum Refusal {
 pub enum BadFormula {
     #[error("it is empty")]
     Empty,
-    #[error("the part has no variable named {0}")]
+    #[error("the part has no variable named {0}: set_variable makes it")]
     UnknownName(String),
     #[error("a formula cannot hold {0:?}")]
     StrayCharacter(char),

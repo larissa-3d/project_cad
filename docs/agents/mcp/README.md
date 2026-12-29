@@ -25,6 +25,8 @@ claude mcp add larissa -- <path>/larissa-3d --mcp
 | The open part, a command tried on a copy then kept and saved, or dropped | `mcp/src/session.rs` | `Session::carry_out`, `Session::change` |
 | The copy a command works on, its operations folded into one step | `mcp/src/attempt.rs` | `Attempt::apply`, `drawn_in`, `go_to` |
 | What a command did besides: a scale defined, a later step broken, a corner cut with no room left | `mcp/src/consequences.rs` | `between` |
+| The variables: made, written again, renamed, deleted, and read back with what uses each | `mcp/src/command/variables.rs`, `describing/variables.rs` | `SetVariable`, `RenameVariable`, `DeleteVariable`, `DescribeVariables`; `Attempt::change_variable` asks `PartDocument::change_variable` |
+| What a use of a variable or a size it would break is called, and why a name does not do | `mcp/src/variable_words.rs` | `used_by`, `broken`, `NameWhy` |
 | The file beside the open part, and whether something else changed it | `mcp/src/on_disk.rs` | `OnDisk::as_last_seen` |
 | A sketch read back: points, lines, curves, corner cuts, patterns, mirrors, areas, rules, dimensions, freedom | `mcp/src/describing.rs` | `describing::sketch`, `describing/rules.rs`, `describing/cuts.rs`, `describing/copies.rs` |
 | What things are called: `sketch 2`, `line 3`, `origin`, `x axis`, `cut 1`, `cut 1 centre` | `mcp/src/names.rs` | `sketch`, `element`, `point`, `curve`, `corner_cut`, `cut_point`, `made_between` |
@@ -65,6 +67,12 @@ claude mcp add larissa -- <path>/larissa-3d --mcp
   there, as one grabbed by hand does
   ([what gives way first](../sketch/what_gives_way_first.md)); `move_line` and
   `turn_elements` refuse it, as the side pulled or slid by hand does.
+- A variable is changed through `PartDocument::change_variable` and never
+  `apply(Operation::Variable)`, which skips what it refuses. Setting a variable
+  to what it is, or renaming it to its own name, is refused as `already`. A
+  size left declined or without room comes back in the notes of the command.
+- A pattern count capped to what already stands is refused, saying the most a
+  full turn holds.
 - A sentence is written in a `///` or an `#[error(…)]` and nowhere else.
 
 Read [`code-map.md`, The invariants](../../code-map.md#the-invariants), and the

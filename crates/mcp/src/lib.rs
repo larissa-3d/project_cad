@@ -19,6 +19,7 @@ mod refusal;
 mod report;
 mod server;
 mod session;
+mod variable_words;
 
 pub use command::{Command, Tool};
 pub use cut_values::CutKind;

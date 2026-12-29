@@ -283,3 +283,4 @@ pub fn texts(list: &Value) -> Vec<&str> {
 pub mod a_drawing;
 pub mod copies;
 pub mod corners;
+pub mod variables;
