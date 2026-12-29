@@ -272,8 +272,9 @@ impl Body {
 
     /// The plane a face offers a drawing, or `None` when the body has no such
     /// face or [`Body::is_flat`] says it is not flat: curved, or one number
-    /// for several flats, none of them the one to draw on (#1403). A drawing clipped behind a plane offers, for a face it still
-    /// shows, the plane the solid it was clipped from offers.
+    /// for several flats, none of them the one to draw on (#1403). A drawing
+    /// clipped behind a plane offers, for a face it still shows, the plane the
+    /// solid it was clipped from offers.
     pub fn plane_of(&self, face: usize) -> Option<FacePlane> {
         match &self.matter {
             Matter::Exact(exact) => exact.plane_of(face),
