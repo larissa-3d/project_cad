@@ -19,10 +19,15 @@ mod listening;
 pub use asking::TheApplication;
 pub use listening::{Listening, NotListening, listen};
 
+/// The longest message there is, pictures and exports included: what is past
+/// it is refused, and never kept whole in memory.
+const LONGEST_MESSAGE: usize = 256 * 1024 * 1024;
+
 /// Where the two meet.
 #[derive(Clone, Debug)]
 pub struct Address {
     folder: PathBuf,
+    longest_message: usize,
 }
 
 impl Address {
@@ -36,6 +41,16 @@ impl Address {
     pub fn in_folder(folder: &Path) -> Self {
         Self {
             folder: folder.to_path_buf(),
+            longest_message: LONGEST_MESSAGE,
+        }
+    }
+
+    /// The longest line said or heard there, in bytes: 256 MB unless this is
+    /// called.
+    pub fn taking_messages_of_at_most(self, bytes: usize) -> Self {
+        Self {
+            longest_message: bytes,
+            ..self
         }
     }
 

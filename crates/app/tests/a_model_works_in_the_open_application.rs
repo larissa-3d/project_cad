@@ -8,35 +8,42 @@
 //!
 //! Closes #1369.
 //! - A command of the model acts on the part open on the screen and shows as it
-//!   lands — `a_command_lands_on_the_screen_marked_and_saved_and_the_view_stays`,
+//!   lands. — `a_command_lands_on_the_screen_marked_and_saved_and_the_view_stays`,
 //!   and from the real process
-//!   `the_real_server_works_on_the_face_selected_in_the_open_application`. What
-//!   lands while the user is at work, in `a_model_waits_for_the_hand.rs`; the way
-//!   between the two processes, in `the_way_between_the_two_processes.rs`; that a
-//!   part is worked on where it is open, on the screen or in its file, in
+//!   `the_real_server_works_on_the_face_selected_in_the_open_application`; said
+//!   when its file could not be written,
+//!   `a_part_that_could_not_be_written_is_said_so_and_written_with_the_next_command`.
+//!   What lands while the user is at work, or in a dialog, in
+//!   `a_model_waits_for_the_hand.rs`; the way between the two processes, in
+//!   `the_way_between_the_two_processes.rs`; that a part is worked on where it is
+//!   open, on the screen or in its file, in
 //!   `crates/mcp/tests/a_part_open_on_the_screen.rs` and
 //!   `crates/mcp/tests/the_application_goes_or_refuses.rs`
-//! - A command may name the user's selection: "this face" is the face selected —
+//! - A command may name the user's selection: "this face" is the face selected. —
 //!   `the_real_server_works_on_the_face_selected_in_the_open_application`; each
 //!   thing the hand selects, in `what_the_user_selected_on_the_screen.rs`; each
 //!   command that takes it, in `crates/mcp/tests/what_the_user_selected.rs`
-//! - A step made by the model is marked in the history —
+//! - A step made by the model is marked in the history. —
 //!   `a_command_lands_on_the_screen_marked_and_saved_and_the_view_stays`; the word
 //!   on each line, in `a_model_s_step_in_the_history.rs`; the mark kept through
 //!   undo, compacting and the file, in
 //!   `crates/part/tests/a_model_s_step_is_marked.rs`; every command marking what
 //!   it makes, in `crates/mcp/tests/a_command_marks_what_it_makes.rs`
 //! - The application shows that a model is working, and a button stops it. The
-//!   steps it already made stay — no test: here, they are in
-//!   `a_model_is_seen_and_stopped.rs`, the steps that stay by
-//!   `stopped_a_model_changes_nothing_more_until_it_is_let_go_on`
-//! - Ctrl+Z takes back the last thing done, whoever did it —
+//!   steps it already made stay. — shown for the real process, until it ends, by
+//!   `the_real_server_works_on_the_face_selected_in_the_open_application`; the
+//!   button, and the steps that stay, by
+//!   `stopped_a_model_changes_nothing_more_until_it_is_let_go_on` in
+//!   `a_model_is_seen_and_stopped.rs`
+//! - Ctrl+Z takes back the last thing done, whoever did it. —
 //!   `undoing_takes_back_the_last_thing_done_whoever_did_it`
-//! - With no model connected, working by hand is unchanged — no test: here, it is
+//! - With no model connected, working by hand is unchanged. —
+//!   `drawing_dimensioning_extruding_and_undoing_by_hand_are_what_they_were`,
+//!   listening against not listening; at rest,
 //!   `with_no_model_the_application_is_what_it_was` in
 //!   `a_model_is_seen_and_stopped.rs`; the driver listens for nobody unless a test
 //!   says so, so that every other test of this folder is the application by hand;
-//!   the file of a part made by hand is
+//!   the file of a part made by hand,
 //!   `a_part_made_by_hand_is_written_as_it_was_before_the_marks` in
 //!   `crates/part/tests/a_model_s_step_is_marked.rs`
 
@@ -52,6 +59,7 @@ use a_model_beside::{
 };
 use driver::App;
 use glam::DVec3;
+use larissa_part::Operation;
 use meeting::Meeting;
 use serde_json::json;
 
@@ -171,6 +179,97 @@ fn undoing_takes_back_the_last_thing_done_whoever_did_it() {
         redo(&mut app);
         stands(&[first, second], &app, "redone twice");
     }
+}
+
+/// What the user reads and what the file holds, the history unfolded.
+#[derive(Debug, PartialEq)]
+struct Worked {
+    lines: Vec<(String, bool)>,
+    on_screen: Vec<String>,
+    said: Vec<String>,
+    operations: Vec<Operation>,
+    in_effect: usize,
+}
+
+/// A block drawn and extruded, a line dimensioned in a second sketch, then the
+/// dimension undone.
+fn worked_by_hand(app: &mut App, test: &str) -> Worked {
+    let dimensions = || in_the_file(test, "Bloc").sketches()[1].dimensions().len();
+    driver::make_a_block(app);
+    driver::bring_into_the_ribbon(app, "Nouvelle esquisse");
+    driver::start_a_sketch(app);
+    driver::draw_a_segment(app);
+    driver::pick_the_dimension_tool(app);
+    driver::click_at_sketch_point(app, driver::ON_THE_SEGMENT);
+    driver::click_at_sketch_point(app, driver::WHERE_ITS_DIMENSION_GOES);
+    driver::press(app, egui::Key::Enter);
+    driver::press(app, egui::Key::Escape);
+    driver::finish_the_sketch(app);
+    assert_eq!(dimensions(), 1, "the fixture lays a dimension");
+    undo(app);
+    assert_eq!(dimensions(), 0, "the dimension is undone");
+    driver::open_the_history(app);
+    let part = in_the_file(test, "Bloc");
+    Worked {
+        lines: lines_and_their_mark(app),
+        on_screen: driver::on_screen(app),
+        said: driver::said(app),
+        operations: part.history.operations().to_vec(),
+        in_effect: part.history.applied(),
+    }
+}
+
+#[test]
+fn drawing_dimensioning_extruding_and_undoing_by_hand_are_what_they_were() {
+    let at = Meeting::new();
+    let (alone, listened) = ("by_hand_alone", "by_hand_listened_for");
+    let mut apart = driver::open(alone);
+    let mut app = reached(driver::open(listened), &at);
+
+    let expected = worked_by_hand(&mut apart, alone);
+    let worked = worked_by_hand(&mut app, listened);
+
+    assert_eq!(worked, expected);
+    assert!(
+        worked.lines.iter().all(|(_, marked)| !marked),
+        "a step made by hand is marked: {:?}",
+        worked.lines
+    );
+    let bodies = [alone, listened].map(|test| in_the_file(test, "Bloc").body().volume());
+    assert!(bodies[0] > 1.0, "the fixture raises matter");
+    assert!((bodies[1] - bodies[0]).abs() < 1e-9, "{bodies:?}");
+}
+
+#[test]
+fn a_part_that_could_not_be_written_is_said_so_and_written_with_the_next_command() {
+    let (test, at) = ("a_part_that_could_not_be_written", Meeting::new());
+    let mut app = reached(a_block_open(test), &at);
+    let model = AModel::at_work_on_the_screen(&mut app, &at);
+    let file = driver::the_part_s_file(test, "Bloc");
+    std::fs::remove_file(&file).expect("the file is there");
+    std::fs::create_dir(&file).expect("nothing is written over a folder");
+
+    let report = model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+
+    assert_eq!(report["done"], "on the screen");
+    let notes = report["notes"].as_array().expect("a note");
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert_eq!(notes[0]["note"], "not_saved");
+    let why = notes[0]["why"].as_str().expect("why");
+    assert!(why.contains("Bloc.lpart"), "which file is not said: {why}");
+    assert!(
+        why.contains("the exchange with") || why.contains("the system refused"),
+        "not in the words a model reads: {why}"
+    );
+    assert!(driver::in_the_tree(&app, "Esquisse 2"), "it is not shown");
+
+    std::fs::remove_dir(&file).expect("the folder is empty");
+    let report = model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+    assert!(report["notes"].is_null(), "{report}");
+    assert_eq!(
+        what_stands(test, "Bloc"),
+        the_block_then(&[("sketch", true); 2])
+    );
 }
 
 #[cfg(unix)]

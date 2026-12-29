@@ -1,9 +1,10 @@
 use std::path::Path;
 
 use chrono::Utc;
-use larissa_part::{Files, PartDocument};
+use larissa_part::{Files, PartDocument, PartFileError};
 
 use crate::lang::Catalogue;
+use crate::wording::part_file;
 
 /// Whether what is on screen still matches what is on disk.
 ///
@@ -44,10 +45,26 @@ impl Autosave {
         at_rest: bool,
         lang: &Catalogue,
     ) -> Option<String> {
-        if !self.pending || !at_rest {
+        if !at_rest {
             return None;
         }
-        self.written(document.save(files, path, Utc::now()), lang)
+        let saved = self.saved_if_due(files, document, path);
+        saved.err().map(|error| part_file::say(lang, &error))
+    }
+
+    /// The same, the hand being at rest, for whoever says it otherwise than on
+    /// the screen.
+    pub fn saved_if_due(
+        &mut self,
+        files: &impl Files,
+        document: &PartDocument,
+        path: &Path,
+    ) -> Result<(), PartFileError> {
+        if self.pending {
+            document.save(files, path, Utc::now())?;
+            self.pending = false;
+        }
+        Ok(())
     }
 
     /// Writes the part on the way out of it, geometry and all, when it owes
@@ -62,24 +79,12 @@ impl Autosave {
         if !self.pending && !self.geometry_owed {
             return None;
         }
-        let outcome = document.put_away(files, path, Utc::now());
-        if outcome.is_ok() {
-            self.geometry_owed = false;
-        }
-        self.written(outcome, lang)
-    }
-
-    fn written(
-        &mut self,
-        outcome: Result<(), larissa_part::PartFileError>,
-        lang: &Catalogue,
-    ) -> Option<String> {
-        match outcome {
+        match document.put_away(files, path, Utc::now()) {
             Ok(()) => {
-                self.pending = false;
+                (self.pending, self.geometry_owed) = (false, false);
                 None
             }
-            Err(error) => Some(crate::wording::part_file::say(lang, &error)),
+            Err(error) => Some(part_file::say(lang, &error)),
         }
     }
 }

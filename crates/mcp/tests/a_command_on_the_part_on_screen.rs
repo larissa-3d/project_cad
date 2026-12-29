@@ -36,6 +36,9 @@
 //! - `an_export_hands_back_the_bytes_of_the_part_on_the_screen`
 //! - the commands about files are the server's own, and are refused here —
 //!   `a_command_about_files_is_refused_there`
+//! - `compact_history` cannot be undone, and would take the user's own steps
+//!   away under their eyes: refused on the screen, carried out in the file —
+//!   `the_history_on_the_screen_is_compacted_by_the_user_alone`
 
 mod a_model_at_work;
 mod an_application_running;
@@ -47,7 +50,7 @@ use a_model_at_work::corners::two_lines_at_a_corner;
 use a_model_at_work::imports::a_step_file_open;
 use a_model_at_work::matter::{a_block, a_block_with_a_pocket, a_rectangle, the_long_top_edges};
 use a_model_at_work::{Model, line};
-use an_application_running::{Drawer, done_where, holding, says};
+use an_application_running::{Drawer, done_where, holding, on_the_screen, says, sentence};
 use larissa_mcp::{Command, Done, Refusal, Selected, View, carry_out_on_the_screen};
 use larissa_part::PartDocument;
 use larissa_solid::{step, stl};
@@ -316,4 +319,21 @@ fn a_command_about_files_is_refused_there() {
     ] {
         assert!(asked(&part, name, arguments).is_err(), "{name} was done");
     }
+}
+
+#[test]
+fn the_history_on_the_screen_is_compacted_by_the_user_alone() {
+    let made = a_block();
+    let said = refusal_of(&made.in_the_file(), "compact_history", json!({}));
+    says(&said, &["the user", "compact", "in the application"]);
+
+    let (mut model, application) = on_the_screen(&made);
+    let steps = application.steps();
+    let through_the_server = sentence(&mut model, "compact_history", json!({}));
+    assert_eq!(through_the_server, said);
+    assert_eq!(application.steps(), steps);
+
+    application.closes_the_part(&made.disk);
+    let compacted = model.done("compact_history", json!({}));
+    assert_eq!(done_where(&compacted), "in the file");
 }

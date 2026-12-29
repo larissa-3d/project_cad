@@ -7,7 +7,8 @@
 //!
 //! What was selected last is what is said. It is still said once its tool is
 //! put down, until something else is selected or the part changes, whoever
-//! changed it.
+//! changed it. A command takes what is selected as it arrives, and keeps it for as
+//! long as it waits or is done again.
 //!
 //! - `a_face_picked_with_mesurer_is_said_after_the_tool_is_put_down_and_until_the_part_changes`
 //! - `an_edge_and_a_corner_picked_with_mesurer_are_said_in_their_order`
@@ -15,14 +16,19 @@
 //! - `a_line_selected_in_a_sketch_is_said_with_its_sketch_after_it_is_finished`
 //! - `a_row_lit_in_the_panel_is_said_and_takes_the_place_of_the_face_before_it`
 //! - `nothing_selected_is_refused_in_words`
+//! - `a_command_that_waits_keeps_what_was_selected_as_it_came`
+//! - `a_command_done_again_keeps_what_was_selected_as_it_came`
+//! - `a_line_drawn_in_the_place_of_the_one_selected_is_never_taken_for_it`: undone
+//!   and drawn otherwise while the command computed, the new line has the name of
+//!   the old one; refused, `NotSelected::Gone`
 
 mod a_model_beside;
 mod driver;
 mod meeting;
 
 use a_model_beside::{
-    AModel, BLOCK, ON_THE_TOP, OVER_THE_FRONT, OVER_THE_RIGHT, a_block_open, a_sketch_by_hand,
-    in_the_file, reached, what_stands,
+    AModel, BLOCK, Gate, ON_THE_TOP, OVER_THE_FRONT, OVER_THE_RIGHT, a_block_open,
+    a_sketch_by_hand, answered, in_the_file, reached, still_waits, the_block_then, what_stands,
 };
 use driver::App;
 use glam::DVec3;
@@ -202,4 +208,100 @@ fn nothing_selected_is_refused_in_words() {
     nothing_is_selected(&mut app, &model, "nothing was ever selected");
     let said = model.refused(&mut app, "start_sketch", json!({"face": "selected"}));
     assert_eq!(said, NotSelected::Nothing.to_string());
+}
+
+/// The hand picks the top of the block with « Mesurer », then puts it down.
+fn pick_the_top(app: &mut App) {
+    driver::click_in_the_ribbon(app, "Mesurer");
+    driver::click_at_world_point(app, ON_THE_TOP);
+    escape_twice(app);
+}
+
+/// The last sketch of the block lies on its top.
+fn the_last_sketch_is_on_the_top(test: &str) {
+    let part = in_the_file(test, "Bloc");
+    let plane = part.sketches().last().expect("a sketch").plane;
+    let origin = plane.to_world(glam::DVec2::ZERO);
+    assert!((origin.z - BLOCK.z).abs() < 1e-9, "elsewhere: {plane:?}");
+    assert!(
+        plane.normal().distance(DVec3::Z) < 1e-9,
+        "elsewhere: {plane:?}"
+    );
+}
+
+#[test]
+fn a_command_that_waits_keeps_what_was_selected_as_it_came() {
+    let (test, at) = ("a_command_that_waits_keeps", Meeting::new());
+    let (mut app, model) = open(test, &at);
+    pick_the_top(&mut app);
+    driver::click_exactly(&mut app, "Extrusion");
+    driver::click_exactly(&mut app, "Congé");
+    let given = model.gives("start_sketch", json!({"face": "selected"}));
+    still_waits(&mut app, &given);
+
+    driver::click_at_world_point(&mut app, OVER_THE_FRONT);
+    assert_eq!(app.state().the_edges_chosen().len(), 1, "an edge is chosen");
+    driver::click_the_button(&mut app, "Annuler");
+
+    answered(&mut app, given).expect("the face was selected as it came");
+    assert_eq!(
+        what_stands(test, "Bloc"),
+        the_block_then(&[("sketch", true)])
+    );
+    the_last_sketch_is_on_the_top(test);
+}
+
+#[test]
+fn a_command_done_again_keeps_what_was_selected_as_it_came() {
+    let (test, at) = ("a_command_done_again_keeps", Meeting::new());
+    let (mut app, model) = open(test, &at);
+    pick_the_top(&mut app);
+    let gate = Gate::on(&mut app);
+    let given = model.gives("start_sketch", json!({"face": "selected"}));
+    gate.wait_for_try(&mut app, 1);
+
+    a_sketch_by_hand(&mut app);
+    gate.let_go_of_all();
+
+    answered(&mut app, given).expect("no face changed its name");
+    assert_eq!(gate.begun_on().len(), 2, "it was done again");
+    assert_eq!(
+        what_stands(test, "Bloc"),
+        the_block_then(&[("sketch", false), ("sketch", true)])
+    );
+    the_last_sketch_is_on_the_top(test);
+}
+
+#[test]
+fn a_line_drawn_in_the_place_of_the_one_selected_is_never_taken_for_it() {
+    let (test, at) = ("a_line_drawn_in_the_place_of_another", Meeting::new());
+    let mut app = reached(driver::a_block(test), &at);
+    let model = AModel::at_work_on_the_screen(&mut app, &at);
+    driver::bring_into_the_ribbon(&mut app, "Nouvelle esquisse");
+    driver::start_a_sketch(&mut app);
+    driver::draw_a_segment(&mut app);
+    driver::click(&mut app, "Sélection (S)");
+    driver::click_at_sketch_point(&mut app, driver::ON_THE_SEGMENT);
+    let the_line = (vec!["line 1".to_string()], json!(2));
+    assert_eq!(selected(&mut app, &model), the_line);
+    let gate = Gate::on(&mut app);
+    let given = model.gives("erase", json!({"sketch": 2, "of": ["selected"]}));
+    gate.wait_for_try(&mut app, 1);
+
+    driver::press_with_command(&mut app, egui::Key::Z);
+    assert_eq!(
+        what_stands(test, "Bloc"),
+        the_block_then(&[("sketch", false)]),
+        "the line is undone"
+    );
+    driver::start_a_line(&mut app);
+    driver::click_at_sketch_point(&mut app, driver::A_POINT_FURTHER_ALONG);
+    driver::press(&mut app, egui::Key::Escape);
+    let drawn_again = the_block_then(&[("sketch", false), ("line", false)]);
+    assert_eq!(what_stands(test, "Bloc"), drawn_again);
+    gate.let_go_of_all();
+
+    let read = answered(&mut app, given);
+    assert_eq!(read, Err(NotSelected::Gone.to_string()));
+    assert_eq!(what_stands(test, "Bloc"), drawn_again, "it was erased");
 }

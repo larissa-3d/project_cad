@@ -63,9 +63,11 @@ application's own commands.
 A part open in the application is worked on there: each command shows as it lands,
 marked « modèle » in the history, and is saved. `open_part` with no path takes the
 part on the screen, and `selected` names what the user selected in it. A command
-waits for the gesture under way to end. While a model works a pill says so, and
-its « Arrêter » button stops it; what was made stays, and « Annuler » takes back
-the last step, whoever made it.
+waits for the gesture under way to end, and is refused while a dialog stays open.
+The history is compacted by the user alone. While a model works a pill says so,
+and its « Arrêter » button stops it, until « Laisser continuer » or a new
+conversation, even when the application is closed meanwhile. What was made stays,
+and « Annuler » takes back the last step, whoever made it.
 
 A part that is not on the screen is worked on in its file. Only the first
 application started is reached: a part open in a second one is not to be given to

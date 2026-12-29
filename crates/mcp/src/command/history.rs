@@ -36,7 +36,7 @@ pub struct GoBackToStep {
     step: usize,
 }
 
-/// Rewrites the history as the steps that still describe the part, which stays as it is: what was moved, erased or changed on the way is no longer told. This cannot be undone, and nothing taken back can be redone (redo) any more. The steps are numbered again, and the points, lines and curves of a sketch may change names: read describe_part and describe_sketch again. A drawing may take more steps than before, a rectangle coming back side by side. Answers `steps_before` and `steps_in_effect`, how many steps were in effect and how many are now.
+/// Rewrites the history as the steps that still describe the part, which stays as it is: what was moved, erased or changed on the way is no longer told. This cannot be undone, and nothing taken back can be redone (redo) any more. The steps are numbered again, and the points, lines and curves of a sketch may change names: read describe_part and describe_sketch again. A drawing may take more steps than before, a rectangle coming back side by side. Answers `steps_before` and `steps_in_effect`, how many steps were in effect and how many are now. Refused on a part open in the application, where the user alone compacts it.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CompactHistory {}
@@ -85,6 +85,7 @@ impl Carried for GoBackToStep {
 
 impl Carried for CompactHistory {
     fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.may_compact()?;
         workplace.change(|attempt| {
             let document = attempt.document();
             if !document.history.can_compact() {

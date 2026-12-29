@@ -10,7 +10,7 @@ use serde_json::json;
 use super::{Open, Session, thumbnail};
 use crate::application::Unanswered;
 use crate::attempt::Attempt;
-use crate::called_off::WhileWanted;
+use crate::called_off::OnceLet;
 use crate::ceilings::within_reach;
 use crate::messages::PartOnScreen;
 use crate::not_exported::NotExported;
@@ -35,13 +35,12 @@ impl<F: Files + Folders> Workplace for Session<F> {
         changeable(open.document())?;
         open.as_last_seen(&self.files, now)?;
         let (document, mut report) = tried(open.document(), work)?;
-        self.application
-            .lets_write_the_part(&self.files, open.path(), &self.called_off)?;
-        let files = WhileWanted {
-            files: &self.files,
-            called_off: &self.called_off,
-        };
-        open.save(&files, document, now)?;
+        let path = open.path().to_path_buf();
+        let application = &mut self.application;
+        let lets_write = || application.lets_write_the_part(&self.files, &path, &self.called_off);
+        let files = OnceLet::over(&self.files, &self.called_off, lets_write);
+        let saved = open.save(&files, document, now);
+        saved.map_err(|refusal| files.why(refusal))?;
         report.notes.extend(open.say_it_was_read_again());
         Ok(done_here(report))
     }
@@ -75,13 +74,12 @@ impl<F: Files + Folders> Workplace for Session<F> {
         to.may_be_written(&self.files, open.path())?;
         open.read_again_if_changed(&self.files, now)?;
         let bytes = work(open.document())?;
-        self.application
-            .lets_write_the_part(&self.files, open.path(), &self.called_off)?;
-        let files = WhileWanted {
-            files: &self.files,
-            called_off: &self.called_off,
-        };
-        files.write(to.path, &bytes)?;
+        let application = &mut self.application;
+        let lets_write =
+            || application.lets_write_the_part(&self.files, open.path(), &self.called_off);
+        let files = OnceLet::over(&self.files, &self.called_off, lets_write);
+        let written = files.write(to.path, &bytes);
+        written.map_err(|error| files.why(error.into()))?;
         let mut report = Report::answering(json!({ "path": to.path }));
         report.notes.extend(open.say_it_was_read_again());
         Ok(done_here(report))
@@ -98,12 +96,10 @@ impl<F: Files + Folders> Workplace for Session<F> {
         let folder = folder
             .or_else(|| self.folder.clone())
             .ok_or(Refusal::NowhereToSave)?;
-        self.application.lets_write(&self.called_off)?;
-        let files = WhileWanted {
-            files: &self.files,
-            called_off: &self.called_off,
-        };
-        let made = OnDisk::create(&files, &folder, &name, (self.clock)())?;
+        let lets_write = || self.application.lets_write(&self.called_off);
+        let files = OnceLet::over(&self.files, &self.called_off, lets_write);
+        let made = OnDisk::create(&files, &folder, &name, (self.clock)());
+        let made = made.map_err(|error| files.why(error.into()))?;
         let mut report = self.now_open(made);
         if self.document().is_some_and(|part| part.name() != name) {
             report.notes.push(Note::NameTaken { asked: name });
@@ -152,14 +148,12 @@ impl<F: Files + Folders> Workplace for Session<F> {
         let path = path
             .or_else(|| part_file_in(self.folder.as_deref()?, document.name()))
             .ok_or(NotMadeEditable::NoPath)?;
-        let files = WhileWanted {
-            files: &self.files,
-            called_off: &self.called_off,
-        };
+        let lets_write = || self.application.lets_write(&self.called_off);
+        let files = OnceLet::over(&self.files, &self.called_off, lets_write);
         let now = (self.clock)();
         let pictured = thumbnail(self.pictures.as_mut(), &mut self.cannot_picture);
-        let lets_write = || self.application.lets_write(&self.called_off);
-        let made = open.made_editable(&files, path, now, pictured, lets_write)?;
+        let made = open.made_editable(&files, path, now, pictured);
+        let made = made.map_err(|refusal| files.why(refusal))?;
         Ok(self.now_open(made))
     }
 

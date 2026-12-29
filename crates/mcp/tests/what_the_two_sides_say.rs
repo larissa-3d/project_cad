@@ -3,7 +3,7 @@
 //!
 //! ```text
 //! pub enum Question {                           // from the server
-//!     Open { version: String },                 // the first, before each command
+//!     Open { version: String, stopped: bool },  // the first, before each command
 //!     Do { path: PathBuf, command: Command },   // the path as `Open` answered it
 //!     CallOff,                                  // the command under way is no longer wanted
 //! }
@@ -22,6 +22,8 @@
 //! `Answer` and `PartOnScreen` are `Clone` and `PartialEq`. `CallOff` has no
 //! answer of its own: the adapter sends it once its `called_off` turns true and
 //! goes on waiting for the answer to `Do`, which tells whether it came in time.
+//! `Open` says whether the user stopped that session, for an application started
+//! since; a build that did not say it is read as one that was not stopped.
 //! A report travels with its pictures, which its own JSON, the one a model
 //! reads, still leaves out.
 //!
@@ -53,11 +55,25 @@ fn written(question: &Question) -> Value {
 fn what_opens_the_conversation_is_read_by_any_build() {
     let asked = Question::Open {
         version: "9.8.7".to_string(),
+        stopped: true,
     };
-    assert_eq!(written(&asked), json!({"open": {"version": "9.8.7"}}));
-    let of_later = json!({"open": {"version": "10.0.0", "since": 3}});
-    let read: Question = serde_json::from_value(of_later).expect("a later question");
-    assert!(matches!(read, Question::Open { version } if version == "10.0.0"));
+    assert_eq!(
+        written(&asked),
+        json!({"open": {"version": "9.8.7", "stopped": true}})
+    );
+    for (said, was_stopped) in [
+        (json!({"open": {"version": "10.0.0"}}), false),
+        (
+            json!({"open": {"version": "10.0.0", "stopped": true, "since": 3}}),
+            true,
+        ),
+    ] {
+        let read: Question = serde_json::from_value(said).expect("the question of another build");
+        let Question::Open { version, stopped } = read else {
+            panic!("it is read as something else");
+        };
+        assert_eq!((version.as_str(), stopped), ("10.0.0", was_stopped));
+    }
 
     for (said, expected) in [
         (json!({"open": {"version": "10.0.0"}}), "10.0.0"),
@@ -169,6 +185,9 @@ fn a_full_report() -> Report {
                 step: 5,
                 degrees: 0.1 + 0.2,
                 harmless: false,
+            },
+            Note::NotSaved {
+                why: "the system refused \"it\"".to_string(),
             },
             Note::ReadAgain,
         ],

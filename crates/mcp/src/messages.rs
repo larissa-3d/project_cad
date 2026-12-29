@@ -18,7 +18,14 @@ pub enum Question {
     /// What the screen shows, asked before each command and before anything is
     /// written. This form is read by every build and never changes: it is what
     /// tells two builds apart.
-    Open { version: String },
+    Open {
+        version: String,
+        /// Whether the user stopped this session, which an application started
+        /// since does not know. One that knows the session goes by what the
+        /// user did there last.
+        #[serde(default)]
+        stopped: bool,
+    },
     /// Do that on the part of that path, as the application said it.
     Do { path: PathBuf, command: Command },
     /// The command under way is no longer wanted. It has no answer of its own:

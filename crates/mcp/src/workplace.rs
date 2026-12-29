@@ -41,6 +41,12 @@ pub(crate) trait Workplace {
         work: impl FnOnce(&mut Attempt<'_>) -> Result<Report, Refusal>,
     ) -> Result<Report, Refusal>;
 
+    /// Compacting cannot be undone, and takes away steps the user may be
+    /// looking at: they do it themselves on their screen.
+    fn may_compact(&self) -> Result<(), Refusal> {
+        Ok(())
+    }
+
     /// Answers from the part as it stands, changing nothing: not the part,
     /// what can be redone, nor the file.
     fn look(

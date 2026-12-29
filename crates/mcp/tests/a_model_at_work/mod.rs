@@ -10,6 +10,7 @@
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 
 use chrono::{DateTime, Utc};
 use glam::DVec2;
@@ -21,7 +22,12 @@ use serde_json::{Value, json};
 
 pub const FOLDER: &str = "/parts";
 
+/// What happened, in order: `read` and `written`, of any file, and `asked`, an
+/// application being asked what is open.
+pub type Journal = Arc<Mutex<Vec<&'static str>>>;
+
 struct Inner {
+    journal: Journal,
     files: InMemoryFiles,
     refusing_writes: Cell<bool>,
     writes: Cell<usize>,
@@ -36,6 +42,7 @@ pub struct Disk(Rc<Inner>);
 impl Disk {
     pub fn empty() -> Self {
         Self(Rc::new(Inner {
+            journal: Journal::default(),
             files: InMemoryFiles::default(),
             refusing_writes: Cell::new(false),
             writes: Cell::new(0),
@@ -66,6 +73,15 @@ impl Disk {
         self.0.writes.get()
     }
 
+    pub fn journal(&self) -> Journal {
+        self.0.journal.clone()
+    }
+
+    fn note(&self, what: &'static str) {
+        let mut journal = self.0.journal.lock().expect("the journal");
+        journal.push(what);
+    }
+
     /// The next read of `path` finds what is there, and something else writes
     /// `bytes` over it right after: a file changed while a command computes.
     pub fn change_once_read(&self, path: &Path, bytes: Vec<u8>) {
@@ -75,6 +91,7 @@ impl Disk {
 
 impl Files for Disk {
     fn read(&self, path: &Path) -> Result<Vec<u8>, FileError> {
+        self.note("read");
         let led_to = self.led_to(path);
         let path = led_to.as_path();
         let found = self.0.files.read(path)?;
@@ -90,6 +107,7 @@ impl Files for Disk {
         match self.0.refusing_writes.get() {
             true => Err(FileError::Refused(path.to_path_buf())),
             false => {
+                self.note("written");
                 self.0.writes.set(self.0.writes.get() + 1);
                 self.0.files.write(&self.led_to(path), bytes)
             }

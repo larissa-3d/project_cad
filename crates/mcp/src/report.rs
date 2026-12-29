@@ -148,6 +148,8 @@ pub enum Note {
     SectionLost { section: usize },
     /// The file had changed outside, saved by the application for instance: the part was read again first, and names given before may be of other things now.
     ReadAgain,
+    /// The change is done on the screen, and the file of the part could not be written, for that reason: the application writes it again at its next frames, and until it can, the change is on the screen alone. Tell the user.
+    NotSaved { why: String },
 }
 
 impl Note {

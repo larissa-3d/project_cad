@@ -2,30 +2,36 @@
 //! at the top of a frame, done on a copy of the part away from the window, and
 //! put on the screen when the user is in the middle of nothing.
 //!
+//! What does not need the window is answered without it, by the threads that hear
+//! the servers: see `callers`.
+//!
 //! With no model there, nothing is done and no frame is asked for: one thread
 //! waits for a server, and that is all.
 
-use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
-use larissa_mcp::{Answer, Busy, Command, Done, PartOnScreen, Question, Refusal};
+use larissa_mcp::{Answer, Busy, Command, Done, FileWhy, Note, PartOnScreen, Refusal, Report};
+use larissa_part::PartFileError;
 
 use crate::adapters::files::DiskFiles;
 use crate::adapters::local_socket::{Address, Listening, NotListening, listen};
-use crate::app::this_version;
 use crate::commands;
 use crate::lang::Catalogue;
-use crate::ports::models::{Heard, Reply, Said};
+use crate::ports::models::Reply;
 use crate::screens::selected_by_hand::SelectedByHand;
 use crate::screens::{OpenPart, busy::busy};
+use crate::wording;
 
+mod callers;
 mod computing;
+mod selected_as_it_came;
 mod stopping;
 
+use callers::{Callers, Came};
 use computing::{BeforeEachTry, Computing, Job, Tried};
+use selected_as_it_came::SelectedAsItCame;
 
 /// Once, then done again twice on the part as the user made it meanwhile.
 const TIMES_TRIED: usize = 3;
@@ -33,41 +39,29 @@ const TIMES_TRIED: usize = 3;
 const FOR_THE_HAND_AT_MOST: Duration = Duration::from_secs(20);
 
 pub(crate) struct ModelsAtWork {
+    callers: Arc<Callers>,
     reached: Option<Reached>,
-    /// The servers that gave a command, until each is gone.
-    servers: BTreeMap<u64, Server>,
-    /// The commands not answered yet, in the order they were given.
+    /// The commands to carry out, in the order they were given.
     given: Vec<Given>,
-    last_rank: u64,
-    computing: Option<Computing>,
     waits_at_most: Duration,
     before_each_try: Option<BeforeEachTry>,
 }
 
 struct Reached {
-    heard: Receiver<Heard>,
     ctx: egui::Context,
+    computing: Computing,
     _listening: Listening,
 }
 
-#[derive(Default)]
-struct Server {
-    is_stopped: bool,
-}
-
-/// A command given. Let go of, it is no longer wanted by the thread that
-/// computes it, and nothing of it lands.
 struct Given {
     rank: u64,
-    server: u64,
     path: PathBuf,
     command: Command,
-    reply: Reply,
+    selected: SelectedAsItCame,
     progress: Progress,
     tries: usize,
     /// Since when it waits for the hand of the user.
     waits_since: Option<Instant>,
-    wanted: Arc<()>,
 }
 
 enum Progress {
@@ -76,23 +70,21 @@ enum Progress {
     Computed(Box<Tried>),
 }
 
-/// Where one step further leaves a change.
+/// Where one step further leaves a command.
 enum Step {
     Waits(Given),
     Answered,
     /// Put on the screen. The answer waits for the file: a model told that it is
-    /// done finds it there.
-    Landed(Answer, Reply),
+    /// done finds it there, or is told that it is not.
+    Landed(Report, Reply),
 }
 
 impl Default for ModelsAtWork {
     fn default() -> Self {
         Self {
+            callers: Arc::default(),
             reached: None,
-            servers: BTreeMap::new(),
             given: Vec::new(),
-            last_rank: 0,
-            computing: None,
             waits_at_most: FOR_THE_HAND_AT_MOST,
             before_each_try: None,
         }
@@ -102,18 +94,12 @@ impl Default for ModelsAtWork {
 impl ModelsAtWork {
     /// Heard at that address from now on, unless another application is.
     pub fn be_reached_at(&mut self, at: &Address, ctx: &egui::Context) {
-        let (sender, heard) = mpsc::channel();
-        let woken = ctx.clone();
-        let hears = move |said| {
-            if sender.send(said).is_ok() {
-                woken.request_repaint();
-            }
-        };
-        match listen(at, hears) {
+        let (callers, woken) = (self.callers.clone(), ctx.clone());
+        match listen(at, move |heard| callers.hear(heard, &woken)) {
             Ok(listening) => {
                 self.reached = Some(Reached {
-                    heard,
                     ctx: ctx.clone(),
+                    computing: Computing::new(self.callers.clone(), ctx.clone()),
                     _listening: listening,
                 });
             }
@@ -127,234 +113,249 @@ impl ModelsAtWork {
         self.waits_at_most = at_most;
     }
 
+    pub fn wait_for_the_window_at_most(&mut self, at_most: Duration) {
+        self.callers.wait_for_the_window_at_most(at_most);
+    }
+
+    /// Told before the file is read, which may take long: a model that writes
+    /// it meanwhile would be written over. The end of the frame says what came
+    /// of it.
+    pub fn is_opening(&self, path: &Path) {
+        let name = path.file_stem().unwrap_or_default();
+        self.callers.a_frame_shows(Some(PartOnScreen {
+            path: path.to_path_buf(),
+            name: name.to_string_lossy().into_owned(),
+            reference: false,
+            mm_per_unit: None,
+        }));
+    }
+
     #[cfg(feature = "test-support")]
     pub fn before_each_try(&mut self, called: impl Fn() + Send + Sync + 'static) {
         self.before_each_try = Some(Arc::new(called));
     }
 
-    /// Hears what the servers said since the last frame, and carries on with
-    /// what they gave to do on `part`, the one shown. Says what went wrong when
-    /// the file of the part was not written.
+    /// Carries on with what the servers gave to do on `part`, the one shown.
+    /// Says what went wrong when the file of the part was not written.
     pub fn carry_on(&mut self, part: Option<&mut OpenPart>, lang: &Catalogue) -> Option<String> {
-        let ctx = self.reached.as_ref()?.ctx.clone();
         let mut part = part;
+        let reached = self.reached.as_mut()?;
         if let Some(part) = part.as_deref_mut() {
             SelectedByHand::follow(part);
         }
-        self.hear(part.as_deref());
-        if let Some(computing) = &self.computing {
-            for (rank, tried) in computing.done() {
-                // One that is no longer wanted is not there any more.
-                if let Some(given) = self.given.iter_mut().find(|given| given.rank == rank) {
-                    given.progress = Progress::Computed(Box::new(tried));
-                }
+        self.callers.a_frame_shows(part.as_deref().map(on_screen));
+        for (rank, tried) in reached.computing.done() {
+            // One that is no longer wanted is not there any more.
+            if let Some(given) = self.given.iter_mut().find(|given| given.rank == rank) {
+                given.progress = Progress::Computed(Box::new(tried));
             }
         }
+        for came in self.callers.came() {
+            match part.as_deref() {
+                Some(part) => self.given.push(Given::on(part, came)),
+                None => self.callers.answer(came.rank, Answer::NotOpen),
+            }
+        }
+        self.given
+            .retain(|given| self.callers.is_awaited(given.rank));
         let mut failed = None;
         let mut one_changes_the_part = false;
         for given in std::mem::take(&mut self.given) {
             let shown = part.as_deref_mut().filter(|part| part.path == given.path);
             let Some(shown) = shown else {
-                given.reply.with(Answer::NotOpen);
+                self.callers.answer(given.rank, Answer::NotOpen);
                 continue;
             };
-            let left = match given.command.changes_the_part() {
+            let step = match given.command.changes_the_part() {
                 false => self.look(given, shown),
                 // One at a time: another would be computed on a part about to
                 // change.
-                true if one_changes_the_part => Some(given),
+                true if one_changes_the_part => Step::Waits(given),
                 true => {
                     one_changes_the_part = true;
-                    match self.change(given, shown, &ctx) {
-                        Step::Waits(given) => Some(given),
-                        Step::Answered => None,
-                        Step::Landed(answer, reply) => {
-                            failed = saved(shown, lang).or(failed.take());
-                            reply.with(answer);
-                            ctx.request_repaint();
-                            None
-                        }
-                    }
+                    self.change(given, shown)
                 }
             };
-            self.given.extend(left);
+            match step {
+                Step::Waits(given) => self.given.push(given),
+                Step::Answered => {}
+                Step::Landed(mut report, reply) => {
+                    if let Err(error) = saved(shown) {
+                        failed = Some(wording::part_file::say(lang, &error));
+                        let why = FileWhy::from(error).to_string();
+                        report.notes.push(Note::NotSaved { why });
+                    }
+                    reply.with(Answer::Done { report, file: None });
+                    self.wake();
+                }
+            }
         }
-        if self.servers.is_empty() {
-            self.computing = None;
+        if let Some(reached) = &mut self.reached
+            && !self.callers.is_any_there()
+        {
+            reached.computing.rest();
         }
         self.look_again(part.as_deref());
         failed
     }
 
-    /// Asks for a frame when a command has nothing left to wait for: the user
-    /// has just ended a gesture, or the command before it is answered.
+    /// Tells the servers what the screen shows once the frame is drawn, and asks
+    /// for another when a command has nothing left to wait for: the user has just
+    /// ended a gesture, or the command before it is answered.
     pub fn look_again(&self, part: Option<&OpenPart>) {
-        let (Some(reached), Some(part)) = (&self.reached, part) else {
+        let Some(reached) = &self.reached else {
             return;
         };
-        let changes = |given: &&Given| given.command.changes_the_part();
-        let next = self.given.iter().find(changes);
-        let is_computing = next.is_none_or(|given| matches!(given.progress, Progress::Computing));
-        if !is_computing && busy(part, reached.ctx.text_edit_focused()).is_none() {
+        self.callers.a_frame_shows(part.map(on_screen));
+        let Some(part) = part else {
+            return;
+        };
+        let mut awaited = self.given.iter().filter(|given| {
+            given.command.changes_the_part() && self.callers.is_awaited(given.rank)
+        });
+        let could_go_on = awaited.next().is_some_and(|given| match given.progress {
+            Progress::ToDo => reached.computing.has_room_for(&given.command),
+            Progress::Computing => false,
+            Progress::Computed(_) => true,
+        });
+        if could_go_on && busy(part, reached.ctx.text_edit_focused()).is_none() {
             reached.ctx.request_repaint();
         }
     }
 
-    fn hear(&mut self, part: Option<&OpenPart>) {
-        let heard: Vec<Heard> = match &self.reached {
-            Some(reached) => reached.heard.try_iter().collect(),
-            None => Vec::new(),
-        };
-        for Heard { server, said } in heard {
-            match said {
-                Said::Asked(Question::Open { .. }, reply) => {
-                    let known = self.servers.get(&server);
-                    reply.with(Answer::Open {
-                        version: this_version().to_string(),
-                        part: part.map(on_screen),
-                        stopped: known.is_some_and(|server| server.is_stopped),
-                    });
-                }
-                Said::Asked(Question::Do { path, command }, reply) => {
-                    self.give(server, path, command, reply);
-                }
-                // Told as `Said::CalledOff`, and answered by nothing.
-                Said::Asked(Question::CallOff, _) => {}
-                Said::CalledOff => {
-                    self.refuse(|given| given.server == server, || Refusal::CalledOff)
-                }
-                Said::Gone => {
-                    self.servers.remove(&server);
-                    self.given.retain(|given| given.server != server);
-                }
-            }
-        }
-    }
-
-    fn give(&mut self, server: u64, path: PathBuf, command: Command, reply: Reply) {
-        let known = self.servers.entry(server).or_default();
-        if known.is_stopped && !command.only_looks() {
-            return reply.with(Refusal::Stopped.into());
-        }
-        self.last_rank += 1;
-        self.given.push(Given {
-            rank: self.last_rank,
-            server,
-            path,
-            command,
-            reply,
-            progress: Progress::ToDo,
-            tries: 0,
-            waits_since: None,
-            wanted: Arc::new(()),
-        });
-    }
-
-    /// Answers every command that `is_refused` picks, and lets go of it.
-    fn refuse(&mut self, is_refused: impl Fn(&Given) -> bool, why: impl Fn() -> Refusal) {
-        let (refused, left) = std::mem::take(&mut self.given)
-            .into_iter()
-            .partition(is_refused);
-        self.given = left;
-        let refused: Vec<Given> = refused;
-        for given in refused {
-            given.reply.with(why().into());
+    fn wake(&self) {
+        if let Some(reached) = &self.reached {
+            reached.ctx.request_repaint();
         }
     }
 
     /// A command that changes nothing of the part waits for no gesture.
-    fn look(&mut self, given: Given, part: &OpenPart) -> Option<Given> {
+    fn look(&mut self, given: Given, part: &OpenPart) -> Step {
         match given.progress {
             Progress::ToDo => self.compute(given, part),
-            Progress::Computing => Some(given),
+            Progress::Computing => Step::Waits(given),
             Progress::Computed(tried) => {
-                given.reply.with(answer_of(tried.made).0);
-                None
+                self.callers.answer(given.rank, answer_of(tried.made));
+                Step::Answered
             }
         }
     }
 
-    fn change(&mut self, mut given: Given, part: &mut OpenPart, ctx: &egui::Context) -> Step {
+    fn change(&mut self, mut given: Given, part: &mut OpenPart) -> Step {
         if matches!(given.progress, Progress::Computing) {
             return Step::Waits(given);
         }
-        if let Some(busy) = busy(part, ctx.text_edit_focused()) {
-            return self.wait(given, busy, ctx);
+        let is_typing = |reached: &Reached| reached.ctx.text_edit_focused();
+        if let Some(busy) = busy(part, self.reached.as_ref().is_some_and(is_typing)) {
+            return self.wait(given, busy);
         }
         given.waits_since = None;
         match given.progress {
             Progress::Computed(tried) if part.doc.is_unchanged_since(&tried.on) => {
-                let (answer, made) = answer_of(tried.made);
-                let Some(made) = made else {
-                    given.reply.with(answer);
+                let (made, report) = match tried.made {
+                    Ok(Done {
+                        part: Some(made),
+                        report,
+                        ..
+                    }) => (made, report),
+                    made => {
+                        self.callers.answer(given.rank, answer_of(made));
+                        return Step::Answered;
+                    }
+                };
+                // Called off or stopped just now, it does not land.
+                let Some(reply) = self.callers.answered_by_me(given.rank) else {
                     return Step::Answered;
                 };
                 commands::land(part, made);
                 SelectedByHand::follow(part);
-                Step::Landed(answer, given.reply)
+                Step::Landed(report, reply)
             }
             Progress::Computed(_) if given.tries >= TIMES_TRIED => {
-                given.reply.with(Refusal::ChangedMeanwhile.into());
+                let refusal = Refusal::ChangedMeanwhile;
+                self.callers.answer(given.rank, refusal.into());
                 Step::Answered
             }
-            _ => self
-                .compute(given, part)
-                .map_or(Step::Answered, Step::Waits),
+            _ => self.compute(given, part),
         }
     }
 
-    fn wait(&self, mut given: Given, busy: Busy, ctx: &egui::Context) -> Step {
+    fn wait(&self, mut given: Given, busy: Busy) -> Step {
         let since = *given.waits_since.get_or_insert_with(Instant::now);
         let left = self.waits_at_most.saturating_sub(since.elapsed());
         if left.is_zero() {
-            given.reply.with(Refusal::UserBusy(busy).into());
+            let refusal = Refusal::UserBusy(busy);
+            self.callers.answer(given.rank, refusal.into());
             return Step::Answered;
         }
         // The one frame of the wait, at its end; what the user does draws its
         // own before.
-        ctx.request_repaint_after(left);
+        if let Some(reached) = &self.reached {
+            reached.ctx.request_repaint_after(left);
+        }
         Step::Waits(given)
     }
 
-    fn compute(&mut self, mut given: Given, part: &OpenPart) -> Option<Given> {
-        if self.computing.is_none() {
-            let ctx = self.reached.as_ref()?.ctx.clone();
-            self.computing = Computing::begin(ctx);
+    fn compute(&mut self, mut given: Given, part: &OpenPart) -> Step {
+        let Some(Reached { computing, .. }) = &mut self.reached else {
+            return Step::Waits(given);
+        };
+        given.progress = Progress::ToDo;
+        if !computing.has_room_for(&given.command) {
+            return Step::Waits(given);
         }
         given.tries += 1;
         given.progress = Progress::Computing;
         let job = Job {
             rank: given.rank,
             part: part.doc.clone(),
-            selected: part.selected.last().clone(),
+            selected: given.selected.in_the_part_as_it_is(&part.doc),
             command: given.command.clone(),
-            wanted: Arc::downgrade(&given.wanted),
             before: self.before_each_try.clone(),
         };
-        if self.computing.as_ref().is_some_and(|by| by.takes(job)) {
-            return Some(given);
+        if computing.takes(job) {
+            return Step::Waits(given);
         }
-        given.reply.with(Refusal::Crashed.into());
-        None
+        self.callers.answer(given.rank, Refusal::Crashed.into());
+        Step::Answered
+    }
+}
+
+impl Given {
+    fn on(part: &OpenPart, came: Came) -> Self {
+        let Came {
+            rank,
+            path,
+            command,
+        } = came;
+        Self {
+            rank,
+            path,
+            command,
+            selected: SelectedAsItCame::on(part),
+            progress: Progress::ToDo,
+            tries: 0,
+            waits_since: None,
+        }
     }
 }
 
 /// Written at once, the hand being at rest: a window that is hidden draws no
 /// frame that would.
-fn saved(part: &mut OpenPart, lang: &Catalogue) -> Option<String> {
+fn saved(part: &mut OpenPart) -> Result<(), PartFileError> {
     let OpenPart {
         doc,
         path,
         autosave,
         ..
     } = part;
-    autosave.write_if_due(&DiskFiles, doc, path, true, lang)
+    autosave.saved_if_due(&DiskFiles, doc, path)
 }
 
-fn answer_of(made: Result<Done, Refusal>) -> (Answer, Option<larissa_part::PartDocument>) {
+fn answer_of(made: Result<Done, Refusal>) -> Answer {
     match made {
-        Ok(Done { report, part, file }) => (Answer::Done { report, file }, part),
-        Err(refusal) => (refusal.into(), None),
+        Ok(Done { report, file, .. }) => Answer::Done { report, file },
+        Err(refusal) => refusal.into(),
     }
 }
 

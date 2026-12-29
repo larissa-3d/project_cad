@@ -41,7 +41,7 @@ Back to the [index](../README.md).
 | Where a command is done, on the screen or in the file, from one side to the other when the user opens or closes the part meanwhile | `mcp/src/session.rs` | `Session::carry_out`, `Session::with_application`, `Open` |
 | What a command asks of the part it works on, whichever of the two it is; a copy tried, then kept or dropped | `mcp/src/workplace.rs` | `Workplace::change`, `look`, `export`, `selection`; `tried` |
 | The part in its file: read, tried on, saved; and what is about files, which the application is never given | `mcp/src/session/in_the_file.rs` | `Workplace` for `Session` |
-| A command called off while it runs: nothing more of it is written | `mcp/src/called_off.rs` | `Session::carry_out_unless`, `WhileWanted` |
+| A command called off while it runs, or that the application no longer lets write: nothing more of it is written | `mcp/src/called_off.rs` | `Session::carry_out_unless`, `OnceLet` |
 | The most a model may give: a length, the copies of a pattern, and a variable either is written from | `mcp/src/ceilings.rs` | `within_reach`, `few_enough`, `once_changed` |
 | The copy a command works on, its operations folded into one step signed as a model's; the report of a shape, with the rules it laid and the points it joined | `mcp/src/attempt.rs` | `Attempt::apply`, `drawn_in`, `shape_drawn_in`, `go_to`, `kept` |
 | What a command did besides: a scale defined, a later step broken or not built, a section that lost its face, a blend reduced, a pattern brought to a full turn, a corner cut with no room left, areas a step of matter lost, left out or took for others; and the volume, once what the matter stands on changed | `mcp/src/consequences.rs` | `between` |

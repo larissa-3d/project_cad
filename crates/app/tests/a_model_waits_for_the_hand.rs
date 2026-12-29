@@ -1,6 +1,7 @@
 //! Slice 3 of #1369: a command of a model and the hand of the user on one part.
 //! A command does not cut a gesture short, the user's work is never lost to one
 //! that computes meanwhile, and nothing lands on a part it was not given for.
+//! No command holds up another, and a window held by a dialog holds up none.
 //! The whole transcription is in `a_model_works_in_the_open_application.rs`,
 //! and what the tests ask of the application in `a_model_beside/mod.rs`.
 //!
@@ -25,6 +26,22 @@
 //! - `a_part_left_for_another_while_a_command_computes_is_the_only_one_changed`:
 //!   the application answers `NotOpen`, and the server does it in the file, which
 //!   the report says
+//! - a dialog of the system's holds the window, which draws no frame: what is
+//!   open is told as it was last known, and another file worked on —
+//!   `a_dialog_holds_up_no_work_on_another_file`; a command on the part shown,
+//!   reads included, is refused past its wait and does not land once the dialog
+//!   is closed — `a_command_given_while_a_dialog_is_open_is_refused_and_never_lands`,
+//!   `a_command_that_computed_while_a_dialog_opened_is_refused_and_never_lands`;
+//!   it can be called off meanwhile —
+//!   `a_command_is_called_off_while_a_dialog_is_open`; and none that computes for
+//!   long is taken for one — `a_command_that_computes_for_long_is_no_dialog`
+//! - what only looks has a thread of its own —
+//!   `what_looks_is_answered_while_a_change_computes`
+//! - a command called off computes to its end, its result thrown away, and a new
+//!   thread takes over — `a_command_called_off_delays_none_of_those_after_it`.
+//!   Eight at most are at work at once, those left behind included; what comes
+//!   past them is still answered when it is called off, and is done once one of
+//!   them ends — `no_more_than_eight_commands_compute_at_once`
 
 mod a_model_beside;
 mod driver;
@@ -34,8 +51,8 @@ use std::time::Duration;
 
 use a_model_beside::{
     AModel, Gate, ON_THE_TOP, a_block_open, a_sketch_by_hand, a_sketch_of_the_model_s, answered,
-    frames_until, in_the_file, open_a_sketch_on_the_top, reached, still_waits, the_block_then,
-    what_stands,
+    frames_for, frames_until, in_the_file, open_a_sketch_on_the_top, reached, still_waits,
+    the_block_then, what_stands,
 };
 use driver::App;
 use glam::DVec3;
@@ -412,4 +429,193 @@ fn a_part_left_for_another_while_a_command_computes_is_the_only_one_changed() {
     driver::click(&mut app, "Accueil");
     let after = std::fs::read(driver::the_part_s_file(test, "Autre")).expect("its file");
     assert!(after == another, "the file of « Autre » was written");
+}
+
+fn a_block_shown(test: &str, at: &Meeting) -> (App, AModel) {
+    let mut app = reached(a_block_open(test), at);
+    let model = AModel::at_work_on_the_screen(&mut app, at);
+    (app, model)
+}
+
+fn a_dialog_is_open() -> String {
+    Refusal::UserBusy(Busy::InADialog).to_string()
+}
+
+/// The dialog is closed: frames enough for whatever is left to land.
+fn nothing_lands(app: &mut App, test: &str) {
+    frames_for(app, Duration::from_millis(400));
+    app.run();
+    assert_eq!(
+        what_stands(test, "Bloc"),
+        the_block_then(&[]),
+        "it landed after it was refused"
+    );
+}
+
+#[test]
+fn a_dialog_holds_up_no_work_on_another_file() {
+    let (test, at) = ("a_dialog_holds_up_no_work", Meeting::new());
+    let (_app, model) = a_block_shown(test, &at);
+
+    for (name, arguments, place) in [
+        ("open_part", json!({}), "on the screen"),
+        ("create_part", json!({"name": "Beside"}), "in the file"),
+        ("start_sketch", a_sketch_of_the_model_s(), "in the file"),
+        ("describe_part", json!({}), "in the file"),
+    ] {
+        let read = model.gives(name, arguments).answered_with_no_frame();
+        let report = read.unwrap_or_else(|said| panic!("{name} was refused: {said}"));
+        assert_eq!(report["done"], place, "{name}");
+    }
+}
+
+#[test]
+fn a_command_given_while_a_dialog_is_open_is_refused_and_never_lands() {
+    let (test, at) = ("given_while_a_dialog_is_open", Meeting::new());
+    let (mut app, model) = a_block_shown(test, &at);
+    app.state_mut()
+        .wait_for_the_window_at_most(Duration::from_millis(300));
+
+    for (name, arguments) in [
+        ("start_sketch", a_sketch_of_the_model_s()),
+        ("describe_part", json!({})),
+    ] {
+        let read = model.gives(name, arguments).answered_with_no_frame();
+        assert_eq!(read, Err(a_dialog_is_open()), "{name}");
+    }
+
+    assert!(a_dialog_is_open().contains("a dialog"));
+    app.state_mut().wait_for_the_window_at_most(LONG);
+    nothing_lands(&mut app, test);
+    let report = model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+    assert_eq!(report["done"], "on the screen");
+}
+
+#[test]
+fn a_command_that_computed_while_a_dialog_opened_is_refused_and_never_lands() {
+    let (test, at) = ("computed_while_a_dialog_opened", Meeting::new());
+    let (mut app, model) = a_block_shown(test, &at);
+    let gate = Gate::on(&mut app);
+    let given = model.gives("start_sketch", a_sketch_of_the_model_s());
+    gate.wait_for_try(&mut app, 1);
+    app.state_mut()
+        .wait_for_the_window_at_most(Duration::from_millis(300));
+
+    gate.let_go_of_all();
+    let read = given.answered_with_no_frame();
+
+    assert_eq!(read, Err(a_dialog_is_open()));
+    nothing_lands(&mut app, test);
+}
+
+#[test]
+fn a_command_is_called_off_while_a_dialog_is_open() {
+    let (test, at) = ("called_off_while_a_dialog_is_open", Meeting::new());
+    let (mut app, model) = a_block_shown(test, &at);
+    app.state_mut().wait_for_the_window_at_most(LONG);
+    let given = model.gives("start_sketch", a_sketch_of_the_model_s());
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(given.is_answered().is_none(), "it did not wait");
+
+    given.call_off();
+
+    let read = given.answered_with_no_frame();
+    assert_eq!(read, Err(Refusal::CalledOff.to_string()));
+    nothing_lands(&mut app, test);
+}
+
+#[test]
+fn a_command_that_computes_for_long_is_no_dialog() {
+    let (test, at) = ("computes_for_long", Meeting::new());
+    let (mut app, model) = a_block_shown(test, &at);
+    let gate = Gate::on(&mut app);
+    app.state_mut()
+        .wait_for_the_window_at_most(Duration::from_secs(1));
+    let given = model.gives("start_sketch", a_sketch_of_the_model_s());
+    gate.wait_for_try(&mut app, 1);
+
+    for _ in 0..5 {
+        still_waits(&mut app, &given);
+    }
+    gate.let_go_of_all();
+
+    let report = answered(&mut app, given).expect("it computed for long");
+    assert_eq!(report["done"], "on the screen");
+}
+
+#[test]
+fn what_looks_is_answered_while_a_change_computes() {
+    let (test, at) = ("what_looks_while_a_change_computes", Meeting::new());
+    let (mut app, model) = a_block_shown(test, &at);
+    let another = AModel::at_work_on_the_screen(&mut app, &at);
+    let gate = Gate::on(&mut app);
+    let change = model.gives("start_sketch", a_sketch_of_the_model_s());
+    gate.wait_for_try(&mut app, 1);
+
+    let look = another.gives("describe_part", json!({}));
+    gate.wait_for_try(&mut app, 2);
+    gate.let_go_alone(2);
+    let told = answered(&mut app, look).expect("the part is described");
+
+    assert_eq!(told["answer"]["steps"].as_array().map(Vec::len), Some(3));
+    assert!(change.is_answered().is_none(), "the change is still held");
+    let threads = gate.begun_on();
+    assert_ne!(threads[0], threads[1], "one thread does both");
+    gate.let_go_of_all();
+    answered(&mut app, change).expect("the change lands");
+    assert_eq!(sketches_of_the_model_s(test), 1);
+}
+
+#[test]
+fn a_command_called_off_delays_none_of_those_after_it() {
+    let (test, at) = ("called_off_delays_none", Meeting::new());
+    let (mut app, model) = a_block_shown(test, &at);
+    let gate = Gate::on(&mut app);
+    for (name, arguments) in [
+        ("start_sketch", a_sketch_of_the_model_s()),
+        ("describe_part", json!({})),
+    ] {
+        let held = gate.begun_on().len() + 1;
+        let given = model.gives(name, arguments.clone());
+        gate.wait_for_try(&mut app, held);
+        given.call_off();
+        let read = answered(&mut app, given);
+        assert_eq!(read, Err(Refusal::CalledOff.to_string()), "{name}");
+
+        let next = model.gives(name, arguments);
+        gate.wait_for_try(&mut app, held + 1);
+        gate.let_go_alone(held + 1);
+        answered(&mut app, next).unwrap_or_else(|said| panic!("{name}: {said}"));
+    }
+
+    gate.let_go_of_all();
+    frames_for(&mut app, Duration::from_millis(400));
+    assert_eq!(
+        what_stands(test, "Bloc"),
+        the_block_then(&[("sketch", true)]),
+        "the one called off landed"
+    );
+}
+
+#[test]
+fn no_more_than_eight_commands_compute_at_once() {
+    let (test, at) = ("no_more_than_eight_compute", Meeting::new());
+    let (mut app, model) = a_block_shown(test, &at);
+    let gate = Gate::on(&mut app);
+
+    for _ in 0..12 {
+        let given = model.gives("start_sketch", a_sketch_of_the_model_s());
+        frames_for(&mut app, Duration::from_millis(150));
+        given.call_off();
+        let read = answered(&mut app, given);
+        assert_eq!(read, Err(Refusal::CalledOff.to_string()));
+    }
+
+    let left_behind = gate.begun_on().len();
+    assert!((2..=8).contains(&left_behind), "{left_behind} at once");
+    let given = model.gives("start_sketch", a_sketch_of_the_model_s());
+    frames_for(&mut app, Duration::from_millis(150));
+    gate.let_go_of_all();
+    answered(&mut app, given).expect("a thread is free again");
+    assert_eq!(sketches_of_the_model_s(test), 1);
 }

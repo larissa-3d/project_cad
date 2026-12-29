@@ -16,6 +16,9 @@
 //! - `a_command_stopped_while_it_computes_is_called_off_whole`
 //! - `a_command_stopped_while_it_waits_for_the_hand_is_called_off`
 //! - `stopping_one_server_does_not_stop_the_next_one`
+//! - `a_stop_outlives_the_application_until_the_user_lets_the_model_go_on`: the
+//!   session says in its questions that it was stopped, and an application started
+//!   since shows it at once, no command being given to it
 //! - `with_no_model_the_application_is_what_it_was`: listened for, no frame is
 //!   asked for, the screen and the file are the same as without; that no thread
 //!   runs but the one that listens is not counted, the tests of one process
@@ -213,4 +216,39 @@ fn with_no_model_the_application_is_what_it_was() {
     app.run();
     std::thread::sleep(Duration::from_millis(500));
     assert!(!app.ctx.has_requested_repaint(), "a model at rest wakes it");
+}
+
+#[test]
+fn a_stop_outlives_the_application_until_the_user_lets_the_model_go_on() {
+    let (test, at) = ("a_stop_outlives_the_application", Meeting::new());
+    let (mut app, model) = open(test, &at);
+    model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+    click_the_pill(&mut app, STOP);
+    model.refused(&mut app, "start_sketch", a_sketch_of_the_model_s());
+    drop(app);
+
+    let mut app = reached(driver::open_again(test), &at);
+    driver::open_the_recent_part(&mut app, "Bloc");
+    assert!(the_pill(&app).is_empty(), "no model spoke to it yet");
+    let said = model.refused(&mut app, "start_sketch", a_sketch_of_the_model_s());
+
+    assert_eq!(said, Refusal::Stopped.to_string());
+    assert_eq!(the_pill(&app), [STOPPED, LET_IT_GO_ON]);
+    assert_eq!(
+        what_stands(test, "Bloc"),
+        the_block_then(&[("sketch", true)])
+    );
+    let told = model.done(&mut app, "describe_part", json!({}));
+    assert_eq!(told["done"], "on the screen");
+    assert_eq!(the_pill(&app), [STOPPED, LET_IT_GO_ON]);
+
+    click_the_pill(&mut app, LET_IT_GO_ON);
+    for _ in 0..2 {
+        model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+        assert_eq!(the_pill(&app), [AT_WORK, STOP], "it is stopped again");
+    }
+    assert_eq!(
+        what_stands(test, "Bloc"),
+        the_block_then(&[("sketch", true); 3])
+    );
 }

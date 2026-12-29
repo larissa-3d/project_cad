@@ -11,8 +11,9 @@ use crate::refusal::Refusal;
 use crate::report::Report;
 
 /// Carries one question and brings its answer, and decides nothing. `called_off`
-/// turns true when the command is no longer wanted: the application is told by
-/// [`Question::CallOff`], and its answer is waited for all the same.
+/// turns true when the command is no longer wanted: what is open is then waited
+/// for no more, and of a command the application is told by
+/// [`Question::CallOff`], its answer being waited for a moment more.
 pub trait RunningApplication {
     fn ask(
         &mut self,
@@ -29,6 +30,10 @@ pub enum NoAnswer {
     Gone,
     /// It answered in words this build does not read.
     Unreadable,
+    /// It runs, and did not answer within the time a question is given.
+    Silent,
+    /// The command was called off before what is open was answered.
+    CalledOff,
 }
 
 /// What the user is in the middle of, which a command does not cut short.
@@ -46,16 +51,20 @@ pub enum Busy {
     ReopeningAStep,
     #[error("looking at the part as it was at an earlier step")]
     AtAnEarlierStep,
+    /// One of the system's, which holds the whole window.
+    #[error("a dialog is open")]
+    InADialog,
 }
 
 impl Busy {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Dragging,
         Self::Drawing,
         Self::TypingAValue,
         Self::InAPanel,
         Self::ReopeningAStep,
         Self::AtAnEarlierStep,
+        Self::InADialog,
     ];
 }
 
@@ -66,8 +75,16 @@ pub enum Unanswered {
     OtherVersion { ours: String, theirs: String },
     #[error("the application is of another version: restart Claude Code or the application")]
     Unreadable,
-    #[error("the application went away: it is not known whether that was done, read_part tells")]
-    GoneMeanwhile,
+    #[error("no answer of the application: it is not known whether that was done, read_part tells")]
+    NotKnownToBeDone,
+    #[error("the application does not answer: nothing was done, try again in a moment")]
+    Silent,
+    #[error("the command is too long to be given to the application: ask for less at once")]
+    QuestionTooLong,
+    #[error("the answer is too long to be given: a change may be done anyway, read_part tells")]
+    AnswerTooLong,
+    #[error("the answer cannot be written: a change may be done anyway, read_part tells")]
+    AnswerNotWritten,
     #[error("the application opens and closes that part: nothing was done, try again")]
     OpenedMeanwhile,
     #[error("the application is not running, and shows no part: give the path of one")]
@@ -126,10 +143,13 @@ impl Application {
     pub fn look(&mut self, called_off: &dyn Fn() -> bool) -> Result<(), Refusal> {
         let question = Question::Open {
             version: self.version.clone(),
+            stopped: self.is_stopped,
         };
         self.screen = Screen::NotRunning;
         match self.way.ask(&question, called_off) {
             Err(NoAnswer::NotRunning | NoAnswer::Gone) => Ok(()),
+            Err(NoAnswer::Silent) => Err(Unanswered::Silent.into()),
+            Err(NoAnswer::CalledOff) => Err(Refusal::CalledOff),
             Ok(Answer::Open { version, .. }) if version != self.version => {
                 Err(Unanswered::OtherVersion {
                     ours: self.version.clone(),
@@ -207,14 +227,18 @@ impl Application {
         let may_have_changed = !command.only_looks() && command.exports().is_none();
         match self.way.ask(&question, called_off) {
             Ok(Answer::Done { report, file }) => Ok(Some(Made { report, file })),
-            Ok(Answer::Refused(said)) => Err(Refusal::SaidByTheApplication(said)),
+            Ok(Answer::Refused(said)) => {
+                // The user may close the application before it is asked again.
+                self.is_stopped |= said == Refusal::Stopped.to_string();
+                Err(Refusal::SaidByTheApplication(said))
+            }
             Ok(Answer::NotOpen) | Err(NoAnswer::NotRunning) => Ok(None),
-            Ok(Answer::Open { .. }) | Err(NoAnswer::Gone | NoAnswer::Unreadable)
-                if may_have_changed =>
-            {
-                Err(Unanswered::GoneMeanwhile.into())
+            Ok(Answer::Open { .. }) | Err(_) if may_have_changed => {
+                Err(Unanswered::NotKnownToBeDone.into())
             }
             Err(NoAnswer::Gone) => Ok(None),
+            Err(NoAnswer::Silent) => Err(Unanswered::Silent.into()),
+            Err(NoAnswer::CalledOff) => Err(Refusal::CalledOff),
             Ok(Answer::Open { .. }) | Err(NoAnswer::Unreadable) => {
                 Err(Unanswered::Unreadable.into())
             }

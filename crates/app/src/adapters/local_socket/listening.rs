@@ -10,10 +10,10 @@ use std::time::Duration;
 
 use interprocess::local_socket::prelude::*;
 use interprocess::local_socket::{Listener, ListenerOptions, Stream};
-use larissa_mcp::{Answer, Question};
+use larissa_mcp::{Answer, Question, Refusal, Unanswered};
 
 use super::Address;
-use super::lines::{self, Broken};
+use super::lines::{self, Broken, NotSaid};
 use crate::ports::models::{Heard, Reply, Said};
 
 /// How long is waited after a server that could not be let in: the system is
@@ -38,6 +38,7 @@ pub struct Listening {
 struct Door {
     hears: Box<dyn Fn(Heard) + Send + Sync>,
     is_closed: AtomicBool,
+    longest_message: usize,
     streams: Mutex<Vec<Weak<Stream>>>,
 }
 
@@ -51,6 +52,7 @@ pub fn listen(
     let door = Arc::new(Door {
         hears: Box::new(hears),
         is_closed: AtomicBool::new(false),
+        longest_message: at.longest_message,
         streams: Mutex::default(),
     });
     let letting_in = thread::Builder::new()
@@ -174,20 +176,32 @@ fn let_in(held: &Held, door: &Arc<Door>) {
     }
 }
 
+/// Says one answer after the other. The conversation ends when one cannot be
+/// said: a server that would wait for it learns that it does not come.
+fn answer(stream: &Stream, to_say: mpsc::Receiver<Answer>, longest: usize) {
+    for answer in to_say {
+        let instead = match lines::said(stream, &answer, longest) {
+            Ok(()) => continue,
+            Err(NotSaid::Broken(_)) => break,
+            Err(NotSaid::TooLong) => Unanswered::AnswerTooLong,
+            Err(NotSaid::Unwritable) => Unanswered::AnswerNotWritten,
+        };
+        let refused = Answer::from(Refusal::from(instead));
+        if lines::said(stream, &refused, longest).is_err() {
+            break;
+        }
+    }
+    lines::end(stream);
+}
+
 /// Hears one server to its end. What it is answered is written by a thread of
 /// its own: a server slow to read holds nobody.
 fn converse(server: u64, stream: Stream, door: &Door) {
     let stream = Arc::new(stream);
     door.keep(&stream);
     let (answers, to_say) = mpsc::channel::<Answer>();
-    let written = stream.clone();
-    let writing = thread::Builder::new().spawn(move || {
-        for answer in to_say {
-            if lines::said(&written, &answer).is_err() {
-                break;
-            }
-        }
-    });
+    let (written, longest) = (stream.clone(), door.longest_message);
+    let writing = thread::Builder::new().spawn(move || answer(&written, to_say, longest));
     if writing.is_err() {
         return lines::end(&stream);
     }
@@ -196,7 +210,7 @@ fn converse(server: u64, stream: Stream, door: &Door) {
     let mut asked = BufReader::new(&*stream);
     let mut was_heard = false;
     loop {
-        let said = match lines::next(&mut asked) {
+        let said = match lines::next(&mut asked, longest) {
             Err(Broken::Gone | Broken::Unreadable) => break,
             Ok(Question::CallOff) if awaited.swap(false, Ordering::SeqCst) => Said::CalledOff,
             Ok(Question::CallOff) => continue,

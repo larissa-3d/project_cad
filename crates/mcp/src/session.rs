@@ -8,7 +8,7 @@ use chrono::{DateTime, Utc};
 use larissa_part::{Files, Folders, PartDocument, Picture};
 
 use crate::application::{Application, Made, RunningApplication, Unanswered};
-use crate::called_off::{CalledOff, WhileWanted};
+use crate::called_off::{CalledOff, OnceLet};
 use crate::command::Command;
 use crate::on_disk::OnDisk;
 use crate::pictures::{NothingToDrawWith, Pictures};
@@ -108,13 +108,11 @@ impl<F: Files> Session<F> {
         let pictured = thumbnail(self.pictures.as_mut(), &mut self.cannot_picture);
         if let Some(Open::InItsFile(open)) = &mut self.open {
             let path = open.path().to_path_buf();
-            let (files, application) = (&self.files, &mut self.application);
-            let lets_write = || {
-                application
-                    .lets_write_the_part(files, &path, &|| false)
-                    .is_ok()
-            };
-            open.picture_what_changed(files, (self.clock)(), pictured, lets_write);
+            let application = &mut self.application;
+            let lets_write = || application.lets_write_the_part(&self.files, &path, &|| false);
+            let is_wanted: CalledOff = Box::new(|| false);
+            let files = OnceLet::over(&self.files, &is_wanted, lets_write);
+            open.picture_what_changed(&files, (self.clock)(), pictured);
         }
     }
 }
@@ -188,12 +186,10 @@ impl<F: Files + Folders> Session<F> {
         };
         if let Some(to) = command.exports() {
             let bytes = file.ok_or(Unanswered::Unreadable)?;
-            self.application.lets_write(&self.called_off)?;
-            let files = WhileWanted {
-                files: &self.files,
-                called_off: &self.called_off,
-            };
-            files.write(to.path, &bytes)?;
+            let lets_write = || self.application.lets_write(&self.called_off);
+            let files = OnceLet::over(&self.files, &self.called_off, lets_write);
+            let written = files.write(to.path, &bytes);
+            written.map_err(|error| files.why(error.into()))?;
         }
         Ok(Some(report))
     }

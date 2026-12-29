@@ -21,7 +21,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
-use crate::a_model_at_work::{Disk, FOLDER, Model};
+use crate::a_model_at_work::{Disk, FOLDER, Journal, Model};
 
 /// The build both sides are of, unless a test says otherwise.
 pub const VERSION: &str = "2.4.0";
@@ -41,6 +41,9 @@ pub enum Next {
     GoneBefore,
     /// It goes away with it done on the screen, and has not said so.
     GoneOnceDone,
+    /// It is done on the screen, and nothing is said of it within the time a
+    /// question is given; the application still runs.
+    SilentOnceDone,
 }
 
 type Meanwhile = Box<dyn FnOnce(&mut Window) + Send>;
@@ -53,12 +56,18 @@ pub struct Window {
     pub is_stopped: bool,
     /// Whether it answers in words of another build, which nobody here reads.
     pub is_unreadable: bool,
+    /// What comes instead of an answer when it is asked what is open.
+    pub says_nothing: Option<NoAnswer>,
     pub next: Option<Next>,
     /// The names of the commands it was given, whatever became of each.
     pub given: Vec<String>,
     /// What the user does just before the question that many questions from now
     /// on what is open.
     meanwhile: Option<(usize, Meanwhile)>,
+    /// Whether this server spoke to it already: what the first question says of
+    /// a stop is news to it, and later ones are not.
+    knows_the_server: bool,
+    journal: Journal,
 }
 
 /// A handle on it, for the server and for the test.
@@ -74,9 +83,12 @@ impl AnApplication {
             selected: Selected::default(),
             is_stopped: false,
             is_unreadable: false,
+            says_nothing: None,
             next: None,
             given: Vec::new(),
             meanwhile: None,
+            knows_the_server: false,
+            journal: Journal::default(),
         })))
     }
 
@@ -86,6 +98,7 @@ impl AnApplication {
 
     /// A server on that disk with this application running beside it.
     pub fn a_server_on(&self, disk: &Disk) -> Model {
+        self.window().journal = disk.journal();
         let session = Model::session_on(disk)
             .with_pictures(Drawer("the server"))
             .with_application(self.clone(), VERSION);
@@ -114,7 +127,17 @@ impl AnApplication {
 
     pub fn quits(&self, disk: &Disk) {
         self.closes_the_part(disk);
-        self.window().is_running = false;
+        let mut window = self.window();
+        window.is_running = false;
+        window.is_stopped = false;
+        window.knows_the_server = false;
+    }
+
+    /// Another one is started, which knows nothing of what was said to the one
+    /// before it, and the user opens the part of that file.
+    pub fn starts_again_on(&self, path: &Path, disk: &Disk) {
+        self.window().is_running = true;
+        self.opens(path, disk);
     }
 
     /// The user does by hand, on the screen alone, what that command would.
@@ -216,7 +239,7 @@ impl RunningApplication for AnApplication {
 impl Window {
     fn answer(&mut self, question: Question, called_off: bool) -> Result<Answer, NoAnswer> {
         match question {
-            Question::Open { .. } => self.what_is_open(),
+            Question::Open { stopped, .. } => self.what_is_open(stopped),
             Question::Do { path, command } => {
                 if !self.is_running {
                     return Err(NoAnswer::NotRunning);
@@ -238,6 +261,10 @@ impl Window {
                         self.carry_out(command, called_off);
                         return Err(NoAnswer::Gone);
                     }
+                    Some(Next::SilentOnceDone) => {
+                        self.carry_out(command, called_off);
+                        return Err(NoAnswer::Silent);
+                    }
                     None => {}
                 }
                 Ok(self.carry_out(command, called_off))
@@ -246,7 +273,8 @@ impl Window {
         }
     }
 
-    fn what_is_open(&mut self) -> Result<Answer, NoAnswer> {
+    fn what_is_open(&mut self, stopped: bool) -> Result<Answer, NoAnswer> {
+        self.journal.lock().expect("the journal").push("asked");
         match self.meanwhile.take() {
             Some((1, what)) => what(self),
             Some((count, what)) => self.meanwhile = Some((count - 1, what)),
@@ -254,6 +282,12 @@ impl Window {
         }
         if !self.is_running {
             return Err(NoAnswer::NotRunning);
+        }
+        if let Some(instead) = self.says_nothing {
+            return Err(instead);
+        }
+        if !std::mem::replace(&mut self.knows_the_server, true) {
+            self.is_stopped |= stopped;
         }
         if self.is_unreadable {
             return Err(NoAnswer::Unreadable);

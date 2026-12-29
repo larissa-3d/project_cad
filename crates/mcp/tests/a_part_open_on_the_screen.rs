@@ -36,6 +36,9 @@
 //! - opened while a command computes on the file: nothing is written, and the
 //!   command is done once, on the screen —
 //!   `a_part_opened_while_a_command_computes_is_changed_on_the_screen`
+//! - whatever is written, the application is asked last, with nothing left to
+//!   read or to build between its answer and the write —
+//!   `the_application_is_asked_last_before_anything_is_written`
 //! - `open_part` with no path — `open_part_with_no_path_opens_the_one_on_the_screen`,
 //!   `open_part_with_no_path_says_when_there_is_none`,
 //!   `an_stl_opened_from_the_screen_keeps_its_unit`
@@ -58,7 +61,7 @@ use std::path::Path;
 
 use a_model_at_work::copies::a_short_line;
 use a_model_at_work::imports::{
-    THE_STEP_FILE, THE_STL_FILE, an_stl_file_open, read, the_block_in_step,
+    THE_STEP_FILE, THE_STL_FILE, a_step_file_open, an_stl_file_open, read, the_block_in_step,
 };
 use a_model_at_work::matter::{a_block, a_rectangle};
 use a_model_at_work::{Model, line};
@@ -402,4 +405,40 @@ fn with_no_application_the_report_says_in_the_file() {
     let drawn = beside_none.done("draw_line", line((0.0, 50.0), (30.0, 50.0)));
     assert_eq!(done_where(&drawn), "in the file");
     assert_eq!(made.steps_in_the_file().len(), 3);
+}
+
+#[test]
+fn the_application_is_asked_last_before_anything_is_written() {
+    for (made, name, arguments, files) in [
+        (a_rectangle(), "extrude", raise(), 1),
+        (a_block(), "undo", json!({}), 1),
+        (
+            a_block(),
+            "export_step",
+            json!({"path": "/exports/b.step"}),
+            1,
+        ),
+        (a_step_file_open(), "make_import_editable", json!({}), 1),
+        (a_short_line(), "create_part", json!({"name": "Other"}), 2),
+    ] {
+        let (mut model, _application) = in_a_file(&made);
+        if name == "create_part" {
+            // The part left is then written once more, with its picture.
+            model.done("draw_line", line((0.0, 50.0), (30.0, 50.0)));
+        }
+        let journal = made.disk.journal();
+        journal.lock().expect("the journal").clear();
+
+        model.done(name, arguments);
+
+        let told = journal.lock().expect("the journal").clone();
+        let written = told.iter().filter(|what| **what == "written").count();
+        assert_eq!(written, files, "{name}: {told:?}");
+        for two in told.windows(2) {
+            assert!(
+                two[1] != "written" || two[0] == "asked",
+                "{name}: something is done between the answer and the write: {told:?}"
+            );
+        }
+    }
 }

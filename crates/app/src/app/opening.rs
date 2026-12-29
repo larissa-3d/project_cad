@@ -43,6 +43,7 @@ impl CaoApp {
             self.import_step(path);
             return;
         }
+        self.models.is_opening(&path);
         match PartDocument::load(&DiskFiles, &path) {
             Ok(doc) => self.open_document(doc, path),
             Err(err) => self.error = Some(wording::part_file::say(self.remembered.lang(), &err)),

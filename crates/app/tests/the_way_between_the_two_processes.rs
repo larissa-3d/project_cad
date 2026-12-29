@@ -20,6 +20,9 @@
 //!     pub fn of(locations: &Locations) -> Self;         // what `main` uses, on both sides
 //!     pub fn in_folder(folder: &Path) -> Self;          // a folder of its own, made when listening
 //!     #[cfg(unix)] pub fn socket(&self) -> PathBuf;
+//!     /// The longest line said or heard there, on either side: 256 MB, pictures
+//!     /// and exports included, unless this is called.
+//!     pub fn taking_messages_of_at_most(self, bytes: usize) -> Self;
 //! }
 //! /// The application's side. Dropped, it is heard no more and the address is free.
 //! pub fn listen(at: &Address, hears: impl Fn(Heard) + Send + Sync + 'static)
@@ -28,7 +31,12 @@
 //! /// The server's side, the port of `larissa_mcp`. Connects when first asked,
 //! /// keeps its conversation, and begins another when the application went away.
 //! pub struct TheApplication;
-//! impl TheApplication { pub fn at(address: &Address) -> Self }
+//! impl TheApplication {
+//!     pub fn at(address: &Address) -> Self;
+//!     /// How long the answer to `Open` is waited for, and the one to a `Do` once
+//!     /// it is called off: 5 seconds unless this is called. Past it, `Silent`.
+//!     pub fn waiting_at_most(self, at_most: Duration) -> Self;
+//! }
 //! impl RunningApplication for TheApplication
 //! ```
 //!
@@ -46,6 +54,16 @@
 //! - `a_server_killed_in_the_middle_is_gone_and_the_next_one_is_heard`: with half
 //!   a question said, or with its question not answered yet
 //! - `a_command_called_off_is_told_once_and_its_answer_waited_for`
+//! - `what_is_open_never_answered_is_given_up`, and an answer that comes too late
+//!   is not taken for that of the next question;
+//!   `what_is_open_is_called_off_while_it_is_waited_for`;
+//!   `a_command_called_off_and_never_answered_is_given_up`
+//! - `an_answer_too_long_becomes_a_refusal_and_the_conversation_goes_on`,
+//!   `a_question_too_long_is_refused_before_it_is_said`: `Answer::Refused`, in
+//!   words that do not claim that nothing was done;
+//!   `a_line_that_never_ends_ends_its_conversation_alone`, on both sides
+//! - `a_server_nobody_can_answer_any_more_is_let_go_of`: on Linux alone, whose
+//!   system says that the other side stopped reading
 //! - `two_servers_are_told_apart_and_neither_waits_for_the_other`
 //! - `the_address_is_reached_by_its_user_alone`: a folder made for it, or one
 //!   that others could read
@@ -78,6 +96,7 @@ const AT_ONCE: Duration = Duration::from_secs(1);
 fn open() -> Question {
     Question::Open {
         version: "2.4.0".to_string(),
+        stopped: false,
     }
 }
 
@@ -299,7 +318,8 @@ fn killed_after_saying(address: &Address, bytes: &'static [u8]) -> thread::JoinH
         let mut line = String::new();
         let mut reader = BufReader::new(stream);
         reader.read_line(&mut line).expect("a question comes");
-        reader.get_mut().write_all(bytes).expect("it is said");
+        // One that hears enough of it goes away before the end.
+        let _ = reader.get_mut().write_all(bytes);
     })
 }
 
@@ -491,4 +511,199 @@ fn an_address_too_long_for_the_system_is_nobody_s() {
 
     assert!(matches!(refused, Err(NotListening::Failed(_))));
     is_told_at_once(&mut TheApplication::at(&address), "too long an address");
+}
+
+type Asked = Receiver<(Result<Answer, NoAnswer>, TheApplication)>;
+
+/// Asks on a thread of its own, so that a question that hangs fails the test.
+fn asking(mut server: TheApplication, question: Question, called_off: bool) -> Asked {
+    let (sender, asked) = mpsc::channel();
+    thread::spawn(move || {
+        let said = server.ask(&question, &|| called_off);
+        let _ = sender.send((said, server));
+    });
+    asked
+}
+
+fn said_to(asked: &Asked) -> (Result<Answer, NoAnswer>, TheApplication) {
+    asked
+        .recv_timeout(WITHIN)
+        .expect("the question is never given up")
+}
+
+/// The next question, the servers that go meanwhile let go of.
+fn next_question_of_any(heard: &Receiver<Heard>) -> (u64, Question, Reply) {
+    loop {
+        let Heard { server, said } = next(heard);
+        match said {
+            Said::Asked(question, reply) => return (server, question, reply),
+            Said::Gone => {}
+            Said::CalledOff => panic!("nothing was called off"),
+        }
+    }
+}
+
+#[test]
+fn what_is_open_never_answered_is_given_up() {
+    let meeting = Meeting::new();
+    let (_listening, heard) = keeping(&meeting.address());
+    let server = TheApplication::at(&meeting.address()).waiting_at_most(Duration::from_secs(1));
+
+    let asked = asking(server, open(), false);
+    let (_, _, late) = next_question(&heard);
+    let (said, server) = said_to(&asked);
+    assert_eq!(said, Err(NoAnswer::Silent));
+    late.with(nothing_open("too late"));
+
+    let asked = asking(server, open(), false);
+    let (_, _, reply) = next_question_of_any(&heard);
+    reply.with(nothing_open("in time"));
+    assert_eq!(said_to(&asked).0, Ok(nothing_open("in time")));
+}
+
+#[test]
+fn what_is_open_is_called_off_while_it_is_waited_for() {
+    let meeting = Meeting::new();
+    let (_listening, heard) = keeping(&meeting.address());
+    let server = TheApplication::at(&meeting.address()).waiting_at_most(WITHIN * 10);
+
+    let asked = asking(server, open(), true);
+
+    assert_eq!(said_to(&asked).0, Err(NoAnswer::CalledOff));
+    drop(heard);
+}
+
+#[test]
+fn a_command_called_off_and_never_answered_is_given_up() {
+    let meeting = Meeting::new();
+    let (_listening, heard) = keeping(&meeting.address());
+    let server = TheApplication::at(&meeting.address()).waiting_at_most(Duration::from_secs(1));
+
+    let asked = asking(server, a_line_drawn(), true);
+    let (_, _, _never) = next_question(&heard);
+
+    assert_eq!(said_to(&asked).0, Err(NoAnswer::Silent));
+}
+
+/// Longer than any message of these tests that is not meant to be too long.
+const AT_MOST: usize = 20_000;
+
+fn is_too_long(said: Result<Answer, NoAnswer>, what: &str) {
+    match said {
+        Ok(Answer::Refused(said)) => assert!(said.contains("too long"), "{what}: {said}"),
+        Ok(_) => panic!("{what} went through"),
+        Err(why) => panic!("{what}: {why:?}"),
+    }
+}
+
+#[test]
+fn an_answer_too_long_becomes_a_refusal_and_the_conversation_goes_on() {
+    let meeting = Meeting::new();
+    let address = meeting.address().taking_messages_of_at_most(AT_MOST);
+    let (_listening, heard) = keeping(&address);
+    let mut server = TheApplication::at(&address);
+    let mut spoke = Vec::new();
+    for (what, report, file) in [
+        ("pictures", a_report_with_pictures(), None),
+        ("an export", Report::default(), Some(a_picture_of(AT_MOST))),
+    ] {
+        let asked = asking(server, a_line_drawn(), false);
+        let (one, _, reply) = next_question(&heard);
+        reply.with(Answer::Done { report, file });
+        let (said, back) = said_to(&asked);
+        is_too_long(said, what);
+
+        let asked = asking(back, open(), false);
+        let (other, _, reply) = next_question(&heard);
+        reply.with(nothing_open("still there"));
+        let (said, back) = said_to(&asked);
+        assert_eq!(said, Ok(nothing_open("still there")), "after {what}");
+        spoke.extend([one, other]);
+        server = back;
+    }
+    spoke.dedup();
+    assert_eq!(spoke.len(), 1, "another conversation was begun");
+}
+
+#[test]
+fn a_question_too_long_is_refused_before_it_is_said() {
+    let meeting = Meeting::new();
+    let address = meeting.address().taking_messages_of_at_most(AT_MOST);
+    let (_listening, heard) = keeping(&address);
+    let Question::Do { command, .. } = a_line_drawn() else {
+        panic!("a line is drawn by a command");
+    };
+    let path = "a".repeat(AT_MOST).into();
+    let question = Question::Do { path, command };
+
+    let asked = asking(TheApplication::at(&address), question, false);
+    let (said, server) = said_to(&asked);
+
+    is_too_long(said, "a question");
+    let asked = asking(server, open(), false);
+    let (_, arrived, reply) = next_question_of_any(&heard);
+    assert_eq!(written(&arrived), written(&open()), "it was said");
+    reply.with(nothing_open("still there"));
+    assert_eq!(said_to(&asked).0, Ok(nothing_open("still there")));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_line_that_never_ends_ends_its_conversation_alone() {
+    use std::io::{ErrorKind, Read, Write};
+    use std::os::unix::net::UnixStream;
+
+    static ENDLESS: [u8; 5 * AT_MOST] = [b'a'; 5 * AT_MOST];
+
+    let meeting = Meeting::new();
+    let address = meeting.address().taking_messages_of_at_most(AT_MOST);
+    let (listening, heard) = keeping(&address);
+    let mut endless = UnixStream::connect(address.socket()).expect("it is reached");
+    endless.set_read_timeout(Some(WITHIN)).expect("a limit");
+    endless.set_write_timeout(Some(WITHIN)).expect("a limit");
+    // The other side goes away before the end of it.
+    let _ = endless.write_all(&ENDLESS);
+    let ended = endless.read_to_end(&mut Vec::new());
+    let still_open = |error: &std::io::Error| {
+        matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut)
+    };
+    assert!(
+        !ended.as_ref().is_err_and(still_open),
+        "it is still listened to"
+    );
+
+    let asked = asking(TheApplication::at(&address), open(), false);
+    let (_, _, reply) = next_question_of_any(&heard);
+    reply.with(nothing_open("still there"));
+    assert_eq!(said_to(&asked).0, Ok(nothing_open("still there")));
+    drop(listening);
+
+    let meeting = Meeting::new();
+    let address = meeting.address().taking_messages_of_at_most(AT_MOST);
+    let said = killed_after_saying(&address, &ENDLESS);
+    let asked = asking(TheApplication::at(&address), open(), false);
+    assert_eq!(said_to(&asked).0, Err(NoAnswer::Unreadable));
+    said.join().expect("it was asked");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_server_nobody_can_answer_any_more_is_let_go_of() {
+    use std::io::Write;
+    use std::net::Shutdown;
+    use std::os::unix::net::UnixStream;
+
+    let meeting = Meeting::new();
+    let address = meeting.address();
+    let (_listening, heard) = keeping(&address);
+    let mut deaf = UnixStream::connect(address.socket()).expect("it is reached");
+    deaf.shutdown(Shutdown::Read).expect("it reads no more");
+    let question = serde_json::to_string(&a_line_drawn()).expect("it is written");
+    writeln!(deaf, "{question}").expect("a line");
+    let (server, _, reply) = next_question(&heard);
+
+    reply.with(Answer::NotOpen);
+
+    let gone = next(&heard);
+    assert!(matches!(gone.said, Said::Gone) && gone.server == server);
 }

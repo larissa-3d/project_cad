@@ -2,6 +2,9 @@ use larissa_part::PartDocument;
 
 use super::clamp_editor_to_document;
 use crate::screens::OpenPart;
+use crate::screens::blend::BlendState;
+use crate::screens::extrusion::ExtrusionState;
+use crate::screens::viewport::ViewportState;
 
 /// Puts on the screen the part a model's command made of the one shown, as
 /// going back in the history does, and leaves the view where it is. The user is
@@ -16,19 +19,25 @@ pub(crate) fn land(part: &mut OpenPart, made: PartDocument) {
         blend,
         ..
     } = part;
-    // Numbers only go back when the history was compacted.
-    let is_numbered_anew = made.history.next_number() < doc.history.next_number();
     *doc = made;
     clamp_editor_to_document(editor, doc);
+    follow_the_history(doc, viewport, extrusion, blend);
+    viewport.part_measure = Default::default();
+    autosave.touched();
+}
+
+/// Lets go of what was about the part as it stood, once its history is no longer
+/// where it was, whoever moved it.
+pub(crate) fn follow_the_history(
+    doc: &PartDocument,
+    viewport: &mut ViewportState,
+    extrusion: &mut ExtrusionState,
+    blend: &mut BlendState,
+) {
     extrusion.history_moved();
     blend.history_moved();
-    match is_numbered_anew {
-        true => viewport.forget_the_numbers(),
-        false => viewport.light_out(),
-    }
-    viewport.part_measure = Default::default();
+    viewport.light_out();
     if doc.body().is_empty() {
         viewport.close_section();
     }
-    autosave.touched();
 }

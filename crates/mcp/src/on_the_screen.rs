@@ -78,6 +78,10 @@ impl Workplace for OnTheScreen<'_> {
         Ok(report)
     }
 
+    fn may_compact(&self) -> Result<(), Refusal> {
+        Err(Refusal::CompactedByTheUser)
+    }
+
     fn look_with(
         &mut self,
         work: impl FnOnce(&PartDocument, &mut dyn Pictures) -> Result<Report, Refusal>,

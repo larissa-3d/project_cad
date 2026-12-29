@@ -21,6 +21,8 @@ pub enum Selected {
     OfThePart(Vec<Thing>),
     /// `sketch` is a rank among [`PartDocument::sketches`].
     InASketch { sketch: usize, of: Vec<Selection> },
+    /// Selected, and no longer there since.
+    Gone,
 }
 
 /// Why `selected` names nothing usable, as a model reads it.
@@ -41,6 +43,8 @@ pub enum NotSelected {
     #[error("no such edge as {edge} before step {step}: use describe_body with before_step")]
     NotBefore { edge: String, step: usize },
 }
+
+mod since;
 
 const SELECTED: &str = "selected";
 
@@ -211,6 +215,7 @@ pub(crate) fn told(selected: &Selected, part: &PartDocument) -> Result<Value, No
 fn names_of(selected: &Selected, part: &PartDocument) -> Result<Vec<String>, NotSelected> {
     let names: Option<Vec<String>> = match selected {
         Selected::Nothing => return Err(NotSelected::Nothing),
+        Selected::Gone => None,
         Selected::OfThePart(things) => things.iter().map(|thing| of_thing(part, thing)).collect(),
         Selected::InASketch { of, .. } if of.is_empty() => return Err(NotSelected::Nothing),
         Selected::InASketch { sketch, of } => part.sketches().get(*sketch).and_then(|drawing| {

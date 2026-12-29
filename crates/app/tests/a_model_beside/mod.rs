@@ -14,6 +14,12 @@
 //!     /// How long a command waits for the user's hand: 20 seconds, on the
 //!     /// clock and not in frames, unless this is called.
 //!     pub fn wait_for_the_hand_at_most(&mut self, at_most: Duration);
+//!     /// How long a command waits for the window itself, which a dialog of the
+//!     /// system's holds with no frame drawn: 20 seconds unless this is called.
+//!     /// Past it the answer is `Busy::InADialog`, from another thread than the
+//!     /// window's, and the command never lands. A command that computes while
+//!     /// frames are drawn does not wait for the window.
+//!     pub fn wait_for_the_window_at_most(&mut self, at_most: Duration);
 //!     /// `test-support`: called on the thread that computes a command, before
 //!     /// each time it is tried on a copy of the part.
 //!     pub fn before_each_try(&mut self, called: impl Fn() + Send + Sync + 'static);
@@ -21,11 +27,14 @@
 //! ```
 //!
 //! While a command computes or waits, no frame is asked for: the driver's `run`
-//! would never end. The thread that computes wakes the window.
+//! would never end. The thread that computes wakes the window. A window held by
+//! a dialog is one whose frames the test does not draw.
 
 #![allow(dead_code)]
 
+use std::collections::BTreeSet;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread::{self, ThreadId};
@@ -50,13 +59,20 @@ const WITHIN: Duration = Duration::from_secs(60);
 type Read = Result<Value, String>;
 
 pub struct AModel {
-    to_do: Sender<(Command, Sender<Read>)>,
+    to_do: Sender<ToDo>,
+}
+
+struct ToDo {
+    command: Command,
+    answer: Sender<Read>,
+    is_called_off: Arc<AtomicBool>,
 }
 
 /// A command given and not answered yet.
 pub struct Given {
     name: String,
     answer: Receiver<Read>,
+    is_called_off: Arc<AtomicBool>,
 }
 
 /// The application of `app` reached at that address, as `main` does it.
@@ -71,13 +87,19 @@ impl AModel {
     pub fn beside(at: &Meeting) -> Self {
         let way = TheApplication::at(&at.address());
         let folder = at.folder().join("parts");
-        let (to_do, given) = mpsc::channel::<(Command, Sender<Read>)>();
+        let (to_do, given) = mpsc::channel::<ToDo>();
         thread::spawn(move || {
             let mut session = Session::new(DiskFiles, chrono::Utc::now, Some(folder))
                 .with_application(way, this_version());
-            for (command, answer) in given {
+            for ToDo {
+                command,
+                answer,
+                is_called_off,
+            } in given
+            {
+                let called_off = move || is_called_off.load(Ordering::SeqCst);
                 let read = session
-                    .carry_out(command)
+                    .carry_out_unless(called_off, command)
                     .map(|report| serde_json::to_value(report).expect("a report is written"))
                     .map_err(|refusal| refusal.to_string());
                 let _ = answer.send(read);
@@ -98,12 +120,18 @@ impl AModel {
         let command = Command::read(name, arguments)
             .unwrap_or_else(|refusal| panic!("{name} is not read: {refusal}"));
         let (sender, answer) = mpsc::channel();
+        let is_called_off = Arc::new(AtomicBool::new(false));
         self.to_do
-            .send((command, sender))
+            .send(ToDo {
+                command,
+                answer: sender,
+                is_called_off: is_called_off.clone(),
+            })
             .expect("the model is still there");
         Given {
             name: name.to_string(),
             answer,
+            is_called_off,
         }
     }
 
@@ -131,6 +159,17 @@ impl Given {
             Err(TryRecvError::Empty) => None,
             Err(TryRecvError::Disconnected) => panic!("{}: the session is gone", self.name),
         }
+    }
+
+    /// The client of the model cancels it.
+    pub fn call_off(&self) {
+        self.is_called_off.store(true, Ordering::SeqCst);
+    }
+
+    /// The answer that comes while the window draws nothing, held by a dialog.
+    pub fn answered_with_no_frame(&self) -> Read {
+        let answered = self.answer.recv_timeout(WITHIN);
+        answered.unwrap_or_else(|_| panic!("{} waits for the window", self.name))
     }
 }
 
@@ -169,6 +208,13 @@ pub fn answered(app: &mut App, given: Given) -> Read {
     frames_until(app, &what, |_| given.is_answered())
 }
 
+pub fn frames_for(app: &mut App, time: Duration) {
+    let until = Instant::now() + time;
+    while Instant::now() < until {
+        a_frame(app);
+    }
+}
+
 /// Frames enough for a command to be heard, carried out and answered several
 /// times over: it is not, since it waits.
 pub fn still_waits(app: &mut App, given: &Given) {
@@ -190,6 +236,7 @@ pub struct Gate(Arc<(Mutex<Tries>, Condvar)>);
 struct Tries {
     begun_on: Vec<ThreadId>,
     let_go: usize,
+    let_go_alone: BTreeSet<usize>,
 }
 
 impl Gate {
@@ -205,7 +252,9 @@ impl Gate {
         let mut tries = tries.lock().expect("no test panicked holding it");
         tries.begun_on.push(thread::current().id());
         let rank = tries.begun_on.len();
-        let held = told.wait_timeout_while(tries, WITHIN, |tries| tries.let_go < rank);
+        let held = told.wait_timeout_while(tries, WITHIN, |tries| {
+            tries.let_go < rank && !tries.let_go_alone.contains(&rank)
+        });
         drop(held);
     }
 
@@ -224,6 +273,14 @@ impl Gate {
     /// Lets go the first `count` tries, held or to come.
     pub fn let_go(&self, count: usize) {
         self.0.0.lock().expect("no test panicked holding it").let_go = count;
+        self.0.1.notify_all();
+    }
+
+    /// Lets go the `rank`th try, those before it still held.
+    pub fn let_go_alone(&self, rank: usize) {
+        let mut tries = self.0.0.lock().expect("no test panicked holding it");
+        tries.let_go_alone.insert(rank);
+        drop(tries);
         self.0.1.notify_all();
     }
 
