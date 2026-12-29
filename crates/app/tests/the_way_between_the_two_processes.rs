@@ -81,9 +81,10 @@ use larissa_app::adapters::local_socket::{
 };
 use larissa_app::ports::models::{Heard, Reply, Said};
 use larissa_mcp::{
-    Answer, Command, NoAnswer, Note, PartOnScreen, Question, Report, RunningApplication, Shown,
-    View, Where,
+    Answer, Command, Held, NoAnswer, Note, PartOnScreen, PartTold, Question, Report,
+    RunningApplication, Shown, View, Where,
 };
+use larissa_part::PartDocument;
 use meeting::Meeting;
 use serde_json::{Value, json};
 
@@ -102,10 +103,26 @@ fn open() -> Question {
 
 fn a_line_drawn() -> Question {
     let arguments = json!({"sketch": 1, "from": {"x": 0.1, "y": -3}, "to": {"x": 1e-9, "y": 7}});
-    Question::Do {
-        path: "/parts/The \"big\" one\n\u{e9}.lpart".into(),
-        command: Command::read("draw_line", arguments).expect("it is read"),
-    }
+    let command = Command::read("draw_line", arguments).expect("it is read");
+    let held = Some(Held::Steps(vec![4, 9]));
+    given("/parts/The \"big\" one\n\u{e9}.lpart", &command, held)
+}
+
+fn given(path: &str, command: &Command, held: Option<Held>) -> Question {
+    let said = json!({"do": {
+        "path": path, "command": command, "held": held, "told": what_is_told(),
+    }});
+    serde_json::from_value(said).expect("it is read")
+}
+
+fn what_is_told() -> PartTold {
+    let made = "2026-12-29T08:00:00Z".parse().expect("a date");
+    let mut part = PartDocument::new("Bracket", made);
+    part.apply(larissa_part::Operation::CreateSketch {
+        plane: larissa_sketch::WorkPlane::XY,
+        on: None,
+    });
+    PartTold::of(&part, None)
 }
 
 fn nothing_open(version: &str) -> Answer {
@@ -208,13 +225,23 @@ fn every_message_goes_across_whole() {
                 stopped: true,
             },
         ),
-        (a_line_drawn(), Answer::NotOpen),
+        (a_line_drawn(), Answer::NotOpen { laid: true }),
         (a_line_drawn(), Answer::Refused("no\nsuch face".to_string())),
+        (
+            a_line_drawn(),
+            Answer::RefusedOnce {
+                said: "yours again".to_string(),
+                held: None,
+                told: what_is_told(),
+            },
+        ),
         (
             a_line_drawn(),
             Answer::Done {
                 report: a_report_with_pictures(),
                 file: Some(a_picture_of(2_000_000)),
+                held: Some(Held::WholePart),
+                told: what_is_told(),
             },
         ),
         (open(), nothing_open("2.4.0")),
@@ -394,7 +421,7 @@ fn a_server_killed_in_the_middle_is_gone_and_the_next_one_is_heard() {
             break;
         }
     }
-    reply.with(Answer::NotOpen);
+    reply.with(Answer::NotOpen { laid: false });
 
     let next_one = thread::spawn(move || ask(&mut TheApplication::at(&address), &open()));
     let (another, _, reply) = next_question(&heard);
@@ -469,9 +496,9 @@ fn two_servers_are_told_apart_and_neither_waits_for_the_other() {
     assert_ne!(first, second);
     let gone = next(&heard);
     assert!(matches!(gone.said, Said::Gone) && gone.server == second);
-    not_yet.with(Answer::NotOpen);
+    not_yet.with(Answer::NotOpen { laid: false });
     let answered = slow.join().expect("the server's side holds");
-    assert_eq!(answered, Ok(Answer::NotOpen));
+    assert_eq!(answered, Ok(Answer::NotOpen { laid: false }));
 }
 
 #[cfg(unix)]
@@ -609,7 +636,12 @@ fn an_answer_too_long_becomes_a_refusal_and_the_conversation_goes_on() {
     ] {
         let asked = asking(server, a_line_drawn(), false);
         let (one, _, reply) = next_question(&heard);
-        reply.with(Answer::Done { report, file });
+        reply.with(Answer::Done {
+            report,
+            file,
+            held: None,
+            told: what_is_told(),
+        });
         let (said, back) = said_to(&asked);
         is_too_long(said, what);
 
@@ -633,8 +665,7 @@ fn a_question_too_long_is_refused_before_it_is_said() {
     let Question::Do { command, .. } = a_line_drawn() else {
         panic!("a line is drawn by a command");
     };
-    let path = "a".repeat(AT_MOST).into();
-    let question = Question::Do { path, command };
+    let question = given(&"a".repeat(AT_MOST), &command, None);
 
     let asked = asking(TheApplication::at(&address), question, false);
     let (said, server) = said_to(&asked);
@@ -702,7 +733,7 @@ fn a_server_nobody_can_answer_any_more_is_let_go_of() {
     writeln!(deaf, "{question}").expect("a line");
     let (server, _, reply) = next_question(&heard);
 
-    reply.with(Answer::NotOpen);
+    reply.with(Answer::NotOpen { laid: false });
 
     let gone = next(&heard);
     assert!(matches!(gone.said, Said::Gone) && gone.server == server);

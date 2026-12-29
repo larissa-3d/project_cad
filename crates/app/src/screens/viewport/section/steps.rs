@@ -130,10 +130,7 @@ impl Section {
                 self.field = SectionField::Face;
                 false
             }
-            None => {
-                self.keep_where_read(document, reading);
-                true
-            }
+            None => self.keep_where_read(document, reading),
         }
     }
 

@@ -8,15 +8,22 @@ Back to the [crate page](README.md).
 | Changing the variables, and what is refused | `part/src/document/variables.rs` | `PartDocument::change_variable`, `Refused`, `Use`, `uses_of`, `formula_of` |
 | What later steps lost to what was done last, what became of the areas they stand on, and whether it is under the matter | `part/src/document/since.rs` | `PartDocument::since`, `Since`, `AreasSince` |
 | The variables through a compaction | `part/src/compaction/variables.rs` | `compact_variables`, `Renumbered` |
+| Recording an operation, undo, redo, going back, compacting, and the part's version | `part/src/document/recording.rs` | `PartDocument::apply`, `undo`, `redo`, `rewind_to`, `compact_history`, `version` |
+| What a step rests on: the steps and the variables whose change could change it | `part/src/document/resting.rs` | `PartDocument::rests_on` → `RestsOn`, `is_laid_on_matter` |
+| What the models hold: one hold each, of the whole part or of a step and those that joined it, in memory alone, taken over by the part that lands | `part/src/document/holds.rs` | `PartDocument::hold`, `hold_with`, `may_hold`, `release`, `held_by`, `steps_held_by`, `holders`, `who_holds`, `take_held_off`, `was_held_off`, `copy_to_work_on`, `copy_to_work_on_as`, `take_holds_of` |
+| All the models keep the hand off, read once for the lines and the rows that say it | `part/src/document/kept_off.rs` | `PartDocument::kept_off` → `KeptOff` |
+| What a gesture would change, held against the holds before it is done; a new way to change a part has to ask it | `part/src/document/guard.rs` | `held_off_by`, `may_be_opened`, `Touched`, `touched_by`, `touched_putting_in`, `touched_crossing` |
 | The `.lpart` file (zip) | `part/src/document.rs` | `PartDocument`, `SCHEMA_VERSION = 2` |
 
 - A part read from a STEP file: the bodies another program drew, one for each solid, named after the
   file and held as they were read, with no history to replay and never written back over the file nor
   beside it; nothing that would change it is recorded — a stroke, a blend, a rule, a variable — and
   every change refused (#1185, #1216)
-  File: `part/src/document/reference.rs`, `part/src/document.rs`, `part/src/document/insertion.rs`,
+  File: `part/src/document/reference.rs`, `part/src/document/recording.rs`,
+  `part/src/document/insertion.rs`,
   `part/src/document/variables.rs`
-  Way in: `PartDocument::imported`, `is_reference`, `bodies`, `Refused::Reference`
+  Way in: `PartDocument::imported`, `is_reference`, `digest_of_the_reference`, `bodies`,
+  `Refused::Reference`
 - That reference made a part of its own: a new part whose first step is the import of the STEP file,
   the bytes and the name of which the reference kept, or why it is not made one — an STL, several
   bodies, a file too long. The import is read once for every replay of an open part, never undone nor
@@ -26,7 +33,7 @@ Back to the [crate page](README.md).
   File: `part/src/document/reference.rs`, `part/src/history/import.rs`,
   `part/src/document.rs`, `part/src/compaction.rs`
   Way in: `PartDocument::made_editable`, `why_not_editable`, `NotEditable`, `stands_on_an_import`,
-  `Import`, `Operation::Import`, `StepKind::Import`, `History::import`, `History::floor`,
+  `Import`, `Import::digest`, `Operation::Import`, `StepKind::Import`, `History::import`, `History::floor`,
   `History::can_compact`;
   `part/tests/an_import_is_made_a_part_of_its_own.rs`
 - That part written in the file asked for and named after it: refused at a path that is not a
@@ -52,7 +59,8 @@ Back to the [crate page](README.md).
   the steps; one opened at a time, a section saved giving every one opened back to the rule; read
   only while its section stands, kept through an undo redone or a rewind brought forward, forgotten
   once a new operation drops what was undone or a compaction does (#1108)
-  File: `part/src/document/sections.rs`, `part/src/document.rs`, `part/src/document/insertion.rs`,
+  File: `part/src/document/sections.rs`, `part/src/document/recording.rs`,
+  `part/src/document/insertion.rs`,
   `part/src/document/design.rs`
   Way in: `PartDocument::section_choice`, `set_section_choice`, `open_section_by_hand`,
   `choices_on_recording`, `forget_choices_past`, `PartState::section_stands`

@@ -51,6 +51,47 @@ Drawing something new after an undo erases that tail: the part has taken
 another direction, and keeping the old branch would leave a redo that no longer
 follows from what is on screen.
 
+## A step put in among the others
+
+A step made while the part is read to an earlier key step goes in after that
+one, and the later steps replay on top. A fillet or a chamfer does as a sketch or
+an extrusion does (#1370), though it is no key step: it stands on the key step
+before it. So a part read through a key step shows the blends standing on it, and
+what is put in next goes after them. A blend the kernel declines there records
+nothing; a later step that loses its edge stays, and is said broken.
+
+Its operation is still the last in the list, so undo takes it back first.
+
+## What a model holds, and the part's version
+
+A model holds a step while it works on it, or the whole part. The hold covers the
+step and all it rests on: its sketch, the section under that sketch, the
+variables under their sizes, and every step of matter before a step laid on a
+face or an edge, which does not say which of them shaped it. What the model puts
+in after the step it holds joins it, and is held with it.
+
+What would change a held step by hand is refused whole, in `larissa_part` and
+before anything is done:
+
+- a stroke, a change, a variable, a section's eye, a deletion;
+- matter put in under a held step laid on a face or an edge;
+- an undo, a redo or a step back in the history, judged on every operation it
+  would cross;
+- compacting, while anything at all is held.
+
+So is opening a held step to change it, which the application asks before it opens
+anything. What goes back over a held step asks first whether to interrupt the
+model.
+
+A model works in a copy that carries every hold but its own, and the part that lands takes over
+the holds of the one it replaces, but for a step that is gone.
+
+The version of a part is a number that every change raises, undo and redo
+included. It never goes down, so a part undone back to what it was is not taken
+for the one it was.
+
+Both are in memory alone. No file holds them, and they tell no two parts apart.
+
 ## The points, and why they are not recomputed
 
 A "trait" operation does not keep two positions but two **references**: either
@@ -78,7 +119,7 @@ a volume are named as their rows above name them. Undone steps stay listed,
 dimmed, and the current one stands lit. Clicking a line puts the part back in
 the state it was in just after that step; a sketch's line reopens it from its
 menu, and a link at the foot asks before compacting. A line a command of a model
-made reads « modèle ».
+made reads « modèle », and one a model keeps the hand off « réservé ».
 
 ## Extrusion in the history
 

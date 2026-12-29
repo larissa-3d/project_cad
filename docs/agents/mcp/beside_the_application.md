@@ -9,7 +9,7 @@ what the window does with it.
 
 | What one is after | File | Way in |
 | --- | --- | --- |
-| The application's side: a command done on the part it shows, lent, the new part handed back | `mcp/src/on_the_screen.rs` | `carry_out_on_the_screen`, `Done` |
+| The application's side: a command done on the part it shows, lent, the new part handed back | `mcp/src/on_the_screen.rs` | `carry_out_on_the_screen`, `Beside`, `Done` |
 | The port to a running application, what its screen last showed, whether the user stopped the model, and why it does not serve | `mcp/src/application.rs` | `RunningApplication`, `NoAnswer`, `Busy`, `Unanswered` |
 | What the two say to one another, a line of JSON each | `mcp/src/messages.rs`, `mcp/src/base64.rs` | `Question`, `Answer`, `PartOnScreen` |
 | What the user selected, and the name `selected`, replaced by the names of what is before a command is carried out | `mcp/src/selection.rs`, `mcp/src/command/selecting.rs` | `Selected`, `named_in`, `NotSelected`, `ReadSelection` |
@@ -25,12 +25,20 @@ In the application:
 | The commands given: tried on a copy, waiting for the hand, put on the screen | `app/src/models_at_work.rs` | `ModelsAtWork::carry_on`, `look_again` |
 | What is answered with no frame of the window: what is open, a command called off, a stop, a window held by a dialog | `app/src/models_at_work/callers.rs` | `Callers::hear`, `watch` |
 | The threads that compute, one for the changes and one for what only looks | `app/src/models_at_work/computing.rs` | `Computing::takes`, `has_room_for` |
+| What a command made, landing on the part it was tried on | `app/src/models_at_work/landing.rs` | `ModelsAtWork::land` |
+| What the user took back from each model, and what is held on the part shown against what its session says as a command comes | `app/src/models_at_work/what_they_hold.rs` | `WhatTheyHold::hears`, `takes_back`, `open_under` |
+| What is held given back to the user | `app/src/models_at_work/taking_back.rs` | `ModelsAtWork::take_back` |
+| The steps of the user's a model broke, until they are looked at, built again or gone | `app/src/models_at_work/broken_by_a_model.rs` | `broken_between`, `BrokenByAModel` |
 | What was selected as a command came | `app/src/models_at_work/selected_as_it_came.rs` | `SelectedAsItCame` |
 | The same, from the application's frame | `app/src/app/models_beside.rs` | `CaoApp::be_reached_at`, `wait_for_the_hand_at_most`, `wait_for_the_window_at_most` |
 | What the user is in the middle of | `app/src/screens/busy.rs` | `busy` |
 | What the user selected last | `app/src/screens/selected_by_hand.rs` | `SelectedByHand::follow`, `last` |
-| The part a command made put in the place of the one shown | `app/src/commands/landing.rs` | `land`, `follow_the_history`, which Undo calls too |
-| The pill, and its button | `app/src/screens/model_pill/` | `ModelPill`, `show` |
+| The part a command made put in the place of the one shown, whose holds it takes over | `app/src/commands/landing.rs` | `land`, `follow_the_history`, which Undo calls too |
+| The pills, and what their buttons ask | `app/src/screens/model_pill/`, `app/src/models_at_work/pills.rs` | `pills`, `Asks`, `room_for`, `show_the_pills` |
+| Where what floats over the view stands, for the pills to keep clear of it | `app/src/ui/over_the_view.rs` | `stands`, `all` |
+| The question before a model is interrupted | `app/src/screens/interruption/`, `app/src/screens/ribbon/questions.rs` | `Interruption`, `asks_to_interrupt`, `ask_to_compact` |
+| The holds against the gestures of a frame: the pills, the answer, the refusal said | `app/src/app/what_is_held.rs` | `settle` |
+| The names of what is held, and the sentences about it | `app/src/wording/hold.rs` | `what`, `refused`, `broke` |
 
 ## How a command reaches the screen
 
@@ -49,7 +57,9 @@ In the application:
   20 seconds at most, before it is tried and again before it lands. The wait is
   on the clock and draws no frame. What only looks, and an export, never waits.
 - When the user changed the part meanwhile, it is tried again on the part as it
-  is now, three times in all, then refused.
+  is now, three times in all, then refused. A model that was told of the part
+  before is then refused once with what changed, whether it holds something or
+  not, and so is a command whose wait ended on a change; given again, it is done.
 - The file is written before the answer goes. When it cannot be, the change
   stays on the screen, the report notes `not_saved` with the reason, and the
   application tries again at its next frames.
@@ -59,6 +69,10 @@ In the application:
   A window at rest draws no frame either: the watch wakes it halfway, and only
   one that does not come is taken for held.
 - `compact_history` is refused: it cannot be undone, and the user does it.
+- In a file, what is there is compared whole, byte for byte, with what the
+  session last read or wrote, just before the write. When it differs, be it by the
+  eye of a section, the command is done again on the part read afresh, three times
+  in all, and refused as any change is when a step differs. A picture is left out.
 - The pill is there from the first command of a server until that server ends.
   « Arrêter » refuses the command under way and every change after it, until
   « Laisser continuer ».
@@ -74,6 +88,9 @@ chosen for a fillet or a chamfer, what is taken in a sketch, the row lit in the
 panel. It outlives its tool, and ends when the part changes. An area lit in the
 panel has no case in `Selection`: a command given `selected` is then refused,
 saying that nothing is selected.
+
+With a step held, it is the same thing in the part as it stands there; one made
+after the step held is refused, saying so.
 
 It is taken when the command comes, and kept while it waits or is done again. A
 face or a line goes by a number that another may bear after an undo: what was
@@ -121,8 +138,9 @@ the first is closed.
 - What the application did not answer to is not done again when it may have
   changed the part: the refusal says that it is not known. What only looks, and
   an export, is done on the file.
-- Nothing is kept of a part while it is on the screen. Once it is there no more
-  its file is read again, with neither `ChangedOnDisk` nor a note.
+- Of a part on the screen the session keeps only what it was told, a light list
+  and never the part. Once the part is there no more its file is read, and held
+  against that list ([how](holding_a_step.md)).
 - Stopped by the user, a session changes and writes nothing more, thumbnails
   included, and answers what only looks. The application going away does not
   lift it.

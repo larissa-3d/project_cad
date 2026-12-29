@@ -34,6 +34,10 @@ pub fn refused(lang: &Catalogue, document: &PartDocument, refused: &Refused) -> 
         ),
         Refused::Gone => lang.t("variables.gone"),
         Refused::Reference => lang.t("variables.reference"),
+        Refused::Held(held_off) => {
+            let held = wording::hold::what(lang, document, held_off.hold);
+            lang.t_with("variables.held", &[("held", &held)])
+        }
     }
 }
 

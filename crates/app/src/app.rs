@@ -21,6 +21,7 @@ mod put_away;
 mod settings_window;
 mod start_menu;
 mod unit_question;
+mod what_is_held;
 
 pub use crate::screens::viewport::EDGE_REACH;
 pub use about_window::{this_version, version_shown};
@@ -158,10 +159,11 @@ impl CaoApp {
         let mut asked: Vec<Command> = Vec::new();
 
         // The extrusion's panel or a sketch opened since wins over the edge
-        // panel; and a new chamfer lands at the end of the part, which the
-        // view does not show while the part is read to an earlier step.
-        let lands_unseen = !viewport.is_read_whole() && blend.reopened.is_none();
-        if lands_unseen || extrusion.is_active() || editor.active_sketch().is_some() {
+        // panel; and a new chamfer has no edge to take while the part is read
+        // to a step before any matter.
+        let reads_matter = viewport.reads_matter(doc);
+        let no_edge_to_take = !reads_matter && blend.reopened.is_none();
+        if no_edge_to_take || extrusion.is_active() || editor.active_sketch().is_some() {
             blend.close();
         }
         let mut drawn = screens::ribbon::Drawn {
@@ -171,7 +173,7 @@ impl CaoApp {
             blend,
         };
         ribbon.section_on = viewport.section().is_some();
-        ribbon.read_to_an_earlier_step = !viewport.is_read_whole();
+        ribbon.reads_matter = reads_matter;
         asked.extend(ribbon.show(ui, &settings, &mut drawn, lang));
         if std::mem::take(&mut ribbon.about_asked) {
             self.about_open = !self.about_open;
@@ -190,9 +192,13 @@ impl CaoApp {
             .into_iter()
             .map(|command| blend.answering(command))
             .filter(|command| {
-                let read_whole = viewport.is_read_whole();
                 crate::screens::ribbon::is_enabled(
-                    *command, doc, editor, extrusion, blend, read_whole,
+                    *command,
+                    doc,
+                    editor,
+                    extrusion,
+                    blend,
+                    reads_matter,
                 )
             }),
         );
@@ -258,8 +264,6 @@ impl CaoApp {
         let finish_on = settings.shortcuts.chord_for(Command::FinishSketch);
         let finished = screens::sketch_pill::SketchPill::of(doc, editor, finish_on, lang)
             .is_some_and(|pill| screens::sketch_pill::show(ui.ctx(), view.response.rect, &pill));
-        let free = (view.response.rect, editor.active_sketch().is_some());
-        self.models.show_the_pill(ui.ctx(), free, lang);
         let mut worked_on = screens::SketchContext {
             document: doc,
             editor,
@@ -290,6 +294,13 @@ impl CaoApp {
         if let Some(asked) = over_the_view {
             changed |= commands::run(asked, &mut worked_on, ribbon, viewport, blend);
         }
+        let around = what_is_held::Around {
+            ribbon,
+            viewport,
+            blend,
+        };
+        let rect = view.response.rect;
+        changed |= what_is_held::settle(ui, &mut self.models, rect, &mut worked_on, around);
 
         if changed {
             autosave.touched();

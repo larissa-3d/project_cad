@@ -17,6 +17,7 @@ use crate::screens::variables::{NAMING, offered};
 use crate::ui::chip::{ChipKind, chip};
 use crate::ui::floating_panel::tool_panel;
 use crate::ui::formula_field::{Offer, formula_field};
+use crate::ui::over_the_view;
 use crate::ui::primary_button::primary_button;
 use crate::ui::secondary_button::secondary_button;
 use crate::ui::theme::tokens::SPACING_XXL;
@@ -83,8 +84,8 @@ fn choose_a_sketch(
     if read.is_empty() {
         return;
     }
-    let area = egui::Area::new(egui::Id::new("extrusion_sketches"));
-    area.order(egui::Order::Foreground)
+    let shown = egui::Area::new(egui::Id::new("extrusion_sketches"))
+        .order(egui::Order::Foreground)
         .fixed_pos(at)
         .show(ctx, |ui| {
             egui::Frame::popup(ui.style()).show(ui, |ui| {
@@ -99,6 +100,7 @@ fn choose_a_sketch(
                 });
             });
         });
+    over_the_view::stands(ctx, shown.response.rect);
 }
 
 /// What the panel holds, section by section, and the command a click in it

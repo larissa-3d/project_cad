@@ -24,8 +24,10 @@ Back to the [crate page](README.md).
   File: `app/src/models_at_work.rs`, `app/src/models_at_work/`, `app/src/app/models_beside.rs`,
   `app/src/ports/models.rs`,
   `app/src/adapters/local_socket.rs`, `app/src/screens/busy.rs`,
-  `app/src/screens/selected_by_hand.rs`, `app/src/screens/model_pill/`, `app/src/main.rs`
-  Way in: `CaoApp::be_reached_at`, `ModelsAtWork::carry_on`, `Callers::hear`, `busy`, `SelectedByHand::follow`
+  `app/src/screens/selected_by_hand.rs`, `app/src/screens/model_pill/`,
+  `app/src/screens/interruption/`, `app/src/app/what_is_held.rs`, `app/src/main.rs`
+  Way in: `CaoApp::be_reached_at`, `ModelsAtWork::carry_on`, `Callers::hear`, `busy`, `SelectedByHand::follow`,
+  `what_is_held::settle`
 
 - The about box, in a window over whatever is open: the name, the version the build was given and
   the third-party licences; « À propos » on the start menu and in the ribbon's header opens and

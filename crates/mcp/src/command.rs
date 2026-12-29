@@ -1,13 +1,13 @@
 //! The one table of the commands: what each is called, what it takes and what
 //! carries it out. A tool listed is a tool handled, since both are read here.
 
-use larissa_part::PartDocument;
 use schemars::JsonSchema;
 use schemars::generate::SchemaSettings;
 use serde::de::{DeserializeOwned, Error};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Map, Value};
 
+use crate::part_read::PartRead;
 use crate::refusal::Refusal;
 use crate::report::Report;
 use crate::selection::{self, Selected};
@@ -28,6 +28,7 @@ mod erasing;
 mod exporting;
 mod extruding;
 mod history;
+mod holding;
 mod looking;
 mod measuring;
 mod mirroring;
@@ -60,6 +61,7 @@ use erasing::Erase;
 use exporting::{ExportStep, ExportStl};
 use extruding::{Extrude, Revolve};
 use history::{CompactHistory, GoBackToStep, Redo, Undo};
+use holding::{Hold, Release};
 use looking::{LookAtPart, ReadPart};
 use measuring::Measure;
 use mirroring::Mirror;
@@ -203,6 +205,8 @@ commands! {
     rename_variable: RenameVariable,
     delete_variable: DeleteVariable,
     describe_variables: DescribeVariables,
+    hold: Hold,
+    release: Release,
     undo: Undo,
     redo: Redo,
     go_back_to_step: GoBackToStep,
@@ -226,12 +230,21 @@ impl Command {
         !self.only_looks() && !self.is_about_files() && self.exports().is_none()
     }
 
+    /// Whether it asks for a hold, by names that may be old.
+    pub(crate) fn takes_a_hold(&self) -> bool {
+        matches!(*self.asked, Asked::Hold(_))
+    }
+
+    pub(crate) fn releases(&self) -> bool {
+        matches!(*self.asked, Asked::Release(_))
+    }
+
     pub(crate) fn takes_what_is_selected(&self) -> bool {
         selection::is_named_in(&self.arguments)
     }
 
     /// The same command, `selected` replaced by the names of what is.
-    pub(crate) fn naming(self, selected: &Selected, part: &PartDocument) -> Result<Self, Refusal> {
+    pub(crate) fn naming(self, selected: &Selected, part: &PartRead<'_>) -> Result<Self, Refusal> {
         match self.takes_what_is_selected() {
             true => Self::read(
                 self.name,

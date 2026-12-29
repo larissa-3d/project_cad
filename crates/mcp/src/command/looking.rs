@@ -21,7 +21,7 @@ use crate::refusal::Refusal;
 use crate::report::Report;
 use crate::workplace::Workplace;
 
-/// Tells the whole part in one short text, a line for each thing, and changes nothing: the best way to start on a part, or to look at it again after a change. In order: its steps, with those undone, broken or not built; its variables; its sketches, how each lies and what holds its dimensions; the matter, its volume and size; its faces, each with its kind, a place on it, its normal, its area and the step that made it; its edges, each with its two ends, its length and the faces it lies between. Millimetres and degrees. Every name in it is one the commands take, and those of the faces and edges are of the part as it stands now. Of a part of hundreds of faces it says how many are left out. For more: describe_sketch gives the points, lines and rules of a sketch, describe_body the corners.
+/// Tells the whole part in one short text, a line for each thing, and changes nothing: the best way to start on a part, or to look at it again after a change. In order: its steps, with those undone, broken or not built; its variables; its sketches, how each lies and what holds its dimensions; the matter, its volume and size; its faces, each with its kind, a place on it, its normal, its area and the step that made it; its edges, each with its two ends, its length and the faces it lies between. Millimetres and degrees. Every name in it is one the commands take, and those of the faces and edges are of the part as it stands now, or just after the step held, the later ones being marked `later`. Of a part of hundreds of faces it says how many are left out. For more: describe_sketch gives the points, lines and rules of a sketch, describe_body the corners.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ReadPart {}
@@ -30,7 +30,7 @@ impl Carried for ReadPart {
     const ONLY_LOOKS: bool = true;
 
     fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
-        workplace.look(|document| Ok(Report::answering(Value::String(describing::told(document)))))
+        workplace.look(|read| Ok(Report::answering(Value::String(describing::told(read)))))
     }
 }
 
@@ -62,7 +62,7 @@ impl Carried for LookAtPart {
     const ONLY_LOOKS: bool = true;
 
     fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
-        workplace.look_with(|document, pictures| self.shown(document, pictures))
+        workplace.look_with(|read, pictures| self.shown(&read.here, pictures))
     }
 }
 
@@ -81,8 +81,12 @@ impl LookAtPart {
             return Err(NotShown::NothingToSee.into());
         }
         let in_matter = part.sketches_in_matter();
+        let is_later = |rank: usize| {
+            let step = part.step_of_sketch(rank);
+            step.is_some_and(|step| part.comes_later(step))
+        };
         let (not_drawn, sketches): (Vec<usize>, Vec<usize>) = (0..part.sketches().len())
-            .filter(|rank| Some(*rank) != sketch)
+            .filter(|rank| Some(*rank) != sketch && !is_later(*rank))
             .partition(|rank| in_matter.contains(rank));
         let asked = Asked {
             part,

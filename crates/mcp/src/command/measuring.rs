@@ -34,7 +34,11 @@ impl Carried for Measure {
     const ONLY_LOOKS: bool = true;
 
     fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
-        workplace.look(|document| {
+        workplace.look(|part| {
+            let document = match self.sketch {
+                Some(_) => part.whole,
+                None => &*part.here,
+            };
             let read = match (self.sketch, &self.of, self.inside) {
                 (None, Some(of), None) => of_the_body::read(document, of)?,
                 (Some(number), Some(of), None) => {

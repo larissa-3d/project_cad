@@ -34,6 +34,7 @@ impl PartDocument {
             }
             _ => {
                 self.forget_choices_past(made);
+                self.changed();
                 None
             }
         }
@@ -94,6 +95,9 @@ impl PartDocument {
         let broken = self.broken_steps();
         let made_from = |(_, opened_at): (usize, usize)| {
             let number = self.history.number_at(opened_at)?;
+            if self.comes_later(number) {
+                return None;
+            }
             let operation = self.raised_as(number)?;
             let sketch = (0..self.sketches().len()).find(|rank| operation.is_made_from(*rank))?;
             (!broken.contains(&number) && self.does_something(number)).then_some(sketch)

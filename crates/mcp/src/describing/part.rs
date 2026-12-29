@@ -10,20 +10,40 @@ use serde_json::{Map, Value, json};
 use super::kinds;
 use super::sections::sections;
 use crate::names;
+use crate::part_read::PartRead;
 use crate::steps;
 
-pub(crate) fn part(document: &PartDocument) -> Value {
+/// The part whole: what comes after the step held is said `later`.
+pub(crate) fn part(read: &PartRead<'_>) -> Value {
+    let document = read.whole;
+    let mut steps = steps(document);
+    steps.retain(|(position, _)| !document.history.operations()[*position].takes_no_line());
+    let is_later = |step: Option<u32>| step.is_some_and(|step| read.is_later(step));
+    for (position, said) in &mut steps {
+        let number = document.history.number_at(*position);
+        if is_later(number.and_then(|number| document.step_of(number))) {
+            said["later"] = json!(true);
+        }
+    }
+    let mut sections = sections(document);
+    for (said, kept) in sections.iter_mut().zip(document.sections()) {
+        if is_later(document.step_of_section(kept.id)) {
+            said["later"] = json!(true);
+        }
+    }
+    let steps: Vec<Value> = steps.into_iter().map(|(_, said)| said).collect();
     json!({
         "name": document.name(),
         "reference": document.is_reference(),
         "millimeters_per_unit": document.has_scale().then(|| document.scale()),
-        "steps": steps(document),
-        "sections": sections(document),
+        "steps": steps,
+        "sections": sections,
     })
 }
 
-/// The lines of the history, undone ones included.
-fn steps(document: &PartDocument) -> Vec<Value> {
+/// What was done to the part, undone or not, each with its place in the list:
+/// the lines of the history, and between them what takes none.
+pub(super) fn steps(document: &PartDocument) -> Vec<(usize, Value)> {
     let broken = document.broken_steps();
     let mut started = 0;
     let mut steps = Vec::new();
@@ -35,14 +55,15 @@ fn steps(document: &PartDocument) -> Vec<Value> {
         };
         started += usize::from(opens_a_sketch);
         let number = document.history.number_at(position);
-        if let Some(number) = number.filter(|_| !operation.takes_no_line()) {
+        if let Some(number) = number {
             let undone = position >= document.history.applied();
             let line = Line {
                 document,
                 number,
                 undone,
             };
-            steps.push(Value::Object(line.read(operation, sketch, &broken)));
+            let said = line.read(operation, sketch, &broken);
+            steps.push((position, Value::Object(said)));
         }
     }
     steps

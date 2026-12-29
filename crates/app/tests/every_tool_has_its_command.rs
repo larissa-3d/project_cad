@@ -22,10 +22,9 @@
 //! - a part renamed, moved to another folder or thrown away, a folder made or
 //!   renamed, in the library's column: nothing, on purpose. It is the user's
 //!   files that are looked after there, not a part that is built
-//! - a sketch, an extrusion or a section put in the middle of the history, while
-//!   the part is read back to an earlier step (`PartDocument::insert_after`):
-//!   nothing. A model goes back with `go_back_to_step` and loses what followed,
-//!   or changes the step that is there
+//! - a step put in the middle of the history, while the part is read back to an
+//!   earlier step (`PartDocument::insert_after`): `hold`, then the command that
+//!   makes the step
 //! - a volume or a section shown, seen through or hidden, the matter in front
 //!   of a sketch, the camera: nothing, being ways to look
 //! - several things selected before an action: nothing, a command naming what it
@@ -223,7 +222,7 @@ answered!(for_an_operation, the_operations, Operation, {
 });
 
 /// The commands of a model that answer neither table, and what they are for.
-const BESIDES: [(&str, &str); 11] = [
+const BESIDES: [(&str, &str); 13] = [
     ("create_part", "the start screen's « Créer »"),
     ("open_part", "the library's column, and « Importer »"),
     ("list_parts", "the library's column, read"),
@@ -238,6 +237,11 @@ const BESIDES: [(&str, &str); 11] = [
     ("look_at_part", "the view, seen"),
     ("read_selection", "what the user selected, read"),
     ("go_back_to_step", "a click on a line of the history"),
+    (
+        "hold",
+        "a click on a step of the step reader, to work there",
+    ),
+    ("release", "the step reader brought back to the end"),
 ];
 
 fn both_tables() -> Vec<(&'static str, Answer)> {

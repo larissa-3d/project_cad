@@ -16,9 +16,9 @@
 //!
 //! Read through one of its key steps, as the step reader reads it, the part
 //! shown is its design replayed through the step that key step opens, each
-//! step whole as it now stands: the reader is not the undo stack, which walks
-//! the order things were typed in. A volume past that step is not replayed,
-//! and leaves neither matter nor ghost.
+//! step whole as it now stands, and the blends standing on it: the reader is not
+//! the undo stack, which walks the order things were typed in. A volume past
+//! them is not replayed, and leaves neither matter nor ghost.
 
 use std::collections::BTreeMap;
 
@@ -61,7 +61,16 @@ pub(crate) struct Showing {
     states: BTreeMap<u32, VolumeState>,
     planes: Vec<WorkPlane>,
     ghosts: Vec<Ghost>,
-    stops_at: Option<u32>,
+    pub(crate) stops_at: Option<u32>,
+}
+
+impl Showing {
+    pub(crate) fn through(stop: u32) -> Self {
+        Self {
+            stops_at: Some(stop),
+            ..Self::default()
+        }
+    }
 }
 
 impl PartDocument {
@@ -80,8 +89,9 @@ impl PartDocument {
 
     /// The part shown as read through its `key_step`th key step in effect —
     /// an import, a sketch, an extrusion, a revolution or a section kept: the
-    /// design's steps replayed through the one it opens, each whole as it now
-    /// stands, none after it. Through the last, or past it, the part shown.
+    /// design's steps replayed up to the next key step, each whole as it now
+    /// stands, the blends standing on that one with it. Through the last, or
+    /// past it, the part shown.
     pub fn shown_through(&self, states: &BTreeMap<u32, VolumeState>, key_step: usize) -> Shown {
         match where_reading_stops(&self.history, key_step) {
             Some(stop) => self.replayed_showing(not_opaque(states), Some(stop)),
@@ -124,7 +134,8 @@ impl PartDocument {
                 states,
                 planes: self.sketches().iter().map(|sketch| sketch.plane).collect(),
                 ghosts: Vec::new(),
-                stops_at,
+                // A part read through a step is shown no further.
+                stops_at: stops_at.or(self.stops_at()),
             },
         );
         Shown {
@@ -142,18 +153,16 @@ fn not_opaque(states: &BTreeMap<u32, VolumeState>) -> BTreeMap<u32, VolumeState>
         .collect()
 }
 
-/// The number of the operation opening the step of the design in effect that
-/// follows the one the `key_step`th key step in effect opens; nothing when no
-/// key step in effect comes after it, the part then being read whole.
-fn where_reading_stops(history: &History, key_step: usize) -> Option<u32> {
-    let read = history.place_of_key_step(key_step)?;
-    history.place_of_key_step(key_step + 1)?;
-    history.opening_after(read)
+/// The number of the operation opening the key step in effect that follows the
+/// `key_step`th; nothing when none does, the part then being read whole.
+pub(crate) fn where_reading_stops(history: &History, key_step: usize) -> Option<u32> {
+    let next = history.place_of_key_step(key_step + 1)?;
+    history.steps()[next].operations().first().copied()
 }
 
 impl PartState {
     /// Whether the replay of the part shown stops at the operation of that
-    /// number, the first after the key step the part is read through.
+    /// number, the key step after the one the part is read through.
     pub(crate) fn stops_at(&self, number: u32) -> bool {
         self.showing.stops_at == Some(number)
     }

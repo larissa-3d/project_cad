@@ -13,7 +13,8 @@ impl PartDocument {
     /// rule would be refused. A rule that cannot hold is refused like any
     /// other, and then nothing is recorded and the dimension stays: the two are
     /// tried on a copy before either is applied, since a refused rule leaves the
-    /// history and would leave the erase standing in it alone.
+    /// history and would leave the erase standing in it alone. Nor is anything
+    /// done in a sketch a model holds.
     pub fn lay_in_place_of(
         &mut self,
         sketch: usize,
@@ -23,8 +24,11 @@ impl PartDocument {
         let Some(drawn) = self.sketches().get(sketch) else {
             return false;
         };
-        let scale = self.scale();
         let mut trial = drawn.clone();
+        if self.held_off_by(&self.touched_drawing_in(sketch)).is_some() {
+            return false;
+        }
+        let scale = self.scale();
         trial.erase_dimension(target);
         for element in &in_place.erased {
             trial.erase(*element);
@@ -34,7 +38,7 @@ impl PartDocument {
             return false;
         }
 
-        let opened = self.history.mark();
+        let (opened, version) = (self.history.mark(), self.version);
         self.apply(Operation::EraseMany {
             sketch,
             elements: in_place.erased,
@@ -48,6 +52,7 @@ impl PartDocument {
         if laid == Some(crate::outcome::Outcome::RuleRefused) {
             self.undo();
             self.history.drop_what_was_undone();
+            self.version = version;
             return false;
         }
         self.history.fold_into_one_gesture(opened);

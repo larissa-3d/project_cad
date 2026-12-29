@@ -171,11 +171,7 @@ impl Ribbon {
         let header_width = self.header(ui, layout, &mut asked, side, lang);
         ui.separator();
 
-        let state = drawn.context(
-            settings,
-            lang,
-            (self.section_on, !self.read_to_an_earlier_step),
-        );
+        let state = drawn.context(settings, lang, (self.section_on, self.reads_matter));
 
         // The open tab, then whatever sits at the top level outside any group. A
         // button's own label must never wrap: a row that no longer fits the widest

@@ -49,12 +49,13 @@ impl Section {
     /// read as any key step is, the one opened by hand before it given back
     /// to the rule; or the one it was reopened from, changed. Kept again
     /// later, it changes the same one — while the part still has it: undone
-    /// or deleted, keeping it makes a new one.
+    /// or deleted, keeping it makes a new one. False when a model holds it off,
+    /// and nothing is kept.
     pub(in crate::screens::viewport) fn keep_where_read(
         &mut self,
         document: &mut PartDocument,
         reading: &mut Reading,
-    ) {
+    ) -> bool {
         let to = self.asked();
         let standing = document.sections();
         let editing = self
@@ -66,9 +67,12 @@ impl Section {
             }
             None => {
                 reading.record(document, Operation::SaveSection(to));
-                self.editing = document.sections().last().map(|kept| kept.id);
+                if !document.was_held_off() {
+                    self.editing = document.sections().last().map(|kept| kept.id);
+                }
             }
         }
+        !document.was_held_off()
     }
 }
 

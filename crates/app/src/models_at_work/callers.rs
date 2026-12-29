@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use larissa_mcp::{Answer, Busy, Command, PartOnScreen, Question, Refusal};
+use larissa_mcp::{Answer, Busy, Command, Held, PartOnScreen, PartTold, Question, Refusal};
 
 use crate::app::this_version;
 use crate::ports::models::{Heard, Reply, Said};
@@ -56,8 +56,19 @@ struct Awaited {
 /// A command given, which the window has not seen yet.
 pub(super) struct Came {
     pub rank: u64,
+    pub server: u64,
     pub path: PathBuf,
     pub command: Command,
+    pub session: Session,
+    /// The part as the model was last told of it, by its session.
+    pub told: Option<PartTold>,
+}
+
+/// What a server says that its session holds, with a command.
+pub(super) struct Session {
+    pub held: Option<Held>,
+    /// Whether an application was given that hold before.
+    pub laid: bool,
 }
 
 impl Default for Callers {
@@ -93,14 +104,31 @@ impl Callers {
                 drop(known);
                 reply.with(answer);
             }
-            Said::Asked(Question::Do { path, command }, reply) => {
-                self.take(server, (path, command), reply, ctx);
+            Said::Asked(
+                Question::Do {
+                    path,
+                    command,
+                    held,
+                    laid,
+                    told,
+                },
+                reply,
+            ) => {
+                let came = Came {
+                    rank: 0,
+                    server,
+                    path,
+                    command,
+                    session: Session { held, laid },
+                    told,
+                };
+                self.take(came, reply, ctx);
                 ctx.request_repaint();
             }
             // Told as `Said::CalledOff`, and answered by nothing.
             Said::Asked(Question::CallOff, _) => {}
             Said::CalledOff => {
-                self.refuse(|given| given.server == server, || Refusal::CalledOff);
+                self.call_off(server);
                 ctx.request_repaint();
             }
             Said::Gone => {
@@ -113,16 +141,11 @@ impl Callers {
         }
     }
 
-    fn take(
-        self: &Arc<Self>,
-        server: u64,
-        (path, command): (PathBuf, Command),
-        reply: Reply,
-        ctx: &egui::Context,
-    ) {
+    fn take(self: &Arc<Self>, came: Came, reply: Reply, ctx: &egui::Context) {
+        let server = came.server;
         let mut known = self.known();
         known.servers.entry(server).or_default();
-        let only_looks = command.only_looks();
+        let only_looks = came.command.only_looks();
         if known.is_stopped(server) && !only_looks {
             drop(known);
             return reply.with(Refusal::Stopped.into());
@@ -136,11 +159,7 @@ impl Callers {
             for_the_window_since: Some(Instant::now()),
         };
         known.awaited.insert(rank, given);
-        known.came.push(Came {
-            rank,
-            path,
-            command,
-        });
+        known.came.push(Came { rank, ..came });
         if !known.is_watched {
             let (callers, ctx) = (self.clone(), ctx.clone());
             let watching = thread::Builder::new().spawn(move || callers.watch(&ctx));
@@ -226,6 +245,16 @@ impl Callers {
         }
     }
 
+    pub fn is_there(&self, server: u64) -> bool {
+        self.known().servers.contains_key(&server)
+    }
+
+    /// Whether that server is there, and was not stopped.
+    pub fn is_at_work(&self, server: u64) -> bool {
+        let known = self.known();
+        known.servers.contains_key(&server) && !known.is_stopped(server)
+    }
+
     pub fn is_any_there(&self) -> bool {
         !self.known().servers.is_empty()
     }
@@ -255,6 +284,23 @@ impl Callers {
         for server in self.known().servers.values_mut() {
             server.is_stopped = is_stopped;
         }
+    }
+
+    /// One the window has not seen yet is taken from it, and answered as not
+    /// done: what its session holds was laid nowhere.
+    fn call_off(&self, server: u64) {
+        let mut known = self.known();
+        let unseen = known.came.extract_if(.., |came| came.server == server);
+        let unseen: Vec<u64> = unseen.map(|came| came.rank).collect();
+        let untaken = known
+            .awaited
+            .extract_if(.., |rank, _| unseen.contains(rank));
+        let untaken: Vec<Awaited> = untaken.map(|(_, given)| given).collect();
+        drop(known);
+        for given in untaken {
+            given.reply.with(Answer::NotOpen { laid: false });
+        }
+        self.refuse(|given| given.server == server, || Refusal::CalledOff);
     }
 
     /// Answers every command that `is_refused` picks.

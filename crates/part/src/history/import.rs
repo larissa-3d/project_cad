@@ -1,6 +1,7 @@
 //! The STEP file a part stands on, kept whole as the first thing done to it.
 
 use std::fmt;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Arc, OnceLock};
 
 use larissa_solid::Body;
@@ -34,6 +35,7 @@ pub struct Import {
     bytes: Arc<Vec<u8>>,
     read: Arc<OnceLock<Result<Vec<Body>, Unread>>>,
     packed: Arc<OnceLock<Vec<u8>>>,
+    digest: Arc<OnceLock<u64>>,
 }
 
 impl Import {
@@ -43,6 +45,7 @@ impl Import {
             bytes: Arc::new(bytes.into()),
             read: Arc::default(),
             packed: Arc::default(),
+            digest: Arc::default(),
         }
     }
 
@@ -61,6 +64,16 @@ impl Import {
 
     pub(crate) fn bytes(&self) -> &[u8] {
         &self.bytes
+    }
+
+    /// A digest of its name and of its bytes, made at the first call and kept:
+    /// the same for the same file in every process of one build.
+    pub fn digest(&self) -> u64 {
+        *self.digest.get_or_init(|| {
+            let mut digest = DefaultHasher::new();
+            (&self.name, &self.bytes).hash(&mut digest);
+            digest.finish()
+        })
     }
 
     pub(crate) fn is_too_long(&self) -> bool {
@@ -125,6 +138,12 @@ impl History {
     /// the part would have lost the file it stands on.
     pub(super) fn floor(&self) -> usize {
         usize::from(self.import().is_some())
+    }
+
+    /// Where rewinding to `applied` operations stops: no further than the last,
+    /// nor than the import.
+    pub(crate) fn nearest_to(&self, applied: usize) -> usize {
+        applied.min(self.operations.len()).max(self.floor())
     }
 
     /// Whether there is anything to compact: something was done to the part,

@@ -1,6 +1,6 @@
 //! Why a command was not carried out, said to the model that gave it.
 
-use larissa_part::{FileError, PartFileError};
+use larissa_part::{FileError, PartDocument, PartFileError};
 
 use crate::application::{Busy, Unanswered};
 use crate::bad_formula::BadFormula;
@@ -8,10 +8,12 @@ use crate::cut_values::CutKind;
 use crate::file_words::FileWhy;
 use crate::not_built::NotBuilt;
 use crate::not_exported::NotExported;
+use crate::not_held::{HoldLost, Unheld};
 use crate::not_made_editable::NotMadeEditable;
 use crate::not_shown::NotShown;
 use crate::place::Spot;
 use crate::selection::NotSelected;
+use crate::steps;
 use crate::variable_words::NameWhy;
 
 /// Nothing is left of a command refused: not in the part, not in its file.
@@ -29,8 +31,22 @@ pub enum Refusal {
     NowhereToSave,
     #[error(transparent)]
     File(FileWhy),
-    #[error("the file changed outside: nothing done, the part was read again, look at it first")]
-    ChangedOnDisk,
+    #[error("nothing done, the part changed outside, now at version {version}: {changed}")]
+    ChangedSince { version: u64, changed: String },
+    #[error("nothing was done, the user took {0} back: you hold nothing any more")]
+    TakenBack(String),
+    /// A hold that is no more, and what else is news to the model: one refusal
+    /// for both.
+    #[error("{unheld}; the part changed too, now at version {version}: {changed}")]
+    UnheldAndChanged {
+        unheld: Box<Refusal>,
+        version: u64,
+        changed: String,
+    },
+    #[error(transparent)]
+    HoldLost(#[from] HoldLost),
+    #[error(transparent)]
+    Unheld(#[from] Unheld),
     #[error("the file can no longer be read, open or create a part: {0}")]
     LostOnDisk(FileWhy),
     #[error("the part would not read back from its file: nothing done, try smaller values")]
@@ -330,6 +346,8 @@ pub enum Refusal {
     SaidByTheApplication(String),
     #[error("nothing was done, the user is busy on this part, {0}: try again in a moment")]
     UserBusy(Busy),
+    #[error("nothing was done, the user is in {0}, which that rests on: try again in a moment")]
+    UserIn(String),
     #[error("nothing was done, the user kept changing the part meanwhile: try again")]
     ChangedMeanwhile,
     #[error("the command is about files: the server does it, and never the application")]
@@ -350,6 +368,21 @@ pub enum Refusal {
     CompactedByTheUser,
     #[error("the command stopped on a bug and nothing was changed: try it another way")]
     Crashed,
+}
+
+impl Refusal {
+    /// Of a new step that would be held, and that one under it.
+    pub fn the_user_is_in(part: &PartDocument, step: u32) -> Self {
+        Self::UserIn(steps::name(part, step))
+    }
+
+    /// Of a change asked not knowing of those, by the lines that tell them.
+    pub(crate) fn changed_since(part: &PartDocument, changed: &[String]) -> Self {
+        Self::ChangedSince {
+            version: part.version(),
+            changed: changed.join("; "),
+        }
+    }
 }
 
 impl From<PartFileError> for Refusal {

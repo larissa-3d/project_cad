@@ -80,9 +80,19 @@
 //!   `a_sketch_laid_on_a_kept_section_while_read_to_a_box_goes_at_the_end`
 //! - A section left unsaved adds no step; a test checks it —
 //!   `the_section_view_closed_without_saving_adds_no_box`
+//!
+//! Slice 1 of #1370, the hand's half of its criterion "A fillet and a chamfer
+//! can be inserted in the middle of the history", the part's being in
+//! `crates/part/tests/a_blend_is_put_in_among_the_steps.rs`: « Congé » and
+//! « Chanfrein » applied while the part is read to a box go in at that box, and
+//! are seen there: that is why they are offered as soon as the part read holds
+//! matter, where #920 offered them on the part read whole. They have no box of their own, so the reading point stays
+//! where it is —
+//! `a_fillet_or_a_chamfer_applied_while_read_to_a_box_goes_in_there_and_is_seen`
 
 use egui_kittest::kittest::{NodeT, Queryable};
-use glam::DVec2;
+use glam::{DVec2, DVec3};
+use larissa_part::history::StepKind;
 
 mod driver;
 
@@ -1146,4 +1156,112 @@ fn an_extrusion_put_in_is_judged_on_the_part_read_through_it() {
          the whole part: {:?}",
         driver::said(&app),
     );
+}
+
+fn the_steps_in_the_file(test: &str) -> (larissa_part::PartDocument, Vec<StepKind>) {
+    let path = driver::the_part_s_file(test, "Bloc");
+    let part = larissa_part::PartDocument::load(&larissa_app::adapters::files::DiskFiles, &path)
+        .unwrap_or_else(|err| panic!("the part at {path:?} does not open: {err:?}"));
+    let kinds = part
+        .history
+        .steps()
+        .iter()
+        .map(|step| step.kind())
+        .collect();
+    (part, kinds)
+}
+
+#[test]
+fn a_fillet_or_a_chamfer_applied_while_read_to_a_box_goes_in_there_and_is_seen() {
+    for (tool, value) in [("Congé", "Rayon :"), ("Chanfrein", "Distance :")] {
+        let test = format!("a_blend_goes_in_where_read_{}", tool.to_lowercase());
+        let mut app = a_block_with_a_hole(&test);
+        let (before, _) = the_steps_in_the_file(&test);
+        let (low, high) = before.body().bounds().expect("the block");
+        let on_the_near_top = DVec3::new(high.x, (low.y + high.y) / 2.0, high.z);
+        driver::click_the_button(&mut app, "Étape 2");
+        assert_eq!(
+            where_the_reader_stands(&app),
+            stands("2 / 4", Some("Extrusion")),
+            "the fixture wants the part read to its block",
+        );
+
+        driver::click_exactly(&mut app, "Extrusion");
+        assert!(
+            driver::is_enabled(&app, tool),
+            "« {tool} » is greyed while the part is read to its block, which holds matter",
+        );
+        driver::click_exactly(&mut app, tool);
+        driver::click_at_world_point(&mut app, on_the_near_top);
+        assert_eq!(
+            app.state().the_edges_chosen().len(),
+            1,
+            "the fixture chooses the near top edge of the block",
+        );
+        driver::type_beside(&mut app, value, "8");
+        driver::click(&mut app, "Appliquer");
+
+        let (after, kinds) = the_steps_in_the_file(&test);
+        use StepKind::{Blend, Extrusion, Sketch};
+        assert_eq!(
+            kinds,
+            [Sketch, Extrusion, Blend, Sketch, Extrusion],
+            "« {tool} » applied while the part is read to its block",
+        );
+        assert!(
+            after.broken_steps().is_empty(),
+            "« {tool} » put in left a step broken",
+        );
+        assert_eq!(
+            where_the_reader_stands(&app),
+            stands("2 / 4", Some("Extrusion")),
+            "« {tool} » applied, where the part is read to",
+        );
+
+        driver::click_exactly(&mut app, tool);
+        driver::click_at_world_point(&mut app, on_the_near_top);
+        assert!(
+            !driver::is_enabled(&app, "Appliquer"),
+            "« {tool} » applied, the view still offers the edge it took away: the part read to \
+             its block is shown without it",
+        );
+    }
+}
+
+#[test]
+fn an_edge_chosen_then_read_to_before_it_exists_is_declined_in_words() {
+    for (tool, value) in [("Congé", "Rayon :"), ("Chanfrein", "Distance :")] {
+        let test = format!("read_to_before_the_edge_{}", tool.to_lowercase());
+        let mut app = a_block_with_a_hole(&test);
+        let (before, _) = the_steps_in_the_file(&test);
+        let (_, high) = before.body().bounds().expect("the block");
+        let [one, other, _] = THE_HOLE;
+        let on_the_rim = DVec3::new(high.x, (one.x + other.x) / 2.0, one.y.max(other.y));
+        driver::click_exactly(&mut app, "Extrusion");
+        driver::click_exactly(&mut app, tool);
+        driver::click_at_world_point(&mut app, on_the_rim);
+        let chosen = app.state().the_edges_chosen();
+        let runs_there = |at: &DVec3| at.x == high.x && (at.z - on_the_rim.z).abs() < 1e-3;
+        assert!(
+            chosen.len() == 1 && chosen[0].iter().all(runs_there),
+            "the fixture chooses an edge of the hole: {chosen:?}, not at {on_the_rim}",
+        );
+        driver::type_beside(&mut app, value, "1");
+
+        driver::click_the_button(&mut app, "Étape 2");
+        driver::click(&mut app, "Appliquer");
+
+        assert!(
+            driver::says(&app, "Cette arête n'est plus dans la pièce"),
+            "« {tool} » on an edge the part read to its block has not: {:?}",
+            driver::said(&app),
+        );
+        let (after, _) = the_steps_in_the_file(&test);
+        assert!(after.history == before.history, "« {tool} » was recorded");
+        assert_eq!(
+            where_the_reader_stands(&app),
+            stands("2 / 4", Some("Extrusion")),
+            "« {tool} » declined, where the part is read to",
+        );
+    }
 }

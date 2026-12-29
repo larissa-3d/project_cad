@@ -92,10 +92,13 @@ pub fn show(
         GestureGoesTo::TheToolInHand
             if blend.is_active() && sketch.editor.active_sketch().is_none() =>
         {
-            let before = state.part_reopened(sketch.document);
-            let body = before
+            let read = match blend.reopened {
+                Some(_) => state.part_reopened(sketch.document),
+                None => state.part_read(sketch.document),
+            };
+            let body = read
                 .as_ref()
-                .map_or(sketch.document.body(), |before| &before.body);
+                .map_or(sketch.document.body(), |read| &read.body);
             pick_an_edge(state, &response, rect, body, blend);
             false
         }

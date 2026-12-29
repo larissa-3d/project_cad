@@ -7,9 +7,9 @@ use crate::screens::extrusion::ExtrusionState;
 use crate::screens::viewport::ViewportState;
 
 /// Puts on the screen the part a model's command made of the one shown, as
-/// going back in the history does, and leaves the view where it is. The user is
-/// in the middle of nothing.
-pub(crate) fn land(part: &mut OpenPart, made: PartDocument) {
+/// going back in the history does, and leaves the view where it is and what the
+/// models hold held. The user is in the middle of nothing.
+pub(crate) fn land(part: &mut OpenPart, mut made: PartDocument) {
     let OpenPart {
         doc,
         autosave,
@@ -19,6 +19,7 @@ pub(crate) fn land(part: &mut OpenPart, made: PartDocument) {
         blend,
         ..
     } = part;
+    made.take_holds_of(doc);
     *doc = made;
     clamp_editor_to_document(editor, doc);
     follow_the_history(doc, viewport, extrusion, blend);

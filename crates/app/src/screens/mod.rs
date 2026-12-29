@@ -5,6 +5,7 @@ mod blinking;
 pub mod busy;
 pub mod explorer;
 pub mod extrusion;
+pub mod interruption;
 pub mod model_pill;
 pub mod new_card;
 pub mod origin_view;

@@ -9,16 +9,12 @@ use larissa_part::{FileError, Files, NotMade, PartDocument, PartFileError, Pictu
 use crate::file_words::FileWhy;
 use crate::not_made_editable::NotMadeEditable;
 use crate::refusal::Refusal;
-use crate::report::Note;
 
 pub(crate) struct OnDisk {
     document: PartDocument,
     path: PathBuf,
     seen: Vec<u8>,
     mm_per_unit: Option<f64>,
-    /// Whether the part was read again, the file having changed, and no report
-    /// has said so yet.
-    read_again: bool,
     /// Whether the part was changed here since its picture was last looked to.
     to_picture: bool,
 }
@@ -37,7 +33,6 @@ impl OnDisk {
             path,
             seen: watched.seen(),
             mm_per_unit: None,
-            read_again: false,
             to_picture: false,
         })
     }
@@ -62,7 +57,6 @@ impl OnDisk {
             path,
             seen: watched.seen(),
             mm_per_unit,
-            read_again: false,
             to_picture: false,
         })
     }
@@ -92,7 +86,6 @@ impl OnDisk {
             path,
             seen: bytes,
             mm_per_unit: None,
-            read_again: false,
             to_picture: false,
         })
     }
@@ -105,33 +98,13 @@ impl OnDisk {
         &self.path
     }
 
-    /// Refuses when the file is not what was last read or written here, the
-    /// application having saved the same part, say. The part is then read
-    /// again, so that the next command works on what is there.
-    pub fn as_last_seen(&mut self, files: &impl Files, now: DateTime<Utc>) -> Result<(), Refusal> {
-        match self.brought_up_to_date(files, now)? {
-            true => Err(Refusal::ChangedOnDisk),
-            false => Ok(()),
-        }
+    pub fn mm_per_unit(&self) -> Option<f64> {
+        self.mm_per_unit
     }
 
-    /// Reads the part again when the file is not what was last seen, for what
-    /// only looks at it: the next report is to say so.
-    pub fn read_again_if_changed(
-        &mut self,
-        files: &impl Files,
-        now: DateTime<Utc>,
-    ) -> Result<(), Refusal> {
-        self.read_again |= self.brought_up_to_date(files, now)?;
-        Ok(())
-    }
-
-    /// The note that the part was read again, once.
-    pub fn say_it_was_read_again(&mut self) -> Option<Note> {
-        std::mem::take(&mut self.read_again).then_some(Note::ReadAgain)
-    }
-
-    fn brought_up_to_date(
+    /// Reads the part again when the file is not what was last seen, and says
+    /// whether it was not; its version goes on.
+    pub fn brought_up_to_date(
         &mut self,
         files: &impl Files,
         now: DateTime<Utc>,
@@ -142,8 +115,10 @@ impl OnDisk {
         if found == self.seen {
             return Ok(false);
         }
-        *self = Self::open(files, self.path.clone(), self.mm_per_unit, now)
+        let mut read = Self::open(files, self.path.clone(), self.mm_per_unit, now)
             .map_err(|error| Refusal::LostOnDisk(error.into()))?;
+        read.document.take_holds_of(&self.document);
+        *self = read;
         Ok(true)
     }
 
@@ -182,23 +157,29 @@ impl OnDisk {
             let mut document = self.document.clone();
             document.set_picture(picture);
             let written = self.write(files, document, now);
-            self.read_again |= matches!(written, Err(Refusal::ChangedOnDisk));
             self.to_picture = matches!(written, Err(Refusal::File(_)));
         }
     }
 
-    /// Nothing is left to build nor to read when `files` is given the bytes:
-    /// that is where the application is asked for the last time.
+    /// Refuses when the file is not, byte for byte, what was last read or written
+    /// here: the application writes the eye of a section there, which is no step.
+    /// The part is then read again, for the command to be done again on what is
+    /// there, and a picture is left out. Nothing is
+    /// left to build nor to read when `files` is given the bytes: that is where
+    /// the application is asked for the last time.
     fn write(
         &mut self,
         files: &impl Files,
-        document: PartDocument,
+        mut document: PartDocument,
         now: DateTime<Utc>,
     ) -> Result<(), Refusal> {
         let bytes = bytes_that_read_back(&document, now)?;
-        self.as_last_seen(files, now)?;
+        if self.brought_up_to_date(files, now)? {
+            return Err(Refusal::ChangedMeanwhile);
+        }
         files.write(&self.path, &bytes)?;
         self.seen = bytes;
+        document.take_holds_of(&self.document);
         self.document = document;
         Ok(())
     }

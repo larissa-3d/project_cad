@@ -37,15 +37,22 @@ impl History {
         self.key_steps().nth(key_step).map(|(at, _)| at)
     }
 
-    /// The number of the operation opening the first step in effect after the
-    /// one at `place` among the steps, a blend as much as a key step: a step
-    /// undone and kept to be redone is never replayed, so it is never met.
-    pub(crate) fn opening_after(&self, place: usize) -> Option<u32> {
+    /// Where the step the operation of that number opened stands among the
+    /// steps, a blend as much as a key step, undone or not; nothing for an
+    /// operation that opened none.
+    pub(crate) fn place_opened_by(&self, number: u32) -> Option<usize> {
         self.steps
-            .get(place + 1..)?
             .iter()
-            .filter_map(|step| step.operations().first().copied())
-            .find(|number| self.in_effect(*number))
+            .position(|step| step.operations().first() == Some(&number))
+    }
+
+    /// Whether the operation of that number opened a step the part has: in
+    /// effect, and not a section deleted since.
+    pub fn has_step(&self, number: u32) -> bool {
+        self.in_effect(number)
+            && self
+                .place_opened_by(number)
+                .is_some_and(|place| !self.is_deleted(&self.steps[place]))
     }
 
     /// Whether the operation of that number is in effect: recorded, and not

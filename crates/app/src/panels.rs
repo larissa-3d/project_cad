@@ -6,6 +6,7 @@ use larissa_part::PartDocument;
 use crate::commands;
 use crate::screens::blend::BlendState;
 use crate::screens::extrusion::ExtrusionState;
+use crate::screens::interruption::GoingBack;
 use crate::screens::part_tree::TreeAction;
 use crate::screens::ribbon::Ribbon;
 use crate::screens::sketch::SketchEditor;
@@ -77,7 +78,9 @@ pub(crate) fn beside_the_part(
         && let Some(confirmed) = screens::part_tree::view::compact_confirm(ui, lang)
     {
         ribbon.history_compact_confirm = false;
-        if confirmed {
+        if confirmed && !doc.holders().is_empty() {
+            ribbon.ask_to_compact(doc);
+        } else if confirmed {
             commands::compact_history(doc, editor, viewport);
             extrusion.history_moved();
             blend.history_moved();
@@ -122,7 +125,8 @@ pub(crate) fn beside_the_part(
 }
 
 /// Carries out what was asked of the tree, from its panel or from an alert's
-/// buttons. Returns true when the part was changed.
+/// buttons. Returns true when the part was changed. What a model holds is not
+/// opened.
 pub(crate) fn carry_out(
     action: TreeAction,
     doc: &mut PartDocument,
@@ -132,6 +136,9 @@ pub(crate) fn carry_out(
     viewport: &mut ViewportState,
     ribbon: &mut Ribbon,
 ) -> bool {
+    if step_opened_by(doc, action).is_some_and(|step| !doc.may_be_opened(step)) {
+        return false;
+    }
     let mut changed = false;
     // What « Montrer » marks is seen on its row of the Part panel, and a panel
     // shut puts the mark out.
@@ -174,12 +181,12 @@ pub(crate) fn carry_out(
         TreeAction::MakeAllOpaque => viewport.make_all_opaque(),
         TreeAction::ToggleSection(section) => {
             viewport.kept_sections.clicked(doc, section);
-            changed = true;
+            changed = !doc.was_held_off();
         }
         TreeAction::SwitchSectionOn(section) => {
             if !viewport.kept_sections.is_on(section) {
                 doc.open_section_by_hand(section);
-                changed = true;
+                changed = !doc.was_held_off();
             }
         }
         TreeAction::EditSection(section) => {
@@ -196,19 +203,40 @@ pub(crate) fn carry_out(
         }
         TreeAction::RewindTo(step) => {
             doc.rewind_to(step);
+            if ribbon.asks_to_interrupt(doc, GoingBack::RewindTo(step)) {
+                return false;
+            }
             viewport.light_out();
             commands::clamp_editor_to_document(editor, doc);
             extrusion.history_moved();
             blend.history_moved();
             changed = true;
         }
-        TreeAction::AskToCompact => ribbon.history_compact_confirm = true,
+        TreeAction::AskToCompact => ribbon.ask_to_compact(doc),
         TreeAction::ReadTo(rank, boxes) => viewport.read_to(rank, boxes),
         TreeAction::ReadPrevious(boxes) => viewport.read_previous(boxes),
         TreeAction::ReadNext(boxes) => viewport.read_next(boxes),
         TreeAction::None => {}
     }
     changed
+}
+
+/// The step an action opens to change it, or changes, by the number of the
+/// operation that opened it.
+fn step_opened_by(doc: &PartDocument, action: TreeAction) -> Option<u32> {
+    match action {
+        TreeAction::EditSketch(sketch) | TreeAction::EditPattern { sketch, .. } => {
+            doc.step_of_sketch(sketch)
+        }
+        TreeAction::EditExtrusion(step) | TreeAction::EditBlend(step) => {
+            doc.history.number_at(step)
+        }
+        TreeAction::ToggleSection(section)
+        | TreeAction::SwitchSectionOn(section)
+        | TreeAction::EditSection(section)
+        | TreeAction::DeleteSection(section) => doc.step_of_section(section),
+        _ => None,
+    }
 }
 
 fn enter_sketch(
@@ -227,5 +255,5 @@ fn enter_sketch(
 
 fn delete_section(doc: &mut PartDocument, section: usize) -> bool {
     doc.apply(larissa_part::Operation::DeleteSection { section });
-    true
+    !doc.was_held_off()
 }

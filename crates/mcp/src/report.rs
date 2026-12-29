@@ -1,15 +1,16 @@
 //! What a command answers once done: names and named cases, never sentences.
 //! What each means is its `///`, which the model is given when it connects.
 
-use larissa_part::Capped;
+use larissa_part::{Capped, PartDocument};
 use schemars::JsonSchema;
 use serde::de::Error;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Value, json};
 
+use crate::held::Held;
 use crate::pictures::Shown;
 
-/// Builds parts for the Larissa 3D application. Each command is one step of the history of the open part, saved at once, or is refused with a sentence and changes nothing. With nothing opened or created in the session, a command works on the part on the screen of the application, as open_part with no path would open it. A part open in the application is worked on there, before the user's eyes, and any other in its file: nothing has to be said for it. `selected` goes for a name wherever a face, an edge, a corner or a thing drawn is named: what the user selected there, as in "this face". A report holds, each left out when there is nothing to say:
+/// Builds parts for the Larissa 3D application. Each command is one step of the history of the open part, saved at once, or is refused with a sentence and changes nothing. With nothing opened or created in the session, a command works on the part on the screen of the application, as open_part with no path would open it. A part open in the application is worked on there, before the user's eyes, and any other in its file: nothing has to be said for it. `selected` goes for a name wherever a face, an edge, a corner or a thing drawn is named: what the user selected there, as in "this face". To work on an earlier step while the user carries on after it, hold it: what you draw goes into it, a new step right after it, and nobody else changes it until you release it. Without a hold, new steps go at the end. A report holds, each left out when there is nothing to say:
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(default)]
 pub struct Report {
@@ -25,7 +26,7 @@ pub struct Report {
     /// What the part took otherwise than asked, or what changed besides. Each is explained below.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<Note>,
-    /// What the command was asked to tell. Of any command that changes a sketch matter is raised from, or a variable under matter, it holds `volume` too: what the whole part holds from now on, in cubic millimetres.
+    /// What the command was asked to tell. Of any command that changes a sketch matter is raised from, or a variable under matter, it holds `volume` too: what the whole part holds from now on, or the part there while a step is held, in cubic millimetres.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub answer: Option<Value>,
     /// They go beside the report, and never in its text.
@@ -35,6 +36,12 @@ pub struct Report {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schemars(with = "Option<String>")]
     pub done: Option<Where>,
+    /// How many changes the part went through, whoever made them, once the command is done. When someone else changed it since you last saw it, your next change is refused once, with what changed: look at what it moved, then ask again.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub version: Option<u64>,
+    /// What you hold, while you hold a step: the last one, once you have put others in after it. The names and the measures of the report are of the part as it stands just after it, the later steps left out.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub working_at: Option<String>,
 }
 
 /// Written as it is said.
@@ -78,6 +85,15 @@ impl Report {
         Self {
             answer: Some(answer),
             ..Self::default()
+        }
+    }
+
+    /// The same, said of the part as the command leaves it.
+    pub(crate) fn of(self, part: &PartDocument, held: Option<&Held>) -> Self {
+        Self {
+            version: Some(part.version()),
+            working_at: held.and_then(|held| held.works_at(part)),
+            ..self
         }
     }
 
@@ -148,6 +164,14 @@ pub enum Note {
     SectionLost { section: usize },
     /// The file had changed outside, saved by the application for instance: the part was read again first, and names given before may be of other things now.
     ReadAgain,
+    /// The user changed the part since you last saw it, and names given before may be of other things now: what was done, by the lines read_part gives.
+    ChangedSince { changed: Vec<String> },
+    /// The user changed the part further on than the step you hold, which your work does not feel: what was done, by the lines read_part gives.
+    ChangedFurtherOn { changed: Vec<String> },
+    /// The user took back what you held: you hold nothing any more, and new steps go at the end of the part. Your next change goes through.
+    TakenBack { held: String },
+    /// What you held on the part you opened again had ended before: why, and what changed there since you last saw it. The part is open all the same, nothing is held, and your next change goes through.
+    HoldEnded { why: String },
     /// The change is done on the screen, and the file of the part could not be written, for that reason: the application writes it again at its next frames, and until it can, the change is on the screen alone. Tell the user.
     NotSaved { why: String },
 }

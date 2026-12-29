@@ -19,8 +19,10 @@ use a_model_at_work::{at, line};
 use larissa_mcp::Command;
 use serde_json::{Value, json};
 
-/// Reading, measuring, and what is done to files rather than to the part.
-const CHANGES_NO_PART: [&str; 14] = [
+/// Reading, measuring, letting go of what is held, and what is done to files
+/// rather than to the part.
+const CHANGES_NO_PART: [&str; 15] = [
+    "release",
     "read_selection",
     "read_part",
     "look_at_part",
@@ -156,6 +158,7 @@ fn what_changes_a_part() -> Vec<(&'static str, Value)> {
         ("redo", json!({})),
         ("go_back_to_step", json!({"step": 1})),
         ("compact_history", json!({})),
+        ("hold", json!({"whole_part": true})),
     ]
 }
 

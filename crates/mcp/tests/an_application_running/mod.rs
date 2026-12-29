@@ -3,28 +3,44 @@
 //! a chosen moment. It does what the adapter of slice 3 is to do: the commands
 //! it is given go through `carry_out_on_the_screen`, on the part it shows, and
 //! every question and every answer goes through its text, one line of JSON.
+//!
+//! What a model knows of the part comes with each command, and nothing of it is
+//! kept here. Of the one server it knows it keeps what the user took back, until
+//! the session says no more that it holds it. The hold itself is on the part
+//! shown. One the session says was laid on a screen before, and that is not on
+//! the part shown, went with the part it was on: it is not laid again, and is
+//! told to be lost.
 
 #![allow(dead_code)]
 
+pub mod by_hand;
+pub mod either_place;
 pub mod picked;
+pub mod pictured;
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use chrono::Utc;
 use larissa_mcp::{
-    Answer, Asked, Done, NoAnswer, NoPicture, PartOnScreen, Pictures, Question, Refusal, Report,
-    RunningApplication, Selected, Taken, carry_out_on_the_screen,
+    Answer, Asked, Beside, Command, Done, Held, HoldLost, NoAnswer, NoPicture, PartOnScreen,
+    PartTold, Pictures, Question, Refusal, Report, RunningApplication, Selected, Taken,
+    carry_out_on_the_screen, with_what_changed,
 };
-use larissa_part::{Operation, PartDocument, Picture};
+use larissa_part::{Holder, Operation, PartDocument, Picture};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
 use crate::a_model_at_work::{Disk, FOLDER, Journal, Model};
+use pictured::{Noting, Orders};
 
 /// The build both sides are of, unless a test says otherwise.
 pub const VERSION: &str = "2.4.0";
+
+/// The server beside the application, and one that may be beside it too.
+pub const THE_MODEL: Holder = Holder(1);
+pub const ANOTHER_MODEL: Holder = Holder(2);
 
 pub struct Screen {
     pub path: PathBuf,
@@ -37,6 +53,9 @@ pub enum Next {
     Refused(Refusal),
     /// The user closed the part as it came: its file is what it was.
     NoLongerOpen,
+    /// The same once the window had taken it, and what the session holds with
+    /// it: it was computing.
+    LeftOnceTaken,
     /// The application goes away without having done it.
     GoneBefore,
     /// It goes away with it done on the screen, and has not said so.
@@ -67,6 +86,15 @@ pub struct Window {
     /// Whether this server spoke to it already: what the first question says of
     /// a stop is news to it, and later ones are not.
     knows_the_server: bool,
+    /// What the user took back, until the session says no more that it holds it.
+    taken_back: Option<Held>,
+    /// Whether that went by « Arrêter »: the first command after it is refused,
+    /// a look included.
+    went_by_a_stop: bool,
+    /// How long the longest question it was asked is, in bytes on the wire.
+    pub longest_question: usize,
+    /// What was asked of the one who draws, for the part on the screen.
+    pub orders: Orders,
     journal: Journal,
 }
 
@@ -88,6 +116,10 @@ impl AnApplication {
             given: Vec::new(),
             meanwhile: None,
             knows_the_server: false,
+            taken_back: None,
+            went_by_a_stop: false,
+            longest_question: 0,
+            orders: Orders::default(),
             journal: Journal::default(),
         })))
     }
@@ -106,11 +138,46 @@ impl AnApplication {
     }
 
     pub fn shows(&self, path: &Path, part: PartDocument) {
-        self.window().screen = Some(Screen {
+        let mut window = self.window();
+        window.screen = Some(Screen {
             path: path.to_path_buf(),
             part,
             mm_per_unit: None,
         });
+    }
+
+    /// The part on the screen, as it is now.
+    pub fn part(&self) -> PartDocument {
+        let window = self.window();
+        window.screen.as_ref().expect("a part").part.clone()
+    }
+
+    /// The user changes the part on the screen, by the way in every gesture
+    /// takes.
+    pub fn by_hand(&self, change: impl FnOnce(&mut PartDocument)) {
+        let mut window = self.window();
+        change(&mut window.screen.as_mut().expect("a part").part);
+    }
+
+    /// « Reprendre »: what the model holds is the user's again at once.
+    pub fn takes_back(&self) {
+        let window = &mut *self.window();
+        let part = &mut window.screen.as_mut().expect("a part").part;
+        let held = Held::of(part, THE_MODEL);
+        assert!(held.is_some(), "nothing is held to take back");
+        part.release(THE_MODEL);
+        (window.taken_back, window.went_by_a_stop) = (held, false);
+    }
+
+    /// « Arrêter », which takes back what is held too.
+    pub fn stops_the_model(&self) {
+        let window = &mut *self.window();
+        window.is_stopped = true;
+        if let Some(screen) = &mut window.screen {
+            let held = Held::of(&screen.part, THE_MODEL);
+            screen.part.release(THE_MODEL);
+            (window.taken_back, window.went_by_a_stop) = (held, true);
+        }
     }
 
     /// The user opens the part of that file.
@@ -131,6 +198,7 @@ impl AnApplication {
         window.is_running = false;
         window.is_stopped = false;
         window.knows_the_server = false;
+        window.taken_back = None;
     }
 
     /// Another one is started, which knows nothing of what was said to the one
@@ -146,7 +214,9 @@ impl AnApplication {
         let screen = window.screen.as_mut().expect("a part on the screen");
         let mut hand = holding(&screen.part);
         hand.done(name, arguments);
-        screen.part = hand.in_the_file();
+        let mut changed = hand.in_the_file();
+        changed.take_holds_of(&screen.part);
+        screen.part = changed;
     }
 
     /// `what` happens just before the server asks what is open for the
@@ -228,6 +298,8 @@ impl RunningApplication for AnApplication {
     ) -> Result<Answer, NoAnswer> {
         let mut window = self.window();
         let written = serde_json::to_value(question).expect("a question is written");
+        let length = written.to_string().len();
+        window.longest_question = window.longest_question.max(length);
         if let Some(name) = written["do"]["command"]["name"].as_str() {
             window.given.push(name.to_string());
         }
@@ -240,34 +312,48 @@ impl Window {
     fn answer(&mut self, question: Question, called_off: bool) -> Result<Answer, NoAnswer> {
         match question {
             Question::Open { stopped, .. } => self.what_is_open(stopped),
-            Question::Do { path, command } => {
+            Question::Do {
+                path,
+                command,
+                held,
+                laid,
+                told,
+            } => {
                 if !self.is_running {
                     return Err(NoAnswer::NotRunning);
                 }
-                let is_there = self.screen.as_ref().is_some_and(|open| open.path == path);
+                if !self.screen.as_ref().is_some_and(|open| open.path == path) {
+                    return Ok(Answer::NotOpen { laid: false });
+                }
+                if matches!(self.next, Some(Next::NoLongerOpen)) {
+                    (self.next, self.screen) = (None, None);
+                    return Ok(Answer::NotOpen { laid: false });
+                }
+                if let Err(lost) = self.holds_what_the_session_says((held, laid), told.as_ref()) {
+                    return Ok(self.refused(lost));
+                }
+                let given = (command, told);
                 match self.next.take() {
-                    _ if !is_there => return Ok(Answer::NotOpen),
-                    Some(Next::Refused(refusal)) => return Ok(refusal.into()),
-                    Some(Next::NoLongerOpen) => {
+                    Some(Next::Refused(refusal)) => Ok(self.refused(refusal)),
+                    Some(Next::LeftOnceTaken) => {
                         self.screen = None;
-                        return Ok(Answer::NotOpen);
+                        Ok(Answer::NotOpen { laid: true })
                     }
                     Some(Next::GoneBefore) => {
                         self.is_running = false;
-                        return Err(NoAnswer::Gone);
+                        Err(NoAnswer::Gone)
                     }
                     Some(Next::GoneOnceDone) => {
                         self.is_running = false;
-                        self.carry_out(command, called_off);
-                        return Err(NoAnswer::Gone);
+                        self.carry_out(given, called_off);
+                        Err(NoAnswer::Gone)
                     }
                     Some(Next::SilentOnceDone) => {
-                        self.carry_out(command, called_off);
-                        return Err(NoAnswer::Silent);
+                        self.carry_out(given, called_off);
+                        Err(NoAnswer::Silent)
                     }
-                    None => {}
+                    Some(Next::NoLongerOpen) | None => Ok(self.carry_out(given, called_off)),
                 }
-                Ok(self.carry_out(command, called_off))
             }
             Question::CallOff => panic!("the adapter says it, not the session"),
         }
@@ -305,21 +391,91 @@ impl Window {
         })
     }
 
-    fn carry_out(&mut self, command: larissa_mcp::Command, called_off: bool) -> Answer {
+    /// What a session took in the file is held here too, unless it was on a
+    /// screen since.
+    fn holds_what_the_session_says(
+        &mut self,
+        (held, laid): (Option<Held>, bool),
+        told: Option<&PartTold>,
+    ) -> Result<(), Refusal> {
+        if held.is_none() || !laid {
+            self.taken_back = None;
+        }
+        let part = &mut self.screen.as_mut().expect("the part is there").part;
+        if let Some(taken) = self.taken_back.as_ref().filter(|_| self.went_by_a_stop) {
+            return Err(with_what_changed(taken.taken_back(part), told, part));
+        }
+        let is_news = self.taken_back.is_none() && Held::of(part, THE_MODEL).is_none();
+        if let Some(held) = held.filter(|_| is_news) {
+            if laid {
+                return Err(with_what_changed(HoldLost::PartClosed.into(), told, part));
+            }
+            held.laid_on(part, THE_MODEL).expect("nobody else holds it");
+        }
+        Ok(())
+    }
+
+    fn refused(&self, refusal: Refusal) -> Answer {
+        let part = &self.screen.as_ref().expect("the part is there").part;
+        Answer::refused(refusal, part, THE_MODEL)
+    }
+
+    fn carry_out(
+        &mut self,
+        (command, told): (Command, Option<PartTold>),
+        called_off: bool,
+    ) -> Answer {
         let screen = self.screen.as_mut().expect("the part is there");
-        let mut drawer = Drawer("the application");
-        let selected = &self.selected;
-        match carry_out_on_the_screen(&screen.part, selected, command, &mut drawer, move || {
-            called_off
-        }) {
-            Ok(Done { report, part, file }) => {
-                if let Some(part) = part {
+        let mut drawer = Noting {
+            drawer: Drawer("the application"),
+            orders: self.orders.clone(),
+        };
+        let beside = Beside {
+            selected: &self.selected,
+            by: THE_MODEL,
+            told: told.as_ref(),
+            taken_back: self.taken_back.as_ref(),
+        };
+        let done =
+            carry_out_on_the_screen(&screen.part, &beside, command, &mut drawer, move || {
+                called_off
+            });
+        match done {
+            Ok(Done {
+                report,
+                part,
+                file,
+                held,
+                told,
+            }) => {
+                if let Some(mut part) = part {
+                    part.take_holds_of(&screen.part);
                     screen.part = part;
                 }
-                Answer::Done { report, file }
+                screen.part.release(THE_MODEL);
+                if let Some(held) = &held {
+                    let laid = held.laid_on(&mut screen.part, THE_MODEL);
+                    laid.expect("what it says it holds can be held");
+                }
+                Answer::Done {
+                    report,
+                    file,
+                    held,
+                    told,
+                }
             }
-            Err(refusal) => refusal.into(),
+            Err(refusal) => self.refused(refusal),
         }
+    }
+}
+
+/// What stands beside a part nothing was said of yet: that selection alone.
+pub fn with_only(selected: &Selected) -> Beside<'_> {
+    Beside {
+        selected,
+        by: THE_MODEL,
+        told: None,
+        taken_back: None,
     }
 }
 

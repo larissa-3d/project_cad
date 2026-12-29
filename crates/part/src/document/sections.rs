@@ -59,20 +59,38 @@ impl PartDocument {
     /// back to the rule, a deleted or undone one included. One shut by hand
     /// stays shut.
     pub fn open_section_by_hand(&mut self, section: usize) {
-        self.none_opened_by_hand();
-        self.set_section_choice(section, Some(true));
+        let mut choices = self.section_choices.clone();
+        choices.retain(|_, shown| !*shown);
+        self.choose(choices, section, Some(true));
     }
 
     /// Opens or shuts a section's eye by hand, or leaves it to the rule again.
     /// A section the part does not keep takes no choice.
     pub fn set_section_choice(&mut self, section: usize, choice: Option<bool>) {
-        match choice {
-            Some(shown) if section < self.state.sections.len() => {
-                self.section_choices.insert(section, shown);
-            }
-            _ => {
-                self.section_choices.remove(&section);
-            }
+        self.choose(self.section_choices.clone(), section, choice);
+    }
+
+    /// Leaves the eyes as `choices` says, but for that section's. Refused whole
+    /// when a model holds a section whose eye would change.
+    fn choose(&mut self, mut choices: SectionChoices, section: usize, choice: Option<bool>) {
+        match choice.filter(|_| section < self.state.sections.len()) {
+            Some(shown) => choices.insert(section, shown),
+            None => choices.remove(&section),
+        };
+        let was = &self.section_choices;
+        let mut changed = was
+            .keys()
+            .chain(choices.keys())
+            .copied()
+            .collect::<Vec<_>>();
+        changed.retain(|section| was.get(section) != choices.get(section));
+        if changed.is_empty() {
+            return;
+        }
+        let touched = self.touched_eyes(changed.into_iter());
+        if self.held_off_by(&touched).is_none() {
+            self.section_choices = choices;
+            self.changed();
         }
     }
 

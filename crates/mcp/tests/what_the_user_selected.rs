@@ -61,7 +61,9 @@ use an_application_running::picked::{
     arc, circle, corner_at, cut, edge_between, face_looking, in_sketch, length_of, line,
     of_the_part, point, rule,
 };
-use an_application_running::{Drawer, holding, in_a_file, on_the_screen, says, sentence};
+use an_application_running::{
+    Drawer, holding, in_a_file, on_the_screen, says, sentence, with_only,
+};
 use glam::DVec3;
 use larissa_mcp::{Command, Done, Refusal, Selected, Thing, carry_out_on_the_screen};
 use larissa_part::PartDocument;
@@ -76,7 +78,7 @@ fn asked(
 ) -> Result<Done, Refusal> {
     let command = Command::read(name, arguments).expect("the command is read");
     let mut drawer = Drawer("the application");
-    carry_out_on_the_screen(part, selected, command, &mut drawer, || false)
+    carry_out_on_the_screen(part, &with_only(selected), command, &mut drawer, || false)
 }
 
 fn refused(part: &PartDocument, selected: &Selected, name: &str, arguments: Value) -> String {

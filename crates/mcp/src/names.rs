@@ -11,6 +11,7 @@ use larissa_sketch::{
 
 use serde_json::Value;
 
+use crate::not_held::Unheld;
 use crate::refusal::Refusal;
 
 const ORIGIN: PointId = PointId(0);
@@ -25,6 +26,12 @@ pub(crate) enum Curve {
 
 /// The rank operations name a sketch by, from the number it is shown under.
 pub(crate) fn sketch(document: &PartDocument, number: u32) -> Result<usize, Refusal> {
+    let mut numbered = (0..).map_while(|rank| Some((rank, document.sketch_number(rank)?)));
+    let found = numbered.find(|(_, found)| *found == number);
+    let step = found.and_then(|(rank, _)| document.step_of_sketch(rank));
+    if step.is_some_and(|step| document.comes_later(step)) {
+        return Err(Unheld::ComesLater(format!("sketch {number}")).into());
+    }
     let mut standing = 0..document.sketches().len();
     standing
         .find(|rank| document.sketch_number(*rank) == Some(number))

@@ -12,6 +12,8 @@ Back to the [index](../README.md).
 - [`beside_the_application.md`](beside_the_application.md): read it for a part
   open on the screen of the application, what the two processes say, and what
   the user selected.
+- [`holding_a_step.md`](holding_a_step.md): read it for `hold` and `release`,
+  the version of the part, and a change refused because the user made one.
 
 ## How the crate is cut
 
@@ -29,7 +31,7 @@ Back to the [index](../README.md).
 | Why a file is not opened, an import not made editable, a part not exported, a sentence for each case | `mcp/src/file_words.rs`, `mcp/src/not_made_editable.rs`, `mcp/src/not_exported.rs` | `FileWhy`, `StepWhy`, `StlWhy`, `NotMadeEditable`, `NotExported` |
 | The sections kept, changed and deleted, and what they are called | `mcp/src/command/sections.rs`, `mcp/src/section_names.rs` | `SaveSection`, `ChangeSection`, `DeleteSection`, over `larissa_part::middle_of`, `to_the_middle` and `pivot_of` |
 | Undo, redo, going back to a step, compacting | `mcp/src/command/history.rs` | `Undo`, `Redo`, `GoBackToStep`, `CompactHistory` |
-| What a step number names, both ways | `mcp/src/steps.rs` | `of`, `in_effect`, `line`, `operation`, over `History::lines` |
+| What a step number names, both ways, and what a step is called | `mcp/src/steps.rs` | `of`, `in_effect`, `line`, `operation`, `name`, `named`, over `History::lines` |
 | What is measured of a drawing or of the matter | `mcp/src/command/measuring.rs`, `measuring/of_the_body.rs` | `Measure`, over `Sketch::read`, `gap_between_parallels` and `Body::nearest_points_between` |
 | The closed areas a place names, and a place inside each | `mcp/src/areas.rs` | `asked`, `inside` |
 | What faces, edges and corners are called: `face 3`, `edge 7`, `corner 2` | `mcp/src/body_names.rs` | `face`, `edges`, `corners`, `named`, `of_face`, `of_edge`, `of_corner` |
@@ -47,7 +49,7 @@ Back to the [index](../README.md).
 | What a command did besides: a scale defined, a later step broken or not built, a section that lost its face, a blend reduced, a pattern brought to a full turn, a corner cut with no room left, areas a step of matter lost, left out or took for others; and the volume, once what the matter stands on changed | `mcp/src/consequences.rs` | `between` |
 | The variables: made, written again, renamed, deleted, and read back with what uses each | `mcp/src/command/variables.rs`, `describing/variables.rs` | `SetVariable`, `RenameVariable`, `DeleteVariable`, `DescribeVariables`; `Attempt::change_variable` asks `PartDocument::change_variable` |
 | What a use of a variable or a size it would break is called, and why a name does not do | `mcp/src/variable_words.rs` | `used_by`, `broken`, `NameWhy` |
-| The file beside the open part, whether something else changed it, and whether what is to be written reads back | `mcp/src/on_disk.rs` | `OnDisk::as_last_seen`, `read_again_if_changed`, `save` |
+| The file beside the open part, whether something else changed it, and whether what is to be written reads back | `mcp/src/on_disk.rs` | `OnDisk::brought_up_to_date`, `save` |
 | A sketch read back: points, lines, curves, corner cuts, patterns, mirrors, areas, rules, dimensions, freedom | `mcp/src/describing.rs` | `describing::sketch`, `describing/rules.rs`, `describing/cuts.rs`, `describing/copies.rs` |
 | The whole part in one text, a line for each thing | `mcp/src/command/looking.rs`, `mcp/src/describing/told.rs` | `ReadPart`, `describing::told` |
 | The part looked at in pictures: which views, which names, which sketches, what is lit | `mcp/src/command/looking.rs` | `LookAtPart`, `Workplace::look_with` |
@@ -89,9 +91,9 @@ Back to the [index](../README.md).
   cancellation read meanwhile. One called off before it is saved leaves the part
   and its file alone.
 - A file changed outside is never written over: it is compared before a command
-  works and again just before it writes. A change is then refused, the part read
-  again; what only looks, an export included, reads the part again first and
-  notes `read_again`. A file that is gone refuses both.
+  works and again just before it writes, whole. A change is refused once when a step
+  differs ([how](holding_a_step.md)), else done on what is there. What only looks, an export included,
+  reads the part again first and notes `read_again`. A file that is gone refuses both.
 - A length or a coordinate a model gives goes through `within_reach`, by
   `Size::read_length` or `asked_in_units`; how many a pattern lays, through
   `few_enough`. Neither ceiling is the application's: a part made past them by

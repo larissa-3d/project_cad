@@ -4,6 +4,7 @@
 //! them, and a replay or a step of matter costs far more than either can
 //! afford (#583).
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
@@ -48,6 +49,39 @@ pub(super) struct ToolPreviewed {
     volume: Option<Rc<Body>>,
 }
 
+/// The part shown with these states, as it stood before the step reopened, or
+/// read through the reading point: the one kept, or replayed when what it was
+/// replayed from changed.
+fn replayed(
+    kept: &RefCell<Option<Replayed>>,
+    document: &PartDocument,
+    states: BTreeMap<u32, VolumeState>,
+    (reading_point, reopened): (Option<usize>, Option<u32>),
+) -> Rc<Shown> {
+    let mut kept = kept.borrow_mut();
+    if let Some(replayed) = kept.as_ref()
+        && replayed.states == states
+        && replayed.reading_point == reading_point
+        && replayed.reopened == reopened
+        && replayed.history == document.history
+    {
+        return Rc::clone(&replayed.shown);
+    }
+    let shown = Rc::new(match (reopened, reading_point) {
+        (Some(step), _) => document.shown_before(&states, step),
+        (None, Some(key_step)) => document.shown_through(&states, key_step),
+        (None, None) => document.shown(&states),
+    });
+    *kept = Some(Replayed {
+        history: document.history.clone(),
+        states,
+        reading_point,
+        reopened,
+        shown: Rc::clone(&shown),
+    });
+    shown
+}
+
 impl ViewportState {
     /// The part as its volumes' states show it, read through the step the
     /// reader is on, or as it stood before the step reopened; the step
@@ -66,28 +100,33 @@ impl ViewportState {
         if states.is_empty() && reopened.is_some() {
             return self.part_reopened(document);
         }
-        let mut kept = self.visibility.shown.borrow_mut();
-        if let Some(replayed) = kept.as_ref()
-            && replayed.states == states
-            && replayed.reading_point == reading_point
-            && replayed.reopened == reopened
-            && replayed.history == document.history
-        {
-            return Some(Rc::clone(&replayed.shown));
+        let kept = &self.visibility.shown;
+        Some(replayed(kept, document, states, (reading_point, reopened)))
+    }
+
+    /// The part read through the step the reader is on, every volume opaque
+    /// whatever is drawn, which the edges of a blend put in there are named
+    /// on; nothing while it is read to its end, when that is the part itself.
+    pub(crate) fn part_read(&self, document: &PartDocument) -> Option<Rc<Shown>> {
+        let point = self.reading.point?;
+        let states = self.volume_states(document);
+        if states.is_empty() && self.reopened.is_none() {
+            return self.part_shown(document);
         }
-        let shown = Rc::new(match (reopened, reading_point) {
-            (Some(step), _) => document.shown_before(&states, step),
-            (None, Some(key_step)) => document.shown_through(&states, key_step),
-            (None, None) => document.shown(&states),
-        });
-        *kept = Some(Replayed {
-            history: document.history.clone(),
-            states,
-            reading_point,
-            reopened,
-            shown: Rc::clone(&shown),
-        });
-        Some(shown)
+        let kept = &self.visibility.read;
+        Some(replayed(
+            kept,
+            document,
+            BTreeMap::new(),
+            (Some(point), None),
+        ))
+    }
+
+    /// Whether the part, as it is read, holds matter.
+    pub(crate) fn reads_matter(&self, document: &PartDocument) -> bool {
+        let read = self.part_read(document);
+        let body = read.as_ref().map_or(document.body(), |read| &read.body);
+        !body.is_empty()
     }
 
     /// The part as it stood before the step reopened, every volume opaque

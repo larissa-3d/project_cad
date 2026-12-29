@@ -16,8 +16,22 @@
 //!   `…_for_a_line_half_drawn`, `…_for_a_dimension_being_typed`,
 //!   `…_for_the_panel_of_the_edges`, `…_for_the_panel_of_the_extrusion`,
 //!   `…_for_a_step_reopened`, `…_for_the_reading_of_an_earlier_step`
+//! - and since slice 3 of #1370, a gesture that changed the part has the command
+//!   refused once, with what changed, and done when it is given again; one that
+//!   changed nothing has it done at once — the same tests, each saying which
+//! - `a_change_of_the_user_s_is_told_once_to_a_model_that_holds_nothing`: the same
+//!   of what was done between two commands, an undo included, told together
+//! - `what_the_user_changed_in_a_part_opened_again_is_told_once`: the same of what
+//!   was done since the part went from its file to the screen, was closed and
+//!   opened again, or opened on an application started since;
+//!   `a_part_opened_again_as_the_model_knows_it_refuses_nothing`, the model's own
+//!   work in the file meanwhile being no news to it
+//! - `what_the_user_changed_is_told_in_the_file_once_the_part_is_closed`
+//! - what the model knows is what its session says, whichever way it comes, and
+//!   an answer lost told nothing: `what_a_session_knows_is_what_it_says`
 //! - `what_is_not_a_gesture_holds_no_command`: measuring, a lit row, a sketch
-//!   open with a tool in hand and nothing begun
+//!   open with a tool in hand and nothing begun; the sketch laid is told once,
+//!   which is no wait
 //! - `a_change_of_the_user_s_while_a_command_computes_is_kept_with_it`: the
 //!   command is done again on the part as it became, off the thread of the window
 //! - `a_user_who_keeps_changing_the_part_is_never_overwritten`: tried three times,
@@ -49,6 +63,7 @@ mod meeting;
 
 use std::time::Duration;
 
+use a_model_beside::held::{AServer, started_again_on_the_part};
 use a_model_beside::{
     AModel, Gate, ON_THE_TOP, a_block_open, a_sketch_by_hand, a_sketch_of_the_model_s, answered,
     frames_for, frames_until, in_the_file, open_a_sketch_on_the_top, reached, still_waits,
@@ -59,7 +74,7 @@ use glam::DVec3;
 use larissa_mcp::{Busy, Refusal};
 use larissa_part::Operation;
 use meeting::Meeting;
-use serde_json::json;
+use serde_json::{Value, json};
 
 const LONG: Duration = Duration::from_secs(600);
 
@@ -78,8 +93,30 @@ fn a_block_and_a_model(test: &str, at: &Meeting) -> (App, AModel) {
     (app, model)
 }
 
+/// What a gesture left of the part, for a model that was told of it before.
+#[derive(PartialEq)]
+enum Once {
+    AsItWas,
+    Changed,
+}
+
+/// Refused for what the user did, which `lines` tell.
+fn is_told(said: &str, lines: &[&str]) {
+    let told = said.strip_prefix("nothing done, the part changed outside, now at version ");
+    let told = told.unwrap_or_else(|| panic!("refused for something else: {said}"));
+    for line in lines {
+        assert!(told.contains(line), "« {line} » is not told: {said}");
+    }
+}
+
 /// The user is in the middle of something, which `end` ends.
-fn waits_for(test: &str, app: &mut App, model: &AModel, busy: Busy, end: impl FnOnce(&mut App)) {
+fn waits_for(
+    test: &str,
+    app: &mut App,
+    model: &AModel,
+    (busy, once): (Busy, Once),
+    end: impl FnOnce(&mut App),
+) {
     let before = what_stands(test, "Bloc");
     app.state_mut().wait_for_the_hand_at_most(Duration::ZERO);
     let said = model.refused(app, "start_sketch", a_sketch_of_the_model_s());
@@ -97,7 +134,14 @@ fn waits_for(test: &str, app: &mut App, model: &AModel, busy: Busy, end: impl Fn
     );
     end(app);
 
-    let report = answered(app, given).expect("the gesture is over");
+    let mut read = answered(app, given);
+    if once == Once::Changed {
+        is_told(&read.expect_err("the user changed the part"), &["step"]);
+        app.run();
+        assert_eq!(sketches_of_the_model_s(test), 0, "refused, and done");
+        read = model.asks(app, "start_sketch", a_sketch_of_the_model_s());
+    }
+    let report = read.expect("the gesture is over");
     assert_eq!(report["done"], "on the screen");
     app.run();
     assert_eq!(
@@ -131,15 +175,21 @@ fn a_command_waits_for_a_point_being_dragged() {
     app.hover_at(there);
     app.run();
 
-    waits_for(test, &mut app, &model, Busy::Dragging, |app| {
-        app.event(egui::Event::PointerButton {
-            pos: there,
-            button: egui::PointerButton::Primary,
-            pressed: false,
-            modifiers: egui::Modifiers::NONE,
-        });
-        app.run();
-    });
+    waits_for(
+        test,
+        &mut app,
+        &model,
+        (Busy::Dragging, Once::Changed),
+        |app| {
+            app.event(egui::Event::PointerButton {
+                pos: there,
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                modifiers: egui::Modifiers::NONE,
+            });
+            app.run();
+        },
+    );
 
     let part = in_the_file(test, "Bloc");
     let points = part.sketches()[1].points();
@@ -154,10 +204,16 @@ fn a_command_waits_for_a_line_half_drawn() {
     open_a_sketch(&mut app);
     driver::start_a_line(&mut app);
 
-    waits_for(test, &mut app, &model, Busy::Drawing, |app| {
-        driver::click_at_sketch_point(app, driver::A_POINT_BELOW_AND_RIGHT);
-        driver::press(app, egui::Key::Escape);
-    });
+    waits_for(
+        test,
+        &mut app,
+        &model,
+        (Busy::Drawing, Once::Changed),
+        |app| {
+            driver::click_at_sketch_point(app, driver::A_POINT_BELOW_AND_RIGHT);
+            driver::press(app, egui::Key::Escape);
+        },
+    );
 
     let stands = what_stands(test, "Bloc");
     assert!(
@@ -181,10 +237,16 @@ fn a_command_waits_for_a_dimension_being_typed() {
         "a value is asked for"
     );
 
-    waits_for(test, &mut app, &model, Busy::TypingAValue, |app| {
-        driver::press(app, egui::Key::Enter);
-        driver::press(app, egui::Key::Escape);
-    });
+    waits_for(
+        test,
+        &mut app,
+        &model,
+        (Busy::TypingAValue, Once::AsItWas),
+        |app| {
+            driver::press(app, egui::Key::Enter);
+            driver::press(app, egui::Key::Escape);
+        },
+    );
 
     let part = in_the_file(test, "Bloc");
     assert_eq!(
@@ -217,9 +279,15 @@ fn a_command_waits_for_the_panel_of_the_edges() {
     choose_an_edge_for(&mut app, test, "Chanfrein");
     driver::type_beside(&mut app, "Distance :", "2");
 
-    waits_for(test, &mut app, &model, Busy::InAPanel, |app| {
-        driver::click(app, "Appliquer");
-    });
+    waits_for(
+        test,
+        &mut app,
+        &model,
+        (Busy::InAPanel, Once::Changed),
+        |app| {
+            driver::click(app, "Appliquer");
+        },
+    );
 
     let stands = what_stands(test, "Bloc");
     assert!(
@@ -236,10 +304,16 @@ fn a_command_waits_for_the_panel_of_the_extrusion() {
     driver::click(&mut app, "Ajout de matière");
     assert!(driver::the_extrusion_panel_is_open(&app));
 
-    waits_for(test, &mut app, &model, Busy::InAPanel, |app| {
-        driver::click_the_button(app, "Annuler");
-        assert!(!driver::the_extrusion_panel_is_open(app), "it is closed");
-    });
+    waits_for(
+        test,
+        &mut app,
+        &model,
+        (Busy::InAPanel, Once::AsItWas),
+        |app| {
+            driver::click_the_button(app, "Annuler");
+            assert!(!driver::the_extrusion_panel_is_open(app), "it is closed");
+        },
+    );
 }
 
 #[test]
@@ -255,9 +329,15 @@ fn a_command_waits_for_a_step_reopened() {
     driver::click_the_button(&mut app, "Modifier le congé");
     assert!(driver::reads(&app, "Rayon :"), "the step is reopened");
 
-    waits_for(test, &mut app, &model, Busy::ReopeningAStep, |app| {
-        driver::click_the_button(app, "Annuler");
-    });
+    waits_for(
+        test,
+        &mut app,
+        &model,
+        (Busy::ReopeningAStep, Once::AsItWas),
+        |app| {
+            driver::click_the_button(app, "Annuler");
+        },
+    );
 }
 
 #[test]
@@ -270,9 +350,15 @@ fn a_command_waits_for_the_reading_of_an_earlier_step() {
         "the part is read to its first step"
     );
 
-    waits_for(test, &mut app, &model, Busy::AtAnEarlierStep, |app| {
-        driver::click_the_button(app, "Étape 2");
-    });
+    waits_for(
+        test,
+        &mut app,
+        &model,
+        (Busy::AtAnEarlierStep, Once::AsItWas),
+        |app| {
+            driver::click_the_button(app, "Étape 2");
+        },
+    );
 }
 
 #[test]
@@ -295,6 +381,8 @@ fn what_is_not_a_gesture_holds_no_command() {
     model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
 
     open_a_sketch_on_the_top(&mut app);
+    let said = model.refused(&mut app, "start_sketch", a_sketch_of_the_model_s());
+    is_told(&said, &["step 6: sketch 4"]);
     model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
     driver::click(&mut app, "Ligne (L)");
     model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
@@ -304,6 +392,186 @@ fn what_is_not_a_gesture_holds_no_command() {
         driver::a_sketch_is_open(&app),
         "the user's sketch was closed"
     );
+}
+
+#[test]
+fn a_change_of_the_user_s_is_told_once_to_a_model_that_holds_nothing() {
+    let (test, at) = ("a_change_is_told_once", Meeting::new());
+    let mut app = reached(a_block_open(test), &at);
+    let model = AModel::at_work_on_the_screen(&mut app, &at);
+    model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+
+    driver::press_with_command(&mut app, egui::Key::Z);
+    a_sketch_by_hand(&mut app);
+    let said = model.refused(&mut app, "start_sketch", a_sketch_of_the_model_s());
+
+    is_told(&said, &["undone: step 4: sketch 2", "; step 4: sketch 3"]);
+    let by_hand = the_block_then(&[("sketch", false)]);
+    assert_eq!(what_stands(test, "Bloc"), by_hand);
+    for _ in 0..2 {
+        model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+    }
+    assert_eq!(sketches_of_the_model_s(test), 2);
+
+    a_sketch_by_hand(&mut app);
+    model.done(&mut app, "describe_part", json!({}));
+    model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+}
+
+fn close_the_part(app: &mut App) {
+    driver::click(app, "Accueil");
+}
+
+fn open_the_part(app: &mut App) {
+    driver::open_the_recent_part(app, "Bloc");
+}
+
+/// The model's sketch undone, and one of the user's in its place.
+fn a_sketch_in_place_of_the_model_s(app: &mut App) {
+    driver::press_with_command(app, egui::Key::Z);
+    a_sketch_by_hand(app);
+}
+
+#[test]
+fn what_the_user_changed_in_a_part_opened_again_is_told_once() {
+    type Goes = fn(App, &AModel, (&str, &Meeting)) -> App;
+    let ways: [(&str, Goes); 4] = [
+        ("from_its_file", |mut app, model, _| {
+            close_the_part(&mut app);
+            let made = model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+            assert_eq!(made["done"], "in the file");
+            open_the_part(&mut app);
+            a_sketch_in_place_of_the_model_s(&mut app);
+            app
+        }),
+        ("closed_then_changed", |mut app, model, _| {
+            model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+            close_the_part(&mut app);
+            open_the_part(&mut app);
+            a_sketch_in_place_of_the_model_s(&mut app);
+            app
+        }),
+        ("changed_then_closed", |mut app, model, _| {
+            model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+            a_sketch_in_place_of_the_model_s(&mut app);
+            close_the_part(&mut app);
+            open_the_part(&mut app);
+            app
+        }),
+        (
+            "started_again_then_changed",
+            |mut app, model, (test, at)| {
+                model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+                let mut app = started_again_on_the_part(app, test, at);
+                a_sketch_in_place_of_the_model_s(&mut app);
+                app
+            },
+        ),
+    ];
+    for (way, goes) in ways {
+        let (test, at) = (format!("opened_again_{way}"), Meeting::new());
+        let mut app = reached(a_block_open(&test), &at);
+        let model = AModel::at_work_on_the_screen(&mut app, &at);
+        model.done(&mut app, "describe_part", json!({}));
+        let mut app = goes(app, &model, (&test, &at));
+
+        let read = model.asks(&mut app, "start_sketch", a_sketch_of_the_model_s());
+
+        let said = read.expect_err(way);
+        is_told(&said, &["undone: step 4: sketch 2", "; step 4: sketch"]);
+        let by_hand = the_block_then(&[("sketch", false)]);
+        assert_eq!(what_stands(&test, "Bloc"), by_hand, "{way}");
+        for _ in 0..2 {
+            let report = model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+            assert!(report["notes"].is_null(), "{way}: {report}");
+        }
+    }
+}
+
+#[test]
+fn what_the_user_changed_is_told_in_the_file_once_the_part_is_closed() {
+    let (test, at) = ("told_in_the_file", Meeting::new());
+    let mut app = reached(a_block_open(test), &at);
+    let model = AModel::at_work_on_the_screen(&mut app, &at);
+    model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+    a_sketch_in_place_of_the_model_s(&mut app);
+    close_the_part(&mut app);
+
+    let said = model.refused(&mut app, "start_sketch", a_sketch_of_the_model_s());
+
+    is_told(&said, &["undone: step 4: sketch 2", "; step 4: sketch"]);
+    let by_hand = the_block_then(&[("sketch", false)]);
+    assert_eq!(what_stands(test, "Bloc"), by_hand, "refused, and done");
+    for _ in 0..2 {
+        let report = model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+        assert_eq!(report["done"], "in the file");
+        assert!(report["notes"].is_null(), "{report}");
+    }
+}
+
+#[test]
+fn what_a_session_knows_is_what_it_says() {
+    let (test, at) = ("known_by_its_session", Meeting::new());
+    let mut app = reached(a_block_open(test), &at);
+    let mut before = AServer::beside(&at);
+    let looks = || ("describe_part", json!({}));
+    let draws = || ("start_sketch", a_sketch_of_the_model_s());
+    let looked = before.gives(&mut app, looks(), json!({}));
+    let known = looked["done"]["told"].clone();
+    assert_ne!(known, Value::Null, "nothing says what was told: {looked}");
+    drop(before);
+    a_sketch_by_hand(&mut app);
+
+    let mut since = AServer::beside(&at);
+    let mut told = Value::Null;
+    for time in ["on another way", "its answer lost", "lost again"] {
+        let answer = since.gives(&mut app, draws(), json!({"told": known}));
+        let said = answer["refused_once"]["said"].as_str();
+        is_told(
+            said.unwrap_or_else(|| panic!("{time}: {answer}")),
+            &["step 4: sketch 2"],
+        );
+        told = answer["refused_once"]["told"].clone();
+        let looked = since.gives(&mut app, looks(), json!({"told": known}));
+        let noted = looked["done"]["report"]["told"]["notes"].to_string();
+        assert!(noted.contains("step 4: sketch 2"), "{time}: {looked}");
+        assert_eq!(looked["done"]["told"], told, "{time}");
+    }
+    assert_eq!(sketches_of_the_model_s(test), 0, "refused, and done");
+
+    let drawn = since.gives(&mut app, draws(), json!({ "told": told }));
+    assert!(drawn["done"].is_object(), "refused twice: {drawn}");
+    assert_eq!(sketches_of_the_model_s(test), 1);
+}
+
+#[test]
+fn a_part_opened_again_as_the_model_knows_it_refuses_nothing() {
+    let (test, at) = ("opened_again_as_it_is", Meeting::new());
+    let mut app = reached(a_block_open(test), &at);
+    let model = AModel::at_work_on_the_screen(&mut app, &at);
+    let mut made = 0;
+    let mut a_sketch = |app: &mut App, place: &str| {
+        let report = model.done(app, "start_sketch", a_sketch_of_the_model_s());
+        assert_eq!(report["done"], place);
+        assert!(report["notes"].is_null(), "{report}");
+        made += 1;
+        assert_eq!(sketches_of_the_model_s(test), made);
+    };
+    a_sketch(&mut app, "on the screen");
+
+    close_the_part(&mut app);
+    open_the_part(&mut app);
+    a_sketch(&mut app, "on the screen");
+
+    close_the_part(&mut app);
+    a_sketch(&mut app, "in the file");
+    a_sketch(&mut app, "in the file");
+    open_the_part(&mut app);
+    a_sketch(&mut app, "on the screen");
+    a_sketch(&mut app, "on the screen");
+
+    let mut app = started_again_on_the_part(app, test, &at);
+    a_sketch(&mut app, "on the screen");
 }
 
 #[test]

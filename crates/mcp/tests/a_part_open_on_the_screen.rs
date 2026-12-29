@@ -30,7 +30,7 @@
 //! - what looks tells what the screen shows, saved or not, pictures included —
 //!   `what_looks_tells_what_the_screen_shows`
 //! - closed between two commands, the part or the application, then opened
-//!   again: the work goes on, and no note says anything —
+//!   again: the work goes on, and nothing is said but what the user did, once —
 //!   `the_work_goes_on_in_the_file_and_back_on_the_screen`
 //! - closed as the command arrives — `a_part_closed_as_the_command_arrives_is_worked_on_in_its_file`
 //! - opened while a command computes on the file: nothing is written, and the
@@ -133,11 +133,13 @@ fn the_work_goes_on_in_the_file_and_back_on_the_screen() {
     for leaves in [AnApplication::closes_the_part, AnApplication::quits] {
         let made = a_short_line();
         let (mut model, application) = on_the_screen(&made);
-        let mut drawn = |y: f64| model.done("draw_line", line((0.0, y), (30.0, y)));
-        drawn(40.0);
+        model.done("draw_line", line((0.0, 40.0), (30.0, 40.0)));
         application.is_worked_by_hand("draw_line", line((0.0, 50.0), (30.0, 50.0)));
 
         leaves(&application, &made.disk);
+        let said = sentence(&mut model, "draw_line", line((0.0, 60.0), (30.0, 60.0)));
+        says(&said, &["step 4: line, sketch 1"]);
+        let mut drawn = |y: f64| model.done("draw_line", line((0.0, y), (30.0, y)));
         let in_the_file = drawn(60.0);
         let again = drawn(70.0);
 

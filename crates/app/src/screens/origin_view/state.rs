@@ -46,7 +46,7 @@ impl OriginViewButton {
                 Command::OriginView,
                 None,
                 part,
-                (blend, viewport.is_read_whole()),
+                (blend, viewport.reads_matter(part.document)),
                 bound,
             ),
             pivot,

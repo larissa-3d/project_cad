@@ -24,7 +24,9 @@ impl Carried for DescribeSketch {
     const ONLY_LOOKS: bool = true;
 
     fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
-        workplace.look(|document| {
+        workplace.look(|read| {
+            // A drawing is what it is wherever the part is read.
+            let document = read.whole;
             let sketch = names::sketch(document, self.sketch)?;
             Ok(Report::answering(describing::sketch(document, sketch)))
         })
@@ -40,7 +42,7 @@ impl Carried for DescribeVariables {
     const ONLY_LOOKS: bool = true;
 
     fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
-        workplace.look(|document| Ok(Report::answering(describing::variables(document))))
+        workplace.look(|read| Ok(Report::answering(describing::variables(read.whole))))
     }
 }
 
@@ -56,7 +58,8 @@ impl Carried for DescribeBody {
     const ONLY_LOOKS: bool = true;
 
     fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
-        workplace.look(|document| {
+        workplace.look(|read| {
+            let document = &*read.here;
             let Some(step) = self.before_step else {
                 return Ok(Report::answering(describing::body(document)));
             };
@@ -76,7 +79,7 @@ impl Carried for DescribeBody {
     }
 }
 
-/// Describes the part and its history and changes nothing. Answers its `name`, `reference`, true for a STEP or an STL file another program wrote, which has no step and which nothing changes, its `millimeters_per_unit`, null until the part has a scale, and its `steps` in order: each with its number, `step`, its `kind`, and `undone`, true for one taken back that redo would do again. One started or drawn in a sketch has the `sketch`, and one starting it what it lies `on` (xy, xz, yz, face, section or plane). One of matter has its `sketch`, `mode` and `distance`, or `angle` and `axis`, or how many `edges` and their `size`, with the `taken` one when the faces gave less; its `formula` when it was written as one; `built`, false when its matter cannot be computed, and `broken`, true when a size or an area of it no longer holds. Then its `sections`, which are no steps: each with its number, `section`, what it lies `on` (xy, xz, yz, face or plane), its `distance`, `tilt_about_x`, `tilt_about_y`, `in_front` and `behind`, the numbers of the `sketches` laid on it, `broken`, true when the face it lay on is gone, and otherwise how its cut lies, `origin`, `x_axis`, `y_axis` and `normal`.
+/// Describes the part and its history and changes nothing. Answers its `name`, `reference`, true for a STEP or an STL file another program wrote, which has no step and which nothing changes, its `millimeters_per_unit`, null until the part has a scale, and its `steps` in order: each with its number, `step`, its `kind`, and `undone`, true for one taken back that redo would do again, and `later`, true for one that comes after the step held. One started or drawn in a sketch has the `sketch`, and one starting it what it lies `on` (xy, xz, yz, face, section or plane). One of matter has its `sketch`, `mode` and `distance`, or `angle` and `axis`, or how many `edges` and their `size`, with the `taken` one when the faces gave less; its `formula` when it was written as one; `built`, false when its matter cannot be computed, and `broken`, true when a size or an area of it no longer holds. Then its `sections`, which are no steps: each with its number, `section`, what it lies `on` (xy, xz, yz, face or plane), its `distance`, `tilt_about_x`, `tilt_about_y`, `in_front` and `behind`, the numbers of the `sketches` laid on it, `broken`, true when the face it lay on is gone, and otherwise how its cut lies, `origin`, `x_axis`, `y_axis` and `normal`.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct DescribePart {}
@@ -85,6 +88,6 @@ impl Carried for DescribePart {
     const ONLY_LOOKS: bool = true;
 
     fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
-        workplace.look(|document| Ok(Report::answering(describing::part(document))))
+        workplace.look(|read| Ok(Report::answering(describing::part(read))))
     }
 }

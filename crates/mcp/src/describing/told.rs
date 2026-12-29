@@ -4,10 +4,15 @@
 
 mod said;
 
+use std::ops::Range;
+
 use larissa_part::PartDocument;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use super::{body, part, sketch, variables};
+use crate::held::Held;
+use crate::part_read::PartRead;
+use crate::steps;
 use crate::variable_words::DIMENSION;
 use said::Said;
 
@@ -15,10 +20,14 @@ use said::Said;
 /// the text would be longer than a model is given of one answer.
 pub(crate) const MOST_WRITTEN: usize = 150;
 
-pub(crate) fn told(document: &PartDocument) -> String {
-    let part = part(document);
+/// What is of the part where a model holds a step is said to be: the matter, its
+/// faces and its edges.
+pub(crate) fn told(read: &PartRead<'_>) -> String {
+    let document = read.whole;
+    let part = part(read);
     let steps = each(&part, "steps");
-    let mut lines = vec![opening(&part)];
+    let mut lines = vec![opening(&part) + &Said::Version(document.version()).to_string()];
+    lines.extend(read.works_at().map(|at| Said::WorkingAt(at).to_string()));
     lines.extend(steps.iter().map(step));
     lines.extend(each(&variables(document), "variables").iter().map(variable));
     lines.extend(each(&part, "sections").iter().map(section));
@@ -28,11 +37,40 @@ pub(crate) fn told(document: &PartDocument) -> String {
         let dimensions = each(&sketch, "dimensions").iter();
         lines.extend(dimensions.map(|laid| dimension(laid, &sketch["sketch"])));
     }
-    let body = body(document);
+    let body = body(&read.here);
     lines.push(matter(&body));
     lines.extend(some_of(each(&body, "faces"), "faces", face));
     lines.extend(some_of(each(&body, "edges"), "edges", edge));
     lines.join("\n")
+}
+
+/// The lines of what was done to the part at those places of the list, as they
+/// stand in its text; what takes no line there goes by the step it changed.
+pub(crate) fn lines_between(
+    document: &PartDocument,
+    places: Range<usize>,
+    held: Option<&Held>,
+) -> Vec<String> {
+    let done = part::steps(document).into_iter();
+    done.filter(|(position, _)| places.contains(position))
+        .map(|(position, mut said)| {
+            let number = document.history.number_at(position);
+            let under = number.and_then(|number| document.step_of(number));
+            let is_later = |step| held.is_some_and(|held| held.is_before(step, document));
+            if under.is_some_and(is_later) {
+                said["later"] = json!(true);
+            }
+            if !document.history.operations()[position].takes_no_line() {
+                return step(&said);
+            }
+            let under = under.map(|under| steps::name(document, under));
+            let kind = text(&said["kind"]).to_string();
+            std::iter::once(kind)
+                .chain(under)
+                .collect::<Vec<_>>()
+                .join(", ")
+        })
+        .collect()
 }
 
 fn opening(part: &Value) -> String {
@@ -82,6 +120,7 @@ fn step(step: &Value) -> String {
         (step["broken"] == true, "broken".to_string()),
         (step["built"] == false, Said::NotBuilt.to_string()),
         (step["undone"] == true, "undone".to_string()),
+        (step["later"] == true, LATER.to_string()),
     ] {
         if is_so {
             said.push(word);
@@ -89,6 +128,9 @@ fn step(step: &Value) -> String {
     }
     format!("step {}: {}", step["step"], said.join(", "))
 }
+
+/// Said of what comes after the step held.
+const LATER: &str = "later";
 
 fn lies_on(on: &str) -> String {
     match on {
@@ -134,6 +176,9 @@ fn section(section: &Value) -> String {
         false => Said::Lies(place(&section["origin"]), place(&section["normal"])),
     };
     said += &lies.to_string();
+    if section["later"] == true {
+        said += &format!(", {LATER}");
+    }
     for sketch in each(section, "sketches") {
         said += &Said::UnderSketch(count(sketch)).to_string();
     }
@@ -167,6 +212,9 @@ fn drawing(sketch: &Value, steps: &[Value]) -> String {
     let grips = count(&sketch["of_which_grips"]);
     if grips != 0 {
         said.push(Said::Grips(grips).to_string());
+    }
+    if started.is_some_and(|step| step["later"] == true) {
+        said.push(LATER.to_string());
     }
     format!("sketch {}: {}", sketch["sketch"], said.join(", "))
 }

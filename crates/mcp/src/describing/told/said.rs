@@ -12,6 +12,10 @@ pub(super) enum Said<'a> {
     NoScale,
     #[error(", {0} to a unit drawn")]
     Scale(String),
+    #[error(", version {0}")]
+    Version(u64),
+    #[error("working at {0}: the body, its faces and its edges told here are those just after it")]
+    WorkingAt(String),
     #[error("changes step {0}")]
     ChangesStep(u64),
     #[error("taken at {0}")]
