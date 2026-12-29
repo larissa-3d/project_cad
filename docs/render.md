@@ -14,6 +14,7 @@ See also: [viewport](viewport.md) · [navigation](navigation.md)
 | `camera.rs` | Orbital camera, cube faces, planes, view animation |
 | `geometry.rs` | Building the vertices: axes, adaptive grid, colours |
 | `cube.rs` | Geometry of the orientation cube and detection of the clicked face |
+| `offscreen.rs` | Opening a device with no window, and drawing a frame into an image |
 | `renderer.rs` | wgpu pipelines, buffers, uniforms, draw calls |
 | `shaders/scene.wgsl` | The shaders: thick lines, solid faces, background in screen coordinates |
 
@@ -81,6 +82,19 @@ Colours are handled **linearly** in the shaders. `geometry::srgb` converts an
 sRGB colour (the one a colour picker shows) to linear. If the destination
 surface is not sRGB, the fragment shader does the reverse conversion itself —
 hence the flag passed in the uniforms.
+
+## Drawing without a window
+
+`offscreen::open` gives a device tied to no window, or nothing where there is no
+graphics processor; `draw` runs a `SceneFrame` through the real pipelines into an
+image and reads it back. `draw_under` does the same and lets the caller record
+more over the scene before it is read: the names on the pictures a model looks
+at are painted there by egui, which this crate does not know.
+
+Those pictures are taken from so far, through so narrow an angle, that the part
+is seen as good as flat. The usual near and far planes would then leave no
+precision between them: `OrbitCamera::view_projection_between` spends it on the
+depths the part stands at.
 
 ## Checking the rendering without a window
 

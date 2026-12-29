@@ -1,4 +1,18 @@
-pub mod scene;
+//! The pictures of a part drawn with no window: the small one it carries for the
+//! library, and those a model looks at, its names written on them.
+
+mod eye;
+mod ink;
+pub mod labels;
+mod photographer;
+mod room;
+mod scene;
+mod shown_scene;
+mod sight;
+mod tiles;
+mod writing;
+
+pub use photographer::Photographer;
 
 use larissa_part::{PartDocument, Picture};
 use larissa_render::SceneRenderer;
@@ -35,11 +49,15 @@ impl Painter {
     /// put away without a picture, which is a part like any older one.
     pub fn new(render_state: Option<&egui_wgpu::RenderState>) -> Option<Self> {
         let state = render_state?;
-        Some(Self {
-            device: state.device.clone(),
-            queue: state.queue.clone(),
-            renderer: SceneRenderer::new(&state.device, FORMAT, 1),
-        })
+        Some(Self::on(state.device.clone(), state.queue.clone()))
+    }
+
+    fn on(device: wgpu::Device, queue: wgpu::Queue) -> Self {
+        Self {
+            renderer: SceneRenderer::new(&device, FORMAT, 1),
+            device,
+            queue,
+        }
     }
 
     /// Takes the part's picture, as the default 3D view shows it.

@@ -118,8 +118,17 @@ impl Model {
     }
 
     pub fn on(disk: Disk) -> Self {
+        Self::served_by(Self::session_on(&disk), disk)
+    }
+
+    /// A session at work on that disk, for a test that gives it more.
+    pub fn session_on(disk: &Disk) -> Session<Disk> {
+        Session::new(disk.clone(), long_ago, Some(PathBuf::from(FOLDER)))
+    }
+
+    pub fn served_by(session: Session<Disk>, disk: Disk) -> Self {
         Self {
-            session: Session::new(disk.clone(), long_ago, Some(PathBuf::from(FOLDER))),
+            session,
             disk,
             path: None,
         }
@@ -157,6 +166,18 @@ impl Model {
             self.path = Some(PathBuf::from(path));
         }
         Ok(report)
+    }
+
+    /// The same part as its file holds it now, in a file of its own that is
+    /// open for another model: what is tried there leaves this one alone.
+    pub fn copy(&self) -> Self {
+        let path = PathBuf::from(FOLDER).join("Copy.lpart");
+        let disk = Disk::empty();
+        disk.write(&path, &self.disk_bytes())
+            .expect("the copy is laid");
+        let mut other = Self::on(disk);
+        other.done("open_part", json!({"path": path}));
+        other
     }
 
     /// The report of a command that is carried out.
@@ -321,6 +342,8 @@ pub mod copies;
 pub mod corners;
 pub mod imports;
 pub mod matter;
+pub mod read_text;
+pub mod rich_part;
 pub mod sections;
 pub mod steps;
 pub mod variables;

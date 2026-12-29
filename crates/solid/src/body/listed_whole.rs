@@ -55,6 +55,17 @@ impl Body {
         numbers.into_iter().collect()
     }
 
+    /// Every triangle the body is drawn with, beside the number of its face, the
+    /// one a ray meeting it there answers with; a mesh has none to give.
+    pub fn triangles_by_face(&self) -> Vec<(Option<usize>, [DVec3; 3])> {
+        match self.whole() {
+            Some(whole) => self.drawing().numbered(whole.brep()),
+            None => (self.triangles().into_iter())
+                .map(|triangle| (None, triangle))
+                .collect(),
+        }
+    }
+
     /// What a face is a piece of, or `None` when the body has no such face.
     pub fn kind_of(&self, face: usize) -> Option<FaceKind> {
         let exact = self.exact()?;

@@ -15,6 +15,7 @@ use crate::command::Command;
 use crate::not_exported::NotExported;
 use crate::not_made_editable::NotMadeEditable;
 use crate::on_disk::OnDisk;
+use crate::pictures::{NothingToDrawWith, Pictures};
 use crate::refusal::Refusal;
 use crate::report::{Note, Report};
 
@@ -25,6 +26,7 @@ pub struct Session<F> {
     open: Option<OnDisk>,
     /// Whether the command being carried out is no longer wanted.
     called_off: CalledOff,
+    pictures: Box<dyn Pictures + Send>,
 }
 
 impl<F: Files> Session<F> {
@@ -37,6 +39,16 @@ impl<F: Files> Session<F> {
             folder,
             open: None,
             called_off: Box::new(|| false),
+            pictures: Box::new(NothingToDrawWith),
+        }
+    }
+
+    /// The same, with something to draw the part with. Without it, a session
+    /// answers as one where there is no graphics processor.
+    pub fn with_pictures(self, pictures: impl Pictures + Send + 'static) -> Self {
+        Self {
+            pictures: Box::new(pictures),
+            ..self
         }
     }
 
@@ -101,9 +113,17 @@ impl<F: Files> Session<F> {
             files: &self.files,
             called_off: &self.called_off,
         };
-        let made = open
-            .made_editable(&files, path, (self.clock)())
+        let now = (self.clock)();
+        let mut made = open
+            .made_editable(&files, path, now)
             .map_err(NotMadeEditable::from)?;
+        let mut pictured = made.document().clone();
+        if let Some(picture) = self.pictures.thumbnail(&pictured) {
+            pictured.set_picture(picture);
+            // The part is made and on the disk: a picture it goes without is
+            // no reason to say it is not.
+            let _ = made.save(&files, pictured, now);
+        }
         Ok(self.now_open(made))
     }
 
@@ -156,10 +176,18 @@ impl<F: Files> Session<F> {
         &mut self,
         work: impl FnOnce(&PartDocument) -> Result<Report, Refusal>,
     ) -> Result<Report, Refusal> {
+        self.look_with(|document, _| work(document))
+    }
+
+    /// The same, with what draws the part.
+    pub(crate) fn look_with(
+        &mut self,
+        work: impl FnOnce(&PartDocument, &mut dyn Pictures) -> Result<Report, Refusal>,
+    ) -> Result<Report, Refusal> {
         let now = (self.clock)();
         let open = self.open.as_mut().ok_or(Refusal::NoPartOpen)?;
         open.read_again_if_changed(&self.files, now)?;
-        let mut report = work(open.document())?;
+        let mut report = work(open.document(), self.pictures.as_mut())?;
         report.notes.extend(open.say_it_was_read_again());
         Ok(report)
     }
@@ -182,10 +210,13 @@ impl<F: Files> Session<F> {
         open.as_last_seen(&self.files, now)?;
         let mut attempt = Attempt::on(open.document());
         let mut report = work(&mut attempt)?;
-        let (document, besides) = attempt.kept();
+        let (mut document, besides) = attempt.kept();
         report.notes.extend(besides.notes);
         if let Some(volume) = besides.volume {
             report.answer_also("volume", volume);
+        }
+        if let Some(picture) = self.pictures.thumbnail(&document) {
+            document.set_picture(picture);
         }
         let files = WhileWanted {
             files: &self.files,

@@ -26,6 +26,7 @@ mod erasing;
 mod exporting;
 mod extruding;
 mod history;
+mod looking;
 mod measuring;
 mod mirroring;
 mod moving;
@@ -56,6 +57,7 @@ use erasing::Erase;
 use exporting::{ExportStep, ExportStl};
 use extruding::{Extrude, Revolve};
 use history::{CompactHistory, GoBackToStep, Redo, Undo};
+use looking::{LookAtPart, ReadPart};
 use measuring::Measure;
 use mirroring::Mirror;
 use moving::MovePoint;
@@ -110,6 +112,8 @@ commands! {
     open_part: OpenPart,
     make_import_editable: MakeImportEditable,
     list_parts: ListParts,
+    read_part: ReadPart,
+    look_at_part: LookAtPart,
     describe_part: DescribePart,
     describe_body: DescribeBody,
     measure: Measure,

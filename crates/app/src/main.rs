@@ -7,6 +7,7 @@ use std::path::Path;
 
 use larissa_app::adapters::files::DiskFiles;
 use larissa_app::adapters::github_releases::GithubReleases;
+use larissa_app::picture::Photographer;
 use larissa_app::remembered::Remembered;
 use larissa_app::{adapters, app, crash};
 use larissa_prefs::Locations;
@@ -50,6 +51,7 @@ fn serve_a_model(locations: Option<Locations>) -> Result<(), Box<dyn Error>> {
         eprintln!("{error}");
     }
     let folder = remembered.projects_dir();
-    let session = larissa_mcp::Session::new(DiskFiles, chrono::Utc::now, folder);
+    let session = larissa_mcp::Session::new(DiskFiles, chrono::Utc::now, folder)
+        .with_pictures(Photographer::new());
     Ok(larissa_mcp::serve(session)?)
 }

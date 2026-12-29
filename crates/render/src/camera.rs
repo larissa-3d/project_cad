@@ -227,6 +227,12 @@ impl OrbitCamera {
         self.projection(aspect) * self.view()
     }
 
+    /// The same view, all the precision of its depths spent between two
+    /// distances: from afar, what stands close together is still told apart.
+    pub fn view_projection_between(&self, aspect: f32, near: f32, far: f32) -> Mat4 {
+        directx::perspective(self.fov_y, aspect.max(1e-4), near, far) * self.view()
+    }
+
     /// World units covered by one pixel at the orbit target's depth.
     pub fn world_units_per_pixel(&self, viewport_height_px: f32) -> f32 {
         2.0 * self.distance * (self.fov_y * 0.5).tan() / viewport_height_px.max(1.0)
@@ -281,6 +287,21 @@ impl OrbitCamera {
         let half_angle = half_vertical.min(half_horizontal).max(1e-3);
         self.distance = (radius.max(1e-4) / half_angle.sin() * 1.25)
             .clamp(self.min_distance, self.max_distance);
+    }
+
+    /// The same camera seeing through another angle, given in radians: a narrow
+    /// one framed from afar flattens the perspective, as a drawing does.
+    pub fn seeing_through(self, fov_y: f32) -> Self {
+        Self { fov_y, ..self }
+    }
+
+    /// `point` brought towards the eye by `pixels` pixels' worth at its own
+    /// depth: it lands on the same pixel, in front of the faces that meet there.
+    pub fn pulled(&self, point: Vec3, pixels: f32, viewport_height_px: f32) -> Vec3 {
+        let sight = point - self.eye();
+        let a_pixel_s_worth =
+            self.world_units_per_pixel(viewport_height_px) / self.distance() * sight.length();
+        point - sight.normalize_or_zero() * (pixels * a_pixel_s_worth)
     }
 
     /// The world-space ray under a point of the viewport, given in normalized

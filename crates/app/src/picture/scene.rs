@@ -10,11 +10,7 @@ use larissa_sketch::{CutCurve, Sketch, Stretches, sweep_of};
 /// of the one thing the picture exists to show, and a folder of them would
 /// read as a folder of grids.
 pub fn of(document: &PartDocument, side: u32) -> SceneFrame {
-    let matter: Vec<([Vec3; 3], [Vec3; 3])> = (document.bodies().iter())
-        .flat_map(|body| body.triangles_with_normals())
-        .map(|(corners, normals)| (corners.map(DVec3::as_vec3), normals.map(DVec3::as_vec3)))
-        .collect();
-
+    let matter = matter_of(document);
     let mut lines = Vec::new();
     for sketch in document.sketches() {
         push_drawing(&mut lines, sketch);
@@ -49,6 +45,14 @@ pub fn of(document: &PartDocument, side: u32) -> SceneFrame {
         cube_edges: Vec::new(),
         cube_viewport: whole,
     }
+}
+
+/// The triangles of the part, each corner beside the way the matter faces there.
+pub(super) fn matter_of(document: &PartDocument) -> Vec<([Vec3; 3], [Vec3; 3])> {
+    (document.bodies().iter())
+        .flat_map(|body| body.triangles_with_normals())
+        .map(|(corners, normals)| (corners.map(DVec3::as_vec3), normals.map(DVec3::as_vec3)))
+        .collect()
 }
 
 /// The colour of matter and of a trait in a picture. Not the theme's: a
@@ -97,7 +101,8 @@ fn extent(lines: &[Vertex], matter: &[([Vec3; 3], [Vec3; 3])]) -> (Vec3, f32) {
     ((low + high) * 0.5, reach)
 }
 
-fn push_drawing(out: &mut Vec<Vertex>, sketch: &Sketch) {
+/// The strokes of a sketch, two vertices each.
+pub(super) fn push_drawing(out: &mut Vec<Vertex>, sketch: &Sketch) {
     let at = |point: DVec2| sketch.plane.to_world(point).as_vec3();
 
     let drawn = sketch.drawn_cuts();

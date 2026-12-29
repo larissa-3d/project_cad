@@ -27,7 +27,7 @@ larissa_app  ──►  larissa_part  ──►  larissa_sketch
 | --- | --- | --- |
 | `larissa_sketch` | sketch model, constraints, solver | `glam`, `serde` |
 | `larissa_solid` | the matter as a `Body`: extrusion, booleans, and the exact kernel it is made of | `glam`, `serde` |
-| `larissa_render` | GPU rendering of the viewport | `wgpu`, `glam`, `bytemuck` |
+| `larissa_render` | GPU rendering of the viewport | `wgpu`, `glam`, `bytemuck`, `pollster` |
 | `larissa_part` | document, history, persistence of a part | both domains |
 | `larissa_prefs` | theme, shortcuts, toolbar, profiles, recents | `serde`, `chrono` |
 | `larissa_migrate` | the chain that brings an older file to the current version | `serde_json` |

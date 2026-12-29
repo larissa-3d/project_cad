@@ -6,6 +6,8 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::{Value, json};
 
+use crate::pictures::Shown;
+
 /// Builds parts for the Larissa 3D application. Each command is one step of the history of the open part, saved at once, or is refused with a sentence and changes nothing. A report holds, each left out when there is nothing to say:
 #[derive(Clone, Debug, Default, PartialEq, Serialize, JsonSchema)]
 pub struct Report {
@@ -24,6 +26,9 @@ pub struct Report {
     /// What the command was asked to tell. Of any command that changes a sketch matter is raised from, or a variable under matter, it holds `volume` too: what the whole part holds from now on, in cubic millimetres.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub answer: Option<Value>,
+    /// They go beside the report, and never in its text.
+    #[serde(skip)]
+    pub pictures: Vec<Shown>,
 }
 
 impl Report {

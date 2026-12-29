@@ -44,10 +44,15 @@ Back to the [index](../README.md).
 | What a use of a variable or a size it would break is called, and why a name does not do | `mcp/src/variable_words.rs` | `used_by`, `broken`, `NameWhy` |
 | The file beside the open part, whether something else changed it, and whether what is to be written reads back | `mcp/src/on_disk.rs` | `OnDisk::as_last_seen`, `read_again_if_changed`, `save` |
 | A sketch read back: points, lines, curves, corner cuts, patterns, mirrors, areas, rules, dimensions, freedom | `mcp/src/describing.rs` | `describing::sketch`, `describing/rules.rs`, `describing/cuts.rs`, `describing/copies.rs` |
+| The whole part in one text, a line for each thing | `mcp/src/command/looking.rs`, `mcp/src/describing/told.rs` | `ReadPart`, `describing::told` |
+| The part looked at in pictures: which views, which names, what is lit | `mcp/src/command/looking.rs` | `LookAtPart`, `Session::look_with` |
+| What draws those pictures and the thumbnail, asked and never known: the port, held by `larissa_app::picture::Photographer` | `mcp/src/pictures.rs` | `Pictures`, `Asked`, `Taken`, `Thing`, `View` |
+| Why nothing is shown, a sentence for each case | `mcp/src/not_shown.rs` | `NotShown` |
 | What things are called: `sketch 2`, `line 3`, `origin`, `x axis`, `cut 1`, `cut 1 centre` | `mcp/src/names.rs` | `sketch`, `element`, `point`, `curve`, `corner_cut`, `cut_point`, `made_between` |
 | A place, and what a point laid there joins or is held on; a point laid on one a corner cut offers | `mcp/src/place.rs` | `Place::landing`, over `larissa_part::landing`; `hung_on_a_cut` |
 | Millimetres to units, a size given as a number or a formula | `mcp/src/measures.rs` | `to_units`, `asked_in_units`, `Size::read`, `Size::read_length` |
 | What a command answers: names and named cases | `mcp/src/report.rs` | `Report`, `Note` |
+| A report as the blocks the protocol carries: the text, then each picture after the line that says its view | `mcp/src/content.rs` | `content::of` |
 | What a client is told when it connects: each field of a report and each note, by its `///` | `mcp/src/instructions.rs` | `instructions` |
 | Why it was refused, as a sentence | `mcp/src/refusal.rs` | `Refusal` |
 | The protocol, by the official SDK `rmcp`, and the thread the commands are carried out on | `mcp/src/server.rs` | `serve`, `carry_out_in_turn` |
@@ -133,6 +138,13 @@ Back to the [index](../README.md).
   `Files::is_same_file` tells, since this crate does not reach the disk itself.
 - No refusal shows a Rust case or its debug form: a reason that comes from below
   is an enum here, with a sentence for each case.
+- A picture is never in the JSON of a report: it goes beside it, as an image.
+- A name is written on a picture only where the thing is seen, and every name
+  asked is told once for each view: written, hidden, or left off for want of
+  room. None is dropped in silence.
+- A thumbnail is taken at each change, just before the part is saved, and in
+  about the time of a frame. Where there is no graphics processor the part is
+  saved without one, and `read_part` and the `describe_` commands still answer.
 - A sentence is written in a `///` or an `#[error(…)]` and nowhere else.
 
 Read [`code-map.md`, The invariants](../../code-map.md#the-invariants), and the

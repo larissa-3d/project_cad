@@ -16,6 +16,7 @@ mod part;
 pub(crate) mod rules;
 mod sections;
 mod space;
+mod told;
 mod variables;
 
 pub(crate) use body::{body, body_before};
@@ -23,6 +24,7 @@ pub(crate) use kinds::of as kind_of;
 pub(crate) use part::part;
 pub(crate) use sections::cut_of;
 pub(crate) use space::{plane, vector};
+pub(crate) use told::told;
 pub(crate) use variables::variables;
 
 pub(crate) fn sketch(document: &PartDocument, rank: usize) -> Value {

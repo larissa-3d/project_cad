@@ -37,7 +37,7 @@ An arrow to the left is forbidden. `larissa_sketch` will never know `larissa_par
 | --- | --- | --- |
 | `larissa_sketch` | `glam`, `serde` — nothing else | everything else |
 | `larissa_solid` | `glam`, `serde` — nothing else | everything else |
-| `larissa_render` | `wgpu`, `glam`, `bytemuck` | any interface framework |
+| `larissa_render` | `wgpu`, `glam`, `bytemuck`, `pollster` | any interface framework |
 | `larissa_part` | `larissa_sketch`, `larissa_solid`, `glam`, `zip`, `serde`, `serde_json`, `chrono`, `uuid`, `thiserror` | **any UI crate**, `wgpu` |
 | `larissa_prefs` | `serde`, `serde_json`, `chrono`, `thiserror` | **any UI crate**, `wgpu`, the geometry |
 | `larissa_migrate` | `serde_json` — nothing else | any `larissa_*` crate, any interface crate, any I/O |
