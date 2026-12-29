@@ -16,6 +16,7 @@ use crate::corner::Corner;
 use crate::erased::Erased;
 use crate::sketch::{PointId, Sketch};
 
+mod asking;
 mod changing;
 mod curved;
 mod drawn;
@@ -42,6 +43,31 @@ pub enum CutShape {
     Fillet { radius: f64 },
     /// A straight cut, as much of each side taken as the chamfer says.
     Chamfer(Chamfer),
+}
+
+impl CutShape {
+    /// The same shape with every length changed, an angle left as it is.
+    pub fn each_length(self, change: impl Fn(f64) -> f64) -> Self {
+        match self {
+            Self::Fillet { radius } => Self::Fillet {
+                radius: change(radius),
+            },
+            Self::Chamfer(chamfer) => Self::Chamfer(chamfer.each_length(change)),
+        }
+    }
+
+    /// A shape given in millimetres, as the drawing measures it.
+    pub fn in_units(self, millimeters_per_unit: f64) -> Self {
+        self.each_length(|length| length / millimeters_per_unit)
+    }
+
+    /// Whether it reads its two sides apart, from the one named first.
+    pub fn measures_from_a_side(self) -> bool {
+        match self {
+            Self::Fillet { .. } => false,
+            Self::Chamfer(chamfer) => chamfer.measures_from_a_side(),
+        }
+    }
 }
 
 /// A fillet or a chamfer standing on a corner.

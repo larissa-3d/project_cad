@@ -5,7 +5,6 @@
 use larissa_sketch::{CutShape, LengthOutcome, Sketch};
 
 use crate::broken::Broken;
-use crate::cutting::in_units;
 use crate::dimensioning::DimensionOutcome;
 use crate::history::{CutAsked, CutChange};
 use crate::outcome::Outcome;
@@ -89,16 +88,14 @@ impl PartState {
         match value {
             CutAsked::Fillet(radius) => {
                 let radius = self.size(radius, |_| true)?;
-                Some(CutShape::Fillet {
-                    radius: radius / scale,
-                })
+                Some(CutShape::Fillet { radius }.in_units(scale))
             }
             CutAsked::Chamfer(mode) => {
                 let Some(chamfer) = mode.worked_out(&self.values) else {
                     self.broke(Broken::Operation(self.replaying));
                     return None;
                 };
-                Some(CutShape::Chamfer(in_units(chamfer, scale)))
+                Some(CutShape::Chamfer(chamfer).in_units(scale))
             }
         }
     }

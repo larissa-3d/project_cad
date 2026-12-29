@@ -2,6 +2,8 @@
 
 use larissa_part::{PartFileError, Unreadable, Unusable};
 
+use crate::cut_values::CutKind;
+
 /// Nothing is left of a command refused: not in the part, not in its file.
 #[derive(Debug, thiserror::Error)]
 pub enum Refusal {
@@ -93,8 +95,63 @@ pub enum Refusal {
     SamePoint(String),
     #[error("the origin stays: it cannot be erased, nor dropped in a merge, only kept")]
     OriginStays,
-    #[error("nothing is named to erase")]
+    #[error("nothing is named to take away")]
     NothingNamed,
+    #[error("{0} is not a corner cut: say cut 1, as describe_sketch lists it")]
+    NotACut(String),
+    #[error("there is no {0}: a cut has first and second, and a fillet that has its place centre")]
+    NoSuchCutPoint(String),
+    #[error("name at least one corner")]
+    NoCornerNamed,
+    #[error("{0} is no corner to cut: exactly two sides end at one, or name them with between")]
+    NotACorner(String),
+    #[error("{0} is no side of a corner: say a line, an arc or an ellipse cut open")]
+    NotASide(String),
+    #[error("{0} do not end at one point: they make no corner")]
+    SidesDoNotMeet(String),
+    #[error("{0} meet at both their ends: say at, the point of the corner meant")]
+    MeetTwice(String),
+    #[error("the corner {0} is named twice")]
+    CornerTwice(String),
+    #[error("a side of the corner {0} is a curve, which takes no chamfer: use fillet_corners")]
+    ChamferOnACurve(String),
+    #[error("a corner has no place for that cut at any size: straight, or too wide an angle")]
+    NoRoomToCut,
+    #[error("too big: the largest that fits every corner of the cut is {largest}")]
+    CutTooBig { largest: String },
+    #[error("{0} is that cut already: use change_corner_cut to change it")]
+    AlreadyCut(String),
+    #[error("a chamfer takes distance, or first_distance and second_distance, or along and angle")]
+    NoCutValue,
+    #[error("{given} goes with {missing}: give both")]
+    CutValueAlone {
+        given: &'static str,
+        missing: &'static str,
+    },
+    #[error("those values are of several kinds of cut: give the values of one")]
+    ValuesOfTwoCuts,
+    #[error("{name} has to be more than zero, not {value}")]
+    NoSuchCutValue { name: &'static str, value: f64 },
+    #[error("angle has to be more than 0 and less than 180 degrees, not {0}")]
+    NoSuchCutAngle(f64),
+    #[error("give either new values for the cut or construction, one of the two")]
+    ValuesOrConstruction,
+    #[error("{cut} already has construction {construction}")]
+    ConstructionAlready { cut: String, construction: bool },
+    #[error("{0} already has those values")]
+    CutAlreadySo(String),
+    #[error("{cut} is {kind}: it takes no other value")]
+    OtherCut { cut: String, kind: CutKind },
+    #[error("{cut} is {kind}: it has no sides to swap")]
+    NoSideToSwap { cut: String, kind: CutKind },
+    #[error("{0} is not something to trim: say a line, an arc, a circle or an ellipse")]
+    NotTrimmable(String),
+    #[error("there is nothing of {0} to take there: an axis of an ellipse stays whole")]
+    NothingToTrim(String),
+    #[error("no curves cross there, within a hundredth of a millimetre, short of their ends")]
+    NothingCrosses,
+    #[error("a circle or an ellipse passes there, and cannot be split: trim it instead")]
+    RoundCrossing,
     #[error("the edge cannot be cut that way: {0:?}")]
     BlendDeclined(larissa_solid::Declined),
     #[error("the part does not take that step")]

@@ -60,7 +60,7 @@ pub struct AddRule {
     /// The number of the sketch.
     sketch: u32,
     rule: RuleName,
-    /// The names of what the rule speaks of, one for "fixed" and two for the others, such as "line 1", "point 3", "circle 2", "x axis" or "y axis".
+    /// The names of what the rule speaks of, one for "fixed" and two for the others, such as "line 1", "point 3", "circle 2", "x axis" or "y axis". For "tangent", a fillet is "cut 1". For "coincident", one of the two can be a point a corner cut offers: "cut 1 centre", "cut 1 first" or "cut 1 second".
     of: Vec<String>,
 }
 

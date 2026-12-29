@@ -3,7 +3,7 @@ use larissa_sketch::{Preview, Sketch, ToolState};
 
 use crate::screens::sketch::{SketchEditor, Tool};
 
-use super::{in_units, shape_of, typed, whole_group};
+use super::{shape_of, typed};
 
 /// What a corner would become, shown before the click that commits it.
 ///
@@ -31,7 +31,7 @@ pub(crate) fn previewed(
         && let Some(under) = sketch
             .nearest_side(cursor, snap)
             .filter(|under| under != first)
-        && let Ok(corner) = super::named_by(sketch, *first, under, cursor)
+        && let Ok(corner) = sketch.corner_between(*first, under, cursor)
     {
         shown.push(corner);
     }
@@ -40,16 +40,11 @@ pub(crate) fn previewed(
     }
 
     let rounding = editor.tool == Tool::Fillet;
-    let shape = shape_of(
-        rounding,
-        in_units(
-            typed(editor.live.locked(), editor.chamfer_mode, rounding)?,
-            scale,
-        ),
-    );
+    let asked = typed(editor.live.locked(), editor.chamfer_mode, rounding)?;
+    let shape = shape_of(rounding, asked).in_units(scale);
     let construction = editor.construction;
     // A whole group retyped is shown changed in place, as `Entrée` lays it.
-    if let Some(cut) = whole_group(sketch, &shown, shape) {
+    if let Some(cut) = sketch.whole_group_at(&shown, shape) {
         return sketch.preview(|trial| {
             trial.reshape_cuts(cut, shape);
             Some(trial.cuts_grouped_with(cut))

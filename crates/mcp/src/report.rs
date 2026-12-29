@@ -43,6 +43,11 @@ pub enum Note {
     ReadoutOnly { dimension: String, measured: f64 },
     /// What went besides what was asked, by the names it had before.
     AlsoErased { names: Vec<String> },
+    /// What spoke of a curve now cut and of none of its pieces, counted.
+    AlsoLost { rules: usize, dimensions: usize },
+    /// The corner no longer has room for that cut, and is drawn sharp until it
+    /// has.
+    CutDoesNotFit { sketch: u32, cut: String },
     /// Another part goes by that name in the folder: this one has a number.
     NameTaken { asked: String },
     /// A size of that step no longer comes to anything it can use.

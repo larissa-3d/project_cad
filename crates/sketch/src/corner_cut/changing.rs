@@ -3,7 +3,6 @@
 //! whether there was a cut standing to change.
 
 use super::{CornerCutId, CutShape};
-use crate::chamfer::Chamfer;
 use crate::erased::Erased;
 use crate::sketch::Sketch;
 
@@ -57,14 +56,12 @@ impl Sketch {
             return false;
         }
         let laid = &mut self.corner_cuts[cut.0];
-        match laid.shape {
-            CutShape::Chamfer(Chamfer::Sided { .. } | Chamfer::Angled { .. }) => {
-                laid.sides.reverse();
-                self.follow_the_sides_swapped(cut);
-                true
-            }
-            CutShape::Fillet { .. } | CutShape::Chamfer(Chamfer::Equal(_)) => false,
+        if !laid.shape.measures_from_a_side() {
+            return false;
         }
+        laid.sides.reverse();
+        self.follow_the_sides_swapped(cut);
+        true
     }
 
     /// Draws one cut as construction, or as the outline. The cuts laid with

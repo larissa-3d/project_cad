@@ -129,6 +129,21 @@ impl Sketch {
         self.place_on_arc(id, position).distance(position)
     }
 
+    /// How far a place sits from what is drawn of an element: past an end, that
+    /// is how far it sits from the end.
+    pub fn distance_to(&self, element: Element, place: DVec2) -> f64 {
+        match element {
+            Element::Point(point) => self.point(point).distance(place),
+            Element::Segment(segment) => self.distance_to_segment(segment, place),
+            Element::Circle(circle) => {
+                let circle = self.circle(circle);
+                (self.point(circle.center).distance(place) - circle.radius).abs()
+            }
+            Element::Arc(arc) => self.distance_to_arc(arc, place),
+            Element::Ellipse(ellipse) => self.distance_to_ellipse(ellipse, place),
+        }
+    }
+
     /// The arc whose curve passes closest to `position`.
     pub fn nearest_arc(&self, position: DVec2, tolerance: f64) -> Option<ArcId> {
         self.live_arcs()

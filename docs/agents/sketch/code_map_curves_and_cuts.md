@@ -37,6 +37,7 @@ Back to the [crate page](README.md).
 
 | What one is after | File | Way in |
 | --- | --- | --- |
+| What a corner asked for is before it is cut: which one two sides mean, whether it takes the cut, whether two names are of one corner, and the group of cuts it changes in place | `sketch/src/corner_cut/asking.rs` | `Sketch::corner_between`, `refuses_a_chamfer`, `is_there_to_cut`, `is_the_same_corner`, `whole_group_at` |
 | What a side of a cut corner is — a trait, an arc or an arc of ellipse — its ends, and the curve it names | `sketch/src/corner_cut/side.rs` | `CutSide`, `CutSide::as_trait`, `both_traits`, `side_ends`, `far_end_of`, `is_erased_side` |
 
 - A fillet on a corner with a curve for a side — an arc or an arc of ellipse: its centre a radius

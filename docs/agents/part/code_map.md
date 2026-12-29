@@ -39,6 +39,8 @@ Back to the [crate page](README.md).
 | What a typed value does to a part, and what it measures back | `part/src/dimensioning.rs` | `DimensionOutcome`, `PartState::measured`, `apply_written_dimension` |
 | How a value typed for a dimension is taken before anything is recorded: a rule in its place, refused, unchanged, or set — for the field and for a command | `part/src/document/typed_value.rs`, `part/src/document/rule_in_place.rs` | `PartDocument::typed_value`, `TypedValue`, `same_value`, `lay_in_place_of` |
 | What a rule asked for on picked things is recorded as, or why it lays nothing | `part/src/ruling.rs` | `rule_asked`, `NoRule` |
+| Whether a fillet or a chamfer fits the corners asked, the largest that does, and the step that lays it — for the tool and for a command | `part/src/corners.rs` | `cut_fits`, `NoFit`, `cut_laid` |
+| Which stretch a place on a curve asks a trim to take, as the step that takes it | `part/src/trimming.rs` | `trim_at` |
 | The one step that erases a selection, its cuts taken off first, and what that does | `part/src/erasing.rs` | `erasure_of`, `PartState::erase_many` |
 | A size as the user wrote it: read, worked out, written back | `part/src/formula.rs`, `formula/reading.rs`, `formula/writing.rs` | `Formula::read`, `value`, `whole`, `written`, `stored` |
 | The part's table of variables: names, loops, what a typed size comes to | `part/src/variables.rs` | `Variables`, `VariableChange`, `check_name`, `loop_through`, `size_of` |

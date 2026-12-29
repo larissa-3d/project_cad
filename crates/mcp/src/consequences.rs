@@ -1,7 +1,9 @@
-//! What a command did beyond what it drew: the scale it gave the part, and the
-//! later steps it left standing on nothing.
+//! What a command did beyond what it drew: the scale it gave the part, the
+//! later steps it left standing on nothing, and the corner cuts it left no
+//! room for.
 
 use larissa_part::{Broken, PartDocument};
+use larissa_sketch::{CornerCutId, Sketch};
 
 use crate::names;
 use crate::report::Note;
@@ -20,7 +22,33 @@ pub(crate) fn between(before: &PartDocument, after: &PartDocument) -> Vec<Note> 
         .map(|number| Note::StepNotBuilt {
             step: names::step(after, number),
         });
-    scale.into_iter().chain(broken).chain(declined).collect()
+    let too_tight = (0..after.sketches().len())
+        .flat_map(|sketch| {
+            let was = before.sketches().get(sketch).map(unfit).unwrap_or_default();
+            let mut now = unfit(&after.sketches()[sketch]);
+            now.retain(|cut| !was.contains(cut));
+            now.into_iter().map(move |cut| (sketch, cut))
+        })
+        .map(|(sketch, cut)| Note::CutDoesNotFit {
+            sketch: names::sketch_number(after, sketch),
+            cut: names::of_cut(cut),
+        });
+    scale
+        .into_iter()
+        .chain(broken)
+        .chain(declined)
+        .chain(too_tight)
+        .collect()
+}
+
+/// The corner cuts a drawing holds and has no room to draw.
+fn unfit(sketch: &Sketch) -> Vec<CornerCutId> {
+    let drawn = sketch.drawn_cuts();
+    sketch
+        .live_corner_cuts()
+        .map(|(id, _)| id)
+        .filter(|id| !drawn.iter().any(|cut| cut.id == *id && cut.fits))
+        .collect()
 }
 
 fn said(document: &PartDocument, broken: Broken) -> Note {

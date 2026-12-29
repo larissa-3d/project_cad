@@ -13,6 +13,9 @@ use crate::session::Session;
 
 mod arcs;
 mod circles;
+mod corner_cuts;
+mod corners;
+mod cutting;
 mod dimensions;
 mod drawing;
 mod ellipses;
@@ -27,6 +30,9 @@ mod sketch;
 
 use arcs::{DrawArc, DrawArcThrough};
 use circles::{DrawCircle, DrawCircleThrough, DrawTangentCircle};
+use corner_cuts::{ChangeCornerCut, RemoveCornerCuts, SwapChamferSides};
+use corners::{ChamferCorners, FilletCorners};
+use cutting::{Split, Trim};
 use dimensions::{MoveDimension, SetDimension};
 use drawing::DrawLine;
 use ellipses::{DrawEllipse, DrawHalfEllipse};
@@ -93,6 +99,13 @@ commands! {
     move_dimension: MoveDimension,
     add_rule: AddRule,
     merge_points: MergePoints,
+    trim: Trim,
+    split: Split,
+    fillet_corners: FilletCorners,
+    chamfer_corners: ChamferCorners,
+    change_corner_cut: ChangeCornerCut,
+    remove_corner_cuts: RemoveCornerCuts,
+    swap_chamfer_sides: SwapChamferSides,
     erase: Erase,
     undo: Undo,
     redo: Redo,

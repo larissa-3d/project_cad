@@ -117,10 +117,8 @@ pub(crate) fn chamfer_to_swap(
     let [cut] = held_cuts(editor)[..] else {
         return None;
     };
-    match sketch.corner_cuts().get(cut.0)?.shape {
-        CutShape::Chamfer(Chamfer::Sided { .. } | Chamfer::Angled { .. }) => Some(cut),
-        _ => None,
-    }
+    let laid = sketch.corner_cuts().get(cut.0)?;
+    laid.shape.measures_from_a_side().then_some(cut)
 }
 
 /// Swaps the sides of the chamfer held, as one step.

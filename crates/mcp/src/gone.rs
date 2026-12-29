@@ -14,11 +14,6 @@ pub(crate) fn besides(
     after: &Sketch,
     renamed: impl Fn(String) -> String,
 ) -> Vec<String> {
-    let elements = missing(
-        names::drawn(before).map(names::of_element).collect(),
-        names::drawn(after).map(names::of_element).collect(),
-    );
-    let cuts = missing(cuts_of(before), cuts_of(after));
     let held = |(kind, of): (&'static str, Vec<String>)| {
         let mut of: Vec<String> = of.into_iter().map(&renamed).collect();
         of.sort_unstable();
@@ -45,12 +40,24 @@ pub(crate) fn besides(
         laid,
         still_laid.map(|rule| held(rules::rule(*rule))).collect(),
     );
+    drawn_besides(asked, before, after)
+        .into_iter()
+        .chain(dimensions)
+        .chain(laid)
+        .collect()
+}
+
+/// The same of what is drawn alone, rules and dimensions left out.
+pub(crate) fn drawn_besides(asked: &[String], before: &Sketch, after: &Sketch) -> Vec<String> {
+    let elements = missing(
+        names::drawn(before).map(names::of_element).collect(),
+        names::drawn(after).map(names::of_element).collect(),
+    );
+    let cuts = missing(cuts_of(before), cuts_of(after));
     elements
         .into_iter()
         .chain(cuts)
         .filter(|name| !asked.contains(name))
-        .chain(dimensions)
-        .chain(laid)
         .collect()
 }
 

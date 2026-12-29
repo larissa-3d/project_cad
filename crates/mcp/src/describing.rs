@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 
 use crate::names::{of_dimension, of_element, of_rule, sketch_number};
 
+mod cuts;
 pub(crate) mod rules;
 
 pub(crate) fn sketch(document: &PartDocument, rank: usize) -> Value {
@@ -20,6 +21,7 @@ pub(crate) fn sketch(document: &PartDocument, rank: usize) -> Value {
         "circles": circles(drawing, scale),
         "arcs": arcs(drawing, scale),
         "ellipses": ellipses(drawing),
+        "cuts": cuts::cuts(document, rank),
         "areas": areas(drawing, scale),
         "dimensions": dimensions(document, rank),
         "rules": rules(drawing),
@@ -92,13 +94,19 @@ fn ellipses(drawing: &Sketch) -> Vec<Value> {
     drawing
         .live_ellipses()
         .map(|(id, ellipse)| {
-            json!({
+            let mut said = json!({
                 "name": of_element(Element::Ellipse(id)),
                 "center": point(ellipse.center),
                 "first_axis": line(ellipse.first),
                 "second_axis": line(ellipse.second),
                 "construction": ellipse.construction,
-            })
+            });
+            // Only one cut open has ends.
+            if let Some((start, end)) = drawing.ellipse_ends(id) {
+                said["start"] = json!(point(start));
+                said["end"] = json!(point(end));
+            }
+            said
         })
         .collect()
 }

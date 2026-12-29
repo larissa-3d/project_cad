@@ -9,6 +9,7 @@ mod blending;
 mod broken;
 mod compaction;
 mod copying;
+mod corners;
 mod curves;
 mod cutting;
 mod descent;
@@ -40,6 +41,7 @@ pub mod shapes;
 mod showing;
 mod state;
 mod straight;
+mod trimming;
 pub mod variables;
 
 #[cfg(any(test, feature = "test-support"))]
@@ -48,6 +50,7 @@ pub use blending::{Reduced, StepReopened, Tried, is_a_blend_size};
 pub use broken::Broken;
 pub use compaction::compact;
 pub use copying::Capped;
+pub use corners::{NoFit, cut_fits, cut_laid};
 pub use dimensioning::DimensionOutcome;
 pub use document::{
     Glance, NotEditable, NotMade, PartDocument, PartMetadata, Refused, SCHEMA_VERSION, StepCounts,
@@ -67,4 +70,5 @@ pub use ruling::{NoRule, rule_asked};
 pub use sections::{SavedSection, pivot_kept_on, pivot_of};
 pub use showing::{Ghost, Shown, VolumeState};
 pub use state::PartState;
+pub use trimming::trim_at;
 pub use variables::{NameProblem, Unusable, Variable, VariableChange, VariableId, Variables};

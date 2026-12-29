@@ -5,7 +5,7 @@
 
 use larissa_part::PartDocument;
 use larissa_sketch::{
-    ArcId, CircleId, CornerCutId, DimensionTarget, Element, EllipseId, PointId, RulePick,
+    ArcId, CircleId, CornerCutId, CutPoint, DimensionTarget, Element, EllipseId, PointId, RulePick,
     SegmentId, Selection, Sketch, SketchAxis, Support,
 };
 
@@ -91,6 +91,16 @@ pub(crate) fn of_cut(CornerCutId(rank): CornerCutId) -> String {
     format!("cut {}", rank + 1)
 }
 
+/// A point a cut offers, which no point of the drawing need stand on.
+pub(crate) fn of_cut_point(cut: CornerCutId, at: CutPoint) -> String {
+    let which = match at {
+        CutPoint::Centre => "centre",
+        CutPoint::First => "first",
+        CutPoint::Second => "second",
+    };
+    format!("{} {which}", of_cut(cut))
+}
+
 pub(crate) fn of_axis(axis: SketchAxis) -> String {
     match axis {
         SketchAxis::U => "x axis".to_string(),
@@ -134,12 +144,45 @@ fn cut(sketch: &Sketch, name: &str) -> Result<Option<CornerCutId>, Refusal> {
         .ok_or_else(|| Refusal::NotDrawn(name.to_string()))
 }
 
-/// What a rule or a dimension is asked of: anything drawn, or an axis.
+/// A corner cut that stands, by its name.
+pub(crate) fn corner_cut(sketch: &Sketch, name: &str) -> Result<CornerCutId, Refusal> {
+    cut(sketch, name)?.ok_or_else(|| Refusal::NotACut(name.to_string()))
+}
+
+/// The point of a corner cut that goes by that name, or nothing when the name
+/// is of another kind.
+pub(crate) fn cut_point(
+    sketch: &Sketch,
+    name: &str,
+) -> Result<Option<(CornerCutId, CutPoint)>, Refusal> {
+    let Some((of, which)) = name.trim().rsplit_once(' ') else {
+        return Ok(None);
+    };
+    let at = match which {
+        "centre" | "center" => CutPoint::Centre,
+        "first" => CutPoint::First,
+        "second" => CutPoint::Second,
+        _ => return Ok(None),
+    };
+    let Some(cut) = cut(sketch, of)? else {
+        return Ok(None);
+    };
+    match sketch.cut_point(cut, at) {
+        Some(_) => Ok(Some((cut, at))),
+        None => Err(Refusal::NoSuchCutPoint(name.to_string())),
+    }
+}
+
+/// What a rule or a dimension is asked of: anything drawn, a point a cut
+/// offers, or an axis.
 pub(crate) fn pick(sketch: &Sketch, name: &str) -> Result<RulePick, Refusal> {
     match name.trim() {
         "x axis" => return Ok(RulePick::Axis(SketchAxis::U)),
         "y axis" => return Ok(RulePick::Axis(SketchAxis::V)),
         _ => {}
+    }
+    if let Some((cut, at)) = cut_point(sketch, name)? {
+        return Ok(RulePick::CutPoint(cut, at));
     }
     match cut(sketch, name)? {
         Some(cut) => Ok(RulePick::CutCurve(cut)),

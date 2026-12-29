@@ -3,11 +3,14 @@
 
 use glam::DVec2;
 use larissa_part::landing::{AT_A_CROSSING, joined_or_born};
-use larissa_part::{PartDocument, PointRef};
-use larissa_sketch::{Sketch, SnapSettings, Support};
+use larissa_part::{Operation, PartDocument, PointRef};
+use larissa_sketch::{
+    Constraint, CornerCutId, CutPoint, Element, PointId, Sketch, SnapSettings, Support,
+};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
+use crate::attempt::Attempt;
 use crate::measures::to_units;
 use crate::names;
 use crate::refusal::Refusal;
@@ -17,7 +20,7 @@ const FALLS_ON: f64 = 1e-6;
 
 /// The same once the model has said what they are on: it writes rounded
 /// numbers, and a place on a circle seldom is one.
-const NAMED_AND_NEAR: f64 = 1e-2;
+pub(crate) const NAMED_AND_NEAR: f64 = 1e-2;
 
 /// A place in the sketch: either x and y in millimetres along the sketch's own axes, or the name of a point already there.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, JsonSchema)]
@@ -25,21 +28,21 @@ const NAMED_AND_NEAR: f64 = 1e-2;
 pub struct Place {
     x: Option<f64>,
     y: Option<f64>,
-    /// The name of a point of the sketch, such as "point 3" or "origin", in place of x and y.
+    /// The name of a point of the sketch, such as "point 3" or "origin", in place of x and y; or a point a corner cut offers, "cut 1 centre", "cut 1 first" or "cut 1 second", which the new point is then held on.
     point: Option<String>,
     /// With x and y, what the point is to be held on, one or two of "line 2", "circle 1", "arc 4", "ellipse 1", "cut 1", "x axis" or "y axis". The place has to be within a hundredth of a millimetre of it. Left out, the point is held on whatever the coordinates fall exactly on.
     on: Option<Vec<String>>,
 }
 
-/// Where a value is written, in millimetres along the sketch's own axes: it holds nothing and joins nothing.
+/// Coordinates in millimetres along the sketch's own axes. They only point: they hold nothing and join nothing.
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct WrittenAt {
+pub struct Spot {
     x: f64,
     y: f64,
 }
 
-impl WrittenAt {
+impl Spot {
     pub(crate) fn in_units(self, document: &PartDocument) -> DVec2 {
         DVec2::new(to_units(document, self.x), to_units(document, self.y))
     }
@@ -123,7 +126,12 @@ impl Place {
         let drawing = &document.sketches()[sketch];
         let reach = to_units(document, FALLS_ON);
         let refers_to = match (&self.point, self.x, self.y, &self.on) {
-            (Some(name), None, None, None) => PointRef::Existing(names::point(drawing, name)?),
+            (Some(name), None, None, None) => match names::cut_point(drawing, name)? {
+                Some((cut, at)) => {
+                    on_a_cut(drawing, cut, at, reach).ok_or(Refusal::NothingDrawn)?
+                }
+                None => PointRef::Existing(names::point(drawing, name)?),
+            },
             (None, Some(x), Some(y), on) => {
                 let asked = DVec2::new(to_units(document, x), to_units(document, y));
                 match on {
@@ -145,6 +153,53 @@ impl Place {
             at,
             reach,
         })
+    }
+}
+
+/// What stands on a point a corner cut offers: the point already held there, or
+/// one already at that place, or else a new one held on it.
+fn on_a_cut(sketch: &Sketch, cut: CornerCutId, at: CutPoint, reach: f64) -> Option<PointRef> {
+    let place = sketch.cut_point(cut, at)?;
+    let held = sketch.constraints().iter().find_map(|rule| match rule {
+        Constraint::AtCutPoint {
+            point,
+            cut: held_on,
+            at: held_at,
+            ..
+        } if (*held_on, *held_at) == (cut, at) => Some(*point),
+        _ => None,
+    });
+    Some(match held.or_else(|| sketch.nearest_point(place, reach)) {
+        Some(point) => PointRef::Existing(point),
+        None => PointRef::Held {
+            at: place,
+            on: vec![Support::CutPoint(cut, at)],
+        },
+    })
+}
+
+/// The point standing on a point a corner cut offers, laid there and held if
+/// there was none: the names of what was laid say which.
+pub(crate) fn hung_on_a_cut(
+    attempt: &mut Attempt<'_>,
+    sketch: usize,
+    cut: CornerCutId,
+    at: CutPoint,
+) -> Result<(PointId, Option<String>), Refusal> {
+    let document = attempt.document();
+    let drawing = &document.sketches()[sketch];
+    let next = PointId(drawing.points().len());
+    match on_a_cut(drawing, cut, at, to_units(document, FALLS_ON)) {
+        Some(PointRef::Existing(point)) => Ok((point, None)),
+        Some(PointRef::Held { at: position, on }) => {
+            attempt.apply(Operation::AddPoint {
+                sketch,
+                position,
+                on,
+            })?;
+            Ok((next, Some(names::of_element(Element::Point(next)))))
+        }
+        Some(PointRef::New(_)) | None => Err(Refusal::NothingDrawn),
     }
 }
 

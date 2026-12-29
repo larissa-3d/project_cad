@@ -7,6 +7,7 @@
 mod attempt;
 mod command;
 mod consequences;
+mod cut_values;
 mod describing;
 mod gone;
 mod measures;
@@ -19,8 +20,9 @@ mod server;
 mod session;
 
 pub use command::{Command, Tool};
+pub use cut_values::CutKind;
 pub use measures::Size;
-pub use place::{Place, WrittenAt};
+pub use place::{Place, Spot};
 pub use refusal::{BadFormula, Refusal};
 pub use report::{Note, Report};
 pub use server::{ServeError, serve};

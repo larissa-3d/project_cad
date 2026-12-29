@@ -11,10 +11,11 @@ use serde::Deserialize;
 use serde_json::json;
 
 use super::Carried;
+use crate::attempt::Attempt;
 use crate::describing::rules;
 use crate::measures::{Size, to_units};
 use crate::names;
-use crate::place::WrittenAt;
+use crate::place::{Spot, hung_on_a_cut};
 use crate::refusal::Refusal;
 use crate::report::{Note, Report};
 use crate::session::Session;
@@ -62,26 +63,27 @@ impl DimensionKind {
 pub struct SetDimension {
     /// The number of the sketch.
     sketch: u32,
-    /// The names of what is measured: ["line 2"], ["circle 1"], ["arc 1"], ["point 1", "point 4"], ["point 1", "line 3"], ["line 1", "line 3"], ["line 1", "x axis"], or ["point 1", "point 2", "x axis"] for the gap along an axis.
+    /// The names of what is measured: ["line 2"], ["circle 1"], ["arc 1"], ["point 1", "point 4"], ["point 1", "line 3"], ["line 1", "line 3"], ["line 1", "x axis"], or ["point 1", "point 2", "x axis"] for the gap along an axis. A point can be one a corner cut offers: "cut 1 centre" for a fillet, "cut 1 first" and "cut 1 second" where the cut meets its sides. A point is laid there and held.
     of: Vec<String>,
     /// In millimetres, or in degrees for an angle or a sweep.
     value: Size,
     /// Which measure is meant. Left out: a line is its length, two points or a point and a line a distance, two points and an axis a projected_distance, a circle its diameter, an arc its radius, two lines or a line and an axis an angle.
     kind: Option<DimensionKind>,
     /// Where the value is written. Two lines that cross make four angles, and the one set is the one this place is in. Left out, the application finds it a place, and an angle is the one the lines are drawn along.
-    at: Option<WrittenAt>,
+    at: Option<Spot>,
 }
 
 impl Carried for SetDimension {
     fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
         session.change(|attempt| {
+            let sketch = names::sketch(attempt.document(), self.sketch)?;
+            let (picks, hung) = self.picks(attempt, sketch)?;
             let document = attempt.document();
-            let sketch = names::sketch(document, self.sketch)?;
             let drawing = &document.sketches()[sketch];
             let at = self.at.map(|at| at.in_units(document));
             let target = match at {
-                Some(at) => facing(document, drawing, self.target(drawing)?, at),
-                None => self.target(drawing)?,
+                Some(at) => facing(document, drawing, self.target(drawing, &picks)?, at),
+                None => self.target(drawing, &picks)?,
             };
             let (written, value) = self.value.read(document)?;
             let held = rank_of(drawing, target);
@@ -137,6 +139,7 @@ impl Carried for SetDimension {
                     measured: value,
                 });
             }
+            report.made = hung;
             if held.is_none() {
                 report.made.push(dimension);
             }
@@ -199,19 +202,38 @@ fn facing(
 }
 
 impl SetDimension {
+    /// What the names are of. A dimension is measured from points of the
+    /// drawing: one named on a corner cut is laid there first, and held, as a
+    /// click does. The names of the points laid come with it.
+    fn picks(
+        &self,
+        attempt: &mut Attempt<'_>,
+        sketch: usize,
+    ) -> Result<(Vec<RulePick>, Vec<String>), Refusal> {
+        let mut picks = Vec::new();
+        let mut hung = Vec::new();
+        for name in &self.of {
+            let drawing = &attempt.document().sketches()[sketch];
+            picks.push(match names::pick(drawing, name)? {
+                RulePick::CutPoint(cut, at) => {
+                    let (point, laid) = hung_on_a_cut(attempt, sketch, cut, at)?;
+                    hung.extend(laid);
+                    RulePick::Element(Element::Point(point))
+                }
+                pick => pick,
+            });
+        }
+        Ok((picks, hung))
+    }
+
     /// What the names and the kind measure together.
-    fn target(&self, drawing: &Sketch) -> Result<DimensionTarget, Refusal> {
+    fn target(&self, drawing: &Sketch, picks: &[RulePick]) -> Result<DimensionTarget, Refusal> {
         use DimensionKind::{Angle, Diameter, Distance, Length, ProjectedDistance, Radius, Sweep};
         use Element::{Arc, Circle, Point, Segment};
         use RulePick::{Axis, Element as Drawn};
 
-        let picks = self
-            .of
-            .iter()
-            .map(|name| names::pick(drawing, name))
-            .collect::<Result<Vec<_>, _>>()?;
         let of = || self.of.join(", ");
-        let taken = match (picks.as_slice(), self.kind) {
+        let taken = match (picks, self.kind) {
             ([Drawn(Segment(line))], None | Some(Length)) => DimensionTarget::Length(*line),
             ([Drawn(Circle(circle))], None | Some(Diameter)) => DimensionTarget::Diameter(*circle),
             ([Drawn(Circle(circle))], Some(Radius)) => DimensionTarget::Radius(*circle),
@@ -286,7 +308,7 @@ pub struct MoveDimension {
     /// The name of the dimension, such as "dimension 2", as describe_sketch lists it.
     dimension: String,
     /// Where to write its value.
-    at: WrittenAt,
+    at: Spot,
 }
 
 impl Carried for MoveDimension {

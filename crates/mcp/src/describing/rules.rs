@@ -2,7 +2,7 @@
 
 use larissa_sketch::{ChosenAxis, Constraint, DimensionTarget, Element, SketchAxis};
 
-use crate::names::{of_axis, of_cut, of_element};
+use crate::names::{of_axis, of_cut, of_cut_point, of_element};
 
 fn names(elements: impl IntoIterator<Item = Element>) -> Vec<String> {
     elements.into_iter().map(of_element).collect()
@@ -61,9 +61,10 @@ pub(crate) fn rule(constraint: Constraint) -> (&'static str, Vec<String>) {
         Constraint::OnEllipse { point, ellipse, .. } => {
             ("on_curve", names([Point(point), Ellipse(ellipse)]))
         }
-        Constraint::AtCutPoint { point, cut, .. } => {
-            ("at_cut", vec![of_element(Point(point)), of_cut(cut)])
-        }
+        Constraint::AtCutPoint { point, cut, at } => (
+            "at_cut",
+            vec![of_element(Point(point)), of_cut_point(cut, at)],
+        ),
         Constraint::OnCut { point, cut } => {
             ("on_curve", vec![of_element(Point(point)), of_cut(cut)])
         }

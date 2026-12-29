@@ -48,3 +48,28 @@ pub enum Chamfer {
     /// A distance of its own along each side.
     Sided { first: f64, second: f64 },
 }
+
+impl Chamfer {
+    /// The same chamfer with every length changed, an angle left as it is.
+    pub fn each_length(self, change: impl Fn(f64) -> f64) -> Self {
+        match self {
+            Self::Equal(reach) => Self::Equal(change(reach)),
+            Self::Angled { along, degrees } => Self::Angled {
+                along: change(along),
+                degrees,
+            },
+            Self::Sided { first, second } => Self::Sided {
+                first: change(first),
+                second: change(second),
+            },
+        }
+    }
+
+    /// Whether it reads its two sides apart, from the one named first.
+    pub fn measures_from_a_side(self) -> bool {
+        match self {
+            Self::Equal(_) => false,
+            Self::Angled { .. } | Self::Sided { .. } => true,
+        }
+    }
+}

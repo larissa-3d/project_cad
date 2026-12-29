@@ -2,7 +2,7 @@
 //! with it.
 
 use glam::DVec2;
-use larissa_part::{Operation, PartDocument, erasure_of};
+use larissa_part::{PartDocument, erasure_of};
 use larissa_sketch::{Selection, Snap, ToolState};
 
 use super::marks::Marks;
@@ -170,8 +170,7 @@ pub(super) fn erase(
     index: usize,
     selection: &[Selection],
 ) -> bool {
-    let erasure: Option<Operation> = erasure_of(index, selection);
-    let Some(erasure) = erasure else {
+    let Some(erasure) = erasure_of(index, selection) else {
         return false;
     };
     context.document.apply(erasure);

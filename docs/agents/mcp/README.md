@@ -17,15 +17,16 @@ claude mcp add larissa -- <path>/larissa-3d --mcp
 | What one is after | File | Way in |
 | --- | --- | --- |
 | The one table of the commands: name, arguments, what carries each out | `mcp/src/command.rs` | `commands!`, `Command::tools`, `Command::read` |
-| The commands themselves, by subject | `mcp/src/command/` | one struct of arguments and its `Carried` each; the shapes (`points`, `rectangle`, `circles`, `arcs`, `ellipses`) lay what `larissa_part::shapes` lays for the tools; `dimensions`, `rules` and `erasing` ask `PartDocument::typed_value`, `rule_asked` and `erasure_of` |
+| The commands themselves, by subject | `mcp/src/command/` | one struct of arguments and its `Carried` each; the shapes (`points`, `rectangle`, `circles`, `arcs`, `ellipses`) lay what `larissa_part::shapes` lays for the tools; `dimensions`, `rules` and `erasing` ask `PartDocument::typed_value`, `rule_asked` and `erasure_of`; `corners` and `corner_cuts` ask `cut_fits` and `Sketch::whole_group_at`; `cutting` asks `trim_at` and `Sketch::crossing_at` |
+| Which cut the values given are of, and their names both ways | `mcp/src/cut_values.rs` | `CutValues::read`, `named`, `CutKind` |
 | What left a sketch besides what was asked | `mcp/src/gone.rs` | `besides` |
 | The open part, a command tried on a copy then kept and saved, or dropped | `mcp/src/session.rs` | `Session::carry_out`, `Session::change` |
 | The copy a command works on, its operations folded into one step | `mcp/src/attempt.rs` | `Attempt::apply`, `drawn_in`, `go_to` |
-| What a command did besides: a scale defined, a later step broken | `mcp/src/consequences.rs` | `between` |
+| What a command did besides: a scale defined, a later step broken, a corner cut with no room left | `mcp/src/consequences.rs` | `between` |
 | The file beside the open part, and whether something else changed it | `mcp/src/on_disk.rs` | `OnDisk::as_last_seen` |
-| A sketch read back: points, lines, curves, areas, rules, dimensions, freedom | `mcp/src/describing.rs` | `describing::sketch`, `describing/rules.rs` |
-| What things are called: `sketch 2`, `line 3`, `origin`, `x axis` | `mcp/src/names.rs` | `sketch`, `element`, `point`, `curve`, `made_between` |
-| A place, and what a point laid there joins or is held on | `mcp/src/place.rs` | `Place::landing`, over `larissa_part::landing` |
+| A sketch read back: points, lines, curves, corner cuts, areas, rules, dimensions, freedom | `mcp/src/describing.rs` | `describing::sketch`, `describing/rules.rs`, `describing/cuts.rs` |
+| What things are called: `sketch 2`, `line 3`, `origin`, `x axis`, `cut 1`, `cut 1 centre` | `mcp/src/names.rs` | `sketch`, `element`, `point`, `curve`, `corner_cut`, `cut_point`, `made_between` |
+| A place, and what a point laid there joins or is held on; a point laid on one a corner cut offers | `mcp/src/place.rs` | `Place::landing`, over `larissa_part::landing`; `hung_on_a_cut` |
 | Millimetres to units, a size given as a number or a formula | `mcp/src/measures.rs` | `to_units`, `Size::read` |
 | What a command answers: names and named cases | `mcp/src/report.rs` | `Report`, `Note` |
 | Why it was refused, as a sentence | `mcp/src/refusal.rs` | `Refusal` |
@@ -53,6 +54,9 @@ claude mcp add larissa -- <path>/larissa-3d --mcp
   the place, and the same place handed back means the same dimension.
 - `set_dimension` lays a dimension whatever the angle. The option by which 0, 90
   or 180 degrees typed lays a rule is the user's; a model has `add_rule`.
+- Corners that are already one group of the same kind of cut are not cut again:
+  `fillet_corners` and `chamfer_corners` refuse and point to
+  `change_corner_cut`, which changes them in place as the tool does by hand.
 - A sentence is written in a `///` or an `#[error(…)]` and nowhere else.
 
 Read [`code-map.md`, The invariants](../../code-map.md#the-invariants), and the
