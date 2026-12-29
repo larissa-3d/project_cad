@@ -43,6 +43,17 @@ Back to the [`larissa_solid` index](README.md).
   (`brep/volume/cone.rs`): read from the foot, as far off as the
   origin, the angle a rounding moves on the tiny circle left of a round
   corner was worth a hundred-thousandth of a plate (#1403).
+- **A face or an edge of a free form is read by its shadow** (#1415,
+  `brep/volume/spline.rs`), the trace of [`free_forms.md`](free_forms.md). A patch
+  has no closed form, so its 1-form is `−(∫ g dv) du`, `g` what a unit of its
+  parameters adds, and the inner integral is read up to the shadow. The strip
+  from the edge to the shadow is added to a flux all along, whatever the gap.
+  Both integrals are read between the knots of the patch and of the edge, by the
+  eight-point rule on a panel against its two halves: where the two agree to
+  1e-10 the halves are kept, whose own error is some 2^16 times less, the rule
+  being of the sixteenth order; otherwise each half is cut again. Where that does
+  not settle, or an edge has no shadow on its face, the volume and the area are
+  no number: a failure is never a figure.
 - **A body read from a STEP file measures what it is drawn at** (#1209,
   `measures_what_it_draws`, `body/exact/listed.rs`), or is declined
   `Unverified`. A chart read wrong moves a face's flux and not its triangles, so

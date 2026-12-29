@@ -277,7 +277,7 @@ fn floor_to_floor(trace: &Trace) -> bool {
     let along = match trace {
         Trace::Segment { .. } => from.x == to.x,
         Trace::Graph { .. } => true,
-        Trace::Round { .. } | Trace::Conic { .. } | Trace::Tilted { .. } => false,
+        Trace::Round { .. } | Trace::Conic { .. } | Trace::Tilted { .. } | Trace::Cast(_) => false,
     };
     along && (to.y - from.y).abs() > PI
 }

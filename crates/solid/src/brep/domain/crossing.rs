@@ -134,6 +134,8 @@ pub(super) fn stretches(trace: &Trace, periodic: bool) -> Vec<Stretch<'_>> {
             cuts.sort_by(f64::total_cmp);
             cuts
         }
+        Trace::Cast(ref cast) if periodic => quartered(trace, cast.turns.clone()),
+        Trace::Cast(ref cast) => cast.turns.clone(),
         Trace::Graph { .. } | Trace::Conic { .. } | Trace::Tilted { .. } => {
             sampled(trace, periodic)
         }
@@ -160,7 +162,6 @@ pub(super) fn stretches(trace: &Trace, periodic: bool) -> Vec<Stretch<'_>> {
 pub(super) fn sampled(trace: &Trace, periodic: bool) -> Vec<f64> {
     const SAMPLES: usize = 64;
     let pace = |u: f64| trace.at(u)[1].x;
-    let place = |u: f64| trace.place(u).x;
     let mut turns = Vec::new();
     let mut last: Option<(f64, f64)> = None;
     for sample in 0..=SAMPLES {
@@ -176,9 +177,17 @@ pub(super) fn sampled(trace: &Trace, periodic: bool) -> Vec<f64> {
         }
         last = Some((at, here));
     }
-    if !periodic {
-        return turns;
+    if periodic {
+        quartered(trace, turns)
+    } else {
+        turns
     }
+}
+
+/// The `turns` of a trace, and where it has gone a quarter turn since the last
+/// of them.
+fn quartered(trace: &Trace, turns: Vec<f64>) -> Vec<f64> {
+    let place = |u: f64| trace.place(u).x;
     let bounds: Vec<f64> = std::iter::once(0.0)
         .chain(turns)
         .chain(std::iter::once(1.0))
@@ -220,7 +229,7 @@ fn height(stretch: &Stretch, target: f64) -> f64 {
             let sine = ((1.0 - cosine) * (1.0 + cosine)).sqrt();
             center.y + radius * sine.copysign(middle.sin())
         }
-        Trace::Graph { .. } | Trace::Conic { .. } | Trace::Tilted { .. } => {
+        Trace::Graph { .. } | Trace::Conic { .. } | Trace::Tilted { .. } | Trace::Cast(_) => {
             bisected(stretch, target)
         }
     }

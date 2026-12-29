@@ -58,6 +58,11 @@ impl Domain<'_> {
             .map_err(|declined| *declined)
     }
 
+    /// The face's loops, as [`Body::traces`] gives them.
+    pub(in crate::brep) fn loops(&self) -> Result<&[Vec<Trace>], Declined> {
+        Ok(&self.bounded()?.loops)
+    }
+
     /// Where `at` stands against the face, within `eps` of its boundary.
     pub(in crate::brep) fn locate(&self, at: DVec2, eps: f64) -> Result<Location, Declined> {
         let Bounded { loops, poles } = self.bounded()?;
@@ -216,7 +221,7 @@ impl Body {
     }
 
     /// Whether `place` stands further than `eps` from the curve two cylinders
-    /// meet along, or the conic, that a trace follows, told from the box
+    /// meet along, the conic, or the curve cast, that a trace follows, told from the box
     /// round it before the distance is sought along it: on a surface a
     /// distance is never shorter than straight across, and the box holds
     /// every point of the curve. Other traces are measured at once.
@@ -226,6 +231,7 @@ impl Body {
             Trace::Conic {
                 conic, from, to, ..
             } => conic.bounds(from, to),
+            Trace::Cast(ref cast) => return cast.is_far(place, eps + self.scale.eps()),
             Trace::Segment { .. } | Trace::Round { .. } | Trace::Tilted { .. } => return false,
         };
         let room = eps + self.scale.eps();
@@ -233,15 +239,15 @@ impl Body {
     }
 
     /// How a face's parameters unroll into lengths.
-    fn unrolled_at(&self, face: FaceId) -> Unrolling {
+    fn unrolled_at(&self, face: FaceId) -> Unrolling<'_> {
         match self.surface(self.face(face).surface) {
             Surface::Cylinder(cylinder) => Unrolling::Round(cylinder.radius),
-            Surface::Cone(cone) => Unrolling::Cone(*cone),
-            Surface::Elliptic(wall) => Unrolling::Elliptic(*wall),
-            Surface::Sphere(sphere) => Unrolling::Sphere(*sphere),
-            Surface::Torus(torus) => Unrolling::Torus(*torus),
-            // No edge is traced on a free form yet, so nothing is measured there.
-            Surface::Plane(_) | Surface::Spline(_) => Unrolling::Flat,
+            Surface::Cone(cone) => Unrolling::Cone(cone),
+            Surface::Elliptic(wall) => Unrolling::Elliptic(wall),
+            Surface::Sphere(sphere) => Unrolling::Sphere(sphere),
+            Surface::Torus(torus) => Unrolling::Torus(torus),
+            Surface::Spline(patch) => Unrolling::Patch(patch),
+            Surface::Plane(_) => Unrolling::Flat,
         }
     }
 }

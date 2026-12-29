@@ -7,10 +7,12 @@ use crate::profile::{Contour, Frame};
 
 mod conic;
 mod fitting;
+mod free_form;
 mod pole;
 mod round;
 mod standing_off;
 mod turned_over;
+mod unmoved;
 
 fn ground() -> Frame {
     Frame {

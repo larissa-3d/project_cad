@@ -102,6 +102,7 @@ fn wraps(loops: &[Vec<Trace>], seam: f64, flipped: bool) -> Option<Vec<Vec<Trace
             Trace::Segment { .. }
             | Trace::Round { .. }
             | Trace::Tilted { .. }
+            | Trace::Cast(_)
             | Trace::Conic { .. } => None,
         })
         .flatten()
@@ -148,6 +149,7 @@ fn holds_the_cut(loops: &[Vec<Trace>], flipped: bool) -> bool {
             Trace::Segment { .. }
             | Trace::Round { .. }
             | Trace::Tilted { .. }
+            | Trace::Cast(_)
             | Trace::Graph { .. }
             | Trace::Conic { .. } => None,
         })

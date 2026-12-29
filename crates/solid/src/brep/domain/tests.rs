@@ -1103,6 +1103,7 @@ mod beside;
 mod cone;
 mod conic;
 mod elliptic;
+mod free_form;
 mod round;
 mod shares;
 mod spindle;

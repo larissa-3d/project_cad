@@ -31,12 +31,12 @@ use std::f64::consts::{FRAC_PI_2, TAU};
 use glam::{DVec2, DVec3};
 
 use super::round::Meridian;
-use super::{Integrand, cone, gauss, panels_on};
+use super::{Integrand, cone, gauss, panels_on, spline};
 use crate::brep::curve::Curve;
 use crate::brep::domain::floor;
 use crate::brep::surface::Surface;
 use crate::brep::topology::{Body, Edge};
-use crate::brep::trace::Trace;
+use crate::brep::trace::{Cast, Trace};
 
 /// How many roundings of the reach a place may stand off by and still be
 /// where it is said to be: a place is read through a frame, an angle and
@@ -76,7 +76,7 @@ pub(super) struct Reading<'a> {
 }
 
 /// A place on the way across a strip: a point and the speed it runs at.
-type Run = [DVec3; 2];
+pub(super) type Run = [DVec3; 2];
 
 impl Body {
     /// How far off a place may stand and still be where it is said to be.
@@ -110,7 +110,15 @@ impl Reading<'_> {
     }
 
     fn foot_trace(&self) -> Option<&Trace> {
-        self.trace.as_ref().filter(|_| self.closed)
+        (self.trace.as_ref()).filter(|_| self.closed || self.cast().is_some())
+    }
+
+    /// The edge's shadow, where it is read by one.
+    pub(super) fn cast(&self) -> Option<&Cast> {
+        match &self.trace {
+            Some(Trace::Cast(cast)) => Some(cast),
+            _ => None,
+        }
     }
 
     /// The parameters of the foot of the edge's point `along` it.
@@ -125,6 +133,9 @@ impl Reading<'_> {
     /// `told`: a line, which parts from a plane or a ruling evenly and bends
     /// away from a round one way only, is held at its ends and halfway.
     pub(super) fn fits(&self, told: f64) -> bool {
+        if let Some(cast) = self.cast() {
+            return cast.off <= told;
+        }
         let parts = match self.curve {
             Curve::Line(_) => 2,
             _ => PLACES,
@@ -232,7 +243,10 @@ impl Reading<'_> {
         if let Some(pole) = pole {
             return DVec2::new(from.x, pole.at);
         }
-        let foot = self.surface.parameters(vertex);
+        let foot = match self.surface {
+            Surface::Spline(patch) => patch.near(vertex, reached),
+            _ => self.surface.parameters(vertex),
+        };
         let near = |angle: f64, near: f64| angle + TAU * ((near - angle) / TAU).round();
         match self.surface {
             Surface::Plane(_) | Surface::Spline(_) => foot,
@@ -251,7 +265,8 @@ impl Reading<'_> {
     /// at a corner on it.
     fn form(&self, at: DVec2, pace: DVec2, [point, speed]: Run) -> f64 {
         match (self.surface, self.integrand) {
-            (Surface::Plane(_) | Surface::Spline(_), _) => {
+            (Surface::Spline(patch), _) => spline::form(patch, self.integrand, at, pace).x,
+            (Surface::Plane(_), _) => {
                 self.integrand
                     .density(self.surface, self.anchor, point, speed)
             }
@@ -277,6 +292,6 @@ impl Reading<'_> {
 
 /// The flux of the position, per unit of the parameter both run by, through
 /// the ruled strip from an `edge` to its `foot`, the face on the edge's left.
-fn across([edge, edge_speed]: Run, [foot, foot_speed]: Run) -> f64 {
+pub(super) fn across([edge, edge_speed]: Run, [foot, foot_speed]: Run) -> f64 {
     edge.dot((edge_speed + foot_speed).cross(foot - edge)) / 2.0
 }

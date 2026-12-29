@@ -20,6 +20,7 @@ mod elliptic;
 mod plane;
 mod round;
 mod shares;
+mod spline;
 
 use std::f64::consts::{PI, TAU};
 
@@ -91,7 +92,8 @@ impl Body {
     /// What one use of an edge adds to the integral over its face: in
     /// closed form where `closed` or `area.rs` has one, by quadrature along
     /// the curve for any other where the edge lies on the face, and what
-    /// `closing.rs` closes the boundary by.
+    /// `closing.rs` closes the boundary by. No number where an edge is not read
+    /// on a free form: what a face weighs without it is not what it weighs.
     fn integral_along(
         &self,
         surface: &Surface,
@@ -102,6 +104,10 @@ impl Body {
         let edge = self.edge(coedge.edge);
         let curve = self.curve(edge.curve);
         let trace = traced(curve, surface, edge.from, edge.to, self.scale.eps()).ok();
+        let free = matches!(surface, Surface::Spline(_)) || matches!(curve, Curve::Spline(_));
+        if free && trace.is_none() {
+            return f64::NAN;
+        }
         let known = trace.as_ref().and_then(|trace| match integrand {
             Integrand::Flux => closed(surface, anchor, trace),
             Integrand::Area => area::closed(surface, anchor, trace),
@@ -117,7 +123,9 @@ impl Body {
             closed: known.is_some(),
         };
         let fits = reading.fits(self.told());
-        let integral = if fits {
+        let integral = if let Some(cast) = reading.cast() {
+            reading.under(cast)
+        } else if fits {
             known.unwrap_or_else(|| match integrand {
                 Integrand::Flux => along(curve, edge.from, edge.to, surface, anchor),
                 Integrand::Area => area::along(curve, edge.from, edge.to, surface, anchor),
@@ -160,7 +168,11 @@ fn closed(surface: &Surface, anchor: f64, trace: &Trace) -> Option<f64> {
         (Surface::Spline(_), _)
         | (
             _,
-            Trace::Round { .. } | Trace::Tilted { .. } | Trace::Graph { .. } | Trace::Conic { .. },
+            Trace::Round { .. }
+            | Trace::Tilted { .. }
+            | Trace::Graph { .. }
+            | Trace::Conic { .. }
+            | Trace::Cast(_),
         ) => None,
     }
 }
@@ -183,7 +195,7 @@ fn swept(trace: &Trace) -> Option<f64> {
             let moment = center.x * (end_sin - start_sin) - center.y * (end_cos - start_cos);
             Some((radius * radius * sweep + radius * moment) / 2.0)
         }
-        Trace::Graph { .. } | Trace::Conic { .. } | Trace::Tilted { .. } => None,
+        Trace::Graph { .. } | Trace::Conic { .. } | Trace::Tilted { .. } | Trace::Cast(_) => None,
     }
 }
 
@@ -223,7 +235,7 @@ fn along(curve: &Curve, from: f64, to: f64, surface: &Surface, anchor: f64) -> f
 /// The flux's 1-form along a curve passing through `point` at `speed`.
 fn density(surface: &Surface, anchor: f64, point: DVec3, speed: DVec3) -> f64 {
     match surface {
-        // Not nought: the figure of a face not weighed yet must not pass for one.
+        // Read by its parameters (`spline.rs`), never by a place.
         Surface::Spline(_) => f64::NAN,
         Surface::Plane(plane) => planar(plane, point, speed),
         Surface::Cylinder(cylinder) => radial(cylinder, point, speed),
@@ -277,7 +289,9 @@ pub(super) fn gauss(panels: Vec<[f64; 2]>, f: impl Fn(f64) -> f64) -> f64 {
 /// An oval a plane cuts a ring along (#624) is cut too where it runs most
 /// steeply: leaning a hair past the planes that cut the ring along two
 /// circles, it swings about the axis within a sliver of its parameter, and
-/// a ring cut so was two hundredths off half its volume.
+/// a ring cut so was two hundredths off half its volume. A free-form curve is
+/// never asked for here: it is read by its shadow, between its knots
+/// (`spline.rs`).
 pub(super) fn panels(curve: &Curve, from: f64, to: f64) -> Vec<[f64; 2]> {
     const EQUAL: usize = 64;
     let meet = match curve {

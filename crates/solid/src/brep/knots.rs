@@ -4,13 +4,18 @@
 //! a part 3 m away reads as well as one beside it. A curve is a surface that
 //! does not run its second way.
 
+mod furthest;
+mod near;
 mod nearest;
 mod net;
+mod quotient;
 
 use std::fmt;
 
 use glam::{DVec2, DVec3, DVec4, Vec4Swizzles};
 
+pub use furthest::{Bounded, Whole, furthest};
+pub use near::solved;
 pub use nearest::{Foot, nearest};
 pub use net::Net;
 use net::Pole;
@@ -199,13 +204,7 @@ impl Pieces {
             let ends = &self.ends[way];
             at[way].clamp(ends[0], ends[ends.len() - 1])
         });
-        let [row, column] = [0, 1].map(|way| {
-            let ends = &self.ends[way];
-            ends.partition_point(|&end| end <= at[way])
-                .clamp(1, ends.len() - 1)
-                - 1
-        });
-        let rank = row * (self.ends[1].len() - 1) + column;
+        let rank = self.rank_at(at);
         let within = self.held[rank].within(at);
         let place = self.held[rank].net.at(within);
         let point = place.xyz() / place.w;
@@ -214,6 +213,21 @@ impl Pieces {
             (run.xyz() - point * run.w) / place.w
         });
         [self.origin + point, first, second]
+    }
+
+    /// The piece `at` is read on: of two either side of a knot, the later one.
+    pub fn piece_at(&self, at: [f64; 2]) -> &Piece {
+        &self.held[self.rank_at(at)]
+    }
+
+    fn rank_at(&self, at: [f64; 2]) -> usize {
+        let [row, column] = [0, 1].map(|way| {
+            let ends = &self.ends[way];
+            ends.partition_point(|&end| end <= at[way])
+                .clamp(1, ends.len() - 1)
+                - 1
+        });
+        row * (self.ends[1].len() - 1) + column
     }
 
     /// How near two places are one: a [`HAIR`], or what rounding may part them

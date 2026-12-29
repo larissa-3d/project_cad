@@ -1,5 +1,6 @@
 //! A curve seen in the parameters of a surface it lies on.
 
+mod cast;
 mod round;
 mod square;
 mod taken;
@@ -21,7 +22,8 @@ use taken::{abreast, beside, chord, met};
 /// cannot carry.
 ///
 /// That the curve lies on the surface was decided before; what is read here
-/// is only how. The curve two cylinders meet along is seen on the one whose
+/// is only how — but for a curve on a free form and a free-form curve, which are
+/// proven to lie on the surface as they are read (`traced/cast.rs`). The curve two cylinders meet along is seen on the one whose
 /// axis the surface's runs along — the second moved, by less than the
 /// tolerance, onto a touch their pair decided, and carried so by the curve.
 /// A wall parallel to that one and further than `eps` from it carries the
@@ -65,7 +67,9 @@ pub(in crate::brep) fn traced(
     eps: f64,
 ) -> Result<Trace, Declined> {
     match (surface, curve) {
-        (Surface::Spline(_), _) | (_, Curve::Spline(_)) => Err(Declined::Unsupported),
+        (Surface::Spline(_), _) | (_, Curve::Spline(_)) => {
+            cast::traced(curve, surface, from, to, eps)
+        }
         (Surface::Sphere(_) | Surface::Torus(_), Curve::Circle(circle)) => {
             round::traced(surface, circle, from, to, eps)
         }

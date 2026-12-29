@@ -8,7 +8,7 @@ use glam::{DVec2, DVec3};
 use serde::{Deserialize, Serialize};
 
 use crate::brep::Declined;
-use crate::brep::knots::{Broken, Foot, Pieces, Written};
+use crate::brep::knots::{Broken, Foot, Pieces, Written, solved};
 
 /// A B-spline patch: `counts[0]` rows of `counts[1]` poles, row by row, each
 /// knot with how many times it counts, and weights where it is rational.
@@ -85,13 +85,30 @@ impl SplineSurface {
     }
 
     /// The foot of `point` where the patch comes within `within` of it, proven
-    /// to be the nearest to a billionth of a millimetre; [`Declined::FreeForm`]
+    /// to be the nearest to a billionth of a millimetre; [`Declined::Unproven`]
     /// where the proof runs out.
     pub fn nearest(&self, point: DVec3, within: f64) -> Result<Option<Foot>, Declined> {
         match self.0.pieces.nearest(point, within) {
             (foot, true) => Ok(foot.filter(|foot| foot.distance <= within)),
-            (_, false) => Err(Declined::FreeForm),
+            (_, false) => Err(Declined::Unproven),
         }
+    }
+
+    /// The place the patch comes nearest `point` by from `at`, Newton's method
+    /// going down to it: the nearest of all only where `at` is near it.
+    pub fn near(&self, point: DVec3, at: DVec2) -> DVec2 {
+        self.0.pieces.near(point, at)
+    }
+
+    /// The polynomial pieces the patch is made of.
+    pub fn pieces(&self) -> &Pieces {
+        &self.0.pieces
+    }
+
+    /// How fast the parameters of the foot run while the point `at` is the foot
+    /// of moves at `speed`.
+    pub fn pace(&self, at: DVec2, speed: DVec3) -> DVec2 {
+        solved(self.tangents(at), speed)
     }
 
     /// Those of the nearest foot found, proven or not.

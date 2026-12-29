@@ -1,6 +1,6 @@
 # The exact kernel: free-form surfaces and curves
 
-Read this page when the work touches a B-spline surface or curve: how it is held and refused, how its points, normals and nearest places are found and proven, and why no step is taken on a body holding one.
+Read this page when the work touches a B-spline surface or curve: how it is held and refused, how its points, normals and nearest places are found and proven, how an edge is read on a face, how far a face reaches, and why no step is taken on a body holding one.
 
 Back to the [`larissa_solid` index](README.md).
 
@@ -9,10 +9,10 @@ Back to the [`larissa_solid` index](README.md).
 A face may lie on a `Surface::Spline`, an edge run along a `Curve::Spline`
 (#1406, the second step of #1266). Neither is made by any step nor read from any
 file yet: the STEP reader still declines a B-spline face. What is not there yet
-answers by a refusal rather than a figure: no edge is traced on a free form
-(`Declined::Unsupported`), a ray never tells which side of one it stands on,
-the volume and the area of a face on one are no number, its face is not drawn,
-and a STEP file is not written with one (`Unwritten::Unfitted`).
+answers by a refusal rather than a figure: a ray never tells which side of one
+it stands on, its face is not drawn, and a STEP file is not written with one
+(`Unwritten::Unfitted`). A face on one is bounded, and its body boxed and weighed
+(#1415).
 
 ## How it is held
 
@@ -72,7 +72,7 @@ refused.
   dropped where its poles are above nought, or where its value at the foot
   found, its slope there and its least bend hold it so; otherwise it is halved.
   Newton's method only proposes feet: nothing rests on its finding one. The
-  answer is proven to a billionth of a millimetre, and `Declined::FreeForm`
+  answer is proven to a billionth of a millimetre, and `Declined::Unproven`
   past a count of boxes. Rounding is not counted there: it adds under a
   billionth more for a patch and a point within a metre of each other, and
   grows with the distance. `Surface::distance` and `Surface::parameters` cannot
@@ -82,6 +82,45 @@ refused.
   length of a side and the width of a patch, is by more than a billionth of a
   millimetre, or than rounding where the patch stands far from the origin
   (`Pieces::hair`).
+
+## An edge on a face: the shadow
+
+An edge on a free form, and a free-form edge on any surface, is a
+`Trace::Cast` (`brep/trace/cast.rs`): polynomials of the parameters, one after
+the other along the edge, each held beside the piece of the edge it is the
+shadow of. It is found once (`brep/domain/traced/cast.rs`), and nothing is
+searched for when it is read.
+
+- **How it is found.** The edge is cut at its own knots, a line and an arc being
+  written as splines are. The foot of its first point is the proven nearest
+  place; each next one is stepped to from the last. Where a foot passes a knot
+  of the patch the piece is cut there, then each shadow is the polynomial
+  through eight feet, and starts to the bit where the last one ended.
+- **What it proves on a patch** (`cast/under.rs`). The place of the patch under
+  a polynomial shadow is a polynomial too, so the edge less that place is one
+  over a positive one, and nowhere longer than its longest pole. A piece is kept
+  where that bound is no more than its feet stand off, plus a sliver of the
+  tolerance; otherwise it is halved. An edge that leaves the patch between two
+  feet is therefore never read as lying on it: a foot further than the tolerance
+  is `Unsupported`, and a piece never settled `Unproven`.
+- **On a plane or a wall** no polynomial writes the place under the shadow of an
+  angle. The edge is measured there at more places than the equation of the
+  surface has zeros along it, so that one off the surface is seen off it; how
+  far it slides along the surface from its shadow is read at those places alone.
+  A sphere or a torus under a free-form edge is `Unsupported`.
+- **Distances in the parameters** mean nothing on a patch, so that of a place to
+  the border is taken as the point runs with each parameter there
+  (`Unrolling::Patch`): exact at the border, to first order beside it.
+
+## How far a face or an edge reaches
+
+`knots/furthest.rs` looks for the furthest place each way, past what the border
+of the face reaches. A box of the patch is dropped where its poles go no
+further, where it slopes one way all over, where it bends too little to climb,
+or where it stands whole outside the face; otherwise it is halved. The answer
+is short by no more than a billionth of a millimetre. Past a count of boxes it
+is the furthest pole, which is too far and never short. An edge may turn a
+corner at a knot, so its knots are looked at besides.
 
 ## No step is taken on one
 

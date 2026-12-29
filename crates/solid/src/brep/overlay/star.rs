@@ -177,7 +177,7 @@ fn leaving(arcs: &[Arc], half: usize, rounding: f64, vertex: DVec2) -> Leaving<'
         blur: rounding / lever,
         bend: direction.perp_dot(second) / direction.length().powi(3),
         flat: match *trace {
-            Trace::Graph { .. } | Trace::Conic { .. } | Trace::Tilted { .. } => {
+            Trace::Graph { .. } | Trace::Conic { .. } | Trace::Tilted { .. } | Trace::Cast(_) => {
                 2.0 * rounding / (lever * lever)
             }
             Trace::Segment { .. } | Trace::Round { .. } => 0.0,
@@ -202,7 +202,8 @@ fn length(trace: &Trace) -> f64 {
     match *trace {
         Trace::Segment { from, to } => from.distance(to),
         Trace::Round { radius, sweep, .. } => radius * sweep.abs(),
-        Trace::Graph { .. } | Trace::Conic { .. } | Trace::Tilted { .. } => (0..PIECES)
+        Trace::Graph { .. } | Trace::Conic { .. } | Trace::Tilted { .. } | Trace::Cast(_) => (0
+            ..PIECES)
             .map(|piece| {
                 let at = |piece: usize| trace.at(piece as f64 / PIECES as f64)[0];
                 at(piece).distance(at(piece + 1))
@@ -255,7 +256,7 @@ fn run(one: &Leaving, other: &Leaving) -> f64 {
 /// has run `run`, read with its angle as it is unwrapped.
 fn seen(leaving: &Leaving, run: f64) -> f64 {
     let share = match leaving.trace {
-        Trace::Graph { .. } | Trace::Conic { .. } | Trace::Tilted { .. } => {
+        Trace::Graph { .. } | Trace::Conic { .. } | Trace::Tilted { .. } | Trace::Cast(_) => {
             along(leaving.trace, leaving.forward, run)
         }
         Trace::Segment { .. } | Trace::Round { .. } => (run / leaving.length).min(1.0),

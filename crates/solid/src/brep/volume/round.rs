@@ -97,7 +97,8 @@ impl Body {
                 Trace::Round { .. }
                 | Trace::Graph { .. }
                 | Trace::Conic { .. }
-                | Trace::Tilted { .. } => None,
+                | Trace::Tilted { .. }
+                | Trace::Cast(_) => None,
             })
             .collect()
     }

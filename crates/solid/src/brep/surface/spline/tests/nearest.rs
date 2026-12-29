@@ -8,10 +8,19 @@
 //!   `the_distance_to_the_three_round_patches_is_the_closed_form_inside_and_out`
 //! - nothing is nearer than the radius from the centre of the sphere —
 //!   `nothing_of_a_sphere_is_nearer_its_centre_than_its_radius`
+//!
+//! Closes #1415 — the word for a nearest place not proven only; its criteria
+//! are answered in `brep/domain/tests/free_form.rs` and the files it names.
+//! - A nearest place that could not be proven is said as such, in its own
+//!   words, rather than as a body holding a free form —
+//!   `a_nearest_place_that_is_not_proven_is_said_in_a_word_of_its_own`
+
+use std::f64::consts::PI;
 
 use glam::{DVec2, DVec3};
 
 use super::{CLOSE, Stand, Turned, UPRIGHT, crossed, cylinder, held, sphere, stands, torus};
+use crate::brep::knots::tests::clamped;
 use crate::brep::surface::Surface;
 use crate::brep::surface::spline::{SplineSurface, WrittenSurface};
 
@@ -182,4 +191,37 @@ fn a_place_past_the_border_has_its_foot_on_the_side_or_the_corner_nearest_it() {
         let read = Surface::Spline(patch.clone()).distance(place).abs();
         assert!((read - far).abs() < CLOSE, "{place} is read {read} off");
     }
+}
+
+/// Three quarters of a wall about Z written in seventeen thousand strips, each
+/// a hair nearer the axis at its middle than at its ends: seen from the axis,
+/// every one of them has to be looked into, and the search gives up first. The
+/// word is read as it is written, which says the same whether or not there is
+/// one yet: no other of the kernel's will do.
+#[test]
+fn a_nearest_place_that_is_not_proven_is_said_in_a_word_of_its_own() {
+    const STRIPS: usize = 17_000;
+    let inner: Vec<(f64, usize)> = (1..STRIPS)
+        .map(|rank| (rank as f64 / STRIPS as f64, 1))
+        .collect();
+    let rows = STRIPS + 2;
+    let patch = held(WrittenSurface {
+        degrees: [2, 1],
+        counts: [rows, 2],
+        poles: (0..2 * rows)
+            .map(|rank| {
+                let turn = 1.5 * PI * (rank / 2) as f64 / (rows - 1) as f64;
+                let way = DVec2::from_angle(turn);
+                (way * 10.0).extend(if rank % 2 == 0 { -5.0 } else { 5.0 })
+            })
+            .collect(),
+        weights: None,
+        knots: [clamped(2, &inner), clamped(1, &[])],
+    });
+    let near = patch.nearest(DVec3::X * 9.0, 20.0);
+    assert!(matches!(near, Ok(Some(_))), "beside the wall: {near:?}");
+    let declined = patch
+        .nearest(DVec3::ZERO, 20.0)
+        .expect_err("the search ends");
+    assert_eq!(format!("{declined:?}"), "Unproven");
 }

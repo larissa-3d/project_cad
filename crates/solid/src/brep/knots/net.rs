@@ -8,7 +8,7 @@ pub trait Pole: Copy + Default + Add<Output = Self> + Mul<f64, Output = Self> {}
 impl<T: Copy + Default + Add<Output = T> + Mul<f64, Output = T>> Pole for T {}
 
 /// `counts[0]` rows of `counts[1]` poles, row by row.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Net<T> {
     pub counts: [usize; 2],
     pub poles: Vec<T>,
@@ -72,11 +72,18 @@ impl<T: Pole> Net<T> {
 
     /// The first half and the second along `way`.
     pub fn halved(&self, way: usize) -> [Net<T>; 2] {
+        self.parted(way, 0.5)
+    }
+
+    /// What stands before the `share` of the way along `way`, and what stands
+    /// after it.
+    pub fn parted(&self, way: usize, share: f64) -> [Net<T>; 2] {
+        let mean = |one: T, other: T| one * (1.0 - share) + other * share;
         let first = self.along(way, |line| {
             let mut held = line.to_vec();
             for round in 1..held.len() {
                 for at in (round..held.len()).rev() {
-                    held[at] = (held[at - 1] + held[at]) * 0.5;
+                    held[at] = mean(held[at - 1], held[at]);
                 }
             }
             held
@@ -85,7 +92,7 @@ impl<T: Pole> Net<T> {
             let mut held = line.to_vec();
             for round in 1..held.len() {
                 for at in 0..held.len() - round {
-                    held[at] = (held[at] + held[at + 1]) * 0.5;
+                    held[at] = mean(held[at], held[at + 1]);
                 }
             }
             held
