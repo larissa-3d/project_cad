@@ -1,0 +1,83 @@
+//! A command being tried: a copy of the part, worked on beside the one kept.
+
+use larissa_part::{Operation, Outcome, PartDocument};
+
+use crate::consequences;
+use crate::names;
+use crate::refusal::Refusal;
+use crate::report::Note;
+
+pub(crate) struct Attempt<'a> {
+    before: &'a PartDocument,
+    document: PartDocument,
+    recorded: usize,
+}
+
+impl<'a> Attempt<'a> {
+    pub fn on(before: &'a PartDocument) -> Self {
+        Self {
+            before,
+            document: before.clone(),
+            recorded: 0,
+        }
+    }
+
+    /// The part as the attempt has made it so far.
+    pub fn document(&self) -> &PartDocument {
+        &self.document
+    }
+
+    /// Records an operation, or refuses when the part did not take it. The
+    /// outcome handed back is one that did change the part, and that may still
+    /// not be what was asked: the command reads it.
+    ///
+    /// Every id the operation names has been checked by then: the part does
+    /// not check them itself.
+    pub fn apply(&mut self, operation: Operation) -> Result<Option<Outcome>, Refusal> {
+        let number = self.document.history.next_number();
+        let outcome = self.document.apply(operation);
+        if self.document.history.next_number() == number {
+            return Err(match outcome {
+                Some(Outcome::RuleRefused) => Refusal::RuleRefused,
+                Some(Outcome::BlendDeclined(reason)) => Refusal::BlendDeclined(reason),
+                _ => Refusal::NotTaken,
+            });
+        }
+        self.recorded += 1;
+        Ok(outcome)
+    }
+
+    /// Goes back, or forward again, to the part after that many steps, and
+    /// says how many it stands at: a part never goes back past its import.
+    pub fn go_to(&mut self, applied: usize) -> usize {
+        self.document.rewind_to(applied);
+        self.document.history.applied()
+    }
+
+    /// The names of what the attempt drew in a sketch; a refusal when it drew
+    /// nothing, which the part records without a word.
+    pub fn drawn_in(&self, sketch: usize) -> Result<Vec<String>, Refusal> {
+        let made = names::made_between(
+            self.before.sketches().get(sketch),
+            &self.document.sketches()[sketch],
+        );
+        match made.is_empty() {
+            true => Err(Refusal::NothingDrawn),
+            false => Ok(made),
+        }
+    }
+
+    /// The part the attempt leaves, everything it recorded folded into one
+    /// step, and what that did beyond the drawing itself.
+    pub fn kept(mut self) -> (PartDocument, Vec<Note>) {
+        if self.recorded == 0 {
+            return (self.document, Vec::new());
+        }
+        // From what is in effect rather than from the end of the list, which
+        // held what had been undone until the first operation dropped it.
+        let opened = self.before.history.applied();
+        self.document.history.fold_into_one_gesture(opened);
+        let notes = consequences::between(self.before, &self.document);
+        (self.document, notes)
+    }
+}

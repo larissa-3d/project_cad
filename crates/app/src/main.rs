@@ -2,16 +2,31 @@
 // debug, to go on seeing the panics and the logs.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::error::Error;
+use std::path::Path;
+
+use larissa_app::adapters::files::DiskFiles;
 use larissa_app::adapters::github_releases::GithubReleases;
 use larissa_app::{adapters, app, crash};
+use larissa_prefs::{Locations, default_projects_dir};
 
-fn main() -> eframe::Result<()> {
+/// Asked for a model rather than for a window: the parts are served over stdin
+/// and stdout.
+const SERVE_A_MODEL: &str = "--mcp";
+
+fn main() -> Result<(), Box<dyn Error>> {
     // A part named on the command line is the part this window opens: that is
     // how the library panel puts a second part beside the first one.
     let opening = std::env::args().nth(1).map(std::path::PathBuf::from);
     let locations = adapters::locations::discover();
     if let Some(at) = &locations {
         crash::record_panics(at);
+    }
+    if opening
+        .as_deref()
+        .is_some_and(|asked| asked == Path::new(SERVE_A_MODEL))
+    {
+        return serve_a_model(locations.as_ref());
     }
     eframe::run_native(
         "Larissa 3D",
@@ -21,5 +36,12 @@ fn main() -> eframe::Result<()> {
             let app = app::CaoApp::new(cc, locations, opening).with_releases(releases);
             Ok(Box::new(app))
         }),
-    )
+    )?;
+    Ok(())
+}
+
+fn serve_a_model(locations: Option<&Locations>) -> Result<(), Box<dyn Error>> {
+    let folder = locations.map(default_projects_dir);
+    let session = larissa_mcp::Session::new(DiskFiles, chrono::Utc::now, folder);
+    Ok(larissa_mcp::serve(session)?)
 }

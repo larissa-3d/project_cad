@@ -5,6 +5,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+larissa_mcp = { path = "../mcp" }
 larissa_part = { path = "../part" }
 larissa_prefs = { path = "../prefs" }
 larissa_render = { path = "../render" }

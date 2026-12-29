@@ -1,0 +1,97 @@
+//! Why a command was not carried out, said to the model that gave it.
+
+use larissa_part::{PartFileError, Unreadable, Unusable};
+
+/// Nothing is left of a command refused: not in the part, not in its file.
+#[derive(Debug, thiserror::Error)]
+pub enum Refusal {
+    #[error("there is no command named {0}")]
+    UnknownCommand(String),
+    #[error("the arguments of {command} are not usable: {reason}")]
+    Arguments { command: String, reason: String },
+    #[error("no part is open: use create_part or open_part first")]
+    NoPartOpen,
+    #[error("the system offers no folder to keep parts in: give one as folder")]
+    NowhereToSave,
+    #[error(transparent)]
+    File(#[from] PartFileError),
+    #[error("the file changed outside: nothing done, the part was read again, look at it first")]
+    ChangedOnDisk,
+    #[error("the file can no longer be read, open or create a part: {0}")]
+    LostOnDisk(PartFileError),
+    #[error("the part has no sketch {number}; its sketches: {standing}")]
+    NoSuchSketch { number: u32, standing: String },
+    #[error("{0:?} names nothing: say origin, or point 3, line 2, circle 1, arc 4, ellipse 1")]
+    NotAName(String),
+    #[error("the sketch has no {0}: it was never drawn, or was erased")]
+    NotDrawn(String),
+    #[error("{0} is not a point")]
+    NotAPoint(String),
+    #[error("{0} is a point: a point is held on a curve or on an axis")]
+    NotACurve(String),
+    #[error("a place is either both x and y, or point alone; on only goes with x and y")]
+    NotAPlace,
+    #[error("a point is held on one curve, or on two where they cross")]
+    HeldOnTooMany,
+    #[error("the coordinates are not on {0}, within a hundredth of a millimetre")]
+    NotOn(String),
+    #[error("the two ends are at the same place: a line needs a length")]
+    NoLength,
+    #[error("{text:?} is not a usable size: {why}")]
+    Size { text: String, why: BadFormula },
+    #[error("nothing came of it: the sketch would be as it was")]
+    NothingDrawn,
+    #[error("the sketch cannot hold that rule along with the others")]
+    RuleRefused,
+    #[error("the edge cannot be cut that way: {0:?}")]
+    BlendDeclined(larissa_solid::Declined),
+    #[error("the part does not take that step")]
+    NotTaken,
+    #[error("{asked} steps cannot be undone: {possible} can")]
+    NotSoFarBack { asked: usize, possible: usize },
+    #[error("there is nothing to redo")]
+    NothingToRedo,
+    #[error("the command stopped on a bug and nothing was changed: try it another way")]
+    Crashed,
+}
+
+/// Why a size written as a formula cannot be used.
+#[derive(Clone, Debug, PartialEq, thiserror::Error)]
+pub enum BadFormula {
+    #[error("it is empty")]
+    Empty,
+    #[error("the part has no variable named {0}")]
+    UnknownName(String),
+    #[error("a formula cannot hold {0:?}")]
+    StrayCharacter(char),
+    #[error("a value is missing before {0:?}")]
+    MissingValue(char),
+    #[error("a value is missing at the end")]
+    MissingLastValue,
+    #[error("an operator is missing between two values")]
+    MissingOperator,
+    #[error("a parenthesis is not closed")]
+    Unclosed,
+    #[error("a parenthesis is closed that was never opened")]
+    Unopened,
+    #[error("it comes to no number, as a division by zero does")]
+    NoNumber,
+}
+
+impl From<Unusable> for BadFormula {
+    fn from(unusable: Unusable) -> Self {
+        match unusable {
+            Unusable::NoNumber => Self::NoNumber,
+            Unusable::Unreadable(reason) => match reason {
+                Unreadable::Empty => Self::Empty,
+                Unreadable::UnknownName(name) => Self::UnknownName(name),
+                Unreadable::StrayCharacter(character) => Self::StrayCharacter(character),
+                Unreadable::MissingValue(Some(instead)) => Self::MissingValue(instead),
+                Unreadable::MissingValue(None) => Self::MissingLastValue,
+                Unreadable::MissingOperator => Self::MissingOperator,
+                Unreadable::Unclosed => Self::Unclosed,
+                Unreadable::Unopened => Self::Unopened,
+            },
+        }
+    }
+}

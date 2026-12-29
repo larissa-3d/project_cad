@@ -1,0 +1,21 @@
+[package]
+name = "larissa_mcp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+larissa_part = { path = "../part" }
+larissa_sketch = { path = "../sketch" }
+larissa_solid = { path = "../solid" }
+chrono.workspace = true
+glam.workspace = true
+rmcp.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+larissa_part = { path = "../part", features = ["test-support"] }

@@ -1,27 +1,16 @@
 //! What a point laid down by a tool lands on, and what that lands it in.
 //!
-//! The drawing decides what runs through a place; what this adds is the
-//! reading a click asks for — a point already there is joined rather than
-//! landed on, and a place where three curves meet holds a point no better
-//! than two of them do.
+//! The drawing decides what runs through a place, and `larissa_part::landing`
+//! what a point laid there refers to, for a click as for a model; what this
+//! adds is what a dragged point is held by where it is dropped.
 
 use glam::DVec2;
 use larissa_part::history::PointRef;
+use larissa_part::landing::{AT_A_CROSSING, joined_or_born};
+pub(crate) use larissa_part::landing::{born_at, landed_on};
 use larissa_sketch::{PointId, Sketch, Support};
 
 use crate::screens::SketchContext;
-
-/// How many things one point is held on at most. Two is a crossing, which is
-/// already a place a point cannot move away from; a third would take nothing
-/// more from it and leave one more mark to read.
-const AT_A_CROSSING: usize = 2;
-
-/// What a point laid at this place is held by.
-pub(crate) fn landed_on(sketch: &Sketch, place: DVec2) -> Vec<Support> {
-    let mut on = sketch.supports_at(place);
-    on.truncate(AT_A_CROSSING);
-    on
-}
 
 /// What a point the drawing already has is held by, once dropped there.
 fn dropped_on(sketch: &Sketch, point: PointId, place: DVec2) -> Vec<Support> {
@@ -61,19 +50,7 @@ pub(crate) fn point_ref_at(
     position: DVec2,
     snap: f64,
 ) -> PointRef {
-    let sketch = &context.document.sketches()[index];
-    match sketch.nearest_point(position, snap) {
-        Some(point) => PointRef::Existing(point),
-        None => born_at(sketch, position),
-    }
-}
-
-/// The same, where the tool has already settled that this is a new point.
-pub(crate) fn born_at(sketch: &Sketch, place: DVec2) -> PointRef {
-    match landed_on(sketch, place) {
-        on if on.is_empty() => PointRef::New(place),
-        on => PointRef::Held { at: place, on },
-    }
+    joined_or_born(&context.document.sketches()[index], position, snap)
 }
 
 #[cfg(test)]

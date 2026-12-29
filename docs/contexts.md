@@ -15,13 +15,14 @@ translates at the boundary. What is not fine is a boundary nobody drew.
 ```
 larissa_app  ──►  larissa_part   ──►  larissa_sketch
    │                 └─────────────►  larissa_solid
+   ├──────────►  larissa_mcp    ──►  larissa_part, larissa_sketch, larissa_solid
    ├──────────►  larissa_prefs
    └──────────►  larissa_render
 
 larissa_migrate   (nothing points at it yet, and it points at nothing)
 ```
 
-Seven crates, one context each. `larissa_app` also reaches `larissa_sketch` and
+Eight crates, one context each. `larissa_app` also reaches `larissa_sketch` and
 `larissa_solid` directly, which the arrows leave out: the route through `larissa_part`
 is the one that carries a part, not an exclusive one.
 
@@ -52,6 +53,11 @@ is the one that carries a part, not an exclusive one.
   profiles, recent files. Its language is profile, theme, chord, layout. It
   shares no invariant with the part, its lifetime is the installation rather
   than the document, and it lives under the user's config directory.
+- **`larissa_mcp` — what a model asks.** A command, its report, its refusal.
+  Its language is the one a model is spoken to in: millimetres and degrees, and
+  things called by the name and number the application shows. It turns them into
+  the operations of `larissa_part`, and turns what the part does in silence into
+  an answer. It holds no rule of the drawing or of the part.
 - **`larissa_app` — the shell.** Window, routing between modes, gestures, wording.
 
 ## The seam that was drawn

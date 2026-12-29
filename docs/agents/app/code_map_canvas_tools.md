@@ -69,7 +69,7 @@ Back to the [crate page](README.md).
 | Canvas: what a drag takes hold of and moves | `app/src/screens/viewport/input/dragging.rs` | `drag_point`, `letting_go`, `reshaped` |
 | Canvas: a selection pressed on and moved as one block | `app/src/screens/viewport/input/selection_drag.rs` | `grabbed_group`, `drag_group` |
 | Canvas: moving an annotation, finding the one under the cursor | `app/src/screens/viewport/input/annotation_drag.rs` | `drag_annotation`, `nearest_annotation`, `annotation_position` |
-| Canvas: what a point laid down by a tool lands on, and what a dragged one is held by once dropped | `app/src/screens/viewport/input/landing.rs` | `landed_on`, `held_at_drop`, `point_ref_at`, `born_at` |
+| Canvas: what a point laid down by a tool lands on, read by `part/src/landing.rs`, and what a dragged one is held by once dropped | `app/src/screens/viewport/input/landing.rs` | `held_at_drop`, `point_ref_at` |
 | Canvas: the camera's own gestures — orbit, pan, wheel, trackpad | `app/src/screens/viewport/navigation.rs` | `handle_navigation`, `advance_transition`, `ScrollInput` |
 | Canvas: what a box catches, and what deleting takes with it | `app/src/screens/viewport/input/selecting.rs` | `band_select`, `erase` |
 | Canvas: one click of the smart dimension tool | `app/src/screens/viewport/input/measure.rs` | `measure`, `place_dimension`, `measure_preview` |

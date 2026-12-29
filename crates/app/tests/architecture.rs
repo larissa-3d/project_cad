@@ -149,8 +149,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const CRATE_DIRECTORIES: [&str; 7] = [
-    "sketch", "solid", "render", "part", "prefs", "migrate", "app",
+const CRATE_DIRECTORIES: [&str; 8] = [
+    "sketch", "solid", "render", "part", "prefs", "migrate", "mcp", "app",
 ];
 
 /// The heading in `docs/code-map.md` under which the uncovered places are
@@ -196,16 +196,18 @@ const PLACES_ALLOWED_TO_HAVE_NO_NET: [&str; 20] = [
 /// the `larissa_*` dependencies every manifest actually declares, so an edge named
 /// here that no `Cargo.toml` carries fails just as surely as one nobody allowed.
 /// An entry is added in the same commit as the dependency it describes.
-const ALLOWED_EDGES: [(&str, &[&str]); 7] = [
+const ALLOWED_EDGES: [(&str, &[&str]); 8] = [
     ("sketch", &[]),
     ("solid", &[]),
     ("render", &[]),
     ("part", &["larissa_sketch", "larissa_solid"]),
     ("prefs", &[]),
     ("migrate", &[]),
+    ("mcp", &["larissa_part", "larissa_sketch", "larissa_solid"]),
     (
         "app",
         &[
+            "larissa_mcp",
             "larissa_part",
             "larissa_prefs",
             "larissa_render",
@@ -523,7 +525,9 @@ fn the_two_geometry_crates_stay_alone_with_their_maths() {
 
 #[test]
 fn no_interface_crate_is_ever_pulled_in_below_the_shell() {
-    for directory in ["sketch", "solid", "render", "part", "prefs", "migrate"] {
+    for directory in [
+        "sketch", "solid", "render", "part", "prefs", "migrate", "mcp",
+    ] {
         let declared = declared_dependencies(&manifest(directory));
         for interface in INTERFACE_CRATES {
             assert!(
@@ -533,7 +537,7 @@ fn no_interface_crate_is_ever_pulled_in_below_the_shell() {
         }
     }
 
-    for directory in ["sketch", "solid", "part", "prefs", "migrate"] {
+    for directory in ["sketch", "solid", "part", "prefs", "migrate", "mcp"] {
         assert!(
             !declared_dependencies(&manifest(directory)).contains("wgpu"),
             "crates/{directory} depends on wgpu: the GPU stops at larissa_render",
@@ -866,7 +870,7 @@ fn declaring_a_module_of_the_flats_is_told_from_mentioning_one() {
 
 #[test]
 fn the_exact_kernel_stays_behind_the_body() {
-    let reaching: Vec<String> = ["part", "app"]
+    let reaching: Vec<String> = ["part", "mcp", "app"]
         .iter()
         .flat_map(|directory| sources_of(directory))
         .filter(|(path, source)| !is_nothing_but_tests(path) && reaches_the_exact_kernel(source))

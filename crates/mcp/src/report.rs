@@ -1,0 +1,55 @@
+//! What a command answers once done: names and named cases, never sentences.
+
+use serde::Serialize;
+use serde_json::Value;
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub struct Report {
+    /// The names of what was made, to give to the commands that follow.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub made: Vec<String>,
+    /// What the part took otherwise than asked, or what changed besides.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub notes: Vec<Note>,
+    /// What the command was asked to tell.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub answer: Option<Value>,
+}
+
+impl Report {
+    pub(crate) fn making(made: Vec<String>) -> Self {
+        Self {
+            made,
+            ..Self::default()
+        }
+    }
+
+    pub(crate) fn answering(answer: Value) -> Self {
+        Self {
+            answer: Some(answer),
+            ..Self::default()
+        }
+    }
+}
+
+/// Steps are numbered as the history shows them, sketches as they are named.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(tag = "note", rename_all = "snake_case")]
+pub enum Note {
+    /// The part had no scale, and has one from now on.
+    ScaleDefined { millimeters_per_unit: f64 },
+    /// Another part goes by that name in the folder: this one has a number.
+    NameTaken { asked: String },
+    /// A size of that step no longer comes to anything it can use.
+    StepBroken { step: usize },
+    /// The matter of that step can no longer be computed.
+    StepNotBuilt { step: usize },
+    /// That step lays another number of elements, which `followed_by` names.
+    StepRenumbered { step: usize, followed_by: usize },
+    /// A dimension of that sketch no longer holds.
+    DimensionBroken { sketch: u32 },
+    /// That variable no longer comes to a number.
+    VariableBroken { name: String },
+    /// That sketch lost the face it was laid on, and stays where it was.
+    FaceLost { sketch: u32 },
+}
