@@ -16,7 +16,7 @@ use glam::{DVec2, DVec3, DVec4, Vec4Swizzles};
 
 pub use furthest::{Bounded, Whole, furthest};
 pub use near::solved;
-pub use nearest::{Foot, nearest};
+pub use nearest::{BOXES, Foot, nearest};
 use net::shares_and_under;
 pub use net::{Net, Pole, binomials};
 

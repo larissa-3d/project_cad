@@ -3,7 +3,7 @@
 
 use glam::{DVec2, DVec3, DVec4, Vec4Swizzles};
 
-use crate::brep::knots::{Net, Piece, nearest};
+use crate::brep::knots::{BOXES, Net, Piece, nearest};
 
 /// How many poles each piece of a shadow has.
 pub const PLACES: usize = 8;
@@ -164,6 +164,7 @@ impl Cast {
                 Piece::of([run.ends, [0.0, 1.0]], Net { counts, poles })
             })
             .collect();
-        (nearest(&pieces, DVec3::ZERO, f64::INFINITY).0).map_or(f64::INFINITY, |foot| foot.distance)
+        (nearest(&pieces, DVec3::ZERO, f64::INFINITY, &mut { BOXES }).0)
+            .map_or(f64::INFINITY, |foot| foot.distance)
     }
 }

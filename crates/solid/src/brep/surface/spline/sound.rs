@@ -5,7 +5,7 @@ use std::collections::VecDeque;
 
 use glam::{DVec2, DVec4, Vec4Swizzles};
 
-use crate::brep::knots::{Broken, Net, Piece, Pieces, Slack, extent, long, nearest};
+use crate::brep::knots::{BOXES, Broken, Net, Piece, Pieces, Slack, extent, long, nearest};
 
 /// By how much the normal may turn at a knot line, in radians.
 const TURN: f64 = 1e-6;
@@ -171,7 +171,7 @@ fn is_along(side: &[Piece], other: &[Piece], hair: f64) -> bool {
         [0.0, 0.31, 0.77].into_iter().all(|share| {
             let place = piece.net.at([share; 2]);
             let point = place.xyz() / place.w;
-            let (foot, proven) = nearest(other, point, hair);
+            let (foot, proven) = nearest(other, point, hair, &mut { BOXES });
             !proven || foot.is_some_and(|foot| foot.distance <= hair)
         })
     })

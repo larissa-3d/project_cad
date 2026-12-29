@@ -8,7 +8,7 @@ use glam::{DVec2, DVec3};
 use serde::{Deserialize, Serialize};
 
 use crate::brep::Declined;
-use crate::brep::knots::{Broken, Foot, Pieces, Written, solved};
+use crate::brep::knots::{BOXES, Broken, Foot, Pieces, Written, solved};
 
 /// A B-spline patch: `counts[0]` rows of `counts[1]` poles, row by row, each
 /// knot with how many times it counts, and weights where it is rational.
@@ -88,7 +88,17 @@ impl SplineSurface {
     /// to be the nearest to a billionth of a millimetre; [`Declined::Unproven`]
     /// where the proof runs out.
     pub fn nearest(&self, point: DVec3, within: f64) -> Result<Option<Foot>, Declined> {
-        match self.0.pieces.nearest(point, within) {
+        self.nearest_in(point, within, &mut { BOXES })
+    }
+
+    /// The same, the boxes looked at taken off those left.
+    pub fn nearest_in(
+        &self,
+        point: DVec3,
+        within: f64,
+        boxes: &mut usize,
+    ) -> Result<Option<Foot>, Declined> {
+        match self.0.pieces.nearest(point, within, boxes) {
             (foot, true) => Ok(foot.filter(|foot| foot.distance <= within)),
             (_, false) => Err(Declined::Unproven),
         }

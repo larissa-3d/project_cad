@@ -104,8 +104,10 @@ searched for when it is read.
   tolerance; otherwise it is halved. An edge that leaves the patch between two
   feet is therefore never read as lying on it: a foot further than the tolerance
   is `Unsupported`, and a piece never settled `Unproven`. So is one that takes
-  too long: what a cast may take is counted in poles read, not in pieces, a piece
-  taking some twenty times longer at degree 25 than at degree 5.
+  too long: what a cast may take is counted in poles read (`WORK`), not in
+  pieces, a piece taking some twenty times longer at degree 25 than at degree 5;
+  the boxes of a foot searched for all over the patch count too, as where an
+  edge jumps from one sheet of a hairpin to the other.
 - **What it does not do.** A conic, or the curve two walls meet along, on a free
   form is `Unsupported`: `cast/strands.rs` writes neither as a polynomial.
 - **On a plane or a wall** no polynomial writes the place under the shadow of an

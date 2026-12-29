@@ -7,7 +7,7 @@ use super::quotient::Quotient;
 use super::{HAIR, Piece, Pieces};
 
 /// How many boxes a search looks at before it gives up.
-pub(super) const BOXES: usize = 1 << 14;
+pub const BOXES: usize = 1 << 14;
 
 /// Where a free form comes nearest a point.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -19,8 +19,8 @@ pub struct Foot {
 
 impl Pieces {
     /// As [`nearest`], from the origin of the world.
-    pub fn nearest(&self, point: DVec3, within: f64) -> (Option<Foot>, bool) {
-        let (foot, proven) = nearest(&self.held, point - self.origin, within);
+    pub fn nearest(&self, point: DVec3, within: f64, boxes: &mut usize) -> (Option<Foot>, bool) {
+        let (foot, proven) = nearest(&self.held, point - self.origin, within, boxes);
         let placed = foot.map(|foot| Foot {
             point: foot.point + self.origin,
             ..foot
@@ -30,7 +30,7 @@ impl Pieces {
 
     /// The parameters of the nearest foot found, proven or not.
     pub fn parameters(&self, point: DVec3) -> DVec2 {
-        (self.nearest(point, f64::INFINITY).0).map_or(DVec2::ZERO, |foot| foot.at)
+        (self.nearest(point, f64::INFINITY, &mut { BOXES }).0).map_or(DVec2::ZERO, |foot| foot.at)
     }
 }
 
@@ -40,8 +40,14 @@ impl Pieces {
 /// Over a box, the square of the distance less that of the one to beat is a
 /// polynomial over a positive one. Its poles bound it, and so does its value
 /// at the foot with its slope there and its least bend; a box neither bound
-/// clears is halved.
-pub fn nearest(pieces: &[Piece], point: DVec3, within: f64) -> (Option<Foot>, bool) {
+/// clears is halved. Those looked at are taken off `boxes`, and there is no proof
+/// once none is left.
+pub fn nearest(
+    pieces: &[Piece],
+    point: DVec3,
+    within: f64,
+    boxes: &mut usize,
+) -> (Option<Foot>, bool) {
     let mut ordered: Vec<(f64, &Piece)> = (pieces.iter())
         .map(|piece| {
             (
@@ -53,7 +59,6 @@ pub fn nearest(pieces: &[Piece], point: DVec3, within: f64) -> (Option<Foot>, bo
     ordered.sort_by(|one, other| one.0.total_cmp(&other.0));
 
     let mut best: Option<Foot> = None;
-    let mut seen = 0;
     for (away, piece) in ordered {
         if away > to_beat(best, within) {
             break;
@@ -63,10 +68,10 @@ pub fn nearest(pieces: &[Piece], point: DVec3, within: f64) -> (Option<Foot>, bo
             .map(|pole| (pole.xyz() - point * pole.w).extend(pole.w));
         let mut left = vec![(from, piece.spans)];
         while let Some((net, spans)) = left.pop() {
-            seen += 1;
-            if seen > BOXES {
+            if *boxes == 0 {
                 return (best, false);
             }
+            *boxes -= 1;
             let square = Quotient::of(net.times(&net, |one, other| {
                 DVec2::new(one.xyz().dot(other.xyz()), one.w * other.w)
             }));

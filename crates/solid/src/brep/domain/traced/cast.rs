@@ -20,7 +20,7 @@ use glam::{DVec2, DVec3, DVec4, Vec4Swizzles};
 
 use crate::brep::Declined;
 use crate::brep::curve::Curve;
-use crate::brep::knots::Net;
+use crate::brep::knots::{BOXES, Net};
 use crate::brep::surface::{SplineSurface, Surface};
 use crate::brep::trace::{Cast, PLACES, Run, Trace};
 
@@ -39,10 +39,11 @@ const TIGHT: f64 = 2e-4;
 /// How many roundings of a place and of a parameter a shadow may be off by besides.
 const ROUNDINGS: f64 = 16.0;
 
-/// How much a cast may take at most, in poles of the edge and of the patch read
-/// for each piece tried, which is what a piece takes: ten thousand pieces or so
-/// on a cubic patch, a few hundred on one of the highest degree, and well under
-/// a second on any.
+/// How much a cast may take at most, in poles read: those of the edge and of a
+/// piece of the patch for each piece tried, and the latter again for each box
+/// looked at where a foot is searched for all over the patch. What reading one
+/// takes grows with the degree: under half a second in all on a cubic patch, a
+/// second and a half on one of the highest.
 const WORK: usize = 1 << 18;
 
 /// A piece of the curve still to be cast: its poles from the origin of the
@@ -87,10 +88,11 @@ pub(super) fn traced(
         eps,
         last: None,
         off: 0.0,
+        read,
+        work: WORK,
     };
     let mut runs = Vec::new();
-    let mut work = 0;
-    while work <= WORK {
+    while caster.work > 0 {
         let Some(piece) = left.pop() else {
             return Ok(Trace::Cast(Arc::new(Cast {
                 turns: turns(&runs),
@@ -99,7 +101,7 @@ pub(super) fn traced(
                 off: caster.off,
             })));
         };
-        work += piece.0.poles.len() + read;
+        caster.took(piece.0.poles.len() + read);
         match caster.cast(&piece)? {
             Ok(path) => {
                 caster.last = Some(path[PLACES - 1]);
@@ -133,9 +135,17 @@ struct Caster<'a> {
     last: Option<DVec2>,
     /// The furthest the curve is known to stand from its shadow.
     off: f64,
+    /// The poles of a piece of the patch.
+    read: usize,
+    /// What is left of [`WORK`].
+    work: usize,
 }
 
 impl Caster<'_> {
+    fn took(&mut self, poles: usize) {
+        self.work = self.work.saturating_sub(poles);
+    }
+
     /// The poles of the shadow of a whole piece, or at which share of it to cut
     /// it first.
     fn cast(&mut self, (net, _): &Left) -> Result<Result<[DVec2; PLACES], f64>, Declined> {
@@ -154,6 +164,8 @@ impl Caster<'_> {
             near = Some(*foot);
         }
         if let Some(share) = self.crossing(net, &feet) {
+            // Finding where takes some twice what trying the piece does.
+            self.took(2 * self.read);
             return Ok(Err(share));
         }
         let round = matches!(self.ground, Ground::Wall(_, true));
@@ -194,15 +206,17 @@ impl Caster<'_> {
 
     /// The foot of `point`, sought beside the last one found and all over where
     /// there is none there.
-    fn foot(&self, point: DVec3, last: Option<DVec2>) -> Result<DVec2, Declined> {
-        let on = |foot: &DVec2| self.point(*foot).distance(point) <= self.eps;
-        match self.ground {
+    fn foot(&mut self, point: DVec3, last: Option<DVec2>) -> Result<DVec2, Declined> {
+        let foot = match self.ground {
             Ground::Patch(patch) => {
                 let beside = last.map(|last| self.settled(patch, patch.near(point, last)));
-                if let Some(foot) = beside.filter(on) {
+                if let Some(foot) = beside.filter(|foot| self.is_on(*foot, point)) {
                     return Ok(foot);
                 }
-                let foot = patch.nearest(point, self.eps)?;
+                let allowed = BOXES.min(self.work / self.read);
+                let mut left = allowed;
+                let foot = patch.nearest_in(point, self.eps, &mut left)?;
+                self.took((allowed - left) * self.read);
                 foot.map(|foot| self.settled(patch, patch.near(point, foot.at)))
             }
             Ground::Wall(wall, round) => {
@@ -212,9 +226,13 @@ impl Caster<'_> {
                 }
                 Some(foot)
             }
-        }
-        .filter(on)
-        .ok_or(Declined::Unsupported)
+        };
+        foot.filter(|foot| self.is_on(*foot, point))
+            .ok_or(Declined::Unsupported)
+    }
+
+    fn is_on(&self, foot: DVec2, point: DVec3) -> bool {
+        self.point(foot).distance(point) <= self.eps
     }
 
     /// A foot laid on the knot it stands a hair from, so that an edge along the
