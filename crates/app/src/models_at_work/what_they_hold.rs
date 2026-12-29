@@ -17,7 +17,14 @@ use crate::screens::OpenPart;
 /// holds it: an answer that tells it may be lost.
 #[derive(Default)]
 pub(super) struct WhatTheyHold {
-    taken_back: BTreeMap<Holder, Held>,
+    taken_back: BTreeMap<Holder, TakenBack>,
+}
+
+struct TakenBack {
+    held: Held,
+    /// By « Arrêter »: whatever command comes next is refused, one that only
+    /// looks too.
+    by_a_stop: bool,
 }
 
 impl WhatTheyHold {
@@ -34,7 +41,7 @@ impl WhatTheyHold {
             if !callers.is_there(server) {
                 part.doc.release(holder);
             } else if !callers.is_at_work(server) {
-                self.takes_back(holder, &mut part.doc);
+                self.takes(holder, &mut part.doc, true);
             }
         }
     }
@@ -42,14 +49,22 @@ impl WhatTheyHold {
     /// Gives the user what that model holds, which its next command tells it.
     /// Hands back what it was.
     pub fn takes_back(&mut self, by: Holder, part: &mut PartDocument) -> Option<Held> {
+        self.takes(by, part, false)
+    }
+
+    fn takes(&mut self, by: Holder, part: &mut PartDocument, by_a_stop: bool) -> Option<Held> {
         let held = Held::of(part, by)?;
         part.release(by);
-        self.taken_back.insert(by, held.clone());
+        let taken = TakenBack {
+            held: held.clone(),
+            by_a_stop,
+        };
+        self.taken_back.insert(by, taken);
         Some(held)
     }
 
     pub fn taken_back_from(&self, by: Holder) -> Option<&Held> {
-        self.taken_back.get(&by)
+        self.taken_back.get(&by).map(|taken| &taken.held)
     }
 
     /// Takes in what a session says of itself with a command on the part shown,
@@ -63,6 +78,10 @@ impl WhatTheyHold {
     ) -> Result<(), Refusal> {
         if held.is_none() || !laid {
             self.taken_back.remove(&by);
+        }
+        if let Some(taken) = self.taken_back.get(&by).filter(|taken| taken.by_a_stop) {
+            let refusal = taken.held.taken_back(&part.doc);
+            return Err(with_what_changed(refusal, told, &part.doc));
         }
         let is_known = self.taken_back.contains_key(&by) || part.doc.held_by(by).is_some();
         let Some(held) = held.filter(|_| !is_known) else {

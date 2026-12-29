@@ -1,6 +1,7 @@
 //! Sections as a model is told them and as the file keeps them.
 
-use larissa_part::SavedSection;
+use chrono::Utc;
+use larissa_part::{PartDocument, Picture, SavedSection};
 use serde_json::{Value, json};
 
 use super::Model;
@@ -33,6 +34,46 @@ pub fn a_block_with_a_section() -> Model {
     let mut model = a_block();
     model.done("save_section", json!({"plane": "xy", "distance": 5.0}));
     model
+}
+
+/// The same with section 2 above it, and the eye of section 1 opened by hand.
+pub fn a_block_with_two_sections() -> Model {
+    let mut model = a_block_with_a_section();
+    model.done("save_section", json!({"plane": "xy", "distance": 8.0}));
+    is_written_by_the_window(&model, |part| part.open_section_by_hand(0));
+    model
+}
+
+/// What the window does to that part and is no step of it.
+pub type NoStep = (&'static str, fn(&mut PartDocument));
+
+/// The part of `a_block_with_two_sections` as the window may write it with the
+/// same steps: an eye shut, one opened, which gives the other back to the rule,
+/// one given back alone, and what goes in the file as the part is closed.
+pub const BESIDE_THE_STEPS: [NoStep; 4] = [
+    ("an eye shut", |part| {
+        part.set_section_choice(0, Some(false));
+    }),
+    ("another eye opened", |part| part.open_section_by_hand(1)),
+    ("an eye left to the rule", |part| {
+        part.set_section_choice(0, None);
+    }),
+    ("its picture and its geometry", |part| {
+        part.set_picture(Picture::new(1, 1, vec![1, 2, 3, 255]));
+    }),
+];
+
+/// The window opened the part, did that, and closed it.
+pub fn is_written_by_the_window(model: &Model, does: impl FnOnce(&mut PartDocument)) {
+    let mut part = model.in_the_file();
+    does(&mut part);
+    let written = part.put_away(&model.disk, model.path(), Utc::now());
+    written.expect("the part is saved");
+}
+
+/// Whether the eyes of the two sections were opened or shut by hand.
+pub fn eyes(part: &PartDocument) -> [Option<bool>; 2] {
+    [0, 1].map(|section| part.section_choice(section))
 }
 
 /// The rectangle raised by the variable `depth`, at 10, by step 4, and section

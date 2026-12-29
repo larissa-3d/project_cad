@@ -27,6 +27,12 @@
 //!   says all of it, or one note, and nothing after —
 //!   `whatever_the_user_does_is_told_once_wherever_the_part_goes`,
 //!   `what_only_looks_tells_it_too_wherever_the_part_goes`
+//! - what was told is kept by part for as long as the session lasts: `open_part`
+//!   on one it knew, the same again, by another path, or once back from another
+//!   part, notes `changed_since`, in a file too, which counts as told —
+//!   `a_part_opened_again_says_what_changed_since_it_was_told`; of one nobody
+//!   else changed it says nothing —
+//!   `a_part_only_the_model_changed_says_nothing_as_it_is_opened_again`
 //! - `what_no_answer_told_is_told_by_the_next`: lost, given up or called off
 //! - what the model would redo is no more what it undid —
 //!   `what_can_be_redone_is_of_what_the_model_knows`
@@ -55,6 +61,8 @@
 
 mod a_model_at_work;
 mod an_application_running;
+
+use std::path::Path;
 
 use a_model_at_work::sections::a_block_with_a_section;
 use a_model_at_work::{Disk, Model, at, notes_of};
@@ -454,12 +462,12 @@ struct Order {
     lost: bool,
 }
 
-fn every_order() -> Vec<Order> {
+fn every_order(holds: &[Hold]) -> Vec<Order> {
     let mut orders = Vec::new();
     for way in &WAYS {
-        for hold in HOLDS {
+        for hold in holds {
             for by_hand in &BY_HAND {
-                orders.push(an_order(way, hold, by_hand));
+                orders.push(an_order(way, *hold, by_hand));
             }
         }
     }
@@ -587,6 +595,26 @@ impl Order {
         self.is_wrong_after()
     }
 
+    /// The same of the part opened again, with nothing held: a note of
+    /// `open_part` tells it, wherever the part is.
+    fn is_wrong_as_it_is_opened_again(&mut self, opens: Opens) -> Option<String> {
+        let (path, disk) = (self.made.path(), &self.made.disk);
+        let answered = opens(&mut self.model, path, disk);
+
+        let (is_refused, read) = read_of(&answered);
+        let whole = read.join(" ");
+        if is_refused {
+            return Some(format!("refused: {whole}"));
+        }
+        if read.len() != usize::from(!self.lines.is_empty()) {
+            return Some(format!("{} things told: {whole}", read.len()));
+        }
+        if let Some(missing) = self.lines.iter().find(|line| !whole.contains(**line)) {
+            return Some(format!("{missing:?} is not told: {whole}"));
+        }
+        self.is_wrong_after()
+    }
+
     /// All was told: the next change is done, and says nothing more.
     fn is_wrong_after(&mut self) -> Option<String> {
         let (is_refused, read) = read_of(&self.model.ask("describe_part", json!({})));
@@ -606,8 +634,25 @@ impl Order {
     }
 }
 
-fn nothing_is_wrong(is_wrong: fn(&mut Order) -> Option<String>) {
-    let mut orders = every_order();
+/// How the model comes back to the part.
+type Opens = fn(&mut Model, &Path, &Disk) -> Result<Report, Refusal>;
+
+const OPENED_AGAIN: [(&str, Opens); 3] = [
+    ("the same again", |model, path, _| {
+        model.ask("open_part", json!({ "path": path }))
+    }),
+    ("another and back", |model, path, _| {
+        model.done("create_part", json!({"name": "Beside"}));
+        model.done("start_sketch", json!({"plane": "xy"}));
+        model.ask("open_part", json!({ "path": path }))
+    }),
+    ("by another path", |model, path, disk| {
+        disk.link("/links/Again.lpart", path);
+        model.ask("open_part", json!({"path": "/links/Again.lpart"}))
+    }),
+];
+
+fn nothing_is_wrong(mut orders: Vec<Order>, is_wrong: impl Fn(&mut Order) -> Option<String>) {
     let wrong: Vec<String> = orders
         .iter_mut()
         .filter_map(|order| Some(format!("{}: {}", order.called.clone(), is_wrong(order)?)))
@@ -623,12 +668,49 @@ fn nothing_is_wrong(is_wrong: fn(&mut Order) -> Option<String>) {
 
 #[test]
 fn whatever_the_user_does_is_told_once_wherever_the_part_goes() {
-    nothing_is_wrong(Order::is_wrong_as_it_changes);
+    nothing_is_wrong(every_order(&HOLDS), Order::is_wrong_as_it_changes);
 }
 
 #[test]
 fn what_only_looks_tells_it_too_wherever_the_part_goes() {
-    nothing_is_wrong(Order::is_wrong_as_it_looks);
+    nothing_is_wrong(every_order(&HOLDS), Order::is_wrong_as_it_looks);
+}
+
+#[test]
+fn a_part_opened_again_says_what_changed_since_it_was_told() {
+    let mut wrong = Vec::new();
+    for (way, opens) in OPENED_AGAIN {
+        for mut order in every_order(&[Hold::Nothing]) {
+            if let Some(why) = order.is_wrong_as_it_is_opened_again(opens) {
+                wrong.push(format!("{way}, {}: {why}", order.called));
+            }
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} orders:\n  {}",
+        wrong.len(),
+        wrong.join("\n  ")
+    );
+}
+
+#[test]
+fn a_part_only_the_model_changed_says_nothing_as_it_is_opened_again() {
+    for mut placed in everywhere(a_plate_a_square_and_a_slab) {
+        let place = placed.place();
+        let path = placed.model.path().to_path_buf();
+        placed.done("draw_circle", a_circle(2));
+        for (way, opens) in OPENED_AGAIN {
+            let disk = placed.model.disk.clone();
+
+            let opened = opens(&mut placed.model, &path, &disk);
+
+            let opened = opened.unwrap_or_else(|refusal| panic!("{place}, {way}: {refusal}"));
+            assert!(opened.notes.is_empty(), "{place}, {way}: {opened:?}");
+            let drawn = placed.done("draw_circle", a_circle(2));
+            assert!(drawn.notes.is_empty(), "{place}, {way}: {drawn:?}");
+        }
+    }
 }
 
 /// What a way is called, and what the session does next by it.

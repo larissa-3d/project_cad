@@ -17,6 +17,7 @@ use crate::refusal::Refusal;
 use crate::report::Report;
 use crate::selection::NotSelected;
 pub(crate) use known::Known;
+use known::Left;
 
 mod in_the_file;
 mod known;
@@ -25,8 +26,8 @@ mod known;
 /// anything.
 const ALONE: Holder = Holder(0);
 
-/// How many times a command goes from the screen to the file and back, the user
-/// opening and closing the part meanwhile, before it is given up.
+/// How many times a command is done again, the user opening and closing the part
+/// meanwhile, or writing its file, before it is given up.
 const TIMES_TRIED: usize = 3;
 
 pub struct Session<F> {
@@ -43,6 +44,12 @@ pub struct Session<F> {
     application: Application,
     /// Of the open part, wherever it is worked on.
     known: Known,
+    /// What was told of the parts worked on before, for as long as the session
+    /// lasts.
+    left: Vec<Left>,
+    /// The holds let go of that no window heard the release of, each with where
+    /// its part is on the screen.
+    owed: Vec<(PathBuf, Known)>,
 }
 
 /// The part being worked on. Nothing is kept of one on the screen but where its
@@ -62,6 +69,13 @@ impl Open {
             Self::OnTheScreen { path, .. } => path,
         }
     }
+
+    fn mm_per_unit(&self) -> Option<f64> {
+        match self {
+            Self::InItsFile(open) => open.mm_per_unit(),
+            Self::OnTheScreen { mm_per_unit, .. } => *mm_per_unit,
+        }
+    }
 }
 
 impl<F: Files> Session<F> {
@@ -78,6 +92,8 @@ impl<F: Files> Session<F> {
             cannot_picture: false,
             application: Application::none(),
             known: Known::default(),
+            left: Vec::new(),
+            owed: Vec::new(),
         }
     }
 
@@ -165,8 +181,9 @@ impl<F: Files + Folders> Session<F> {
         self.called_off = Box::new(called_off);
         self.is_still_wanted()?;
         self.application.look(&self.called_off)?;
+        let given_back = self.gives_back_what_it_owes();
         if self.application.is_stopped() {
-            self.known.lets_go();
+            self.known.is_stopped();
             if !command.only_looks() {
                 return Err(Refusal::Stopped);
             }
@@ -174,7 +191,10 @@ impl<F: Files + Folders> Session<F> {
         if command.is_about_files() {
             return command.carried_out(self);
         }
-        for _ in 0..TIMES_TRIED {
+        given_back?;
+        let mut tries = 0;
+        loop {
+            tries += 1;
             self.take_the_part_on_the_screen()?;
             if let Some(report) = self.done_on_the_screen(&command)? {
                 return Ok(report);
@@ -184,11 +204,12 @@ impl<F: Files + Folders> Session<F> {
                 return Err(NotSelected::NotOnTheScreen.into());
             }
             match command.clone().carried_out(self) {
-                Err(Refusal::Unanswered(Unanswered::OpenedMeanwhile)) => {}
+                Err(
+                    Refusal::Unanswered(Unanswered::OpenedMeanwhile) | Refusal::ChangedMeanwhile,
+                ) if tries < TIMES_TRIED => {}
                 answered => return answered,
             }
         }
-        Err(Unanswered::OpenedMeanwhile.into())
     }
 
     /// With nothing opened in the session, the part on the screen is the one

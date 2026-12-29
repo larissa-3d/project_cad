@@ -69,6 +69,10 @@ In the application:
   A window at rest draws no frame either: the watch wakes it halfway, and only
   one that does not come is taken for held.
 - `compact_history` is refused: it cannot be undone, and the user does it.
+- In a file, what is there is compared whole, byte for byte, with what the
+  session last read or wrote, just before the write. When it differs, be it by the
+  eye of a section, the command is done again on the part read afresh, three times
+  in all, and refused as any change is when a step differs. A picture is left out.
 - The pill is there from the first command of a server until that server ends.
   « Arrêter » refuses the command under way and every change after it, until
   « Laisser continuer ».

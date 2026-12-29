@@ -88,6 +88,9 @@ pub struct Window {
     knows_the_server: bool,
     /// What the user took back, until the session says no more that it holds it.
     taken_back: Option<Held>,
+    /// Whether that went by « Arrêter »: the first command after it is refused,
+    /// a look included.
+    went_by_a_stop: bool,
     /// How long the longest question it was asked is, in bytes on the wire.
     pub longest_question: usize,
     /// What was asked of the one who draws, for the part on the screen.
@@ -114,6 +117,7 @@ impl AnApplication {
             meanwhile: None,
             knows_the_server: false,
             taken_back: None,
+            went_by_a_stop: false,
             longest_question: 0,
             orders: Orders::default(),
             journal: Journal::default(),
@@ -162,7 +166,7 @@ impl AnApplication {
         let held = Held::of(part, THE_MODEL);
         assert!(held.is_some(), "nothing is held to take back");
         part.release(THE_MODEL);
-        window.taken_back = held;
+        (window.taken_back, window.went_by_a_stop) = (held, false);
     }
 
     /// « Arrêter », which takes back what is held too.
@@ -172,7 +176,7 @@ impl AnApplication {
         if let Some(screen) = &mut window.screen {
             let held = Held::of(&screen.part, THE_MODEL);
             screen.part.release(THE_MODEL);
-            window.taken_back = held;
+            (window.taken_back, window.went_by_a_stop) = (held, true);
         }
     }
 
@@ -398,6 +402,9 @@ impl Window {
             self.taken_back = None;
         }
         let part = &mut self.screen.as_mut().expect("the part is there").part;
+        if let Some(taken) = self.taken_back.as_ref().filter(|_| self.went_by_a_stop) {
+            return Err(with_what_changed(taken.taken_back(part), told, part));
+        }
         let is_news = self.taken_back.is_none() && Held::of(part, THE_MODEL).is_none();
         if let Some(held) = held.filter(|_| is_news) {
             if laid {

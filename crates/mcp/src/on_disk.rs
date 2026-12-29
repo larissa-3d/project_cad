@@ -8,7 +8,6 @@ use larissa_part::{FileError, Files, NotMade, PartDocument, PartFileError, Pictu
 
 use crate::file_words::FileWhy;
 use crate::not_made_editable::NotMadeEditable;
-use crate::part_told::{Changed, PartTold};
 use crate::refusal::Refusal;
 
 pub(crate) struct OnDisk {
@@ -99,23 +98,28 @@ impl OnDisk {
         &self.path
     }
 
-    /// Reads the part again when the file is not what was last seen, and gives
-    /// it back as it was; its version goes on.
+    pub fn mm_per_unit(&self) -> Option<f64> {
+        self.mm_per_unit
+    }
+
+    /// Reads the part again when the file is not what was last seen, and says
+    /// whether it was not; its version goes on.
     pub fn brought_up_to_date(
         &mut self,
         files: &impl Files,
         now: DateTime<Utc>,
-    ) -> Result<Option<PartDocument>, Refusal> {
+    ) -> Result<bool, Refusal> {
         let found = files
             .read(&self.path)
             .map_err(|error| Refusal::LostOnDisk(FileWhy::Disk(error)))?;
         if found == self.seen {
-            return Ok(None);
+            return Ok(false);
         }
         let mut read = Self::open(files, self.path.clone(), self.mm_per_unit, now)
             .map_err(|error| Refusal::LostOnDisk(error.into()))?;
         read.document.take_holds_of(&self.document);
-        Ok(Some(std::mem::replace(self, read).document))
+        *self = read;
+        Ok(true)
     }
 
     /// Writes `document` in place of the part, which stays as it was when the
@@ -157,9 +161,10 @@ impl OnDisk {
         }
     }
 
-    /// Refuses when the file holds other steps than were last read or written
-    /// here, the application having saved the same part, say. The part is then
-    /// read again, so that the next command works on what is there. Nothing is
+    /// Refuses when the file is not, byte for byte, what was last read or written
+    /// here: the application writes the eye of a section there, which is no step.
+    /// The part is then read again, for the command to be done again on what is
+    /// there, and a picture is left out. Nothing is
     /// left to build nor to read when `files` is given the bytes: that is where
     /// the application is asked for the last time.
     fn write(
@@ -169,11 +174,8 @@ impl OnDisk {
         now: DateTime<Utc>,
     ) -> Result<(), Refusal> {
         let bytes = bytes_that_read_back(&document, now)?;
-        if let Some(was) = self.brought_up_to_date(files, now)?
-            && let Changed::FurtherOn(changed) | Changed::InTheWay(changed) =
-                PartTold::of(&was, None).since(&self.document, None)
-        {
-            return Err(Refusal::changed_since(&self.document, &changed));
+        if self.brought_up_to_date(files, now)? {
+            return Err(Refusal::ChangedMeanwhile);
         }
         files.write(&self.path, &bytes)?;
         self.seen = bytes;

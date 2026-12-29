@@ -16,7 +16,10 @@
 //!   a session — `a_part_nobody_could_picture_is_saved_all_the_same`,
 //!   `what_cannot_draw_is_asked_once`
 //! - what something else wrote in the file meanwhile is not written over by a
-//!   picture — `a_picture_never_goes_over_what_something_else_saved`
+//!   picture — `a_picture_never_goes_over_what_something_else_saved`; nor what
+//!   the window wrote that is no step, the eye of a section or its own picture:
+//!   the file is left byte for byte —
+//!   `a_picture_never_goes_over_what_is_no_step_either`
 //! - a disk that refuses the picture keeps nobody on the part —
 //!   `a_picture_the_disk_refuses_holds_nothing_up`
 //! - a part only read is not written to —
@@ -32,6 +35,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use a_model_at_work::imports::{THE_STEP_FILE, the_block_in_step};
 use a_model_at_work::matter::a_block;
+use a_model_at_work::sections::{
+    BESIDE_THE_STEPS, a_block_with_two_sections, is_written_by_the_window,
+};
 use a_model_at_work::{Disk, Model, line};
 use larissa_mcp::{Asked, Command, NoPicture, Pictures, Taken};
 use larissa_part::{Files, PartDocument, Picture};
@@ -208,6 +214,36 @@ fn a_picture_never_goes_over_what_something_else_saved() {
     assert!(
         disk.read(&path).expect("the file is there") == saved,
         "a picture went over what the application saved"
+    );
+}
+
+#[test]
+fn a_picture_never_goes_over_what_is_no_step_either() {
+    let mut written_over = Vec::new();
+    for (what, does) in BESIDE_THE_STEPS {
+        for is_the_same_part in [false, true] {
+            let made = a_block_with_two_sections();
+            let path = json!({"path": made.path()});
+            let mut model = pictured_by(&Counting::default(), &made.disk);
+            model.done("open_part", path.clone());
+            model.done("start_sketch", json!({"plane": "xz"}));
+            is_written_by_the_window(&made, does);
+            let saved = made.disk_bytes();
+
+            match is_the_same_part {
+                true => model.done("open_part", path),
+                false => model.done("create_part", json!({"name": "Other"})),
+            };
+
+            if made.disk_bytes() != saved {
+                written_over.push(format!("{what}, opened again: {is_the_same_part}"));
+            }
+        }
+    }
+    assert!(
+        written_over.is_empty(),
+        "a picture went over\n  {}",
+        written_over.join("\n  ")
     );
 }
 

@@ -252,7 +252,7 @@ impl Application {
             path: path.to_path_buf(),
             command: command.clone(),
             held: known.held.clone(),
-            laid: known.laid,
+            laid: known.is_laid_no_more(),
             told: known.told.clone(),
         };
         let may_have_changed = !command.only_looks() && command.exports().is_none();

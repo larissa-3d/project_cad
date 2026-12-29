@@ -47,13 +47,7 @@ impl<F: Files + Folders> Workplace for Session<F> {
         let lets_write = || application.lets_write_the_part(&self.files, &path, &self.called_off);
         let files = OnceLet::over(&self.files, &self.called_off, lets_write);
         let saved = open.save(&files, document, now);
-        if let Err(refusal) = saved.map_err(|refusal| files.why(refusal)) {
-            if let Refusal::ChangedSince { .. } = refusal {
-                self.is_as_the_model_knows_it(false)?;
-                self.is_told_of_the_file()?;
-            }
-            return Err(refusal);
-        }
+        saved.map_err(|refusal| files.why(refusal))?;
         self.known.held = held;
         self.done_here(report, further_on)
     }
@@ -132,7 +126,7 @@ impl<F: Files + Folders> Workplace for Session<F> {
         let files = OnceLet::over(&self.files, &self.called_off, lets_write);
         let made = OnDisk::create(&files, &folder, &name, (self.clock)());
         let made = made.map_err(|error| files.why(error.into()))?;
-        let mut report = self.now_open(made);
+        let mut report = self.now_open_as_new(made);
         if self.document().is_some_and(|part| part.name() != name) {
             report.notes.push(Note::NameTaken { asked: name });
         }
@@ -186,7 +180,7 @@ impl<F: Files + Folders> Workplace for Session<F> {
         let pictured = thumbnail(self.pictures.as_mut(), &mut self.cannot_picture);
         let made = open.made_editable(&files, path, now, pictured);
         let made = made.map_err(|refusal| files.why(refusal))?;
-        Ok(self.now_open(made))
+        Ok(self.now_open_as_new(made))
     }
 
     fn part_on_the_screen(&self) -> Option<(String, PathBuf)> {
@@ -257,21 +251,41 @@ impl<F: Files> Session<F> {
     }
 
     /// The part is on the screen no more: the application wrote its file on the
-    /// way out, and what was held there ended with it.
+    /// way out, and what was held there ended with it. So did what was held in
+    /// the file when the user stopped the model, and either is told once.
     fn read_from_its_file(&mut self) -> Result<(), Refusal> {
         if let Some(Open::OnTheScreen { path, mm_per_unit }) = &self.open {
             let read = OnDisk::open(&self.files, path.clone(), *mm_per_unit, (self.clock)())
                 .map_err(|error| Refusal::LostOnDisk(error.into()))?;
-            let left = self.known.leaves_the_screen(read.document());
             self.open = Some(Open::InItsFile(Box::new(read)));
-            left?;
+        }
+        if self.known.is_laid_no_more() {
+            let open = in_its_file(&mut self.open)?;
+            open.brought_up_to_date(&self.files, (self.clock)())?;
+            return Err(self.known.ended(open.document()));
         }
         Ok(())
     }
 
+    /// One that was just made, of which nothing was told whatever its file held
+    /// before.
+    fn now_open_as_new(&mut self, part: OnDisk) -> Report {
+        self.leave();
+        self.leaves_the_part();
+        let _ = self.known_of(part.path(), part.mm_per_unit());
+        self.works_in_the_file_of(part)
+    }
+
     fn now_open(&mut self, part: OnDisk) -> Report {
         self.leave();
-        self.let_go();
+        self.goes_to(part.path(), part.mm_per_unit());
+        let news = self.known.as_it_opens(part.document());
+        let mut report = self.works_in_the_file_of(part);
+        report.notes.extend(news);
+        report
+    }
+
+    fn works_in_the_file_of(&mut self, part: OnDisk) -> Report {
         let document = part.document();
         let mut report = opened(document.name(), part.path(), document.is_reference());
         report.done = Some(Where::InTheFile);
@@ -294,9 +308,10 @@ impl<F: Files> Session<F> {
             _ => {}
         }
         self.leave();
-        self.let_go();
+        self.goes_to(&shown.path, shown.mm_per_unit);
         let mut report = opened(&shown.name, &shown.path, shown.reference);
         report.done = Some(Where::OnTheScreen);
+        report.notes = self.news_of_the_screen(&shown.path);
         self.goes_on_the_screen(shown);
         Ok(report)
     }

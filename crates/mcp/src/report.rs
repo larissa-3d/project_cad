@@ -170,6 +170,8 @@ pub enum Note {
     ChangedFurtherOn { changed: Vec<String> },
     /// The user took back what you held: you hold nothing any more, and new steps go at the end of the part. Your next change goes through.
     TakenBack { held: String },
+    /// What you held on the part you opened again had ended before: why, and what changed there since you last saw it. The part is open all the same, nothing is held, and your next change goes through.
+    HoldEnded { why: String },
     /// The change is done on the screen, and the file of the part could not be written, for that reason: the application writes it again at its next frames, and until it can, the change is on the screen alone. Tell the user.
     NotSaved { why: String },
 }

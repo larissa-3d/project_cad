@@ -52,6 +52,12 @@
 //! - what the user changed is told by the same refusal as the hold that is over:
 //!   `a_change_then_a_step_taken_back_under_a_command_is_one_refusal`,
 //!   `a_change_on_an_application_started_since_is_told_with_the_hold_lost`
+//! - ended by « Arrêter », a look tells it as a change would, with what changed:
+//!   `a_hold_ended_by_a_stop_is_told_to_a_look_too`
+//! - `a_hold_left_while_a_dialog_is_open_ends_with_the_next_command`, though
+//!   that one is of another part
+//! - `open_part` on the part it knew says what the user changed:
+//!   `the_part_opened_again_says_what_the_user_changed`
 //! - one taken in the file, that no screen had, is laid as the part is opened:
 //!   `a_hold_taken_in_the_file_is_laid_as_the_part_is_opened`; but not under the
 //!   user: `a_hold_taken_in_the_file_is_not_laid_on_a_step_the_user_is_in`
@@ -100,8 +106,8 @@ use a_model_beside::held::{
     the_part_with_a_post_lost, the_part_with_a_section, working_at,
 };
 use a_model_beside::{
-    AModel, Gate, a_sketch_by_hand, a_sketch_of_the_model_s, answered, frames_until, in_the_file,
-    reached, the_block, what_stands,
+    AModel, Gate, a_sketch_by_hand, a_sketch_of_the_model_s, answered, frames_for, frames_until,
+    in_the_file, reached, the_block, what_stands,
 };
 use driver::App;
 use larissa_mcp::{Busy, Refusal};
@@ -261,9 +267,84 @@ fn a_hold_ends_with_its_server_and_with_a_stop() {
     assert!(is_the_user_s(&mut app, "Esquisse 2"), "it is stopped");
 
     driver::click_the_button(&mut app, "Laisser continuer");
+    let said = model.refused(&mut app, "describe_part", json!({}));
+    assert!(said.contains("you hold nothing any more"), "{said}");
     let told = model.done(&mut app, "describe_part", json!({}));
     assert_eq!(working_at(&told), None);
     assert!(held(&app).is_empty(), "held again on its own");
+}
+
+#[test]
+fn a_hold_ended_by_a_stop_is_told_to_a_look_too() {
+    let at = Meeting::new();
+    let (mut app, model) = a_model_holding("stopped_then_a_look", &at, "sketch 2");
+    a_sketch_by_hand(&mut app);
+    driver::click_the_button(&mut app, STOP);
+    until_nothing_is_held(&mut app);
+
+    let said = model.refused(&mut app, "describe_part", json!({}));
+
+    for word in ["the user", "you hold nothing any more", "step 10: sketch 4"] {
+        assert!(said.contains(word), "« {word} » is not said: {said}");
+    }
+    let looked = model.done(&mut app, "describe_part", json!({}));
+    let notes = looked["notes"].to_string();
+    assert!(
+        !notes.contains("changed") && !notes.contains("taken_back"),
+        "told twice: {looked}"
+    );
+    driver::click_the_button(&mut app, "Laisser continuer");
+    let report = model.done(&mut app, "draw_circle", a_circle_in(2));
+    assert_eq!(working_at(&report), None);
+}
+
+#[test]
+fn a_hold_left_while_a_dialog_is_open_ends_with_the_next_command() {
+    let at = Meeting::new();
+    let (mut app, model) = a_model_holding("left_under_a_dialog", &at, "sketch 2");
+    app.state_mut()
+        .wait_for_the_window_at_most(Duration::from_millis(300));
+    let left = model.gives("create_part", json!({"name": "Beside"}));
+    let left = left.answered_with_no_frame();
+    left.unwrap_or_else(|said| panic!("create_part was refused: {said}"));
+    app.state_mut()
+        .wait_for_the_window_at_most(Duration::from_secs(20));
+    frames_for(&mut app, Duration::from_millis(400));
+    assert_eq!(held(&app), ["l'esquisse 2"], "the window heard nothing");
+
+    let report = model.done(&mut app, "describe_part", json!({}));
+
+    assert_eq!(report["done"], "in the file", "it is of « Beside »");
+    assert!(held(&app).is_empty(), "still held: {:?}", held(&app));
+    assert!(lines_held(&app).is_empty(), "{:?}", lines_held(&app));
+    assert!(is_the_user_s(&mut app, "Esquisse 2"));
+}
+
+#[test]
+fn the_part_opened_again_says_what_the_user_changed() {
+    let mut untold = Vec::new();
+    for by_another in [false, true] {
+        let (test, at) = (format!("opened_again_{by_another}"), Meeting::new());
+        let (mut app, model) = a_model_on(&test, &at, the_part());
+        model.done(&mut app, "describe_part", json!({}));
+        a_sketch_by_hand(&mut app);
+        if by_another {
+            model.done(&mut app, "create_part", json!({"name": "Beside"}));
+        }
+
+        let opened = model.done(&mut app, "open_part", json!({}));
+
+        let notes = opened["notes"].to_string();
+        if !notes.contains("step 10: sketch 4") {
+            untold.push(format!("by another: {by_another}, {opened}"));
+            continue;
+        }
+        let again = model.done(&mut app, "open_part", json!({}));
+        assert!(!again["notes"].to_string().contains("changed"), "{again}");
+        let drawn = model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+        assert!(!drawn["notes"].to_string().contains("changed"), "{drawn}");
+    }
+    assert!(untold.is_empty(), "\n  {}", untold.join("\n  "));
 }
 
 #[test]

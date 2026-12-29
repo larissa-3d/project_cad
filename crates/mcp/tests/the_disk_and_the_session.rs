@@ -6,6 +6,10 @@
 //! - one changed while the command computes is not written over either: the
 //!   sentence and what follows are the same —
 //!   `a_file_changed_while_a_command_computes_is_not_written_over`
+//! - what the window wrote meanwhile and is no step, the eye of a section, is
+//!   kept: the command is done again on the part read afresh, and refused, once,
+//!   when a step differs too —
+//!   `what_is_no_step_is_kept_when_it_is_written_as_a_command_computes`
 //! - a write the disk refuses leaves the part as it was —
 //!   `a_write_the_disk_refuses_leaves_the_part_as_it_was`
 //! - a refusal leaves history, redo tail and bytes alone —
@@ -15,9 +19,12 @@
 
 mod a_model_at_work;
 
+use a_model_at_work::sections::{
+    BESIDE_THE_STEPS, a_block_with_two_sections, eyes, is_written_by_the_window,
+};
 use a_model_at_work::{Model, line};
 use larissa_mcp::Note;
-use larissa_part::Files;
+use larissa_part::{Files, PartDocument};
 use serde_json::json;
 
 #[test]
@@ -92,6 +99,59 @@ fn a_file_changed_while_a_command_computes_is_not_written_over() {
         report.made.contains(&"line 2".to_string()),
         "the part was not read again: {report:?}"
     );
+}
+
+/// A model with the block and its two sections open, holding sketch 1 or not,
+/// and what the window writes as the next command computes.
+fn written_as_it_computes(is_held: bool, does: impl FnOnce(&mut PartDocument)) -> Model {
+    let made = a_block_with_two_sections();
+    let mut model = made.beside();
+    model.done("open_part", json!({"path": made.path()}));
+    if is_held {
+        model.done("hold", json!({"step": "sketch 1"}));
+    }
+    let as_it_was = model.disk_bytes();
+    is_written_by_the_window(&made, does);
+    let as_the_window_left_it = model.disk_bytes();
+    let path = model.path().to_path_buf();
+    model.disk.write(&path, &as_it_was).expect("written");
+    model.disk.change_once_read(&path, as_the_window_left_it);
+    model
+}
+
+#[test]
+fn what_is_no_step_is_kept_when_it_is_written_as_a_command_computes() {
+    let mut wrong = Vec::new();
+    for (what, does) in BESIDE_THE_STEPS {
+        for is_held in [false, true] {
+            let what = format!("{what}, a step held: {is_held}");
+            let mut model = written_as_it_computes(is_held, does);
+            let mut expected = a_block_with_two_sections().in_the_file();
+            let steps = expected.history.applied();
+            does(&mut expected);
+
+            let report = model.done("start_sketch", json!({"plane": "xz"}));
+
+            assert_eq!(report.made, ["sketch 2"], "{what}");
+            assert!(report.notes.is_empty(), "{what}: {report:?}");
+            let left = model.in_the_file();
+            assert_eq!(left.history.applied(), steps + 1, "{what}");
+            if eyes(&left) != eyes(&expected) {
+                let (left, expected) = (eyes(&left), eyes(&expected));
+                wrong.push(format!("{what}: {left:?}, not {expected:?}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "written over:\n  {}", wrong.join("\n  "));
+
+    let mut model = written_as_it_computes(false, |part| {
+        part.open_section_by_hand(1);
+        assert!(part.undo(), "the window undoes a step");
+    });
+    let said = model.ask("start_sketch", json!({"plane": "xz"}));
+    let said = said.expect_err("a step differs").to_string();
+    assert!(said.contains("changed outside"), "{said}");
+    model.done("start_sketch", json!({"plane": "xz"}));
 }
 
 #[test]

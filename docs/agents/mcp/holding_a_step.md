@@ -14,7 +14,7 @@ in [`history.md`](../../history.md).
 | Why nothing is held, or what a hold refuses, a sentence for each case | `mcp/src/not_held.rs` | `Unheld` |
 | The part given to what only looks: whole, and as it stands where the model works | `mcp/src/part_read.rs` | `PartRead` |
 | The part as the model was last told of it, one entry for each thing done, and what changed since | `mcp/src/part_told.rs` | `PartTold::of`, `since`, `with_what_changed` |
-| What the session knows and says with every command: what is held, whether a screen had it, what was told | `mcp/src/session/known.rs` | `Known::hears`, `leaves_the_screen`, `since` |
+| What the session knows and says with every command: what is held, whether a screen had it, what was told, of each part it worked on; the releases no window heard | `mcp/src/session/known.rs` | `Known::hears`, `ended`, `since`, `as_it_opens`; `Session::goes_to`, `news_of_the_screen`, `gives_back_what_it_owes` |
 
 ## Between the session and the application
 
@@ -45,6 +45,12 @@ once worked out.
   with, and the next command is held against it.
 - A drawing made then undone is a change. A file written again with the same
   steps is none. A change of the model's own whose answer was lost is told once.
+- What was told is kept for each part for as long as the session lasts, by its
+  file and, for an STL, its unit. `open_part` on one it knew carries the change
+  in a note, `changed_since`, in a file too, and that counts as told. For the
+  part on the screen the window alone knows: the session has it look, and only
+  when something was told before. A window that does not answer keeps nobody from
+  opening the part, and the next command tells it.
 
 ### What is held
 
@@ -62,10 +68,23 @@ the part on that screen, and is never laid twice nor taken to the file.
 It ends with `release`, with the step held, with « Reprendre », with « Arrêter »,
 with the part closed and with the server. The model is refused once with the
 reason, a command that only looks too, and may hold again: `TakenBack` when the
-user took it back, `HoldLost` otherwise. The refusal says also what changed since
+user took it back, `HoldLost` otherwise. After « Reprendre » alone, what only
+looks is done with a note, `taken_back`. `open_part` on the same part is done, and
+its note `hold_ended` says the same as the refusal would. The refusal says also what changed since
 the model was told, `UnheldAndChanged`, so that the next command is not refused
 for that. The window remembers only what was taken back, until the session says no
 more that it holds it, since the answer to a command called off may be lost.
+
+What « Arrêter » refuses, `Refusal::Stopped`, does not say that the hold is over
+and does not count as telling it: the first command let through after it does.
+The window refuses that one, in `WhatTheyHold::hears`; for a hold taken in a file,
+which no window has, the session keeps that it was stopped and refuses it itself.
+
+A session that goes to another part releases what it held on the screen. When no
+window hears the release, under a dialog of the system's for instance, it is
+owed: the session gives it again with each command, whatever the part, until it
+is heard or the part has left the screen. While it is owed on the open part, a
+command there is refused as the release is.
 
 A part that leaves the screen is worked on in its file: the session is refused
 once if it held something there, and is told what the user did last like any other

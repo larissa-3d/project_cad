@@ -67,7 +67,13 @@
 //!   the answer: `a_hold_the_window_had_is_not_laid_again`; and not before:
 //!   `a_hold_no_window_had_is_still_to_lay`
 //! - `a_hold_is_written_in_no_file`
-//! - « Arrêter » — `a_model_stopped_holds_nothing`
+//! - « Arrêter » — `a_model_stopped_holds_nothing`; the first command after it,
+//!   a look included, is refused once with the cause and what changed, and what
+//!   the stop itself refuses tells nothing of it —
+//!   `a_hold_ended_by_a_stop_is_told_once_whatever_comes_first`
+//! - gone to another part while the window heard nothing, the session gives the
+//!   release again with each command until it is heard —
+//!   `a_release_the_window_did_not_hear_is_given_again`
 
 mod a_model_at_work;
 mod an_application_running;
@@ -76,6 +82,7 @@ use std::path::Path;
 
 use a_model_at_work::matter::{circle, the_top};
 use a_model_at_work::{Disk, Model, at, notes_of};
+use an_application_running::by_hand::a_circle_in;
 use an_application_running::either_place::{
     a_plate_a_square_and_a_slab, a_plate_and_a_square, answer_of, everywhere, order_of, working_at,
 };
@@ -451,8 +458,10 @@ fn a_model_stopped_holds_nothing() {
         assert_eq!(working_at(&held), "sketch 2");
 
         application.stops_the_model();
+        let told = sentence(&mut model, "describe_part", json!({}));
         let looked = model.done("describe_part", json!({}));
 
+        says(&told, &["the user", "you hold nothing any more"]);
         assert_eq!(working_at(&looked), Value::Null);
         let said = sentence(&mut model, "hold", json!({"step": "sketch 2"}));
         says(&said, &["the user stopped you"]);
@@ -460,4 +469,130 @@ fn a_model_stopped_holds_nothing() {
         let looked = model.done("describe_part", json!({}));
         assert_eq!(working_at(&looked), Value::Null, "held again on its own");
     }
+}
+
+/// What the model reads besides what it asked: the sentence of a refusal, or the
+/// notes.
+fn heard(model: &mut Model, name: &str) -> Result<Vec<String>, String> {
+    let arguments = match name {
+        "start_sketch" => json!({"plane": "xz"}),
+        _ => json!({}),
+    };
+    match model.ask(name, arguments) {
+        Err(refusal) => Err(refusal.to_string()),
+        Ok(report) => Ok(notes_of(&report).iter().map(Value::to_string).collect()),
+    }
+}
+
+#[test]
+fn a_hold_ended_by_a_stop_is_told_once_whatever_comes_first() {
+    const OVER: &str = "you hold nothing any more";
+    let (look, change) = ("describe_part", "start_sketch");
+    let mut wrong = Vec::new();
+    for is_on_the_screen in [true, false] {
+        for while_stopped in [
+            &[look][..],
+            &[look, look],
+            &[change, look],
+            &[change],
+            &[change, change],
+        ] {
+            let made = a_plate_a_square_and_a_slab();
+            let (mut model, application) = match is_on_the_screen {
+                true => on_the_screen(&made),
+                false => in_a_file(&made),
+            };
+            model.done("hold", json!({"step": "sketch 2"}));
+            match is_on_the_screen {
+                true => application.by_hand(a_circle_in(2)),
+                false => {
+                    let mut part = made.in_the_file();
+                    a_circle_in(2)(&mut part);
+                    let saved = part.save(&made.disk, made.path(), DateTime::UNIX_EPOCH);
+                    saved.expect("the part is saved");
+                }
+            }
+
+            application.stops_the_model();
+            let mut answers: Vec<_> = while_stopped
+                .iter()
+                .map(|name| heard(&mut model, name))
+                .collect();
+            application.window().is_stopped = false;
+            answers.extend([change, change, look].map(|name| heard(&mut model, name)));
+
+            // What the stop refuses counts only if it says that the hold is over.
+            answers.retain(|answer| {
+                let stopped = |said: &String| said.contains("the user stopped you");
+                !answer
+                    .as_ref()
+                    .is_err_and(|said| stopped(said) && !said.contains(OVER))
+            });
+            let (first, others) = answers.split_first().expect("an answer");
+            let words = ["the user", OVER, "step 9: circle, sketch 3"];
+            let is_told = first
+                .as_ref()
+                .is_err_and(|said| words.iter().all(|word| said.contains(word)));
+            let is_told_once = others.iter().all(|answer| *answer == Ok(Vec::new()));
+            if !is_told || !is_told_once {
+                let place = if is_on_the_screen { "screen" } else { "file" };
+                wrong.push(format!("{place}, {while_stopped:?}: {answers:?}"));
+            }
+            let looked = model.done(look, json!({}));
+            assert_eq!(working_at(&looked), Value::Null, "{while_stopped:?}");
+        }
+    }
+    assert!(wrong.is_empty(), "\n  {}", wrong.join("\n  "));
+}
+
+#[test]
+fn a_release_the_window_did_not_hear_is_given_again() {
+    let in_a_dialog = || Some(Next::Refused(Refusal::UserBusy(Busy::InADialog)));
+    let made = a_plate_a_square_and_a_slab();
+    let the_part = json!({"path": made.path()});
+    let mut kept = Vec::new();
+    for (name, arguments) in [
+        ("describe_part", json!({})),
+        ("start_sketch", json!({"plane": "xz"})),
+        ("list_parts", json!({})),
+        ("create_part", json!({"name": "Third"})),
+        ("open_part", the_part.clone()),
+    ] {
+        for times_unheard in [1, 2] {
+            let made = a_plate_a_square_and_a_slab();
+            let (mut model, application) = on_the_screen(&made);
+            model.done("hold", json!({"step": "sketch 2"}));
+            application.window().next = in_a_dialog();
+            model.done("create_part", json!({"name": "Beside"}));
+            for _ in 1..times_unheard {
+                application.window().next = in_a_dialog();
+                model.done("describe_part", json!({}));
+            }
+            application.window().next = None;
+            let holders = application.part().holders();
+            assert_eq!(holders, [THE_MODEL], "the fixture leaves it held");
+
+            model.done(name, arguments.clone());
+
+            if !application.part().holders().is_empty() {
+                kept.push(format!("{name}, unheard {times_unheard} times"));
+                continue;
+            }
+            model.done("open_part", the_part.clone());
+            model.done("hold", json!({"step": "sketch 2"}));
+            let drawn = model.done("draw_circle", a_circle(2));
+            assert_eq!(working_at(&drawn), "sketch 2", "{name}: held anew");
+        }
+    }
+    assert!(kept.is_empty(), "still held after {kept:?}");
+
+    let (mut model, application) = on_the_screen(&made);
+    model.done("hold", json!({"step": "sketch 2"}));
+    application.window().next = in_a_dialog();
+    model.done("create_part", json!({"name": "Beside"}));
+    application.closes_the_part(&made.disk);
+    model.done("start_sketch", json!({"plane": "xz"}));
+    application.opens(made.path(), &made.disk);
+    model.done("start_sketch", json!({"plane": "xz"}));
+    assert!(application.part().holders().is_empty());
 }

@@ -91,8 +91,8 @@ Back to the [index](../README.md).
   cancellation read meanwhile. One called off before it is saved leaves the part
   and its file alone.
 - A file changed outside is never written over: it is compared before a command
-  works and again just before it writes. A change is then refused once, the part read
-  again ([when and how](holding_a_step.md)). What only looks, an export included,
+  works and again just before it writes, whole. A change is refused once when a step
+  differs ([how](holding_a_step.md)), else done on what is there. What only looks, an export included,
   reads the part again first and notes `read_again`. A file that is gone refuses both.
 - A length or a coordinate a model gives goes through `within_reach`, by
   `Size::read_length` or `asked_in_units`; how many a pattern lays, through
