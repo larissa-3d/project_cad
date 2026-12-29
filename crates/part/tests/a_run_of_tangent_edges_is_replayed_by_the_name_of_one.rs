@@ -1,0 +1,677 @@
+//! A plate drawn as the application draws one — a rectangle whose corners are
+//! rounded in the sketch, or lines and arcs its rules hold tangent — raised, and
+//! the closed run of tangent edges round its top chamfered or rounded by the
+//! name of one of them.
+//!
+//! Closes #1403 — the whole transcription is in
+//! `crates/solid/tests/a_closed_run_of_tangent_edges_is_chamfered_or_rounded_whole.rs`;
+//! this is the part's criterion.
+//! - The step replays by name, also after the height of the block or the
+//!   radius of its corners is changed —
+//!   `a_blend_named_by_a_line_or_an_arc_of_a_sketched_plate_follows_its_height_and_its_corners`,
+//!   on the three planes, and through the file by
+//!   `a_plate_blended_by_the_name_of_one_edge_opens_again_as_it_was_saved_or_put_away`;
+//!   on the rounds a sketch lays between slanted sides by
+//!   `a_blend_goes_round_a_plate_of_slanted_sides_rounded_in_the_sketch`,
+//!   and on lines and arcs its rules hold tangent by
+//!   `a_blend_goes_round_a_slot_of_lines_and_arcs_held_tangent_and_dimensioned`
+//! - What must not break: the run answers to one number, so that a later step
+//!   keeps the face and the edge it named whatever becomes of the run —
+//!   `what_is_laid_after_a_blended_run_keeps_its_face_and_its_edge_as_the_run_is_changed_or_declined`
+//!   and `the_foot_of_a_plate_blended_after_its_top_stays_blended_as_the_top_s_blend_is_changed`
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::f64::consts::{FRAC_PI_2, PI, TAU};
+use std::path::{Path, PathBuf};
+
+use glam::{DVec2, DVec3};
+use larissa_part::history::{
+    BlendShape, ChamferAsked, CutAsked, CutChange, FaceAnchor, Operation, PointRef,
+};
+use larissa_part::{
+    ExtrusionMode, FileError, Files, Formula, PartDocument, VariableChange, VariableId,
+};
+use larissa_sketch::{ArcId, Constraint, Corner, DimensionTarget, LaidFrom, SegmentId, WorkPlane};
+use larissa_solid::{Body, Declined, EdgeName};
+
+/// The drawing is solved within a billionth of its size: what a volume is held
+/// to is ten times that.
+const SOLVED: f64 = 1e-8;
+
+/// How near a level or a length a point or an edge is taken to be at it.
+const NEAR: f64 = 1e-6;
+
+const LONG: f64 = 24.2;
+const WIDE: f64 = 16.3;
+const HIGH: f64 = 6.0;
+const CORNER: f64 = 3.0;
+const SIZE: f64 = 0.8;
+
+const SHAPES: [BlendShape; 2] = [BlendShape::Chamfer, BlendShape::Fillet];
+
+/// The variables the plate is drawn with.
+const HEIGHT: usize = 0;
+const ROUND: usize = 1;
+const BLEND: usize = 2;
+const NAMES: [&str; 3] = ["height", "corner", "blend"];
+
+fn at_nine() -> chrono::DateTime<chrono::Utc> {
+    "2026-12-29T09:00:00Z".parse().expect("a date")
+}
+
+fn read(part: &PartDocument, variable: usize) -> Formula {
+    let name = NAMES[variable];
+    part.variables().read(name).expect("the variable reads")
+}
+
+fn set(part: &mut PartDocument, variable: usize, value: f64) {
+    part.apply(Operation::Variable(VariableChange::Edited {
+        variable: VariableId(variable),
+        name: NAMES[variable].to_string(),
+        formula: Formula::Number(value),
+    }));
+}
+
+fn a_part_with_its_variables() -> PartDocument {
+    let mut part = PartDocument::new("Plate", at_nine());
+    for (name, value) in NAMES.into_iter().zip([HIGH, CORNER, SIZE]) {
+        part.apply(Operation::Variable(VariableChange::Added {
+            name: name.to_string(),
+            formula: Formula::Number(value),
+        }));
+    }
+    part
+}
+
+fn sketch_on(part: &mut PartDocument, plane: WorkPlane) -> usize {
+    part.apply(Operation::CreateSketch { plane, on: None });
+    part.sketches().len() - 1
+}
+
+fn raise(part: &mut PartDocument, sketch: usize, inside: DVec2, distance: Formula) {
+    let areas = part.areas_at(sketch, &[inside]);
+    assert_eq!(areas.len(), 1, "one area to raise");
+    let outcome = part.apply(Operation::Extrude {
+        sketch,
+        areas,
+        distance,
+        mode: ExtrusionMode::Add,
+    });
+    assert_eq!(outcome, None, "raised");
+}
+
+/// A rectangle drawn off the grid and dimensioned, 24.2 by 16.3, its four
+/// corners rounded in one gesture by the variable `corner`, raised by
+/// `height`.
+fn a_plate(plane: WorkPlane) -> PartDocument {
+    let mut part = a_part_with_its_variables();
+    let sketch = sketch_on(&mut part, plane);
+    let low = DVec2::new(-7.31, 2.17);
+    part.apply(Operation::AddRectangle {
+        sketch,
+        corner: PointRef::New(low),
+        opposite: PointRef::New(low + DVec2::new(LONG, 17.0)),
+        construction: false,
+    });
+    for (side, length) in [(0, LONG), (1, WIDE)] {
+        part.apply(Operation::SetDimension {
+            sketch,
+            target: DimensionTarget::Length(SegmentId(side)),
+            value: length.into(),
+            placement: None,
+        });
+    }
+    let corners = (0..4)
+        .map(|side| Corner::At(part.sketches()[sketch].segments()[side].start))
+        .collect();
+    let radius = read(&part, ROUND);
+    part.apply(Operation::Fillet {
+        sketch,
+        corners,
+        radius,
+        construction: false,
+    });
+    let height = read(&part, HEIGHT);
+    raise(&mut part, sketch, low + DVec2::splat(8.0), height);
+    holds(&part, plate(HIGH, CORNER), "the plate before any blend");
+    part
+}
+
+/// What the plate holds, `high` and its corners rounded by `corner`.
+fn plate(high: f64, corner: f64) -> f64 {
+    (LONG * WIDE - (4.0 - PI) * corner * corner) * high
+}
+
+/// What a blend of `size` takes off the run round an outline `around` long,
+/// the matter within it: its section times the length the section's centroid
+/// goes, by Pappus — `size` less far back a full turn takes `2π` times as much
+/// off that length, whatever the outline.
+fn taken_off(shape: BlendShape, size: f64, around: f64) -> f64 {
+    let (area, back) = match shape {
+        BlendShape::Chamfer => (size * size / 2.0, size / 3.0),
+        BlendShape::Fillet => (
+            size * size * (1.0 - PI / 4.0),
+            size * (10.0 - 3.0 * PI) / (12.0 - 3.0 * PI),
+        ),
+    };
+    area * (around - TAU * back)
+}
+
+/// How long the plate's outline is, its corners rounded by `corner`.
+fn around(corner: f64) -> f64 {
+    2.0 * (LONG + WIDE) - (8.0 - TAU) * corner
+}
+
+fn holds(part: &PartDocument, expected: f64, what: &str) {
+    let volume = part.body().volume();
+    assert!(
+        part.body().is_exact() && (volume - expected).abs() <= SOLVED * expected,
+        "{what}: it holds {volume}, where the arithmetic gives {expected}"
+    );
+}
+
+/// The edges drawn at `level` along `normal`, each with its length.
+fn edges_at(body: &Body, normal: DVec3, level: f64) -> Vec<(EdgeName, f64)> {
+    (body.drawn_edges().into_iter())
+        .filter(|edge| (edge.points.iter()).all(|point| (point.dot(normal) - level).abs() < NEAR))
+        .map(|edge| {
+            let length = body.length_of(&edge.name).expect("the edge has a length");
+            (edge.name, length)
+        })
+        .collect()
+}
+
+/// The eight edges of the plate's top, a line first and an arc second.
+fn the_top_edges(part: &PartDocument, plane: WorkPlane) -> Vec<EdgeName> {
+    let mut edges = edges_at(part.body(), plane.u.cross(plane.v), HIGH);
+    assert_eq!(edges.len(), 8, "the plate's top has eight edges: {edges:?}");
+    let arc = CORNER * FRAC_PI_2;
+    edges.sort_by_key(|(_, length)| (length - arc).abs() < NEAR);
+    edges.swap(1, 4);
+    let lengths = edges.iter().map(|(_, length)| *length);
+    let arcs = lengths.filter(|length| (length - arc).abs() < NEAR);
+    assert_eq!(arcs.count(), 4, "four of them arcs: {edges:?}");
+    edges.into_iter().map(|(name, _)| name).collect()
+}
+
+/// Lays a blend of the variable `blend` on `edges` and hands back the number
+/// of its step, built.
+fn blended(part: &mut PartDocument, edges: &[EdgeName], shape: BlendShape, what: &str) -> u32 {
+    let size = read(part, BLEND);
+    let outcome = part.apply(Operation::Blend {
+        edges: edges.to_vec(),
+        shape,
+        size,
+    });
+    assert_eq!(outcome, None, "{what}: the blend is built");
+    let step = part.history.steps().last().expect("a step").operations()[0];
+    assert!(part.reduced_at(step).is_none(), "{what}: nothing reduced");
+    step
+}
+
+#[test]
+fn a_blend_named_by_a_line_or_an_arc_of_a_sketched_plate_follows_its_height_and_its_corners() {
+    for (plane_name, plane) in ["XY", "XZ", "YZ"].into_iter().zip(WorkPlane::ORIGIN_PLANES) {
+        for shape in SHAPES {
+            let edges = the_top_edges(&a_plate(plane), plane);
+            for (named, names) in [
+                ("a line", &edges[..1]),
+                ("an arc", &edges[1..2]),
+                ("all eight", &edges[..]),
+            ] {
+                let what = format!("{shape:?} on {plane_name} named by {named}");
+                let mut part = a_plate(plane);
+                let step = blended(&mut part, names, shape, &what);
+                let laid = plate(HIGH, CORNER) - taken_off(shape, SIZE, around(CORNER));
+                holds(&part, laid, &what);
+
+                for (high, corner, size) in [
+                    (11.5, CORNER, SIZE),
+                    (11.5, 5.25, SIZE),
+                    (2.0, 1.1, SIZE),
+                    (2.0, 7.9, 1.5),
+                    (HIGH, CORNER, SIZE),
+                ] {
+                    set(&mut part, HEIGHT, high);
+                    set(&mut part, ROUND, corner);
+                    set(&mut part, BLEND, size);
+                    let what = format!("{what}, {high} high, corners of {corner}, by {size}");
+                    assert_eq!(part.declined_because(step), None, "{what}");
+                    let left = plate(high, corner) - taken_off(shape, size, around(corner));
+                    holds(&part, left, &what);
+                }
+            }
+        }
+    }
+}
+
+#[derive(Default)]
+struct Memory(RefCell<HashMap<PathBuf, Vec<u8>>>);
+
+impl Files for Memory {
+    fn read(&self, path: &Path) -> Result<Vec<u8>, FileError> {
+        let files = self.0.borrow();
+        let held = files.get(path).cloned();
+        held.ok_or_else(|| FileError::Absent(path.to_path_buf()))
+    }
+
+    fn write(&self, path: &Path, bytes: &[u8]) -> Result<(), FileError> {
+        let mut files = self.0.borrow_mut();
+        files.insert(path.to_path_buf(), bytes.to_vec());
+        Ok(())
+    }
+
+    fn exists(&self, path: &Path) -> bool {
+        self.0.borrow().contains_key(path)
+    }
+}
+
+#[test]
+fn a_plate_blended_by_the_name_of_one_edge_opens_again_as_it_was_saved_or_put_away() {
+    let files = Memory::default();
+    let path = Path::new("/parts/Plate.lpart");
+    for shape in SHAPES {
+        let mut part = a_plate(WorkPlane::XY);
+        let edges = the_top_edges(&part, WorkPlane::XY);
+        let step = blended(&mut part, &edges[1..2], shape, &format!("{shape:?}"));
+        for how in ["saved", "put away"] {
+            let what = format!("{shape:?}, {how} and opened again");
+            let written = match how {
+                "saved" => part.save(&files, path, at_nine()),
+                _ => part.put_away(&files, path, at_nine()),
+            };
+            written.unwrap_or_else(|err| panic!("{what}: not written, {err:?}"));
+            let opened = PartDocument::load(&files, path)
+                .unwrap_or_else(|err| panic!("{what}: does not open, {err:?}"));
+
+            assert_eq!(opened.declined_because(step), None, "{what}");
+            let left = plate(HIGH, CORNER) - taken_off(shape, SIZE, around(CORNER));
+            holds(&opened, left, &what);
+            assert_eq!(
+                opened.body().edge_names(),
+                part.body().edge_names(),
+                "{what}: its edges named as the step left them"
+            );
+        }
+    }
+}
+
+/// Draws a closed line through `corners`.
+fn a_polygon(part: &mut PartDocument, sketch: usize, corners: &[DVec2]) {
+    let mut start = PointRef::New(corners[0]);
+    let side = |part: &PartDocument, side: usize| part.sketches()[sketch].segments()[side];
+    for rank in 1..=corners.len() {
+        let end = match corners.get(rank) {
+            Some(&corner) => PointRef::New(corner),
+            None => PointRef::Existing(side(part, 0).start),
+        };
+        part.apply(Operation::AddSegment {
+            sketch,
+            start,
+            end,
+            construction: false,
+        });
+        start = PointRef::Existing(side(part, rank - 1).end);
+    }
+}
+
+#[test]
+fn a_blend_goes_round_a_plate_of_slanted_sides_rounded_in_the_sketch() {
+    let shape = [
+        [-31.3, 4.7],
+        [-3.9, -2.2],
+        [6.1, 9.8],
+        [-1.4, 21.9],
+        [-22.6, 17.3],
+    ];
+    for grown in [1.0, 11.0] {
+        let corners = shape.map(|corner| DVec2::from(corner) * grown);
+        let corner = CORNER * grown;
+        let mut part = a_part_with_its_variables();
+        set(&mut part, ROUND, corner);
+        let sketch = sketch_on(&mut part, WorkPlane::XY);
+        a_polygon(&mut part, sketch, &corners);
+        let rounded = (part.sketches()[sketch].segments().iter())
+            .map(|side| Corner::At(side.start))
+            .collect();
+        let radius = read(&part, ROUND);
+        part.apply(Operation::Fillet {
+            sketch,
+            corners: rounded,
+            radius,
+            construction: false,
+        });
+        let height = read(&part, HEIGHT);
+        raise(&mut part, sketch, DVec2::new(-10.0, 10.0) * grown, height);
+
+        let count = corners.len();
+        let (mut plan, mut around) = (0.0, 0.0);
+        for rank in 0..count {
+            let (at, to) = (corners[rank], corners[(rank + 1) % count]);
+            let after = corners[(rank + 2) % count];
+            let half = (to - at).angle_to(after - to) / 2.0;
+            let shorter = half.tan() - half;
+            plan += at.perp_dot(to) / 2.0 - corner * corner * shorter;
+            around += at.distance(to) - 2.0 * corner * shorter;
+        }
+        let what = format!("the slanted plate, {grown} times");
+        holds(&part, plan * HIGH, &what);
+        let edges = edges_at(part.body(), DVec3::Z, HIGH);
+        assert_eq!(edges.len(), 10, "{what}: its top has ten edges: {edges:?}");
+        for (name, length) in edges {
+            for shape in SHAPES {
+                let what = format!("{what}, {shape:?} named by the edge {length} long");
+                let mut part = part.clone();
+                blended(&mut part, std::slice::from_ref(&name), shape, &what);
+                holds(&part, plan * HIGH - taken_off(shape, SIZE, around), &what);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_blend_goes_round_a_slot_of_lines_and_arcs_held_tangent_and_dimensioned() {
+    let mut part = a_part_with_its_variables();
+    let sketch = sketch_on(&mut part, WorkPlane::XY);
+    let place = |x: f64, y: f64| {
+        let turned = DVec2::from_angle(0.3).rotate(DVec2::new(x, y));
+        PointRef::New(DVec2::new(1.7, 5.3) + turned)
+    };
+    for (start, end) in [
+        (place(-6.0, -4.0), place(6.0, -4.0)),
+        (place(6.0, 4.0), place(-6.0, 4.0)),
+    ] {
+        part.apply(Operation::AddSegment {
+            sketch,
+            start,
+            end,
+            construction: false,
+        });
+    }
+    let line = |part: &PartDocument, line: usize| part.sketches()[sketch].segments()[line];
+    for (center, from, to) in [(place(6.0, 0.0), 0, 1), (place(-6.0, 0.0), 1, 0)] {
+        let (start, end) = (line(&part, from).end, line(&part, to).start);
+        part.apply(Operation::AddArc {
+            sketch,
+            center,
+            start: PointRef::Existing(start),
+            end: PointRef::Existing(end),
+            construction: false,
+        });
+    }
+    for (arc, segment) in [(0, 0), (0, 1), (1, 1), (1, 0)] {
+        let outcome = part.apply(Operation::Constrain {
+            sketch,
+            constraint: Constraint::ArcTangent {
+                arc: ArcId(arc),
+                segment: SegmentId(segment),
+                at: None,
+                from: LaidFrom::Curve,
+            },
+        });
+        assert_eq!(outcome, None, "arc {arc} is held tangent to line {segment}");
+    }
+    for length in [12.0, 13.7] {
+        part.apply(Operation::SetDimension {
+            sketch,
+            target: DimensionTarget::Length(SegmentId(0)),
+            value: length.into(),
+            placement: None,
+        });
+    }
+    let height = read(&part, HEIGHT);
+    raise(&mut part, sketch, DVec2::new(1.7, 5.3), height);
+
+    let (radius, long) = (4.0, 13.7);
+    let whole = (2.0 * radius * long + PI * radius * radius) * HIGH;
+    holds(&part, whole, "the slot before any blend");
+    let edges = edges_at(part.body(), DVec3::Z, HIGH);
+    assert_eq!(edges.len(), 4, "the slot's top has four edges: {edges:?}");
+    for (name, length) in edges {
+        for shape in SHAPES {
+            let what = format!("{shape:?} named by the slot's edge {length} long");
+            let mut part = part.clone();
+            blended(&mut part, std::slice::from_ref(&name), shape, &what);
+            let around = 2.0 * long + TAU * radius;
+            holds(&part, whole - taken_off(shape, SIZE, around), &what);
+        }
+    }
+}
+
+/// The one face facing up at `level`, further along X than `from`.
+fn level_face(body: &Body, level: f64, from: f64) -> usize {
+    let faces: Vec<usize> = (0..body.faces_end())
+        .filter(|&face| {
+            body.plane_of(face).is_some_and(|plane| {
+                plane.normal.distance(DVec3::Z) < NEAR
+                    && (plane.corners.iter()).all(|at| (at.z - level).abs() < NEAR && at.x > from)
+            })
+        })
+        .collect();
+    let [face] = faces[..] else {
+        panic!("one face up at {level} past x = {from}, where {faces:?} are");
+    };
+    face
+}
+
+/// A block 5 by 5 beside the plate, 9 high.
+const BESIDE: [f64; 2] = [30.0, 35.0];
+const BESIDE_HIGH: f64 = 9.0;
+
+/// Raises that block, chamfers by 1 the front of its top, and lays a sketch on
+/// that top; the chamfer's step and the sketch.
+fn a_block_beside(part: &mut PartDocument) -> (u32, usize) {
+    let sketch = sketch_on(part, WorkPlane::XY);
+    let [low, high] = BESIDE;
+    part.apply(Operation::AddRectangle {
+        sketch,
+        corner: PointRef::New(DVec2::new(low, 0.0)),
+        opposite: PointRef::New(DVec2::new(high, 5.0)),
+        construction: false,
+    });
+    let inside = DVec2::new(low + 1.0, 1.0);
+    raise(part, sketch, inside, BESIDE_HIGH.into());
+    let front = (part.body().drawn_edges().into_iter())
+        .find(|edge| {
+            (edge.points.iter()).all(|at| {
+                (at.z - BESIDE_HIGH).abs() < NEAR && at.y.abs() < NEAR && at.x > low - 1.0
+            })
+        })
+        .expect("the block's top front edge");
+    let outcome = part.apply(Operation::Blend {
+        edges: vec![front.name],
+        shape: BlendShape::Chamfer,
+        size: 1.0.into(),
+    });
+    assert_eq!(outcome, None, "the block beside is chamfered");
+    let chamfer = part.history.steps().last().expect("a step").operations()[0];
+    let face = level_face(part.body(), BESIDE_HIGH, low - 1.0);
+    part.apply(Operation::CreateSketch {
+        plane: WorkPlane::XY,
+        on: Some(FaceAnchor { face, up: DVec3::Y }),
+    });
+    (chamfer, part.sketches().len() - 1)
+}
+
+#[test]
+fn what_is_laid_after_a_blended_run_keeps_its_face_and_its_edge_as_the_run_is_changed_or_declined()
+{
+    let beside = 5.0 * 5.0 * BESIDE_HIGH - 2.5;
+    let mut plain = a_plate(WorkPlane::XY);
+    a_block_beside(&mut plain);
+    holds(
+        &plain,
+        plate(HIGH, CORNER) + beside,
+        "with no blend before it",
+    );
+
+    let edges = the_top_edges(&a_plate(WorkPlane::XY), WorkPlane::XY);
+    for shape in SHAPES {
+        for (named, names) in [("one edge", &edges[..1]), ("all eight", &edges[..])] {
+            let what = format!("{shape:?} named by {named}");
+            let mut part = a_plate(WorkPlane::XY);
+            let before = part.body().faces_end();
+            let run = blended(&mut part, names, shape, &what);
+            if names.len() == 1 {
+                assert_eq!(
+                    part.body().faces_end(),
+                    before + 1,
+                    "{what}: the run answers to the one number a step of one edge keeps"
+                );
+            }
+            let face = level_face(part.body(), HIGH, -100.0);
+            part.apply(Operation::CreateSketch {
+                plane: WorkPlane::XY,
+                on: Some(FaceAnchor { face, up: DVec3::Y }),
+            });
+            let on_the_plate = part.sketches().len() - 1;
+            let (chamfer, on_the_block) = a_block_beside(&mut part);
+
+            for (high, corner, size, built) in [
+                (HIGH, CORNER, SIZE, true),
+                (HIGH, CORNER, 5.0, false),
+                (4.0, 0.5, SIZE, false),
+                (4.0, CORNER, SIZE, true),
+                (7.0, 6.5, 2.25, true),
+            ] {
+                set(&mut part, HEIGHT, high);
+                set(&mut part, ROUND, corner);
+                set(&mut part, BLEND, size);
+                let what = format!("{what}, {high} high, corners of {corner}, by {size}");
+                let (declined, gone) = match built {
+                    true => (None, taken_off(shape, size, around(corner))),
+                    false => (Some(Declined::Unsupported), 0.0),
+                };
+                assert_eq!(part.declined_because(run), declined, "{what}");
+                assert_eq!(
+                    part.declined_because(chamfer),
+                    None,
+                    "{what}: the chamfer after"
+                );
+                holds(&part, plate(high, corner) - gone + beside, &what);
+                for (sketch, level) in [(on_the_plate, high), (on_the_block, BESIDE_HIGH)] {
+                    let plane = part.sketches()[sketch].plane;
+                    assert!(
+                        !part.is_adrift(sketch) && (plane.origin.z - level).abs() < NEAR,
+                        "{what}: the sketch on the face at {level} stands at {}",
+                        plane.origin
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn the_foot_of_a_plate_blended_after_its_top_stays_blended_as_the_top_s_blend_is_changed() {
+    for shape in SHAPES {
+        let mut part = a_plate(WorkPlane::XY);
+        let edges = the_top_edges(&part, WorkPlane::XY);
+        let top = blended(&mut part, &edges[1..2], shape, "the top");
+        let foot = edges_at(part.body(), DVec3::Z, 0.0);
+        assert_eq!(foot.len(), 8, "the plate's floor has eight edges");
+        let outcome = part.apply(Operation::Blend {
+            edges: vec![foot[0].0.clone()],
+            shape: BlendShape::Chamfer,
+            size: 0.4.into(),
+        });
+        assert_eq!(outcome, None, "{shape:?}: the foot is chamfered");
+        let foot = part.history.steps().last().expect("a step").operations()[0];
+
+        for (high, corner, size, built) in [
+            (HIGH, CORNER, SIZE, true),
+            (3.0, 4.5, 1.2, true),
+            (HIGH, CORNER, 3.5, false),
+            (HIGH, CORNER, SIZE, true),
+        ] {
+            set(&mut part, HEIGHT, high);
+            set(&mut part, ROUND, corner);
+            set(&mut part, BLEND, size);
+            let what = format!("{shape:?}, {high} high, corners of {corner}, by {size}");
+            let around = around(corner);
+            let gone = match built {
+                true => taken_off(shape, size, around),
+                false => 0.0,
+            } + taken_off(BlendShape::Chamfer, 0.4, around);
+            assert_eq!(
+                part.declined_because(top).is_none(),
+                built,
+                "{what}: the top"
+            );
+            assert_eq!(part.declined_because(foot), None, "{what}: the foot");
+            holds(&part, plate(high, corner) - gone, &what);
+        }
+    }
+}
+
+#[test]
+fn a_sketch_on_a_chamfer_s_flat_is_adrift_once_the_corners_beside_it_are_rounded_into_a_run() {
+    let mut part = a_part_with_its_variables();
+    let sketch = sketch_on(&mut part, WorkPlane::XY);
+    part.apply(Operation::AddRectangle {
+        sketch,
+        corner: PointRef::New(DVec2::ZERO),
+        opposite: PointRef::New(DVec2::new(LONG, WIDE)),
+        construction: false,
+    });
+    let corners = (0..4)
+        .map(|side| Corner::At(part.sketches()[sketch].segments()[side].start))
+        .collect();
+    part.apply(Operation::Chamfer {
+        sketch,
+        corners,
+        mode: ChamferAsked::Equal(CORNER.into()),
+        construction: false,
+    });
+    raise(&mut part, sketch, DVec2::splat(8.0), HIGH.into());
+    let back = (part.body().drawn_edges().into_iter())
+        .find(|edge| {
+            (edge.points.iter()).all(|at| (at.z - HIGH).abs() < NEAR && (at.y - WIDE).abs() < NEAR)
+        })
+        .expect("the top's back edge");
+    let run = blended(&mut part, &[back.name], BlendShape::Chamfer, "one edge");
+    let flat = part.body().faces_end() - 1;
+    let plane = part.body().plane_of(flat).expect("the chamfer is one flat");
+    part.apply(Operation::CreateSketch {
+        plane: WorkPlane::from_face(&plane.corners, plane.normal, DVec3::X),
+        on: Some(FaceAnchor {
+            face: flat,
+            up: DVec3::X,
+        }),
+    });
+    let on_it = part.sketches().len() - 1;
+    assert!(
+        !part.is_adrift(on_it),
+        "the sketch stands on the chamfer's flat"
+    );
+    let recorded = part.sketches()[on_it].plane;
+
+    let (cut, _) = (part.sketches()[sketch].live_corner_cuts())
+        .next()
+        .expect("the corners are cut");
+    part.apply(Operation::CutChange(CutChange::Reshape {
+        sketch,
+        cut,
+        value: CutAsked::Fillet(CORNER.into()),
+    }));
+
+    assert_eq!(
+        part.declined_because(run),
+        None,
+        "the whole run is chamfered"
+    );
+    let left = plate(HIGH, CORNER) - taken_off(BlendShape::Chamfer, SIZE, around(CORNER));
+    holds(&part, left, "the corners rounded, the run chamfered");
+    let plane = part.sketches()[on_it].plane;
+    assert!(
+        part.is_adrift(on_it),
+        "the run has several flats under one number, and the sketch is laid on one at {} facing \
+         {}, where it was drawn at {} facing {}",
+        plane.origin,
+        plane.u.cross(plane.v),
+        recorded.origin,
+        recorded.u.cross(recorded.v)
+    );
+    assert_eq!(plane, recorded, "it is left on the plane it was drawn on");
+}

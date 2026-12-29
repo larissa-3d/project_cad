@@ -1,0 +1,218 @@
+//! A closed run of tangent edges (#1403): the lines and the arcs a flat face
+//! is bounded by, each running on smoothly into the next, between that face
+//! and walls square to it — the top of a plate with rounded corners, the rim
+//! of a pocket. A blend named by any of its edges goes round the whole of it.
+//!
+//! Cut edge by edge, or with one tool, the blend's faces would meet walls they
+//! are tangent to about another axis, pairs the kernel does not hold; so they
+//! are laid straight into the body, as [`laid`] lays them, once [`outline`]
+//! says that the run leaves itself the room and [`clear`] that nothing else of
+//! the body stands in the matter taken off.
+
+mod clear;
+mod laid;
+mod outline;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::f64::consts::FRAC_1_SQRT_2;
+
+use glam::DVec3;
+
+use super::chain::{TANGENT, ways};
+use super::too_short;
+use crate::body::caught::caught;
+use crate::body::exact::{Exact, root};
+use crate::brep::{self, Curve, Declined, EdgeId, EdgeName, FaceId, Surface, VertexId};
+use outline::Outline;
+
+/// What is laid across a square edge.
+#[derive(Clone, Copy, PartialEq)]
+pub(in crate::body::exact) enum Section {
+    /// A chamfer's flat, set back by the value on both faces.
+    Flat,
+    /// A fillet's round, of the value's radius.
+    Round,
+}
+
+/// An edge of the run: the way the flat face's loop runs along it, whether
+/// that is the edge's own, and the wall beyond it.
+struct Side {
+    edge: EdgeId,
+    forward: bool,
+    wall: FaceId,
+}
+
+/// Where the side of the same rank starts and the one before it ends: the
+/// corner, the edge between their two walls, and the way both face there.
+struct Corner {
+    vertex: VertexId,
+    upright: EdgeId,
+    outward: DVec3,
+}
+
+/// A run read on a body, its sides in the order the loop of the flat face
+/// `top` holds them, the matter on their left seen from where `top` faces.
+struct TangentRun {
+    top: FaceId,
+    up: DVec3,
+    sides: Vec<Side>,
+    corners: Vec<Corner>,
+}
+
+impl Exact {
+    /// The edge a name finds, or what became of it.
+    pub(super) fn found(&self, name: &EdgeName) -> Result<EdgeId, Declined> {
+        (self.brep)
+            .find_rooted(name, |number| root(&self.roots, number))
+            .map_err(Declined::Lost)
+    }
+
+    /// The body with the whole of the closed tangent run the edges `names`
+    /// find are on cut off by `section` at `value`, every face laid answering
+    /// to the one number where the steps' numbers ended; none where they are
+    /// not on one such run, two of them find one edge, or the value is shorter
+    /// than the kernel can set a cut back by, for the step to read as it reads
+    /// any edges. Declined `Lost` where a name no longer finds its edge,
+    /// `Distance` where a round would stand off the edge by less than that,
+    /// and `Unsupported` where the value leaves nothing of a round corner
+    /// the run takes matter from, or its set-backs meet, or something else of
+    /// the body stands in the matter taken off.
+    pub(in crate::body::exact) fn blended_round(
+        &self,
+        names: &[EdgeName],
+        value: f64,
+        section: Section,
+    ) -> Result<Option<Exact>, Declined> {
+        let scale = self.brep.scale();
+        if names.is_empty() || too_short(value, scale) {
+            return Ok(None);
+        }
+        caught(|| {
+            let edges = (names.iter().map(|name| self.found(name)))
+                .collect::<Result<BTreeSet<_>, Declined>>()?;
+            let run = (edges.first()).and_then(|&edge| TangentRun::of(&self.brep, edge));
+            let whole = |run: &TangentRun| {
+                edges.len() == names.len()
+                    && (edges.iter()).all(|edge| run.sides.iter().any(|side| side.edge == *edge))
+            };
+            let Some(run) = run.filter(whole) else {
+                return Ok(None);
+            };
+            let stands_off = value * (1.0 - FRAC_1_SQRT_2);
+            if section == Section::Round && too_short(stands_off, scale) {
+                return Err(Declined::Distance);
+            }
+            let outline = Outline::of(&self.brep, &run);
+            if !outline.has_room(value, scale)
+                || !clear::stands_clear(&self.brep, &run, &outline, value, section)
+            {
+                return Err(Declined::Unsupported);
+            }
+            let brep = laid::laid(&self.brep, &run, value, section, self.next)?;
+            let blended = self.patched(brep, self.next + 1)?;
+            Ok(Some(blended.parted_as_one(self)))
+        })
+    }
+}
+
+impl TangentRun {
+    /// The closed run `edge` is on, its flat face either of the edge's two;
+    /// none where neither is flat with its whole loop one such run.
+    fn of(body: &brep::Body, edge: EdgeId) -> Option<TangentRun> {
+        let uses = body.uses(edge);
+        (uses.iter()).find_map(|&(top, _)| TangentRun::round(body, top, edge))
+    }
+
+    /// The loop of `top` through `edge`, where every edge of it is a line
+    /// against a flat wall or an arc against a cylinder, each wall square to
+    /// `top` and the matter in the angle they make, and at every corner of it
+    /// three edges end and no more: two of the loop and the one between their
+    /// walls, straight, across which the walls face one way within
+    /// [`TANGENT`]. None for any other.
+    fn round(body: &brep::Body, top: FaceId, edge: EdgeId) -> Option<TangentRun> {
+        let held = body.face(top);
+        let Surface::Plane(plane) = body.surface(held.surface) else {
+            return None;
+        };
+        let up = if held.flipped {
+            -plane.normal
+        } else {
+            plane.normal
+        };
+        let lap = (held.loops.iter()).find(|lap| lap.iter().any(|coedge| coedge.edge == edge))?;
+        let mut ending: BTreeMap<VertexId, Vec<EdgeId>> = BTreeMap::new();
+        for edge in body.edge_ids() {
+            for end in body.edge(edge).ends.into_iter().flatten() {
+                ending.entry(end).or_default().push(edge);
+            }
+        }
+        let mut sides = Vec::new();
+        let mut facing = Vec::new();
+        for coedge in lap {
+            let uses = body.uses(coedge.edge);
+            let [(one, _), (other, _)] = uses[..] else {
+                return None;
+            };
+            let wall = if one == top { other } else { one };
+            let ends = body.edge(coedge.edge).ends?;
+            let [first, last] = if coedge.forward {
+                ends
+            } else {
+                [ends[1], ends[0]]
+            };
+            let held = body.face(wall);
+            let surface = body.surface(held.surface);
+            if wall == top
+                || !matches!(
+                    (body.curve(body.edge(coedge.edge).curve), surface),
+                    (Curve::Line(_), Surface::Plane(_)) | (Curve::Circle(_), Surface::Cylinder(_))
+                )
+            {
+                return None;
+            }
+            let outward = [first, last].map(|end| {
+                let normal = surface.normal(surface.parameters(body.vertex(end).point));
+                if held.flipped { -normal } else { normal }
+            });
+            let square = (outward.iter().zip(ways(body, *coedge)))
+                .all(|(outward, way)| outward.distance(way.cross(up)) <= TANGENT);
+            if !square {
+                return None;
+            }
+            facing.push((first, outward));
+            sides.push(Side {
+                edge: coedge.edge,
+                forward: coedge.forward,
+                wall,
+            });
+        }
+        let corners = (0..sides.len())
+            .map(|rank| {
+                let before = (rank + sides.len() - 1) % sides.len();
+                let (vertex, [outward, _]) = facing[rank];
+                let [_, other] = facing[before].1;
+                let around = [sides[before].edge, sides[rank].edge];
+                let [_, _, _] = ending[&vertex][..] else {
+                    return None;
+                };
+                let upright = *(ending[&vertex].iter()).find(|edge| !around.contains(edge))?;
+                let walls: BTreeSet<FaceId> =
+                    (body.uses(upright).iter()).map(|&(face, _)| face).collect();
+                let smooth = matches!(body.curve(body.edge(upright).curve), Curve::Line(_))
+                    && walls == BTreeSet::from([sides[before].wall, sides[rank].wall])
+                    && outward.distance(other) <= TANGENT;
+                smooth.then(|| Corner {
+                    vertex,
+                    upright,
+                    outward: (outward + other).normalize(),
+                })
+            })
+            .collect::<Option<Vec<Corner>>>()?;
+        Some(TangentRun {
+            top,
+            up,
+            sides,
+            corners,
+        })
+    }
+}

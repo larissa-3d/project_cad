@@ -8,7 +8,8 @@ mod prism;
 
 use super::Exact;
 use super::wedge::{
-    Apex, Around, Closing, Meeting, Together, cut_across, joined_across, polygon_across, tip,
+    Apex, Around, Closing, Meeting, Section, Together, cut_across, joined_across, polygon_across,
+    tip,
 };
 use crate::brep::{Declined, EdgeName};
 
@@ -125,8 +126,10 @@ impl Exact {
     /// filled in, by a cone, as [`Exact::turned_off`] lays it (#700).
     /// Unsupported: a list of no edge, an edge that is not straight between
     /// two flat faces nor such a circle,
-    /// one running on tangentially into the next edge of a face, one edge named
-    /// twice, two edges meeting at any other corner where an edge meets inwards
+    /// one running on tangentially into the next edge of a face but round a
+    /// closed run of such edges, which is cut whole as
+    /// [`Exact::blended_round`] lays it (#1403), one edge named twice, two
+    /// edges meeting at any other corner where an edge meets inwards
     /// — a cut and a fill —, four or more meeting at a corner, every edge
     /// ending there named, whose flats cross on no one plane there, an edge
     /// of a chain holding a crease whose other flats stand a hair off one
@@ -147,6 +150,9 @@ impl Exact {
     /// one's walls where its cut does not take that corner away (#1083), or
     /// a face the body held, but the edge's two, taken away whole.
     pub fn chamfered(&self, names: &[EdgeName], distance: f64) -> Result<(Exact, f64), Declined> {
+        if let Some(blended) = self.blended_round(names, distance, Section::Flat)? {
+            return Ok((blended, distance));
+        }
         let (cut, taken, _) = self.cut_off(
             names,
             distance,

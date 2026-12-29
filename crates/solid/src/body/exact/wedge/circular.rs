@@ -13,7 +13,7 @@ use glam::{DVec2, DVec3};
 
 use super::Wedge;
 use super::step::Kind;
-use crate::body::exact::{Exact, root};
+use crate::body::exact::Exact;
 use crate::brep::{self, Circle, Curve, Declined, EdgeId, EdgeName, FaceId, Surface};
 use crate::profile::{Contour, Frame, Run};
 use crate::turning::{Axis, Straight, Turn};
@@ -37,9 +37,7 @@ impl Exact {
         let [name] = names else {
             return Ok(None);
         };
-        let edge = (self.brep)
-            .find_rooted(name, |number| root(&self.roots, number))
-            .map_err(Declined::Lost)?;
+        let edge = self.found(name)?;
         match self.brep.curve(self.brep.edge(edge).curve) {
             Curve::Circle(circle) => Circular::read(&self.brep, edge, circle).map(Some),
             _ => Ok(None),

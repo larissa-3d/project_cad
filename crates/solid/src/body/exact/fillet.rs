@@ -9,8 +9,8 @@ use glam::DVec3;
 
 use super::Exact;
 use super::wedge::{
-    Apex, Around, Closing, Meeting, Prism, Together, Wedge, cell, hollowed_across, rounded_across,
-    sphere_across, together, too_short,
+    Apex, Around, Closing, Meeting, Prism, Section, Together, Wedge, cell, hollowed_across,
+    rounded_across, sphere_across, together, too_short,
 };
 use crate::brep::{Declined, EdgeName, Scale, Surface};
 
@@ -181,7 +181,9 @@ impl Exact {
     /// no edge, an edge that is not straight between two flat faces nor such
     /// a circle, one
     /// running on tangentially into the next edge of a face on the body as
-    /// given, one edge named twice, two edges meeting at any other corner where
+    /// given but round a closed run of such edges, which is rounded whole as
+    /// [`Exact::blended_round`] lays it (#1403), one edge named twice, two
+    /// edges meeting at any other corner where
     /// an edge meets inwards, three or more meeting at a corner where another
     /// edge, left out of the list, ends too — three at a hip's foot or of a
     /// pyramid's four hips, whose rounds no surface of the kernel closes yet
@@ -216,6 +218,9 @@ impl Exact {
     /// wall square to that face cuts the bulge off, or two rounds meet where
     /// the radius was not measured for them.
     pub fn filleted(&self, names: &[EdgeName], radius: f64) -> Result<(Exact, f64), Declined> {
+        if let Some(blended) = self.blended_round(names, radius, Section::Round)? {
+            return Ok((blended, radius));
+        }
         let (cut, taken, pairs) = self.cut_off(
             names,
             radius,

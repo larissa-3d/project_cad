@@ -13,14 +13,18 @@
 //! runs along adds nothing, as it must. On any other face the loops go round
 //! the axis nought times, net, so the anchor cancels, and it is taken at the
 //! foot of the meridian line, within the box, where the apex of a cone a
-//! hair from a cylinder would stand a hundred million reaches away. Such a
-//! face's area is anchored where an edge of it starts, as a ball's is (#1346):
-//! the foot of a small cone far from the origin stands as far off as the
-//! origin, and an angle a rounding out would count for all the cone between.
+//! hair from a cylinder would stand a hundred million reaches away. But an
+//! angle a rounding out counts for all the cone between the anchor and the edge
+//! it is read on, and the foot of a small cone far from the origin stands as
+//! far off as the origin: a face further from it than [`FAR`] times its own
+//! length along the ruling is anchored where the edge starting nearest the apex
+//! does, and an area always is, as a ball's (#1346). An angle is read the worse
+//! the nearer the apex, where that anchor makes it count for nothing (#1403).
 
 use glam::{DVec2, DVec3};
 
 use super::Integrand;
+use super::plane::FAR;
 use crate::brep::surface::Cone;
 use crate::brep::topology::{Body, FaceId};
 
@@ -38,13 +42,14 @@ impl Body {
         if at_the_apex || !self.poles_held(face).is_empty() {
             return cone.apex_at();
         }
-        match (integrand, edges().next()) {
-            (Integrand::Area, Some(edge)) => {
-                let start = self.curve(edge.curve).point(edge.from);
-                cone.parameters(start).y
-            }
-            _ => 0.0,
-        }
+        let [near, far] = edges()
+            .map(|edge| cone.parameters(self.curve(edge.curve).point(edge.from)).y)
+            .fold([f64::INFINITY, f64::NEG_INFINITY], |[near, far], at| {
+                [near.min(at), far.max(at)]
+            });
+        let by_the_foot =
+            integrand == Integrand::Flux && near.abs().max(far.abs()) <= FAR * (far - near);
+        if by_the_foot || far < near { 0.0 } else { near }
     }
 }
 

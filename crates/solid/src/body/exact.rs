@@ -284,6 +284,9 @@ impl Exact {
     }
 
     fn exact_plane_of(&self, face: usize) -> Option<FacePlane> {
+        if !self.is_flat(face) {
+            return None;
+        }
         let first = self.brep.face(self.named(face).next()?);
         let Surface::Plane(plane) = self.brep.surface(first.surface) else {
             return None;

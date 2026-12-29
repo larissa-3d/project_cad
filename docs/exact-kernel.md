@@ -20,6 +20,7 @@ This page is an index. The design and the state of the exact kernel are now page
 - [`fillet_a_straight_edge.md`](agents/solid/fillet_a_straight_edge.md): Filleting one straight edge. Sections: What the kernel can do, and what is left (fillet one straight edge).
 - [`fill_a_concave_edge.md`](agents/solid/fill_a_concave_edge.md): Filling a concave straight edge. Sections: What the kernel can do, and what is left (fill a concave straight edge).
 - [`chamfer_and_fillet_a_circular_edge.md`](agents/solid/chamfer_and_fillet_a_circular_edge.md): Chamfering and filleting a circular edge. Sections: What the kernel can do, and what is left (chamfer and fillet a circular edge).
+- [`blend_a_tangent_run.md`](agents/solid/blend_a_tangent_run.md): Chamfering and filleting a closed run of tangent edges. Sections: What it can do; What keeps it from a wrong body; What it declines.
 - [`declined_cases.md`](agents/solid/declined_cases.md): What it declines, and what it tells apart first. Sections: What the kernel can do, and what is left (decline with a reason; tell faces at a slant from faces that cross; refuse a revolution with an ellipse); what a STEP file is declined for on purpose.
 - [`what_is_left.md`](agents/solid/what_is_left.md): What is left, and what is known and still open. Sections: What the kernel can do, and what is left (Left, in the order #497 set; Known and still open).
 - [`scope.md`](agents/solid/scope.md): Scope. Sections: Scope.

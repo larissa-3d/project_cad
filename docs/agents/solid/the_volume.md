@@ -37,7 +37,12 @@ Back to the [`larissa_solid` index](README.md).
   the distance of the face from the origin of the plane's parameters, the
   plane's flux being its offset times the area its loops sweep from there: a
   plane whose face stands far from that origin, against the face's own size,
-  is read from the face instead (#1316, `brep/volume/plane.rs`).
+  is read from the face instead (#1316, `brep/volume/plane.rs`). A face of a
+  cone standing as far from the foot of its meridian line, and short of the
+  apex, is anchored at the edge starting nearest the apex
+  (`brep/volume/cone.rs`): read from the foot, as far off as the
+  origin, the angle a rounding moves on the tiny circle left of a round
+  corner was worth a hundred-thousandth of a plate (#1403).
 - **A body read from a STEP file measures what it is drawn at** (#1209,
   `measures_what_it_draws`, `body/exact/listed.rs`), or is declined
   `Unverified`. A chart read wrong moves a face's flux and not its triangles, so

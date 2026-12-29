@@ -163,4 +163,4 @@ fn furthest(body: &brep::Body, edge: EdgeId, way: DVec3) -> f64 {
 /// How many stretches a curve other than a line or a circle is read in for
 /// how far it reaches: a curve bounding a round end face turns once at most
 /// over it, so that its furthest stands within a stretch of a sample.
-const SAMPLES: usize = 32;
+pub(super) const SAMPLES: usize = 32;

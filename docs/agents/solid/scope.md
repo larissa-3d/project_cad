@@ -68,7 +68,8 @@ Back to the [`larissa_solid` index](README.md).
 - **Operations:** raise a profile of straight runs, arcs and ellipses along
   its plane's normal; turn a profile of straight runs and arcs, each
   parallel, square or slanted to the axis, an arc about its own centre;
-  join, cut; chamfer one straight edge between two flat faces (#696). A
+  join, cut; chamfer one straight edge between two flat faces (#696); chamfer
+  or fillet a closed run of tangent lines and arcs round a flat face (#1403). A
   turn of an ellipse is a broken step (#632). A turn about a
   line that is no axis of the planes the rest
   of the part stands on brings cylinders at a skew angle to those, built

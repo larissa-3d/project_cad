@@ -1,6 +1,7 @@
 //! Whether a straight edge runs on tangentially into the next edge of one
 //! of its faces: a tangent chain, which a chamfer or a fillet of the edge
-//! alone does not take (#1204), read on the body a step is given.
+//! alone does not take (#1204), read on the body a step is given. A chain
+//! closed round a flat face is taken whole before that, by `tangent_run.rs`.
 
 use glam::DVec3;
 
@@ -49,7 +50,7 @@ fn runs_on(body: &brep::Body, face: FaceId, edge: EdgeId, along: DVec3) -> bool 
 }
 
 /// The way a loop runs along a coedge where it starts and where it ends.
-fn ways(body: &brep::Body, coedge: Coedge) -> [DVec3; 2] {
+pub(super) fn ways(body: &brep::Body, coedge: Coedge) -> [DVec3; 2] {
     let edge = body.edge(coedge.edge);
     let curve = body.curve(edge.curve);
     let sign = (edge.to - edge.from).signum();

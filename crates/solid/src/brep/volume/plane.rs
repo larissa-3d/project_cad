@@ -20,7 +20,7 @@ use crate::brep::topology::{Body, FaceId};
 /// and a body about the world's origin is not spared: a small face of it to the
 /// side of its plane's foot is read from itself too, and gives a flux that may
 /// differ by a rounding from the one read from the foot.
-const FAR: f64 = 4.0;
+pub(super) const FAR: f64 = 4.0;
 
 impl Body {
     /// The surface a face is read on: its own, but for a plane whose face

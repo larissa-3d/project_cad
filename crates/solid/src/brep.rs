@@ -91,7 +91,8 @@ pub enum Declined {
     /// round, elliptic or conical wall along the curve the two meet along,
     /// which are built (#552, #571, #577). Or a chamfer (#696) or a fillet
     /// (#697) on an edge that is not straight between two flat faces meeting
-    /// outwards, that runs on tangentially into the next edge of a face, or
+    /// outwards, that runs on tangentially into the next edge of a face but round
+    /// a closed run of them blended whole (#1403), or
     /// whose cut, carried along the edge's line, would take matter beyond the
     /// edge. Or, said by [`crate::Body`] and never by the kernel itself, one
     /// of two bodies joined or cut is a drawing clipped behind a plane, which

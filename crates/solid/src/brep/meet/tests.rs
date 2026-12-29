@@ -619,3 +619,4 @@ mod pierced;
 mod ring;
 mod ruled;
 mod slanted;
+mod strayed;
