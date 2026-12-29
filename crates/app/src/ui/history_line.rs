@@ -84,6 +84,17 @@ pub fn history_line(ui: &mut Ui, line: HistoryLine<'_>) -> Response {
         Some(mark) if line.detail.is_empty() => (None, mark),
         mark => (mark, line.detail),
     };
+    let under = Rect::from_min_max(
+        pos2(text_left, top + DETAIL_BELOW),
+        pos2(rect.right() - SPACING_M, rect.bottom()),
+    );
+    let mut inside = ui.new_child(
+        UiBuilder::new()
+            .max_rect(under)
+            .layout(Layout::left_to_right(Align::Min)),
+    );
+    inside.add(quietly(detail));
+
     if let Some(mark) = beside {
         let right = rect.right() - SPACING_M;
         let left = (named.right() + SPACING_M).min(right);
@@ -95,16 +106,5 @@ pub fn history_line(ui: &mut Ui, line: HistoryLine<'_>) -> Response {
         )
         .add(quietly(mark));
     }
-
-    let under = Rect::from_min_max(
-        pos2(text_left, top + DETAIL_BELOW),
-        pos2(rect.right() - SPACING_M, rect.bottom()),
-    );
-    let mut inside = ui.new_child(
-        UiBuilder::new()
-            .max_rect(under)
-            .layout(Layout::left_to_right(Align::Min)),
-    );
-    inside.add(quietly(detail));
     response
 }

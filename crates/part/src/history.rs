@@ -5,10 +5,12 @@ use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 
+mod authorship;
 mod blend;
 mod cut_change;
 mod edits;
 mod ellipse_resize;
+mod gesture;
 mod import;
 mod insertion;
 mod key_steps;
@@ -64,6 +66,8 @@ pub struct History {
     /// they were made. They are filed under no step: the variables are a
     /// table of the whole part, and every step reads its sizes from it.
     variables: Vec<u32>,
+    /// The numbers of the operations a command of a model made.
+    by_a_model: BTreeSet<u32>,
     applied: usize,
     last_operation_number: u32,
     /// The highest number a sketch was ever given, its sketch dropped or not.
@@ -82,6 +86,9 @@ pub(crate) struct Index {
     /// The numbers of the changes made to the variables.
     #[serde(default)]
     pub variables: Vec<u32>,
+    /// The numbers of the operations a command of a model made.
+    #[serde(default)]
+    pub by_a_model: BTreeSet<u32>,
     pub applied: usize,
     pub last_operation_number: u32,
     #[serde(default)]
@@ -176,6 +183,7 @@ impl History {
         Index {
             steps: self.steps.clone(),
             variables: self.variables.clone(),
+            by_a_model: self.by_a_model.clone(),
             applied: self.applied,
             last_operation_number: self.last_operation_number,
             last_sketch_number: self.last_sketch_number,
@@ -216,11 +224,14 @@ impl History {
             numbers,
             steps: index.steps,
             variables: Vec::new(),
+            by_a_model: index.by_a_model,
             applied: index.applied,
             last_operation_number: index.last_operation_number,
             last_sketch_number: index.last_sketch_number,
         };
         history.regroup();
+        let listed: BTreeSet<u32> = history.numbers.iter().copied().collect();
+        history.by_a_model.retain(|number| listed.contains(number));
         history.number_the_unnumbered();
         history.stands_on_what_it_lists().then_some(history)
     }
@@ -331,47 +342,25 @@ impl History {
         self.steps[owner].record(number);
     }
 
-    /// Where the list stands, to fold what comes next into one gesture.
-    pub fn mark(&self) -> usize {
-        self.operations.len()
-    }
-
-    /// Folds everything recorded since `mark` into a single gesture, so that
-    /// undo takes the whole of it back rather than the last thing it laid.
-    ///
-    /// Done at the close rather than built up front because the operations of
-    /// a gesture are written against the drawing the ones before them left:
-    /// the trait has to exist before the value on it can say where it sits.
-    pub fn fold_into_one_gesture(&mut self, mark: usize) {
-        if self.operations.len() <= mark + 1 {
-            return;
-        }
-        let done: Vec<Operation> = self.operations.drain(mark..).collect();
-        let numbers: Vec<u32> = self.numbers.drain(mark..).collect();
-        self.operations.push(Operation::Gesture(done));
-        self.numbers.push(numbers[0]);
-
-        let left: BTreeSet<u32> = self.numbers.iter().copied().collect();
-        self.steps.retain_mut(|step| {
-            step.keep_only(&left);
-            !step.is_empty()
-        });
-        self.variables.retain(|number| left.contains(number));
-        self.applied = self.operations.len();
-    }
-
     pub(crate) fn drop_what_was_undone(&mut self) {
         if self.applied == self.operations.len() {
             return;
         }
         self.operations.truncate(self.applied);
         self.numbers.truncate(self.applied);
+        self.forget_what_left_the_list();
+    }
+
+    /// Takes out of the steps, the variables and what a model made every
+    /// number that names no operation of the list any more.
+    fn forget_what_left_the_list(&mut self) {
         let left: BTreeSet<u32> = self.numbers.iter().copied().collect();
         self.steps.retain_mut(|step| {
             step.keep_only(&left);
             !step.is_empty()
         });
         self.variables.retain(|number| left.contains(number));
+        self.by_a_model.retain(|number| left.contains(number));
     }
 
     pub fn undo(&mut self) -> bool {

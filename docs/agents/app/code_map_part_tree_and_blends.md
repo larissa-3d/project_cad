@@ -58,7 +58,7 @@ Back to the [crate page](README.md).
   kept and dimmed; H or its header unfolds it, a click on a line rewinds to it, a sketch's line and
   a chamfer's or a fillet's reopen them from their menus, a blend step changed reading its new
   values and its change a line of its own, each line opening a step marked « expérimental » in a
-  part made from an import, and a quiet link asks before compacting, greyed while the import is all
+  part made from an import and each line a model made « modèle », and a quiet link asks before compacting, greyed while the import is all
   there is; with the reader's card it is a bottom panel that keeps the tree its title and three rows
   and itself two lines where they fit, both lists ending on whole rows (`THE_TREE_KEEPS`, the tree's
   row ends kept between frames in `part_tree/view.rs`)

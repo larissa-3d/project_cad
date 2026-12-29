@@ -21,6 +21,7 @@
 //! and its mode behind. Only this module knows about the cut; above it a
 //! history is one list of whole operations.
 
+use std::collections::BTreeSet;
 use std::io::{Read, Seek, Write};
 
 use glam::DVec3;
@@ -150,6 +151,9 @@ struct Contents {
     /// own file.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     variables: Vec<u32>,
+    /// The numbers of the operations a command of a model made.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    by_a_model: BTreeSet<u32>,
     applied: usize,
     last_operation_number: u32,
     /// The highest number a sketch was ever given, so that one dropped before
@@ -224,6 +228,7 @@ pub(super) fn laid_out(
         text: serde_json::to_string_pretty(&Contents {
             steps: listed,
             variables: index.variables,
+            by_a_model: index.by_a_model,
             applied: index.applied,
             last_operation_number: index.last_operation_number,
             last_sketch_number: index.last_sketch_number,
@@ -305,6 +310,7 @@ pub(super) fn read<R: Read + Seek>(
     let index = Index {
         steps,
         variables: contents.variables,
+        by_a_model: contents.by_a_model,
         applied: contents.applied,
         last_operation_number: contents.last_operation_number,
         last_sketch_number: contents.last_sketch_number,
@@ -327,6 +333,7 @@ pub(super) fn index_in<R: Read + Seek>(
             })
             .collect(),
         variables: contents.variables,
+        by_a_model: contents.by_a_model,
         applied: contents.applied,
         last_operation_number: contents.last_operation_number,
         last_sketch_number: contents.last_sketch_number,

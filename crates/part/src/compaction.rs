@@ -43,7 +43,12 @@ pub fn compact(history: &History) -> History {
         let import = Operation::Import(import.clone());
         record(import, &mut new_history, &mut new_state);
     }
-    let renumbered = compact_variables(&old_state.variables, &mut new_history, &mut new_state);
+    let renumbered = compact_variables(
+        &old_state.variables,
+        &history.variables_of_a_model(),
+        &mut new_history,
+        &mut new_state,
+    );
 
     let changes = history.changes_named_by();
     let mut written_later: BTreeMap<u32, u32> = BTreeMap::new();
@@ -155,6 +160,7 @@ pub fn compact(history: &History) -> History {
 
     new_history.arranged_as(history);
     new_history.numbered_as(history);
+    new_history.signed_as(history);
     new_history
 }
 

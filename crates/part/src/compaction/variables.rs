@@ -1,7 +1,7 @@
 //! The variables through a compaction: the live ones laid again, each after
 //! those it leans on, and every formula said again in the ranks they land on.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use larissa_sketch::Dimension;
 
@@ -39,9 +39,11 @@ impl Renumbered {
 }
 
 /// Lays the live variables down again, each after those it leans on, so that
-/// every step of the compacted history reads a table that holds together.
+/// every step of the compacted history reads a table that holds together. Those
+/// a model wrote stay a model's.
 pub(super) fn compact_variables(
     old: &Variables,
+    by_a_model: &BTreeSet<VariableId>,
     new_history: &mut History,
     new_state: &mut PartState,
 ) -> Renumbered {
@@ -65,7 +67,11 @@ pub(super) fn compact_variables(
             name: kept.name().to_string(),
             formula: renumbered.formula(kept.formula()),
         };
+        let since = new_history.mark();
         record(Operation::Variable(change), new_history, new_state);
+        if by_a_model.contains(&variable) {
+            new_history.sign_as_a_model(since);
+        }
     }
     renumbered
 }

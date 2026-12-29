@@ -66,8 +66,9 @@ impl OnDisk {
         })
     }
 
-    /// The part made of the reference this is, written at `path` with the
-    /// geometry it shows and what `pictured` takes of it.
+    /// The part made of the reference this is, its import signed as a model's,
+    /// written at `path` with the geometry it shows and what `pictured` takes
+    /// of it.
     pub fn made_editable(
         &self,
         files: &impl Files,
@@ -77,6 +78,7 @@ impl OnDisk {
     ) -> Result<Self, NotMade> {
         let watched = Watched::over(files);
         let mut document = self.document.made_editable_for(&watched, &path, now)?;
+        document.history.sign_as_a_model(0);
         document.set_picture(pictured(&document));
         document
             .put_away(&watched, &path, now)

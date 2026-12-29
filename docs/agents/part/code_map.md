@@ -7,6 +7,8 @@ Back to the [crate page](README.md).
 | --- | --- | --- |
 | List of operations, undo, redo | `part/src/history.rs` | `History`, `Operation` |
 | The number each operation is given, the next one to be given, and the one at a place in the list | `part/src/history/numbering.rs` | `History::next_number`, `number_at` |
+| Which operations a command of a model made: signed once recorded, kept through undo, a fold and a compaction | `part/src/history/authorship.rs` | `History::sign_as_a_model`, `is_by_a_model`, `signed_as` |
+| Several operations folded into one gesture, which one undo takes back | `part/src/history/gesture.rs` | `History::mark`, `fold_into_one_gesture` |
 | What a point laid at a place refers to: one already there, or a new one held on what it lands on; what a dragged one is held by once dropped | `part/src/landing.rs` | `joined_or_born`, `born_at`, `landed_on`, `held_at_drop` |
 | What a drag writes, by hand or by command: whether a point can be taken, what its drop joins or is held by, the step of a selection moved, a side pulled, a shape turned, a curve resized; nothing for a point or a selection the drawing did not take | `part/src/dragging.rs` | `can_take`, `pull_of`, `PointDrag::settled`, `PointDrag::dropped`, `group_operation`, `reshaped`, `side_operation`, `turn_operation`, `curve_turn_operation`, `resize_operation` |
 | What a drawn shape is laid as, by hand or by command: a rectangle with its three right angles, a circle with its rim and tangencies, an arc, an ellipse's operands | `part/src/shapes.rs` | `rectangle`, `circle`, `arc`, `ellipse` |

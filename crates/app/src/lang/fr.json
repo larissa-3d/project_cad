@@ -123,6 +123,7 @@
   "part_tree.history.blend_reduced": "{asked} mm demandé, {taken} mm appliqué",
   "part_tree.history.swept": "{mode} · {reach}°",
   "part_tree.history.rectangle": "{width} × {height} mm",
+  "part_tree.history.by_a_model": "modèle",
   "part_tree.history.circle": "Ø {diameter} mm",
   "part_tree.no_variables": "Aucune pour l'instant.",
   "part_tree.areas": "Aires",
