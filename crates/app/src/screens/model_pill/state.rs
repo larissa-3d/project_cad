@@ -75,10 +75,18 @@ fn held(lang: &Catalogue, part: &PartDocument, by: Holder, held: Hold) -> ModelP
     }
 }
 
-/// Where a pill of that size stands: as high as it finds room from the bottom of
-/// `above` down, the pill before it, clear of what is `taken`, and there as close
-/// as it can to the middle of that one, or of the view for the first.
-pub fn room_for(size: Vec2, above: Option<Rect>, view: Rect, taken: &[Rect]) -> Rect {
+/// How wide a pill is at most: its buttons are never cut, its sentence is.
+pub fn widest_in(view: Rect) -> f32 {
+    view.shrink(SPACING_M).width()
+}
+
+/// Where a pill of that size stands, or nothing with no room for it: as high as
+/// it can from the bottom of `above` down, the pill before it, clear of what is
+/// `taken`, and there as close as it can to the middle of that one, or of the
+/// view for the first.
+pub fn room_for(size: Vec2, above: Option<Rect>, view: Rect, taken: &[Rect]) -> Option<Rect> {
+    // The view may be narrower than it was when the pill was that wide.
+    let size = vec2(size.x.min(widest_in(view)), size.y);
     let middle = above.unwrap_or(view).center().x;
     let first = above.map_or(view.top(), |above| above.bottom()) + SPACING_XXL;
     let under = taken.iter().map(|other| other.bottom() + SPACING_M);
@@ -105,6 +113,5 @@ pub fn room_for(size: Vec2, above: Option<Rect>, view: Rect, taken: &[Rect]) -> 
         free.sort_by(|one, other| away(one).total_cmp(&away(other)));
         free.first().copied()
     };
-    let found = tops.into_iter().find_map(beside);
-    found.unwrap_or_else(|| standing(middle - size.x / 2.0, first))
+    tops.into_iter().find_map(beside)
 }

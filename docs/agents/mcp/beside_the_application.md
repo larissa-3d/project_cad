@@ -26,7 +26,7 @@ In the application:
 | What is answered with no frame of the window: what is open, a command called off, a stop, a window held by a dialog | `app/src/models_at_work/callers.rs` | `Callers::hear`, `watch` |
 | The threads that compute, one for the changes and one for what only looks | `app/src/models_at_work/computing.rs` | `Computing::takes`, `has_room_for` |
 | What a command made, landing on the part it was tried on | `app/src/models_at_work/landing.rs` | `ModelsAtWork::land` |
-| What each model was last told of each part and what was taken back from it, held against what its session says as a command comes | `app/src/models_at_work/what_each_knows.rs` | `WhatEachKnows`, `hears`, `takes_back`, `is_open_under` |
+| What the user took back from each model, and what is held on the part shown against what its session says as a command comes | `app/src/models_at_work/what_they_hold.rs` | `WhatTheyHold::hears`, `takes_back`, `open_under` |
 | What is held given back to the user | `app/src/models_at_work/taking_back.rs` | `ModelsAtWork::take_back` |
 | The steps of the user's a model broke, until they are looked at, built again or gone | `app/src/models_at_work/broken_by_a_model.rs` | `broken_between`, `BrokenByAModel` |
 | What was selected as a command came | `app/src/models_at_work/selected_as_it_came.rs` | `SelectedAsItCame` |
@@ -134,9 +134,9 @@ the first is closed.
 - What the application did not answer to is not done again when it may have
   changed the part: the refusal says that it is not known. What only looks, and
   an export, is done on the file.
-- Nothing is kept of a part while it is on the screen, but for the file as the
-  session left it, until the application is told of it. Once the part is there no
-  more its file is read again, with neither `ChangedSince` nor a note.
+- Of a part on the screen the session keeps only what it was told, a light list
+  and never the part. Once the part is there no more its file is read, and held
+  against that list ([how](holding_a_step.md)).
 - Stopped by the user, a session changes and writes nothing more, thumbnails
   included, and answers what only looks. The application going away does not
   lift it.

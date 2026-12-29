@@ -9,8 +9,8 @@ use crate::screens::model_pill::{self, Asks, pills};
 impl ModelsAtWork {
     /// Draws the pills over the view: while a server that gave a command is
     /// there, what the models hold and the way to stop them, clear of the
-    /// orientation `cube` and of what floats there; and what they broke of the user's. Says
-    /// what is asked of the part, stopping being done here.
+    /// orientation `cube` and of what floats there; and what they broke of the
+    /// user's. Says what is asked of the part, stopping being done here.
     pub fn show_the_pills(
         &mut self,
         ctx: &egui::Context,

@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use larissa_mcp::{Answer, Busy, Command, FileWhy, Held, Note, PartOnScreen, Refusal, Report};
+use larissa_mcp::{Answer, Busy, Command, Done, FileWhy, Note, PartOnScreen, PartTold, Refusal};
 use larissa_part::{Holder, PartFileError};
 
 use crate::adapters::files::DiskFiles;
@@ -30,13 +30,13 @@ mod landing;
 mod pills;
 mod selected_as_it_came;
 mod taking_back;
-mod what_each_knows;
+mod what_they_hold;
 
 use broken_by_a_model::BrokenByAModel;
 use callers::{Callers, Came, Session};
 use computing::{BeforeEachTry, Computing, Job, Tried, answer_of};
 use selected_as_it_came::SelectedAsItCame;
-use what_each_knows::WhatEachKnows;
+use what_they_hold::WhatTheyHold;
 
 /// Once, then done again twice on the part as the user made it meanwhile.
 const TIMES_TRIED: usize = 3;
@@ -48,7 +48,9 @@ pub(crate) struct ModelsAtWork {
     reached: Option<Reached>,
     /// The commands to carry out, in the order they were given.
     given: Vec<Given>,
-    known: WhatEachKnows,
+    /// Where the part shown is.
+    shown: PathBuf,
+    holds: WhatTheyHold,
     broken: BrokenByAModel,
     waits_at_most: Duration,
     before_each_try: Option<BeforeEachTry>,
@@ -62,9 +64,11 @@ struct Reached {
 
 struct Given {
     rank: u64,
-    server: u64,
+    by: Holder,
     path: PathBuf,
     command: Command,
+    /// The part as the model was last told of it.
+    told: Option<PartTold>,
     selected: SelectedAsItCame,
     progress: Progress,
     tries: usize,
@@ -84,7 +88,7 @@ enum Step {
     Answered,
     /// Put on the screen. The answer waits for the file: a model told that it is
     /// done finds it there, or is told that it is not.
-    Landed(Report, Option<Held>, Reply),
+    Landed(Box<Done>, Reply),
 }
 
 impl Default for ModelsAtWork {
@@ -93,7 +97,8 @@ impl Default for ModelsAtWork {
             callers: Arc::default(),
             reached: None,
             given: Vec::new(),
-            known: WhatEachKnows::default(),
+            shown: PathBuf::new(),
+            holds: WhatTheyHold::default(),
             broken: BrokenByAModel::default(),
             waits_at_most: FOR_THE_HAND_AT_MOST,
             before_each_try: None,
@@ -157,9 +162,12 @@ impl ModelsAtWork {
             SelectedByHand::follow(part);
         }
         self.callers.a_frame_shows(part.as_deref().map(on_screen));
-        if self.known.follow(part.as_deref_mut(), &self.callers) {
+        let path = part.as_ref().map_or(Path::new(""), |part| &part.path);
+        if self.shown != path {
+            self.shown = path.to_path_buf();
             self.broken = BrokenByAModel::default();
         }
+        self.holds.follow(part.as_deref_mut(), &self.callers);
         for (rank, tried) in reached.computing.done() {
             // One that is no longer wanted is not there any more.
             if let Some(given) = self.given.iter_mut().find(|given| given.rank == rank) {
@@ -170,12 +178,19 @@ impl ModelsAtWork {
             match part.as_deref_mut().filter(|part| part.path == came.path) {
                 Some(part) => {
                     let (given, session) = Given::on(part, came);
-                    match self.known.hears(given.server, session, part) {
+                    let told = given.told.as_ref();
+                    match self.holds.hears(given.by, session, told, part) {
                         Ok(()) => self.given.push(given),
-                        Err(lost) => self.callers.answer(given.rank, lost.into()),
+                        Err(lost) => {
+                            let answer = Answer::refused(lost, &part.doc, given.by);
+                            self.callers.answer(given.rank, answer);
+                        }
                     }
                 }
-                None => self.callers.answer(came.rank, Answer::NotOpen),
+                None => {
+                    let answer = Answer::NotOpen { laid: false };
+                    self.callers.answer(came.rank, answer);
+                }
             }
         }
         self.given
@@ -185,7 +200,8 @@ impl ModelsAtWork {
         for given in std::mem::take(&mut self.given) {
             let shown = part.as_deref_mut().filter(|part| part.path == given.path);
             let Some(shown) = shown else {
-                self.callers.answer(given.rank, Answer::NotOpen);
+                let answer = Answer::NotOpen { laid: true };
+                self.callers.answer(given.rank, answer);
                 continue;
             };
             let step = match given.command.changes_the_part() {
@@ -201,17 +217,13 @@ impl ModelsAtWork {
             match step {
                 Step::Waits(given) => self.given.push(given),
                 Step::Answered => {}
-                Step::Landed(mut report, held, reply) => {
+                Step::Landed(mut done, reply) => {
                     if let Err(error) = saved(shown) {
                         failed = Some(wording::part_file::say(lang, &error));
                         let why = FileWhy::from(error).to_string();
-                        report.notes.push(Note::NotSaved { why });
+                        done.report.notes.push(Note::NotSaved { why });
                     }
-                    reply.with(Answer::Done {
-                        report,
-                        file: None,
-                        held,
-                    });
+                    reply.with((*done).into());
                     self.wake();
                 }
             }
@@ -263,10 +275,10 @@ impl ModelsAtWork {
             Progress::Computed(tried) => {
                 // Of what only looks, a release alone leaves nothing held.
                 if tried.made.as_ref().is_ok_and(|done| done.held.is_none()) {
-                    part.doc.release(Holder(given.server));
+                    part.doc.release(given.by);
                 }
-                self.known.is_told(given.server, &tried.on, &tried.made);
-                self.callers.answer(given.rank, answer_of(tried.made));
+                let answer = answer_of(tried.made, &tried.on, given.by);
+                self.callers.answer(given.rank, answer);
                 Step::Answered
             }
         }
@@ -283,7 +295,7 @@ impl ModelsAtWork {
         given.waits_since = None;
         match given.progress {
             Progress::Computed(tried) if part.doc.is_unchanged_since(&tried.on) => {
-                self.land((given.rank, given.server), *tried, part)
+                self.land((given.rank, given.by), *tried, part)
             }
             Progress::Computed(_) if given.tries >= TIMES_TRIED => {
                 let refusal = Refusal::ChangedMeanwhile;
@@ -323,8 +335,9 @@ impl ModelsAtWork {
         let job = Job {
             rank: given.rank,
             part: part.doc.clone(),
-            server: given.server,
-            known: self.known.of(given.server),
+            by: given.by,
+            told: given.told.clone(),
+            taken_back: self.holds.taken_back_from(given.by).cloned(),
             selected: given.selected.in_the_part_as_it_is(&part.doc),
             command: given.command.clone(),
             before: self.before_each_try.clone(),
@@ -345,12 +358,14 @@ impl Given {
             path,
             command,
             session,
+            told,
         } = came;
         let given = Self {
             rank,
-            server,
+            by: Holder(server),
             path,
             command,
+            told,
             selected: SelectedAsItCame::on(part),
             progress: Progress::ToDo,
             tries: 0,

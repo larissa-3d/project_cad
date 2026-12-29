@@ -50,8 +50,10 @@ click back in the history and « Compacter l'historique… » ask « Interrompre
 modèle ? » when they would touch it.
 
 When what the model does breaks a step the user made, a pill says « Le modèle a
-cassé Extrusion 3 », with « Montrer », which lights its row. It goes by itself
-once the step is built again.
+cassé Extrusion 3 », with « Montrer », which lights its row. It names two steps
+at most, then « et 5 autres », and goes by itself once the step is built again.
+A sentence too long for the view is cut short, its buttons never; in a view too
+low for every pill, those that say what is kept stay.
 
 At the bottom right of the view, the view bar carries « Recadrer », « Vue en
 coupe », « Matière devant » and the cursor's coordinates; see

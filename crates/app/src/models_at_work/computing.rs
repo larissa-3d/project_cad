@@ -12,12 +12,13 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 
-use larissa_mcp::{Answer, Command, Done, Refusal, Selected, carry_out_on_the_screen};
-use larissa_part::PartDocument;
+use larissa_mcp::{
+    Answer, Beside, Command, Done, Held, PartTold, Refusal, Selected, carry_out_on_the_screen,
+};
+use larissa_part::{Holder, PartDocument};
 
 use super::broken_by_a_model::broken_between;
 use super::callers::Callers;
-use super::what_each_knows::Known;
 use crate::picture::Photographer;
 
 /// What the main thread has, in bytes, where a thread left to itself gets a
@@ -35,9 +36,10 @@ pub(super) type BeforeEachTry = Arc<dyn Fn() + Send + Sync>;
 pub(super) struct Job {
     pub rank: u64,
     pub part: PartDocument,
-    pub server: u64,
+    pub by: Holder,
     pub selected: Selected,
-    pub known: Known,
+    pub told: Option<PartTold>,
+    pub taken_back: Option<Held>,
     pub command: Command,
     pub before: Option<BeforeEachTry>,
 }
@@ -50,13 +52,11 @@ pub(super) struct Tried {
     pub broke: Vec<u32>,
 }
 
-/// What the server is answered of it, once the part it made is on the screen.
-pub(super) fn answer_of(made: Result<Done, Refusal>) -> Answer {
+/// What that server is answered of it, tried `on` that copy.
+pub(super) fn answer_of(made: Result<Done, Refusal>, on: &PartDocument, by: Holder) -> Answer {
     match made {
-        Ok(Done {
-            report, file, held, ..
-        }) => Answer::Done { report, file, held },
-        Err(refusal) => refusal.into(),
+        Ok(done) => done.into(),
+        Err(refusal) => Answer::refused(refusal, on, by),
     }
 }
 
@@ -174,9 +174,10 @@ fn tried(job: Job, callers: &Arc<Callers>, pictures: &mut Photographer) -> Tried
     let Job {
         rank,
         part,
-        server,
+        by,
         selected,
-        known,
+        told,
+        taken_back,
         command,
         before,
     } = job;
@@ -186,7 +187,12 @@ fn tried(job: Job, callers: &Arc<Callers>, pictures: &mut Photographer) -> Tried
     let callers = callers.clone();
     let called_off = move || !callers.is_awaited(rank);
     let carried_out = AssertUnwindSafe(|| {
-        let beside = known.beside(server, &selected);
+        let beside = Beside {
+            selected: &selected,
+            by,
+            told: told.as_ref(),
+            taken_back: taken_back.as_ref(),
+        };
         let done = carry_out_on_the_screen(&part, &beside, command, pictures, called_off)?;
         let after = done.part.as_ref();
         let broke = after.map_or_else(Vec::new, |after| broken_between(&part, after));

@@ -1,6 +1,6 @@
 //! Why a command was not carried out, said to the model that gave it.
 
-use larissa_part::{FileError, PartFileError};
+use larissa_part::{FileError, PartDocument, PartFileError};
 
 use crate::application::{Busy, Unanswered};
 use crate::bad_formula::BadFormula;
@@ -13,6 +13,7 @@ use crate::not_made_editable::NotMadeEditable;
 use crate::not_shown::NotShown;
 use crate::place::Spot;
 use crate::selection::NotSelected;
+use crate::steps;
 use crate::variable_words::NameWhy;
 
 /// Nothing is left of a command refused: not in the part, not in its file.
@@ -345,6 +346,8 @@ pub enum Refusal {
     SaidByTheApplication(String),
     #[error("nothing was done, the user is busy on this part, {0}: try again in a moment")]
     UserBusy(Busy),
+    #[error("nothing was done, the user is in {0}, which that rests on: try again in a moment")]
+    UserIn(String),
     #[error("nothing was done, the user kept changing the part meanwhile: try again")]
     ChangedMeanwhile,
     #[error("the command is about files: the server does it, and never the application")]
@@ -365,6 +368,21 @@ pub enum Refusal {
     CompactedByTheUser,
     #[error("the command stopped on a bug and nothing was changed: try it another way")]
     Crashed,
+}
+
+impl Refusal {
+    /// Of a new step that would be held, and that one under it.
+    pub fn the_user_is_in(part: &PartDocument, step: u32) -> Self {
+        Self::UserIn(steps::name(part, step))
+    }
+
+    /// Of a change asked not knowing of those, by the lines that tell them.
+    pub(crate) fn changed_since(part: &PartDocument, changed: &[String]) -> Self {
+        Self::ChangedSince {
+            version: part.version(),
+            changed: changed.join("; "),
+        }
+    }
 }
 
 impl From<PartFileError> for Refusal {

@@ -22,9 +22,13 @@
 //! - `a_change_of_the_user_s_is_told_once_to_a_model_that_holds_nothing`: the same
 //!   of what was done between two commands, an undo included, told together
 //! - `what_the_user_changed_in_a_part_opened_again_is_told_once`: the same of what
-//!   was done since the part went from its file to the screen, or was closed and
-//!   opened again; `a_part_opened_again_as_the_model_knows_it_refuses_nothing`,
-//!   the model's own work in the file meanwhile being no news to it
+//!   was done since the part went from its file to the screen, was closed and
+//!   opened again, or opened on an application started since;
+//!   `a_part_opened_again_as_the_model_knows_it_refuses_nothing`, the model's own
+//!   work in the file meanwhile being no news to it
+//! - `what_the_user_changed_is_told_in_the_file_once_the_part_is_closed`
+//! - what the model knows is what its session says, whichever way it comes, and
+//!   an answer lost told nothing: `what_a_session_knows_is_what_it_says`
 //! - `what_is_not_a_gesture_holds_no_command`: measuring, a lit row, a sketch
 //!   open with a tool in hand and nothing begun; the sketch laid is told once,
 //!   which is no wait
@@ -59,6 +63,7 @@ mod meeting;
 
 use std::time::Duration;
 
+use a_model_beside::held::{AServer, started_again_on_the_part};
 use a_model_beside::{
     AModel, Gate, ON_THE_TOP, a_block_open, a_sketch_by_hand, a_sketch_of_the_model_s, answered,
     frames_for, frames_until, in_the_file, open_a_sketch_on_the_top, reached, still_waits,
@@ -69,7 +74,7 @@ use glam::DVec3;
 use larissa_mcp::{Busy, Refusal};
 use larissa_part::Operation;
 use meeting::Meeting;
-use serde_json::json;
+use serde_json::{Value, json};
 
 const LONG: Duration = Duration::from_secs(600);
 
@@ -429,34 +434,46 @@ fn a_sketch_in_place_of_the_model_s(app: &mut App) {
 
 #[test]
 fn what_the_user_changed_in_a_part_opened_again_is_told_once() {
-    type Goes = fn(&mut App, &AModel);
-    let ways: [(&str, Goes); 3] = [
-        ("from_its_file", |app, model| {
-            close_the_part(app);
-            let made = model.done(app, "start_sketch", a_sketch_of_the_model_s());
+    type Goes = fn(App, &AModel, (&str, &Meeting)) -> App;
+    let ways: [(&str, Goes); 4] = [
+        ("from_its_file", |mut app, model, _| {
+            close_the_part(&mut app);
+            let made = model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
             assert_eq!(made["done"], "in the file");
-            open_the_part(app);
-            a_sketch_in_place_of_the_model_s(app);
+            open_the_part(&mut app);
+            a_sketch_in_place_of_the_model_s(&mut app);
+            app
         }),
-        ("closed_then_changed", |app, model| {
-            model.done(app, "start_sketch", a_sketch_of_the_model_s());
-            close_the_part(app);
-            open_the_part(app);
-            a_sketch_in_place_of_the_model_s(app);
+        ("closed_then_changed", |mut app, model, _| {
+            model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+            close_the_part(&mut app);
+            open_the_part(&mut app);
+            a_sketch_in_place_of_the_model_s(&mut app);
+            app
         }),
-        ("changed_then_closed", |app, model| {
-            model.done(app, "start_sketch", a_sketch_of_the_model_s());
-            a_sketch_in_place_of_the_model_s(app);
-            close_the_part(app);
-            open_the_part(app);
+        ("changed_then_closed", |mut app, model, _| {
+            model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+            a_sketch_in_place_of_the_model_s(&mut app);
+            close_the_part(&mut app);
+            open_the_part(&mut app);
+            app
         }),
+        (
+            "started_again_then_changed",
+            |mut app, model, (test, at)| {
+                model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+                let mut app = started_again_on_the_part(app, test, at);
+                a_sketch_in_place_of_the_model_s(&mut app);
+                app
+            },
+        ),
     ];
     for (way, goes) in ways {
         let (test, at) = (format!("opened_again_{way}"), Meeting::new());
         let mut app = reached(a_block_open(&test), &at);
         let model = AModel::at_work_on_the_screen(&mut app, &at);
         model.done(&mut app, "describe_part", json!({}));
-        goes(&mut app, &model);
+        let mut app = goes(app, &model, (&test, &at));
 
         let read = model.asks(&mut app, "start_sketch", a_sketch_of_the_model_s());
 
@@ -469,6 +486,62 @@ fn what_the_user_changed_in_a_part_opened_again_is_told_once() {
             assert!(report["notes"].is_null(), "{way}: {report}");
         }
     }
+}
+
+#[test]
+fn what_the_user_changed_is_told_in_the_file_once_the_part_is_closed() {
+    let (test, at) = ("told_in_the_file", Meeting::new());
+    let mut app = reached(a_block_open(test), &at);
+    let model = AModel::at_work_on_the_screen(&mut app, &at);
+    model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+    a_sketch_in_place_of_the_model_s(&mut app);
+    close_the_part(&mut app);
+
+    let said = model.refused(&mut app, "start_sketch", a_sketch_of_the_model_s());
+
+    is_told(&said, &["undone: step 4: sketch 2", "; step 4: sketch"]);
+    let by_hand = the_block_then(&[("sketch", false)]);
+    assert_eq!(what_stands(test, "Bloc"), by_hand, "refused, and done");
+    for _ in 0..2 {
+        let report = model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+        assert_eq!(report["done"], "in the file");
+        assert!(report["notes"].is_null(), "{report}");
+    }
+}
+
+#[test]
+fn what_a_session_knows_is_what_it_says() {
+    let (test, at) = ("known_by_its_session", Meeting::new());
+    let mut app = reached(a_block_open(test), &at);
+    let mut before = AServer::beside(&at);
+    let looks = || ("describe_part", json!({}));
+    let draws = || ("start_sketch", a_sketch_of_the_model_s());
+    let looked = before.gives(&mut app, looks(), json!({}));
+    let known = looked["done"]["told"].clone();
+    assert_ne!(known, Value::Null, "nothing says what was told: {looked}");
+    drop(before);
+    a_sketch_by_hand(&mut app);
+
+    let mut since = AServer::beside(&at);
+    let mut told = Value::Null;
+    for time in ["on another way", "its answer lost", "lost again"] {
+        let answer = since.gives(&mut app, draws(), json!({"told": known}));
+        let said = answer["refused_once"]["said"].as_str();
+        is_told(
+            said.unwrap_or_else(|| panic!("{time}: {answer}")),
+            &["step 4: sketch 2"],
+        );
+        told = answer["refused_once"]["told"].clone();
+        let looked = since.gives(&mut app, looks(), json!({"told": known}));
+        let noted = looked["done"]["report"]["told"]["notes"].to_string();
+        assert!(noted.contains("step 4: sketch 2"), "{time}: {looked}");
+        assert_eq!(looked["done"]["told"], told, "{time}");
+    }
+    assert_eq!(sketches_of_the_model_s(test), 0, "refused, and done");
+
+    let drawn = since.gives(&mut app, draws(), json!({ "told": told }));
+    assert!(drawn["done"].is_object(), "refused twice: {drawn}");
+    assert_eq!(sketches_of_the_model_s(test), 1);
 }
 
 #[test]
@@ -495,6 +568,9 @@ fn a_part_opened_again_as_the_model_knows_it_refuses_nothing() {
     a_sketch(&mut app, "in the file");
     open_the_part(&mut app);
     a_sketch(&mut app, "on the screen");
+    a_sketch(&mut app, "on the screen");
+
+    let mut app = started_again_on_the_part(app, test, &at);
     a_sketch(&mut app, "on the screen");
 }
 

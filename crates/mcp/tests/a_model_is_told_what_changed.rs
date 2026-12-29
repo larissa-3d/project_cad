@@ -12,14 +12,25 @@
 //!
 //! What changed is told by the lines of the history as `read_part` writes them,
 //! "step 9: circle, sketch 3", one taken back as "undone: step 8: extrude, …".
-//! The model has seen the part once a command is answered, whatever it looked
-//! at, or refused by `ChangedSince`: what it was told of is not said again. On
-//! the screen the part it saw is given back by the application, `Beside::seen`;
-//! in a file the session has it, and the sentence still says "changed outside".
-//! A part that goes from its file to the screen is met with the version it has
-//! there; what the user changed as it went is told all the same, which wants the
-//! real file and is held in `crates/app/tests/a_model_waits_for_the_hand.rs`.
+//! The session keeps what the model was last told of the part, and says it with
+//! every command: `PartTold`, in `what_the_two_sides_say.rs`. Whoever carries the
+//! command out holds it against the part as it is, so that nothing depends on
+//! where the part went meanwhile, nor on which application shows it. The model
+//! was told of the part once its session heard a command answered, whatever it
+//! looked at, or refused once with what changed: that is not said again. An
+//! answer that never came told nothing. In a file the sentence says "changed
+//! outside" too. The same over the real file and the real socket is in
+//! `crates/app/tests/a_model_waits_for_the_hand.rs`.
 //!
+//! - what the user does, a point dragged elsewhere included, by where the part
+//!   goes then and by whether a step was held, taken back or not: one refusal
+//!   says all of it, or one note, and nothing after —
+//!   `whatever_the_user_does_is_told_once_wherever_the_part_goes`,
+//!   `what_only_looks_tells_it_too_wherever_the_part_goes`
+//! - `what_no_answer_told_is_told_by_the_next`: lost, given up or called off
+//! - what the model would redo is no more what it undid —
+//!   `what_can_be_redone_is_of_what_the_model_knows`
+//! - `a_file_written_again_as_it_was_refuses_nothing`
 //! - in every report, and up at every change alone —
 //!   `every_report_says_the_version`
 //! - `a_change_after_the_user_s_is_refused_once_with_what_changed`
@@ -46,15 +57,16 @@ mod a_model_at_work;
 mod an_application_running;
 
 use a_model_at_work::sections::a_block_with_a_section;
-use a_model_at_work::{at, notes_of};
+use a_model_at_work::{Disk, Model, at, notes_of};
 use an_application_running::by_hand::{
-    a_circle_at, a_circle_in, a_variable, an_extrusion_raised_to, an_undo,
+    a_circle_at, a_circle_in, a_move_of_a_corner, a_variable, an_extrusion_raised_to, an_undo,
 };
 use an_application_running::either_place::{
-    Placed, a_plate_a_square_and_a_slab, answer_of, everywhere,
+    Placed, a_plate_a_square_and_a_slab, answer_of, everywhere, working_at,
 };
-use an_application_running::{on_the_screen, says, sentence};
-use larissa_mcp::Report;
+use an_application_running::{AnApplication, Next, in_a_file, on_the_screen, says, sentence};
+use larissa_mcp::{Busy, Refusal, Report};
+use larissa_part::PartDocument;
 use serde_json::{Value, json};
 
 fn a_circle(sketch: u32) -> Value {
@@ -339,4 +351,348 @@ fn an_eye_opened_by_hand_refuses_nothing() {
     assert!(application.part().version() > before + 1);
     assert_eq!(application.part().section_choice(0), Some(true));
     assert_eq!(told_further_on(&drawn), 0, "{drawn:?}");
+}
+
+/// The eight steps, and a corner of sketch 3 dragged by the user since, step 9.
+fn a_corner_dragged() -> Model {
+    let made = a_plate_a_square_and_a_slab();
+    let mut part = made.in_the_file();
+    a_move_of_a_corner(-50.0)(&mut part);
+    let saved = part.save(&made.disk, made.path(), chrono::Utc::now());
+    saved.expect("the part is saved");
+    made
+}
+
+/// What the user does in sketch 3, and the lines that tell it.
+type ByHand = (&'static str, fn(&mut PartDocument), &'static [&'static str]);
+
+const BY_HAND: [ByHand; 4] = [
+    ("nothing", |_| {}, &[]),
+    (
+        "a circle",
+        |part| a_circle_in(2)(part),
+        &["step 10: circle, sketch 3"],
+    ),
+    ("an undo", an_undo, &["undone: step 9: move, sketch 3"]),
+    (
+        "a corner dragged elsewhere",
+        |part| {
+            an_undo(part);
+            a_move_of_a_corner(-70.0)(part);
+        },
+        &["undone: step 9: move, sketch 3", "step 9: move, sketch 3"],
+    ),
+];
+
+/// Where the part goes once the user did that, before the next command.
+struct Way {
+    called: &'static str,
+    /// Whether the model knew the part in its file, before the user opened it.
+    from_its_file: bool,
+    leaves: Option<fn(&AnApplication, &Disk)>,
+    comes_back: bool,
+}
+
+const WAYS: [Way; 6] = [
+    Way {
+        called: "still on the screen",
+        from_its_file: false,
+        leaves: None,
+        comes_back: false,
+    },
+    Way {
+        called: "opened from its file",
+        from_its_file: true,
+        leaves: None,
+        comes_back: false,
+    },
+    Way {
+        called: "closed",
+        from_its_file: false,
+        leaves: Some(AnApplication::closes_the_part),
+        comes_back: false,
+    },
+    Way {
+        called: "closed and opened again",
+        from_its_file: false,
+        leaves: Some(AnApplication::closes_the_part),
+        comes_back: true,
+    },
+    Way {
+        called: "left by an application that quit",
+        from_its_file: false,
+        leaves: Some(AnApplication::quits),
+        comes_back: false,
+    },
+    Way {
+        called: "on an application started since",
+        from_its_file: false,
+        leaves: Some(AnApplication::quits),
+        comes_back: true,
+    },
+];
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Hold {
+    Nothing,
+    Sketch2,
+    TakenBack,
+}
+
+const HOLDS: [Hold; 3] = [Hold::Nothing, Hold::Sketch2, Hold::TakenBack];
+
+/// One order of what happens, and the model that comes back to it.
+struct Order {
+    called: String,
+    made: Model,
+    model: Model,
+    application: AnApplication,
+    lines: &'static [&'static str],
+    is_on_the_screen: bool,
+    /// Whether the model still holds the step, or held it and holds it no more.
+    keeps: bool,
+    lost: bool,
+}
+
+fn every_order() -> Vec<Order> {
+    let mut orders = Vec::new();
+    for way in &WAYS {
+        for hold in HOLDS {
+            for by_hand in &BY_HAND {
+                orders.push(an_order(way, hold, by_hand));
+            }
+        }
+    }
+    orders
+}
+
+fn an_order(way: &Way, hold: Hold, (what, does, lines): &ByHand) -> Order {
+    let made = a_corner_dragged();
+    let (mut model, application) = match way.from_its_file {
+        true => in_a_file(&made),
+        false => on_the_screen(&made),
+    };
+    model.done("describe_part", json!({}));
+    if hold != Hold::Nothing {
+        model.done("hold", json!({"step": "sketch 2"}));
+    }
+    if way.from_its_file {
+        application.opens(made.path(), &made.disk);
+        if hold == Hold::TakenBack {
+            model.done("describe_part", json!({}));
+        }
+    }
+    application.by_hand(does);
+    if hold == Hold::TakenBack {
+        application.takes_back();
+    }
+    if let Some(leaves) = way.leaves {
+        leaves(&application, &made.disk);
+    }
+    if way.comes_back {
+        application.starts_again_on(made.path(), &made.disk);
+    }
+    let keeps = hold == Hold::Sketch2 && way.leaves.is_none();
+    Order {
+        called: format!("{what}, the part {}, {hold:?} held", way.called),
+        made,
+        model,
+        application,
+        lines,
+        is_on_the_screen: way.leaves.is_none() || way.comes_back,
+        keeps,
+        lost: hold != Hold::Nothing && !keeps,
+    }
+}
+
+/// What the model reads of an answer besides what was asked: the sentence of a
+/// refusal, or the notes, each by its JSON.
+fn read_of(answered: &Result<Report, Refusal>) -> (bool, Vec<String>) {
+    match answered {
+        Err(refusal) => (true, vec![refusal.to_string()]),
+        Ok(report) => {
+            let notes = notes_of(report);
+            (false, notes.iter().map(Value::to_string).collect())
+        }
+    }
+}
+
+impl Order {
+    fn steps(&self) -> usize {
+        let part = match self.is_on_the_screen {
+            true => self.application.part(),
+            false => self.made.in_the_file(),
+        };
+        part.history.applied()
+    }
+
+    fn sketches(&mut self) -> Result<Report, Refusal> {
+        self.model.ask("start_sketch", json!({"plane": "xz"}))
+    }
+
+    /// What is wrong in what a first change is answered.
+    fn is_wrong_as_it_changes(&mut self) -> Option<String> {
+        let steps = self.steps();
+        let answered = self.sketches();
+
+        let (is_refused, read) = read_of(&answered);
+        let is_told = !self.lines.is_empty();
+        let whole = read.join(" ");
+        if is_refused != (!self.keeps && (self.lost || is_told)) {
+            return Some(format!("refused: {is_refused}, {whole}"));
+        }
+        if is_refused && self.steps() != steps {
+            return Some("refused, and done".to_string());
+        }
+        if read.len() != usize::from(is_refused || is_told) {
+            return Some(format!("{} things told: {whole}", read.len()));
+        }
+        if let Some(missing) = self.lines.iter().find(|line| !whole.contains(**line)) {
+            return Some(format!("{missing:?} is not told: {whole}"));
+        }
+        if !is_told && whole.contains("version") {
+            return Some(format!("told of a change nobody made: {whole}"));
+        }
+        if whole.contains("you hold nothing any more") != self.lost {
+            return Some(format!("what is held is told wrong: {whole}"));
+        }
+        self.is_wrong_after()
+    }
+
+    /// The same of a first look, which is refused only when a hold is lost.
+    fn is_wrong_as_it_looks(&mut self) -> Option<String> {
+        let answered = self.model.ask("describe_part", json!({}));
+
+        let (is_refused, read) = read_of(&answered);
+        let is_told = !self.lines.is_empty();
+        let whole = read.join(" ");
+        if is_refused && !self.lost {
+            return Some(format!("a look is refused: {whole}"));
+        }
+        let says_it_is_lost = ["you hold nothing any more", "taken_back"];
+        if says_it_is_lost.iter().any(|said| whole.contains(said)) != self.lost {
+            return Some(format!("what is held is told wrong: {whole}"));
+        }
+        let expected: &[&str] = match self.is_on_the_screen || is_refused {
+            true => self.lines,
+            false if is_told => &["read_again"],
+            false => &[],
+        };
+        if let Some(missing) = expected.iter().find(|line| !whole.contains(**line)) {
+            return Some(format!("{missing:?} is not told: {whole}"));
+        }
+        if !is_told && !self.lost && !read.is_empty() {
+            return Some(format!("told of a change nobody made: {whole}"));
+        }
+        self.is_wrong_after()
+    }
+
+    /// All was told: the next change is done, and says nothing more.
+    fn is_wrong_after(&mut self) -> Option<String> {
+        let (is_refused, read) = read_of(&self.model.ask("describe_part", json!({})));
+        if is_refused || !read.is_empty() {
+            return Some(format!("told twice, to a look: {}", read.join(" ")));
+        }
+        let answered = self.sketches();
+        let (_, read) = read_of(&answered);
+        let Ok(report) = answered else {
+            return Some(format!("refused twice: {}", read.join(" ")));
+        };
+        if !read.is_empty() {
+            return Some(format!("told twice: {}", read.join(" ")));
+        }
+        let held = !working_at(&report).is_null();
+        (held != self.keeps).then(|| format!("held: {held}"))
+    }
+}
+
+fn nothing_is_wrong(is_wrong: fn(&mut Order) -> Option<String>) {
+    let mut orders = every_order();
+    let wrong: Vec<String> = orders
+        .iter_mut()
+        .filter_map(|order| Some(format!("{}: {}", order.called.clone(), is_wrong(order)?)))
+        .collect();
+    assert!(
+        wrong.is_empty(),
+        "{} orders of {}:\n  {}",
+        wrong.len(),
+        orders.len(),
+        wrong.join("\n  ")
+    );
+}
+
+#[test]
+fn whatever_the_user_does_is_told_once_wherever_the_part_goes() {
+    nothing_is_wrong(Order::is_wrong_as_it_changes);
+}
+
+#[test]
+fn what_only_looks_tells_it_too_wherever_the_part_goes() {
+    nothing_is_wrong(Order::is_wrong_as_it_looks);
+}
+
+/// What a way is called, and what the session does next by it.
+type Named = (&'static str, fn() -> Next);
+
+#[test]
+fn what_no_answer_told_is_told_by_the_next() {
+    let ways: [Named; 4] = [
+        ("lost", || Next::SilentOnceDone),
+        ("called off", || Next::Refused(Refusal::CalledOff)),
+        ("given up", || {
+            Next::Refused(Refusal::UserBusy(Busy::InADialog))
+        }),
+        ("done again too often", || {
+            Next::Refused(Refusal::ChangedMeanwhile)
+        }),
+    ];
+    for (way, next) in ways {
+        for (name, arguments) in [("describe_part", json!({})), ("draw_circle", a_circle(2))] {
+            let (mut model, application) = on_the_screen(&a_plate_a_square_and_a_slab());
+            model.done("describe_part", json!({}));
+            application.by_hand(a_circle_in(2));
+            application.window().next = Some(next());
+            sentence(&mut model, name, arguments);
+
+            let said = sentence(&mut model, "draw_circle", a_circle(2));
+
+            says(&said, &["step 9: circle, sketch 3"]);
+            assert_eq!(application.steps().len(), 9, "{way}, {name}");
+            let drawn = model.done("draw_circle", a_circle(2));
+            assert!(drawn.notes.is_empty(), "{way}, {name}: {drawn:?}");
+        }
+    }
+
+    let (mut model, application) = on_the_screen(&a_plate_a_square_and_a_slab());
+    model.done("describe_part", json!({}));
+    application.window().next = Some(Next::SilentOnceDone);
+    sentence(&mut model, "start_sketch", json!({"plane": "xz"}));
+    let said = sentence(&mut model, "draw_circle", a_circle(2));
+    says(&said, &["step 9: sketch 4"]);
+}
+
+#[test]
+fn what_can_be_redone_is_of_what_the_model_knows() {
+    for mut placed in everywhere(a_plate_a_square_and_a_slab) {
+        placed.done("undo", json!({}));
+        placed.by_hand(a_circle_in(2));
+        placed.by_hand(an_undo);
+
+        let said = placed.refused("redo", json!({}));
+
+        says(&said, &["circle, sketch 3"]);
+        assert_eq!(placed.part().history.applied(), 7, "{}", placed.place());
+    }
+}
+
+#[test]
+fn a_file_written_again_as_it_was_refuses_nothing() {
+    let [_, mut in_its_file] = everywhere(a_plate_a_square_and_a_slab);
+    in_its_file.done("describe_part", json!({}));
+    let before = in_its_file.model.disk_bytes();
+    in_its_file.by_hand(|_| {});
+    let after = in_its_file.model.disk_bytes();
+    assert_ne!(before, after, "the fixture writes another hour");
+
+    in_its_file.done("draw_circle", a_circle(2));
 }

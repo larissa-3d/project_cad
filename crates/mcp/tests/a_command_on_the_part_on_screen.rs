@@ -15,6 +15,7 @@
 //!     pub part: Option<PartDocument>,      // the new part; nothing when it only looked
 //!     pub file: Option<Vec<u8>>,           // what an export makes, for the server to write
 //!     pub held: Option<Held>,              // see `a_step_is_held.rs`, and the rest of `Beside`
+//!     pub told: PartTold,                  // see `a_model_is_told_what_changed.rs`
 //! }
 //! Report::done: Option<Where>              // enum Where { OnTheScreen, InTheFile }
 //! ```

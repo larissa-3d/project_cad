@@ -1,7 +1,9 @@
 //! A part read from a STEP or an STL file: the bodies another program drew,
 //! held as they were read.
 
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock};
 
 use chrono::{DateTime, Utc};
 use larissa_solid::{Body, stl};
@@ -20,9 +22,25 @@ pub(super) struct Reference {
     bodies: Vec<Body>,
     /// The STEP file they were read from; nothing for an STL file.
     source: Option<Import>,
+    digest: Arc<OnceLock<u64>>,
 }
 
 impl Reference {
+    /// Of its STEP file, or of its triangles, made at the first call and kept.
+    fn digest(&self) -> u64 {
+        *self.digest.get_or_init(|| match &self.source {
+            Some(source) => source.digest(),
+            None => {
+                let mut digest = DefaultHasher::new();
+                let triangles = self.bodies.iter().flat_map(Body::triangles);
+                for corner in triangles.flatten() {
+                    corner.to_array().map(f64::to_bits).hash(&mut digest);
+                }
+                digest.finish()
+            }
+        })
+    }
+
     /// The file and the body a part made from it stands on, or why none does.
     fn stood_on(&self) -> Result<(&Import, &Body), NotEditable> {
         let source = self.source.as_ref().ok_or(NotEditable::Triangles)?;
@@ -92,6 +110,12 @@ impl PartDocument {
     /// nothing here edits or writes.
     pub fn is_reference(&self) -> bool {
         self.reference.is_some()
+    }
+
+    /// What tells a reference from the same one read from a file written since:
+    /// no step does. Nothing for a part of one's own.
+    pub fn digest_of_the_reference(&self) -> Option<u64> {
+        self.reference.as_ref().map(Reference::digest)
     }
 
     /// Why `made_editable` would refuse the part, asked without making it.
@@ -177,7 +201,11 @@ impl PartDocument {
             |stem| stem.to_string_lossy().into_owned(),
         );
         let mut document = Self::new(name, now);
-        document.reference = Some(Reference { bodies, source });
+        document.reference = Some(Reference {
+            bodies,
+            source,
+            digest: Arc::default(),
+        });
         document
     }
 }

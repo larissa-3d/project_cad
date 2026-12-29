@@ -151,6 +151,14 @@ pub fn a_circle_in(sketch: u32) -> Value {
     json!({"sketch": sketch, "center": {"x": 300.0, "y": 300.0}, "radius": 5.0})
 }
 
+/// The application closed and started again, « Bloc » open on it.
+pub fn started_again_on_the_part(app: App, test: &str, at: &Meeting) -> App {
+    drop(app);
+    let mut app = reached(driver::open_again(test), at);
+    driver::open_the_recent_part(&mut app, "Bloc");
+    app
+}
+
 /// What a server says to the application and hears back, with no session behind
 /// it: what one that lost an answer goes on saying is said here.
 pub struct AServer(Option<TheApplication>);
@@ -169,6 +177,20 @@ impl AServer {
             } => part.path,
             answer => panic!("no part is shown: {answer:?}"),
         }
+    }
+
+    /// The answer to that command, as it goes on the wire, `session` being what
+    /// the session says of itself with it.
+    pub fn gives(
+        &mut self,
+        app: &mut App,
+        (name, arguments): (&str, Value),
+        session: Value,
+    ) -> Value {
+        let mut said = session;
+        said["path"] = json!(self.the_part_shown(app));
+        said["command"] = json!({"name": name, "arguments": arguments});
+        serde_json::to_value(self.asks(app, json!({ "do": said }))).expect("it is written")
     }
 
     pub fn asks(&mut self, app: &mut App, question: Value) -> Answer {

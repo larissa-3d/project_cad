@@ -23,6 +23,10 @@ const DOT_GAP: f32 = 9.0;
 /// How wide the border of a pill floating over a view is drawn.
 const FLOATING_STROKE: f32 = 1.0;
 
+/// How much wider than its row a pill floating over a view is: its margins and
+/// its frame.
+pub const FLOATING_SIDES: f32 = SPACING_XXL + SPACING_M + 2.0 * FLOATING_STROKE;
+
 /// How far below a view's top edge the bottom of a pill floating over it
 /// stands, its row `row_height` tall: its margin, its frame and its row. What
 /// is set at the top of the view and clear of it stands below that.
@@ -147,6 +151,15 @@ pub fn name_and_detail(ui: &mut Ui, name: &str, detail: &str) -> Response {
 /// A short note beside what a pill names, smaller, in the ink it is handed.
 pub fn note(ui: &mut Ui, text: &str, ink: Color32) -> Response {
     ui.label(RichText::new(text).size(TYPOGRAPHY_SIZES_DETAIL).color(ink))
+}
+
+/// The same, no wider than `widest`: cut short, the whole of it on hover and for
+/// whoever reads the screen without seeing it.
+pub fn note_within(ui: &mut Ui, text: &str, ink: Color32, widest: f32) -> Response {
+    let said = RichText::new(text).size(TYPOGRAPHY_SIZES_DETAIL).color(ink);
+    let (cut, widest) = (Some(TextWrapMode::Truncate), widest.max(0.0));
+    let galley = WidgetText::from(said).into_galley(ui, cut, widest, TextStyle::Body);
+    ui.add(Label::new(galley))
 }
 
 /// What a message is said as, which colours its dot, its patch and its text.

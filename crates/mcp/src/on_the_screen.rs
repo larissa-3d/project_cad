@@ -6,12 +6,12 @@ use larissa_part::{Holder, PartDocument};
 use serde_json::json;
 
 use crate::attempt::Attempt;
-use crate::changed_since::{self, Changed};
 use crate::command::Command;
 use crate::held::{self, Held};
 use crate::not_exported::NotExported;
 use crate::on_disk;
 use crate::part_read::PartRead;
+use crate::part_told::{Changed, PartTold, with_what_changed};
 use crate::pictures::Pictures;
 use crate::refusal::Refusal;
 use crate::report::{Note, Report, Where};
@@ -29,6 +29,9 @@ pub struct Done {
     /// What the model holds from now on, for the application to lay on the part
     /// it shows; nothing gives back what it held.
     pub held: Option<Held>,
+    /// The part as the model is told of it by this answer, for its session to
+    /// keep.
+    pub told: PartTold,
 }
 
 /// What the application knows beside the part it lends.
@@ -38,9 +41,9 @@ pub struct Beside<'a> {
     pub selected: &'a Selected,
     /// Which model this one is on the part, whose hold is read there.
     pub by: Holder,
-    /// The part as the model was last told of it: at the last command answered,
-    /// or refused by a sentence that says what changed. Nothing before the first.
-    pub seen: Option<&'a PartDocument>,
+    /// The part as the model was last told of it, by what its session says.
+    /// Nothing before the first answer.
+    pub told: Option<&'a PartTold>,
     /// What the user took back from the model, for as long as its session says
     /// that it holds it: any command tells it.
     pub taken_back: Option<&'a Held>,
@@ -60,6 +63,8 @@ pub fn carry_out_on_the_screen(
     }
     let held = Held::of(part, beside.by);
     let news = news(part, beside, &command, held.as_ref())?;
+    // A release tells nothing: what changed is left for the next command.
+    let told = beside.told.filter(|_| command.releases());
     let command = match command.takes_what_is_selected() {
         true => {
             let read = PartRead::of(part, held.as_ref());
@@ -83,7 +88,11 @@ pub fn carry_out_on_the_screen(
     let OnTheScreen {
         made, held, file, ..
     } = screen;
-    let mut report = report.of(made.as_ref().unwrap_or(part), held.as_ref());
+    let after = made.as_ref().unwrap_or(part);
+    let told = told
+        .cloned()
+        .unwrap_or_else(|| PartTold::of(after, held.as_ref()));
+    let mut report = report.of(after, held.as_ref());
     report.done = Some(Where::OnTheScreen);
     report.notes.extend(news);
     Ok(Done {
@@ -91,12 +100,12 @@ pub fn carry_out_on_the_screen(
         part: made,
         file,
         held,
+        told,
     })
 }
 
 /// What the user did that the model is to be told of: a change by names that may
-/// be old is refused instead, once for all of it. A release tells what changed
-/// to the server alone, which refuses the next change for it.
+/// be old is refused instead, once for all of it.
 fn news(
     part: &PartDocument,
     beside: &Beside<'_>,
@@ -108,52 +117,28 @@ fn news(
         && (changes || command.releases())
     {
         let refusal = taken.taken_back(part);
-        return Err(with_what_changed(refusal, beside.seen, part));
+        return Err(with_what_changed(refusal, beside.told, part));
+    }
+    if command.releases() {
+        return Ok(Vec::new());
     }
     let taken = beside.taken_back.map(|taken| Note::TakenBack {
         held: taken.called(part),
     });
     let mut news = Vec::from_iter(taken);
     let held = held.filter(|_| !command.takes_a_hold());
-    let since = beside.seen.map_or(Changed::Nothing, |seen| {
-        changed_since::since(seen, part, held)
-    });
+    let since = beside
+        .told
+        .map_or(Changed::Nothing, |told| told.since(part, held));
     match since {
         Changed::Nothing => {}
         Changed::InTheWay(changed) if changes => {
-            return Err(Refusal::ChangedSince {
-                version: part.version(),
-                changed: changed.join("; "),
-            });
+            return Err(Refusal::changed_since(part, &changed));
         }
-        Changed::InTheWay(changed) if !command.releases() => {
-            news.push(Note::ChangedSince { changed });
-        }
-        Changed::FurtherOn(changed) | Changed::InTheWay(changed) => {
-            news.push(Note::ChangedFurtherOn { changed });
-        }
+        Changed::InTheWay(changed) => news.push(Note::ChangedSince { changed }),
+        Changed::FurtherOn(changed) => news.push(Note::ChangedFurtherOn { changed }),
     }
     Ok(news)
-}
-
-/// Why the model holds nothing any more, with what changed on the part since it
-/// was `seen`: the model has then seen it as it is.
-pub fn with_what_changed(
-    unheld: Refusal,
-    seen: Option<&PartDocument>,
-    part: &PartDocument,
-) -> Refusal {
-    let since = seen.map(|seen| changed_since::since(seen, part, None));
-    match since {
-        None | Some(Changed::Nothing) => unheld,
-        Some(Changed::FurtherOn(changed) | Changed::InTheWay(changed)) => {
-            Refusal::UnheldAndChanged {
-                unheld: Box::new(unheld),
-                version: part.version(),
-                changed: changed.join("; "),
-            }
-        }
-    }
 }
 
 struct OnTheScreen<'a> {

@@ -21,9 +21,11 @@
 //! nothing with the whole part held, whose work goes on at the end.
 //!
 //! A hold is no change: no step, nothing written, and what can be redone stays.
-//! It follows the work from the screen to the file, and one taken in the file
-//! goes to the screen, by the messages (`what_the_two_sides_say.rs`); one that
-//! was on a screen is never laid on another.
+//! One taken in the file goes to the screen as the part is opened, by the
+//! messages (`what_the_two_sides_say.rs`). One that was on a screen lives with the
+//! part on that screen: the part closed, opened again, its application gone or
+//! started again, it is over, and goes neither to the file nor to another screen.
+//! The model is refused once with the cause and what changed, and may hold again.
 //!
 //! What the application gives and gets, on its side of the conversation:
 //! ```text
@@ -32,10 +34,11 @@
 //! pub struct Beside<'a> {
 //!     pub selected: &'a Selected,
 //!     pub by: Holder,                      // which model this one is on `part`
-//!     pub seen: Option<&'a PartDocument>,  // see `a_model_is_told_what_changed.rs`
+//!     pub told: Option<&'a PartTold>,      // see `a_model_is_told_what_changed.rs`
 //!     pub taken_back: Option<&'a Held>,    // by the user, the model not told yet
 //! }
 //! Done::held: Option<Held>                 // what it holds from now on, for the application to lay
+//! Done::told: PartTold                     // the part as the model is told it by this answer
 //! impl Held {
 //!     pub fn of(part: &PartDocument, by: Holder) -> Option<Held>;
 //!     pub fn laid_on(&self, part: &mut PartDocument, by: Holder) -> Result<(), NotHeld>;
@@ -55,10 +58,14 @@
 //! - the step going away — `a_hold_ends_with_its_step`
 //! - « Reprendre »: the next change is refused once, what only looks notes
 //!   `taken_back {held}` — `what_the_user_took_back_is_told_once`
-//! - `a_hold_goes_with_the_work_to_the_file_and_is_lost_on_the_way_back`, the
-//!   part closed and opened again, or the application started again
-//! - `a_hold_taken_in_the_file_is_laid_once_on_the_screen`: the session goes on
-//!   saying it was, refused as the next command may be
+//! - `a_hold_laid_on_a_screen_ends_with_the_part_on_it`: closed or its
+//!   application gone, whether the work goes on in the file or on a screen again;
+//!   each way with what the user did last is in `a_model_is_told_what_changed.rs`
+//! - `a_hold_taken_in_the_file_is_laid_once_on_the_screen`: refused as the next
+//!   command may be
+//! - laid as soon as the window had it, though the part leaves the screen before
+//!   the answer: `a_hold_the_window_had_is_not_laid_again`; and not before:
+//!   `a_hold_no_window_had_is_still_to_lay`
 //! - `a_hold_is_written_in_no_file`
 //! - « Arrêter » — `a_model_stopped_holds_nothing`
 
@@ -310,37 +317,71 @@ fn what_the_user_took_back_is_told_once() {
 }
 
 #[test]
-fn a_hold_goes_with_the_work_to_the_file_and_is_lost_on_the_way_back() {
+fn a_hold_laid_on_a_screen_ends_with_the_part_on_it() {
     for leaves in [AnApplication::closes_the_part, AnApplication::quits] {
-        let made = a_plate_a_square_and_a_slab();
-        let (mut model, application) = on_the_screen(&made);
-        model.done("hold", json!({"step": "sketch 2"}));
+        for comes_back in [false, true] {
+            let made = a_plate_a_square_and_a_slab();
+            let (mut model, application) = on_the_screen(&made);
+            model.done("hold", json!({"step": "sketch 2"}));
 
-        leaves(&application, &made.disk);
-        let in_the_file = model.done("start_sketch", json!({"plane": "xz"}));
-        assert_eq!(working_at(&in_the_file), "sketch 4");
-        assert_eq!(order_of(&made.in_the_file()), [0, 2, 3, 8, 5, 7]);
+            leaves(&application, &made.disk);
+            if comes_back {
+                application.starts_again_on(made.path(), &made.disk);
+            }
+            let said = sentence(&mut model, "start_sketch", json!({"plane": "xz"}));
 
-        application.starts_again_on(made.path(), &made.disk);
-        let said = sentence(&mut model, "start_sketch", json!({"plane": "xz"}));
+            says(&said, &["closed", "you hold nothing any more"]);
+            assert!(!said.contains("took"), "{said}");
+            let part = || match comes_back {
+                true => application.part(),
+                false => made.in_the_file(),
+            };
+            assert_eq!(part().history.applied(), 8, "refused, and done");
+            assert!(part().holders().is_empty(), "laid again");
+            let after = model.done("start_sketch", json!({"plane": "xz"}));
+            assert_eq!(working_at(&after), Value::Null);
+            assert_eq!(order_of(&part()), [0, 2, 3, 5, 7, 8]);
 
-        says(&said, &["closed", "you hold nothing any more"]);
-        assert!(!said.contains("took"), "{said}");
-        let part = application.part();
-        assert_eq!(order_of(&part), [0, 2, 3, 8, 5, 7], "refused, and done");
-        assert!(part.holders().is_empty(), "laid again");
-        let after = model.done("start_sketch", json!({"plane": "xz"}));
-        assert_eq!(working_at(&after), Value::Null);
-        assert_eq!(order_of(&application.part()), [0, 2, 3, 8, 5, 7, 9]);
-
-        model.done("hold", json!({"step": "sketch 2"}));
-        application.takes_back();
-        sentence(&mut model, "start_sketch", json!({"plane": "yz"}));
-        leaves(&application, &made.disk);
-        let after = model.done("start_sketch", json!({"plane": "yz"}));
-        assert_eq!(working_at(&after), Value::Null, "taken back, and held");
-        assert_eq!(order_of(&made.in_the_file()), [0, 2, 3, 8, 5, 7, 9, 10]);
+            let again = model.done("hold", json!({"step": "sketch 2"}));
+            assert_eq!(working_at(&again), "sketch 2", "it may hold again");
+            let drawn = model.done("draw_circle", a_circle(2));
+            assert_eq!(working_at(&drawn), "sketch 2");
+        }
     }
+}
+
+#[test]
+fn a_hold_the_window_had_is_not_laid_again() {
+    let made = a_plate_a_square_and_a_slab();
+    let (mut model, application) = in_a_file(&made);
+    model.done("hold", json!({"step": "sketch 2"}));
+    application.opens(made.path(), &made.disk);
+    application.window().next = Some(Next::LeftOnceTaken);
+
+    let said = sentence(&mut model, "describe_part", json!({}));
+
+    says(&said, &["closed", "you hold nothing any more"]);
+    application.opens(made.path(), &made.disk);
+    let drawn = model.done("draw_circle", a_circle(2));
+    assert_eq!(working_at(&drawn), Value::Null);
+    assert!(application.part().holders().is_empty(), "laid again");
+}
+
+#[test]
+fn a_hold_no_window_had_is_still_to_lay() {
+    let made = a_plate_a_square_and_a_slab();
+    let (mut model, application) = in_a_file(&made);
+    model.done("hold", json!({"step": "sketch 2"}));
+    application.opens(made.path(), &made.disk);
+    application.window().next = Some(Next::NoLongerOpen);
+
+    let drawn = model.done("draw_circle", a_circle(2));
+
+    assert_eq!(working_at(&drawn), "sketch 2", "in the file");
+    application.opens(made.path(), &made.disk);
+    let drawn = model.done("draw_circle", a_circle(2));
+    assert_eq!(working_at(&drawn), "sketch 2", "on the screen");
+    assert_eq!(application.part().holders(), [THE_MODEL]);
 }
 
 #[test]

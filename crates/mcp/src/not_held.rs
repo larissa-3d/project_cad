@@ -23,6 +23,9 @@ pub enum HoldLost {
     /// By the user, or with the application it was on the screen of.
     #[error("nothing was done, the part was closed and opened again: you hold nothing any more")]
     PartClosed,
+    /// The same, the work going on in the file.
+    #[error("nothing was done, the part was closed on the screen: you hold nothing any more")]
+    OffTheScreen,
 }
 
 #[derive(Debug, thiserror::Error)]

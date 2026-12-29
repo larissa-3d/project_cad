@@ -7,20 +7,19 @@ use std::path::{Path, PathBuf};
 use chrono::{DateTime, Utc};
 use larissa_part::{Files, Folders, Holder, PartDocument, Picture};
 
-use crate::application::{Application, Given, Made, RunningApplication, ToDo, Unanswered};
+use crate::application::{Application, Given, Made, RunningApplication, Unanswered};
 use crate::called_off::{CalledOff, OnceLet};
 use crate::command::Command;
-use crate::held::Held;
 use crate::messages::PartOnScreen;
 use crate::on_disk::OnDisk;
 use crate::pictures::{NothingToDrawWith, Pictures};
 use crate::refusal::Refusal;
 use crate::report::Report;
 use crate::selection::NotSelected;
-use untold::Untold;
+pub(crate) use known::Known;
 
 mod in_the_file;
-mod untold;
+mod known;
 
 /// Which model a session is in a file of its own, where nobody else holds
 /// anything.
@@ -42,14 +41,8 @@ pub struct Session<F> {
     /// would not be either, and each part would wait for it.
     cannot_picture: bool,
     application: Application,
-    /// What the model holds on the open part, which goes with the work from the
-    /// screen to the file and back.
-    held: Option<Held>,
-    /// Whether an application had that hold to lay on its screen: it is of that
-    /// screen from then on, and is laid on no other.
-    laid: bool,
-    /// What someone else did to the open part, and the model was not told yet.
-    untold: Option<Untold>,
+    /// Of the open part, wherever it is worked on.
+    known: Known,
 }
 
 /// The part being worked on. Nothing is kept of one on the screen but where its
@@ -59,9 +52,6 @@ enum Open {
     OnTheScreen {
         path: PathBuf,
         mm_per_unit: Option<f64>,
-        /// What its file held when the session last worked on it there, until
-        /// the application is told.
-        known: Option<Vec<u8>>,
     },
 }
 
@@ -87,9 +77,7 @@ impl<F: Files> Session<F> {
             pictures: Box::new(NothingToDrawWith),
             cannot_picture: false,
             application: Application::none(),
-            held: None,
-            laid: false,
-            untold: None,
+            known: Known::default(),
         }
     }
 
@@ -140,44 +128,22 @@ impl<F: Files> Session<F> {
 }
 
 impl<F: Files> Session<F> {
-    /// What the session knows of the part goes with it.
     fn goes_on_the_screen(&mut self, shown: PartOnScreen) {
         let PartOnScreen {
             path, mm_per_unit, ..
         } = shown;
-        let was = self.open.take();
-        let was = was.filter(|open| self.files.is_same_file(open.path(), &path));
-        let known = was.and_then(|open| match open {
-            Open::InItsFile(open) => open.known(),
-            Open::OnTheScreen { known, .. } => known,
-        });
-        self.open = Some(Open::OnTheScreen {
-            path,
-            mm_per_unit,
-            known,
-        });
+        self.open = Some(Open::OnTheScreen { path, mm_per_unit });
     }
 
-    /// Whatever the application answers, it had what the session holds and what
-    /// it knows of the part, unless it does not show that part.
-    pub(super) fn give(&mut self, path: &Path, command: &Command) -> Result<Given, Refusal> {
-        let known = match &self.open {
-            Some(Open::OnTheScreen { known, .. }) => known.clone(),
-            _ => None,
-        };
-        let to_do = ToDo {
-            command,
-            held: self.held.as_ref(),
-            laid: self.laid,
-            known,
-        };
-        let answered = self.application.give(path, to_do, &self.called_off);
-        if !matches!(answered, Ok(Given::NotDone)) {
-            self.laid |= self.held.is_some();
-            if let Some(Open::OnTheScreen { known, .. }) = &mut self.open {
-                *known = None;
-            }
-        }
+    /// Whatever the application answers, its window had what the session holds,
+    /// unless it says that it did not.
+    fn give(&mut self, path: &Path, command: &Command) -> Result<Given, Refusal> {
+        let known = &mut self.known;
+        let answered = self
+            .application
+            .give(path, command, known, &self.called_off);
+        let was_taken = !matches!(answered, Ok(Given::NotDone { was_taken: false }));
+        known.laid |= was_taken && known.held.is_some();
         answered
     }
 }
@@ -200,7 +166,7 @@ impl<F: Files + Folders> Session<F> {
         self.is_still_wanted()?;
         self.application.look(&self.called_off)?;
         if self.application.is_stopped() {
-            self.held = None;
+            self.known.lets_go();
             if !command.only_looks() {
                 return Err(Refusal::Stopped);
             }
@@ -213,6 +179,7 @@ impl<F: Files + Folders> Session<F> {
             if let Some(report) = self.done_on_the_screen(&command)? {
                 return Ok(report);
             }
+            self.is_still_wanted()?;
             if self.open.is_some() && command.takes_what_is_selected() {
                 return Err(NotSelected::NotOnTheScreen.into());
             }
@@ -264,20 +231,19 @@ impl<F: Files + Folders> Session<F> {
         if let Some(to) = command.exports() {
             to.may_be_written(&self.files, &path)?;
         }
-        if command.changes_the_part() {
-            self.refuses_what_is_untold()?;
-        }
-        let Made { report, file, held } = match self.give(&path, command)? {
+        let Made {
+            report,
+            file,
+            held,
+            told,
+        } = match self.give(&path, command)? {
             Given::Done(made) => *made,
-            Given::TakenBack(said) => {
-                self.held = None;
+            Given::RefusedOnce { said, held, told } => {
+                self.known.hears(held, told);
                 return Err(Refusal::SaidByTheApplication(said));
             }
-            Given::NotDone => return Ok(None),
+            Given::NotDone { .. } => return Ok(None),
         };
-        self.laid = held.is_some();
-        self.held = held;
-        let report = self.told_by(command, report);
         if let Some(to) = command.exports() {
             let bytes = file.ok_or(Unanswered::Unreadable)?;
             let lets_write = || self.application.lets_write(&self.called_off);
@@ -285,6 +251,7 @@ impl<F: Files + Folders> Session<F> {
             let written = files.write(to.path, &bytes);
             written.map_err(|error| files.why(error.into()))?;
         }
+        self.known.hears(held, told);
         Ok(Some(report))
     }
 }

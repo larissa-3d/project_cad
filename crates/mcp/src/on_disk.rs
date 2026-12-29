@@ -6,20 +6,16 @@ use std::path::{Path, PathBuf};
 use chrono::{DateTime, Utc};
 use larissa_part::{FileError, Files, NotMade, PartDocument, PartFileError, Picture, is_a_step};
 
-use crate::changed_since::{self, Changed, Told};
 use crate::file_words::FileWhy;
 use crate::not_made_editable::NotMadeEditable;
+use crate::part_told::{Changed, PartTold};
 use crate::refusal::Refusal;
-use crate::report::Note;
 
 pub(crate) struct OnDisk {
     document: PartDocument,
     path: PathBuf,
     seen: Vec<u8>,
     mm_per_unit: Option<f64>,
-    /// Whether the part was read again, the file having changed, and no report
-    /// has said so yet.
-    read_again: bool,
     /// Whether the part was changed here since its picture was last looked to.
     to_picture: bool,
 }
@@ -38,7 +34,6 @@ impl OnDisk {
             path,
             seen: watched.seen(),
             mm_per_unit: None,
-            read_again: false,
             to_picture: false,
         })
     }
@@ -63,7 +58,6 @@ impl OnDisk {
             path,
             seen: watched.seen(),
             mm_per_unit,
-            read_again: false,
             to_picture: false,
         })
     }
@@ -93,7 +87,6 @@ impl OnDisk {
             path,
             seen: bytes,
             mm_per_unit: None,
-            read_again: false,
             to_picture: false,
         })
     }
@@ -104,39 +97,6 @@ impl OnDisk {
 
     pub fn path(&self) -> &Path {
         &self.path
-    }
-
-    /// What the file held when it was last read or written here; nothing of a
-    /// reference, which nobody changes.
-    pub fn known(&self) -> Option<Vec<u8>> {
-        (!self.document.is_reference()).then(|| self.seen.clone())
-    }
-
-    /// Refuses when the file is not what was last read or written here, the
-    /// application having saved the same part, say. The part is then read
-    /// again, so that the next command works on what is there.
-    fn as_last_seen(&mut self, files: &impl Files, now: DateTime<Utc>) -> Result<(), Refusal> {
-        let Some(was) = self.brought_up_to_date(files, now)? else {
-            return Ok(());
-        };
-        let changed = match changed_since::since(&was, &self.document, None) {
-            Changed::Nothing => vec![Told::NoStep.to_string()],
-            Changed::FurtherOn(changed) | Changed::InTheWay(changed) => changed,
-        };
-        Err(Refusal::ChangedSince {
-            version: self.document.version(),
-            changed: changed.join("; "),
-        })
-    }
-
-    /// The next report is to say so.
-    pub fn was_read_again(&mut self) {
-        self.read_again = true;
-    }
-
-    /// The note that the part was read again, once.
-    pub fn say_it_was_read_again(&mut self) -> Option<Note> {
-        std::mem::take(&mut self.read_again).then_some(Note::ReadAgain)
     }
 
     /// Reads the part again when the file is not what was last seen, and gives
@@ -193,13 +153,15 @@ impl OnDisk {
             let mut document = self.document.clone();
             document.set_picture(picture);
             let written = self.write(files, document, now);
-            self.read_again |= matches!(written, Err(Refusal::ChangedSince { .. }));
             self.to_picture = matches!(written, Err(Refusal::File(_)));
         }
     }
 
-    /// Nothing is left to build nor to read when `files` is given the bytes:
-    /// that is where the application is asked for the last time.
+    /// Refuses when the file holds other steps than were last read or written
+    /// here, the application having saved the same part, say. The part is then
+    /// read again, so that the next command works on what is there. Nothing is
+    /// left to build nor to read when `files` is given the bytes: that is where
+    /// the application is asked for the last time.
     fn write(
         &mut self,
         files: &impl Files,
@@ -207,7 +169,12 @@ impl OnDisk {
         now: DateTime<Utc>,
     ) -> Result<(), Refusal> {
         let bytes = bytes_that_read_back(&document, now)?;
-        self.as_last_seen(files, now)?;
+        if let Some(was) = self.brought_up_to_date(files, now)?
+            && let Changed::FurtherOn(changed) | Changed::InTheWay(changed) =
+                PartTold::of(&was, None).since(&self.document, None)
+        {
+            return Err(Refusal::changed_since(&self.document, &changed));
+        }
         files.write(&self.path, &bytes)?;
         self.seen = bytes;
         document.take_holds_of(&self.document);
@@ -226,17 +193,10 @@ pub(crate) fn bytes_that_read_back(
     aside.read_back()
 }
 
-/// The part a file of those bytes holds; nothing when it does not read.
-pub fn part_in(bytes: Vec<u8>) -> Option<PartDocument> {
-    let aside = Aside(RefCell::new(bytes));
-    PartDocument::load(&aside, Path::new(NAMED_AS_A_PART)).ok()
-}
-
 /// A part is only written under the name of one, and goes nowhere here.
 const NAMED_AS_A_PART: &str = "aside.lpart";
 
-/// Where a part is written before its file is touched, and one that came
-/// without its file is read.
+/// Where a part is written before its file is touched.
 #[derive(Default)]
 struct Aside(RefCell<Vec<u8>>);
 
@@ -249,8 +209,8 @@ impl Aside {
 }
 
 impl Files for Aside {
-    fn read(&self, _: &Path) -> Result<Vec<u8>, FileError> {
-        Ok(self.0.borrow().clone())
+    fn read(&self, path: &Path) -> Result<Vec<u8>, FileError> {
+        Err(FileError::Absent(path.to_path_buf()))
     }
 
     fn write(&self, _: &Path, bytes: &[u8]) -> Result<(), FileError> {

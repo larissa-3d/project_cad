@@ -1012,6 +1012,8 @@
   "hold.interrupt": "Interrompre",
   "hold.leave_it": "Laisser continuer",
   "hold.broke": "Le modèle a cassé {what}",
+  "hold.broke_one_more": "Le modèle a cassé {what} et 1 autre",
+  "hold.broke_more": "Le modèle a cassé {what} et {count} autres",
   "hold.show": "Montrer",
   "app.newer_version": "Une version plus récente est disponible : {version}.",
   "app.newer_version_page": "Voir la page de téléchargement",

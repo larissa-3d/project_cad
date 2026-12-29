@@ -33,10 +33,23 @@ pub fn works_on(lang: &Catalogue, document: &PartDocument, held: Hold) -> String
     saying(lang, "hold.pill", &what(lang, document, held))
 }
 
-/// « Le modèle a cassé Extrusion 3 », several steps after commas.
+/// How many of the steps broken are named, the others being counted.
+const NAMED_AT_MOST: usize = 2;
+
+/// « Le modèle a cassé Extrusion 3 », two steps after a comma, the others
+/// counted.
 pub fn broke(lang: &Catalogue, document: &PartDocument, steps: &[u32]) -> String {
-    let names = steps.iter().map(|step| in_the_tree(lang, document, *step));
-    saying(lang, "hold.broke", &names.collect::<Vec<_>>().join(", "))
+    let names = steps.iter().take(NAMED_AT_MOST);
+    let names = names.map(|step| in_the_tree(lang, document, *step));
+    let what = names.collect::<Vec<_>>().join(", ");
+    match steps.len().saturating_sub(NAMED_AT_MOST) {
+        0 => saying(lang, "hold.broke", &what),
+        1 => saying(lang, "hold.broke_one_more", &what),
+        more => {
+            let count = more.to_string();
+            lang.t_with("hold.broke_more", &[("what", &what), ("count", &count)])
+        }
+    }
 }
 
 /// What is held, by the step the model asked for.

@@ -22,7 +22,8 @@ Back to the [crate page](README.md).
   File: `part/src/document/reference.rs`, `part/src/document/recording.rs`,
   `part/src/document/insertion.rs`,
   `part/src/document/variables.rs`
-  Way in: `PartDocument::imported`, `is_reference`, `bodies`, `Refused::Reference`
+  Way in: `PartDocument::imported`, `is_reference`, `digest_of_the_reference`, `bodies`,
+  `Refused::Reference`
 - That reference made a part of its own: a new part whose first step is the import of the STEP file,
   the bytes and the name of which the reference kept, or why it is not made one — an STL, several
   bodies, a file too long. The import is read once for every replay of an open part, never undone nor
@@ -32,7 +33,7 @@ Back to the [crate page](README.md).
   File: `part/src/document/reference.rs`, `part/src/history/import.rs`,
   `part/src/document.rs`, `part/src/compaction.rs`
   Way in: `PartDocument::made_editable`, `why_not_editable`, `NotEditable`, `stands_on_an_import`,
-  `Import`, `Operation::Import`, `StepKind::Import`, `History::import`, `History::floor`,
+  `Import`, `Import::digest`, `Operation::Import`, `StepKind::Import`, `History::import`, `History::floor`,
   `History::can_compact`;
   `part/tests/an_import_is_made_a_part_of_its_own.rs`
 - That part written in the file asked for and named after it: refused at a path that is not a

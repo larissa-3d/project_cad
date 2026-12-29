@@ -2,6 +2,7 @@
 
 use glam::DVec2;
 use larissa_part::{ExtrusionMode, Operation, PartDocument, PointRef, VariableChange};
+use larissa_sketch::PointId;
 
 /// A circle far from everything, in the sketch of that rank.
 pub fn a_circle_in(sketch: usize) -> impl FnOnce(&mut PartDocument) {
@@ -41,6 +42,24 @@ pub fn an_extrusion_raised_to(position: usize, distance: f64) -> impl FnOnce(&mu
             Operation::EditMatter {
                 raised_by,
                 to: Box::new(to),
+            },
+        );
+    }
+}
+
+/// A corner of sketch 3 dragged to that height: read_part has one line for it,
+/// wherever the corner goes.
+pub fn a_move_of_a_corner(up: f64) -> impl FnOnce(&mut PartDocument) {
+    move |part| {
+        records(
+            part,
+            Operation::MovePoint {
+                sketch: 2,
+                point: PointId(0),
+                position: DVec2::new(-10.0, up),
+                merged_into: None,
+                on: Vec::new(),
+                let_go: false,
             },
         );
     }
