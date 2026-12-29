@@ -12,6 +12,7 @@ use crate::report::Report;
 use crate::session::Session;
 
 mod arcs;
+mod changing_pattern;
 mod circles;
 mod corner_cuts;
 mod corners;
@@ -21,14 +22,20 @@ mod drawing;
 mod ellipses;
 mod erasing;
 mod history;
+mod mirroring;
+mod moving;
+mod moving_shapes;
 mod part;
+mod patterns;
 mod points;
 mod reading;
 mod rectangle;
+mod resizing;
 mod rules;
 mod sketch;
 
 use arcs::{DrawArc, DrawArcThrough};
+use changing_pattern::ChangeCircularPattern;
 use circles::{DrawCircle, DrawCircleThrough, DrawTangentCircle};
 use corner_cuts::{ChangeCornerCut, RemoveCornerCuts, SwapChamferSides};
 use corners::{ChamferCorners, FilletCorners};
@@ -38,10 +45,15 @@ use drawing::DrawLine;
 use ellipses::{DrawEllipse, DrawHalfEllipse};
 use erasing::Erase;
 use history::{Redo, Undo};
+use mirroring::Mirror;
+use moving::MovePoint;
+use moving_shapes::{MoveElements, MoveLine, TurnElements};
 use part::{CreatePart, OpenPart};
+use patterns::{CircularPattern, RectangularPattern};
 use points::{DrawPoint, DrawSymmetricLine};
 use reading::DescribeSketch;
 use rectangle::DrawRectangle;
+use resizing::ResizeCurve;
 use rules::{AddRule, MergePoints};
 use sketch::StartSketch;
 
@@ -106,6 +118,15 @@ commands! {
     change_corner_cut: ChangeCornerCut,
     remove_corner_cuts: RemoveCornerCuts,
     swap_chamfer_sides: SwapChamferSides,
+    mirror: Mirror,
+    circular_pattern: CircularPattern,
+    rectangular_pattern: RectangularPattern,
+    change_circular_pattern: ChangeCircularPattern,
+    move_point: MovePoint,
+    move_elements: MoveElements,
+    move_line: MoveLine,
+    turn_elements: TurnElements,
+    resize_curve: ResizeCurve,
     erase: Erase,
     undo: Undo,
     redo: Redo,

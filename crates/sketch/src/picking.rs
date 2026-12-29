@@ -78,12 +78,14 @@ impl Sketch {
     /// rule nothing: they are drawn from the geometry rather than placed. The
     /// origin never moves, so it is never carried.
     pub fn points_of(&self, selection: &[Selection]) -> Vec<PointId> {
+        let mut points = self.points_stood_on(selection);
+        points.retain(|point| !self.is_origin(*point));
+        points
+    }
+
+    /// Every point a selection stands on, the origin among them.
+    pub fn points_stood_on(&self, selection: &[Selection]) -> Vec<PointId> {
         let mut points: Vec<PointId> = Vec::new();
-        let mut take = |point: PointId| {
-            if !self.is_origin(point) && !points.contains(&point) {
-                points.push(point);
-            }
-        };
         for held in selection {
             let leans_on = match held {
                 Selection::Element(element) => self.points_it_leans_on(*element),
@@ -95,7 +97,9 @@ impl Sketch {
                 Selection::Dimension(_) | Selection::Rule(_) => continue,
             };
             for point in leans_on {
-                take(point);
+                if !points.contains(&point) {
+                    points.push(point);
+                }
             }
         }
         points

@@ -2,16 +2,16 @@
 //! or the annotation of a dimension.
 
 use glam::DVec2;
-use larissa_part::Operation;
+use larissa_part::dragging::{PointDrag, can_take, pull_of};
 use larissa_prefs::Modifier;
-use larissa_sketch::{Grip, Pulled, Selection, Sketch, SnapSettings};
+use larissa_sketch::{Grip, Pulled, Selection, SnapSettings};
 
 use crate::screens::SketchContext;
 
 use super::annotation_drag::{drag_annotation, nearest_annotation};
+use super::drag_curve;
 use super::selection_drag::{drag_group, grabbed_group};
 use super::sides::drag_side;
-use super::{drag_curve, held_at_drop};
 
 /// What a drag needs beyond where the cursor is: how far a click reaches, what
 /// a pixel is worth in the drawing, whether the key that pulls a point off
@@ -123,13 +123,9 @@ pub(super) fn drag_point(
         // ellipse carries the curve along, the way a circle's centre carries
         // its rim.
         //
-        // A point held where two things cross reads as settled, and the key
-        // that pulls it off is the one way to move it: without this it could
-        // only ever be freed by deleting the marks that hold it.
-        //
         // A press on a point hung on a cut takes the cut's corner, except
         // with that key: it is how the point is unhung.
-        let settled = sketch.settled_points(context.document.scale());
+        let scale = context.document.scale();
         let pressed_on = match gesture.letting_go {
             true => sketch.nearest_point(pressed, snap),
             false => None,
@@ -140,12 +136,7 @@ pub(super) fn drag_point(
                 from_afar: false,
             })
             .or_else(|| sketch.point_to_drag_at(pressed, snap))
-            .filter(|grip| !sketch.is_origin(grip.point))
-            .filter(|grip| {
-                let holds = sketch.holds_on(grip.point);
-                let stuck = settled.get(grip.point.0).copied().unwrap_or(false) || holds.len() > 1;
-                !stuck || (gesture.letting_go && !holds.is_empty())
-            });
+            .filter(|grip| can_take(sketch, grip.point, gesture.letting_go, scale));
         let dragged_point = grip.map(|grip| grip.point);
         let held_off_by = grip
             .filter(|grip| grip.from_afar)
@@ -170,11 +161,7 @@ pub(super) fn drag_point(
         // What the drag may do is read once, here, off the drawing as the
         // press found it — the drawing the drop will be replayed on.
         if let Some(point) = dragged_point.filter(|_| !carried) {
-            let mut reading = sketch.clone();
-            if gesture.letting_go {
-                reading.let_go(point);
-            }
-            let pull = reading.pull(point, context.document.scale());
+            let pull = pull_of(sketch, point, gesture.letting_go, scale);
             if let Some(state) = context.editor.select_state() {
                 state.pull = Some(pull);
             }
@@ -298,11 +285,18 @@ pub(super) fn drag_point(
         context.editor.snap = None;
     }
     let landing = pull.landing(sketch, hand, cursor, letting_go, &gesture.magnets);
-    let mut settling = sketch.clone();
-    if letting_go {
-        settling.let_go(point);
-    }
-    settling.settle_pulled(&pull, landing, scale);
+    let drag = PointDrag {
+        sketch,
+        index,
+        point,
+        pull: &pull,
+        letting_go,
+        scale,
+    };
+    let settling = drag.settled(landing);
+    let written = response
+        .drag_stopped()
+        .then(|| drag.dropped(&settling, landing, snap));
 
     if !response.drag_stopped() {
         if let Some(state) = context.editor.select_state() {
@@ -320,55 +314,13 @@ pub(super) fn drag_point(
         state.pull = None;
         state.held_off_by = None;
     }
-    // A drag the drawing could not take at all writes nothing: a step that
-    // changes nothing would be what the next undo takes back.
-    let sketch = &context.document.sketches()[index];
-    // Two ends laid on top of each other are one corner, not two. The decision
-    // is taken here, at the drop, and recorded: how close is close enough
-    // depends on the zoom, so re-deriving it on replay could join a different
-    // pair, or none. A point the shape could not take all the way is joined
-    // to nothing, and held by nothing: what the hand is over is not where the
-    // point is.
-    //
-    // It rides in the same step as the drag, because dropping a corner on
-    // another is one gesture and one undo has to take the whole of it back.
-    let arrived = pull.arrived(&settling, landing);
-    let merged_into = pull.joins(&settling, landing, snap, scale);
-    // What the drop leaves the point held by. A point dropped on a trait is
-    // held there exactly as one born on it is — but only a point nothing held
-    // already: one sliding along its own trait would otherwise catch on the
-    // first crossing it went over. Joining another point holds nothing: that
-    // is a merge, and it is the other point that stands there afterwards.
-    let on = match letting_go || merged_into.is_some() || !arrived {
-        true => Vec::new(),
-        false => held_at_drop(sketch, &settling, point, landing),
-    };
-    // A drag that changed nothing — the drawing refused it, and it neither
-    // joined, held nor let go of anything — writes nothing: a step that changes
-    // nothing would be what the next undo takes back.
-    if !letting_go && merged_into.is_none() && on.is_empty() && !reshaped(sketch, &settling) {
-        return false;
+    match written.flatten() {
+        Some(operation) => {
+            context.document.apply(operation);
+            true
+        }
+        None => false,
     }
-    context.document.apply(Operation::MovePoint {
-        sketch: index,
-        point,
-        position: landing,
-        merged_into,
-        on,
-        let_go: letting_go,
-    });
-    true
-}
-
-/// Whether a settling moved anything the drawing had: a point, or the size
-/// of a circle.
-pub(super) fn reshaped(before: &Sketch, after: &Sketch) -> bool {
-    before.points() != after.points()
-        || before
-            .circles()
-            .iter()
-            .zip(after.circles())
-            .any(|(one, other)| one.radius != other.radius)
 }
 
 #[cfg(test)]

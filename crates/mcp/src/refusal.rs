@@ -49,7 +49,7 @@ pub enum Refusal {
     Aligned,
     #[error("a shape takes two or three {what}, not {got}")]
     NotTwoOrThree { what: &'static str, got: usize },
-    #[error("{0} is not a line: a circle is tangent to lines")]
+    #[error("{0} is not a line")]
     NotALine(String),
     #[error("two lines touch four circles: say near, a place close to the one meant")]
     NoNear,
@@ -93,9 +93,9 @@ pub enum Refusal {
     AlreadyWritten(String),
     #[error("{0} cannot be merged with itself")]
     SamePoint(String),
-    #[error("the origin stays: it cannot be erased, nor dropped in a merge, only kept")]
+    #[error("the origin stays: it cannot be moved nor erased, and a merge can only keep it")]
     OriginStays,
-    #[error("nothing is named to take away")]
+    #[error("nothing is named in the list: name at least one thing")]
     NothingNamed,
     #[error("{0} is not a corner cut: say cut 1, as describe_sketch lists it")]
     NotACut(String),
@@ -152,6 +152,46 @@ pub enum Refusal {
     NothingCrosses,
     #[error("a circle or an ellipse passes there, and cannot be split: trim it instead")]
     RoundCrossing,
+    #[error("{0} is not a line: say a line of the sketch, x axis or y axis")]
+    NotAnAxis(String),
+    #[error("count has to be a whole number, not {0}")]
+    CountNotWhole(f64),
+    #[error("count has to be at least {least}, the original among them, not {got}")]
+    TooFewCopies { least: usize, got: f64 },
+    #[error("a count of 1 each way is the original alone: give a count of 2 or more")]
+    NothingRepeated,
+    #[error("step has to be other than 0 where count is more than 1: the copies would pile up")]
+    NoStepBetween,
+    #[error("an angle of {0} degrees from one copy to the next puts them all on the original")]
+    NoAngleBetweenCopies(f64),
+    #[error("give either angle_between or total_angle, one of the two")]
+    OneAngle,
+    #[error("the part has no step {0}")]
+    NoSuchStep(usize),
+    #[error("step {0} is not a circular pattern in effect: describe_sketch lists those there are")]
+    NotACircularPattern(usize),
+    #[error("give at least one of count, angle_between, total_angle, centre and elements")]
+    NoPatternValue,
+    #[error("the pattern of step {0} already stands with those values")]
+    PatternAlreadySo(usize),
+    #[error("{0} is a copy that pattern laid: name what it was copied from")]
+    OwnCopy(String),
+    #[error("nothing would change: {0} is that way already")]
+    NothingMoved(String),
+    #[error("{0} cannot go there: a rule, a value or a fixed point holds it back")]
+    CannotGo(String),
+    #[error("{0} cannot go there, held as it is: let_go pulls it off what holds it")]
+    HeldStill(String),
+    #[error("{0} is the centre of a curve and carries it: give x and y alone, then merge_points")]
+    CarriesItsCurve(String),
+    #[error("let_go leaves the point held by nothing: move it to a place it is not held at")]
+    LetGoHolds,
+    #[error("by is not square to {line}; the part of it that is: x {x}, y {y}")]
+    NotSquare { line: String, x: f64, y: f64 },
+    #[error("{0} is an axis of an ellipse and no side: use move_elements or resize_curve")]
+    AxisOfAnEllipse(String),
+    #[error("{0} is no curve to resize: say a circle, an arc or an ellipse")]
+    NotResizable(String),
     #[error("the edge cannot be cut that way: {0:?}")]
     BlendDeclined(larissa_solid::Declined),
     #[error("the part does not take that step")]

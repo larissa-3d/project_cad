@@ -1,7 +1,7 @@
 use larissa_part::Formula;
 use larissa_sketch::{Element, PointId, Sketch, ToolState};
 
-use super::{CopyPanel, CopySlot, CopyTarget, Rotation, ends};
+use super::{CopyPanel, CopySlot, CopyTarget, Rotation};
 use crate::screens::sketch::{SketchEditor, Tool};
 
 impl Rotation {
@@ -34,7 +34,7 @@ impl SketchEditor {
         self.tool_state = ToolState::Copying;
         let brought_in = elements
             .iter()
-            .flat_map(|held| ends(sketch, *held))
+            .flat_map(|held| sketch.ends_brought_by(*held))
             .filter(|end| elements.contains(&Element::Point(*end)))
             .collect();
         let mut panel = CopyPanel::opened(Tool::CircularPattern, elements);

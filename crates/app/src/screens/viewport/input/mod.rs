@@ -98,7 +98,7 @@ mod sides;
 mod following;
 mod landing;
 use following::follow_the_cursor;
-pub(crate) use landing::{born_at, held_at_drop, landed_on, point_ref_at};
+pub(crate) use landing::{born_at, landed_on, point_ref_at};
 
 pub(crate) fn handle_sketch_input(
     ui: &egui::Ui,

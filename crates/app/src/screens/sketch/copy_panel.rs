@@ -259,13 +259,13 @@ impl CopyPanel {
     /// point picked on its own is never let go by a trait.
     pub(crate) fn toggle(&mut self, element: Element, sketch: &Sketch) {
         let Some(rank) = self.elements.iter().position(|held| *held == element) else {
-            self.elements.push(element);
-            for end in ends(sketch, element) {
-                if !self.elements.contains(&Element::Point(end)) {
-                    self.elements.push(Element::Point(end));
-                    self.brought_in.push(end);
-                }
-            }
+            let taken = sketch.taken_with(element, &self.elements);
+            let ends = taken.iter().skip(1).filter_map(|end| match end {
+                Element::Point(end) => Some(*end),
+                _ => None,
+            });
+            self.brought_in.extend(ends);
+            self.elements.extend(taken);
             return;
         };
         self.elements.remove(rank);
@@ -275,9 +275,10 @@ impl CopyPanel {
         let still: Vec<PointId> = self
             .elements
             .iter()
-            .flat_map(|held| ends(sketch, *held))
+            .flat_map(|held| sketch.ends_brought_by(*held))
             .collect();
-        let freed: Vec<PointId> = ends(sketch, element)
+        let freed: Vec<PointId> = sketch
+            .ends_brought_by(element)
             .into_iter()
             .filter(|end| self.brought_in.contains(end) && !still.contains(end))
             .collect();
@@ -373,15 +374,5 @@ impl SketchEditor {
             return Vec::new();
         };
         panel.picked().map(Selection::Element).collect()
-    }
-}
-
-fn ends(sketch: &Sketch, element: Element) -> Vec<PointId> {
-    match element {
-        Element::Segment(side) => sketch
-            .segments()
-            .get(side.0)
-            .map_or_else(Vec::new, |side| vec![side.start, side.end]),
-        _ => Vec::new(),
     }
 }

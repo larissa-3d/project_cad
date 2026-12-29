@@ -18,13 +18,15 @@ claude mcp add larissa -- <path>/larissa-3d --mcp
 | --- | --- | --- |
 | The one table of the commands: name, arguments, what carries each out | `mcp/src/command.rs` | `commands!`, `Command::tools`, `Command::read` |
 | The commands themselves, by subject | `mcp/src/command/` | one struct of arguments and its `Carried` each; the shapes (`points`, `rectangle`, `circles`, `arcs`, `ellipses`) lay what `larissa_part::shapes` lays for the tools; `dimensions`, `rules` and `erasing` ask `PartDocument::typed_value`, `rule_asked` and `erasure_of`; `corners` and `corner_cuts` ask `cut_fits` and `Sketch::whole_group_at`; `cutting` asks `trim_at` and `Sketch::crossing_at` |
+| The commands that copy, and those that move, turn or resize | `mcp/src/command/` | `mirroring`, `patterns` and `changing_pattern` ask `mcp/src/copies.rs`; `moving`, `moving_shapes` and `resizing` ask `larissa_part::dragging` |
 | Which cut the values given are of, and their names both ways | `mcp/src/cut_values.rs` | `CutValues::read`, `named`, `CutKind` |
+| What the mirror and the patterns share: the things copied with their ends, a whole count, the angle between copies or in total, the cap at a full turn, the names laid | `mcp/src/copies.rs` | `originals`, `Count`, `Angle`, `within_a_turn`, `laid` |
 | What left a sketch besides what was asked | `mcp/src/gone.rs` | `besides` |
 | The open part, a command tried on a copy then kept and saved, or dropped | `mcp/src/session.rs` | `Session::carry_out`, `Session::change` |
 | The copy a command works on, its operations folded into one step | `mcp/src/attempt.rs` | `Attempt::apply`, `drawn_in`, `go_to` |
 | What a command did besides: a scale defined, a later step broken, a corner cut with no room left | `mcp/src/consequences.rs` | `between` |
 | The file beside the open part, and whether something else changed it | `mcp/src/on_disk.rs` | `OnDisk::as_last_seen` |
-| A sketch read back: points, lines, curves, corner cuts, areas, rules, dimensions, freedom | `mcp/src/describing.rs` | `describing::sketch`, `describing/rules.rs`, `describing/cuts.rs` |
+| A sketch read back: points, lines, curves, corner cuts, patterns, mirrors, areas, rules, dimensions, freedom | `mcp/src/describing.rs` | `describing::sketch`, `describing/rules.rs`, `describing/cuts.rs`, `describing/copies.rs` |
 | What things are called: `sketch 2`, `line 3`, `origin`, `x axis`, `cut 1`, `cut 1 centre` | `mcp/src/names.rs` | `sketch`, `element`, `point`, `curve`, `corner_cut`, `cut_point`, `made_between` |
 | A place, and what a point laid there joins or is held on; a point laid on one a corner cut offers | `mcp/src/place.rs` | `Place::landing`, over `larissa_part::landing`; `hung_on_a_cut` |
 | Millimetres to units, a size given as a number or a formula | `mcp/src/measures.rs` | `to_units`, `Size::read` |
@@ -57,6 +59,12 @@ claude mcp add larissa -- <path>/larissa-3d --mcp
 - Corners that are already one group of the same kind of cut are not cut again:
   `fillet_corners` and `chamfer_corners` refuse and point to
   `change_corner_cut`, which changes them in place as the tool does by hand.
+- A move the drawing did not take is refused, as a drag of it writes nothing;
+  one it took part of the way is kept, with a note `landed_elsewhere`.
+- A fixed thing named by `move_point` or `move_elements` follows and is fixed
+  there, as one grabbed by hand does
+  ([what gives way first](../sketch/what_gives_way_first.md)); `move_line` and
+  `turn_elements` refuse it, as the side pulled or slid by hand does.
 - A sentence is written in a `///` or an `#[error(…)]` and nowhere else.
 
 Read [`code-map.md`, The invariants](../../code-map.md#the-invariants), and the

@@ -48,6 +48,17 @@ pub enum Note {
     /// The corner no longer has room for that cut, and is drawn sharp until it
     /// has.
     CutDoesNotFit { sketch: u32, cut: String },
+    /// More copies were asked than a full turn holds, so far apart: the full
+    /// turn is laid.
+    Capped {
+        asked: usize,
+        laid: usize,
+        degrees: f64,
+    },
+    /// What holds that point kept it from the place asked: it stands there.
+    LandedElsewhere { point: String, x: f64, y: f64 },
+    /// `let_go` did not pull the point off that rule.
+    StillHeld { point: String, rule: String },
     /// Another part goes by that name in the folder: this one has a number.
     NameTaken { asked: String },
     /// A size of that step no longer comes to anything it can use.

@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 
 use crate::names::{of_dimension, of_element, of_rule, sketch_number};
 
+mod copies;
 mod cuts;
 pub(crate) mod rules;
 
@@ -22,6 +23,8 @@ pub(crate) fn sketch(document: &PartDocument, rank: usize) -> Value {
         "arcs": arcs(drawing, scale),
         "ellipses": ellipses(drawing),
         "cuts": cuts::cuts(document, rank),
+        "patterns": copies::patterns(document, rank),
+        "mirrors": copies::mirrors(document, rank),
         "areas": areas(drawing, scale),
         "dimensions": dimensions(document, rank),
         "rules": rules(drawing),

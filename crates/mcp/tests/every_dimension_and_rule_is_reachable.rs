@@ -18,10 +18,14 @@
 //!   `rule_intent` makes of the same picks, and a point held on an axis by
 //!   `draw_point` —
 //!   `every_rule_a_user_can_lay_is_reachable_by_name`
-//! - what is laid by commands that come in later slices (fillet, trim, mirror)
-//!   is named, and those commands must exist once they are written —
+//! - what is laid by other commands than the rule tool (trim, fillet, mirror)
+//!   is named, and those commands exist —
 //!   `the_rules_laid_by_other_commands_have_their_command`
-//!   (ignored until the last of them exists)
+//! - every sketch gesture the application's tools write besides the drawing,
+//!   dimensioning, rule and corner cut ones held above (the copies, the drags,
+//!   the resizes) is named with the command that answers it, the operation read
+//!   again from the source of `Operation` so that a rename fails by name —
+//!   `the_copies_and_the_drags_of_the_hand_have_their_command`
 
 mod a_model_at_work;
 
@@ -656,7 +660,6 @@ const LATER: [Later; 6] = [
 ];
 
 #[test]
-#[ignore = "waits for the slices that bring trim, fillet_corners and mirror"]
 fn the_rules_laid_by_other_commands_have_their_command() {
     let known: Vec<&str> = Command::tools().iter().map(|tool| tool.name).collect();
     for later in LATER {
@@ -665,6 +668,42 @@ fn the_rules_laid_by_other_commands_have_their_command() {
             "{} is laid by {}, which is not a command yet",
             later.rule,
             later.command
+        );
+    }
+}
+
+const OPERATIONS: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../part/src/history/operation.rs"
+));
+
+/// What the hand lays or drags in a sketch besides what the tables above hold,
+/// the operation it writes and the command of the model that writes it too.
+const GESTURES: [(&str, &str); 11] = [
+    ("HeldMirror", "mirror"),
+    ("CircularPattern", "circular_pattern"),
+    ("RectangularPattern", "rectangular_pattern"),
+    ("PatternChange", "change_circular_pattern"),
+    ("MovePoint", "move_point"),
+    ("MoveMany", "move_elements"),
+    ("MoveSegment", "move_line"),
+    ("TurnShape", "turn_elements"),
+    ("ResizeCircle", "resize_curve"),
+    ("ResizeArc", "resize_curve"),
+    ("ResizeEllipse", "resize_curve"),
+];
+
+#[test]
+fn the_copies_and_the_drags_of_the_hand_have_their_command() {
+    let known: Vec<&str> = Command::tools().iter().map(|tool| tool.name).collect();
+    for (operation, command) in GESTURES {
+        assert!(
+            OPERATIONS.contains(&format!("\n    {operation}")),
+            "{operation} is no variant of Operation any more: the table of gestures is stale"
+        );
+        assert!(
+            known.contains(&command),
+            "{operation} is written by the application, and {command} is not a command yet"
         );
     }
 }

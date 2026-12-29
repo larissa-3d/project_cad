@@ -6,7 +6,7 @@
 //! made either way holds together alike.
 
 use glam::DVec2;
-use larissa_sketch::{Sketch, Support};
+use larissa_sketch::{PointId, Sketch, Support};
 
 use crate::history::PointRef;
 
@@ -36,4 +36,35 @@ pub fn joined_or_born(sketch: &Sketch, place: DVec2, reach: f64) -> PointRef {
         Some(point) => PointRef::Existing(point),
         None => born_at(sketch, place),
     }
+}
+
+/// What a point the drawing already has is held by, once dropped there.
+pub fn dropped_on(sketch: &Sketch, point: PointId, place: DVec2) -> Vec<Support> {
+    let mut on = sketch.supports_for(point, place);
+    on.truncate(AT_A_CROSSING);
+    on
+}
+
+/// What a dragged point is held by, dropped at `landing`: what ran through
+/// the place before the drag and still does in the drawing it `settled` — the
+/// one shown and the one the replay rebuilds, so every hold laid is met
+/// there. A trait the settling moved away is not held on, nor one the point
+/// was carried onto by its own rule, a trait's middle or a tangency's contact.
+/// A point something held `before` takes nothing but a middle: one sliding
+/// along its own trait would otherwise catch on the first crossing it went
+/// over, while the « 1/2 » shown as it passes a middle has to mean something.
+pub fn held_at_drop(
+    before: &Sketch,
+    settled: &Sketch,
+    point: PointId,
+    landing: DVec2,
+) -> Vec<Support> {
+    let held = before.holds_on(point);
+    let was_there = dropped_on(before, point, landing);
+    dropped_on(settled, point, landing)
+        .into_iter()
+        .filter(|support| was_there.contains(support))
+        .filter(|support| held.is_empty() || matches!(support, Support::Middle(_)))
+        .filter(|support| !held.contains(support))
+        .collect()
 }

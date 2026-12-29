@@ -5,8 +5,8 @@
 
 use larissa_part::PartDocument;
 use larissa_sketch::{
-    ArcId, CircleId, CornerCutId, CutPoint, DimensionTarget, Element, EllipseId, PointId, RulePick,
-    SegmentId, Selection, Sketch, SketchAxis, Support,
+    ArcId, ChosenAxis, CircleId, CornerCutId, CutPoint, DimensionTarget, Element, EllipseId,
+    PointId, RulePick, SegmentId, Selection, Sketch, SketchAxis, Support,
 };
 
 use crate::refusal::Refusal;
@@ -230,6 +230,28 @@ pub(crate) fn erasable(sketch: &Sketch, name: &str) -> Result<Selection, Refusal
     match element(sketch, name)? {
         Element::Point(ORIGIN) => Err(Refusal::OriginStays),
         drawn => Ok(Selection::Element(drawn)),
+    }
+}
+
+/// Anything of a sketch that stands on points, and so can be moved.
+pub(crate) fn movable(sketch: &Sketch, name: &str) -> Result<Selection, Refusal> {
+    match erasable(sketch, name)? {
+        Selection::Dimension(_) | Selection::Rule(_) => Err(Refusal::NotAName(name.to_string())),
+        stands => Ok(stands),
+    }
+}
+
+/// What a mirror lies across or a pattern runs along: a line, or an axis of
+/// the sketch.
+pub(crate) fn line_or_axis(sketch: &Sketch, name: &str) -> Result<ChosenAxis, Refusal> {
+    match name.trim() {
+        "x axis" => return Ok(ChosenAxis::Sketch(SketchAxis::U)),
+        "y axis" => return Ok(ChosenAxis::Sketch(SketchAxis::V)),
+        _ => {}
+    }
+    match element(sketch, name)? {
+        Element::Segment(line) => Ok(ChosenAxis::Trait(line)),
+        _ => Err(Refusal::NotAnAxis(name.to_string())),
     }
 }
 

@@ -15,6 +15,7 @@ mod cutting;
 mod descent;
 pub(crate) mod dimensioning;
 mod document;
+pub mod dragging;
 #[cfg(any(test, feature = "test-support"))]
 mod drawn_to_order;
 mod erasing;

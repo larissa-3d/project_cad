@@ -65,11 +65,11 @@ Back to the [crate page](README.md).
 | Canvas: a circular pattern laid already taken up again in its panel, on its values in effect; the angle read back from a written step, the direction carrying the sign | `app/src/screens/viewport/input/copying/reopening.rs`, `app/src/screens/sketch/copy_panel/reopened.rs` | `reopen_pattern`, `Rotation::read_back`, `open_pattern_panel` |
 | Canvas: which closed areas an extrusion is offered, and which one a click takes | `app/src/screens/viewport/input/areas.rs` | `pick_areas` |
 | Canvas: drawing a circle, an arc or an ellipse to another size by its curve, or turning it | `app/src/screens/viewport/input/resizing.rs` | `drag_curve` |
-| Canvas: a side pulled across or slid along, and the step it writes — a curve slid round's too | `app/src/screens/viewport/input/sides.rs` | `drag_side`, `side_operation`, `turn_operation`, `curve_turn_operation`, `resize_operation` |
-| Canvas: what a drag takes hold of and moves | `app/src/screens/viewport/input/dragging.rs` | `drag_point`, `letting_go`, `reshaped` |
+| Canvas: a side pulled across or slid along; the step it writes is `part/src/dragging.rs`'s | `app/src/screens/viewport/input/sides.rs` | `drag_side` |
+| Canvas: what a drag takes hold of and moves; what it writes is `part/src/dragging.rs`'s | `app/src/screens/viewport/input/dragging.rs` | `drag_point`, `letting_go` |
 | Canvas: a selection pressed on and moved as one block | `app/src/screens/viewport/input/selection_drag.rs` | `grabbed_group`, `drag_group` |
 | Canvas: moving an annotation, finding the one under the cursor | `app/src/screens/viewport/input/annotation_drag.rs` | `drag_annotation`, `nearest_annotation`, `annotation_position` |
-| Canvas: what a point laid down by a tool lands on, read by `part/src/landing.rs`, and what a dragged one is held by once dropped | `app/src/screens/viewport/input/landing.rs` | `held_at_drop`, `point_ref_at` |
+| Canvas: what a point laid down by a tool lands on, read by `part/src/landing.rs` | `app/src/screens/viewport/input/landing.rs` | `point_ref_at` |
 | Canvas: the camera's own gestures — orbit, pan, wheel, trackpad | `app/src/screens/viewport/navigation.rs` | `handle_navigation`, `advance_transition`, `ScrollInput` |
 | Canvas: what a box catches, and what deleting takes with it | `app/src/screens/viewport/input/selecting.rs` | `band_select`, `erase` |
 | Canvas: one click of the smart dimension tool | `app/src/screens/viewport/input/measure.rs` | `measure`, `place_dimension`, `measure_preview` |

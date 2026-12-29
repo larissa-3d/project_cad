@@ -8,7 +8,7 @@ fn names(elements: impl IntoIterator<Item = Element>) -> Vec<String> {
     elements.into_iter().map(of_element).collect()
 }
 
-fn axis(axis: ChosenAxis) -> String {
+pub(super) fn axis(axis: ChosenAxis) -> String {
     match axis {
         ChosenAxis::Trait(id) => of_element(Element::Segment(id)),
         ChosenAxis::Sketch(axis) => of_axis(axis),

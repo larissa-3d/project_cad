@@ -16,7 +16,7 @@ use crate::names;
 use crate::refusal::Refusal;
 
 /// How near coordinates have to fall to be on something, in millimetres.
-const FALLS_ON: f64 = 1e-6;
+pub(crate) const FALLS_ON: f64 = 1e-6;
 
 /// The same once the model has said what they are on: it writes rounded
 /// numbers, and a place on a circle seldom is one.
@@ -118,6 +118,15 @@ impl<'a> Landed<'a> {
 }
 
 impl Place {
+    /// Whether the model said what is there, rather than where alone.
+    pub(crate) fn says_what_is_there(&self) -> bool {
+        self.point.is_some() || self.on.is_some()
+    }
+
+    pub(crate) fn asks_to_be_held(&self) -> bool {
+        self.on.is_some()
+    }
+
     pub(crate) fn landing(
         &self,
         document: &PartDocument,

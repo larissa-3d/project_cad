@@ -7,12 +7,12 @@
 //! a drag resizes — and the centre still carries the whole shape.
 
 use glam::DVec2;
+use larissa_part::dragging::{curve_turn_operation, resize_operation};
 use larissa_sketch::{CurveDrag, Curved};
 
 use crate::screens::SketchContext;
 
 use super::dragging::Gesture;
-use super::sides::{curve_turn_operation, resize_operation};
 
 /// One frame of that drag: shown as the curve the release would draw, written
 /// once on release, as a single entry in the history.

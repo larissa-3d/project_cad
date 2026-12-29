@@ -59,19 +59,10 @@ impl Sketch {
     /// whose two ends can no longer move has nowhere to go: a press on it
     /// still pulls a box, as it always did.
     pub fn pulled_at(&self, place: DVec2, reach: f64, millimeters_per_unit: f64) -> Option<Pulled> {
-        let settled = self.settled_points(millimeters_per_unit);
-        let pinned = self.pinned_points();
-        let stuck = |point: PointId| {
-            settled.get(point.0).copied().unwrap_or(false)
-                || pinned.get(point.0).copied().unwrap_or(false)
-        };
         let side = self
             .nearest_segment(place, reach)
             .filter(|side| self.ellipse_of_axis(*side).is_none())
-            .filter(|side| {
-                let line = self.segments()[side.0];
-                !(stuck(line.start) && stuck(line.end))
-            })
+            .filter(|side| self.has_an_end_to_move(*side, millimeters_per_unit))
             .map(|side| (Pulled::Side(side), self.off_the_side(side, place)));
         let curve = self
             .curve_at(place, reach)
@@ -81,6 +72,18 @@ impl Sketch {
             .flatten()
             .min_by(|one, other| one.1.total_cmp(&other.1))
             .map(|(pulled, _)| pulled)
+    }
+
+    /// Whether one end of a side at least can still move.
+    pub fn has_an_end_to_move(&self, side: SegmentId, millimeters_per_unit: f64) -> bool {
+        let settled = self.settled_points(millimeters_per_unit);
+        let pinned = self.pinned_points();
+        let stuck = |point: PointId| {
+            settled.get(point.0).copied().unwrap_or(false)
+                || pinned.get(point.0).copied().unwrap_or(false)
+        };
+        let line = self.segments()[side.0];
+        !(stuck(line.start) && stuck(line.end))
     }
 
     fn off_the_side(&self, side: SegmentId, place: DVec2) -> f64 {

@@ -7,6 +7,7 @@
 mod attempt;
 mod command;
 mod consequences;
+mod copies;
 mod cut_values;
 mod describing;
 mod gone;

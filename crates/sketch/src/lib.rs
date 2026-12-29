@@ -76,6 +76,7 @@ mod solver;
 mod splitting;
 mod symmetric;
 mod symmetry;
+mod taking;
 mod tool;
 mod trimming;
 mod turning;

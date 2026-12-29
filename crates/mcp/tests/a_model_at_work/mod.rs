@@ -263,6 +263,15 @@ pub fn laid_at(point: &PointRef) -> DVec2 {
     }
 }
 
+/// The notes of a report, each as the model reads it.
+pub fn notes_of(report: &Report) -> Vec<Value> {
+    serde_json::to_value(&report.notes)
+        .expect("notes are written")
+        .as_array()
+        .expect("a list of notes")
+        .clone()
+}
+
 pub fn texts(list: &Value) -> Vec<&str> {
     list.as_array()
         .unwrap_or_else(|| panic!("not a list: {list}"))
@@ -272,4 +281,5 @@ pub fn texts(list: &Value) -> Vec<&str> {
 }
 
 pub mod a_drawing;
+pub mod copies;
 pub mod corners;

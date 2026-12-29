@@ -1,11 +1,17 @@
 //! A side pressed and pulled: across it travels and the shape stretches,
 //! along itself it turns the shape it belongs to. What it does is the
-//! drawing's to say (`Sketch::side_drag`); what is here is the frame — the
-//! preview shown while the hand moves, and the step written once on release.
+//! drawing's to say (`Sketch::side_drag`), and what it writes
+//! `larissa_part::dragging`'s; what is here is the frame — the preview shown
+//! while the hand moves, and the step written once on release.
 
+#[cfg(test)]
 use larissa_part::Operation;
-use larissa_part::history::EllipseResize;
-use larissa_sketch::{Curved, LengthOutcome, SegmentId, SideDrag, Turn};
+use larissa_part::dragging::side_operation;
+#[cfg(test)]
+use larissa_part::dragging::{curve_turn_operation, turn_operation};
+#[cfg(test)]
+use larissa_sketch::Turn;
+use larissa_sketch::{LengthOutcome, SegmentId, SideDrag};
 
 use crate::screens::SketchContext;
 
@@ -65,74 +71,6 @@ pub(super) fn drag_side(
             true
         }
         None => false,
-    }
-}
-
-/// The step a side drag writes, or nothing when the hand came back to where
-/// it pressed.
-pub(super) fn side_operation(index: usize, side: SegmentId, drag: &SideDrag) -> Option<Operation> {
-    match drag {
-        SideDrag::Across { by } => (by.length() > 1e-9).then_some(Operation::MoveSegment {
-            sketch: index,
-            segment: side,
-            by: *by,
-        }),
-        SideDrag::Along(turn) => turn_operation(index, turn),
-    }
-}
-
-/// The step a turn writes, or nothing for a turn of nothing.
-pub(super) fn turn_operation(index: usize, turn: &Turn) -> Option<Operation> {
-    (turn.angle.abs() > 1e-12).then(|| Operation::TurnShape {
-        sketch: index,
-        points: turn.points.clone(),
-        about: turn.about,
-        angle: turn.angle,
-    })
-}
-
-/// The step a curve slid round writes: its turn and the size it was drawn
-/// to, each only when the drawing took it, as one step undone whole. A size
-/// given back, or the size the curve already had, is no step; nothing taken
-/// is nothing written.
-pub(super) fn curve_turn_operation(
-    index: usize,
-    curve: Curved,
-    turn: &Turn,
-    turned: LengthOutcome,
-    resized: Option<(f64, LengthOutcome)>,
-) -> Option<Operation> {
-    let mut done: Vec<Operation> = Vec::new();
-    if turned == LengthOutcome::Exact {
-        done.extend(turn_operation(index, turn));
-    }
-    if let Some((reach, LengthOutcome::Exact)) = resized {
-        done.push(resize_operation(index, curve, reach));
-    }
-    match done.len() {
-        0 | 1 => done.pop(),
-        _ => Some(Operation::Gesture(done)),
-    }
-}
-
-/// The step that draws `curve` to `reach`.
-pub(super) fn resize_operation(index: usize, curve: Curved, reach: f64) -> Operation {
-    match curve {
-        Curved::Circle(circle) => Operation::ResizeCircle {
-            sketch: index,
-            circle,
-            reach,
-        },
-        Curved::Arc(arc) => Operation::ResizeArc {
-            sketch: index,
-            arc,
-            reach,
-        },
-        Curved::Ellipse(ellipse) => Operation::ResizeEllipse(EllipseResize {
-            sketch: index,
-            ellipse,
-            reach,
-        }),
     }
 }
 

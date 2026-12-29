@@ -15,6 +15,7 @@ Back to the [crate page](README.md).
 | Copying a selection across an axis | `sketch/src/mirroring.rs` | `Sketch::mirror` |
 | Repeating a selection round a centre, or in rows | `sketch/src/patterning.rs` | `Sketch::pattern_around`, `Sketch::pattern_along`, `Repeats` |
 | What a circular pattern laid, original beside copy at each rank round, and changing it afterwards | `sketch/src/patterning/laid.rs` | `Sketch::lay_pattern` → `LaidPattern`, `Sketch::change_pattern` → `PatternChanged` |
+| What a trait taken to be copied brings with it, its two ends, and what is left of it once something is erased | `sketch/src/taking.rs` | `Sketch::taken_with`, `ends_brought_by`, `still_taken` |
 | How wide a held selection stands, whichever way it is measured | `sketch/src/patterning/span.rs` | `Sketch::widest_span` |
 | Placing or removing a constraint | `sketch/src/sketch.rs` | `add_constraint`, `erase_constraint` |
 | A rule or a value landing, the first thing clicked held while it does | `sketch/src/sketch/settling/landing.rs` | `Sketch::lay_rule`, `land_value` |
@@ -65,7 +66,7 @@ Back to the [crate page](README.md).
 | Random drawings held to the rules every area keeps, a campaign over them, and what it found ([`sketch-soundness.md`](../../sketch-soundness.md)) | `sketch/tests/random_sketches/`, `sketch/tests/every_sketch_keeps_its_areas.rs`, `sketch/tests/what_random_sketches_found.rs` | `holds`, `drawn`, `a_campaign_of_random_drawings_keeps_every_rule` |
 | Which reading of a leaning trait the cursor asks for | `sketch/src/dimensioning.rs` | `Sketch::oriented`, `Sketch::is_slanted`, `Sketch::segment_touches`, `axis_under` |
 | What pulls the cursor, and which magnet wins | `sketch/src/snap.rs` | `Sketch::magnetise`, `SnapSettings`, `Snap` |
-| What a click takes hold of, and what a selection carries | `sketch/src/picking.rs` | `Sketch::pick`, `Sketch::points_of`, `Selection` |
+| What a click takes hold of, and what a selection carries | `sketch/src/picking.rs` | `Sketch::pick`, `Sketch::points_of`, `points_stood_on`, `Selection` |
 | What a box dragged across the drawing catches | `sketch/src/banding.rs` | `Sketch::inside_band` |
 | Where a dimension's annotation is drawn, and where its value belongs | `sketch/src/annotation.rs` | `Sketch::place`, `AnnotationMetrics`, `Placement` |
 | Where a dimension writes its value, said without a view, and the offset that writes it at a place | `sketch/src/annotation/written.rs` | `Sketch::written_at`, `Sketch::offset_to_write_at` |
