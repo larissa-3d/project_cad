@@ -9,8 +9,7 @@ use uuid::Uuid;
 
 use crate::errors::PartFileError;
 use crate::file_name;
-use crate::history::{History, Import, Operation};
-use crate::outcome::Outcome;
+use crate::history::{History, Import};
 use crate::picture::Picture;
 use crate::ports::Files;
 use crate::state::PartState;
@@ -18,11 +17,15 @@ use crate::state::PartState;
 mod design;
 mod geometry_cache;
 mod glance;
+mod guard;
+mod holds;
 mod insertion;
 mod matter;
 mod patterns;
 mod picture_entries;
+mod recording;
 mod reference;
+mod resting;
 mod rule_in_place;
 mod sections;
 mod since;
@@ -31,8 +34,11 @@ mod typed_value;
 mod variables;
 
 pub use glance::Glance;
+use holds::Holds;
+pub use holds::{HeldOff, Hold, Holder, NotHeld};
 use reference::Reference;
 pub use reference::{NotEditable, NotMade};
+pub use resting::RestsOn;
 use sections::SectionChoices;
 pub use since::{AreasSince, Since};
 pub use step_counts::StepCounts;
@@ -86,6 +92,10 @@ pub struct PartDocument {
     section_choices: SectionChoices,
     /// None for a part of one's own.
     reference: Option<Reference>,
+    /// What the models hold, and how many changes the part went through: in
+    /// memory alone, and nothing that tells two parts apart.
+    holds: Holds,
+    version: u64,
 }
 
 impl PartDocument {
@@ -103,6 +113,8 @@ impl PartDocument {
             picture: None,
             section_choices: SectionChoices::new(),
             reference: None,
+            holds: Holds::default(),
+            version: 0,
         }
     }
 
@@ -180,81 +192,6 @@ impl PartDocument {
     /// the drawing: what a click would record, asked before it.
     pub fn lays_as_readout(&self, sketch: usize, target: larissa_sketch::DimensionTarget) -> bool {
         self.state.lays_as_readout(sketch, target)
-    }
-
-    /// Records an operation and applies it. Recording and applying go together
-    /// so the two can never fall out of step. A rule refused is neither: it
-    /// left the drawing as it was, and would only be a step that does nothing.
-    /// Nor is an edge the kernel declines: the part is put back as it stood.
-    /// Nor is anything done to a reference, which has no history to record it
-    /// in, nor what the history does not take: an import further down than the
-    /// first step would leave a file that does not open again.
-    pub fn apply(&mut self, operation: Operation) -> Option<Outcome> {
-        if self.is_reference() || !self.history.takes(&operation) {
-            return None;
-        }
-        if matches!(operation, Operation::EditMatter { .. }) {
-            return self.change_matter(operation);
-        }
-        if !self.history.takes(&operation) {
-            return None;
-        }
-        let made = self.sections_made_if_undone();
-        let before = matches!(operation, Operation::Blend { .. }).then(|| self.state.clone());
-        let outcome = self
-            .state
-            .applied_live(self.history.next_number(), &operation);
-        if let (Some(Outcome::BlendDeclined(_)), Some(before)) = (outcome, before) {
-            self.state = before;
-            return outcome;
-        }
-        if outcome == Some(Outcome::RuleRefused) {
-            return outcome;
-        }
-        self.choices_on_recording(&operation, made);
-        if matches!(operation, Operation::Import(_)) {
-            self.metadata.schema_version = SCHEMA_VERSION;
-        }
-        self.history.push(operation);
-        // An edit landing in an earlier step changed a drawing the matter after
-        // it stands on, so the part is built again rather than patched. Drawing
-        // in the step already open lands at the end and costs nothing.
-        if !self.history.last_is_at_the_end() {
-            self.rebuild();
-        }
-        outcome
-    }
-
-    pub fn undo(&mut self) -> bool {
-        self.history.undo() && self.rebuild()
-    }
-
-    pub fn redo(&mut self) -> bool {
-        self.history.redo() && self.rebuild()
-    }
-
-    /// Puts the part back the way it was after `applied` operations.
-    pub fn rewind_to(&mut self, applied: usize) {
-        self.history.rewind_to(applied);
-        self.rebuild();
-    }
-
-    /// Rewrites the history down to the steps that still describe the part,
-    /// dropping the redo tail with it.
-    pub fn compact_history(&mut self) {
-        let made = self.sections_made_if_undone();
-        self.history = crate::compaction::compact(&self.history);
-        self.forget_choices_past(made);
-        self.rebuild();
-    }
-
-    /// Builds the part again from its history — all but a reference, whose
-    /// scale was read with its bodies, and which no history gives back.
-    fn rebuild(&mut self) -> bool {
-        if !self.is_reference() {
-            self.state = PartState::rebuild(&self.history);
-        }
-        true
     }
 
     /// Creates a new part and writes it to `dir/<name>.lpart`.
@@ -378,6 +315,8 @@ impl PartDocument {
             picture: picture_entries::read(&mut archive),
             section_choices,
             reference: None,
+            holds: Holds::default(),
+            version: 0,
         })
     }
 }
@@ -396,5 +335,7 @@ pub(super) fn read_entry<R: Read + std::io::Seek>(
     Ok(text)
 }
 
+#[cfg(test)]
+use crate::history::Operation;
 #[cfg(test)]
 mod tests;

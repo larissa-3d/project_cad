@@ -17,11 +17,12 @@ Back to the [crate page](README.md).
 | Which step an operation that opens none is filed under: the sketch it edits, or the section it changes | `part/src/history/step.rs` | `StepKind::owner`, `StepKind::opened_by` |
 | The history as it is read, one numbered line per action, undone or not, and how far going back to a line rewinds: for the panel and for a command | `part/src/history/lines.rs` | `History::lines` → `Line`, `line_after` |
 | Where a step begins and ends in the list, which no screen reads since the history became a flat list | `part/src/feature.rs` | `Feature::all` |
+| A step put in among the others, a blend included: after the key step read through and the blends standing on it, undone first all the same; a blend declined there records nothing | `part/src/history/insertion.rs`, `part/src/document/insertion.rs` | `PartDocument::insert_after`, `History::place_after`; `part/tests/inserting_a_step.rs`, `a_blend_is_put_in_among_the_steps.rs` |
 | Replaying the history for the geometry | `part/src/replay.rs`, `part/src/state.rs` | `PartState::rebuild`, `PartState::apply` → `Outcome` |
 | What a replay notes: what each operation laid, what was raised, which values left the drawing | `part/src/replay.rs` | `Replay`, `Laid`, `SetBy`, `next_value_set` |
 | The part shown with each volume's state: the history replayed apart, an invisible step left out, a see-through addition left out and a see-through cut applied, the raw tool of each see-through step kept as a ghost numbered as the part numbers it | `part/src/showing.rs` | `PartDocument::shown` → `Shown`, `Ghost`, `VolumeState`, `PartState::rebuild_showing` |
 | The volume of the part without one of its steps of matter, which a change of that step is judged against | `part/src/showing.rs` | `PartDocument::volume_without` |
-| The part read through one of its key steps, as the step reader reads it: the design replayed through the step that key step opens, each step whole as it now stands, nothing after it; through the last, the part shown | `part/src/showing.rs`, `part/src/replay.rs` | `PartDocument::shown_through`, `where_reading_stops`, `PartState::stops_at` |
+| The part read through one of its key steps, as the step reader reads it: the design replayed up to the next key step, each step whole as it now stands, the blends standing on that one with it; through the last, the part shown | `part/src/showing.rs`, `part/src/replay.rs` | `PartDocument::shown_through`, `where_reading_stops`, `PartState::stops_at` |
 
 - The ways a curve of a drawing is replaced by other curves — trimmed as a trait, an arc, a circle
   or an ellipse, divided, chamfered or rounded — and the fillets and chamfers laid as cuts on

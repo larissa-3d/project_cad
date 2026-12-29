@@ -68,6 +68,11 @@ impl StepKind {
         self != Self::Blend
     }
 
+    /// Whether a step of this kind makes the matter of the part another.
+    pub(crate) fn is_matter(self) -> bool {
+        !matches!(self, Self::Sketch | Self::Section)
+    }
+
     /// Which of these steps an operation that opens none is recorded under:
     /// the sketch it edits, or the section it changes, by rank in its kind;
     /// the step of matter it changes, by the number of the operation that

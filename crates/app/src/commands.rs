@@ -4,7 +4,7 @@ use larissa_prefs::Command;
 use larissa_sketch::Rule;
 
 use crate::screens::SketchContext;
-use crate::screens::blend::{BlendState, apply_blend};
+use crate::screens::blend::{BlendState, apply_blend_with};
 use crate::screens::extrusion::apply_extrusion_with;
 use crate::screens::ribbon::{Ribbon, changes_the_part};
 use crate::screens::sketch::SketchEditor;
@@ -365,7 +365,9 @@ pub(crate) fn run(
             }
             false
         }
-        Command::BlendApply => apply_blend(doc, blend),
+        Command::BlendApply => apply_blend_with(doc, blend, |doc, operation| {
+            viewport.record_where_read(doc, operation)
+        }),
         Command::ExtrusionApply => {
             let record = |doc: &mut PartDocument, operation| {
                 viewport.record_where_read(doc, operation);

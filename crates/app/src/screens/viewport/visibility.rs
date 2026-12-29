@@ -41,6 +41,9 @@ pub(super) struct Visibility {
     /// The part last shown with the volumes' states, and what it was shown
     /// from.
     shown: RefCell<Option<Replayed>>,
+    /// The part read to a step with every volume opaque, when it is not shown
+    /// so.
+    read: RefCell<Option<Replayed>>,
     /// The raw block of the volume marked, and what it was replayed from.
     block: RefCell<Option<Blocked>>,
     /// The part as it stood before the step reopened, and what it was
@@ -71,6 +74,7 @@ impl Default for Visibility {
             marked: None,
             volumes: BTreeMap::new(),
             shown: RefCell::new(None),
+            read: RefCell::new(None),
             block: RefCell::new(None),
             before: RefCell::new(None),
             preview: None,

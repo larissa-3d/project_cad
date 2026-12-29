@@ -192,13 +192,14 @@ impl OnDisk {
     fn write(
         &mut self,
         files: &impl Files,
-        document: PartDocument,
+        mut document: PartDocument,
         now: DateTime<Utc>,
     ) -> Result<(), Refusal> {
         let bytes = bytes_that_read_back(&document, now)?;
         self.as_last_seen(files, now)?;
         files.write(&self.path, &bytes)?;
         self.seen = bytes;
+        document.take_holds_of(&self.document);
         self.document = document;
         Ok(())
     }

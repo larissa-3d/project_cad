@@ -45,9 +45,8 @@ pub struct Ribbon {
     pub section_delete_confirm: Option<usize>,
     /// Whether the viewport's section view is on, so its button shows pressed.
     pub section_on: bool,
-    /// Whether the part is read to an earlier step than its last, which
-    /// greys what would land at its end, out of sight.
-    pub read_to_an_earlier_step: bool,
+    /// Whether the part, as it is read, holds matter to take an edge of.
+    pub reads_matter: bool,
     /// The command last picked from each menu, by group, for the session.
     last_used: HashMap<String, Command>,
     /// How wide what a floating bar holds came out last frame.
@@ -72,7 +71,7 @@ impl Ribbon {
             history_compact_confirm: false,
             section_delete_confirm: None,
             section_on: false,
-            read_to_an_earlier_step: false,
+            reads_matter: true,
             last_used: HashMap::new(),
             floating_width: 0.0,
             short_of_the_tallest_tab: 0.0,
@@ -160,6 +159,8 @@ pub(super) struct Context<'a> {
     pub(super) lang: &'a Catalogue,
     pub(super) section_on: bool,
     pub(super) blend: &'a BlendState,
+    /// Whether the part, as it is read, holds what it holds read whole: matter
+    /// to take an edge of.
     pub(super) read_whole: bool,
 }
 
@@ -196,14 +197,14 @@ pub(super) fn enabled(command: Command, state: &Context<'_>) -> bool {
 ///
 /// Shared with the keyboard: a shortcut for a command whose button is greyed
 /// out must do nothing either, or Enter would "finish" a sketch that is not
-/// open.
+/// open. `reads_matter` says whether the part, as it is read, holds matter.
 pub fn is_enabled(
     command: Command,
     document: &PartDocument,
     editor: &SketchEditor,
     extrusion: &ExtrusionState,
     blend: &BlendState,
-    read_whole: bool,
+    reads_matter: bool,
 ) -> bool {
     if document.is_reference() && changes_the_part(command) {
         return false;
@@ -230,7 +231,7 @@ pub fn is_enabled(
         | Command::ToolCircularPattern
         | Command::ToolRectangularPattern => drawing,
         Command::ToolChamfer | Command::ToolFillet => {
-            drawing || (read_whole && !document.body().is_empty())
+            drawing || (reads_matter && !document.body().is_empty())
         }
         Command::BlendApply => blend.is_ready(document.variables()),
         Command::ChamferEqual | Command::ChamferAngled | Command::ChamferSided => drawing,

@@ -880,6 +880,8 @@
   "variables.breaks": "Refusé : ce changement casserait {sizes}",
   "variables.gone": "Cette variable n'existe plus",
   "variables.reference": "Un corps de référence importé ne reçoit pas de variables",
+  "variables.held": "Le modèle travaille sur {held}",
+  "variables.held_whole_part": "la pièce entière",
   "variables.name_empty": "Donnez un nom à la variable",
   "variables.name_opens_on_a_digit": "Un nom ne commence pas par un chiffre",
   "variables.name_not_allowed": "Un nom ne contient que des lettres, des chiffres et « _ », pas « {character} »",

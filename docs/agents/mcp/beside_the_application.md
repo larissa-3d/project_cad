@@ -29,7 +29,7 @@ In the application:
 | The same, from the application's frame | `app/src/app/models_beside.rs` | `CaoApp::be_reached_at`, `wait_for_the_hand_at_most`, `wait_for_the_window_at_most` |
 | What the user is in the middle of | `app/src/screens/busy.rs` | `busy` |
 | What the user selected last | `app/src/screens/selected_by_hand.rs` | `SelectedByHand::follow`, `last` |
-| The part a command made put in the place of the one shown | `app/src/commands/landing.rs` | `land`, `follow_the_history`, which Undo calls too |
+| The part a command made put in the place of the one shown, whose holds it takes over | `app/src/commands/landing.rs` | `land`, `follow_the_history`, which Undo calls too |
 | The pill, and its button | `app/src/screens/model_pill/` | `ModelPill`, `show` |
 
 ## How a command reaches the screen

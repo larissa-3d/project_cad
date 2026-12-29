@@ -383,7 +383,7 @@ impl History {
     /// puts the part back the way it was at a given step, short of the import a
     /// part stands on.
     pub fn rewind_to(&mut self, applied: usize) {
-        self.applied = applied.min(self.operations.len()).max(self.floor());
+        self.applied = self.nearest_to(applied);
     }
 }
 

@@ -42,7 +42,7 @@ impl Offered {
         command: Command,
         on: Option<bool>,
         part: &SketchContext<'_>,
-        (blend, read_whole): (&BlendState, bool),
+        (blend, reads_matter): (&BlendState, bool),
         bound: &Shortcuts,
     ) -> Self {
         let lang = part.lang;
@@ -59,7 +59,7 @@ impl Offered {
                 part.editor,
                 part.extrusion,
                 blend,
-                read_whole,
+                reads_matter,
             ),
             on,
         }
@@ -77,7 +77,7 @@ impl ViewBar {
         bound: &Shortcuts,
     ) -> Self {
         let (document, editor, lang) = (&*part.document, &*part.editor, part.lang);
-        let panel = (blend, viewport.is_read_whole());
+        let panel = (blend, viewport.reads_matter(document));
         let offered = |command, on| Offered::of(command, on, part, panel, bound);
         let unit = shown.unit.unwrap_or(LengthUnit::Millimeter);
         let pointed = Pointed::of(editor, shown.on_the_part);

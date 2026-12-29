@@ -122,9 +122,9 @@
 //! `crates/part/tests/an_edge_is_chamfered_or_rounded.rs`; these bullets are
 //! the rules the ribbon and the keyboard share.
 //! - Outside a sketch, the part ribbon offers « Chanfrein » and « Congé » —
-//!   with matter to take an edge of, and, found in review, only while the
-//!   part is read whole —
-//!   `outside_a_sketch_chamfer_and_fillet_are_offered_on_matter_read_whole`
+//!   with matter to take an edge of, and, since #1370 puts them in where the
+//!   part is read to, only while the part as read holds some —
+//!   `outside_a_sketch_chamfer_and_fillet_are_offered_while_the_part_read_holds_matter`
 //! - found in review: « Appliquer » is the blend's own command, offered once
 //!   an edge is chosen and the size typed reads as one an edge can be given —
 //!   `the_blend_s_apply_is_offered_only_with_an_edge_chosen_and_a_usable_size`
@@ -1245,7 +1245,7 @@ fn a_plane_being_chosen_forgets_nothing_and_the_next_sketch_keeps_the_first_s_ta
 }
 
 #[test]
-fn outside_a_sketch_chamfer_and_fillet_are_offered_on_matter_read_whole() {
+fn outside_a_sketch_chamfer_and_fillet_are_offered_while_the_part_read_holds_matter() {
     let extrusion = ExtrusionState::default();
     let blend = BlendState::default();
     let outside = SketchEditor::default();
@@ -1258,11 +1258,11 @@ fn outside_a_sketch_chamfer_and_fillet_are_offered_on_matter_read_whole() {
         );
         assert!(
             is_enabled(tool, &raised, &outside, &extrusion, &blend, true),
-            "{tool:?} greyed on a block read whole",
+            "{tool:?} greyed on a block",
         );
         assert!(
             !is_enabled(tool, &raised, &outside, &extrusion, &blend, false),
-            "{tool:?} offered while the block is read to an earlier step",
+            "{tool:?} offered while the part is read to before its block",
         );
         assert!(
             is_enabled(

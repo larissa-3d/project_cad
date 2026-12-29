@@ -8,13 +8,18 @@ Back to the [crate page](README.md).
 | Changing the variables, and what is refused | `part/src/document/variables.rs` | `PartDocument::change_variable`, `Refused`, `Use`, `uses_of`, `formula_of` |
 | What later steps lost to what was done last, what became of the areas they stand on, and whether it is under the matter | `part/src/document/since.rs` | `PartDocument::since`, `Since`, `AreasSince` |
 | The variables through a compaction | `part/src/compaction/variables.rs` | `compact_variables`, `Renumbered` |
+| Recording an operation, undo, redo, going back, compacting, and the part's version | `part/src/document/recording.rs` | `PartDocument::apply`, `undo`, `redo`, `rewind_to`, `compact_history`, `version` |
+| What a step rests on: the steps and the variables whose change could change it | `part/src/document/resting.rs` | `PartDocument::rests_on` → `RestsOn`, `is_laid_on_matter` |
+| What the models hold: one hold each, in memory alone, taken over by the part that lands | `part/src/document/holds.rs` | `PartDocument::hold`, `release`, `held_by`, `who_holds`, `take_held_off`, `copy_to_work_on`, `take_holds_of` |
+| What a gesture would change, held against the holds before it is done; a new way to change a part has to ask it | `part/src/document/guard.rs` | `held_off_by`, `Touched`, `touched_by`, `touched_putting_in`, `touched_crossing` |
 | The `.lpart` file (zip) | `part/src/document.rs` | `PartDocument`, `SCHEMA_VERSION = 2` |
 
 - A part read from a STEP file: the bodies another program drew, one for each solid, named after the
   file and held as they were read, with no history to replay and never written back over the file nor
   beside it; nothing that would change it is recorded — a stroke, a blend, a rule, a variable — and
   every change refused (#1185, #1216)
-  File: `part/src/document/reference.rs`, `part/src/document.rs`, `part/src/document/insertion.rs`,
+  File: `part/src/document/reference.rs`, `part/src/document/recording.rs`,
+  `part/src/document/insertion.rs`,
   `part/src/document/variables.rs`
   Way in: `PartDocument::imported`, `is_reference`, `bodies`, `Refused::Reference`
 - That reference made a part of its own: a new part whose first step is the import of the STEP file,
@@ -52,7 +57,8 @@ Back to the [crate page](README.md).
   the steps; one opened at a time, a section saved giving every one opened back to the rule; read
   only while its section stands, kept through an undo redone or a rewind brought forward, forgotten
   once a new operation drops what was undone or a compaction does (#1108)
-  File: `part/src/document/sections.rs`, `part/src/document.rs`, `part/src/document/insertion.rs`,
+  File: `part/src/document/sections.rs`, `part/src/document/recording.rs`,
+  `part/src/document/insertion.rs`,
   `part/src/document/design.rs`
   Way in: `PartDocument::section_choice`, `set_section_choice`, `open_section_by_hand`,
   `choices_on_recording`, `forget_choices_past`, `PartState::section_stands`

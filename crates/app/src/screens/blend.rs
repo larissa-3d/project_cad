@@ -156,8 +156,13 @@ impl BlendState {
 /// Chamfers or rounds the chosen edges as one step, or changes the step
 /// reopened to them, and closes the panel; a step left as it was records
 /// nothing. Edges the kernel declines record nothing and leave the panel open,
-/// saying why. True when the part changed.
-pub fn apply_blend(document: &mut PartDocument, blend: &mut BlendState) -> bool {
+/// saying why. `record` records the step in the part. True when the part
+/// changed.
+pub fn apply_blend_with(
+    document: &mut PartDocument,
+    blend: &mut BlendState,
+    record: impl FnOnce(&mut PartDocument, Operation) -> Option<Outcome>,
+) -> bool {
     let Some(laid) = blend.laid(document.variables()) else {
         return false;
     };
@@ -172,7 +177,7 @@ pub fn apply_blend(document: &mut PartDocument, blend: &mut BlendState) -> bool 
         },
         None => laid,
     };
-    if let Some(Outcome::BlendDeclined(reason)) = document.apply(operation) {
+    if let Some(Outcome::BlendDeclined(reason)) = record(document, operation) {
         blend.declined = Some(reason);
         return false;
     }

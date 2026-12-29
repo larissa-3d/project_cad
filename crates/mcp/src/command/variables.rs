@@ -156,5 +156,7 @@ fn refusal(document: &PartDocument, name: &str, named: String, refused: Refused)
         )),
         Refused::Gone => Refusal::NoSuchVariable(name.to_string()),
         Refused::Reference => Refusal::ReferencePart,
+        // Not met by an attempt, whose copy carries no hold.
+        Refused::Held(_) => Refusal::NotTaken,
     }
 }

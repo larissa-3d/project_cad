@@ -4,12 +4,15 @@ Where the edge panel, the reopened blend step, the tree of a part and the histor
 Back to the [crate page](README.md).
 
 - The edge panel: « Chanfrein » and « Congé » outside a sketch open it rather than the corner tool,
-  and it closes while the part is read to an earlier step; the size typed beside « Distance : » or
+  and it closes while the part is read to a step before any matter; read to a later one, the edges
+  are picked on the part as read and the step goes in there (#1370); the size typed beside « Distance : » or
   « Rayon : », « Appliquer » its own command, which the extrusion's apply chord answers while the
   panel is open; the kernel's reason for a decline said in the panel, and nothing recorded (#920)
   File: `app/src/screens/blend.rs`, `app/src/screens/blend_row.rs`, `app/src/commands.rs`,
-  `app/src/wording/outcome.rs`
-  Way in: `BlendState`, `BlendState::answering`, `apply_blend`, `blend_row`, `Command::BlendApply`,
+  `app/src/wording/outcome.rs`, `app/src/screens/viewport/reading.rs`,
+  `app/src/screens/viewport/visibility/shown.rs`
+  Way in: `BlendState`, `BlendState::answering`, `apply_blend_with`, `ViewportState::record_where_read`,
+  `part_read`, `reads_matter`, `blend_row`, `Command::BlendApply`,
   `blend_declined`
 - A blend step reopened from its history line's menu or its alert's « Modifier »: the panel filled
   with its kind, its size as written and the edges the part before it still holds; the view drawing

@@ -1,4 +1,5 @@
-//! A command being tried: a copy of the part, worked on beside the one kept.
+//! A command being tried: a copy of the part with no hold on it, worked on
+//! beside the one kept.
 
 use larissa_part::{Operation, Outcome, PartDocument, Refused, VariableChange};
 
@@ -18,7 +19,7 @@ impl<'a> Attempt<'a> {
     pub fn on(before: &'a PartDocument) -> Self {
         Self {
             before,
-            document: before.clone(),
+            document: before.copy_to_work_on(),
             recorded: 0,
         }
     }

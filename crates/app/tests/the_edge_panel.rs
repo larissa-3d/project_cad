@@ -59,8 +59,10 @@
 //! - found in review: while the part is read to an earlier step, « Chanfrein »
 //!   and « Congé » are greyed outside a sketch, and an edge panel open closes
 //!   when the reading moves back — decided then, since the view draws the
-//!   part as read while a chamfer would land at its end, unseen —
-//!   `read_to_an_earlier_step_the_edge_tools_are_greyed_and_an_open_edge_panel_closes`
+//!   part as read while a chamfer would land at its end, unseen; since #1370 it
+//!   lands where the part is read to, and the tools are greyed only while what
+//!   is read holds no matter —
+//!   `read_back_to_no_matter_the_edge_tools_are_greyed_and_an_open_edge_panel_closes`
 //! - found in review: « Appliquer » is the blend's own command; the apply
 //!   chord applies the chamfer while the edge panel is open and an edge
 //!   chosen, and the extrusion while the extrusion's panel is — one chord for
@@ -689,7 +691,7 @@ fn is_enabled_in_the_ribbon(app: &driver::App, tool: &str) -> bool {
 }
 
 #[test]
-fn read_to_an_earlier_step_the_edge_tools_are_greyed_and_an_open_edge_panel_closes() {
+fn read_back_to_no_matter_the_edge_tools_are_greyed_and_an_open_edge_panel_closes() {
     let (mut app, _) = chamfering("read_to_an_earlier_step_the_edge_tools_are_greyed");
     assert!(
         driver::reads(&app, THE_CHAMFER_S_VALUE),

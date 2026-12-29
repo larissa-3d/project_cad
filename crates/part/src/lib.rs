@@ -56,8 +56,8 @@ pub use copying::Capped;
 pub use corners::{NoFit, cut_fits, cut_laid};
 pub use dimensioning::DimensionOutcome;
 pub use document::{
-    AreasSince, Glance, NotEditable, NotMade, PartDocument, PartMetadata, Refused, SCHEMA_VERSION,
-    Since, StepCounts, TypedValue, Use, same_value,
+    AreasSince, Glance, HeldOff, Hold, Holder, NotEditable, NotHeld, NotMade, PartDocument,
+    PartMetadata, Refused, RestsOn, SCHEMA_VERSION, Since, StepCounts, TypedValue, Use, same_value,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use drawn_to_order::Recipe;

@@ -34,6 +34,7 @@ impl PartDocument {
             }
             _ => {
                 self.forget_choices_past(made);
+                self.changed();
                 None
             }
         }

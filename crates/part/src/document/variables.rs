@@ -4,7 +4,7 @@
 
 use larissa_sketch::DimensionTarget;
 
-use super::PartDocument;
+use super::{HeldOff, PartDocument};
 use crate::broken::Broken;
 use crate::formula::Formula;
 use crate::history::Operation;
@@ -27,6 +27,8 @@ pub enum Refused {
     /// The part is a body read from another program's file, which nothing
     /// here changes.
     Reference,
+    /// A model holds what is written from the variable.
+    Held(HeldOff),
 }
 
 /// Something written from a variable.
@@ -82,9 +84,13 @@ impl PartDocument {
     /// Changes the variables, as one step of the history, and rebuilds the
     /// part from them — or says why not, and changes nothing.
     pub fn change_variable(&mut self, change: VariableChange) -> Result<(), Refused> {
+        let operation = Operation::Variable(change.clone());
+        if let Some(held_off) = self.held_off_by(&self.touched_by(&operation)) {
+            return Err(Refused::Held(held_off));
+        }
         self.may_change(&change)?;
         let mut trial = self.history.clone();
-        trial.push(Operation::Variable(change));
+        trial.push(operation);
         let before = PartState::rebuild(&self.history);
         let after = PartState::rebuild(&trial);
         let breaks = after.broken_since(&before);
@@ -95,6 +101,7 @@ impl PartDocument {
         self.forget_choices_past(made);
         self.history = trial;
         self.state = after;
+        self.changed();
         Ok(())
     }
 

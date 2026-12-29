@@ -127,6 +127,12 @@ impl History {
         usize::from(self.import().is_some())
     }
 
+    /// Where rewinding to `applied` operations stops: no further than the last,
+    /// nor than the import.
+    pub(crate) fn nearest_to(&self, applied: usize) -> usize {
+        applied.min(self.operations.len()).max(self.floor())
+    }
+
     /// Whether there is anything to compact: something was done to the part,
     /// undone or not, other than laying the import it stands on.
     pub fn can_compact(&self) -> bool {

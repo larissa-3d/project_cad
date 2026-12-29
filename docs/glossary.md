@@ -128,6 +128,7 @@ wording. Where a term carries a rule, the rule is on the line under it.
 | `Operation` | opération | One thing the user did, recorded. |
 | `History` | historique | The list of them, in order, grouped into the steps of the design. |
 | `Step` | étape | One major step — an import, a sketch, an extrusion — and the operations under it. |
+| `Hold`, `Holder` | — | A step, or the whole part, a model works on, which the hand does not change meanwhile, nor what the step rests on (`RestsOn`). In memory alone. |
 | `Import`, `StepKind::Import` | import | The STEP file a part stands on: its first step, kept whole in the `.lpart` and read again at a replay. |
 | `is_reference` | corps de référence | A part that is only what a STEP or an STL file held: no history, never changed, never written. |
 | `made_editable`, `NotEditable` | rendre modifiable | A reference made a part of its own, standing on the import of its file; or why it is not. |

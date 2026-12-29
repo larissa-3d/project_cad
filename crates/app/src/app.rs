@@ -158,10 +158,11 @@ impl CaoApp {
         let mut asked: Vec<Command> = Vec::new();
 
         // The extrusion's panel or a sketch opened since wins over the edge
-        // panel; and a new chamfer lands at the end of the part, which the
-        // view does not show while the part is read to an earlier step.
-        let lands_unseen = !viewport.is_read_whole() && blend.reopened.is_none();
-        if lands_unseen || extrusion.is_active() || editor.active_sketch().is_some() {
+        // panel; and a new chamfer has no edge to take while the part is read
+        // to a step before any matter.
+        let reads_matter = viewport.reads_matter(doc);
+        let no_edge_to_take = !reads_matter && blend.reopened.is_none();
+        if no_edge_to_take || extrusion.is_active() || editor.active_sketch().is_some() {
             blend.close();
         }
         let mut drawn = screens::ribbon::Drawn {
@@ -171,7 +172,7 @@ impl CaoApp {
             blend,
         };
         ribbon.section_on = viewport.section().is_some();
-        ribbon.read_to_an_earlier_step = !viewport.is_read_whole();
+        ribbon.reads_matter = reads_matter;
         asked.extend(ribbon.show(ui, &settings, &mut drawn, lang));
         if std::mem::take(&mut ribbon.about_asked) {
             self.about_open = !self.about_open;
@@ -190,9 +191,13 @@ impl CaoApp {
             .into_iter()
             .map(|command| blend.answering(command))
             .filter(|command| {
-                let read_whole = viewport.is_read_whole();
                 crate::screens::ribbon::is_enabled(
-                    *command, doc, editor, extrusion, blend, read_whole,
+                    *command,
+                    doc,
+                    editor,
+                    extrusion,
+                    blend,
+                    reads_matter,
                 )
             }),
         );
