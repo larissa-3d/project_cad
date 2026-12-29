@@ -45,7 +45,9 @@
 //!   `a_run_another_limit_of_which_comes_first_is_declined` — but for walls
 //!   lower than the corners, which decide since #1423, held in
 //!   `a_run_asked_for_more_than_its_walls_height_is_blended_down_to_its_foot.rs` — and
-//!   `outlines_values_and_voids_drawn_at_random_are_built_right_or_declined`
+//!   `outlines_values_and_voids_drawn_at_random_are_built_right_or_declined`;
+//!   and, found in the review of #1431, what is shut in clear of the blend stays —
+//!   `a_plate_a_void_is_shut_in_keeps_it_at_its_corners_radius`
 
 mod step_reader;
 mod tangent_runs;
@@ -62,6 +64,7 @@ use tangent_runs::in_the_way::{
     Cut, beside_the_corner, beside_the_front, block_less, declined_or_reduced_right, gone_into,
     on_the_diagonal,
 };
+use tangent_runs::shut_in::VOIDS;
 use tangent_runs::{
     BOTH, Blend, EXACT, PLACE, Part, bracket, carried, circle, ground, rounded, rounded_rectangle,
     square, tool, waisted,
@@ -663,6 +666,15 @@ fn a_run_with_something_in_the_way_of_the_reduced_value_is_declined_or_built_rig
     let part = block_less(&clear[..1]);
     both_reduced(&part, &[5.0, 5.0], CORNER, "a bore clear of the blend");
     declined_or_reduced_right("a tunnel under the blend", &clear[1..], [5.0, CORNER]);
+}
+
+#[test]
+fn a_plate_a_void_is_shut_in_keeps_it_at_its_corners_radius() {
+    let plate = Part::block(ground(), rounded_rectangle([40.0, 30.0], CORNER), 20.0);
+    for void in VOIDS {
+        let part = plate.around(void, DVec3::new(15.0, 6.0, 5.0));
+        both_reduced(&part, &[5.0], CORNER, &format!("{void:?} shut in"));
+    }
 }
 
 #[test]

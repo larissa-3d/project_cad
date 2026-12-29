@@ -74,7 +74,8 @@ impl Trimmed {
             }
             face
         });
-        let kept = kept.filter(|face| face.loops.iter().any(|lap| !lap.is_empty()));
+        let kept = kept
+            .filter(|face| face.loops.is_empty() || face.loops.iter().any(|lap| !lap.is_empty()));
         let faces = kept.chain(faces).collect();
         (laid.relaid(body, faces)).map_err(|declined| match declined {
             Declined::Unverified => Declined::Unsupported,

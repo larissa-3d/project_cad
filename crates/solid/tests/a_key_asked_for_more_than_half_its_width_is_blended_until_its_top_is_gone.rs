@@ -34,7 +34,9 @@
 //!   before — `a_key_under_half_its_width_or_on_lower_walls_is_blended_as_before`;
 //!   the rim of a pocket, which no width holds back, and its floor, a run to be
 //!   filled — `a_slot_cut_as_a_pocket_is_blended_as_before`; and what stands in
-//!   the way — `a_key_with_something_in_the_way_is_declined_or_built_right`
+//!   the way — `a_key_with_something_in_the_way_is_declined_or_built_right`; and,
+//!   found in review, what is shut in clear of the blend stays —
+//!   `a_key_a_void_is_shut_in_keeps_it_under_half_its_width_and_over`
 
 mod step_reader;
 mod tangent_runs;
@@ -50,6 +52,7 @@ use step_reader::held;
 use tangent_runs::at_random::{built_right, void};
 use tangent_runs::in_the_way::gone_into;
 use tangent_runs::key::{key, left_of_a_key};
+use tangent_runs::shut_in::VOIDS;
 use tangent_runs::{BOTH, Blend, EXACT, Part, carried, circle, ground, square, tool};
 
 const LONG: f64 = 12.0;
@@ -513,6 +516,19 @@ fn a_key_with_something_in_the_way_is_declined_or_built_right() {
             Some(Declined::Unsupported),
             "a boss on its top, {blend:?}"
         );
+    }
+}
+
+#[test]
+fn a_key_a_void_is_shut_in_keeps_it_under_half_its_width_and_over() {
+    let whole = Part::block(ground(), key(30.0, 6.0), 20.0);
+    for void in VOIDS {
+        let part = whole.around(void, DVec3::new(15.0, 6.0, 5.0));
+        let what = format!("{void:?} shut in");
+        for blend in BOTH {
+            part.blended(&[part.edge(0)], blend, 2.0, &what);
+            part.spent(&[part.edge(0)], blend, 9.0, &what);
+        }
     }
 }
 

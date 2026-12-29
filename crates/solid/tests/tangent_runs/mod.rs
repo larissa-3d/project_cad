@@ -13,6 +13,7 @@ pub mod at_the_limit;
 pub mod in_the_way;
 pub mod key;
 pub mod needles;
+pub mod shut_in;
 
 use std::collections::BTreeSet;
 use std::f64::consts::{PI, SQRT_2, TAU};
