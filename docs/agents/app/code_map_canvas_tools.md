@@ -14,7 +14,7 @@ Back to the [crate page](README.md).
 | Canvas: drawing the stretch a cut would take | `app/src/screens/viewport/render/trim.rs` | `what_would_go`, `push_going` |
 | Canvas: one click of the division tool | `app/src/screens/viewport/input/split.rs` | `split` |
 | Canvas: the two clicks of the chamfer and the fillet — a corner's point or its two sides — the values typed for every corner taken, and a value too big held back with the largest that fits | `app/src/screens/viewport/input/corner.rs`, `input/corner/laying.rs` | `corner`, `cut`, `corners_taken`, `on_enter`, `held_back`, `offer_the_largest`, `laying` |
-| Canvas: what two sides clicked name — where they meet, or the end nearest the click of two sides sharing both — and why a chamfer refuses a corner | `app/src/screens/viewport/input/corner/naming.rs` | `named_by`, `chamfer_refused`, `said_of` |
+| Canvas: how a corner refused a cut is said; what the clicks name is `Sketch::corner_between` | `app/src/screens/viewport/input/corner/naming.rs` | `said_of` |
 | Canvas: the cut or the curve the corners taken would take, shown as the value is typed | `app/src/screens/viewport/input/corner/preview.rs` | `previewed` |
 | Canvas: what the mirror and the two patterns take hold of — a click or a box filling the panel's active slot — and what `Entrée` does in their panel | `app/src/screens/viewport/input/copying.rs` | `copy`, `gather_in_a_box`, `enter_in_the_panel`, `take_up`, `axis_at`, `turned`, `filled` |
 | The panel of the mirror and the two patterns: its slots, which one is active and which one is marked, the elements and the target it holds | `app/src/screens/sketch/copy_panel.rs` | `CopyPanel`, `CopySlot`, `CopyStep`, `StepState`, `Rotation`, `CopyPanel::steps`, `CopyTarget`, `CopyValue`, `SketchEditor::copy_panel`, `SketchEditor::cancel_the_copy` |
@@ -32,7 +32,7 @@ Back to the [crate page](README.md).
 | What one is after | File | Way in |
 | --- | --- | --- |
 | Canvas: the circular pattern in the view — its copies dashed in amber, the circle through them, the radius, the centre marked, the arrowed arc and its step | `app/src/screens/viewport/render/pattern.rs` | `turning_guides`, `step_arc`, `arrow_wings`, `middle`, `dashes_its_copies` |
-| Canvas: the section view — its plane, its two tilts about a pivot chosen with the plane (`WorkPlane::tilted`), its distance along the tilted normal, each side's state, which way « Inverser » turns its arrow, its handle pulled along the normal | `app/src/screens/viewport/section.rs` | `Section`, `Section::tilted`, `Section::facing`, `closest_along`, `to_the_middle` |
+| Canvas: the section view — its plane, its two tilts about a pivot chosen with the plane (`WorkPlane::tilted`), its distance along the tilted normal, each side's state, which way « Inverser » turns its arrow, its handle pulled along the normal | `app/src/screens/viewport/section.rs` | `Section`, `Section::tilted`, `Section::facing`, `closest_along`, over `larissa_part::middle_of` and `to_the_middle` |
 | Canvas: the section view's panel, its handle drawn over the view, and its plane drawn as a see-through square with an arrow, the same size on screen at any zoom (#693); « Enregistrer la coupe » keeps it in the part | `app/src/screens/viewport/render/section_panel.rs` | `paint_section_panel`, `paint_section_handle`, `push_section_plane` |
 
 - Canvas: the section view's four numbered steps — face, distance, the two tilts, the sides with
@@ -65,11 +65,11 @@ Back to the [crate page](README.md).
 | Canvas: a circular pattern laid already taken up again in its panel, on its values in effect; the angle read back from a written step, the direction carrying the sign | `app/src/screens/viewport/input/copying/reopening.rs`, `app/src/screens/sketch/copy_panel/reopened.rs` | `reopen_pattern`, `Rotation::read_back`, `open_pattern_panel` |
 | Canvas: which closed areas an extrusion is offered, and which one a click takes | `app/src/screens/viewport/input/areas.rs` | `pick_areas` |
 | Canvas: drawing a circle, an arc or an ellipse to another size by its curve, or turning it | `app/src/screens/viewport/input/resizing.rs` | `drag_curve` |
-| Canvas: a side pulled across or slid along, and the step it writes — a curve slid round's too | `app/src/screens/viewport/input/sides.rs` | `drag_side`, `side_operation`, `turn_operation`, `curve_turn_operation`, `resize_operation` |
-| Canvas: what a drag takes hold of and moves | `app/src/screens/viewport/input/dragging.rs` | `drag_point`, `letting_go`, `reshaped` |
+| Canvas: a side pulled across or slid along; the step it writes is `part/src/dragging.rs`'s | `app/src/screens/viewport/input/sides.rs` | `drag_side` |
+| Canvas: what a drag takes hold of and moves; what it writes is `part/src/dragging.rs`'s | `app/src/screens/viewport/input/dragging.rs` | `drag_point`, `letting_go` |
 | Canvas: a selection pressed on and moved as one block | `app/src/screens/viewport/input/selection_drag.rs` | `grabbed_group`, `drag_group` |
 | Canvas: moving an annotation, finding the one under the cursor | `app/src/screens/viewport/input/annotation_drag.rs` | `drag_annotation`, `nearest_annotation`, `annotation_position` |
-| Canvas: what a point laid down by a tool lands on, and what a dragged one is held by once dropped | `app/src/screens/viewport/input/landing.rs` | `landed_on`, `held_at_drop`, `point_ref_at`, `born_at` |
+| Canvas: what a point laid down by a tool lands on, read by `part/src/landing.rs` | `app/src/screens/viewport/input/landing.rs` | `point_ref_at` |
 | Canvas: the camera's own gestures — orbit, pan, wheel, trackpad | `app/src/screens/viewport/navigation.rs` | `handle_navigation`, `advance_transition`, `ScrollInput` |
 | Canvas: what a box catches, and what deleting takes with it | `app/src/screens/viewport/input/selecting.rs` | `band_select`, `erase` |
 | Canvas: one click of the smart dimension tool | `app/src/screens/viewport/input/measure.rs` | `measure`, `place_dimension`, `measure_preview` |

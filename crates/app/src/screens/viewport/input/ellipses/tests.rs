@@ -19,7 +19,7 @@
 //!   `an_angle_typed_for_an_ellipse_leans_on_an_arm_from_its_centre`
 
 use chrono::Utc;
-use larissa_part::PartDocument;
+use larissa_part::{Operation, PartDocument};
 use larissa_sketch::{DimensionTarget, EllipseMode, SketchAxis, WorkPlane};
 
 use super::*;

@@ -6,11 +6,9 @@
 //! [`super::render`].
 
 use glam::DVec2;
-use larissa_part::Outcome;
 use larissa_part::history::{Operation, PointRef};
-use larissa_sketch::{
-    ChainAnchor, PointId, Rule, RuleIntent, SegmentId, Selection, ToolState, rule_intent,
-};
+use larissa_part::{NoRule, Outcome, rule_asked};
+use larissa_sketch::{ChainAnchor, PointId, Rule, SegmentId, Selection, ToolState};
 
 use crate::screens::{SketchContext, sketch::Tool};
 use crate::wording::constraints;
@@ -100,7 +98,7 @@ mod sides;
 mod following;
 mod landing;
 use following::follow_the_cursor;
-pub(crate) use landing::{born_at, held_at_drop, landed_on, point_ref_at};
+pub(crate) use landing::{born_at, landed_on, point_ref_at};
 
 pub(crate) fn handle_sketch_input(
     ui: &egui::Ui,
@@ -343,33 +341,21 @@ fn constrain(
     }
 
     context.editor.tool_state = ToolState::None;
-    let Some(intent) = rule_intent(rule, &picks, sketch) else {
-        let asks = constraints::rule_asks_for(context.lang, rule);
-        context.editor.message = Some(
-            context
-                .lang
-                .t_with("sketch.rule_refused", &[("asks", &asks)]),
-        );
-        return false;
-    };
-    if let RuleIntent::Constrain(constraint) = intent
-        && sketch.carries(constraint)
-    {
-        // The drawing already carries it; recording the step again would fill
-        // the history with entries that change nothing.
-        context.editor.message = Some(constraints::already_there_label(context.lang, rule));
-        return false;
-    }
-    let operation = match intent {
-        RuleIntent::Constrain(constraint) => Operation::Constrain {
-            sketch: index,
-            constraint,
-        },
-        RuleIntent::Merge { kept, dropped } => Operation::MergePoints {
-            sketch: index,
-            kept,
-            dropped,
-        },
+    let operation = match rule_asked(sketch, index, rule, &picks) {
+        Ok(operation) => operation,
+        Err(NoRule::NotOfThese) => {
+            let asks = constraints::rule_asks_for(context.lang, rule);
+            context.editor.message = Some(
+                context
+                    .lang
+                    .t_with("sketch.rule_refused", &[("asks", &asks)]),
+            );
+            return false;
+        }
+        Err(NoRule::AlreadyThere) => {
+            context.editor.message = Some(constraints::already_there_label(context.lang, rule));
+            return false;
+        }
     };
     if context.document.apply(operation) == Some(Outcome::RuleRefused) {
         context.editor.message = Some(constraints::impossible(context.lang));

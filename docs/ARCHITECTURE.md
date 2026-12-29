@@ -53,6 +53,10 @@ The dependencies go one way only, and each crate is one context since #26 and
   `larissa_part`: it is wired in with the first step. It depends on no other
   crate of the workspace and on none of the part's types. See
   [history.md](history.md#the-file-format).
+- `larissa_mcp`: the commands a model gives to build a part, and the server that
+  hears them over the Model Context Protocol. Depends on `larissa_part` and the
+  two domains, never on the interface. The application's own binary serves it,
+  started with `--mcp`. See [its page](agents/mcp/README.md).
 - `larissa_app`: the desktop application shell (`eframe`). Holds the state of the
   application and the routing between screens and modes.
 

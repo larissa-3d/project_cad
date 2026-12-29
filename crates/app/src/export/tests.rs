@@ -57,14 +57,21 @@
 //!   new part, and one a cut took everything from: no place is asked, nothing is
 //!   written, and the message says why —
 //!   `a_step_export_of_a_part_holding_nothing_asks_no_destination_writes_nothing_and_says_so`
+//!
+//! What a model's `export_step` and `export_stl` write is what these write, of
+//! the same part at the same level, a part of #1367 transcribed in
+//! `crates/app/tests/serving_a_model.rs` —
+//! `an_export_by_command_is_that_of_the_application`
 
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 use chrono::Utc;
 use glam::DVec2;
 use larissa_part::{
-    ExtrusionMode, FileError, Files, InMemoryFiles, Operation, PartDocument, PointRef,
+    Entry, ExtrusionMode, FileError, Files, Folders, InMemoryFiles, Operation, PartDocument,
+    PointRef,
 };
 use larissa_prefs::Command;
 use larissa_sketch::{DimensionTarget, SegmentId, WorkPlane};
@@ -659,6 +666,97 @@ fn a_body_of_an_imported_part_no_level_covers_declines_the_whole_export() {
                 None
             )),
             "no level writes both bodies, so none is suggested"
+        );
+    }
+}
+
+/// One disk held by the test and by the model at once.
+#[derive(Clone, Default)]
+struct SharedDisk(Rc<InMemoryFiles>);
+
+impl Files for SharedDisk {
+    fn read(&self, path: &Path) -> Result<Vec<u8>, FileError> {
+        self.0.read(path)
+    }
+
+    fn write(&self, path: &Path, bytes: &[u8]) -> Result<(), FileError> {
+        self.0.write(path, bytes)
+    }
+
+    fn exists(&self, path: &Path) -> bool {
+        self.0.exists(path)
+    }
+}
+
+impl Folders for SharedDisk {
+    fn entries(&self, folder: &Path) -> Result<Vec<Entry>, FileError> {
+        self.0.entries(folder)
+    }
+
+    fn create(&self, folder: &Path) -> Result<(), FileError> {
+        self.0.create(folder)
+    }
+
+    fn rename(&self, from: &Path, to: &Path) -> Result<(), FileError> {
+        self.0.rename(from, to)
+    }
+
+    fn discard(&self, path: &Path) -> Result<(), FileError> {
+        self.0.discard(path)
+    }
+}
+
+/// What a model's command writes of the part kept at `/parts/part.lpart`.
+fn written_by_command(disk: &SharedDisk, name: &str, asked: serde_json::Value) -> Vec<u8> {
+    let mut session = larissa_mcp::Session::new(disk.clone(), Utc::now, None);
+    let path = PathBuf::from("/exports/by_command");
+    let path = path.with_extension(if name == "export_step" { "step" } else { "stl" });
+    let mut export = asked;
+    export["path"] = serde_json::json!(path);
+    export["overwrite"] = serde_json::json!(true);
+    for (name, arguments) in [
+        (
+            "open_part",
+            serde_json::json!({"path": "/parts/part.lpart"}),
+        ),
+        (name, export),
+    ] {
+        larissa_mcp::Command::read(name, arguments)
+            .and_then(|command| session.carry_out(command))
+            .unwrap_or_else(|refused| panic!("{name} was refused: {refused}"));
+    }
+    disk.read(&path).expect("the command wrote its file")
+}
+
+#[test]
+fn an_export_by_command_is_that_of_the_application() {
+    for mut document in [a_disc(20.0), a_block_drawn_at_a_scale()] {
+        let disk = SharedDisk::default();
+        document
+            .save(&disk, Path::new("/parts/part.lpart"), Utc::now())
+            .expect("the part is kept");
+        let by_hand = Path::new("/exports/by_hand");
+        for (level, fineness) in [
+            (Command::ExportStlCoarse, "coarse"),
+            (Command::ExportStlNormal, "normal"),
+            (Command::ExportStlFine, "fine"),
+        ] {
+            exported(&mut document, level, &disk, |_| Some(by_hand.into()));
+            let by_command = written_by_command(
+                &disk,
+                "export_stl",
+                serde_json::json!({"fineness": fineness}),
+            );
+            assert!(
+                disk.read(by_hand).ok() == Some(by_command),
+                "{fineness}: the command writes another file than the application"
+            );
+        }
+        exported_to_step(&mut document, &disk, |_| Some(by_hand.into()));
+        let by_command = written_by_command(&disk, "export_step", serde_json::json!({}));
+        assert!(
+            disk.read(by_hand).ok() == Some(by_command),
+            "the command writes another STEP file than the application"
         );
     }
 }

@@ -33,6 +33,10 @@ pub enum PlaneKind {
     OriginSlanted,
 }
 
+/// How little of a unit normal, squared, lies along the ground before the face
+/// is taken to lie flat: the rounding of a horizontal face is no slope.
+const LYING_FLAT: f64 = 1e-12;
+
 impl WorkPlane {
     pub const XY: Self = Self {
         origin: DVec3::ZERO,
@@ -73,7 +77,7 @@ impl WorkPlane {
     /// the face is read from, and its axes squared with the screen.
     ///
     /// `up` is which way is up on screen once the view has swung round to face
-    /// the plane. `v` follows it and `u` runs to the right, so the face lands
+    /// the plane, as [`WorkPlane::up_facing`] says. `v` follows it and `u` runs to the right, so the face lands
     /// the way up it was just being looked at, and the corner chosen is the
     /// one that leaves the rest of the face up and to the right of it.
     pub fn from_face(corners: &[DVec3], normal: DVec3, up: DVec3) -> Self {
@@ -85,6 +89,19 @@ impl WorkPlane {
             origin: read_from(corners, u, v).unwrap_or(DVec3::ZERO),
             u,
             v,
+        }
+    }
+
+    /// Which way is up on a face that faces `normal`, looked at square on: the
+    /// part's z laid on the face, so that a wall or a slope reads the way up it
+    /// stands. On a face lying flat, where z points nowhere on it, the part's y
+    /// from above, and the other way from below.
+    pub fn up_facing(normal: DVec3) -> DVec3 {
+        let normal = normal.normalize_or(DVec3::NEG_Y);
+        let leaning = normal.truncate().length_squared() >= LYING_FLAT;
+        match leaning {
+            true => (DVec3::Z - normal * normal.z).normalize(),
+            false => DVec3::Y * normal.z.signum(),
         }
     }
 

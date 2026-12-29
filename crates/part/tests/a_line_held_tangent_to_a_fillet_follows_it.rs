@@ -92,9 +92,9 @@ use glam::DVec2;
 use larissa_part::history::{ChamferAsked, CutAsked, CutChange, Operation, PointRef};
 use larissa_part::{History, PartDocument, PartState, compact};
 use larissa_sketch::{
-    ArcDraft, Chamfer, Constraint, Corner, CornerCutId, CutCurve, CutSide, Element, LockedInput,
-    PointId, Rule, RuleIntent, RulePick, SegmentId, Sketch, Support, WorkPlane,
-    rectangle_dimensions, rule_intent, sweep_of,
+    ArcDraft, Chamfer, Constraint, Corner, CornerCutId, CutCurve, CutSide, Element, PointId, Rule,
+    RuleIntent, RulePick, SegmentId, Sketch, Support, WorkPlane, rectangle_corners, rule_intent,
+    sweep_of,
 };
 
 /// How near two places must stand to be the same place after a solve.
@@ -900,8 +900,7 @@ fn a_rectangle(history: &mut History, corner: PointRef, opposite: DVec2) -> [Seg
     let drawn = the_drawing(history);
     let first = drawn.segments().len() - 4;
     let sides: [SegmentId; 4] = std::array::from_fn(|offset| SegmentId(first + offset));
-    let (corners, _) = rectangle_dimensions(&drawn, sides, LockedInput::default(), 1.0);
-    for constraint in corners {
+    for constraint in rectangle_corners(sides) {
         history.push(Operation::Constrain {
             sketch: 0,
             constraint,

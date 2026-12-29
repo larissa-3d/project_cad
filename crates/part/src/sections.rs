@@ -55,6 +55,18 @@ pub fn pivot_of(plane: WorkPlane, on_a_face: bool, middle: DVec3) -> DVec3 {
     }
 }
 
+/// The middle of the part, which a section opens through: that of the box it
+/// fits in, or the origin of `plane` when it holds no matter.
+pub fn middle_of(bounds: Option<(DVec3, DVec3)>, plane: WorkPlane) -> DVec3 {
+    bounds.map_or(plane.origin, |(low, high)| (low + high) / 2.0)
+}
+
+/// How far along its normal `plane` has to move to pass the middle of the part:
+/// the distance a section along a plane of the origin starts at.
+pub fn to_the_middle(plane: WorkPlane, middle: DVec3) -> f64 {
+    plane.normal().dot(middle - plane.origin)
+}
+
 /// A pivot as a section keeps it: along `plane`'s `u`, its `v` and its normal,
 /// so that it follows a face the plane is taken off.
 pub fn pivot_kept_on(plane: WorkPlane, pivot: DVec3) -> DVec3 {

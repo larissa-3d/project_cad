@@ -3,7 +3,6 @@
 //! of its two sizes the user typed while dragging it.
 
 use glam::DVec2;
-use larissa_part::Operation;
 use larissa_sketch::{DimensionTarget, SegmentId, ToolState};
 
 use super::super::values::{lay_values, shape_scale};
@@ -36,12 +35,23 @@ pub(crate) fn two_click_shape(
     let corner = point_ref_at(context, index, start, snap);
     let opposite = point_ref_at(context, index, cursor, snap);
     let opened = context.document.history.mark();
-    context.document.apply(Operation::AddRectangle {
-        sketch: index,
+    let laid = larissa_part::shapes::rectangle(
+        &context.document.sketches()[index],
+        index,
         corner,
         opposite,
-        construction: context.editor.construction,
-    });
+        context.editor.construction,
+    );
+    let sides_before = context.document.sketches()[index].segments().len();
+    for operation in laid {
+        context.document.apply(operation);
+        // The first draws the four sides and the others square them: with no
+        // sides drawn there is nothing to square, and the rules would name
+        // sides that are not there.
+        if context.document.sketches()[index].segments().len() < sides_before + 4 {
+            break;
+        }
+    }
     dimension_the_rectangle(context, index, pixel);
     context.document.history.fold_into_one_gesture(opened);
     context.editor.live.clear();
@@ -60,8 +70,8 @@ pub(crate) fn rectangle_corner(context: &SketchContext<'_>, cursor: DVec2) -> DV
     )
 }
 
-/// Places on a fresh rectangle what makes it a rectangle, and whichever of its
-/// two sizes the user typed while dragging it.
+/// Places on a fresh rectangle whichever of its two sizes the user typed while
+/// dragging it; what makes it a rectangle was laid with it.
 ///
 /// Drawing one and then having to say four times that its corners are square is
 /// busywork: that is what a rectangle *is*. Three right angles are enough — the
@@ -78,19 +88,12 @@ fn dimension_the_rectangle(context: &mut SketchContext<'_>, index: usize, pixel:
 
     let scale = shape_scale(context);
     let locked = context.editor.live.locked();
-    let (corners, wanted) = larissa_sketch::rectangle_dimensions(
+    let wanted = larissa_sketch::rectangle_dimensions(
         &context.document.sketches()[index],
         sides,
         locked,
         scale,
     );
-
-    for constraint in corners {
-        context.document.apply(Operation::Constrain {
-            sketch: index,
-            constraint,
-        });
-    }
     let sizes = [0, 1].map(|rank| context.editor.live.typed_as_written(rank));
     let typed = |target| {
         sides[..2]

@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use larissa_part::{PART_EXTENSION, PartDocument, PartFileError, is_a_step};
+use larissa_part::{PART_EXTENSION, PartDocument, PartFileError, is_a_step, is_an_stl};
 
 use super::CaoApp;
 use super::unit_question::UnitAsked;
@@ -56,10 +56,7 @@ impl CaoApp {
         let Some(path) = self.file_dialogs.open_from(&IMPORTED_EXTENSIONS) else {
             return;
         };
-        let is_stl = path
-            .extension()
-            .is_some_and(|extension| extension.eq_ignore_ascii_case("stl"));
-        if is_stl {
+        if is_an_stl(&path) {
             self.unit_asked = Some(UnitAsked::of(path));
             return;
         }

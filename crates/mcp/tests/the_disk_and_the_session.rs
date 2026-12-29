@@ -1,0 +1,174 @@
+//! What a session does with the file under it.
+//!
+//! - a file changed on disk since it was last read is refused, the part is read
+//!   again, and the next command works on it —
+//!   `a_file_changed_outside_is_refused_then_read_again`
+//! - one changed while the command computes is not written over either: the
+//!   sentence and what follows are the same —
+//!   `a_file_changed_while_a_command_computes_is_not_written_over`
+//! - a write the disk refuses leaves the part as it was —
+//!   `a_write_the_disk_refuses_leaves_the_part_as_it_was`
+//! - a refusal leaves history, redo tail and bytes alone —
+//!   `a_refusal_leaves_the_history_the_redo_tail_and_the_bytes_alone`
+//! - a part name already taken is noted —
+//!   `a_part_name_already_taken_is_noted_and_numbered`
+
+mod a_model_at_work;
+
+use a_model_at_work::{Model, line};
+use larissa_mcp::Note;
+use larissa_part::Files;
+use serde_json::json;
+
+#[test]
+fn a_file_changed_outside_is_refused_then_read_again() {
+    let mut model = Model::with_a_sketch();
+    model.done("draw_line", line((0.0, 0.0), (30.0, 0.0)));
+    let mut the_application = model.beside();
+    the_application.done("open_part", json!({"path": model.path()}));
+    the_application.done("draw_line", line((0.0, 0.0), (0.0, 20.0)));
+    let as_the_application_left_it = model.disk_bytes();
+
+    let said = model
+        .ask("draw_line", line((0.0, 0.0), (5.0, 5.0)))
+        .expect_err("a file changed outside was written over")
+        .to_string();
+
+    assert!(
+        said.contains("changed outside"),
+        "the refusal does not say the file changed: {said}"
+    );
+    assert_eq!(
+        as_the_application_left_it,
+        model.disk_bytes(),
+        "the refused command wrote the file"
+    );
+    assert_eq!(
+        model.standing().expect("a part is open").operations.len(),
+        3,
+        "the part was not read again: the application's line is missing"
+    );
+
+    let report = model.done("draw_line", line((0.0, 0.0), (5.0, 5.0)));
+
+    assert!(
+        report.made.contains(&"line 3".to_string()),
+        "the next line is the third of the part that was read again: {report:?}"
+    );
+    let steps = model.steps_in_the_file();
+    assert_eq!(
+        steps.len(),
+        4,
+        "a sketch and three lines were asked for: {steps:?}"
+    );
+}
+
+#[test]
+fn a_file_changed_while_a_command_computes_is_not_written_over() {
+    let mut model = Model::with_a_sketch();
+    let as_it_was = model.disk_bytes();
+    let mut the_application = model.beside();
+    the_application.done("open_part", json!({"path": model.path()}));
+    the_application.done("draw_line", line((0.0, 0.0), (0.0, 20.0)));
+    let as_the_application_left_it = model.disk_bytes();
+    let path = model.path().to_path_buf();
+    model.disk.write(&path, &as_it_was).expect("written");
+    model
+        .disk
+        .change_once_read(&path, as_the_application_left_it.clone());
+
+    let answered = model.ask("draw_line", line((3.0, 3.0), (5.0, 5.0)));
+
+    assert!(
+        model.disk_bytes() == as_the_application_left_it,
+        "what the application saved meanwhile was written over"
+    );
+    let said = answered
+        .expect_err("the command says it was carried out")
+        .to_string();
+    assert!(said.contains("changed outside"), "{said}");
+    let report = model.done("draw_line", line((3.0, 3.0), (5.0, 5.0)));
+    assert!(
+        report.made.contains(&"line 2".to_string()),
+        "the part was not read again: {report:?}"
+    );
+}
+
+#[test]
+fn a_write_the_disk_refuses_leaves_the_part_as_it_was() {
+    let mut model = Model::with_a_sketch();
+    model.done("draw_line", line((0.0, 0.0), (30.0, 0.0)));
+    model.disk.refuse_writes(true);
+
+    let said = model.refused("draw_line", line((0.0, 0.0), (0.0, 20.0)));
+
+    assert!(!said.trim().is_empty(), "the refusal says nothing");
+    model.disk.refuse_writes(false);
+    let report = model.done("draw_line", line((0.0, 0.0), (0.0, 20.0)));
+    assert!(
+        report.made.contains(&"line 2".to_string()),
+        "the refused line left a trace, so the next is not the second: {report:?}"
+    );
+    assert_eq!(
+        model.steps_in_the_file().len(),
+        3,
+        "a sketch and two lines were kept, and nothing else"
+    );
+}
+
+#[test]
+fn a_refusal_leaves_the_history_the_redo_tail_and_the_bytes_alone() {
+    let mut model = Model::with_a_sketch();
+    model.done("draw_line", line((0.0, 0.0), (30.0, 0.0)));
+    model.done("draw_line", line((0.0, 0.0), (0.0, 20.0)));
+    model.done("undo", json!({}));
+    let before = model.standing().expect("a part is open");
+    assert!(
+        before.can_redo,
+        "there was a step to redo before the refusal"
+    );
+
+    model.refused(
+        "draw_line",
+        json!({"sketch": 9, "from": {"x": 0, "y": 0}, "to": {"x": 1, "y": 1}}),
+    );
+    model.refused("undo", json!({"times": 40}));
+
+    let after = model.standing().expect("a part is open");
+    assert_eq!(before, after);
+    model.done("redo", json!({}));
+    assert_eq!(
+        model.steps_in_the_file().len(),
+        3,
+        "the step to redo did not come back after the refusals"
+    );
+}
+
+#[test]
+fn a_part_name_already_taken_is_noted_and_numbered() {
+    let model = Model::with_a_part();
+    let mut another = model.beside();
+
+    let report = another.done("create_part", json!({"name": "Bracket"}));
+
+    assert!(
+        report.notes.contains(&Note::NameTaken {
+            asked: "Bracket".to_string()
+        }),
+        "the name taken is not noted: {report:?}"
+    );
+    let named = report.answer.expect("the part is answered")["name"]
+        .as_str()
+        .expect("a name")
+        .to_string();
+    assert_ne!(named, "Bracket", "the part took the name of another");
+    assert_ne!(
+        model.path(),
+        another.path(),
+        "the second part is written over the first"
+    );
+    assert!(
+        another.in_the_file().history.operations().is_empty(),
+        "a new part holds nothing yet"
+    );
+}

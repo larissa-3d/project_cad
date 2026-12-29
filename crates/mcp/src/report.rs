@@ -1,0 +1,135 @@
+//! What a command answers once done: names and named cases, never sentences.
+//! What each means is its `///`, which the model is given when it connects.
+
+use larissa_part::Capped;
+use schemars::JsonSchema;
+use serde::Serialize;
+use serde_json::{Value, json};
+
+/// Builds parts for the Larissa 3D application. Each command is one step of the history of the open part, saved at once, or is refused with a sentence and changes nothing. A report holds, each left out when there is nothing to say:
+#[derive(Clone, Debug, Default, PartialEq, Serialize, JsonSchema)]
+pub struct Report {
+    /// The names of what was made, to give to the commands that follow.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub made: Vec<String>,
+    /// The rules a shape just drawn is held by from the start, laid by themselves where it fell on an axis, on a curve or square: each with its `name`, `rule` and `of`, as describe_sketch gives them. Erase one by its name to let go of it.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub held: Vec<Value>,
+    /// The points already there that a shape just drawn stands on from now on, its places having fallen on them: moving one moves both.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub joined: Vec<String>,
+    /// What the part took otherwise than asked, or what changed besides. Each is explained below.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub notes: Vec<Note>,
+    /// What the command was asked to tell. Of any command that changes a sketch matter is raised from, or a variable under matter, it holds `volume` too: what the whole part holds from now on, in cubic millimetres.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub answer: Option<Value>,
+}
+
+impl Report {
+    pub(crate) fn making(made: Vec<String>) -> Self {
+        Self {
+            made,
+            ..Self::default()
+        }
+    }
+
+    pub(crate) fn answering(answer: Value) -> Self {
+        Self {
+            answer: Some(answer),
+            ..Self::default()
+        }
+    }
+
+    /// Answers that too, beside what the command answers.
+    pub(crate) fn answer_also(&mut self, name: &str, value: f64) {
+        self.answer.get_or_insert_with(|| json!({}))[name] = json!(value);
+    }
+}
+
+/// Under this a lean, in degrees, is the rounding of a drawing settled: no one
+/// means one so small, and it shifts nothing that could be measured.
+const HARMLESS_LEAN: f64 = 1e-6;
+
+/// The notes there are, by what `note` says. A command that comes with one was carried out all the same:
+#[derive(Clone, Debug, PartialEq, Serialize, JsonSchema)]
+#[serde(tag = "note", rename_all = "snake_case")]
+pub enum Note {
+    /// The part had no scale, and has one from now on: one unit as it was drawn is worth that many millimetres, and every coordinate is read in them.
+    ScaleDefined { millimeters_per_unit: f64 },
+    /// The sketch was settled already: the dimension reads what is measured, and the value asked was not used.
+    ReadoutOnly { dimension: String, measured: f64 },
+    /// What went besides what was asked, by the names it had before.
+    AlsoErased { names: Vec<String> },
+    /// How many rules and dimensions went with a curve now cut, none of its pieces keeping them.
+    AlsoLost { rules: usize, dimensions: usize },
+    /// The corner no longer has room for that cut, and is drawn sharp until it has.
+    CutDoesNotFit { sketch: u32, cut: String },
+    /// The circular pattern of that step was asked for more copies than a full turn holds, so many degrees apart: the full turn is laid.
+    Capped {
+        step: usize,
+        asked: usize,
+        laid: usize,
+        degrees: f64,
+    },
+    /// What holds that point kept it from the place asked: it stands at x and y instead.
+    LandedElsewhere { point: String, x: f64, y: f64 },
+    /// The point is on that rule still: `let_go` did not pull it off.
+    StillHeld { point: String, rule: String },
+    /// Another part goes by that name in the folder: this one has a number after it.
+    NameTaken { asked: String },
+    /// A size of that step no longer comes to anything it can use, or none of its areas is enclosed any more, and the step does nothing until it does.
+    StepBroken { step: usize },
+    /// That step took every closed area of its sketch, and leaves out that many of those there are now: it stands on the ones it was given. Give it all of them with change_extrusion or change_revolution when they are meant.
+    AreasLeftOut { step: usize, areas: usize },
+    /// That many areas of that step are no longer enclosed, and it goes on with the others. Areas drawn there again are new ones: give them to it with change_extrusion or change_revolution.
+    AreasLost { step: usize, areas: usize },
+    /// That many areas of that step are now others, across a curve that bounds both: the drawing moved past the places given for them. Give it the ones meant with change_extrusion or change_revolution.
+    AreasSwapped { step: usize, areas: usize },
+    /// The matter of that step can no longer be computed, and the part stands without it.
+    StepNotBuilt { step: usize },
+    /// The faces of the edges of that step gave less than the size asked, in millimetres: the blend is laid at what they gave.
+    BlendReduced { step: usize, asked: f64, taken: f64 },
+    /// That step was built, exact enough to use, but on a difference too small to be meant: one of its surfaces leans that many degrees off square or parallel to another, and changing it a little may change what is built. `harmless` true: the lean is the rounding of the drawing and there is nothing to do. `harmless` false: make the two square or parallel, unless the lean is meant.
+    BuiltOnAHair {
+        step: usize,
+        degrees: f64,
+        harmless: bool,
+    },
+    /// That step lays another number of elements than it did, and the step `followed_by` names elements after them: look at what that one holds now.
+    StepRenumbered { step: usize, followed_by: usize },
+    /// A dimension of that sketch no longer holds: the drawing does not take its value.
+    DimensionBroken { sketch: u32 },
+    /// That variable no longer comes to a number, as after a division by zero.
+    VariableBroken { name: String },
+    /// That sketch lost the face it was laid on, and stays where it was.
+    FaceLost { sketch: u32 },
+    /// That section lost the face it was laid on, and cuts nothing until change_section lays it on another.
+    SectionLost { section: usize },
+    /// The file had changed outside, saved by the application for instance: the part was read again first, and names given before may be of other things now.
+    ReadAgain,
+}
+
+impl Note {
+    pub(crate) fn capped(step: usize, capped: Capped) -> Self {
+        let Capped {
+            asked,
+            laid,
+            degrees,
+        } = capped;
+        Self::Capped {
+            step,
+            asked,
+            laid,
+            degrees,
+        }
+    }
+
+    pub(crate) fn built_on_a_hair(step: usize, degrees: f64) -> Self {
+        Self::BuiltOnAHair {
+            step,
+            degrees,
+            harmless: degrees.abs() < HARMLESS_LEAN,
+        }
+    }
+}

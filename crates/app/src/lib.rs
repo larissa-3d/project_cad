@@ -9,7 +9,7 @@ mod newer_version;
 mod panels;
 mod picture;
 pub mod ports;
-mod remembered;
+pub mod remembered;
 mod screens;
 mod shortcuts;
 mod ui;

@@ -6,27 +6,28 @@ use crate::constraints::{Constraint, DimensionTarget};
 use crate::ellipse::EllipseId;
 use crate::sketch::{SegmentId, Sketch};
 
-/// What a freshly-drawn rectangle earns on its own: three right angles — the
-/// fourth follows — held as constraints rather than dimensions, since a right
-/// angle is a relationship the rectangle holds by construction, not a
-/// measurement someone typed and could retype. Alongside them, the length of
-/// whichever of the two neighbouring sides the user actually typed a size
-/// for. A side left untyped stays at whatever length the cursor gave it,
-/// undimensioned, the same as a line drawn with no value entered. A length
-/// already redundant with what the drawing holds is left out.
+/// The three right angles that make four sides a rectangle, in the order the
+/// sides run: the fourth follows from them.
+pub fn rectangle_corners(sides: [SegmentId; 4]) -> Vec<Constraint> {
+    (0..3)
+        .map(|corner| Constraint::Perpendicular {
+            first: sides[corner],
+            second: sides[corner + 1],
+        })
+        .collect()
+}
+
+/// The length of whichever of the two neighbouring sides of a freshly-drawn
+/// rectangle the user typed a size for. A side left untyped stays at whatever
+/// length the cursor gave it, undimensioned, the same as a line drawn with no
+/// value entered. A length already redundant with what the drawing holds is
+/// left out.
 pub fn rectangle_dimensions(
     sketch: &Sketch,
     sides: [SegmentId; 4],
     locked: LockedInput,
     scale: f64,
-) -> (Vec<Constraint>, Vec<(DimensionTarget, f64)>) {
-    let corners = (0..3)
-        .map(|corner| Constraint::Perpendicular {
-            first: sides[corner],
-            second: sides[corner + 1],
-        })
-        .collect();
-
+) -> Vec<(DimensionTarget, f64)> {
     let mut wanted: Vec<(DimensionTarget, f64)> = Vec::new();
     for (side, typed) in sides.iter().take(2).zip([locked.first, locked.second]) {
         if typed.is_some() {
@@ -36,7 +37,7 @@ pub fn rectangle_dimensions(
             ));
         }
     }
-    (corners, settled(sketch, wanted, scale))
+    settled(sketch, wanted, scale)
 }
 
 /// Places on the line just drawn whatever the user typed, and the right angle

@@ -232,8 +232,10 @@ pub(super) fn read<R: Read + Seek>(
     let mut content = Vec::new();
     entry.read_to_end(&mut content).ok()?;
     let cached: Cached<PartState> = serde_json::from_slice(&content).ok()?;
-    (cached.rebuilt_by == REBUILT_BY && cached.design == fingerprint(design))
-        .then_some(cached.state)
+    (cached.rebuilt_by == REBUILT_BY && cached.design == fingerprint(design)).then_some(PartState {
+        broken_unread: true,
+        ..cached.state
+    })
 }
 
 /// Enough of the design to tell it apart from another one, in eight bytes.

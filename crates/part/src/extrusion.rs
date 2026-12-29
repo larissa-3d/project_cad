@@ -10,6 +10,7 @@ use larissa_solid::{Body, Declined};
 use crate::broken::Broken;
 use crate::formula::Formula;
 use crate::history::{ExtrusionMode, Operation};
+use crate::nothing_raised::raises;
 use crate::profile::profile;
 use crate::state::PartState;
 
@@ -223,11 +224,6 @@ impl PartState {
     ) -> Option<&'a Region> {
         regions.get(self.area_rank(sketch, area, regions)?)
     }
-}
-
-/// Whether a step travels far enough to raise anything.
-fn raises(travel: f64) -> bool {
-    travel.abs() >= 1e-6
 }
 
 /// What a raise is built from: the areas it stands on, with their triangles,

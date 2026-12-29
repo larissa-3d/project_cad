@@ -15,6 +15,7 @@ Back to the [crate page](README.md).
 | Copying a selection across an axis | `sketch/src/mirroring.rs` | `Sketch::mirror` |
 | Repeating a selection round a centre, or in rows | `sketch/src/patterning.rs` | `Sketch::pattern_around`, `Sketch::pattern_along`, `Repeats` |
 | What a circular pattern laid, original beside copy at each rank round, and changing it afterwards | `sketch/src/patterning/laid.rs` | `Sketch::lay_pattern` → `LaidPattern`, `Sketch::change_pattern` → `PatternChanged` |
+| What a trait taken to be copied brings with it, its two ends, and what is left of it once something is erased | `sketch/src/taking.rs` | `Sketch::taken_with`, `ends_brought_by`, `still_taken` |
 | How wide a held selection stands, whichever way it is measured | `sketch/src/patterning/span.rs` | `Sketch::widest_span` |
 | Placing or removing a constraint | `sketch/src/sketch.rs` | `add_constraint`, `erase_constraint` |
 | A rule or a value landing, the first thing clicked held while it does | `sketch/src/sketch/settling/landing.rs` | `Sketch::lay_rule`, `land_value` |
@@ -52,8 +53,8 @@ Back to the [crate page](README.md).
 | One equation of the system, linearised around the drawing's current shape | `sketch/src/equation.rs` | `Equation` |
 | The blocks that keep their shape while the rest of the drawing settles | `sketch/src/rigid.rs` | `Block`, `rigidify`, `ownership` |
 | What a set of equations holds, and what it leaves free | `sketch/src/independence.rs` | `rank`, `null_space`, `is_dependent` |
-| How much of a drawing is already decided, each answer read once per state of the drawing | `sketch/src/settled.rs`, `sketch/src/sketch/settled_cache.rs` | `Freedom`, `freedom`, `holds_a_drawing`, `is_fully_constrained`, `settled_points`; `print_of_what_is_read` |
-| Work plane, going 2D ↔ 3D | `sketch/src/plane.rs` | `WorkPlane::to_world`, `to_local`, `ray_intersection`, `kind`, `near_side` |
+| How much of a drawing is already decided, each answer read once per state of the drawing | `sketch/src/settled.rs`, `sketch/src/sketch/settled_cache.rs` | `Freedom`, `freedom`, `grips_left_free`, `holds_a_drawing`, `is_fully_constrained`, `settled_points`; `print_of_what_is_read` |
+| Work plane, going 2D ↔ 3D | `sketch/src/plane.rs` | `WorkPlane::to_world`, `to_local`, `ray_intersection`, `kind`, `near_side`, `from_face`, `up_facing` |
 | Closed areas, to extrude | `sketch/src/regions.rs` | `Sketch::regions()` |
 | How deep an area lies and what it is hollow of: the areas directly inside it, or the outside several of them make where they touch (#540) | `sketch/src/regions/hollow.rs`, `sketch/src/arc_regions.rs` | `nest`, `Walked::outsides`, `apart_at_bridges` |
 | How much surface an area holds and how far it is round, the curve honoured rather than the steps it was sampled into | `sketch/src/regions/measure.rs` | `Region::area`, `Region::perimeter`, `Outline::area`, `Outline::perimeter` |
@@ -62,19 +63,23 @@ Back to the [crate page](README.md).
 | How finely the drawing holds its rules: the distance below which it cannot tell two places apart | `sketch/src/resolution.rs` | `Sketch::resolution` |
 | Which side of a line a corner lies on, read exactly, for cutting an area into triangles | `sketch/src/regions/side.rs` | `side`, `Side` |
 | Naming an area by the curves that bound it, and finding it again | `sketch/src/naming.rs` | `CurveId`, `Area`, `Standing`, `Became`, `area_under` |
+| Whether an area lies on the same side of its curves as another did, which tells the two areas across a curve apart | `sketch/src/regions/beside.rs` | `Region::lies_beside_as` |
+| Which of the four angles of two lines, or of a line and an axis, measures a value | `sketch/src/quarters.rs` | `Sketch::angle_drawn_at` |
 | Random drawings held to the rules every area keeps, a campaign over them, and what it found ([`sketch-soundness.md`](../../sketch-soundness.md)) | `sketch/tests/random_sketches/`, `sketch/tests/every_sketch_keeps_its_areas.rs`, `sketch/tests/what_random_sketches_found.rs` | `holds`, `drawn`, `a_campaign_of_random_drawings_keeps_every_rule` |
 | Which reading of a leaning trait the cursor asks for | `sketch/src/dimensioning.rs` | `Sketch::oriented`, `Sketch::is_slanted`, `Sketch::segment_touches`, `axis_under` |
 | What pulls the cursor, and which magnet wins | `sketch/src/snap.rs` | `Sketch::magnetise`, `SnapSettings`, `Snap` |
-| What a click takes hold of, and what a selection carries | `sketch/src/picking.rs` | `Sketch::pick`, `Sketch::points_of`, `Selection` |
+| What a click takes hold of, and what a selection carries | `sketch/src/picking.rs` | `Sketch::pick`, `Sketch::points_of`, `points_stood_on`, `Selection` |
 | What a box dragged across the drawing catches | `sketch/src/banding.rs` | `Sketch::inside_band` |
 | Where a dimension's annotation is drawn, and where its value belongs | `sketch/src/annotation.rs` | `Sketch::place`, `AnnotationMetrics`, `Placement` |
+| Where a dimension writes its value, said without a view, and the offset that writes it at a place | `sketch/src/annotation/written.rs` | `Sketch::written_at`, `Sketch::offset_to_write_at` |
 | The arc an angle is drawn as, and the arm it opens from when nothing else draws one | `sketch/src/annotation/angle.rs` | `angular`, `Arm` |
 | Where a trait being drawn ends, and the four-degree square snap | `sketch/src/aim.rs` | `Sketch::aim`, `rectangle_corner`, `LockedInput`, `ChainAnchor` |
 | One click of the line tool | `sketch/src/chain.rs` | `chain_click`, `ChainClick` |
 | Which circle the clicks gathered so far mean | `sketch/src/circling.rs` | `circle_from`, `rim_of`, `Found` |
-| What one click of the smart dimension tool measures | `sketch/src/measuring.rs` | `measure_pick`, `DimensionMode`, `DimensionPick` |
+| What one click of the smart dimension tool measures | `sketch/src/measuring.rs` | `measure_pick`, `two_traits`, `point_and_trait`, `DimensionMode`, `DimensionPick` |
+| The gap between two parallel lines, which only a measure reads | `sketch/src/measuring.rs` | `Sketch::gap_between_parallels` |
 | What the measure tool reads off a target or off the area under a place, and the run it draws its triangle on | `sketch/src/reading.rs` | `Sketch::read`, `Sketch::read_inside`, `Sketch::run_of`, `Reading` |
-| The dimensions a freshly-drawn rectangle or line earns on its own | `sketch/src/shape_dimensions.rs` | `rectangle_dimensions`, `line_dimensions` |
+| The dimensions a freshly-drawn rectangle or line earns on its own | `sketch/src/shape_dimensions.rs` | `rectangle_corners`, `rectangle_dimensions`, `line_dimensions` |
 | What each tool remembers between one click and the next | `sketch/src/tool.rs` | `ToolState`, `SelectState` |
 
 What it does: [`sketch.md`](../../sketch.md).

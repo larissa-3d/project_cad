@@ -68,23 +68,26 @@ pub(crate) fn draw_circle(
                 touched.push(last);
             }
 
-            // The centre reuses a point already drawn when one is under it, as
+            // Each place reuses a point already drawn when one is under it, as
             // everywhere else, so shapes hang together instead of stacking
             // points.
-            let center = point_ref_at(context, index, found.centre, snap);
-            let rim: Vec<larissa_part::PointRef> =
-                larissa_sketch::rim_of(mode, &points, cursor, found)
-                    .into_iter()
-                    .map(|place| point_ref_at(context, index, place, snap))
-                    .collect();
             let opened = context.document.history.mark();
-            context.document.apply(Operation::AddCircle {
-                sketch: index,
-                center,
-                radius: found.radius,
-                rim,
-                construction: context.editor.construction,
-            });
+            let laid = larissa_part::shapes::circle(
+                &context.document.sketches()[index],
+                index,
+                larissa_part::shapes::Drawn {
+                    mode,
+                    found,
+                    places: &points,
+                    cursor,
+                },
+                &touched,
+                context.editor.construction,
+                |place| point_ref_at(context, index, place, snap),
+            );
+            for operation in laid {
+                context.document.apply(operation);
+            }
             let drawn = CircleId(
                 context.document.sketches()[index]
                     .circles()
@@ -92,19 +95,6 @@ pub(crate) fn draw_circle(
                     .saturating_sub(1),
             );
 
-            // A circle drawn against traits stays against them: the tangency
-            // is the whole point of having pointed at them.
-            for segment in touched {
-                context.document.apply(Operation::Constrain {
-                    sketch: index,
-                    constraint: larissa_sketch::Constraint::Tangent {
-                        circle: drawn,
-                        segment,
-                        at: None,
-                        from: larissa_sketch::LaidFrom::Nowhere,
-                    },
-                });
-            }
             // And a size typed by hand becomes the dimension it deserves.
             if let Some(diameter) = context.editor.live.typed(0) {
                 let target = DimensionTarget::Diameter(drawn);

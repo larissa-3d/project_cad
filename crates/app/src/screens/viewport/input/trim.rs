@@ -1,8 +1,8 @@
 //! What one click of the trim tool does.
 
 use glam::DVec2;
-use larissa_part::Operation;
-use larissa_sketch::{Going, Sketch};
+use larissa_part::{Operation, trim_at};
+use larissa_sketch::{Element, Going, Sketch};
 
 use crate::screens::SketchContext;
 use crate::screens::sketch::{SketchEditor, Tool};
@@ -41,47 +41,16 @@ pub(crate) fn trim(
 /// that answered with whichever came out of the drawing first would cut a
 /// different element depending on the order they were drawn in.
 fn cut_under(sketch: &Sketch, index: usize, cursor: DVec2, snap: f64) -> Option<Operation> {
-    if let Some(segment) = sketch.nearest_segment(cursor, snap)
-        && let Some((from, to)) = sketch.stretch_at(segment, cursor)
-    {
-        return Some(Operation::Trim {
-            sketch: index,
-            segment,
-            from,
-            to,
-        });
-    }
-    if let Some(arc) = sketch.nearest_arc(cursor, snap)
-        && let Some((from, to)) = sketch.arc_stretch_at(arc, cursor)
-    {
-        return Some(Operation::TrimArc {
-            sketch: index,
-            arc,
-            from,
-            to,
-        });
-    }
-    if let Some(circle) = sketch.nearest_circle(cursor, snap) {
-        return Some(Operation::TrimCircle {
-            sketch: index,
-            circle,
-            between: sketch.circle_stretch_at(circle, cursor),
-        });
-    }
-    let ellipse = sketch.nearest_ellipse(cursor, snap)?;
-    let between = sketch.ellipse_stretch_at(ellipse, cursor);
-    // Naming nothing to cut between says "take the whole of it", which is what
-    // a click on a curve carrying fewer than two points asks for. On a stretch
-    // a cut already left, it says instead that the click fell outside what is
-    // drawn — and taking the whole arc for that would be a cliff.
-    if between.is_none() && sketch.ellipse_ends(ellipse).is_some() {
-        return None;
-    }
-    Some(Operation::TrimEllipse {
-        sketch: index,
-        ellipse,
-        between,
-    })
+    let taken = |curve: Element| trim_at(sketch, index, curve, cursor);
+    let segment = sketch.nearest_segment(cursor, snap).map(Element::Segment);
+    let arc = || sketch.nearest_arc(cursor, snap).map(Element::Arc);
+    let circle = || sketch.nearest_circle(cursor, snap).map(Element::Circle);
+    let ellipse = || sketch.nearest_ellipse(cursor, snap).map(Element::Ellipse);
+    segment
+        .and_then(taken)
+        .or_else(|| arc().and_then(taken))
+        .or_else(|| circle().and_then(taken))
+        .or_else(|| ellipse().and_then(taken))
 }
 
 /// What a click right now would take out of the drawing, read off the very

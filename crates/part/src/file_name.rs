@@ -7,6 +7,7 @@ use crate::ports::Files;
 /// What a part file is named with.
 pub const PART_EXTENSION: &str = "lpart";
 const STEP_EXTENSIONS: [&str; 2] = ["step", "stp"];
+const STL_EXTENSION: &str = "stl";
 
 /// Whether `path` names a part file, whatever the case of its extension.
 pub(crate) fn is_a_part(path: &Path) -> bool {
@@ -16,6 +17,11 @@ pub(crate) fn is_a_part(path: &Path) -> bool {
 /// Whether `path` names a STEP file, whatever the case of its extension.
 pub fn is_a_step(path: &Path) -> bool {
     is_named_with(path, &STEP_EXTENSIONS)
+}
+
+/// Whether `path` names an STL file, whatever the case of its extension.
+pub fn is_an_stl(path: &Path) -> bool {
+    is_named_with(path, &[STL_EXTENSION])
 }
 
 /// Whether the library lists the file at `path`. An STL is left out: its unit
@@ -83,15 +89,20 @@ pub(crate) fn free_in(
 /// name is one no file can carry. A STEP keeps its extension as it is written,
 /// typed again after the name or not.
 pub(crate) fn asked_for(dir: &Path, file: &Path, wanted: &str) -> Option<PathBuf> {
-    let part = |name: &str| (!sanitize(name).is_empty()).then(|| path_in(dir, name));
     let Some(kept) = file.extension().filter(|_| is_a_step(file)) else {
-        return part(wanted);
+        return part_file_in(dir, wanted);
     };
     let name = match wanted.trim().rsplit_once('.') {
         Some((name, typed)) if kept.eq_ignore_ascii_case(typed) => name,
         _ => wanted,
     };
-    Some(part(name)?.with_extension(kept))
+    Some(part_file_in(dir, name)?.with_extension(kept))
+}
+
+/// Where a part called `name` is kept in `dir`, or nothing when the name is one
+/// no file can carry. Whether a file is there already is not looked at.
+pub fn part_file_in(dir: &Path, name: &str) -> Option<PathBuf> {
+    (!sanitize(name).is_empty()).then(|| path_in(dir, name))
 }
 
 /// Where a folder called `wanted` would go under `dir`, or nothing when the

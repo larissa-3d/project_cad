@@ -25,6 +25,7 @@ full; what follows is what you need before writing.
 ```
 larissa_app  ──►  larissa_part   ──►  larissa_sketch
    │                 └─────────────►  larissa_solid
+   ├──────────►  larissa_mcp    ──►  larissa_part, larissa_sketch, larissa_solid
    ├──────────►  larissa_prefs
    └──────────►  larissa_render
 ```
@@ -40,6 +41,7 @@ An arrow to the left is forbidden. `larissa_sketch` will never know `larissa_par
 | `larissa_part` | `larissa_sketch`, `larissa_solid`, `glam`, `zip`, `serde`, `serde_json`, `chrono`, `uuid`, `thiserror` | **any UI crate**, `wgpu` |
 | `larissa_prefs` | `serde`, `serde_json`, `chrono`, `thiserror` | **any UI crate**, `wgpu`, the geometry |
 | `larissa_migrate` | `serde_json` — nothing else | any `larissa_*` crate, any interface crate, any I/O |
+| `larissa_mcp` | `larissa_part`, `larissa_sketch`, `larissa_solid`, `glam`, `chrono`, `rmcp`, `schemars`, `serde`, `serde_json`, `thiserror`, `tokio` | **any UI crate**, `wgpu`, `larissa_app`, `larissa_render`, any I/O but stdin and stdout |
 | `larissa_app` | everything above, `egui`, `eframe`, `egui-wgpu`, `egui_extras`, `wgpu`, `glam`, `chrono`, `directories`, `rfd` | — |
 
 `larissa_app` is the only crate that names `directories`, since #44: the shell asks

@@ -4,6 +4,7 @@
 
 use glam::DVec3;
 use larissa_part::history::FaceAnchor;
+use larissa_part::{middle_of, pivot_of, to_the_middle};
 use larissa_render::MatterInFront;
 use larissa_sketch::WorkPlane;
 
@@ -74,8 +75,8 @@ impl Section {
     /// A section along `plane` through the middle of the part.
     pub(crate) fn through_the_middle(plane: WorkPlane, part: &(impl Boxed + ?Sized)) -> Self {
         let mut section = Self::new(plane);
-        section.offset = to_the_middle(plane, part);
-        section.middle = middle(part, plane);
+        section.middle = middle_of(part.box_around(), plane);
+        section.offset = to_the_middle(plane, section.middle);
         section.pivot = section.middle;
         section
     }
@@ -104,8 +105,8 @@ impl Section {
 
     pub(crate) fn choose_origin_plane(&mut self, plane: WorkPlane, part: &(impl Boxed + ?Sized)) {
         self.plane = plane;
-        self.offset = to_the_middle(plane, part);
-        self.middle = middle(part, plane);
+        self.middle = middle_of(part.box_around(), plane);
+        self.offset = to_the_middle(plane, self.middle);
         self.pivot = self.middle;
         self.on = None;
         self.waiting_for_a_face = false;
@@ -115,7 +116,7 @@ impl Section {
     pub(crate) fn choose_face(&mut self, plane: WorkPlane) {
         self.plane = plane;
         self.offset = 0.0;
-        self.pivot = larissa_part::pivot_of(plane, true, self.middle);
+        self.pivot = pivot_of(plane, true, self.middle);
         self.on = None;
         self.waiting_for_a_face = false;
         self.field = SectionField::Distance;
@@ -220,11 +221,6 @@ impl Section {
     }
 }
 
-/// How far along its normal `plane` has to move to pass the middle of the part.
-pub(crate) fn to_the_middle(plane: WorkPlane, part: &(impl Boxed + ?Sized)) -> f64 {
-    plane.normal().dot(middle(part, plane) - plane.origin)
-}
-
 pub(crate) fn grazes(normal: DVec3, direction: DVec3) -> bool {
     direction.dot(normal).abs() > GRAZING_DEGREES.to_radians().cos()
 }
@@ -244,12 +240,6 @@ fn extent(part: &(impl Boxed + ?Sized), plane: WorkPlane) -> (f64, f64) {
         .fold((f64::INFINITY, f64::NEG_INFINITY), |(near, far), at| {
             (near.min(at), far.max(at))
         })
-}
-
-/// The middle of the part's box, or the plane's own origin when it holds none.
-fn middle(part: &(impl Boxed + ?Sized), plane: WorkPlane) -> DVec3 {
-    part.box_around()
-        .map_or(plane.origin, |(low, high)| (low + high) / 2.0)
 }
 
 /// How far along a line, from its origin and in units of its direction, lies

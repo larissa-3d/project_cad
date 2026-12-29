@@ -7,13 +7,18 @@ Back to the [crate page](README.md).
 | --- | --- | --- |
 | List of operations, undo, redo | `part/src/history.rs` | `History`, `Operation` |
 | The number each operation is given, the next one to be given, and the one at a place in the list | `part/src/history/numbering.rs` | `History::next_number`, `number_at` |
+| What a point laid at a place refers to: one already there, or a new one held on what it lands on; what a dragged one is held by once dropped | `part/src/landing.rs` | `joined_or_born`, `born_at`, `landed_on`, `held_at_drop` |
+| What a drag writes, by hand or by command: whether a point can be taken, what its drop joins or is held by, the step of a selection moved, a side pulled, a shape turned, a curve resized; nothing for a point or a selection the drawing did not take | `part/src/dragging.rs` | `can_take`, `pull_of`, `PointDrag::settled`, `PointDrag::dropped`, `group_operation`, `reshaped`, `side_operation`, `turn_operation`, `curve_turn_operation`, `resize_operation` |
+| What a drawn shape is laid as, by hand or by command: a rectangle with its three right angles, a circle with its rim and tangencies, an arc, an ellipse's operands | `part/src/shapes.rs` | `rectangle`, `circle`, `arc`, `ellipse` |
 | The major steps a design is grouped into | `part/src/history/step.rs` | `Step`, `StepKind` |
 | Which sketch an operation edits, and so which step it is filed under | `part/src/history/edits.rs` | `Operation::edits` |
 | Which step an operation that opens none is filed under: the sketch it edits, or the section it changes | `part/src/history/step.rs` | `StepKind::owner`, `StepKind::opened_by` |
-| Where a step begins and ends in the list, which no screen reads since the history became a flat list | `part/src/feature.rs` | `Feature::all`, `Feature::line_ends` |
+| The history as it is read, one numbered line per action, undone or not, and how far going back to a line rewinds: for the panel and for a command | `part/src/history/lines.rs` | `History::lines` → `Line`, `line_after` |
+| Where a step begins and ends in the list, which no screen reads since the history became a flat list | `part/src/feature.rs` | `Feature::all` |
 | Replaying the history for the geometry | `part/src/replay.rs`, `part/src/state.rs` | `PartState::rebuild`, `PartState::apply` → `Outcome` |
 | What a replay notes: what each operation laid, what was raised, which values left the drawing | `part/src/replay.rs` | `Replay`, `Laid`, `SetBy`, `next_value_set` |
 | The part shown with each volume's state: the history replayed apart, an invisible step left out, a see-through addition left out and a see-through cut applied, the raw tool of each see-through step kept as a ghost numbered as the part numbers it | `part/src/showing.rs` | `PartDocument::shown` → `Shown`, `Ghost`, `VolumeState`, `PartState::rebuild_showing` |
+| The volume of the part without one of its steps of matter, which a change of that step is judged against | `part/src/showing.rs` | `PartDocument::volume_without` |
 | The part read through one of its key steps, as the step reader reads it: the design replayed through the step that key step opens, each step whole as it now stands, nothing after it; through the last, the part shown | `part/src/showing.rs`, `part/src/replay.rs` | `PartDocument::shown_through`, `where_reading_stops`, `PartState::stops_at` |
 
 - The ways a curve of a drawing is replaced by other curves — trimmed as a trait, an arc, a circle
@@ -31,15 +36,21 @@ Back to the [crate page](README.md).
 | A selection dragged, a side moved across or a shape turned, replayed | `part/src/pulled.rs` | `PartState::move_many`, `move_segment`, `turn_shape` |
 | A point, a trait, a symmetric trait or a rectangle laid down again as the history replays it | `part/src/straight.rs` | `PartState::add_point`, `add_segment`, `add_symmetric_segment`, `add_rectangle` |
 | What a drawing's curves became, so a name written before a cut can be read after it | `part/src/descent.rs` | `Descent::record`, `Descent::follow` |
-| What a part does when a tool lays copies down | `part/src/copying.rs` | `PartState::mirror`, `PartState::pattern_around`, `PartState::pattern_along` |
+| What a part does when a tool lays copies down | `part/src/copying.rs` | `PartState::mirror`, `PartState::pattern_around`, `PartState::pattern_along`, `Capped::of` |
 | A circular pattern changed after it was laid, as one step: the operation, its replay, and what the patterns of a drawing hold | `part/src/history/pattern_change.rs`, `part/src/copying.rs`, `part/src/document/patterns.rs` | `PatternChange`, `PartState::change_pattern`, `PartDocument::patterns_of`, `pattern_as_it_stands`, `pattern_that_laid`, `copies_of` |
 | What an operation has to say for itself | `part/src/outcome.rs` | `Outcome` |
 | What a typed value does to a part, and what it measures back | `part/src/dimensioning.rs` | `DimensionOutcome`, `PartState::measured`, `apply_written_dimension` |
+| How a value typed for a dimension is taken before anything is recorded: a rule in its place, refused, unchanged, or set — for the field and for a command | `part/src/document/typed_value.rs`, `part/src/document/rule_in_place.rs` | `PartDocument::typed_value`, `TypedValue`, `same_value`, `lay_in_place_of` |
+| What a rule asked for on picked things is recorded as, or why it lays nothing | `part/src/ruling.rs` | `rule_asked`, `NoRule` |
+| Whether a fillet or a chamfer fits the corners asked, the largest that does, and the step that lays it — for the tool and for a command | `part/src/corners.rs` | `cut_fits`, `NoFit`, `cut_laid` |
+| Which stretch a place on a curve asks a trim to take, as the step that takes it | `part/src/trimming.rs` | `trim_at` |
+| The one step that erases a selection, its cuts taken off first, and what that does | `part/src/erasing.rs` | `erasure_of`, `PartState::erase_many` |
 | A size as the user wrote it: read, worked out, written back | `part/src/formula.rs`, `formula/reading.rs`, `formula/writing.rs` | `Formula::read`, `value`, `whole`, `written`, `stored` |
 | The part's table of variables: names, loops, what a typed size comes to | `part/src/variables.rs` | `Variables`, `VariableChange`, `check_name`, `loop_through`, `size_of` |
 | Where the changes to the variables sit in the history | `part/src/history/table.rs` | `History::variable_changes`, `table_operations` |
 | The sizes a chamfer or a pattern was asked for, as written | `part/src/history/sizes.rs` | `ChamferAsked`, `RepeatsAsked`, `Operation::sizes` |
-| A size that does not hold once the part is rebuilt | `part/src/broken.rs` | `Broken`, `PartState::size`, `broken_since` |
+| A size that does not hold once the part is rebuilt | `part/src/broken.rs` | `Broken`, `PartState::size`, `broken_since`, `PartDocument::broken_steps` |
+| When a size raises nothing, and when a step left the matter as it was: one answer for the panel, a model's command and the replay | `part/src/nothing_raised.rs` | `raises`, `turns`, `same_matter` |
 | Which faces of the part a step of matter made, the pieces a later cut parted from them among them | `part/src/extrusion.rs`, `part/src/document/matter.rs` | `PartState::raising`, `PartState::faces_made`, `Body::pieces`, `PartDocument::faces_made_by` |
 | An area handed to the kernel as runs and as steps, an ellipse as its arcs | `part/src/profile.rs` | `profile` |
 | A step of matter the exact kernel declined: broken under its own number, its faces counted all the same, its reason kept, carried by the cache | `part/src/extrusion.rs`, `part/src/document/matter.rs` | `declined_with`, `PartState::declined`, `PartDocument::is_declined`, `declined_because` |
@@ -65,7 +76,7 @@ Back to the [crate page](README.md).
   File: `part/src/history/matter_change.rs`, `part/src/blending.rs`, `part/src/replay.rs`,
   `part/src/showing.rs`, `part/src/document/matter.rs`, `part/src/compaction/matter.rs`
   Way in: `History::stands_for`, `changes_named_by`, `blends_first_laid`,
-  `PartState::named_against`, `PartDocument::edges_before`, `shown_before`, `change_matter`,
+  `PartState::named_against`, `PartDocument::edges_before`, `blend_stands_as`, `shown_before`, `change_matter`,
   `blend_written`, `put_in_before`
 - A blend step reopened, laid alone as it changes: the part before it replayed once, every volume
   opaque, and kept; the changed blend laid on a copy of it under the step's number, in the block of

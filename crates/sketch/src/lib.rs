@@ -59,6 +59,7 @@ mod plane;
 pub mod precision;
 mod preview;
 mod pulling;
+mod quarters;
 mod reading;
 mod regions;
 mod resizing;
@@ -76,6 +77,7 @@ mod solver;
 mod splitting;
 mod symmetric;
 mod symmetry;
+mod taking;
 mod tool;
 mod trimming;
 mod turning;
@@ -107,7 +109,9 @@ pub use exact_angle::{ExactAngle, InPlace};
 pub use holding::Support;
 pub use laid_from::LaidFrom;
 pub use length::LengthOutcome;
-pub use measuring::{DimensionMode, DimensionPick, DimensionPicks, measure_pick};
+pub use measuring::{
+    DimensionMode, DimensionPick, DimensionPicks, measure_pick, point_and_trait, two_traits,
+};
 pub use naming::{Area, Became, CurveId, Standing, area_under};
 pub use patterning::{LaidPattern, PatternChanged, Repeats, largest_count_around};
 pub use picking::Selection;
@@ -119,7 +123,8 @@ pub use regions::{Leg, Outline, Region};
 pub use resizing::Curved;
 pub use rule_intent::{Rule, RuleIntent, RulePick, rule_intent};
 pub use shape_dimensions::{
-    ellipse_dimensions, line_dimensions, rectangle_dimensions, symmetric_segment_dimensions,
+    ellipse_dimensions, line_dimensions, rectangle_corners, rectangle_dimensions,
+    symmetric_segment_dimensions,
 };
 pub use sketch::settling::{CLEAR_OF_AN_END, PointPull};
 pub use sketch::{Circle, CircleId, Element, PointId, Segment, SegmentId, Sketch};

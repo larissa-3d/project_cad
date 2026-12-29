@@ -123,16 +123,7 @@ impl Sketch {
     /// that way is taken from afar.
     pub fn point_to_drag_at(&self, position: DVec2, tolerance: f64) -> Option<Grip> {
         if let Some(point) = self.nearest_point(position, tolerance) {
-            return Some(match self.corner_hung_from(point) {
-                Some(corner) => Grip {
-                    point: corner,
-                    from_afar: true,
-                },
-                None => Grip {
-                    point,
-                    from_afar: false,
-                },
-            });
+            return Some(self.grip_of(point));
         }
         let cut = self
             .nearest_cut_point(position, tolerance)
@@ -142,6 +133,21 @@ impl Sketch {
             point: self.corner_cuts()[cut.0].corner,
             from_afar: true,
         })
+    }
+
+    /// What taking a point drags: the point, or the corner of the cut it hangs
+    /// from.
+    pub fn grip_of(&self, point: PointId) -> Grip {
+        match self.corner_hung_from(point) {
+            Some(corner) => Grip {
+                point: corner,
+                from_afar: true,
+            },
+            None => Grip {
+                point,
+                from_afar: false,
+            },
+        }
     }
 
     /// The corner of the cut a point hangs at, when it is one of a cut's

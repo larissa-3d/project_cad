@@ -129,6 +129,10 @@
 //!   through the part — `with_both_sides_see_through_a_pick_on_the_part_still_offers_its_face`
 //!   — and the section waiting for a face takes it —
 //!   `a_see_through_side_s_face_clicked_while_the_section_waits_is_still_the_cutting_face`
+//!
+//! Found in review of #1367: which way up a face reads no longer asks the
+//! camera, and still says what it shows —
+//! `a_face_is_read_the_way_up_the_camera_shows_it`
 
 use glam::{DVec2, DVec3};
 
@@ -139,18 +143,42 @@ use crate::screens::sketch::SketchEditor;
 use crate::screens::viewport::matter::shown;
 use crate::screens::viewport::section::Section;
 use larissa_part::{PartDocument, VolumeState};
+use larissa_render::camera::view_angles_towards;
 use larissa_render::{MatterInFront, OrbitCamera};
 use larissa_solid::profile::{Contour, Run};
 
 mod undoing;
 
-/// Which way is up on screen once the view has swung onto a face — the same
-/// answer `once_facing` gives, without a viewport to ask.
-fn facing(normal: DVec3) -> DVec3 {
+/// Which way is up on screen once the view has swung onto a face.
+fn up_on_screen_facing(normal: DVec3) -> DVec3 {
     let mut camera = OrbitCamera::default();
     let (yaw, pitch) = view_angles_towards(normal.as_vec3());
     camera.set_view_angles(yaw, pitch);
     camera.up().as_dvec3()
+}
+
+#[test]
+fn a_face_is_read_the_way_up_the_camera_shows_it() {
+    for (what, normal) in [
+        ("the top", DVec3::Z),
+        ("the underside", DVec3::NEG_Z),
+        ("a wall", DVec3::X),
+        ("the wall behind it", DVec3::NEG_X),
+        ("the front", DVec3::NEG_Y),
+        ("a wall askew", DVec3::new(3.0, -4.0, 0.0).normalize()),
+        ("a slope", DVec3::new(1.0, 2.0, 2.0).normalize()),
+        (
+            "a slope from below",
+            DVec3::new(-2.0, 1.0, -2.0).normalize(),
+        ),
+    ] {
+        let read = WorkPlane::up_facing(normal);
+        let shown = up_on_screen_facing(normal);
+        assert!(
+            read.distance(shown) < 1e-5,
+            "{what} is read with {read:?} up, and shown with {shown:?} up",
+        );
+    }
 }
 
 /// A disc pushed along its own normal by the exact kernel: flat ends, and
@@ -221,8 +249,13 @@ fn block(width: f64, depth: f64, height: f64) -> Body {
 fn a_curved_wall_offers_no_plane_to_draw_on() {
     let body = cylinder(10.0, 20.0);
 
-    let offered = what_the_part_offers(&body, DVec3::new(40.0, 0.0, 10.0), DVec3::NEG_X, facing)
-        .expect("the wall is there to be hit");
+    let offered = what_the_part_offers(
+        &body,
+        DVec3::new(40.0, 0.0, 10.0),
+        DVec3::NEG_X,
+        WorkPlane::up_facing,
+    )
+    .expect("the wall is there to be hit");
 
     assert!(
         matches!(offered, PlaneChoice::Curved(_)),
@@ -238,8 +271,13 @@ fn a_curved_wall_offers_no_plane_to_draw_on() {
 fn a_flat_end_still_offers_its_plane() {
     let body = cylinder(10.0, 20.0);
 
-    let offered = what_the_part_offers(&body, DVec3::new(0.0, 0.0, 50.0), DVec3::NEG_Z, facing)
-        .expect("the top is there to be hit");
+    let offered = what_the_part_offers(
+        &body,
+        DVec3::new(0.0, 0.0, 50.0),
+        DVec3::NEG_Z,
+        WorkPlane::up_facing,
+    )
+    .expect("the top is there to be hit");
 
     let plane = offered.plane().expect("a flat face offers its plane");
     assert!(
@@ -256,8 +294,13 @@ fn a_flat_end_still_offers_its_plane() {
 fn a_drawing_is_read_from_a_corner_of_the_whole_face() {
     let body = block(30.0, 20.0, 12.0);
 
-    let offered = what_the_part_offers(&body, DVec3::new(11.0, 7.0, 50.0), DVec3::NEG_Z, facing)
-        .expect("the top is there to be hit");
+    let offered = what_the_part_offers(
+        &body,
+        DVec3::new(11.0, 7.0, 50.0),
+        DVec3::NEG_Z,
+        WorkPlane::up_facing,
+    )
+    .expect("the top is there to be hit");
     let PlaneChoice::Face { plane, face } = offered else {
         panic!("a flat end offers its plane, not {offered:?}");
     };
@@ -289,7 +332,7 @@ fn a_click_on_an_exact_cylinders_wall_lands_on_its_one_curved_face() {
         let outwards = DVec3::new(angle.cos(), angle.sin(), 0.0);
         let origin = outwards * 40.0 + DVec3::Z * 10.0;
 
-        let offered = what_the_part_offers(&body, origin, -outwards, facing)
+        let offered = what_the_part_offers(&body, origin, -outwards, WorkPlane::up_facing)
             .expect("the wall is there to be hit");
         let PlaneChoice::Curved(face) = offered else {
             panic!("the wall at {step} offered {offered:?}");
@@ -352,7 +395,7 @@ fn a_click_on_an_exact_elliptic_wall_lands_on_its_one_curved_face() {
         let outwards = DVec3::new(angle.cos(), angle.sin(), 0.0);
         let origin = outwards * 40.0 + DVec3::Z * 10.0;
 
-        let offered = what_the_part_offers(&body, origin, -outwards, facing)
+        let offered = what_the_part_offers(&body, origin, -outwards, WorkPlane::up_facing)
             .expect("the wall is there to be hit");
         let PlaneChoice::Curved(face) = offered else {
             panic!("the wall at {step} offered {offered:?}");

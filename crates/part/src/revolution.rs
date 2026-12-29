@@ -11,6 +11,7 @@ use crate::broken::Broken;
 use crate::extrusion::frame_of;
 use crate::formula::Formula;
 use crate::history::{ExtrusionMode, RevolutionAxis};
+use crate::nothing_raised::turns;
 use crate::profile::profile;
 use crate::state::PartState;
 
@@ -93,11 +94,6 @@ impl PartState {
             frame: frame_of(sketch),
         })
     }
-}
-
-/// Whether a turn of that many degrees turns anything, a whole turn at most.
-fn turns(degrees: f64) -> bool {
-    degrees.abs() > 1e-6 && degrees.abs() <= 360.0
 }
 
 /// What a turn is built from: each area as the turn takes it, with its

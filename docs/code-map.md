@@ -13,11 +13,12 @@ specs by screen, its screenshots, its design tokens and its icons — that is
 [`redesign/`](redesign/README.md). The decisions that overrule it are in the
 body of #722.
 
-## The six crates
+## The eight crates
 
 ```
 larissa_app  ──►  larissa_part  ──►  larissa_sketch
    │                 └────────────►  larissa_solid
+   ├──────────────►  larissa_mcp   ──►  larissa_part, larissa_sketch, larissa_solid
    ├──────────────►  larissa_prefs
    └──────────────►  larissa_render
 ```
@@ -30,6 +31,7 @@ larissa_app  ──►  larissa_part  ──►  larissa_sketch
 | `larissa_part` | document, history, persistence of a part | both domains |
 | `larissa_prefs` | theme, shortcuts, toolbar, profiles, recents | `serde`, `chrono` |
 | `larissa_migrate` | the chain that brings an older file to the current version | `serde_json` |
+| `larissa_mcp` | the commands a model gives, and the server that hears them | `larissa_part`, both domains, `rmcp` |
 | `larissa_app` | desktop shell, routing between modes | everything |
 
 An arrow to the left is forbidden: `larissa_sketch` will never know `larissa_part`,
@@ -57,6 +59,7 @@ the work touches, then the page it names, and do not read a crate whole.
 - [`larissa_prefs`](agents/prefs/README.md)
 - [`larissa_render`](agents/render/README.md)
 - [`larissa_app`](agents/app/README.md)
+- [`larissa_mcp`](agents/mcp/README.md)
 - [`larissa_migrate`](agents/migrate/README.md): no map page, the crate page says all there is.
 
 ## The invariants

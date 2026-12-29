@@ -10,8 +10,8 @@
 
 use glam::DVec2;
 use larissa_sketch::{
-    ArcId, Area, Became, Chamfer, CircleId, Corner, CurveId, CutShape, CutSide, DimensionTarget,
-    EllipseId, PointId, SegmentId, Sketch, Standing,
+    ArcId, Area, Became, CircleId, Corner, CurveId, CutShape, CutSide, DimensionTarget, EllipseId,
+    PointId, SegmentId, Sketch, Standing,
 };
 
 use crate::broken::Broken;
@@ -193,7 +193,7 @@ impl PartState {
         };
         let written = CutAsked::Chamfer(asked.clone()).written();
         self.lay_cuts(sketch, corners, (construction, written), |scale| {
-            CutShape::Chamfer(in_units(mode, scale))
+            CutShape::Chamfer(mode).in_units(scale)
         })
     }
 
@@ -207,9 +207,7 @@ impl PartState {
         let radius = self.size(asked, |_| true)?;
         let written = CutAsked::Fillet(asked.clone()).written();
         self.lay_cuts(sketch, corners, (construction, written), |scale| {
-            CutShape::Fillet {
-                radius: radius / scale,
-            }
+            CutShape::Fillet { radius }.in_units(scale)
         })
     }
 
@@ -331,22 +329,5 @@ impl PartState {
             values: made.values,
             refused: 0,
         })
-    }
-}
-
-/// A chamfer as the drawing measures it. The history records millimetres, the
-/// way every other length the user types is recorded; the sketch works in its
-/// own units, and only the distances convert.
-pub(crate) fn in_units(mode: Chamfer, millimeters_per_unit: f64) -> Chamfer {
-    match mode {
-        Chamfer::Equal(reach) => Chamfer::Equal(reach / millimeters_per_unit),
-        Chamfer::Sided { first, second } => Chamfer::Sided {
-            first: first / millimeters_per_unit,
-            second: second / millimeters_per_unit,
-        },
-        Chamfer::Angled { along, degrees } => Chamfer::Angled {
-            along: along / millimeters_per_unit,
-            degrees,
-        },
     }
 }

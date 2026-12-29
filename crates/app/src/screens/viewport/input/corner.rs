@@ -8,8 +8,8 @@ mod naming;
 mod preview;
 use crate::screens::SketchContext;
 use crate::wording::outcome;
-use laying::{held_back, in_units, laying, reshaping, shape_of, typed, whole_group};
-use naming::{chamfer_refused, named_by, said_of};
+use laying::{held_back, laying, reshaping, shape_of, typed};
+use naming::said_of;
 pub(crate) use preview::previewed;
 
 /// One click of the chamfer or the fillet tool.
@@ -45,10 +45,10 @@ pub(crate) fn corner(
     match clicked(sketch, cursor, snap, takes_a_point(context)) {
         CornerClick::Corner(corner) => {
             if context.editor.tool != Tool::Fillet
-                && let Some(said) = chamfer_refused(sketch, corner)
+                && let Some(refused) = sketch.refuses_a_chamfer(corner)
             {
                 keep_typing(context);
-                context.editor.message = Some(context.lang.t(said));
+                context.editor.message = Some(context.lang.t(said_of(refused)));
                 return true;
             }
             toggle(sketch, &mut taken, corner);
@@ -80,11 +80,11 @@ pub(crate) fn corner(
             // Two sides that do not meet is a different failure from a corner
             // too tight, and the count of corners turned away would describe
             // it wrongly.
-            let corner = match named_by(sketch, first, side, cursor) {
+            let corner = match sketch.corner_between(first, side, cursor) {
                 Ok(corner) => corner,
-                Err(said) => {
+                Err(refused) => {
                     keep_typing(context);
-                    context.editor.message = Some(context.lang.t(said));
+                    context.editor.message = Some(context.lang.t(said_of(refused)));
                     return true;
                 }
             };
@@ -164,14 +164,10 @@ pub(crate) fn corners_taken(sketch: &Sketch, state: &ToolState) -> Vec<PointId> 
 /// drawing over itself. Two other sides of the same point are another corner,
 /// and so is the other end of two sides sharing both.
 fn toggle(sketch: &Sketch, taken: &mut Vec<Corner>, corner: Corner) {
-    let Some((point, first, second)) = sketch.sides_of(corner) else {
+    if sketch.sides_of(corner).is_none() {
         return;
-    };
-    let same = |already: &Corner| {
-        sketch
-            .sides_of(*already)
-            .is_some_and(|other| other == (point, first, second) || other == (point, second, first))
-    };
+    }
+    let same = |already: &Corner| sketch.is_the_same_corner(*already, corner);
     match taken.iter().position(same) {
         Some(rank) => {
             taken.remove(rank);
@@ -231,12 +227,12 @@ pub(crate) fn cut(context: &mut SketchContext<'_>, index: usize) -> bool {
 
     let written = [0, 1].map(|rank| context.editor.live.written(rank));
     let construction = context.editor.construction;
-    let shape = shape_of(rounding, in_units(asked, context.document.scale()));
+    let shape = shape_of(rounding, asked).in_units(context.document.scale());
     let operation = match context
         .document
         .sketches()
         .get(index)
-        .and_then(|sketch| whole_group(sketch, &taken, shape))
+        .and_then(|sketch| sketch.whole_group_at(&taken, shape))
     {
         Some(cut) => reshaping(index, cut, asked, rounding, written),
         None => laying(index, taken, asked, rounding, written, construction),

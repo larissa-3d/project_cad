@@ -53,19 +53,12 @@ pub(crate) fn draw_arc(
     // Each of the three reuses a point already drawn when one is under it, as
     // everywhere else, so an arc hangs off what is there instead of stacking
     // points on top of it.
-    let center = point_ref_at(context, index, drawn.centre, snap);
-    let start = point_ref_at(context, index, drawn.start, snap);
-    let end = point_ref_at(context, index, drawn.end, snap);
-
     context.editor.tool_state = ToolState::None;
     let opened = context.document.history.mark();
-    context.document.apply(Operation::AddArc {
-        sketch: index,
-        center,
-        start,
-        end,
-        construction: context.editor.construction,
+    let laid = larissa_part::shapes::arc(index, drawn, context.editor.construction, |place| {
+        point_ref_at(context, index, place, snap)
     });
+    context.document.apply(laid);
     let arc = ArcId(
         context.document.sketches()[index]
             .arcs()

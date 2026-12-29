@@ -9,6 +9,13 @@ pub trait Files {
     fn write(&self, path: &Path, bytes: &[u8]) -> Result<(), FileError>;
 
     fn exists(&self, path: &Path) -> bool;
+
+    /// Whether the two paths lead to one file: spelt through `..`, in another
+    /// letter case where the disk ignores it, or through a link. Told by the
+    /// paths alone where nothing else is known of the disk.
+    fn is_same_file(&self, one: &Path, other: &Path) -> bool {
+        one == other
+    }
 }
 
 #[derive(Debug, thiserror::Error)]

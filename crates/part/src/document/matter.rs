@@ -1,11 +1,15 @@
 //! The matter of a part as its steps made it: which faces each one raised or
 //! cut, for what names a step to show it where it stands.
 
+use std::collections::BTreeSet;
+
 use larissa_solid::{Body, Declined, Unstable};
 
 use super::PartDocument;
+use crate::broken::Broken;
 use crate::history::Operation;
 use crate::outcome::Outcome;
+use crate::state::PartState;
 
 impl PartDocument {
     /// Records a change of a step of matter and builds the part again from
@@ -61,6 +65,26 @@ impl PartDocument {
     /// part stands as it did before it, and the step is broken.
     pub fn is_declined(&self, step: u32) -> bool {
         self.state.declined.contains_key(&step)
+    }
+
+    /// The numbers of the operations in effect that do not hold as the part
+    /// stands: a size that comes to nothing it can use, an area the drawing no
+    /// longer encloses, or a step the kernel declined. A part opened on its
+    /// cached geometry is replayed to know them.
+    pub fn broken_steps(&self) -> BTreeSet<u32> {
+        let numbers = |state: &PartState| {
+            let broken = state.broken.iter();
+            broken
+                .filter_map(|broken| match broken {
+                    Broken::Operation(number) => Some(*number),
+                    _ => None,
+                })
+                .collect()
+        };
+        match self.state.broken_unread {
+            true => numbers(&PartState::rebuild(&self.history)),
+            false => numbers(&self.state),
+        }
     }
 
     /// Why the kernel declined the step of matter of that number, for a

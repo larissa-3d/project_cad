@@ -157,6 +157,26 @@ impl Sketch {
         self.settle_around_dropped(dropped, &[], millimeters_per_unit)
     }
 
+    /// A handful of points all travelled by the same step and held there: a
+    /// shape moved as a block keeps its shape, and the rest of the drawing
+    /// settles around it.
+    pub fn move_together(
+        &mut self,
+        points: &[PointId],
+        by: DVec2,
+        millimeters_per_unit: f64,
+    ) -> LengthOutcome {
+        let dropped: Vec<(PointId, DVec2)> = points
+            .iter()
+            .filter_map(|point| {
+                self.points()
+                    .get(point.0)
+                    .map(|place| (*point, *place + by))
+            })
+            .collect();
+        self.settle_around_all(&dropped, millimeters_per_unit)
+    }
+
     /// The same, told which of the points stay put whatever happens.
     ///
     /// An ellipse's centre is one: the values already given may refuse the

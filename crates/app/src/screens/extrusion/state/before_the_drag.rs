@@ -2,7 +2,9 @@
 //! « Annuler » gives back before it closes anything — as long as nothing was
 //! typed over what the drag wrote.
 
-use super::{ExtrusionState, NOTHING};
+use larissa_part::raises;
+
+use super::ExtrusionState;
 
 /// What the panel read before the first drag, and what the last drag left in
 /// it.
@@ -29,7 +31,7 @@ impl ExtrusionState {
     /// it was.
     pub fn drag_to(&mut self, value: f64) {
         let size = (value.abs() * 10.0).round() / 10.0;
-        if size <= NOTHING {
+        if !raises(size) {
             return;
         }
         let typed = crate::wording::dimension::short(size);

@@ -10,6 +10,8 @@ not open a large page of `docs/` whole when a subject page exists.
 - [`app`](app/README.md): read it when the work touches the desktop shell, a
   screen, the routing between modes, the egui interface, the autosave, the
   crash report or the export.
+- [`mcp`](mcp/README.md): read it when the work touches what a model asks of a
+  part over the Model Context Protocol, or `larissa-3d --mcp`.
 - [`migrate`](migrate/README.md): read it when the work touches the chain that
   brings an older file to the current version.
 - [`part`](part/README.md): read it when the work touches the document, its

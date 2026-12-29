@@ -47,6 +47,10 @@ crates/part/src/
 └── services/    what coordinates a model and its ports
 ```
 
+`larissa_mcp` coordinates too, and is flat but for `command/`, which holds one
+file per subject: the port it needs is `larissa_part`'s `Files`, and the shell
+hands it the adapter.
+
 **The shell** — `larissa_app`. Window and routing, and the interface vocabulary.
 
 ```

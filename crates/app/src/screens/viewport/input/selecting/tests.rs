@@ -51,8 +51,8 @@
 
 use chrono::Utc;
 use glam::DVec2;
-use larissa_part::PartDocument;
 use larissa_part::history::PointRef;
+use larissa_part::{Operation, PartDocument};
 use larissa_sketch::{Element, PointId, SegmentId, Snap, WorkPlane};
 
 use crate::lang::Catalogue;

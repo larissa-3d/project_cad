@@ -89,6 +89,14 @@ impl PartDocument {
         }
     }
 
+    /// The volume of the part without the step of matter of that number: what
+    /// a change of the step is judged against, as a new step is judged against
+    /// the part as it stands.
+    pub fn volume_without(&self, step: u32) -> f64 {
+        let left_out = BTreeMap::from([(step, VolumeState::Invisible)]);
+        self.shown(&left_out).body.volume()
+    }
+
     /// The part shown as it stood just before the step opened by the
     /// operation of that number, that step and every one after it left out:
     /// what a step reopened names its edges on.

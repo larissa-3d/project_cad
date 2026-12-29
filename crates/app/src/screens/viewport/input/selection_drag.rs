@@ -2,12 +2,11 @@
 //! icons: a drag that starts on something already picked carries all of it.
 
 use glam::DVec2;
-use larissa_part::Operation;
+use larissa_part::dragging::group_operation;
 use larissa_sketch::PointId;
 
 use crate::screens::SketchContext;
 
-use super::dragging::reshaped;
 use super::pick;
 
 /// The points a drag would carry along, when it starts on something the
@@ -58,17 +57,7 @@ pub(super) fn drag_group(
 
     let sketch = &context.document.sketches()[index];
     let mut settling = sketch.clone();
-    let dropped: Vec<(PointId, DVec2)> = points
-        .iter()
-        .filter_map(|point| {
-            settling
-                .points()
-                .get(point.0)
-                .map(|place| (*point, *place + travelled))
-        })
-        .collect();
-    settling.settle_around_all(&dropped, context.document.scale());
-    let moved = reshaped(sketch, &settling);
+    settling.move_together(&points, travelled, context.document.scale());
     if !response.drag_stopped() {
         if let Some(state) = context.editor.select_state() {
             state.drag_position = Some(cursor);
@@ -84,13 +73,12 @@ pub(super) fn drag_group(
         state.drag_preview = None;
     }
     // A move the drawing refused writes nothing, as a point's drag does not.
-    if travelled.length() < 1e-9 || !moved {
-        return false;
+    let sketch = &context.document.sketches()[index];
+    match group_operation((index, sketch), &settling, points, travelled) {
+        Some(operation) => {
+            context.document.apply(operation);
+            true
+        }
+        None => false,
     }
-    context.document.apply(Operation::MoveMany {
-        sketch: index,
-        points,
-        by: travelled,
-    });
-    true
 }

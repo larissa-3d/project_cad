@@ -119,7 +119,7 @@ impl Sketch {
 
     /// How far a curve reaches from its centre, in [`Sketch::resize`]'s
     /// measure.
-    pub(crate) fn reach_now(&self, curve: Curved) -> f64 {
+    pub fn reach_now(&self, curve: Curved) -> f64 {
         match curve {
             Curved::Circle(circle) => self.circle(circle).radius,
             Curved::Arc(arc) => self.arc_radius(arc),

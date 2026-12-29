@@ -1,5 +1,6 @@
 use glam::DVec2;
 
+use crate::constraints::Toward;
 use crate::edges::half_edge::Bend;
 use crate::edges::{Crossed, off_by};
 use crate::naming::CurveId;
@@ -150,6 +151,21 @@ impl Sketch {
                 .iter()
                 .map(|half| cut_from[half / 2].clone())
                 .collect();
+            outline.on_the_left = bounding
+                .iter()
+                .flat_map(|half| cut_from[half / 2].iter().map(move |curve| (*half, *curve)))
+                .filter_map(|(half, curve)| {
+                    let left = match (curve, half.checked_sub(split)) {
+                        (CurveId::Corner(_), _) => return None,
+                        (CurveId::Segment(id), _) => {
+                            let run = places[ends[half].1] - places[ends[half].0];
+                            run.dot(self.arm(id, Toward::End)) >= 0.0
+                        }
+                        (_, curved) => curves[curved?].forward,
+                    };
+                    Some((curve, left))
+                })
+                .collect();
             outline.bounds.sort_unstable();
             outline.bounds.dedup();
             outline
@@ -236,6 +252,7 @@ impl Sketch {
 fn all_of_one_curve(curves: Vec<CurveId>, bend: Bend, points: Vec<DVec2>) -> Outline {
     Outline {
         curves: vec![Some(0); points.len()],
+        on_the_left: curves.iter().map(|curve| (*curve, true)).collect(),
         bounds: vec![curves],
         bends: vec![bend],
         points,

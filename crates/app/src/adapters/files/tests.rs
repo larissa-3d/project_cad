@@ -121,3 +121,36 @@ fn a_write_that_stops_partway_leaves_the_previous_content_intact() {
 
     fs::remove_dir_all(&directory).ok();
 }
+
+#[cfg(unix)]
+#[test]
+fn one_file_is_told_whichever_way_its_path_is_spelt() {
+    let root = temp_dir();
+    let path = root.join("piece.lpart");
+    DiskFiles.write(&path, b"PK").expect("writes");
+    DiskFiles.create(&root.join("drafts")).expect("creates");
+    let linked = root.join("linked.lpart");
+    std::os::unix::fs::symlink(&path, &linked).expect("links");
+
+    for spelt in [root.join("drafts").join("..").join("piece.lpart"), linked] {
+        assert!(DiskFiles.is_same_file(&path, &spelt), "{spelt:?}");
+    }
+
+    fs::remove_dir_all(&root).ok();
+}
+
+#[test]
+fn two_files_are_not_one_and_a_path_with_no_file_is_only_itself() {
+    let root = temp_dir();
+    let [one, other] = ["one.lpart", "other.lpart"].map(|name| root.join(name));
+    DiskFiles.write(&one, b"PK").expect("writes");
+    DiskFiles.write(&other, b"PK").expect("writes");
+    let nothing = root.join("nothing.lpart");
+
+    assert!(!DiskFiles.is_same_file(&one, &other));
+    assert!(!DiskFiles.is_same_file(&one, &nothing));
+    assert!(!DiskFiles.is_same_file(&nothing, &one));
+    assert!(DiskFiles.is_same_file(&nothing, &nothing));
+
+    fs::remove_dir_all(&root).ok();
+}

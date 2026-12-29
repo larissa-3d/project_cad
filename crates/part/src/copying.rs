@@ -23,6 +23,20 @@ pub struct Capped {
     pub degrees: f64,
 }
 
+impl Capped {
+    /// What is left of `asked` copies, `degrees` from one to the next, when a
+    /// full turn holds fewer.
+    pub fn of(degrees: f64, asked: usize) -> Option<Self> {
+        largest_count_around(degrees)
+            .filter(|laid| *laid < asked)
+            .map(|laid| Self {
+                asked,
+                laid,
+                degrees,
+            })
+    }
+}
+
 /// What a circular pattern laid, and in which sketch. One whose values lay
 /// nothing is kept all the same, so that a change can give it copies.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -116,12 +130,7 @@ impl PartState {
 
     /// Notes a circular pattern asked for more copies than a full turn holds.
     fn note_a_full_turn(&mut self, number: u32, degrees: f64, asked: usize) {
-        if let Some(laid) = largest_count_around(degrees).filter(|largest| *largest < asked) {
-            let capped = Capped {
-                asked,
-                laid,
-                degrees,
-            };
+        if let Some(capped) = Capped::of(degrees, asked) {
             self.capped.insert(number, capped);
         }
     }

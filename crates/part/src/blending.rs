@@ -163,6 +163,35 @@ impl PartDocument {
     }
 }
 
+impl PartDocument {
+    /// Whether `laid` is the blend step of that number as it stands: its kind,
+    /// its size as written, and its edges whatever their order, none of them
+    /// lost. Its edges are named as `edges_before` names them.
+    pub fn blend_stands_as(&self, step: u32, laid: &Operation) -> bool {
+        let (
+            Some(Operation::Blend {
+                edges: was,
+                shape,
+                size,
+            }),
+            Operation::Blend {
+                edges,
+                shape: now,
+                size: asked,
+            },
+        ) = (self.raised_as(step), laid)
+        else {
+            return false;
+        };
+        let found = self.edges_before(step);
+        now == shape
+            && asked == size
+            && found.len() == was.len()
+            && edges.len() == found.len()
+            && edges.iter().all(|edge| found.contains(edge))
+    }
+}
+
 /// The part as it stood just before a blend step, every volume opaque, kept
 /// to lay the step on as each change of it would be recorded.
 #[derive(Clone, Debug)]
@@ -199,6 +228,11 @@ impl StepReopened {
     /// The part as it stood before the step.
     pub fn body(&self) -> &Body {
         &self.before.body
+    }
+
+    /// The faces an earlier step of matter made, on the part before this one.
+    pub fn faces_made_by(&self, step: u32) -> Vec<usize> {
+        self.before.faces_made(step)
     }
 
     /// The step laid as `blend`, on the part before it, as the replay of its

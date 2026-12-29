@@ -1,7 +1,9 @@
 //! A value typed into a dimension already on the drawing, and what the part
 //! makes of it.
 
-use larissa_part::{DimensionOutcome, Outcome, PartDocument, history::Operation};
+use larissa_part::{
+    DimensionOutcome, Outcome, PartDocument, TypedValue, history::Operation, same_value,
+};
 use larissa_sketch::{DimensionTarget, LengthOutcome, ToolState};
 
 use super::SketchEditor;
@@ -50,54 +52,44 @@ pub(crate) fn apply_dimension_value(
         }
     };
     let rules = editor.sketching.exact_angles_lay_rules;
-    // Only a number typed as such: a value written from a variable would lose
-    // its link to it, and stays a dimension.
-    if rules
-        && written.as_number().is_some()
-        && let Some(in_place) = document.sketches()[index].rule_in_place_of(target, value)
-    {
-        end_the_gesture(editor);
-        let rule = in_place.rule;
-        if !document.lay_in_place_of(index, target, in_place) {
-            editor.message = Some(crate::wording::constraints::impossible(lang));
-            return false;
-        }
-        editor.message = Some(lang.t_with(
-            "sketch.rule_in_place_of_dimension",
-            &[("rule", &crate::wording::constraints::label(lang, rule))],
-        ));
-        return true;
-    }
-    if !target.takes(value) {
-        editor.message = Some(lang.t(if rules {
-            "sketch.angle_would_lay_parallel_but_exactly"
-        } else {
-            "sketch.angle_would_lay_parallel"
-        }));
-        return false;
-    }
-
-    end_the_gesture(editor);
-
-    // The same value twice must not repeat an identical step in the history —
-    // though the same number written from a variable, or no longer from one,
-    // is a step: it changes what the value follows. The dimension that set the
-    // scale opened on less than it holds, and left as it opened is the same.
-    let placed_the_scale = editor
+    // The dimension that set the scale opened on less than it holds, and left
+    // as it opened it is the same.
+    let held = editor
         .editing
         .as_ref()
-        .is_some_and(|editing| editing.placed_the_scale);
-    let left_as_opened =
-        |held: f64| placed_the_scale && typed == crate::wording::dimension::short(held);
-    if document.sketches()[index]
-        .dimension_of(target)
-        .is_some_and(|dimension| {
-            (same_value(dimension.value, value) || left_as_opened(dimension.value))
-                && dimension.written == written.note()
-        })
-    {
-        editor.message = None;
-        return false;
+        .filter(|editing| editing.placed_the_scale)
+        .and_then(|_| document.sketches()[index].dimension_of(target))
+        .map(|dimension| dimension.value)
+        .filter(|held| typed == crate::wording::dimension::short(*held));
+    let value = held.unwrap_or(value);
+    match document.typed_value(index, target, &written, value, rules) {
+        TypedValue::Rule(in_place) => {
+            end_the_gesture(editor);
+            let rule = in_place.rule;
+            if !document.lay_in_place_of(index, target, in_place) {
+                editor.message = Some(crate::wording::constraints::impossible(lang));
+                return false;
+            }
+            editor.message = Some(lang.t_with(
+                "sketch.rule_in_place_of_dimension",
+                &[("rule", &crate::wording::constraints::label(lang, rule))],
+            ));
+            return true;
+        }
+        TypedValue::WouldLayParallel => {
+            editor.message = Some(lang.t(if rules {
+                "sketch.angle_would_lay_parallel_but_exactly"
+            } else {
+                "sketch.angle_would_lay_parallel"
+            }));
+            return false;
+        }
+        TypedValue::Unchanged => {
+            end_the_gesture(editor);
+            editor.message = None;
+            return false;
+        }
+        TypedValue::Value => end_the_gesture(editor),
     }
 
     let placement = take_back_the_first_placing(document, editor, index, target, value);
@@ -130,12 +122,6 @@ pub(crate) fn apply_dimension_value(
             false
         }
     }
-}
-
-/// Whether two values are one to the user: far under the tenth of a micron they
-/// are shown to, and over the noise of working one out from the drawing.
-pub(crate) fn same_value(first: f64, second: f64) -> bool {
-    (first - second).abs() <= 1e-9 * first.abs().max(second.abs()).max(1.0)
 }
 
 /// What a field opens on: the value as it is shown, unless that is not it.

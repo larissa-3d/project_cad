@@ -6,7 +6,6 @@ use std::slice::from_ref;
 
 use glam::{DVec2, DVec3};
 use larissa_part::history::{FaceAnchor, Operation};
-use larissa_render::camera::view_angles_towards;
 use larissa_sketch::WorkPlane;
 use larissa_solid::Body;
 
@@ -56,7 +55,7 @@ pub(super) fn choose_a_plane(
     let on = match choice {
         PlaneChoice::Face { face, .. } => Some(FaceAnchor {
             face,
-            up: once_facing(state, plane.normal()),
+            up: WorkPlane::up_facing(plane.normal()),
         }),
         _ => None,
     };
@@ -104,8 +103,7 @@ pub(super) fn choose_a_cutting_face(
     if !clicked || !state.section().is_some_and(Section::is_waiting_for_a_face) {
         return false;
     }
-    let offered =
-        what_the_part_offers(body, origin, direction, |normal| once_facing(state, normal));
+    let offered = what_the_part_offers(body, origin, direction, WorkPlane::up_facing);
     let (Some(PlaneChoice::Face { plane, .. }), Some(section)) = (offered, state.section.as_mut())
     else {
         return false;
@@ -164,7 +162,7 @@ pub(crate) fn point_the_section(
         if choose_a_cutting_face(state, piece, true, from, direction) {
             // Kept on the part's own face it was laid on, to follow it; on
             // none when the part has nothing there.
-            let up = once_facing(state, hit.normal);
+            let up = WorkPlane::up_facing(hit.normal);
             if let Some(section) = state.section.as_mut() {
                 section.on = own.then_some(FaceAnchor { face: hit.face, up });
             }
@@ -246,7 +244,6 @@ fn what_is_drawn_offers(
     let part = context.document.body();
     let drawn = seen(state, context.editor, context.document)?;
     let on_the_cut = |at, normal| lies_on_the_cut(state, at, normal);
-    let up = |normal| once_facing(state, normal);
     let side = SeeThroughSide::LetsThePickThrough;
     Some(
         match met_on_the_part(
@@ -259,7 +256,7 @@ fn what_is_drawn_offers(
             Met::Part {
                 own, piece, drawn, ..
             } => (
-                offered_by(part, own.face, own.normal, up),
+                offered_by(part, own.face, own.normal, WorkPlane::up_facing),
                 piece.triangles_of(drawn.face).collect(),
             ),
             Met::Curved(_, piece, hit) => (
@@ -341,18 +338,6 @@ fn offered_by(
     let corners = body.plane_of(face)?.corners;
     let plane = WorkPlane::from_face(&corners, normal, screen_up(normal));
     Some(PlaneChoice::Face { plane, face })
-}
-
-/// Which way is up on screen once the view has swung round to face `normal`.
-///
-/// The swing is what decides how the face will read, and it is settled by the
-/// normal alone — so the answer is the camera the view is heading for, not the
-/// oblique one the click came from.
-fn once_facing(state: &ViewportState, normal: DVec3) -> DVec3 {
-    let mut facing = state.camera;
-    let (yaw, pitch) = view_angles_towards(normal.as_vec3());
-    facing.set_view_angles(yaw, pitch);
-    facing.up().as_dvec3()
 }
 
 /// Where a ray crosses a plane patch, in plane coordinates, if it lands inside

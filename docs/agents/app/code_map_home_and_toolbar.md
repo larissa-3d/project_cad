@@ -86,7 +86,7 @@ Back to the [crate page](README.md).
   `app/src/screens/start_menu/view.rs`, `app/src/ports/file_dialogs.rs`,
   `app/src/adapters/file_dialogs.rs`
   Way in: `CaoApp::import`, `import_step`, `import_stl`, `open_imported`, `ask_the_unit`,
-  `UnitAsked`, `Unit`, `create_new_part`, `open_part`, `is_a_step`, `open_document`,
+  `UnitAsked`, `Unit`, `create_new_part`, `open_part`, `is_a_step`, `is_an_stl`, `open_document`,
   `open_unremembered`, `StartMenuAction::Import`, `FileDialogs::open_from`, `extensions_offered`,
   `IMPORTED_EXTENSIONS`;
   `app/tests/importing_a_step_file.rs`, `app/tests/importing_an_stl_file.rs`,

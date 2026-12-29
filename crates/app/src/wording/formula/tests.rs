@@ -61,3 +61,25 @@ fn a_formula_that_does_not_read_is_told_what_is_wrong_with_it() {
         );
     }
 }
+
+#[test]
+fn a_formula_too_deep_or_too_long_is_told_so_in_a_sentence_of_its_own() {
+    let lang = Catalogue::french();
+    let deep = format!("{}1{}", "(".repeat(101), ")".repeat(101));
+    let long = vec!["1"; 1001].join(" + ");
+
+    for text in [deep, long] {
+        let wrong = a_table()
+            .read(&text)
+            .expect_err("it is past the limit and reads");
+        let said = unreadable(&lang, &wrong);
+        assert!(
+            !said.starts_with("formula."),
+            "{wrong:?} has no sentence of its own: {said}"
+        );
+        assert!(
+            said.contains("100"),
+            "the most a formula holds, 100 deep or 1000 values, is not said: {said}"
+        );
+    }
+}

@@ -43,6 +43,12 @@ pub fn unreadable(lang: &Catalogue, wrong: &Unreadable) -> String {
         Unreadable::MissingOperator => lang.t("formula.missing_operator"),
         Unreadable::Unclosed => lang.t("formula.unclosed"),
         Unreadable::Unopened => lang.t("formula.unopened"),
+        Unreadable::TooDeep { most } => {
+            lang.t_with("formula.too_deep", &[("most", &most.to_string())])
+        }
+        Unreadable::TooLong { most } => {
+            lang.t_with("formula.too_long", &[("most", &most.to_string())])
+        }
     }
 }
 

@@ -51,6 +51,14 @@ rustls = { version = "0.23", default-features = false, features = [
     "tls12",
 ] }
 semver = "1"
+# The protocol a model speaks to the application, by its official SDK: stdio
+# alone, and neither its macros nor its HTTP.
+rmcp = { version = "3.17", default-features = false, features = [
+    "server",
+    "transport-io",
+] }
+schemars = "1"
+tokio = { version = "1", default-features = false, features = ["rt", "sync"] }
 
 [profile.dev.package."*"]
 opt-level = 2
