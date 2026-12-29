@@ -1339,3 +1339,37 @@ fn a_cache_written_before_a_distance_to_a_trait_was_carried_is_replayed() {
         "the design is replayed rather than the cache read",
     );
 }
+
+#[test]
+fn a_cache_written_before_a_lean_read_as_none_went_unnoted_is_replayed() {
+    let files = InMemoryFiles::default();
+    let path = Path::new("/parts/piece.lpart");
+    put_away(&files, path);
+    let design = design_of(&files, path);
+    let mut noted = a_part_with_matter().state;
+    let unstable = larissa_solid::Unstable {
+        lean: larissa_solid::Lean::Square,
+        degrees: 1e-10,
+    };
+    noted.unstable.insert(2, unstable);
+    let today = String::from_utf8(encoded(&noted, &borrowed(&design)).expect("a cache"))
+        .expect("a cache is text");
+    let stamped = today.replacen(
+        &format!(r#""rebuilt_by":{REBUILT_BY}"#),
+        r#""rebuilt_by":69"#,
+        1,
+    );
+    assert_ne!(
+        stamped, today,
+        "a lean the kernel reads as none is no longer noted since #1422, past the 69 of #1434"
+    );
+    replacing(&files, path, GEOMETRY_ENTRY, Some(stamped.as_bytes()));
+
+    let reopened = PartDocument::load(&files, path).expect("reads");
+
+    assert_eq!(
+        reopened.unstable_at(2),
+        None,
+        "the alert saved with the part is computed again rather than read",
+    );
+}

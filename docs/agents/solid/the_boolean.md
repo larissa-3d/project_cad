@@ -149,7 +149,7 @@ covered once from each side.
     cone, an elliptic wall (#571), a sphere or a torus (#576) of the other,
     their faces near enough to meet and not standing
     clear, may still lean off square to the wall's axis, or off along it,
-    by more than decision 11 lays exactly and by a sine under a thousandth.
+    by more than the relations read as none and by a sine under a thousandth.
     So may two walls, one of each operand, off square or off parallel to
     each other (#577): the `Lean` is then `Across` or `Abreast`, and the
     panel names the two axes nearly square, or nearly parallel
@@ -163,6 +163,19 @@ covered once from each side.
     across the two operands are read, so a later step never notes an
     earlier one's lean, and a body handed back whole, where nothing was
     combined, carries no note.
+
+    A lean the relations read as none is not noted (#1422): `parallel` and
+    `square` (`relation.rs`) take two directions for exactly so while twice
+    the sine times the reach is within the tolerance, a sine of 5e-10 or some
+    3e-8°, and more on a body read from a file with a slack. The pair is then
+    built as if exact, a circle or lines, and nothing divides by the lean; nor
+    does the hyperbola of a plane along a cone's axis and off it. Two
+    walls crossed are read as square under the same 5e-10 (`meet/pair.rs`);
+    past it, under a slack, their curve divides by the sine of the angle
+    between them, all but one, never by the lean. The bound is read by
+    `reads_as_none`, at the scale the pair is related at. A sketch settled
+    leaves leans of 1e-12, on one face while the opposite one stands exact,
+    so that no one turn of decision 11 lays both.
 
     Why a thousandth of a radian, some 0.057°: it is where the kernel already
     stops trusting a near-parallel pair — two planes stop fixing the line

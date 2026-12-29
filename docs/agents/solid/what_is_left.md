@@ -90,7 +90,7 @@ Known and still open:
   axis is laid exactly so where that moves the tool by no more than `G`
   (decision 11); past that, up to a sine of a thousandth, it is built as
   drawn and the user is told the step is unstable (step 10 of the
-  boolean). A lean in that band, a lean of a hair between two walls,
+  boolean), unless the relations read the lean as none, some 3e-8° (#1422). A lean in that band, a lean of a hair between two walls,
   which decision 11 leaves (two planes it lays parallel since #644), and a plane or a conic a hair from
   tangent by an offset, held by no band, decline or draw crossing about
   twice in a thousand random parts of the tilted draws, a draw weighted

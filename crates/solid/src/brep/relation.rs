@@ -258,13 +258,20 @@ impl Relation {
 /// Two directions are parallel when they part by less than the tolerance
 /// across the whole box.
 fn parallel(one: DVec3, other: DVec3, scale: Scale) -> bool {
-    one.cross(other).length() * 2.0 * scale.reach() <= scale.eps()
+    reads_as_none(one.cross(other).length(), scale)
 }
 
 /// Two directions are square when either leaves the other's normal plane by
 /// less than the tolerance across the whole box.
 fn square(one: DVec3, other: DVec3, scale: Scale) -> bool {
-    one.dot(other).abs() * 2.0 * scale.reach() <= scale.eps()
+    reads_as_none(one.dot(other).abs(), scale)
+}
+
+/// Whether a lean of `sine` off parallel or off square parts two directions
+/// by less than the tolerance across the whole box: the two are then read as
+/// exactly parallel or square.
+pub(in crate::brep) fn reads_as_none(sine: f64, scale: Scale) -> bool {
+    sine * 2.0 * scale.reach() <= scale.eps()
 }
 
 #[cfg(test)]

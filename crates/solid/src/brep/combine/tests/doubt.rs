@@ -103,7 +103,7 @@ fn elliptic_shaft(first: f64, second: f64) -> Body {
 
 /// A cone about Z from `from` to `to`, of radius `foot` at the bottom and
 /// `top` at the top.
-fn conical(foot: f64, top: f64, from: f64, to: f64) -> Body {
+pub(super) fn conical(foot: f64, top: f64, from: f64, to: f64) -> Body {
     let corners = [[0.0, 0.0], [to - from, 0.0], [to - from, top], [0.0, foot]];
     let straight = Straight {
         side: 1.0,
