@@ -173,7 +173,7 @@ fn laid_once(
         Curve::Conic(_) if bent => 1,
         Curve::Circle(_) => 2,
         Curve::Conic(_) => 3,
-        Curve::Meet(_) => 5,
+        Curve::Meet(_) | Curve::Spline(_) => 5,
     };
     let kept = ranks
         .iter()

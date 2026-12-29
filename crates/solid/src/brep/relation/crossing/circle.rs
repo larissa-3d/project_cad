@@ -60,7 +60,7 @@ pub(super) fn circle_and_surface(
         Surface::Torus(torus) => {
             return super::round::circle_and_torus(circle, torus, scale, touching);
         }
-        Surface::Cone(_) => return Solved::Unsupported,
+        Surface::Cone(_) | Surface::Spline(_) => return Solved::Unsupported,
     };
     circle_through(circle, relation, (across, cut), scale, touching)
 }

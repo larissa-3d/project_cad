@@ -62,7 +62,8 @@ impl Body {
                 Surface::Plane(_)
                 | Surface::Cylinder(_)
                 | Surface::Cone(_)
-                | Surface::Elliptic(_) => {}
+                | Surface::Elliptic(_)
+                | Surface::Spline(_) => {}
             }
         }
         self
@@ -124,7 +125,7 @@ impl Body {
     fn bored(&self, edge: &Edge, torus: &Torus) -> Option<Vec<f64>> {
         match self.curve(edge.curve) {
             Curve::Meet(meet) => torus.bored(meet, [edge.from, edge.to]),
-            Curve::Line(_) | Curve::Circle(_) | Curve::Conic(_) => None,
+            Curve::Line(_) | Curve::Circle(_) | Curve::Conic(_) | Curve::Spline(_) => None,
         }
     }
 
@@ -138,7 +139,7 @@ impl Body {
         let circles: Vec<_> = edged(self, &lying)
             .filter_map(|curve| match curve {
                 Curve::Circle(circle) => Some(*circle),
-                Curve::Line(_) | Curve::Conic(_) | Curve::Meet(_) => None,
+                Curve::Line(_) | Curve::Conic(_) | Curve::Meet(_) | Curve::Spline(_) => None,
             })
             .collect();
         let corners = [[1.0, 1.0], [1.0, -1.0], [-1.0, 1.0], [-1.0, -1.0]]

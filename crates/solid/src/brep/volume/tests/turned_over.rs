@@ -132,6 +132,7 @@ fn kind(body: &Body, face: FaceId) -> &'static str {
         Surface::Elliptic(_) => "elliptic wall",
         Surface::Sphere(_) => "ball",
         Surface::Torus(_) => "ring",
+        Surface::Spline(_) => "free form",
     }
 }
 

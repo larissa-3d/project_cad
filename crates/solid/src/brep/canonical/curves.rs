@@ -120,7 +120,9 @@ impl Registry {
             }
             (Curve::Meet(_), _) => from_the_middle(),
             (Curve::Conic(conic), _) if conic.period().is_some() => from_the_middle(),
-            _ => [start.min(end), start.max(end)],
+            (Curve::Line(_) | Curve::Circle(_) | Curve::Conic(_) | Curve::Spline(_), _) => {
+                [start.min(end), start.max(end)]
+            }
         }
     }
 }
@@ -162,7 +164,10 @@ pub(in crate::brep) fn within(one: &Curve, other: &Curve, scale: Scale, eps: f64
         (Curve::Meet(meet), Curve::Conic(conic)) | (Curve::Conic(conic), Curve::Meet(meet)) => {
             meet_within_conic(meet, conic, eps)
         }
-        _ => false,
+        (Curve::Line(_) | Curve::Spline(_), _)
+        | (_, Curve::Line(_) | Curve::Spline(_))
+        | (Curve::Circle(_), Curve::Meet(_) | Curve::Conic(_))
+        | (Curve::Meet(_) | Curve::Conic(_), Curve::Circle(_)) => false,
     }
 }
 
@@ -245,6 +250,7 @@ pub(in crate::brep) fn distance(curve: &Curve, point: DVec3) -> f64 {
         Curve::Circle(circle) => circle_distance(circle, point),
         Curve::Meet(meet) => meet_distance(meet, point),
         Curve::Conic(conic) => conic.distance(point),
+        Curve::Spline(spline) => spline.point(spline.parameter(point)).distance(point),
     }
 }
 

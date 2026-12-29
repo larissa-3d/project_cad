@@ -87,7 +87,8 @@ fn flats(body: &Body, near: (DVec3, DVec3), grown: f64) -> Vec<Plane> {
         | Surface::Cone(_)
         | Surface::Elliptic(_)
         | Surface::Sphere(_)
-        | Surface::Torus(_) => None,
+        | Surface::Torus(_)
+        | Surface::Spline(_) => None,
     });
     let circles = body
         .edges
@@ -108,7 +109,7 @@ fn axes(body: &Body) -> impl Iterator<Item = Straight> {
         Surface::Elliptic(wall) => Some((wall.origin, wall.axis)),
         Surface::Sphere(sphere) => Some((sphere.origin, sphere.axis)),
         Surface::Torus(torus) => Some((torus.origin, torus.axis)),
-        Surface::Plane(_) => None,
+        Surface::Plane(_) | Surface::Spline(_) => None,
     })
 }
 
@@ -121,7 +122,11 @@ fn walls(body: &Body) -> impl Iterator<Item = (Straight, Reach)> {
             Reach::Round(cylinder.radius),
         )),
         Surface::Elliptic(wall) => Some(((wall.origin, wall.axis), Reach::Oval(*wall))),
-        Surface::Plane(_) | Surface::Cone(_) | Surface::Sphere(_) | Surface::Torus(_) => None,
+        Surface::Plane(_)
+        | Surface::Cone(_)
+        | Surface::Sphere(_)
+        | Surface::Torus(_)
+        | Surface::Spline(_) => None,
     })
 }
 

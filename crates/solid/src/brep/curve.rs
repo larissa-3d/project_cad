@@ -1,10 +1,15 @@
 //! The curves an edge runs along, each with its own parameter: a length along
 //! a line, an angle round a circle, for the curve two perpendicular walls
 //! meet along the parameter `meet.rs` gives it, and for the conic a plane cuts
-//! a wall along at a slant the universal parameter of `conic.rs`.
+//! a wall along at a slant the universal parameter of `conic.rs`, and for a
+//! free form the one it was written with.
+
+mod spline;
 
 use glam::DVec3;
 use serde::{Deserialize, Serialize};
+
+pub use spline::{SplineCurve, WrittenCurve};
 
 use super::conic::{Conic, Round};
 use super::surface::{
@@ -62,6 +67,7 @@ pub enum Curve {
     Circle(Circle),
     Meet(Meet),
     Conic(Conic),
+    Spline(SplineCurve),
 }
 
 impl Line {
@@ -133,7 +139,7 @@ impl Wall {
             Surface::Cylinder(cylinder) => Some(Wall::Cylinder(*cylinder)),
             Surface::Elliptic(wall) => Some(Wall::Elliptic(*wall)),
             Surface::Cone(cone) => Some(Wall::Cone(*cone)),
-            Surface::Plane(_) | Surface::Sphere(_) | Surface::Torus(_) => None,
+            Surface::Plane(_) | Surface::Sphere(_) | Surface::Torus(_) | Surface::Spline(_) => None,
         }
     }
 
@@ -200,6 +206,7 @@ impl Curve {
             Curve::Circle(circle) => circle.point(t),
             Curve::Meet(meet) => meet.point(t),
             Curve::Conic(conic) => conic.point(t),
+            Curve::Spline(spline) => spline.point(t),
         }
     }
 
@@ -211,6 +218,7 @@ impl Curve {
             Curve::Circle(circle) => circle.derivative(t),
             Curve::Meet(meet) => meet.derivative(t),
             Curve::Conic(conic) => conic.derivative(t),
+            Curve::Spline(spline) => spline.derivative(t),
         }
     }
 
@@ -222,13 +230,14 @@ impl Curve {
             Curve::Circle(circle) => circle.parameter(point),
             Curve::Meet(meet) => meet.parameter(point),
             Curve::Conic(conic) => conic.parameter(point),
+            Curve::Spline(spline) => spline.parameter(point),
         }
     }
 
     /// How far the parameter runs before a closed curve comes back on itself.
     pub fn period(&self) -> Option<f64> {
         match self {
-            Curve::Line(_) => None,
+            Curve::Line(_) | Curve::Spline(_) => None,
             Curve::Circle(_) => Some(std::f64::consts::TAU),
             Curve::Meet(meet) => meet.period(),
             Curve::Conic(conic) => conic.period(),

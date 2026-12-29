@@ -33,7 +33,14 @@ pub(super) enum Unrolling {
 impl Unrolling {
     /// Whether the first parameter is an angle, read modulo a turn.
     pub(super) fn periodic(&self) -> bool {
-        !matches!(self, Unrolling::Flat)
+        match self {
+            Unrolling::Flat => false,
+            Unrolling::Round(_)
+            | Unrolling::Cone(_)
+            | Unrolling::Elliptic(_)
+            | Unrolling::Sphere(_)
+            | Unrolling::Torus(_) => true,
+        }
     }
 
     /// The radius the angle unrolls at, at `at`; none on a plane.

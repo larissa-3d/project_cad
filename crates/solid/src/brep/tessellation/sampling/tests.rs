@@ -282,7 +282,8 @@ fn no_sample_of_two_walls_touching_stands_closer_to_the_other_than_a_fifth_of_th
                 | Surface::Cone(_)
                 | Surface::Elliptic(_)
                 | Surface::Sphere(_)
-                | Surface::Torus(_) => None,
+                | Surface::Torus(_)
+                | Surface::Spline(_) => None,
             })
             .collect();
         for tolerance in [1e-6, 0.02, 10.0] {
@@ -575,7 +576,7 @@ fn the_rings_of_the_stock_a_bore_crosses_are_sampled_through_every_sample_of_the
                 match body.curve(body.edge(edge).curve) {
                     Curve::Circle(_) => rings.push(angles_of(&samples, edge)),
                     Curve::Meet(_) => curve.extend(angles_of(&samples, edge)),
-                    Curve::Line(_) | Curve::Conic(_) => {}
+                    Curve::Line(_) | Curve::Conic(_) | Curve::Spline(_) => {}
                 }
             }
             assert_eq!(rings.len(), 2);
@@ -888,7 +889,8 @@ fn a_wall_takes_no_ray_passed_on_by_one_partner_where_it_all_but_lies_on_another
         | Surface::Cone(_)
         | Surface::Elliptic(_)
         | Surface::Sphere(_)
-        | Surface::Torus(_) => {
+        | Surface::Torus(_)
+        | Surface::Spline(_) => {
             unreachable!("a bore and a boss are cylinders")
         }
     });

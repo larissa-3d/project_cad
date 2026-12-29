@@ -74,16 +74,28 @@ pub(super) fn rings(body: &Body, tolerance: f64) -> BTreeSet<[FaceId; 2]> {
     let walls: Vec<(FaceId, &Cylinder, Vec<EdgeId>)> = body
         .face_ids()
         .filter_map(|wall| {
-            let Surface::Cylinder(cylinder) = body.surface(body.face(wall).surface) else {
-                return None;
+            let cylinder = match body.surface(body.face(wall).surface) {
+                Surface::Cylinder(cylinder) => cylinder,
+                Surface::Plane(_)
+                | Surface::Cone(_)
+                | Surface::Elliptic(_)
+                | Surface::Sphere(_)
+                | Surface::Torus(_)
+                | Surface::Spline(_) => return None,
             };
             Some((wall, cylinder, bounds(wall)))
         })
         .collect();
     let mut rings = BTreeSet::new();
     for ball in body.face_ids() {
-        let Surface::Sphere(sphere) = body.surface(body.face(ball).surface) else {
-            continue;
+        let sphere = match body.surface(body.face(ball).surface) {
+            Surface::Sphere(sphere) => sphere,
+            Surface::Plane(_)
+            | Surface::Cylinder(_)
+            | Surface::Cone(_)
+            | Surface::Elliptic(_)
+            | Surface::Torus(_)
+            | Surface::Spline(_) => continue,
         };
         let edges = bounds(ball);
         for (wall, cylinder, theirs) in &walls {
@@ -102,8 +114,9 @@ pub(super) fn rings(body: &Body, tolerance: f64) -> BTreeSet<[FaceId; 2]> {
 fn thinner(body: &Body, sphere: &Sphere, cylinder: &Cylinder, edges: &[EdgeId], thin: f64) -> bool {
     let mut heights = Vec::new();
     for edge in edges {
-        let Curve::Circle(circle) = body.curve(body.edge(*edge).curve) else {
-            return false;
+        let circle = match body.curve(body.edge(*edge).curve) {
+            Curve::Circle(circle) => circle,
+            Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_) => return false,
         };
         if !lies_on(circle, cylinder, body.scale().eps()) {
             return false;

@@ -355,6 +355,7 @@ fn sliced_alone(one: &Surface, other: &Surface) -> Relation {
 mod conical;
 mod crossing;
 mod elliptic;
+mod free_form;
 mod lattice;
 mod round;
 mod sliced;

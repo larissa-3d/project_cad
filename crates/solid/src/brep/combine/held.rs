@@ -195,7 +195,24 @@ fn grown(before: &Surface, after: &Surface) -> f64 {
         (Surface::Elliptic(before), Surface::Elliptic(after)) => {
             (before.major - after.major).abs() + (before.minor - after.minor).abs()
         }
-        _ => 0.0,
+        (
+            Surface::Plane(_)
+            | Surface::Cylinder(_)
+            | Surface::Cone(_)
+            | Surface::Sphere(_)
+            | Surface::Torus(_)
+            | Surface::Spline(_),
+            _,
+        )
+        | (
+            _,
+            Surface::Plane(_)
+            | Surface::Cylinder(_)
+            | Surface::Cone(_)
+            | Surface::Sphere(_)
+            | Surface::Torus(_)
+            | Surface::Spline(_),
+        ) => 0.0,
     }
 }
 

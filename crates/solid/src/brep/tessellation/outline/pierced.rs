@@ -92,7 +92,9 @@ impl Outline {
                         from.dot(sphere.axis).abs() > steep * sphere.radius
                     })
                 }
-                Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) => return None,
+                Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_) => {
+                    return None;
+                }
             };
             if near {
                 return None;

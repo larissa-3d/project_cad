@@ -216,7 +216,11 @@ impl Build {
         let round = match *self.body.surface(wall) {
             Surface::Cylinder(cylinder) => Round::Cylinder(cylinder),
             Surface::Cone(cone) => Round::Cone(cone),
-            Surface::Plane(_) | Surface::Elliptic(_) | Surface::Sphere(_) | Surface::Torus(_) => {
+            Surface::Plane(_)
+            | Surface::Elliptic(_)
+            | Surface::Sphere(_)
+            | Surface::Torus(_)
+            | Surface::Spline(_) => {
                 panic!("a conic is cut on a circular wall")
             }
         };

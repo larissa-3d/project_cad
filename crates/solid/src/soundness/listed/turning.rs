@@ -58,11 +58,13 @@ const CHORDS: usize = 64;
 /// the triangles and the volume. On a ring, a face may go all the way round
 /// the tube instead, between loops winding round it as many times one way
 /// as the other ([`wound`]); every loop that winds round nothing is then a
-/// hole.
+/// hole. A face on a free form is passed over: nothing is told of its loops
+/// yet.
 pub(super) fn turning(listing: &Listing, room: f64) -> Result<(), Mislisted> {
     for (face, listed) in listing.faces.iter().enumerate() {
         let side = if listed.outward { 1.0 } else { -1.0 };
         let (nappe, tube, unrolled) = match &listed.surface {
+            Surface::Spline(_) => continue,
             Surface::Plane(_) => (None, None, 1.0),
             Surface::Cylinder(cylinder) => (None, None, cylinder.radius),
             Surface::Elliptic(wall) => (None, None, wall.minor),
@@ -320,10 +322,10 @@ fn blur(listing: &Listing, uses: &[(usize, bool)], about: DVec3, room: f64) -> f
 
 /// How long an edge runs, along chords where it has no short formula.
 fn length(edge: &ListedEdge) -> f64 {
-    match edge.curve {
+    match &edge.curve {
         Curve::Line(_) => (edge.to - edge.from).abs(),
         Curve::Circle(circle) => circle.radius * (edge.to - edge.from).abs(),
-        Curve::Meet(_) | Curve::Conic(_) => (0..CHORDS)
+        Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_) => (0..CHORDS)
             .map(|piece| {
                 let at = |piece: usize| {
                     point(

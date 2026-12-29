@@ -290,7 +290,7 @@ fn reaches(
                 spanned.extend(turning_points(circle, edge.from, edge.to));
             }
             (Curve::Conic(conic), _) => spanned.extend(conic.bounds(edge.from, edge.to)),
-            _ => return true,
+            (Curve::Line(_), None) | (Curve::Meet(_) | Curve::Spline(_), _) => return true,
         }
     }
     if spanned.is_empty() {

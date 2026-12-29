@@ -21,9 +21,10 @@ use crate::soundness::listed::round::Tube;
 /// height of `about`, as the angle turns: nothing for a ruling, which turns
 /// no angle. On a cone it is the same in `(θ, l)`, `l` along the ruling:
 /// nothing for a ruling, the length from that of `about` times the angle for
-/// a cross-section.
+/// a cross-section. On a free form nothing is told yet.
 pub(super) fn sweep(surface: &Surface, edge: &ListedEdge, about: DVec3, room: f64) -> (f64, f64) {
     match (surface, &edge.curve) {
+        (Surface::Spline(_), _) => (f64::NAN, f64::NAN),
         (Surface::Plane(plane), Curve::Line(_)) => {
             let [from, to] = [edge.from, edge.to].map(|at| point(&edge.curve, at) - about);
             (plane.normal.dot(from.cross(to)) / 2.0, 0.0)

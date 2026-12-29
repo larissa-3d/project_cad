@@ -72,7 +72,10 @@ impl Body {
         let anchor = match &surface {
             Surface::Cone(cone) => self.anchor(face, cone, integrand),
             Surface::Sphere(_) | Surface::Torus(_) => self.round_anchor(face, &surface),
-            Surface::Plane(_) | Surface::Cylinder(_) | Surface::Elliptic(_) => 0.0,
+            Surface::Plane(_)
+            | Surface::Cylinder(_)
+            | Surface::Elliptic(_)
+            | Surface::Spline(_) => 0.0,
         };
         let floors = Meridian::of(&surface)
             .map(|round| self.round_floors(face, &surface, &round.integrating(integrand), anchor))
@@ -154,7 +157,11 @@ fn closed(surface: &Surface, anchor: f64, trace: &Trace) -> Option<f64> {
                 to,
             },
         ) => Some(elliptic::graph(wall, conic, *from, *to)),
-        _ => None,
+        (Surface::Spline(_), _)
+        | (
+            _,
+            Trace::Round { .. } | Trace::Tilted { .. } | Trace::Graph { .. } | Trace::Conic { .. },
+        ) => None,
     }
 }
 
@@ -216,6 +223,8 @@ fn along(curve: &Curve, from: f64, to: f64, surface: &Surface, anchor: f64) -> f
 /// The flux's 1-form along a curve passing through `point` at `speed`.
 fn density(surface: &Surface, anchor: f64, point: DVec3, speed: DVec3) -> f64 {
     match surface {
+        // Not nought: the figure of a face not weighed yet must not pass for one.
+        Surface::Spline(_) => f64::NAN,
         Surface::Plane(plane) => planar(plane, point, speed),
         Surface::Cylinder(cylinder) => radial(cylinder, point, speed),
         Surface::Cone(cone) => cone::conical(cone, anchor, point, speed),
@@ -271,11 +280,14 @@ pub(super) fn gauss(panels: Vec<[f64; 2]>, f: impl Fn(f64) -> f64) -> f64 {
 /// a ring cut so was two hundredths off half its volume.
 pub(super) fn panels(curve: &Curve, from: f64, to: f64) -> Vec<[f64; 2]> {
     const EQUAL: usize = 64;
-    let Curve::Meet(meet) = curve else {
-        let width = (to - from) / EQUAL as f64;
-        return (0..EQUAL)
-            .map(|panel| [panel, panel + 1].map(|end| from + width * end as f64))
-            .collect();
+    let meet = match curve {
+        Curve::Meet(meet) => meet,
+        Curve::Line(_) | Curve::Circle(_) | Curve::Conic(_) | Curve::Spline(_) => {
+            let width = (to - from) / EQUAL as f64;
+            return (0..EQUAL)
+                .map(|panel| [panel, panel + 1].map(|end| from + width * end as f64))
+                .collect();
+        }
     };
     let (low, high) = (from.min(to), from.max(to));
     let mut inner = every(PI, 0.0, low, high);
@@ -298,8 +310,18 @@ pub(super) fn panels(curve: &Curve, from: f64, to: f64) -> Vec<[f64; 2]> {
 /// a twentieth of a unit from its pole was two hundred-thousandths off its
 /// volume.
 fn panels_on(curve: &Curve, from: f64, to: f64, surface: &Surface) -> Vec<[f64; 2]> {
-    let (Curve::Circle(circle), Surface::Sphere(sphere)) = (curve, surface) else {
-        return panels(curve, from, to);
+    let (circle, sphere) = match (curve, surface) {
+        (Curve::Circle(circle), Surface::Sphere(sphere)) => (circle, sphere),
+        (Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_), _)
+        | (
+            _,
+            Surface::Plane(_)
+            | Surface::Cylinder(_)
+            | Surface::Cone(_)
+            | Surface::Elliptic(_)
+            | Surface::Torus(_)
+            | Surface::Spline(_),
+        ) => return panels(curve, from, to),
     };
     let (low, high) = (from.min(to), from.max(to));
     let mut inner: Vec<f64> = [-1.0, 1.0]

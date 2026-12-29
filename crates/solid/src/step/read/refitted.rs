@@ -107,7 +107,7 @@ impl Outline<'_> {
     fn fitted(&self, written: &Surface, uncertainty: f64, eps: f64) -> Option<Surface> {
         let circles = self.circles();
         let candidates: Vec<(Surface, f64)> = match written {
-            Surface::Plane(_) | Surface::Elliptic(_) => Vec::new(),
+            Surface::Plane(_) | Surface::Elliptic(_) | Surface::Spline(_) => Vec::new(),
             Surface::Torus(torus) => (torus::through(torus, &circles).into_iter())
                 .map(|fitted| (Surface::Torus(fitted), torus::moved(torus, &fitted)))
                 .collect(),

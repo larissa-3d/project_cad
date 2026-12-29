@@ -56,7 +56,7 @@ impl Outline {
             let edge = body.edge(coedge.edge);
             match body.curve(edge.curve) {
                 Curve::Circle(circle) => highest(sphere, circle, edge.from, edge.to) > steep,
-                Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) => true,
+                Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_) => true,
             }
         });
         if !face.poles.is_empty() || near_a_pole {
@@ -114,7 +114,7 @@ impl Outline {
         let mut axes = (face.loops.iter().flatten()).map(|coedge| {
             match body.curve(body.edge(coedge.edge).curve) {
                 Curve::Circle(circle) => Some(circle.axis),
-                Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) => None,
+                Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_) => None,
             }
         });
         let axis = axes.next()??;

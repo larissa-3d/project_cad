@@ -110,7 +110,7 @@ impl Stretch {
         match &self.curve {
             Curve::Line(_) => self.to - self.from,
             Curve::Circle(circle) => circle.radius * (self.to - self.from),
-            Curve::Meet(_) | Curve::Conic(_) => {
+            Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_) => {
                 gauss(panels(&self.curve, self.from, self.to), |t| {
                     self.curve.derivative(t).length()
                 })
@@ -123,7 +123,7 @@ impl Stretch {
         let t = match &self.curve {
             Curve::Line(line) => line.parameter(point).clamp(self.from, self.to),
             Curve::Circle(circle) => self.round(circle, point),
-            Curve::Meet(_) | Curve::Conic(_) => {
+            Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_) => {
                 self.least(|t| self.curve.point(t).distance_squared(point))
             }
         };
@@ -244,7 +244,7 @@ impl Stretch {
         match self.curve {
             Curve::Line(_) => 0,
             Curve::Circle(_) => 1,
-            Curve::Meet(_) | Curve::Conic(_) => 2,
+            Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_) => 2,
         }
     }
 

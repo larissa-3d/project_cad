@@ -281,7 +281,7 @@ fn reach(
                     }
                 }
             }
-            Curve::Meet(_) | Curve::Conic(_) => return None,
+            Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_) => return None,
         }
     }
     let eps = body.scale().eps();

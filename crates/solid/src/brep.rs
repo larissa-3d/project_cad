@@ -4,6 +4,7 @@
 //! nothing above `larissa_solid` reaches it (#526).
 //! The design is `docs/exact-kernel.md`.
 
+mod analytic;
 mod assembly;
 mod canonical;
 mod chart;
@@ -12,6 +13,7 @@ mod conic;
 pub(crate) mod crossing;
 mod curve;
 mod domain;
+mod knots;
 mod laying;
 mod listed;
 mod listing;
@@ -37,7 +39,7 @@ use serde::{Deserialize, Serialize};
 pub(crate) use canonical::gap;
 pub(crate) use combine::VIEWED;
 pub use conic::{Arm, Conic, On, Round};
-pub use curve::{Circle, Curve, Line, Meet, Wall};
+pub use curve::{Circle, Curve, Line, Meet, SplineCurve, Wall, WrittenCurve};
 pub use domain::Location;
 pub(crate) use listed::Unlaid;
 pub use listing::{ListedEdge, ListedFace, Listing};
@@ -48,7 +50,9 @@ pub(crate) use ray::Rays;
 pub use relation::{Crossing, Crossings, Relation, crossings, relation};
 pub use scale::Scale;
 pub use stretch::Stretch;
-pub use surface::{Cone, Cylinder, EllipticCylinder, Plane, Sphere, Surface, Torus};
+pub use surface::{
+    Cone, Cylinder, EllipticCylinder, Plane, Sphere, SplineSurface, Surface, Torus, WrittenSurface,
+};
 pub(crate) use tessellation::{Cutting, closed};
 pub use topology::{
     Body, Coedge, CurveId, Edge, EdgeId, Face, FaceId, SurfaceId, Vertex, VertexId,
@@ -93,6 +97,10 @@ pub enum Declined {
     /// of two bodies joined or cut is a drawing clipped behind a plane, which
     /// is no solid.
     Unsupported,
+    /// A body the step takes holds a free form, a face on a B-spline patch or an
+    /// edge on a B-spline curve (#1406): no step is taken on one. Said too of a
+    /// place whose nearest point on such a patch could not be proven.
+    FreeForm,
     /// Two curves touch more closely than their curvatures can order.
     Tie,
     /// The result failed the check of its own listing, or, read from a file,

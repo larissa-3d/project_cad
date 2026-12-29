@@ -114,7 +114,7 @@ fn parting(curve: &Entity, along: &Bounding) -> Result<Followed, Unread> {
 /// [`parting`] answers instead.
 fn own(surface: &Surface, points: &[DVec3], scale: Scale) -> Vec<Curve> {
     let (origin, axis) = match surface {
-        Surface::Plane(_) => return Vec::new(),
+        Surface::Plane(_) | Surface::Spline(_) => return Vec::new(),
         Surface::Cylinder(cylinder) => (cylinder.origin, cylinder.axis),
         Surface::Cone(cone) => (cone.origin, cone.axis),
         Surface::Elliptic(wall) => (wall.origin, wall.axis),

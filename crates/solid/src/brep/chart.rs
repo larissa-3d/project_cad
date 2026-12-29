@@ -127,7 +127,7 @@ pub(super) fn off_the_poles<'a>(
 ) -> bool {
     curves.all(|curve| match curve {
         Curve::Circle(circle) => !sphere.through_a_pole(circle, eps),
-        Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) => false,
+        Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_) => false,
     })
 }
 

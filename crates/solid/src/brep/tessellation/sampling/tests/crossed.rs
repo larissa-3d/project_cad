@@ -216,7 +216,7 @@ fn sampled(body: &Body, tolerance: f64) -> Vec<(Circle, Vec<f64>)> {
     body.edge_ids()
         .filter_map(|edge| match body.curve(body.edge(edge).curve) {
             Curve::Circle(circle) => Some((*circle, angles(&samples, circle, edge))),
-            Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) => None,
+            Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_) => None,
         })
         .collect()
 }

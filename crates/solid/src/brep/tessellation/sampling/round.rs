@@ -43,9 +43,11 @@ impl Rounded {
         match surface {
             Surface::Sphere(sphere) => Some(Rounded::Sphere(*sphere)),
             Surface::Torus(torus) => Some(Rounded::Torus(*torus)),
-            Surface::Plane(_) | Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_) => {
-                None
-            }
+            Surface::Plane(_)
+            | Surface::Cylinder(_)
+            | Surface::Cone(_)
+            | Surface::Elliptic(_)
+            | Surface::Spline(_) => None,
         }
     }
 

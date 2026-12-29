@@ -64,7 +64,9 @@ pub(in crate::brep::combine) fn carries(surface: &Surface, curve: &Curve, scale:
             torus.holds(circle, eps) || torus.meridian(circle, eps)
         }
         (Surface::Sphere(_), Curve::Line(_))
-        | (Surface::Torus(_), Curve::Line(_) | Curve::Meet(_)) => false,
+        | (Surface::Torus(_), Curve::Line(_) | Curve::Meet(_))
+        | (Surface::Spline(_), _)
+        | (_, Curve::Spline(_)) => false,
         (_, Curve::Conic(conic)) => {
             let own = match (surface, conic.round) {
                 (Surface::Plane(_), _) => Surface::Plane(conic.plane),
@@ -74,7 +76,7 @@ pub(in crate::brep::combine) fn carries(surface: &Surface, curve: &Curve, scale:
                 (Surface::Cylinder(_), Round::Cone(_) | Round::Elliptic(_))
                 | (Surface::Cone(_), Round::Cylinder(_) | Round::Elliptic(_))
                 | (Surface::Elliptic(_), Round::Cylinder(_) | Round::Cone(_))
-                | (Surface::Sphere(_) | Surface::Torus(_), _) => {
+                | (Surface::Sphere(_) | Surface::Torus(_) | Surface::Spline(_), _) => {
                     return false;
                 }
             };

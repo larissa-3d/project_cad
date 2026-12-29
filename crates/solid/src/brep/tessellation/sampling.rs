@@ -238,7 +238,7 @@ impl Samples {
         for id in body.edge_ids() {
             let edge = body.edge(id);
             let between = match body.curve(edge.curve) {
-                Curve::Line(_) => Vec::new(),
+                Curve::Line(_) | Curve::Spline(_) => Vec::new(),
                 Curve::Conic(conic) => {
                     let rays = conic::rays_about(conic, walls, &contacts, eps);
                     conic::of_edge(body, edge, conic, (zones, grids, &abreast), &rays, fineness)
@@ -382,7 +382,9 @@ fn on_meets(
                 Curve::Meet(meet) => {
                     meet::of_edge(body, id, meet, (walls, zones, contacts), grids, fineness)
                 }
-                Curve::Line(_) | Curve::Circle(_) | Curve::Conic(_) => Vec::new(),
+                Curve::Line(_) | Curve::Circle(_) | Curve::Conic(_) | Curve::Spline(_) => {
+                    Vec::new()
+                }
             }
         })
         .collect()

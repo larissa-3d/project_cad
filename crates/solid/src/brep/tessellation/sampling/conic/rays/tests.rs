@@ -64,7 +64,7 @@ fn tips_on_the_top_cap(body: &Body) -> Vec<([&Edge; 2], [&Conic; 2], DVec3)> {
             let edge = body.edge(id);
             match body.curve(edge.curve) {
                 Curve::Conic(conic) => Some((edge, conic)),
-                Curve::Line(_) | Curve::Circle(_) | Curve::Meet(_) => None,
+                Curve::Line(_) | Curve::Circle(_) | Curve::Meet(_) | Curve::Spline(_) => None,
             }
         })
         .collect();

@@ -140,7 +140,8 @@ fn a_circle_turned_with_its_wall_reads_its_angle_as_the_wall_does() {
                 Surface::Plane(_)
                 | Surface::Elliptic(_)
                 | Surface::Sphere(_)
-                | Surface::Torus(_) => None,
+                | Surface::Torus(_)
+                | Surface::Spline(_) => None,
             })
             .collect();
         for curve in &turned.curves {
@@ -178,6 +179,7 @@ fn a_direction_turned_within_rounding_of_an_anchor_is_laid_on_its_bits() {
             Surface::Elliptic(wall) => wall.axis,
             Surface::Sphere(sphere) => sphere.axis,
             Surface::Torus(torus) => torus.axis,
+            Surface::Spline(_) => unreachable!("no step makes a free form"),
         })
         .collect();
     assert!(normals.contains(&DVec3::Z));

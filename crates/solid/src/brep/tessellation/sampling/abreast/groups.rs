@@ -108,8 +108,10 @@ fn size(wall: &Surface) -> f64 {
     match wall {
         Surface::Cylinder(round) => round.radius,
         Surface::Elliptic(oval) => oval.major,
-        Surface::Plane(_) | Surface::Cone(_) | Surface::Sphere(_) | Surface::Torus(_) => {
-            f64::INFINITY
-        }
+        Surface::Plane(_)
+        | Surface::Cone(_)
+        | Surface::Sphere(_)
+        | Surface::Torus(_)
+        | Surface::Spline(_) => f64::INFINITY,
     }
 }

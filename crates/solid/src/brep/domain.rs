@@ -145,7 +145,10 @@ impl Body {
                 self.face(face).flipped,
                 floor::seam(surface),
             ),
-            Surface::Plane(_) | Surface::Cylinder(_) | Surface::Elliptic(_) => loops,
+            Surface::Plane(_)
+            | Surface::Cylinder(_)
+            | Surface::Elliptic(_)
+            | Surface::Spline(_) => loops,
         }
     }
 
@@ -237,7 +240,8 @@ impl Body {
             Surface::Elliptic(wall) => Unrolling::Elliptic(*wall),
             Surface::Sphere(sphere) => Unrolling::Sphere(*sphere),
             Surface::Torus(torus) => Unrolling::Torus(*torus),
-            Surface::Plane(_) => Unrolling::Flat,
+            // No edge is traced on a free form yet, so nothing is measured there.
+            Surface::Plane(_) | Surface::Spline(_) => Unrolling::Flat,
         }
     }
 }

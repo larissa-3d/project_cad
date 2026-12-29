@@ -29,7 +29,9 @@ impl Body {
     /// that surface within `eps`: of a body each of whose edges has its own
     /// curve.
     pub(super) fn rewalled(&mut self, face: &Face, laid: &Surface, eps: f64) {
-        let wall = walled(laid);
+        let Some(wall) = walled(laid) else {
+            return;
+        };
         for coedge in face.loops.iter().flatten() {
             let edge = &mut self.edges[coedge.edge.0 as usize];
             let Curve::Meet(meet) = &mut self.curves[edge.curve.0 as usize] else {
@@ -54,15 +56,16 @@ impl Body {
     }
 }
 
-fn walled(surface: &Surface) -> Wall {
-    match surface {
+fn walled(surface: &Surface) -> Option<Wall> {
+    Some(match surface {
         Surface::Plane(plane) => Wall::Plane(*plane),
         Surface::Cylinder(cylinder) => Wall::Cylinder(*cylinder),
         Surface::Cone(cone) => Wall::Cone(*cone),
         Surface::Elliptic(oval) => Wall::Elliptic(*oval),
         Surface::Sphere(sphere) => Wall::Sphere(*sphere),
         Surface::Torus(torus) => Wall::Torus(*torus),
-    }
+        Surface::Spline(_) => return None,
+    })
 }
 
 /// `own` counting its angles from the reference of `laid`: none where it does.

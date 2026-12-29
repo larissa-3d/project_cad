@@ -164,7 +164,11 @@ fn rims(arena: &Arena, surface: SurfaceId, torus: &Torus, eps: f64) -> Vec<f64> 
                 Curve::Circle(circle) if torus.holds(circle, eps) => {
                     Some(along_the_meridian(torus, circle))
                 }
-                Curve::Circle(_) | Curve::Line(_) | Curve::Conic(_) | Curve::Meet(_) => None,
+                Curve::Circle(_)
+                | Curve::Line(_)
+                | Curve::Conic(_)
+                | Curve::Meet(_)
+                | Curve::Spline(_) => None,
             }
         })
         .collect()

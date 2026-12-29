@@ -24,7 +24,8 @@ pub(super) fn along_the_partner(
             | Surface::Cone(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_),
+            | Surface::Torus(_)
+            | Surface::Spline(_),
             _,
             _,
         )
@@ -34,7 +35,8 @@ pub(super) fn along_the_partner(
             | Surface::Cone(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_),
+            | Surface::Torus(_)
+            | Surface::Spline(_),
             _,
         )
         | (
@@ -44,7 +46,8 @@ pub(super) fn along_the_partner(
             | Surface::Cone(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_),
+            | Surface::Torus(_)
+            | Surface::Spline(_),
         ) => {
             return Vec::new();
         }
@@ -124,8 +127,22 @@ pub(super) fn touching(fixed: &Surface, moving: &Surface) -> Option<Surface> {
             ))
         }
         (Surface::Plane(_), Surface::Plane(_))
-        | (Surface::Cone(_) | Surface::Elliptic(_) | Surface::Sphere(_) | Surface::Torus(_), _)
-        | (_, Surface::Cone(_) | Surface::Elliptic(_) | Surface::Sphere(_) | Surface::Torus(_)) => {
+        | (
+            Surface::Cone(_)
+            | Surface::Elliptic(_)
+            | Surface::Sphere(_)
+            | Surface::Torus(_)
+            | Surface::Spline(_),
+            _,
+        )
+        | (
+            _,
+            Surface::Cone(_)
+            | Surface::Elliptic(_)
+            | Surface::Sphere(_)
+            | Surface::Torus(_)
+            | Surface::Spline(_),
+        ) => {
             return None;
         }
     };

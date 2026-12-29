@@ -65,6 +65,7 @@ pub(in crate::brep) fn traced(
     eps: f64,
 ) -> Result<Trace, Declined> {
     match (surface, curve) {
+        (Surface::Spline(_), _) | (_, Curve::Spline(_)) => Err(Declined::Unsupported),
         (Surface::Sphere(_) | Surface::Torus(_), Curve::Circle(circle)) => {
             round::traced(surface, circle, from, to, eps)
         }

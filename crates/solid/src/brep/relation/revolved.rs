@@ -84,7 +84,7 @@ impl Meridian {
                     radius: torus.radius,
                 })
             }
-            Surface::Plane(_) | Surface::Elliptic(_) => None,
+            Surface::Plane(_) | Surface::Elliptic(_) | Surface::Spline(_) => None,
         }
     }
 

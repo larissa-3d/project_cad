@@ -24,8 +24,13 @@ pub fn written(instances: &mut Instances, listing: &Listing) -> Result<usize, Un
     let faces: Vec<String> = listing
         .faces
         .iter()
-        .map(|face| format!("#{}", advanced_face(instances, face, &edges, &vertices)))
-        .collect();
+        .map(|face| {
+            Ok(format!(
+                "#{}",
+                advanced_face(instances, face, &edges, &vertices)?
+            ))
+        })
+        .collect::<Result<_, _>>()?;
     let shell = instances.add(format!("CLOSED_SHELL('',({}))", faces.join(",")));
     Ok(instances.add(format!("MANIFOLD_SOLID_BREP('',#{shell})")))
 }
@@ -59,7 +64,7 @@ fn advanced_face(
     face: &ListedFace,
     edges: &[usize],
     vertices: &[usize],
-) -> usize {
+) -> Result<usize, Unwritten> {
     let mut bounds = Vec::new();
     if face.loops.is_empty() {
         for pole in &face.poles {
@@ -82,10 +87,10 @@ fn advanced_face(
         let bound = instances.add(format!("FACE_BOUND('',#{edge_loop},.T.)"));
         bounds.push(format!("#{bound}"));
     }
-    let (surface, agrees) = geometry::surface(instances, &face.surface);
-    instances.add(format!(
+    let (surface, agrees) = geometry::surface(instances, &face.surface)?;
+    Ok(instances.add(format!(
         "ADVANCED_FACE('',({}),#{surface},{})",
         bounds.join(","),
         flag(face.outward == agrees)
-    ))
+    )))
 }

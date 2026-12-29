@@ -120,7 +120,7 @@ fn turning_back(body: &brep::Body, edge: &Edge, into: DVec3) -> Option<Vec<DVec3
                 .collect()
         }
         Curve::Conic(conic) => conic.turning(into, low, high),
-        Curve::Meet(_) => return None,
+        Curve::Meet(_) | Curve::Spline(_) => return None,
     };
     Some(turns.into_iter().map(|at| curve.point(at)).collect())
 }

@@ -93,7 +93,9 @@ impl Stretch {
         let [from, to] = ends.map(|end| match curve {
             Curve::Meet(meet) => meet.parameter(end),
             Curve::Circle(circle) => circle.parameter(end),
-            Curve::Line(_) | Curve::Conic(_) => unreachable!("no such curve here"),
+            Curve::Line(_) | Curve::Conic(_) | Curve::Spline(_) => {
+                unreachable!("no such curve here")
+            }
         });
         let period = curve.period().expect("a loop closes");
         let range = [from, to + period * ((from - to) / period).round()];

@@ -145,7 +145,7 @@ pub(super) fn grids(body: &Body, (tolerance, span): (f64, f64)) -> BTreeMap<Surf
         .edge_ids()
         .filter_map(|id| match body.curve(body.edge(id).curve) {
             Curve::Circle(circle) => Some(circle),
-            Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) => None,
+            Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_) => None,
         })
         .collect();
     let conics: Vec<(&Conic, &Edge)> = body
@@ -153,14 +153,14 @@ pub(super) fn grids(body: &Body, (tolerance, span): (f64, f64)) -> BTreeMap<Surf
         .map(|id| body.edge(id))
         .filter_map(|edge| match body.curve(edge.curve) {
             Curve::Conic(conic) => Some((conic, edge)),
-            Curve::Line(_) | Curve::Circle(_) | Curve::Meet(_) => None,
+            Curve::Line(_) | Curve::Circle(_) | Curve::Meet(_) | Curve::Spline(_) => None,
         })
         .collect();
     let meets: Vec<&Meet> = body
         .edge_ids()
         .filter_map(|id| match body.curve(body.edge(id).curve) {
             Curve::Meet(meet) => Some(meet),
-            Curve::Line(_) | Curve::Circle(_) | Curve::Conic(_) => None,
+            Curve::Line(_) | Curve::Circle(_) | Curve::Conic(_) | Curve::Spline(_) => None,
         })
         .collect();
     (0..body.surfaces.len() as u32)
@@ -169,7 +169,10 @@ pub(super) fn grids(body: &Body, (tolerance, span): (f64, f64)) -> BTreeMap<Surf
             Surface::Cone(cone) => Some((id, Spun::Cone(*cone))),
             Surface::Sphere(sphere) => Some((id, Spun::Round(Rounded::Sphere(*sphere)))),
             Surface::Torus(torus) => Some((id, Spun::Round(Rounded::Torus(*torus)))),
-            Surface::Plane(_) | Surface::Cylinder(_) | Surface::Elliptic(_) => None,
+            Surface::Plane(_)
+            | Surface::Cylinder(_)
+            | Surface::Elliptic(_)
+            | Surface::Spline(_) => None,
         })
         .map(|(id, spun)| {
             let mut widest = circles

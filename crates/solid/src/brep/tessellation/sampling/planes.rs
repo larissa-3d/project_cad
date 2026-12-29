@@ -62,7 +62,8 @@ pub(in crate::brep::tessellation) fn touching_planes(
             | Surface::Cone(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_) => None,
+            | Surface::Torus(_)
+            | Surface::Spline(_) => None,
         })
         .filter(|(id, plane)| {
             plane.normal.dot(axis).abs() <= Scale::RELATIVE
@@ -95,8 +96,14 @@ impl Samples {
         let eps = body.scale().eps();
         let middle = sphere.middle();
         for surface in &body.surfaces {
-            let Surface::Plane(plane) = surface else {
-                continue;
+            let plane = match surface {
+                Surface::Plane(plane) => plane,
+                Surface::Cylinder(_)
+                | Surface::Cone(_)
+                | Surface::Elliptic(_)
+                | Surface::Sphere(_)
+                | Surface::Torus(_)
+                | Surface::Spline(_) => continue,
             };
             if (plane.distance(middle).abs() - sphere.radius).abs() > eps {
                 continue;

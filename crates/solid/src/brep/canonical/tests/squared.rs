@@ -91,6 +91,7 @@ fn directions(body: &Body) -> Vec<DVec3> {
             Surface::Elliptic(wall) => wall.axis,
             Surface::Sphere(sphere) => sphere.axis,
             Surface::Torus(torus) => torus.axis,
+            Surface::Spline(_) => unreachable!("no step makes a free form"),
         })
         .collect()
 }
@@ -104,7 +105,8 @@ fn planes(body: &Body) -> Vec<Plane> {
             | Surface::Cone(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_) => None,
+            | Surface::Torus(_)
+            | Surface::Spline(_) => None,
         })
         .collect()
 }

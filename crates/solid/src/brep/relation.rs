@@ -109,12 +109,17 @@ pub enum Relation {
     /// A cone and a cylinder or a cone not of its axis, a cone within the
     /// tolerance of a plane or a cylinder of its axis all across the box, an
     /// elliptic wall and a cone, two parallel walls within the tolerance of
-    /// each other all round though not one.
+    /// each other all round though not one, a free form and any surface but
+    /// itself.
     Unsupported,
 }
 
 pub fn relation(one: &Surface, other: &Surface, scale: Scale) -> Relation {
     match (one, other) {
+        (Surface::Spline(one), Surface::Spline(other)) if one == other => {
+            Relation::Same { agree: true }
+        }
+        (Surface::Spline(_), _) | (_, Surface::Spline(_)) => Relation::Unsupported,
         (Surface::Plane(one), Surface::Plane(other)) => planar::planes(one, other, scale),
         (Surface::Sphere(_) | Surface::Torus(_), _)
         | (_, Surface::Sphere(_) | Surface::Torus(_)) => round::relation(one, other, scale),
@@ -172,7 +177,9 @@ pub(in crate::brep) fn at_a_slant(one: &Surface, other: &Surface, scale: Scale) 
         | (Surface::Elliptic(_), _)
         | (_, Surface::Elliptic(_))
         | (Surface::Sphere(_) | Surface::Torus(_), _)
-        | (_, Surface::Sphere(_) | Surface::Torus(_)) => false,
+        | (_, Surface::Sphere(_) | Surface::Torus(_))
+        | (Surface::Spline(_), _)
+        | (_, Surface::Spline(_)) => false,
     }
 }
 

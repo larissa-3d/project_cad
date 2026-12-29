@@ -25,6 +25,9 @@ Back to the [`larissa_solid` index](README.md).
   volume, or what one of its faces counts for in it, is not the one it is drawn
   at (`Declined::Unverified`, #1209). The face counter and the pieces' counter only
   go up, so a number is never given twice.
+- **decline a step on a body with a free form**, a B-spline face or edge
+  (`Declined::FreeForm`, #1406), before anything is read of it:
+  [`free_forms.md`](free_forms.md).
 - **tell faces at a slant that never touch from faces that cross**: two
   walls the kernel declines at a skew angle (#577), a cylinder or a cone off
   a cone's axis, are decided apart on the faces themselves before the kernel

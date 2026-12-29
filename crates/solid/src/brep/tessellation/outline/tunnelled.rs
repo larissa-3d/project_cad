@@ -60,7 +60,11 @@ impl Outline {
                 Curve::Meet(meet)
                     if edge.ends.is_none()
                         && meet.own(&Wall::Torus(*torus), eps) == Some(false) => {}
-                Curve::Line(_) | Curve::Circle(_) | Curve::Meet(_) | Curve::Conic(_) => {
+                Curve::Line(_)
+                | Curve::Circle(_)
+                | Curve::Meet(_)
+                | Curve::Conic(_)
+                | Curve::Spline(_) => {
                     return None;
                 }
             }

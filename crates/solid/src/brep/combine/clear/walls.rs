@@ -32,7 +32,7 @@ impl Wall {
                     [(ring - tube).max(0.0), ring + tube],
                 )
             }
-            Surface::Plane(_) => return None,
+            Surface::Plane(_) | Surface::Spline(_) => return None,
         };
         let [low, high] = reach(face, axis)?;
         Some(Wall {
@@ -108,7 +108,7 @@ pub(super) fn radii(cone: &Cone, (body, face): (&Body, FaceId)) -> Option<[f64; 
                     boxed(conic, edge.from, edge.to, off)
                 },
             ),
-            Curve::Meet(_) => return None,
+            Curve::Meet(_) | Curve::Spline(_) => return None,
         };
         inner = inner.min(near);
         outer = outer.max(far);

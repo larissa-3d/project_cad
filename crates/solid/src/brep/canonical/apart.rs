@@ -304,7 +304,8 @@ fn grazes(one: &Surface, other: &Surface, on: DVec3, eps: f64) -> bool {
             | Surface::Cone(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_),
+            | Surface::Torus(_)
+            | Surface::Spline(_),
             _,
         )
         | (
@@ -313,7 +314,8 @@ fn grazes(one: &Surface, other: &Surface, on: DVec3, eps: f64) -> bool {
             | Surface::Cone(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_),
+            | Surface::Torus(_)
+            | Surface::Spline(_),
         ) => {
             return false;
         }

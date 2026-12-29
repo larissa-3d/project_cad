@@ -120,7 +120,8 @@ pub(super) fn walls(body: &Body) -> Vec<Wall> {
             | Surface::Cone(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_) => None,
+            | Surface::Torus(_)
+            | Surface::Spline(_) => None,
         })
         .collect();
     let mut next = body.surfaces.len() as u32;

@@ -85,7 +85,9 @@ pub(in crate::brep::selection) fn stands_above(
             }
             (Surface::Cylinder(_), Surface::Plane(_))
             | (Surface::Elliptic(_), _)
-            | (_, Surface::Elliptic(_)) => None,
+            | (_, Surface::Elliptic(_))
+            | (Surface::Spline(_), _)
+            | (_, Surface::Spline(_)) => None,
             (Surface::Cone(_) | Surface::Sphere(_) | Surface::Torus(_), _)
             | (_, Surface::Cone(_) | Surface::Sphere(_) | Surface::Torus(_)) => {
                 measured(first, second, place, rounding)
@@ -119,10 +121,22 @@ fn touching_above(first: &Surface, second: &Surface) -> Option<bool> {
             Some(outside <= inside || second.radius > first.radius)
         }
         (Surface::Plane(_), Surface::Plane(_))
-        | (Surface::Cone(_) | Surface::Elliptic(_) | Surface::Sphere(_) | Surface::Torus(_), _)
-        | (_, Surface::Cone(_) | Surface::Elliptic(_) | Surface::Sphere(_) | Surface::Torus(_)) => {
-            None
-        }
+        | (
+            Surface::Cone(_)
+            | Surface::Elliptic(_)
+            | Surface::Sphere(_)
+            | Surface::Torus(_)
+            | Surface::Spline(_),
+            _,
+        )
+        | (
+            _,
+            Surface::Cone(_)
+            | Surface::Elliptic(_)
+            | Surface::Sphere(_)
+            | Surface::Torus(_)
+            | Surface::Spline(_),
+        ) => None,
     }
 }
 
@@ -153,8 +167,16 @@ fn across_the_lobe(
             wall.point(DVec2::new(middle_of_the_lobe(at.x, [one, other]), at.y))
         }
         (
-            Surface::Plane(_) | Surface::Cone(_) | Surface::Sphere(_) | Surface::Torus(_),
-            Surface::Plane(_) | Surface::Cone(_) | Surface::Sphere(_) | Surface::Torus(_),
+            Surface::Plane(_)
+            | Surface::Cone(_)
+            | Surface::Sphere(_)
+            | Surface::Torus(_)
+            | Surface::Spline(_),
+            Surface::Plane(_)
+            | Surface::Cone(_)
+            | Surface::Sphere(_)
+            | Surface::Torus(_)
+            | Surface::Spline(_),
         ) => {
             return None;
         }
@@ -174,10 +196,22 @@ fn across_the_lobe(
             Some(plane.distance(middle) * plane.distance(wall.origin) > 0.0)
         }
         (Surface::Plane(_), Surface::Plane(_))
-        | (Surface::Cone(_) | Surface::Elliptic(_) | Surface::Sphere(_) | Surface::Torus(_), _)
-        | (_, Surface::Cone(_) | Surface::Elliptic(_) | Surface::Sphere(_) | Surface::Torus(_)) => {
-            None
-        }
+        | (
+            Surface::Cone(_)
+            | Surface::Elliptic(_)
+            | Surface::Sphere(_)
+            | Surface::Torus(_)
+            | Surface::Spline(_),
+            _,
+        )
+        | (
+            _,
+            Surface::Cone(_)
+            | Surface::Elliptic(_)
+            | Surface::Sphere(_)
+            | Surface::Torus(_)
+            | Surface::Spline(_),
+        ) => None,
     }
 }
 
@@ -201,6 +235,7 @@ fn nearest(surface: &Surface, place: DVec3) -> DVec3 {
         Surface::Elliptic(wall) => wall.nearest(place),
         Surface::Sphere(sphere) => sphere.nearest(place),
         Surface::Torus(torus) => torus.nearest(place),
+        Surface::Spline(patch) => patch.point(patch.parameters(place)),
     }
 }
 

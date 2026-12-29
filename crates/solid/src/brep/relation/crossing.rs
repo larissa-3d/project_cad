@@ -115,6 +115,7 @@ pub fn crossings_given(
     touching: &Touches,
 ) -> Crossings {
     let solved = match (curve, surface) {
+        (Curve::Spline(_), _) | (_, Surface::Spline(_)) => Solved::Unsupported,
         (Curve::Line(line), Surface::Cone(cone)) => {
             cone::line_and_cone(line, cone, scale, touching)
         }

@@ -47,11 +47,22 @@ pub(super) fn touched(body: &Body, face: &Face, sphere: &Sphere, eps: f64) -> Ve
     let round = Rounded::Sphere(*sphere);
     let mut latitudes: Vec<f64> = (face.loops.iter().flatten())
         .filter_map(|coedge| {
-            let Curve::Circle(circle) = body.curve(body.edge(coedge.edge).curve) else {
-                return None;
+            let circle = match body.curve(body.edge(coedge.edge).curve) {
+                Curve::Circle(circle) => circle,
+                Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_) => {
+                    return None;
+                }
             };
             let walled = body.uses(coedge.edge).iter().any(|(id, _)| {
-                matches!(body.surface(body.face(*id).surface), Surface::Cylinder(_))
+                match body.surface(body.face(*id).surface) {
+                    Surface::Cylinder(_) => true,
+                    Surface::Plane(_)
+                    | Surface::Cone(_)
+                    | Surface::Elliptic(_)
+                    | Surface::Sphere(_)
+                    | Surface::Torus(_)
+                    | Surface::Spline(_) => false,
+                }
             });
             let equator = (circle.radius - sphere.radius).abs() <= eps;
             (walled && equator && round.holds(circle, eps)).then(|| round.latitude(circle))

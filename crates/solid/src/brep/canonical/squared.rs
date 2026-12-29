@@ -231,6 +231,7 @@ fn direction(surface: &Surface) -> DVec3 {
         Surface::Elliptic(wall) => wall.axis,
         Surface::Sphere(sphere) => sphere.axis,
         Surface::Torus(torus) => torus.axis,
+        Surface::Spline(_) => DVec3::ZERO,
     }
 }
 
@@ -245,7 +246,8 @@ fn major_half_axis(surface: &Surface) -> Option<DVec3> {
         | Surface::Cylinder(_)
         | Surface::Cone(_)
         | Surface::Sphere(_)
-        | Surface::Torus(_) => None,
+        | Surface::Torus(_)
+        | Surface::Spline(_) => None,
     }
 }
 

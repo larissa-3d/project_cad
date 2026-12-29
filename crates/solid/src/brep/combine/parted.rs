@@ -36,7 +36,11 @@ impl Operands<'_> {
             let wall = match wall {
                 Surface::Cylinder(wall) => Wall::Round(wall),
                 Surface::Elliptic(wall) => Wall::Oval(wall),
-                Surface::Plane(_) | Surface::Cone(_) | Surface::Sphere(_) | Surface::Torus(_) => {
+                Surface::Plane(_)
+                | Surface::Cone(_)
+                | Surface::Sphere(_)
+                | Surface::Torus(_)
+                | Surface::Spline(_) => {
                     continue;
                 }
             };
@@ -53,7 +57,8 @@ impl Operands<'_> {
                     | Surface::Cone(_)
                     | Surface::Elliptic(_)
                     | Surface::Sphere(_)
-                    | Surface::Torus(_) => None,
+                    | Surface::Torus(_)
+                    | Surface::Spline(_) => None,
                 })
                 .collect();
             for (index, &(one, first)) in planes.iter().enumerate() {

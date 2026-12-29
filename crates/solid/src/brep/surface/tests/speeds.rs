@@ -62,6 +62,7 @@ fn axis_of(surface: &Surface) -> Option<[DVec3; 2]> {
         Surface::Cone(cone) => Some([cone.origin, cone.axis]),
         Surface::Sphere(sphere) => Some([sphere.origin, sphere.axis]),
         Surface::Torus(torus) => Some([torus.origin, torus.axis]),
+        Surface::Spline(_) => unreachable!("no step makes a free form"),
     }
 }
 

@@ -154,7 +154,9 @@ fn slides(surface: &Surface, by: &Move, scale: Scale) -> bool {
         Surface::Plane(plane) => plane.normal.dot(by).abs(),
         Surface::Cylinder(cylinder) => (by - cylinder.axis * cylinder.axis.dot(by)).length(),
         Surface::Elliptic(wall) => (by - wall.axis * wall.axis.dot(by)).length(),
-        Surface::Cone(_) | Surface::Sphere(_) | Surface::Torus(_) => by.length(),
+        Surface::Cone(_) | Surface::Sphere(_) | Surface::Torus(_) | Surface::Spline(_) => {
+            by.length()
+        }
     };
     off <= ROUNDING * scale.eps()
 }
@@ -213,7 +215,7 @@ fn translated(body: &Body, carried: &BTreeSet<usize>, by: &Move, scale: Scale) -
                 ..circle
             }),
             Curve::Conic(conic) => Curve::Conic(recut(&conic, by, scale)?),
-            Curve::Meet(_) => return None,
+            Curve::Meet(_) | Curve::Spline(_) => return None,
         };
     }
     for edge in &mut moved.edges {
@@ -245,6 +247,7 @@ fn translated(body: &Body, carried: &BTreeSet<usize>, by: &Move, scale: Scale) -
 /// A surface translated by `by`, canonical.
 fn shifted(surface: &Surface, by: DVec3) -> Surface {
     match surface {
+        Surface::Spline(_) => surface.clone(),
         Surface::Plane(plane) => Surface::Plane(shifted_plane(plane, by)),
         Surface::Cylinder(cylinder) => Surface::Cylinder(shifted_cylinder(cylinder, by)),
         Surface::Cone(cone) => Surface::Cone(shifted_cone(cone, by)),

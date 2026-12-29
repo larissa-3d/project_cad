@@ -18,7 +18,11 @@ impl Samples {
             .any(|id| match body.surface(body.face(id).surface) {
                 Surface::Cylinder(wall) => beyond_most(wall.radius, tolerance, span),
                 Surface::Elliptic(wall) => beyond_most(wall.major, tolerance, span),
-                _ => false,
+                Surface::Plane(_)
+                | Surface::Cone(_)
+                | Surface::Sphere(_)
+                | Surface::Torus(_)
+                | Surface::Spline(_) => false,
             });
         let circles = body.edge_ids().any(|id| {
             matches!(body.curve(body.edge(id).curve),

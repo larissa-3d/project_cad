@@ -221,7 +221,11 @@ fn whole_round(listed: &ListedFace) -> bool {
     let poles = match &listed.surface {
         Surface::Sphere(sphere) => round::Tube::of_sphere(sphere).poles(),
         Surface::Torus(torus) => round::Tube::of_torus(torus).poles(),
-        Surface::Plane(_) | Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_) => {
+        Surface::Plane(_)
+        | Surface::Cylinder(_)
+        | Surface::Cone(_)
+        | Surface::Elliptic(_)
+        | Surface::Spline(_) => {
             return false;
         }
     };
@@ -235,8 +239,8 @@ fn whole(listing: &Listing, reach: f64) -> Result<(), Mislisted> {
         if edge.ends.is_some() {
             continue;
         }
-        let round = match edge.curve {
-            Curve::Line(_) => false,
+        let round = match &edge.curve {
+            Curve::Line(_) | Curve::Spline(_) => false,
             Curve::Circle(_) => ((edge.to - edge.from).abs() - TAU).abs() <= ON * TAU,
             Curve::Meet(meet) => {
                 edge.from != edge.to

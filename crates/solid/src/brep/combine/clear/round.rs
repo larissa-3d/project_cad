@@ -33,7 +33,11 @@ pub(super) fn all_round(surface: &Surface, origin: DVec3, axis: DVec3) -> Option
                 + torus.center.y.abs()
                 + torus.radius,
         ),
-        Surface::Plane(_) | Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_) => None,
+        Surface::Plane(_)
+        | Surface::Cylinder(_)
+        | Surface::Cone(_)
+        | Surface::Elliptic(_)
+        | Surface::Spline(_) => None,
     }
 }
 
@@ -60,7 +64,11 @@ pub(super) fn beyond(round: &Surface, face: (&Body, FaceId), room: f64) -> bool 
                 }
                 (at, normal)
             }
-            Surface::Plane(_) | Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_) => {
+            Surface::Plane(_)
+            | Surface::Cylinder(_)
+            | Surface::Cone(_)
+            | Surface::Elliptic(_)
+            | Surface::Spline(_) => {
                 return false;
             }
         };

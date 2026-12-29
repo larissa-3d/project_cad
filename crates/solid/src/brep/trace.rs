@@ -122,7 +122,11 @@ impl Trace {
                 from,
                 to,
             } => meet.place_on(on_first, from + (to - from) * u),
-            _ => self.at(u)[0],
+            Trace::Segment { .. }
+            | Trace::Round { .. }
+            | Trace::Tilted { .. }
+            | Trace::Graph { .. }
+            | Trace::Conic { .. } => self.at(u)[0],
         }
     }
 

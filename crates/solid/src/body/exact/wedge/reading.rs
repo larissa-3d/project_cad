@@ -24,7 +24,10 @@ impl Wedge {
         let mut wedge = Wedge::faced(body, edge)?;
         let meeting = (wedge.faces.iter())
             .flat_map(|&face| body.face(face).loops.iter().flatten())
-            .any(|coedge| matches!(body.curve(body.edge(coedge.edge).curve), Curve::Meet(_)));
+            .any(|coedge| match body.curve(body.edge(coedge.edge).curve) {
+                Curve::Meet(_) | Curve::Spline(_) => true,
+                Curve::Line(_) | Curve::Circle(_) | Curve::Conic(_) => false,
+            });
         if meeting {
             return Err(Declined::Unsupported);
         }

@@ -72,7 +72,7 @@ impl Exchange {
                 widened(ring.radius)?,
                 ring.middle(),
             )),
-            Surface::Elliptic(_) => return Err(surface.unheld()),
+            Surface::Elliptic(_) | Surface::Spline(_) => return Err(surface.unheld()),
         };
         Ok((moved, agrees))
     }

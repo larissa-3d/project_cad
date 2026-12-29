@@ -87,7 +87,8 @@ impl Across {
             | Surface::Torus(_)
             | Surface::Cone(_)
             | Surface::Sphere(_)
-            | Surface::Elliptic(_) => None,
+            | Surface::Elliptic(_)
+            | Surface::Spline(_) => None,
         }
     }
 
@@ -114,7 +115,11 @@ impl Across {
                     line.direction,
                 )))
             }
-            Curve::Line(_) | Curve::Circle(_) | Curve::Conic(_) | Curve::Meet(_) => None,
+            Curve::Line(_)
+            | Curve::Circle(_)
+            | Curve::Conic(_)
+            | Curve::Meet(_)
+            | Curve::Spline(_) => None,
         }
     }
 

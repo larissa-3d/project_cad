@@ -310,7 +310,7 @@ impl Body {
         let curve = self.curve(edge.curve);
         let mut found = vec![curve.point(edge.from), curve.point(edge.to)];
         match curve {
-            Curve::Line(_) => {}
+            Curve::Line(_) | Curve::Spline(_) => {}
             Curve::Circle(circle) => found.extend(turning_points(circle, edge.from, edge.to)),
             Curve::Conic(conic) => found.extend(
                 DVec3::AXES

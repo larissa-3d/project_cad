@@ -50,7 +50,8 @@ fn on_the_cone(body: &Body) -> (FaceId, Cone) {
             | Surface::Cylinder(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_) => None,
+            | Surface::Torus(_)
+            | Surface::Spline(_) => None,
         })
         .expect("a face lies on a cone")
 }

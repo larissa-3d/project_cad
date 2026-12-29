@@ -129,7 +129,7 @@ fn rims(body: &Body, rank: usize) -> Vec<(usize, Circle)> {
         .into_iter()
         .filter_map(|curve| match body.curves[curve] {
             Curve::Circle(circle) => Some((curve, circle)),
-            Curve::Line(_) | Curve::Conic(_) | Curve::Meet(_) => None,
+            Curve::Line(_) | Curve::Conic(_) | Curve::Meet(_) | Curve::Spline(_) => None,
         })
         .collect()
 }
@@ -168,7 +168,9 @@ fn closing(
             let along = sense * gap / way.x;
             (along.abs(), Move::Along(axis * along))
         }
-        Surface::Elliptic(_) | Surface::Sphere(_) | Surface::Torus(_) => return None,
+        Surface::Elliptic(_) | Surface::Sphere(_) | Surface::Torus(_) | Surface::Spline(_) => {
+            return None;
+        }
     };
     (length <= scale.hair()).then_some((length, by))
 }
@@ -311,7 +313,7 @@ fn circle_of(feature: Feature, bodies: [&Body; 2], scale: Scale) -> Option<(&Sur
             curve,
         } => match bodies[operand].curves[curve] {
             Curve::Circle(circle) => Some((&bodies[operand].surfaces[round], circle)),
-            Curve::Line(_) | Curve::Conic(_) | Curve::Meet(_) => None,
+            Curve::Line(_) | Curve::Conic(_) | Curve::Meet(_) | Curve::Spline(_) => None,
         },
         Feature::Touch {
             operand,
