@@ -1,4 +1,9 @@
 //! What sketch · shape_dimensions.rs is held to.
+//!
+//! Found in review of #1367: a rectangle's right angles are `rectangle_corners`'
+//! alone, and `rectangle_dimensions` answers the lengths and nothing else —
+//! `a_rectangle_is_held_square_by_three_right_angles`,
+//! `a_rectangle_typed_on_both_sides_gets_two_lengths`
 
 use super::*;
 use crate::plane::WorkPlane;
@@ -30,14 +35,10 @@ fn rectangle_sides() -> (Sketch, [SegmentId; 4]) {
 }
 
 #[test]
-fn a_rectangle_typed_on_both_sides_gets_three_perpendiculars_and_two_lengths() {
-    let (sketch, sides) = rectangle_sides();
-    let locked = LockedInput {
-        first: Some(40.0),
-        second: Some(20.0),
-    };
+fn a_rectangle_is_held_square_by_three_right_angles() {
+    let (_, sides) = rectangle_sides();
 
-    let (corners, wanted) = rectangle_dimensions(&sketch, sides, locked, 1.0);
+    let corners = rectangle_corners(sides);
 
     assert_eq!(
         corners.len(),
@@ -50,6 +51,18 @@ fn a_rectangle_typed_on_both_sides_gets_three_perpendiculars_and_two_lengths() {
             second: sides[corner + 1],
         }));
     }
+}
+
+#[test]
+fn a_rectangle_typed_on_both_sides_gets_two_lengths() {
+    let (sketch, sides) = rectangle_sides();
+    let locked = LockedInput {
+        first: Some(40.0),
+        second: Some(20.0),
+    };
+
+    let wanted = rectangle_dimensions(&sketch, sides, locked, 1.0);
+
     let lengths = wanted
         .iter()
         .filter(|(target, _)| matches!(target, DimensionTarget::Length(_)))
@@ -71,13 +84,8 @@ fn a_rectangle_typed_on_both_sides_gets_three_perpendiculars_and_two_lengths() {
 fn a_rectangle_dragged_with_nothing_typed_gets_no_length() {
     let (sketch, sides) = rectangle_sides();
 
-    let (corners, wanted) = rectangle_dimensions(&sketch, sides, LockedInput::default(), 1.0);
+    let wanted = rectangle_dimensions(&sketch, sides, LockedInput::default(), 1.0);
 
-    assert_eq!(
-        corners.len(),
-        3,
-        "square corners hold by construction whether or not a size was typed"
-    );
     assert!(
         wanted
             .iter()
@@ -94,13 +102,8 @@ fn a_rectangle_typed_on_one_side_only_dimensions_that_side() {
         second: None,
     };
 
-    let (corners, wanted) = rectangle_dimensions(&sketch, sides, locked, 1.0);
+    let wanted = rectangle_dimensions(&sketch, sides, locked, 1.0);
 
-    assert_eq!(
-        corners.len(),
-        3,
-        "typing only one side still squares all corners"
-    );
     assert!(
         wanted
             .iter()

@@ -39,7 +39,7 @@ impl Carried for DrawLine {
                 end: end.refers_to,
                 construction: self.construction,
             })?;
-            Ok(Report::making(attempt.drawn_in(sketch)?))
+            attempt.shape_drawn_in(sketch)
         })
     }
 }

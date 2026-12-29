@@ -35,7 +35,7 @@ impl Carried for Trim {
             let sketch = names::sketch(document, self.sketch)?;
             let before = document.sketches()[sketch].clone();
             let curve = trimmable(&before, &self.of)?;
-            let at = self.at.in_units(document);
+            let at = self.at.in_units(document)?;
             if before.distance_to(curve, at) > to_units(document, NAMED_AND_NEAR) {
                 return Err(Refusal::NotOn(self.of));
             }
@@ -78,7 +78,7 @@ impl Carried for Split {
             let sketch = names::sketch(document, self.sketch)?;
             let before = document.sketches()[sketch].clone();
             let near = to_units(document, NAMED_AND_NEAR);
-            let (at, segments, arcs) = match before.crossing_at(self.at.in_units(document), near) {
+            let (at, segments, arcs) = match before.crossing_at(self.at.in_units(document)?, near) {
                 Some(Crossing::Curves { at, segments, arcs }) => (at, segments, arcs),
                 Some(Crossing::Round) => return Err(Refusal::RoundCrossing),
                 None => return Err(Refusal::NothingCrosses),
@@ -108,6 +108,7 @@ impl Carried for Split {
                 made: vec![point],
                 notes,
                 answer: Some(json!({ "split": split, "pieces": pieces })),
+                ..Report::default()
             })
         })
     }

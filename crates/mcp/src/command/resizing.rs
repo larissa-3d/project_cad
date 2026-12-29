@@ -40,7 +40,7 @@ impl Carried for ResizeCurve {
             let name = self.curve.trim();
             // The formula works out a size and is not kept: a size drawn holds
             // nothing.
-            let (_, value) = self.reach.read(document)?;
+            let (_, value) = self.reach.read_length(document)?;
             if value <= 0.0 {
                 return Err(Refusal::NotAboveZero(value));
             }

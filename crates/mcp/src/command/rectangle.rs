@@ -45,7 +45,7 @@ impl Carried for DrawRectangle {
             for step in laid {
                 attempt.apply(step)?;
             }
-            Ok(Report::making(attempt.drawn_in(sketch)?))
+            attempt.shape_drawn_in(sketch)
         })
     }
 }

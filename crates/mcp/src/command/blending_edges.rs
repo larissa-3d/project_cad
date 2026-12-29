@@ -72,7 +72,7 @@ impl Carried for BlendEdges {
 }
 
 fn a_size(document: &PartDocument, asked: &Size) -> Result<Formula, Refusal> {
-    let (size, millimeters) = asked.read(document)?;
+    let (size, millimeters) = asked.read_length(document)?;
     match is_a_blend_size(millimeters) {
         true => Ok(size),
         false => Err(Refusal::NotAboveZero(millimeters)),

@@ -3,6 +3,9 @@
 //! - a file changed on disk since it was last read is refused, the part is read
 //!   again, and the next command works on it —
 //!   `a_file_changed_outside_is_refused_then_read_again`
+//! - one changed while the command computes is not written over either: the
+//!   sentence and what follows are the same —
+//!   `a_file_changed_while_a_command_computes_is_not_written_over`
 //! - a write the disk refuses leaves the part as it was —
 //!   `a_write_the_disk_refuses_leaves_the_part_as_it_was`
 //! - a refusal leaves history, redo tail and bytes alone —
@@ -14,6 +17,7 @@ mod a_model_at_work;
 
 use a_model_at_work::{Model, line};
 use larissa_mcp::Note;
+use larissa_part::Files;
 use serde_json::json;
 
 #[test]
@@ -56,6 +60,37 @@ fn a_file_changed_outside_is_refused_then_read_again() {
         steps.len(),
         4,
         "a sketch and three lines were asked for: {steps:?}"
+    );
+}
+
+#[test]
+fn a_file_changed_while_a_command_computes_is_not_written_over() {
+    let mut model = Model::with_a_sketch();
+    let as_it_was = model.disk_bytes();
+    let mut the_application = model.beside();
+    the_application.done("open_part", json!({"path": model.path()}));
+    the_application.done("draw_line", line((0.0, 0.0), (0.0, 20.0)));
+    let as_the_application_left_it = model.disk_bytes();
+    let path = model.path().to_path_buf();
+    model.disk.write(&path, &as_it_was).expect("written");
+    model
+        .disk
+        .change_once_read(&path, as_the_application_left_it.clone());
+
+    let answered = model.ask("draw_line", line((3.0, 3.0), (5.0, 5.0)));
+
+    assert!(
+        model.disk_bytes() == as_the_application_left_it,
+        "what the application saved meanwhile was written over"
+    );
+    let said = answered
+        .expect_err("the command says it was carried out")
+        .to_string();
+    assert!(said.contains("changed outside"), "{said}");
+    let report = model.done("draw_line", line((3.0, 3.0), (5.0, 5.0)));
+    assert!(
+        report.made.contains(&"line 2".to_string()),
+        "the part was not read again: {report:?}"
     );
 }
 

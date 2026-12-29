@@ -1,6 +1,9 @@
 //! When a step of matter comes to nothing, asked the same by a panel, by a
 //! command and by the replay: a size too small to raise anything, and a part
 //! left with the matter it had.
+//!
+//! A size of exactly 0.000001 mm raises nothing, on replay too, where it once
+//! did: on purpose, since the panel already refused to lay one.
 
 /// A size no further from zero than this raises nothing.
 const NOTHING: f64 = 1e-6;

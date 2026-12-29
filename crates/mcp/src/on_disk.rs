@@ -4,15 +4,20 @@ use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Utc};
-use larissa_part::{FileError, Files, NotMade, PartDocument, PartFileError};
+use larissa_part::{FileError, Files, NotMade, PartDocument, PartFileError, is_a_step};
 
 use crate::file_words::FileWhy;
 use crate::refusal::Refusal;
+use crate::report::Note;
 
 pub(crate) struct OnDisk {
     document: PartDocument,
     path: PathBuf,
     seen: Vec<u8>,
+    mm_per_unit: Option<f64>,
+    /// Whether the part was read again, the file having changed, and no report
+    /// has said so yet.
+    read_again: bool,
 }
 
 impl OnDisk {
@@ -28,22 +33,15 @@ impl OnDisk {
             document,
             path,
             seen: watched.seen(),
+            mm_per_unit: None,
+            read_again: false,
         })
     }
 
-    pub fn read(files: &impl Files, path: PathBuf) -> Result<Self, PartFileError> {
-        let watched = Watched::over(files);
-        let document = PartDocument::load(&watched, &path)?;
-        Ok(Self {
-            document,
-            path,
-            seen: watched.seen(),
-        })
-    }
-
-    /// A STEP or an STL file another program wrote, held as a reference that
-    /// nothing changes nor saves; `mm_per_unit` is asked of an STL alone.
-    pub fn import(
+    /// A part's own file, or one another program wrote, a STEP or an STL told by
+    /// its extension: a reference that nothing changes nor saves. `mm_per_unit`
+    /// is asked of an STL alone.
+    pub fn open(
         files: &impl Files,
         path: PathBuf,
         mm_per_unit: Option<f64>,
@@ -52,12 +50,15 @@ impl OnDisk {
         let watched = Watched::over(files);
         let document = match mm_per_unit {
             Some(unit) => PartDocument::imported_stl(&watched, &path, unit, now)?,
-            None => PartDocument::imported(&watched, &path, now)?,
+            None if is_a_step(&path) => PartDocument::imported(&watched, &path, now)?,
+            None => PartDocument::load(&watched, &path)?,
         };
         Ok(Self {
             document,
             path,
             seen: watched.seen(),
+            mm_per_unit,
+            read_again: false,
         })
     }
 
@@ -74,6 +75,8 @@ impl OnDisk {
             document,
             path,
             seen: watched.seen(),
+            mm_per_unit: None,
+            read_again: false,
         })
     }
 
@@ -88,31 +91,82 @@ impl OnDisk {
     /// Refuses when the file is not what was last read or written here, the
     /// application having saved the same part, say. The part is then read
     /// again, so that the next command works on what is there.
-    pub fn as_last_seen(&mut self, files: &impl Files) -> Result<(), Refusal> {
+    pub fn as_last_seen(&mut self, files: &impl Files, now: DateTime<Utc>) -> Result<(), Refusal> {
+        match self.brought_up_to_date(files, now)? {
+            true => Err(Refusal::ChangedOnDisk),
+            false => Ok(()),
+        }
+    }
+
+    /// Reads the part again when the file is not what was last seen, for what
+    /// only looks at it: the next report is to say so.
+    pub fn read_again_if_changed(
+        &mut self,
+        files: &impl Files,
+        now: DateTime<Utc>,
+    ) -> Result<(), Refusal> {
+        self.read_again |= self.brought_up_to_date(files, now)?;
+        Ok(())
+    }
+
+    /// The note that the part was read again, once.
+    pub fn say_it_was_read_again(&mut self) -> Option<Note> {
+        std::mem::take(&mut self.read_again).then_some(Note::ReadAgain)
+    }
+
+    fn brought_up_to_date(
+        &mut self,
+        files: &impl Files,
+        now: DateTime<Utc>,
+    ) -> Result<bool, Refusal> {
         let found = files
             .read(&self.path)
             .map_err(|error| Refusal::LostOnDisk(FileWhy::Disk(error)))?;
         if found == self.seen {
-            return Ok(());
+            return Ok(false);
         }
-        *self = Self::read(files, self.path.clone())
+        *self = Self::open(files, self.path.clone(), self.mm_per_unit, now)
             .map_err(|error| Refusal::LostOnDisk(error.into()))?;
-        Err(Refusal::ChangedOnDisk)
+        Ok(true)
     }
 
     /// Writes `document` in place of the part, which stays as it was when the
-    /// disk refuses.
+    /// disk refuses, when the design would not read back, or when the file
+    /// changed since it was last seen: a command may have computed for long.
     pub fn save(
         &mut self,
         files: &impl Files,
         document: PartDocument,
         now: DateTime<Utc>,
-    ) -> Result<(), PartFileError> {
-        let watched = Watched::over(files);
-        document.save(&watched, &self.path, now)?;
-        self.seen = watched.seen();
+    ) -> Result<(), Refusal> {
+        let aside = Aside::default();
+        document.save(&aside, &self.path, now)?;
+        let bytes = aside.0.into_inner();
+        PartDocument::reads_back(&bytes).map_err(|_| Refusal::WouldNotReadBack)?;
+        self.as_last_seen(files, now)?;
+        files.write(&self.path, &bytes)?;
+        self.seen = bytes;
         self.document = document;
         Ok(())
+    }
+}
+
+/// Where a part is written before its file is touched.
+#[derive(Default)]
+struct Aside(RefCell<Vec<u8>>);
+
+impl Files for Aside {
+    fn read(&self, path: &Path) -> Result<Vec<u8>, FileError> {
+        Err(FileError::Absent(path.to_path_buf()))
+    }
+
+    fn write(&self, _: &Path, bytes: &[u8]) -> Result<(), FileError> {
+        self.0.replace(bytes.to_vec());
+        Ok(())
+    }
+
+    fn exists(&self, _: &Path) -> bool {
+        false
     }
 }
 
@@ -157,3 +211,6 @@ impl<F: Files> Files for Watched<'_, F> {
         self.files.is_same_file(one, other)
     }
 }
+
+#[cfg(test)]
+mod tests;

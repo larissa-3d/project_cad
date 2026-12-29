@@ -9,6 +9,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use super::Carried;
+use crate::ceilings::within_reach;
 use crate::names;
 use crate::place::{Landed, Place};
 use crate::refusal::Refusal;
@@ -37,6 +38,7 @@ impl Carried for DrawCircle {
             let document = attempt.document();
             let landed = Landed::of(document, sketch, &[&self.center])?;
             let center = landed.given(0).at();
+            within_reach(self.radius)?;
             let found = circle_from(
                 CircleMode::Center,
                 &[center],
@@ -63,7 +65,7 @@ impl Carried for DrawCircle {
             for step in laid {
                 attempt.apply(step)?;
             }
-            Ok(Report::making(attempt.drawn_in(sketch)?))
+            attempt.shape_drawn_in(sketch)
         })
     }
 }
@@ -130,7 +132,7 @@ impl Carried for DrawCircleThrough {
             for step in laid {
                 attempt.apply(step)?;
             }
-            Ok(Report::making(attempt.drawn_in(sketch)?))
+            attempt.shape_drawn_in(sketch)
         })
     }
 }
@@ -190,7 +192,7 @@ impl Carried for DrawTangentCircle {
             for step in laid {
                 attempt.apply(step)?;
             }
-            Ok(Report::making(attempt.drawn_in(sketch)?))
+            attempt.shape_drawn_in(sketch)
         })
     }
 }
@@ -220,6 +222,7 @@ impl DrawTangentCircle {
         if diameter.is_some_and(|diameter| diameter <= 0.0) {
             return Err(Refusal::NoRadius);
         }
+        self.radius.map(within_reach).transpose()?;
         let found = circle_from(mode, &[], &lines, cursor, diameter, scale)
             .ok_or(Refusal::NoTangentCircle)?;
         Ok((mode, found, cursor))

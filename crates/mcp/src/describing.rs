@@ -2,7 +2,7 @@
 //! in millimetres, and what holds it.
 
 use larissa_part::PartDocument;
-use larissa_sketch::{Element, PointId, SegmentId, Sketch};
+use larissa_sketch::{Constraint, Element, PointId, SegmentId, Sketch};
 use serde_json::{Value, json};
 
 use crate::areas::inside;
@@ -43,6 +43,7 @@ pub(crate) fn sketch(document: &PartDocument, rank: usize) -> Value {
         "dimensions": dimensions(document, rank),
         "rules": rules(drawing),
         "degrees_of_freedom": drawing.freedom(scale).degrees_of_freedom,
+        "of_which_grips": drawing.grips_left_free(),
     })
 }
 
@@ -177,10 +178,20 @@ fn dimensions(document: &PartDocument, sketch: usize) -> Vec<Value> {
 }
 
 fn rules(drawing: &Sketch) -> Vec<Value> {
+    rules_where(drawing, |_| true)
+}
+
+/// The rules a sketch holds that it did not before, as they are described.
+pub(crate) fn rules_laid_since(before: &Sketch, after: &Sketch) -> Vec<Value> {
+    rules_where(after, |rule| !before.constraints().contains(rule))
+}
+
+fn rules_where(drawing: &Sketch, told: impl Fn(&Constraint) -> bool) -> Vec<Value> {
     drawing
         .constraints()
         .iter()
         .enumerate()
+        .filter(|(_, constraint)| told(constraint))
         .map(|(rank, constraint)| {
             let (rule, of) = rules::rule(*constraint);
             json!({"name": of_rule(rank), "rule": rule, "of": of})

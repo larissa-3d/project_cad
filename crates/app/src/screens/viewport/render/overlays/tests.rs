@@ -2131,13 +2131,7 @@ fn a_rectangle_as_its_tool_lays_it(corner: DVec2, opposite: DVec2) -> larissa_sk
         construction: false,
     });
     let sides = [0, 1, 2, 3].map(SegmentId);
-    let (corners, _) = larissa_sketch::rectangle_dimensions(
-        &document.sketches()[0],
-        sides,
-        larissa_sketch::LockedInput::default(),
-        1.0,
-    );
-    for constraint in corners {
+    for constraint in larissa_sketch::rectangle_corners(sides) {
         document.apply(Operation::Constrain {
             sketch: 0,
             constraint,

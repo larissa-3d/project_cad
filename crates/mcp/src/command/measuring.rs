@@ -43,7 +43,7 @@ impl Carried for Measure {
                 (Some(number), None, Some(place)) => {
                     let drawing = &document.sketches()[names::sketch(document, number)?];
                     let read = drawing
-                        .read_inside(place.in_units(document))
+                        .read_inside(place.in_units(document)?)
                         .ok_or(Refusal::NoAreaThere(place))?;
                     said(Span::Distance, read, document)
                 }

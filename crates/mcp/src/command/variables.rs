@@ -7,6 +7,7 @@ use serde_json::json;
 
 use super::Carried;
 use crate::attempt::Attempt;
+use crate::ceilings;
 use crate::measures::Size;
 use crate::refusal::Refusal;
 use crate::report::Report;
@@ -124,6 +125,7 @@ fn changed(attempt: &mut Attempt<'_>, change: VariableChange, name: &str) -> Res
         VariableChange::Added { name, .. } | VariableChange::Edited { name, .. } => name.clone(),
         VariableChange::Erased { .. } => name.to_string(),
     };
+    ceilings::once_changed(attempt.document(), &change)?;
     attempt
         .change_variable(change)
         .map_err(|refused| refusal(attempt.document(), name, named, refused))

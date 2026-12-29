@@ -19,7 +19,7 @@ use crate::session::Session;
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct StartSketch {
-    /// The plane to draw on. The sketch's x and y run along the two axes it is named after, in that order: on "xz", the sketch's y is the part's z.
+    /// The plane to draw on. How the sketch lies in the part on each: "xy": x along +x, y along +y, normal along +z; "xz": x along +x, y along +z, normal along -y; "yz": x along +y, y along +z, normal along +x. What is raised from it goes along the normal, and a negative distance the other way: on "xz", towards +y.
     plane: Option<OriginPlane>,
     /// The name of a flat face, such as "face 5", as describe_body gives it now. On a face standing or leaning, the sketch's y goes up it and x to the right as one looks at it; on one lying flat, x is the part's x and y the part's y, or minus it on an underneath.
     face: Option<String>,

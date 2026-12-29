@@ -45,6 +45,9 @@ pub(crate) fn two_click_shape(
     let sides_before = context.document.sketches()[index].segments().len();
     for operation in laid {
         context.document.apply(operation);
+        // The first draws the four sides and the others square them: with no
+        // sides drawn there is nothing to square, and the rules would name
+        // sides that are not there.
         if context.document.sketches()[index].segments().len() < sides_before + 4 {
             break;
         }
@@ -85,7 +88,7 @@ fn dimension_the_rectangle(context: &mut SketchContext<'_>, index: usize, pixel:
 
     let scale = shape_scale(context);
     let locked = context.editor.live.locked();
-    let (_, wanted) = larissa_sketch::rectangle_dimensions(
+    let wanted = larissa_sketch::rectangle_dimensions(
         &context.document.sketches()[index],
         sides,
         locked,

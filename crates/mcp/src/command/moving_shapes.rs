@@ -40,7 +40,7 @@ impl Carried for MoveElements {
             let sketch = names::sketch(document, self.sketch)?;
             let before = &document.sketches()[sketch];
             let selection = selection(before, &self.elements)?;
-            let by = self.by.in_units(document);
+            let by = self.by.in_units(document)?;
             if by.length() < to_units(document, FALLS_ON) {
                 return Err(Refusal::NothingMoved(said(&self.elements)));
             }
@@ -85,7 +85,7 @@ impl Carried for MoveLine {
             if before.ellipse_of_axis(side).is_some() {
                 return Err(Refusal::AxisOfAnEllipse(line));
             }
-            let by = self.by.in_units(document);
+            let by = self.by.in_units(document)?;
             if by.length() < to_units(document, FALLS_ON) {
                 return Err(Refusal::NothingMoved(line));
             }

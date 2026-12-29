@@ -41,7 +41,7 @@ impl Carried for DrawPoint {
                 position,
                 on,
             })?;
-            Ok(Report::making(attempt.drawn_in(sketch)?))
+            attempt.shape_drawn_in(sketch)
         })
     }
 }
@@ -76,7 +76,7 @@ impl Carried for DrawSymmetricLine {
                 construction: self.construction,
             };
             attempt.apply(drawn)?;
-            Ok(Report::making(attempt.drawn_in(sketch)?))
+            attempt.shape_drawn_in(sketch)
         })
     }
 }

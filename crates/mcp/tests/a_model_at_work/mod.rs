@@ -7,7 +7,7 @@
 
 #![allow(dead_code)]
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -24,6 +24,7 @@ pub const FOLDER: &str = "/parts";
 struct Inner {
     files: InMemoryFiles,
     refusing_writes: Cell<bool>,
+    once_read: RefCell<Option<(PathBuf, Vec<u8>)>>,
 }
 
 /// One disk, shared by every model at work on it, and by the test.
@@ -35,17 +36,30 @@ impl Disk {
         Self(Rc::new(Inner {
             files: InMemoryFiles::default(),
             refusing_writes: Cell::new(false),
+            once_read: RefCell::default(),
         }))
     }
 
     pub fn refuse_writes(&self, refusing: bool) {
         self.0.refusing_writes.set(refusing);
     }
+
+    /// The next read of `path` finds what is there, and something else writes
+    /// `bytes` over it right after: a file changed while a command computes.
+    pub fn change_once_read(&self, path: &Path, bytes: Vec<u8>) {
+        self.0.once_read.replace(Some((path.to_path_buf(), bytes)));
+    }
 }
 
 impl Files for Disk {
     fn read(&self, path: &Path) -> Result<Vec<u8>, FileError> {
-        self.0.files.read(path)
+        let found = self.0.files.read(path)?;
+        let waiting = self.0.once_read.take();
+        match waiting {
+            Some((changed, bytes)) if changed == path => self.0.files.write(path, &bytes)?,
+            other => drop(self.0.once_read.replace(other)),
+        }
+        Ok(found)
     }
 
     fn write(&self, path: &Path, bytes: &[u8]) -> Result<(), FileError> {

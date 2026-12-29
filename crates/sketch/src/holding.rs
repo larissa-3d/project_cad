@@ -295,16 +295,34 @@ impl Sketch {
     /// Whether a point belongs to nothing: no trait or curve is drawn from it,
     /// and no rule or value speaks of it — a point laid down on its own.
     pub(crate) fn stands_alone(&self, point: PointId) -> bool {
-        let measured = |target: DimensionTarget| match target {
+        !self.is_measured(point)
+            && !self.anything_stands_on(point)
+            && self.rules_naming(point).next().is_none()
+    }
+
+    /// Whether a point only slides round a circle: one rule holds it on the
+    /// rim, and nothing else is drawn from it nor speaks of it. Sliding, it
+    /// shifts nothing that is drawn.
+    pub(crate) fn only_slides_on_a_circle(&self, point: PointId) -> bool {
+        let mut rules = self.rules_naming(point);
+        matches!(
+            (rules.next(), rules.next()),
+            (Some(Constraint::OnCircle { .. }), None)
+        ) && !self.anything_stands_on(point)
+            && !self.is_measured(point)
+    }
+
+    fn is_measured(&self, point: PointId) -> bool {
+        self.dimensions().iter().any(|value| match value.target {
             DimensionTarget::Distance { from, to }
             | DimensionTarget::Projected { from, to, .. } => from == point || to == point,
             DimensionTarget::PointToSegment { point: held, .. } => held == point,
             _ => false,
-        };
-        if self.dimensions().iter().any(|value| measured(value.target)) {
-            return false;
-        }
-        let names = |rule: &Constraint| match *rule {
+        })
+    }
+
+    fn rules_naming(&self, point: PointId) -> impl Iterator<Item = &Constraint> {
+        self.constraints().iter().filter(move |rule| match **rule {
             Constraint::Midpoint { point: held, .. }
             | Constraint::Fixed {
                 element: Element::Point(held),
@@ -314,8 +332,7 @@ impl Sketch {
             | Constraint::EllipseTangent { at, .. } => at == Some(point),
             Constraint::Symmetric(pair) => pair.point == point || pair.twin == point,
             rule => Support::held_by(rule).is_some_and(|(held, _)| held == point),
-        };
-        !self.anything_stands_on(point) && !self.constraints().iter().any(names)
+        })
     }
 
     /// Whether a rule holding a point still speaks of what the drawing has.

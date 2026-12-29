@@ -10,7 +10,7 @@ const STEP_EXTENSIONS: [&str; 2] = ["step", "stp"];
 const STL_EXTENSION: &str = "stl";
 
 /// Whether `path` names a part file, whatever the case of its extension.
-pub fn is_a_part(path: &Path) -> bool {
+pub(crate) fn is_a_part(path: &Path) -> bool {
     is_named_with(path, &[PART_EXTENSION])
 }
 

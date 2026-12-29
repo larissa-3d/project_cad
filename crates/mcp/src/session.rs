@@ -5,10 +5,12 @@ use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Utc};
 use larissa_part::library::{self, Folder};
-use larissa_part::{Files, Folders, NotEditable, PartDocument, is_a_step, is_an_stl, part_file_in};
+use larissa_part::{Files, Folders, NotEditable, PartDocument, is_an_stl, part_file_in};
 use serde_json::json;
 
 use crate::attempt::Attempt;
+use crate::called_off::{CalledOff, WhileWanted};
+use crate::ceilings::within_reach;
 use crate::command::Command;
 use crate::not_exported::NotExported;
 use crate::not_made_editable::NotMadeEditable;
@@ -21,6 +23,8 @@ pub struct Session<F> {
     clock: fn() -> DateTime<Utc>,
     folder: Option<PathBuf>,
     open: Option<OnDisk>,
+    /// Whether the command being carried out is no longer wanted.
+    called_off: CalledOff,
 }
 
 impl<F: Files> Session<F> {
@@ -32,6 +36,7 @@ impl<F: Files> Session<F> {
             clock,
             folder,
             open: None,
+            called_off: Box::new(|| false),
         }
     }
 
@@ -48,7 +53,11 @@ impl<F: Files> Session<F> {
         let folder = folder
             .or_else(|| self.folder.clone())
             .ok_or(Refusal::NowhereToSave)?;
-        let made = OnDisk::create(&self.files, &folder, &name, (self.clock)())?;
+        let files = WhileWanted {
+            files: &self.files,
+            called_off: &self.called_off,
+        };
+        let made = OnDisk::create(&files, &folder, &name, (self.clock)())?;
         let mut report = self.now_open(made);
         if self.document().is_some_and(|part| part.name() != name) {
             report.notes.push(Note::NameTaken { asked: name });
@@ -66,13 +75,14 @@ impl<F: Files> Session<F> {
         match (is_an_stl(&path), mm_per_unit) {
             (true, None) => return Err(Refusal::NoUnit),
             (true, Some(unit)) if unit <= 0.0 => return Err(Refusal::NoSuchUnit(unit)),
+            (true, Some(unit)) => drop(within_reach(unit)?),
             (false, Some(_)) => return Err(Refusal::UnitSaidAlready),
             _ => {}
         }
-        let read = match is_a_step(&path) || is_an_stl(&path) {
-            true => OnDisk::import(&self.files, path, mm_per_unit, (self.clock)())?,
-            false => OnDisk::read(&self.files, path)?,
-        };
+        let read = OnDisk::open(&self.files, path, mm_per_unit, (self.clock)())?;
+        if (self.called_off)() {
+            return Err(Refusal::CalledOff);
+        }
         Ok(self.now_open(read))
     }
 
@@ -87,31 +97,44 @@ impl<F: Files> Session<F> {
         let path = path
             .or_else(|| part_file_in(self.folder.as_deref()?, document.name()))
             .ok_or(NotMadeEditable::NoPath)?;
+        let files = WhileWanted {
+            files: &self.files,
+            called_off: &self.called_off,
+        };
         let made = open
-            .made_editable(&self.files, path, (self.clock)())
+            .made_editable(&files, path, (self.clock)())
             .map_err(NotMadeEditable::from)?;
         Ok(self.now_open(made))
     }
 
     /// Writes what `work` makes of the part at `path`, for another program:
     /// never over the file the open part was read from, and over another only
-    /// when asked.
+    /// when asked. The part is written as its file holds it, read again first
+    /// when something else changed it.
     pub(crate) fn export(
-        &self,
+        &mut self,
         path: &Path,
         overwrite: bool,
         work: impl FnOnce(&PartDocument) -> Result<Vec<u8>, NotExported>,
     ) -> Result<Report, Refusal> {
-        let open = self.open.as_ref().ok_or(Refusal::NoPartOpen)?;
+        let now = (self.clock)();
+        let open = self.open.as_mut().ok_or(Refusal::NoPartOpen)?;
         if self.files.is_same_file(open.path(), path) {
             return Err(NotExported::OverTheOpenFile(path.to_path_buf()).into());
         }
         if self.files.exists(path) && !overwrite {
             return Err(NotExported::AlreadyThere(path.to_path_buf()).into());
         }
+        open.read_again_if_changed(&self.files, now)?;
         let bytes = work(open.document())?;
-        self.files.write(path, &bytes)?;
-        Ok(Report::answering(json!({ "path": path })))
+        let files = WhileWanted {
+            files: &self.files,
+            called_off: &self.called_off,
+        };
+        files.write(path, &bytes)?;
+        let mut report = Report::answering(json!({ "path": path }));
+        report.notes.extend(open.say_it_was_read_again());
+        Ok(report)
     }
 
     fn now_open(&mut self, part: OnDisk) -> Report {
@@ -126,12 +149,19 @@ impl<F: Files> Session<F> {
     }
 
     /// Answers from the part as it stands, changing nothing: not the part,
-    /// what can be redone, nor the file.
+    /// what can be redone, nor the file. A file something else changed is read
+    /// again first, and the report says so; one that is gone, or no longer
+    /// reads, refuses it as it refuses a change.
     pub(crate) fn look(
-        &self,
+        &mut self,
         work: impl FnOnce(&PartDocument) -> Result<Report, Refusal>,
     ) -> Result<Report, Refusal> {
-        work(self.document().ok_or(Refusal::NoPartOpen)?)
+        let now = (self.clock)();
+        let open = self.open.as_mut().ok_or(Refusal::NoPartOpen)?;
+        open.read_again_if_changed(&self.files, now)?;
+        let mut report = work(open.document())?;
+        report.notes.extend(open.say_it_was_read_again());
+        Ok(report)
     }
 
     /// Tries `work` on a copy of the part. What it did is one step of the
@@ -148,12 +178,18 @@ impl<F: Files> Session<F> {
                 _ => Refusal::ReferencePart,
             });
         }
-        open.as_last_seen(&self.files)?;
+        let now = (self.clock)();
+        open.as_last_seen(&self.files, now)?;
         let mut attempt = Attempt::on(open.document());
         let mut report = work(&mut attempt)?;
         let (document, notes) = attempt.kept();
         report.notes.extend(notes);
-        open.save(&self.files, document, (self.clock)())?;
+        let files = WhileWanted {
+            files: &self.files,
+            called_off: &self.called_off,
+        };
+        open.save(&files, document, now)?;
+        report.notes.extend(open.say_it_was_read_again());
         Ok(report)
     }
 }
@@ -162,6 +198,20 @@ impl<F: Files + Folders> Session<F> {
     /// Does what is asked and saves it, or says why not and leaves the part,
     /// what can be redone and the file as they were.
     pub fn carry_out(&mut self, command: Command) -> Result<Report, Refusal> {
+        self.carry_out_unless(|| false, command)
+    }
+
+    /// The same, for a command that may be called off meanwhile. One called off
+    /// before it is saved is refused, and leaves everything as any refusal does.
+    pub fn carry_out_unless(
+        &mut self,
+        called_off: impl Fn() -> bool + Send + 'static,
+        command: Command,
+    ) -> Result<Report, Refusal> {
+        if called_off() {
+            return Err(Refusal::CalledOff);
+        }
+        self.called_off = Box::new(called_off);
         command.carried_out(self)
     }
 

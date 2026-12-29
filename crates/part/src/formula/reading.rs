@@ -35,9 +35,36 @@ pub(super) enum Naming<F: Fn(&str) -> Option<VariableId>> {
     ByRank,
 }
 
+/// How deep and how long a formula may be. Reading one, and everything done
+/// with it after, goes one call further down at each level and at each value:
+/// with no end to them, a text ran the stack out and ended the program.
+#[derive(Clone, Copy)]
+pub(super) struct Limits {
+    /// The parentheses and signs open one inside another.
+    deepest: usize,
+    /// The numbers and variables.
+    longest: usize,
+}
+
+impl Limits {
+    pub const TYPED: Self = Self {
+        deepest: 100,
+        longest: 1000,
+    };
+
+    /// Wider for what a part file holds, which has to go on opening: writing a
+    /// formula adds parentheses of its own, one a sign at most, and a tool may
+    /// have worked on a formula since it was typed.
+    pub const STORED: Self = Self {
+        deepest: 4 * Self::TYPED.deepest,
+        longest: 4 * Self::TYPED.longest,
+    };
+}
+
 pub(super) fn read<F: Fn(&str) -> Option<VariableId>>(
     text: &str,
     naming: Naming<F>,
+    limits: Limits,
 ) -> Result<Formula, Unreadable> {
     let text = text.trim();
     let text = text.strip_prefix('=').unwrap_or(text);
@@ -45,7 +72,18 @@ pub(super) fn read<F: Fn(&str) -> Option<VariableId>>(
     if pieces.is_empty() {
         return Err(Unreadable::Empty);
     }
-    let mut reader = Reader { pieces, at: 0 };
+    let is_a_value = |piece: &&Piece| matches!(piece, Piece::Number(_) | Piece::Variable(_));
+    if pieces.iter().filter(is_a_value).count() > limits.longest {
+        return Err(Unreadable::TooLong {
+            most: limits.longest,
+        });
+    }
+    let mut reader = Reader {
+        pieces,
+        at: 0,
+        depth: 0,
+        deepest: limits.deepest,
+    };
     let formula = reader.sum()?;
     match reader.next() {
         None => Ok(formula),
@@ -157,9 +195,26 @@ fn number(characters: &[char]) -> (f64, usize) {
 struct Reader {
     pieces: Vec<Piece>,
     at: usize,
+    /// How many parentheses and signs are open where the reading is.
+    depth: usize,
+    deepest: usize,
 }
 
 impl Reader {
+    /// Reads what stands inside a parenthesis or after a sign.
+    fn inside(
+        &mut self,
+        read: impl FnOnce(&mut Self) -> Result<Formula, Unreadable>,
+    ) -> Result<Formula, Unreadable> {
+        if self.depth == self.deepest {
+            return Err(Unreadable::TooDeep { most: self.deepest });
+        }
+        self.depth += 1;
+        let inside = read(self);
+        self.depth -= 1;
+        inside
+    }
+
     fn peek(&self) -> Option<&Piece> {
         self.pieces.get(self.at)
     }
@@ -198,14 +253,14 @@ impl Reader {
         match self.peek() {
             Some(Piece::Operator(Operator::Subtract)) => {
                 self.at += 1;
-                Ok(match self.signed()? {
+                Ok(match self.inside(Self::signed)? {
                     Formula::Number(number) => Formula::Number(-number),
                     other => Formula::Negative(Box::new(other)),
                 })
             }
             Some(Piece::Operator(Operator::Add)) => {
                 self.at += 1;
-                self.signed()
+                self.inside(Self::signed)
             }
             _ => self.single(),
         }
@@ -216,7 +271,7 @@ impl Reader {
             Some(Piece::Number(number)) => Ok(Formula::Number(number)),
             Some(Piece::Variable(variable)) => Ok(Formula::Variable(variable)),
             Some(Piece::Open) => {
-                let inside = self.sum()?;
+                let inside = self.inside(Self::sum)?;
                 match self.next() {
                     Some(Piece::Close) => Ok(inside),
                     None => Err(Unreadable::Unclosed),

@@ -29,6 +29,12 @@ pub enum Refusal {
     ChangedOnDisk,
     #[error("the file can no longer be read, open or create a part: {0}")]
     LostOnDisk(FileWhy),
+    #[error("the part would not read back from its file: nothing done, try smaller values")]
+    WouldNotReadBack,
+    #[error("the command was cancelled: nothing was done")]
+    CalledOff,
+    #[error("{asked:e} is past what a part holds: {most} millimetres at most, either way")]
+    TooFar { asked: f64, most: f64 },
     #[error("the part has no sketch {number}; its sketches: {standing}")]
     NoSuchSketch { number: u32, standing: String },
     #[error("\"{0}\" names nothing: say origin, or point 3, line 2, circle 1, arc 4, ellipse 1")]
@@ -53,6 +59,8 @@ pub enum Refusal {
     NoRadius,
     #[error("the arc sweeps nothing: its end lies from the centre the way its start does")]
     NoSweep,
+    #[error("the arc ends at {0}, so far from its centre, and not at the end named: name none")]
+    EndsElsewhere(Spot),
     #[error("the places are aligned or the same, and no circle passes through them")]
     Aligned,
     #[error("a shape takes two or three {what}, not {got}")]
@@ -166,6 +174,10 @@ pub enum Refusal {
     CountNotWhole(f64),
     #[error("count has to be at least {least}, the original among them, not {got}")]
     TooFewCopies { least: usize, got: f64 },
+    #[error("a count of {asked} is too many: a pattern holds {most} at most, original included")]
+    TooManyCopies { asked: usize, most: usize },
+    #[error("that value would break {step}: a pattern holds {most} at most, original included")]
+    PatternPastTheMost { step: String, most: usize },
     #[error("a count of 1 each way is the original alone: give a count of 2 or more")]
     NothingRepeated,
     #[error("step has to be other than 0 where count is more than 1: the copies would pile up")]
@@ -349,6 +361,10 @@ pub enum BadFormula {
     Unclosed,
     #[error("a parenthesis is closed that was never opened")]
     Unopened,
+    #[error("it holds at most {0} parentheses and signs one inside another: split it in variables")]
+    TooDeep(usize),
+    #[error("it holds at most {0} numbers and variables: split it in several variables")]
+    TooLong(usize),
     #[error("it comes to no number, as a division by zero does")]
     NoNumber,
 }
@@ -366,6 +382,8 @@ impl From<Unusable> for BadFormula {
                 Unreadable::MissingOperator => Self::MissingOperator,
                 Unreadable::Unclosed => Self::Unclosed,
                 Unreadable::Unopened => Self::Unopened,
+                Unreadable::TooDeep { most } => Self::TooDeep(most),
+                Unreadable::TooLong { most } => Self::TooLong(most),
             },
         }
     }

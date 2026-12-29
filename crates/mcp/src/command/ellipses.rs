@@ -51,7 +51,7 @@ impl Carried for DrawEllipse {
                 |place| landed.refer(place),
             );
             attempt.apply(laid)?;
-            Ok(Report::making(attempt.drawn_in(sketch)?))
+            attempt.shape_drawn_in(sketch)
         })
     }
 }
@@ -94,7 +94,7 @@ impl Carried for DrawHalfEllipse {
                 |place| landed.refer(place),
             );
             attempt.apply(laid)?;
-            Ok(Report::making(attempt.drawn_in(sketch)?))
+            attempt.shape_drawn_in(sketch)
         })
     }
 }

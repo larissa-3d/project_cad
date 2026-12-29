@@ -31,7 +31,7 @@ enum DimensionKind {
     Length,
     /// From a point to another, or square from a point to a line.
     Distance,
-    /// The gap along an axis between two points, or between the ends of a line.
+    /// Between two points, or the ends of a line, with an axis named too: the gap measured along that axis, whatever they are apart across it.
     ProjectedDistance,
     /// Between two lines, or a line and an axis, in degrees.
     Angle,
@@ -63,7 +63,7 @@ impl DimensionKind {
 pub struct SetDimension {
     /// The number of the sketch.
     sketch: u32,
-    /// The names of what is measured: ["line 2"], ["circle 1"], ["arc 1"], ["point 1", "point 4"], ["point 1", "line 3"], ["line 1", "line 3"], ["line 1", "x axis"], or ["point 1", "point 2", "x axis"] for the gap along an axis. A point can be one a corner cut offers: "cut 1 centre" for a fillet, "cut 1 first" and "cut 1 second" where the cut meets its sides. A point is laid there and held.
+    /// The names of what is measured: ["line 2"], ["circle 1"], ["arc 1"], ["point 1", "point 4"], ["point 1", "line 3"], ["line 1", "line 3"], ["line 1", "x axis"], or ["point 1", "point 2", "x axis"] for the gap measured along that axis. A point can be one a corner cut offers: "cut 1 centre" for a fillet, "cut 1 first" and "cut 1 second" where the cut meets its sides. A point is laid there and held.
     of: Vec<String>,
     /// In millimetres, or in degrees for an angle or a sweep.
     value: Size,
@@ -80,12 +80,15 @@ impl Carried for SetDimension {
             let (picks, hung) = self.picks(attempt, sketch)?;
             let document = attempt.document();
             let drawing = &document.sketches()[sketch];
-            let at = self.at.map(|at| at.in_units(document));
+            let at = self.at.map(|at| at.in_units(document)).transpose()?;
             let target = match at {
                 Some(at) => facing(document, drawing, self.target(drawing, &picks)?, at),
                 None => self.target(drawing, &picks)?,
             };
-            let (written, value) = self.value.read(document)?;
+            let (written, value) = match target.is_angle() {
+                true => self.value.read(document)?,
+                false => self.value.read_length(document)?,
+            };
             let held = rank_of(drawing, target);
             if let Some(rank) = held
                 && drawing.dimensions()[rank].driven
@@ -319,7 +322,7 @@ impl Carried for MoveDimension {
             let drawing = &document.sketches()[sketch];
             let target = names::dimension(drawing, &self.dimension)?;
             let offset = drawing
-                .offset_to_write_at(target, self.at.in_units(document))
+                .offset_to_write_at(target, self.at.in_units(document)?)
                 .ok_or(Refusal::NothingDrawn)?;
             let was_put_down = drawing
                 .dimension_of(target)

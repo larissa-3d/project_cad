@@ -9,12 +9,12 @@ use serde::Deserialize;
 
 use super::Carried;
 use crate::names;
-use crate::place::{Landed, Place};
+use crate::place::{Landed, Place, Spot};
 use crate::refusal::Refusal;
 use crate::report::Report;
 use crate::session::Session;
 
-/// Draws an arc of a circle by its centre, the place it starts at and the direction it ends in, running counter-clockwise from its start. The end is brought back onto the circle the start fixes, so only its direction from the centre counts. A point already at the centre, the start or the end is joined.
+/// Draws an arc of a circle by its centre, the place it starts at and the direction it ends in, running counter-clockwise from its start. The end is brought back onto the circle the start fixes, so only its direction from the centre counts; an end given by `point` or held `on` something has to be where the arc ends, and is refused otherwise. A point already at the centre, the start or the end is joined.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct DrawArc {
@@ -49,11 +49,17 @@ impl Carried for DrawArc {
                 turned: 0.0,
             };
             let drawn = arc_from(ArcMode::ByCenter, so_far, end).ok_or(Refusal::NoSweep)?;
+            // An end only pointed at gives a direction. One said by what is there
+            // is meant to be stood on, which the arc would not do.
+            if self.end.says_what_is_there() && !landed.given(2).is_there(drawn.end) {
+                let ends_at = Spot::of(attempt.document(), drawn.end);
+                return Err(Refusal::EndsElsewhere(ends_at));
+            }
             let laid = shapes::arc(sketch, drawn, self.construction, |place| {
                 landed.refer(place)
             });
             attempt.apply(laid)?;
-            Ok(Report::making(attempt.drawn_in(sketch)?))
+            attempt.shape_drawn_in(sketch)
         })
     }
 }
@@ -95,7 +101,7 @@ impl Carried for DrawArcThrough {
                 landed.refer(place)
             });
             attempt.apply(laid)?;
-            Ok(Report::making(attempt.drawn_in(sketch)?))
+            attempt.shape_drawn_in(sketch)
         })
     }
 }

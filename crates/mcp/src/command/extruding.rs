@@ -8,6 +8,7 @@ use serde::Deserialize;
 
 use super::Carried;
 use crate::areas;
+use crate::ceilings::within_reach;
 use crate::matter::{Mode, raised};
 use crate::measures::Size;
 use crate::names;
@@ -49,7 +50,7 @@ pub struct Revolve {
 /// Holds a distance to one that raises something.
 pub(super) fn far_enough(millimeters: f64) -> Result<(), Refusal> {
     match raises(millimeters) {
-        true => Ok(()),
+        true => within_reach(millimeters).map(drop),
         false => Err(Refusal::NoDistanceToRaise),
     }
 }

@@ -8,11 +8,12 @@ use serde_json::json;
 
 use super::Carried;
 use crate::attempt::Attempt;
-use crate::copies::{Angle, Count, laid, originals, within_a_turn};
+use crate::ceilings::few_enough;
+use crate::copies::{Angle, Count, Turned, laid, originals, within_a_turn};
 use crate::measures::Size;
 use crate::names;
 use crate::refusal::Refusal;
-use crate::report::Report;
+use crate::report::{Note, Report};
 use crate::session::Session;
 use crate::steps;
 
@@ -46,7 +47,7 @@ impl Carried for CircularPattern {
                 .ok_or(Refusal::OneAngle)?;
             let count = Count::read(&self.count, document, 2)?;
             let (degrees, step) = angle.step(document, &count)?;
-            let (count, _, capped) = within_a_turn(count, step)?;
+            let Turned { count, capped, .. } = within_a_turn(count, step)?;
             let cuts = drawing.corner_cuts().len();
             attempt.apply(Operation::CircularPattern {
                 sketch,
@@ -56,7 +57,10 @@ impl Carried for CircularPattern {
                 count,
             })?;
             let mut report = laid_in_a_step(attempt, sketch, cuts)?;
-            report.notes.extend(capped);
+            let step = steps::in_effect(attempt.document());
+            report
+                .notes
+                .extend(capped.map(|capped| Note::capped(step, capped)));
             Ok(report)
         })
     }
@@ -75,7 +79,7 @@ struct Run {
 impl Run {
     fn read(&self, document: &PartDocument) -> Result<(RepeatsAsked, usize), Refusal> {
         let count = Count::read(&self.count, document, 1)?;
-        let (step, apart) = self.step.read(document)?;
+        let (step, apart) = self.step.read_length(document)?;
         if count.number > 1 && (apart / document.scale()).abs() <= 1e-9 {
             return Err(Refusal::NoStepBetween);
         }
@@ -127,6 +131,7 @@ impl Carried for RectangularPattern {
             if columns == 1 && rows == 1 {
                 return Err(Refusal::NothingRepeated);
             }
+            few_enough(columns.saturating_mul(rows))?;
             let cuts = drawing.corner_cuts().len();
             attempt.apply(Operation::RectangularPattern {
                 sketch,

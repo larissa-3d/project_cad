@@ -13,7 +13,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::attempt::Attempt;
-use crate::measures::to_units;
+use crate::measures::{asked_in_units, to_units};
 use crate::names;
 use crate::refusal::Refusal;
 
@@ -51,8 +51,20 @@ impl fmt::Display for Spot {
 }
 
 impl Spot {
-    pub(crate) fn in_units(self, document: &PartDocument) -> DVec2 {
-        DVec2::new(to_units(document, self.x), to_units(document, self.y))
+    pub(crate) fn in_units(self, document: &PartDocument) -> Result<DVec2, Refusal> {
+        Ok(DVec2::new(
+            asked_in_units(document, self.x)?,
+            asked_in_units(document, self.y)?,
+        ))
+    }
+
+    /// A place of the drawing, said to the millionth of a millimetre.
+    pub(crate) fn of(document: &PartDocument, at: DVec2) -> Self {
+        let said = |units: f64| (units * document.scale() * 1e6).round() / 1e6;
+        Self {
+            x: said(at.x),
+            y: said(at.y),
+        }
     }
 }
 
@@ -66,7 +78,11 @@ pub(crate) struct Landing {
 impl Landing {
     /// Whether the two are one place, where nothing is drawn between them.
     pub fn is_at(&self, other: &Self) -> bool {
-        self.at.distance(other.at) <= self.reach
+        self.is_there(other.at)
+    }
+
+    pub fn is_there(&self, place: DVec2) -> bool {
+        self.at.distance(place) <= self.reach
     }
 }
 
@@ -150,7 +166,7 @@ impl Place {
                 None => PointRef::Existing(names::point(drawing, name)?),
             },
             (None, Some(x), Some(y), on) => {
-                let asked = DVec2::new(to_units(document, x), to_units(document, y));
+                let asked = Spot { x, y }.in_units(document)?;
                 match on {
                     None => joined_or_born(drawing, pulled(drawing, asked, reach), reach),
                     Some(on) => {

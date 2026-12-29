@@ -18,13 +18,17 @@
 //! - refusals: no radius, no sweep, three aligned points —
 //!   `an_arc_with_no_radius_or_no_sweep_is_refused`,
 //!   `an_arc_through_three_aligned_points_is_refused`
+//! - an end that names a point, or what it is held on with `on`, where the arc
+//!   does not end: refused, the sentence saying where the end falls, `x 20, y
+//!   20` — `an_end_named_where_the_arc_does_not_end_is_refused`; named where it
+//!   does end, it is joined — `an_end_named_where_the_arc_ends_is_joined`
 
 mod a_model_at_work;
 
-use a_model_at_work::{Model, at, entry, is_near, laid_at, place_of, same_place};
+use a_model_at_work::{Model, at, entry, is_near, laid_at, line, place_of, same_place};
 use glam::DVec2;
 use larissa_part::Operation;
-use serde_json::json;
+use serde_json::{Value, json};
 
 fn arc_of(step: &Operation) -> [DVec2; 3] {
     match step {
@@ -164,4 +168,87 @@ fn an_arc_through_three_aligned_points_is_refused() {
     );
 
     assert!(said.contains("aligned"), "{said}");
+}
+
+fn an_arc_ending(end: Value) -> Value {
+    json!({
+        "sketch": 1, "center": at(20.0, 10.0), "start": at(30.0, 10.0), "end": end,
+    })
+}
+
+#[test]
+fn an_end_named_where_the_arc_does_not_end_is_refused() {
+    let mut model = Model::with_a_sketch();
+    model.done("draw_point", json!({"sketch": 1, "at": at(20.0, 40.0)}));
+    model.done("draw_line", line((15.0, 40.0), (25.0, 40.0)));
+    for end in [
+        json!({"point": "point 1"}),
+        json!({"x": 20, "y": 40, "on": ["line 1"]}),
+    ] {
+        let said = model.refused("draw_arc", an_arc_ending(end.clone()));
+        assert!(
+            said.contains("x 20") && said.contains("y 20"),
+            "{end}: where the end falls is not said: {said}"
+        );
+    }
+}
+
+#[test]
+fn an_end_named_where_the_arc_ends_is_joined() {
+    let mut model = Model::with_a_sketch();
+    model.done("draw_point", json!({"sketch": 1, "at": at(20.0, 20.0)}));
+
+    model.done("draw_arc", an_arc_ending(json!({"point": "point 1"})));
+
+    let sketch = model.describe(1);
+    assert_eq!(entry(&sketch, "arcs", "arc 1")["end"], "point 1");
+}
+
+#[test]
+fn an_arc_through_a_named_point_keeps_it_as_the_place_it_goes_through() {
+    let mut model = Model::with_a_sketch();
+    model.done("draw_point", json!({"sketch": 1, "at": at(20.0, 20.0)}));
+
+    model.done(
+        "draw_arc_through",
+        json!({
+            "sketch": 1,
+            "from": at(30.0, 10.0),
+            "to": at(10.0, 10.0),
+            "through": {"point": "point 1"},
+        }),
+    );
+
+    let [center, ..] = arc_of(&model.last_step());
+    assert!(same_place(center, DVec2::new(20.0, 10.0)), "{center}");
+    let sketch = model.describe(1);
+    assert!(
+        same_place(place_of(&sketch, "point 1"), DVec2::new(20.0, 20.0)),
+        "{sketch}"
+    );
+}
+
+#[test]
+fn an_arc_through_with_a_named_end_is_joined_to_it_or_refused() {
+    let mut model = Model::with_a_sketch();
+    model.done("draw_point", json!({"sketch": 1, "at": at(30.0, 10.0)}));
+
+    let outcome = model.ask(
+        "draw_arc_through",
+        json!({
+            "sketch": 1,
+            "from": {"point": "point 1"},
+            "to": at(10.0, 10.0),
+            "through": at(20.0, 20.0),
+        }),
+    );
+
+    if outcome.is_ok() {
+        let sketch = model.describe(1);
+        let arc = entry(&sketch, "arcs", "arc 1");
+        assert!(
+            arc["start"] == "point 1" || arc["end"] == "point 1",
+            "the named end is silently lost: {arc}"
+        );
+    }
 }

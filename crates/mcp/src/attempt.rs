@@ -3,9 +3,10 @@
 use larissa_part::{Operation, Outcome, PartDocument, Refused, VariableChange};
 
 use crate::consequences;
+use crate::describing;
 use crate::names;
 use crate::refusal::Refusal;
-use crate::report::Note;
+use crate::report::{Note, Report};
 
 pub(crate) struct Attempt<'a> {
     before: &'a PartDocument,
@@ -78,6 +79,22 @@ impl<'a> Attempt<'a> {
             true => Err(Refusal::NothingDrawn),
             false => Ok(made),
         }
+    }
+
+    /// The report of a shape: what it drew, the rules it laid by itself and the
+    /// points already there it now stands on.
+    pub fn shape_drawn_in(&self, sketch: usize) -> Result<Report, Refusal> {
+        let made = self.drawn_in(sketch)?;
+        let before = &self.before.sketches()[sketch];
+        let after = &self.document.sketches()[sketch];
+        let held = describing::rules_laid_since(before, after);
+        let joined = names::joined(before, after, &made, &held);
+        Ok(Report {
+            made,
+            held,
+            joined,
+            ..Report::default()
+        })
     }
 
     /// The part the attempt leaves, everything it recorded folded into one

@@ -78,7 +78,7 @@ impl CutValues<'_> {
 
     pub fn read(&self, document: &PartDocument) -> Result<Asked, Refusal> {
         let length = |name, size: &Size| {
-            let (written, value) = size.read(document)?;
+            let (written, value) = size.read_length(document)?;
             match value > 0.0 {
                 true => Ok((written, value)),
                 false => Err(Refusal::NoSuchCutValue { name, value }),

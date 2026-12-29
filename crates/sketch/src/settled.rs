@@ -58,6 +58,15 @@ impl Sketch {
         self.holds_a_drawing() && self.freedom(millimeters_per_unit).fully_constrained()
     }
 
+    /// How many points left free only slide round a circle, each worth one
+    /// degree of freedom and shifting nothing drawn: the rim points a circle
+    /// is grabbed by, as a rule.
+    pub fn grips_left_free(&self) -> usize {
+        self.live_points()
+            .filter(|(point, _)| self.only_slides_on_a_circle(*point))
+            .count()
+    }
+
     fn count_freedom(&self, millimeters_per_unit: f64) -> Freedom {
         // Two coordinates per point, plus one size per circle. A **Fixe** is
         // not out of play: it holds a point while the drawing settles but

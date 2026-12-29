@@ -7,8 +7,9 @@ use std::path::Path;
 
 use larissa_app::adapters::files::DiskFiles;
 use larissa_app::adapters::github_releases::GithubReleases;
+use larissa_app::remembered::Remembered;
 use larissa_app::{adapters, app, crash};
-use larissa_prefs::{Locations, default_projects_dir};
+use larissa_prefs::Locations;
 
 /// Asked for a model rather than for a window: the parts are served over stdin
 /// and stdout.
@@ -26,7 +27,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         .as_deref()
         .is_some_and(|asked| asked == Path::new(SERVE_A_MODEL))
     {
-        return serve_a_model(locations.as_ref());
+        return serve_a_model(locations);
     }
     eframe::run_native(
         "Larissa 3D",
@@ -40,8 +41,15 @@ fn main() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn serve_a_model(locations: Option<&Locations>) -> Result<(), Box<dyn Error>> {
-    let folder = locations.map(default_projects_dir);
+/// The parts go where a window opened now would put them, the installation read
+/// and settled as a launch does.
+fn serve_a_model(locations: Option<Locations>) -> Result<(), Box<dyn Error>> {
+    let mut remembered = Remembered::read(locations);
+    if let Some(error) = remembered.take_unsaved_at_launch() {
+        // Stdout carries the protocol alone.
+        eprintln!("{error}");
+    }
+    let folder = remembered.projects_dir();
     let session = larissa_mcp::Session::new(DiskFiles, chrono::Utc::now, folder);
     Ok(larissa_mcp::serve(session)?)
 }

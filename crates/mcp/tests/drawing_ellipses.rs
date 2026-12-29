@@ -15,7 +15,8 @@
 //! - the description reads an ellipse back —
 //!   `the_description_reads_an_ellipse_back`
 //! - refusals: an axis with no length —
-//!   `an_ellipse_with_an_axis_of_no_length_is_refused`
+//!   `an_ellipse_with_an_axis_of_no_length_is_refused`,
+//!   `a_half_ellipse_with_no_first_axis_or_no_rise_is_refused`
 
 mod a_model_at_work;
 
@@ -131,6 +132,24 @@ fn an_ellipse_with_an_axis_of_no_length_is_refused() {
 
     for asked in [no_first, no_second] {
         let said = model.refused("draw_ellipse", asked.clone());
+        assert!(
+            said.contains("axis"),
+            "the refusal of {asked} does not name the axis: {said}"
+        );
+    }
+}
+
+#[test]
+fn a_half_ellipse_with_no_first_axis_or_no_rise_is_refused() {
+    let mut model = Model::with_a_sketch();
+    for (first_to, rise) in [
+        (at(20.0, 40.0), at(40.0, 55.0)),
+        (at(60.0, 40.0), at(35.0, 40.0)),
+    ] {
+        let asked = json!({
+            "sketch": 1, "first_from": at(20.0, 40.0), "first_to": first_to, "rise": rise,
+        });
+        let said = model.refused("draw_half_ellipse", asked.clone());
         assert!(
             said.contains("axis"),
             "the refusal of {asked} does not name the axis: {said}"

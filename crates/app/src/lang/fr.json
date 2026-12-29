@@ -860,6 +860,8 @@
   "formula.missing_operator": "Deux valeurs se suivent sans opération entre elles",
   "formula.unclosed": "Une parenthèse ouverte n'est pas refermée",
   "formula.unopened": "Une parenthèse est refermée sans avoir été ouverte",
+  "formula.too_deep": "La formule imbrique trop de parenthèses et de signes : {most} au plus",
+  "formula.too_long": "La formule est trop longue : {most} valeurs au plus",
   "formula.no_value": "Cette formule ne donne aucun nombre : une division par zéro",
   "formula.not_a_count": "Un nombre de copies est un nombre entier, au moins 1",
   "variables.title": "Variables",

@@ -7,10 +7,10 @@ use larissa_part::{Formula, PartDocument};
 use larissa_sketch::{CornerCutId, Element, Sketch, largest_count_around};
 
 use crate::attempt::Attempt;
+use crate::ceilings::few_enough;
 use crate::measures::Size;
 use crate::names;
 use crate::refusal::Refusal;
-use crate::report::Note;
 
 const A_FULL_TURN: f64 = 360.0;
 
@@ -112,29 +112,30 @@ fn combined(operator: Operator, left: Formula, right: Formula) -> Formula {
     Formula::Combined(operator, Box::new(left), Box::new(right))
 }
 
-/// The count as a full turn of that step leaves it, and the note that says so.
-pub(crate) fn within_a_turn(
-    count: Count,
-    degrees: f64,
-) -> Result<(Formula, usize, Option<Note>), Refusal> {
+/// A count of copies laid round a point, as a full turn leaves it.
+pub(crate) struct Turned {
+    pub count: Formula,
+    pub number: usize,
+    /// What it fell short of, when the turn brought it down.
+    pub capped: Option<Capped>,
+}
+
+/// The count as a full turn of that step leaves it, once that many can stand.
+pub(crate) fn within_a_turn(count: Count, degrees: f64) -> Result<Turned, Refusal> {
     if degrees.to_radians().abs() <= 1e-9 || largest_count_around(degrees) == Some(1) {
         return Err(Refusal::NoAngleBetweenCopies(degrees));
     }
     Ok(match Capped::of(degrees, count.number) {
-        Some(Capped {
-            asked,
-            laid,
-            degrees,
-        }) => (
-            Formula::Number(laid as f64),
-            laid,
-            Some(Note::Capped {
-                asked,
-                laid,
-                degrees,
-            }),
-        ),
-        None => (count.written, count.number, None),
+        Some(capped) => Turned {
+            count: Formula::Number(capped.laid as f64),
+            number: few_enough(capped.laid)?,
+            capped: Some(capped),
+        },
+        None => Turned {
+            count: count.written,
+            number: few_enough(count.number)?,
+            capped: None,
+        },
     })
 }
 

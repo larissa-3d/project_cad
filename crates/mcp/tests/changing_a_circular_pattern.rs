@@ -8,7 +8,7 @@
 //! `circular_pattern` takes them, never both), `centre` and `elements`. What is
 //! not given stays as the pattern stands now, after the changes before it. The
 //! report makes nothing and answers `{step}`; a count above a full turn is laid
-//! as the full turn and a note `capped {asked, laid, degrees}` says so.
+//! as the full turn and a note `capped {step, asked, laid, degrees}` says so.
 //!
 //! Refused, by name, leaving everything alone: a step that is not there (the
 //! sentence names it), a step that is not a circular pattern or whose pattern
@@ -186,7 +186,7 @@ fn a_count_above_a_full_turn_is_capped_and_says_so() {
 
     assert_eq!(
         notes_of(&report),
-        [json!({"note": "capped", "asked": 6, "laid": 4, "degrees": 90.0})]
+        [json!({"note": "capped", "step": step, "asked": 6, "laid": 4, "degrees": 90.0})]
     );
     assert_eq!(how_many_lines(&model.describe(1)), 4);
 }

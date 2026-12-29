@@ -30,7 +30,22 @@ pub struct Client {
 
 impl Client {
     pub fn start() -> Self {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_larissa-3d"))
+        Self::run(&mut Command::new(env!("CARGO_BIN_EXE_larissa-3d")))
+    }
+
+    /// The same for a user whose home folder is `home`, and who told the system
+    /// nothing else of where to keep things.
+    pub fn start_at_home(home: &Path) -> Self {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_larissa-3d"));
+        command.env("HOME", home);
+        for said_elsewhere in ["XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_DOCUMENTS_DIR"] {
+            command.env_remove(said_elsewhere);
+        }
+        Self::run(&mut command)
+    }
+
+    fn run(command: &mut Command) -> Self {
+        let mut child = command
             .arg("--mcp")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -75,10 +90,32 @@ impl Client {
         self.send(&message);
     }
 
-    pub fn ask(&mut self, method: &str, params: Value) -> Value {
+    /// Asks and does not wait: the number the answer will carry.
+    pub fn send_request(&mut self, method: &str, params: Value) -> u64 {
         self.next_id += 1;
         let id = self.next_id;
         self.send(&json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}));
+        id
+    }
+
+    /// Whether that request is answered in time, whatever else comes first.
+    pub fn is_answered(&mut self, id: u64) -> bool {
+        let deadline = Instant::now() + ANSWER_WITHIN;
+        while let Ok(line) = self
+            .lines
+            .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+        {
+            self.every_line.push(line.clone());
+            let message: Value = serde_json::from_str(&line).unwrap_or_default();
+            if message["id"] == json!(id) {
+                return true;
+            }
+        }
+        false
+    }
+
+    pub fn ask(&mut self, method: &str, params: Value) -> Value {
+        let id = self.send_request(method, params);
         let deadline = Instant::now() + ANSWER_WITHIN;
         loop {
             let line = self.line_before(deadline, method);

@@ -10,6 +10,15 @@
 //!   `a_name_the_part_has_no_variable_for_is_refused_by_name`
 //! - it goes into the part file by rank, so a name changed later changes
 //!   nothing written — `a_formula_goes_into_a_file_by_rank_and_comes_back_the_same`
+//!
+//! Found in review of #1367: a formula nested too deep, or too long, ran the
+//! stack out and ended the program. One holds 100 parentheses and signs open
+//! one inside another at most, and 1000 numbers and variables; past either it
+//! does not read, for a reason of its own —
+//! `a_formula_nested_too_deep_does_not_read`,
+//! `a_formula_of_too_many_values_does_not_read`. One that does read is read
+//! again from the file it is saved in, whatever parentheses writing it adds —
+//! `the_deepest_and_the_longest_formula_come_back_from_a_file`
 
 use super::*;
 
@@ -201,4 +210,73 @@ fn a_size_taken_twice_stays_a_plain_number_when_it_was_one() {
     assert_eq!(Formula::Number(30.0).times(2.0), Formula::Number(60.0));
     assert_eq!(half.clone().times(2.0).written(plate_name), "width / 2 * 2");
     assert_eq!(half.times(2.0).value(&[100.0]), Some(100.0));
+}
+
+const DEEPEST: usize = 100;
+const LONGEST: usize = 1000;
+
+fn within_parentheses(depth: usize) -> String {
+    format!("{}width{}", "(".repeat(depth), ")".repeat(depth))
+}
+
+fn a_chain(values: usize, operator: &str) -> String {
+    vec!["width"; values].join(operator)
+}
+
+/// Refused, and not for any reason there was before.
+fn refused_for_its_size(text: &str) {
+    let shown: String = text.chars().take(20).collect();
+    let wrong = Formula::read(text, plate).expect_err("it is past the limit and reads");
+    assert!(
+        !matches!(
+            wrong,
+            Unreadable::Empty
+                | Unreadable::UnknownName(_)
+                | Unreadable::StrayCharacter(_)
+                | Unreadable::MissingValue(_)
+                | Unreadable::MissingOperator
+                | Unreadable::Unclosed
+                | Unreadable::Unopened
+        ),
+        "{shown}… is refused as {wrong:?}"
+    );
+}
+
+#[test]
+fn a_formula_nested_too_deep_does_not_read() {
+    for deepest in [
+        within_parentheses(DEEPEST),
+        format!("{}width", "-".repeat(DEEPEST)),
+        format!("{}width", "+".repeat(DEEPEST)),
+    ] {
+        assert!(Formula::read(&deepest, plate).is_ok());
+    }
+    refused_for_its_size(&within_parentheses(DEEPEST + 1));
+    for sign in ["-", "+", "-("] {
+        let text = sign.repeat(DEEPEST + 1);
+        let closed = ")".repeat(text.matches('(').count());
+        refused_for_its_size(&format!("{text}width{closed}"));
+    }
+}
+
+#[test]
+fn a_formula_of_too_many_values_does_not_read() {
+    for operator in [" + ", " * "] {
+        assert!(Formula::read(&a_chain(LONGEST, operator), plate).is_ok());
+        refused_for_its_size(&a_chain(LONGEST + 1, operator));
+    }
+}
+
+#[test]
+fn the_deepest_and_the_longest_formula_come_back_from_a_file() {
+    for text in [
+        within_parentheses(DEEPEST),
+        format!("{}width", "-".repeat(DEEPEST)),
+        a_chain(LONGEST, " + "),
+    ] {
+        let formula = Formula::read(&text, plate).expect("it reads");
+        let saved = serde_json::to_string(&formula).expect("it goes into a file");
+        let back: Formula = serde_json::from_str(&saved).expect("the file opens");
+        assert_eq!(back, formula);
+    }
 }

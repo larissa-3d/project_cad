@@ -33,8 +33,9 @@ session is needed.
   body, and write a part out as STEP or STL.
 
 Each command is saved in the part's file at once, as a step of the same history
-the application shows. A refused one changes nothing and says why. The commands
-are listed by the server with what each takes; the table is in
+the application shows. A refused one changes nothing and says why; one cancelled
+while it runs changes nothing either. The commands are listed by the server with
+what each takes; the table is in
 `mcp/src/command.rs`.
 
 ## What is left out
@@ -55,5 +56,6 @@ application's own commands.
 Close a part in the application before a model works on it, and open it there
 again afterwards. The two do not see each other: the application does not read a
 file again once it is open, and its next save writes over what the model did. The
-other way, a model's next command finds that the file changed, does nothing,
-reads the part again and says so.
+other way, a model finds that the file changed: a command that changes the part
+does nothing, reads the part again and says so, and one that only looks at it
+reads it again, answers and notes it.

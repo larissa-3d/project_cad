@@ -1,6 +1,7 @@
 //! What a command did beyond what it drew: the scale it gave the part, the
 //! later steps and the sections it left standing on nothing, the blends it left
-//! smaller than they were asked, and the corner cuts it left no room for.
+//! smaller than they were asked, the patterns it brought to a full turn, and
+//! the corner cuts it left no room for.
 
 use larissa_part::{Broken, PartDocument};
 use larissa_sketch::{CornerCutId, Sketch};
@@ -37,11 +38,12 @@ pub(crate) fn between(before: &PartDocument, after: &PartDocument) -> Vec<Note> 
             let unstable = after
                 .unstable_at(number)
                 .filter(|now| before.unstable_at(number) != Some(*now))
-                .map(|now| Note::BuiltOnAHair {
-                    step,
-                    degrees: now.degrees,
-                });
-            [declined, reduced, unstable].into_iter().flatten()
+                .map(|now| Note::built_on_a_hair(step, now.degrees));
+            let capped = after
+                .capped_at(number)
+                .filter(|now| before.capped_at(number) != Some(*now))
+                .map(|now| Note::capped(step, now));
+            [declined, reduced, unstable, capped].into_iter().flatten()
         });
     let was = before.sections();
     let lost = after

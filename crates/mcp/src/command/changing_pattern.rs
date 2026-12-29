@@ -1,14 +1,14 @@
 //! A circular pattern given other values, in place of those it stands with.
 
 use larissa_part::history::PatternChange;
-use larissa_part::{Files, Formula, Operation, Outcome, PartDocument};
+use larissa_part::{Capped, Files, Formula, Operation, Outcome, PartDocument};
 use larissa_sketch::{Element, LaidPattern, Sketch};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::json;
 
 use super::Carried;
-use crate::copies::{Angle, Count, originals, within_a_turn};
+use crate::copies::{Angle, Count, Turned, originals, within_a_turn};
 use crate::gone;
 use crate::measures::{Size, written_alike};
 use crate::names;
@@ -58,7 +58,9 @@ impl Carried for ChangeCircularPattern {
             let outcome = attempt.apply(Operation::PatternChange(change))?;
 
             let mut report = Report::answering(json!({ "step": self.step }));
-            report.notes.extend(capped);
+            report
+                .notes
+                .extend(capped.map(|capped| Note::capped(self.step, capped)));
             let after = &attempt.document().sketches()[sketch];
             let names = gone::drawn_besides(&copies, &before, after);
             if !names.is_empty() {
@@ -88,15 +90,15 @@ fn pattern_of_step(
 }
 
 impl ChangeCircularPattern {
-    /// The change to record, what its count and its angle come to, and the note
-    /// of a count brought down.
+    /// The change to record, what its count and its angle come to, and what a
+    /// count brought down fell short of.
     fn asked(
         &self,
         document: &PartDocument,
         drawing: &Sketch,
         standing: &PatternChange,
         laid: &LaidPattern,
-    ) -> Result<(PatternChange, usize, f64, Option<Note>), Refusal> {
+    ) -> Result<(PatternChange, usize, f64, Option<Capped>), Refusal> {
         let angle = Angle::given(self.angle_between.as_ref(), self.total_angle.as_ref())?;
         if angle.is_none()
             && self.count.is_none()
@@ -142,7 +144,11 @@ impl ChangeCircularPattern {
         if stands_as_it_does(&count.written) {
             return Err(Refusal::PatternAlreadySo(self.step));
         }
-        let (count, number, capped) = within_a_turn(count, step)?;
+        let Turned {
+            count,
+            number,
+            capped,
+        } = within_a_turn(count, step)?;
         if capped.is_some() && stands_as_it_does(&count) {
             return Err(Refusal::AlreadyAtTheMost {
                 step: self.step,

@@ -9,6 +9,8 @@ use larissa_sketch::{
     PointId, RulePick, SegmentId, Selection, Sketch, SketchAxis, Support,
 };
 
+use serde_json::Value;
+
 use crate::refusal::Refusal;
 
 const ORIGIN: PointId = PointId(0);
@@ -277,6 +279,39 @@ pub(crate) fn made_between(before: Option<&Sketch>, after: &Sketch) -> Vec<Strin
         })
         .map(of_element)
         .collect()
+}
+
+/// The points a sketch had before that what was `made` in it since stands on,
+/// as an end, a centre, or by one of the rules laid with it.
+pub(crate) fn joined(
+    before: &Sketch,
+    after: &Sketch,
+    made: &[String],
+    held: &[Value],
+) -> Vec<String> {
+    let drawn: Vec<Selection> = made
+        .iter()
+        .filter_map(|name| read_element(name))
+        .map(Selection::Element)
+        .collect();
+    let mut points = after.points_stood_on(&drawn);
+    let ruled = held.iter().filter_map(|rule| rule["of"].as_array());
+    points.extend(
+        ruled
+            .flatten()
+            .filter_map(|name| match read_element(name.as_str()?)? {
+                Element::Point(point) => Some(point),
+                _ => None,
+            }),
+    );
+    let mut said = Vec::new();
+    for point in points {
+        let name = of_element(Element::Point(point));
+        if point.0 < before.points().len() && !said.contains(&name) {
+            said.push(name);
+        }
+    }
+    said
 }
 
 fn is_drawn(sketch: &Sketch, element: Element) -> bool {

@@ -34,19 +34,22 @@ Back to the [index](../README.md).
 | Which cut the values given are of, and their names both ways | `mcp/src/cut_values.rs` | `CutValues::read`, `named`, `CutKind` |
 | What the mirror and the patterns share: the things copied with their ends, a whole count, the angle between copies or in total, the cap at a full turn, the names laid | `mcp/src/copies.rs` | `originals`, `Count`, `Angle`, `within_a_turn`, `laid` |
 | What left a sketch besides what was asked | `mcp/src/gone.rs` | `besides` |
-| The open part, a command tried on a copy then kept and saved, or dropped | `mcp/src/session.rs` | `Session::carry_out`, `Session::change` |
-| The copy a command works on, its operations folded into one step | `mcp/src/attempt.rs` | `Attempt::apply`, `drawn_in`, `go_to` |
-| What a command did besides: a scale defined, a later step broken or not built, a section that lost its face, a blend reduced, a corner cut with no room left | `mcp/src/consequences.rs` | `between` |
+| The open part, a command tried on a copy then kept and saved, or dropped; one that only looks | `mcp/src/session.rs` | `Session::carry_out`, `Session::change`, `Session::look` |
+| A command called off while it runs: nothing more of it is written | `mcp/src/called_off.rs` | `Session::carry_out_unless`, `WhileWanted` |
+| The most a model may give: a length, the copies of a pattern, and a variable either is written from | `mcp/src/ceilings.rs` | `within_reach`, `few_enough`, `once_changed` |
+| The copy a command works on, its operations folded into one step; the report of a shape, with the rules it laid and the points it joined | `mcp/src/attempt.rs` | `Attempt::apply`, `drawn_in`, `shape_drawn_in`, `go_to` |
+| What a command did besides: a scale defined, a later step broken or not built, a section that lost its face, a blend reduced, a pattern brought to a full turn, a corner cut with no room left | `mcp/src/consequences.rs` | `between` |
 | The variables: made, written again, renamed, deleted, and read back with what uses each | `mcp/src/command/variables.rs`, `describing/variables.rs` | `SetVariable`, `RenameVariable`, `DeleteVariable`, `DescribeVariables`; `Attempt::change_variable` asks `PartDocument::change_variable` |
 | What a use of a variable or a size it would break is called, and why a name does not do | `mcp/src/variable_words.rs` | `used_by`, `broken`, `NameWhy` |
-| The file beside the open part, and whether something else changed it | `mcp/src/on_disk.rs` | `OnDisk::as_last_seen` |
+| The file beside the open part, whether something else changed it, and whether what is to be written reads back | `mcp/src/on_disk.rs` | `OnDisk::as_last_seen`, `read_again_if_changed`, `save` |
 | A sketch read back: points, lines, curves, corner cuts, patterns, mirrors, areas, rules, dimensions, freedom | `mcp/src/describing.rs` | `describing::sketch`, `describing/rules.rs`, `describing/cuts.rs`, `describing/copies.rs` |
 | What things are called: `sketch 2`, `line 3`, `origin`, `x axis`, `cut 1`, `cut 1 centre` | `mcp/src/names.rs` | `sketch`, `element`, `point`, `curve`, `corner_cut`, `cut_point`, `made_between` |
 | A place, and what a point laid there joins or is held on; a point laid on one a corner cut offers | `mcp/src/place.rs` | `Place::landing`, over `larissa_part::landing`; `hung_on_a_cut` |
-| Millimetres to units, a size given as a number or a formula | `mcp/src/measures.rs` | `to_units`, `Size::read` |
+| Millimetres to units, a size given as a number or a formula | `mcp/src/measures.rs` | `to_units`, `asked_in_units`, `Size::read`, `Size::read_length` |
 | What a command answers: names and named cases | `mcp/src/report.rs` | `Report`, `Note` |
+| What a client is told when it connects: each field of a report and each note, by its `///` | `mcp/src/instructions.rs` | `instructions` |
 | Why it was refused, as a sentence | `mcp/src/refusal.rs` | `Refusal` |
-| The protocol, by the official SDK `rmcp` | `mcp/src/server.rs` | `serve` |
+| The protocol, by the official SDK `rmcp`, and the thread the commands are carried out on | `mcp/src/server.rs` | `serve`, `carry_out_in_turn` |
 
 ## Adding a command
 
@@ -64,6 +67,19 @@ Back to the [index](../README.md).
 - A refused command leaves the part, what can be redone and the file as they
   were. What the part records without doing anything is refused too.
 - Nothing but the protocol goes to stdout.
+- Commands are carried out one at a time, in the order given, on a thread of
+  their own. The conversation never waits for one: a ping is answered and a
+  cancellation read meanwhile. One called off before it is saved leaves the part
+  and its file alone.
+- A file changed outside is never written over: it is compared before a command
+  works and again just before it writes. A change is then refused, the part read
+  again; what only looks, an export included, reads the part again first and
+  notes `read_again`. A file that is gone refuses both.
+- A length or a coordinate a model gives goes through `within_reach`, by
+  `Size::read_length` or `asked_in_units`; how many a pattern lays, through
+  `few_enough`. Neither ceiling is the application's: a part made past them by
+  hand still opens here.
+- A note says what it means in its `///`, for the model.
 - A drawing rule is the application's own, moved below both when it sat in
   `larissa_app`, and never written a second time here.
 - Where a value is written is said without a view: `Sketch::written_at` gives

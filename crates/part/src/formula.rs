@@ -12,7 +12,7 @@ use crate::variables::VariableId;
 mod reading;
 mod writing;
 
-use reading::Naming;
+use reading::{Limits, Naming};
 pub use reading::{goes_on_a_name, starts_a_name};
 
 /// A number, or a calculation over the part's variables.
@@ -60,7 +60,7 @@ impl Formula {
         text: &str,
         names: impl Fn(&str) -> Option<VariableId>,
     ) -> Result<Self, Unreadable> {
-        reading::read(text, Naming::ByName(names))
+        reading::read(text, Naming::ByName(names), Limits::TYPED)
     }
 
     /// Writes the formula out the way the user reads it, each variable under
@@ -77,7 +77,8 @@ impl Formula {
 
     /// Reads back what [`Formula::stored`] wrote.
     pub fn from_stored(text: &str) -> Option<Self> {
-        reading::read(text, Naming::<fn(&str) -> Option<VariableId>>::ByRank).ok()
+        let by_rank = Naming::<fn(&str) -> Option<VariableId>>::ByRank;
+        reading::read(text, by_rank, Limits::STORED).ok()
     }
 
     /// What the formula comes to as a count: a whole number, and never below
@@ -251,6 +252,10 @@ pub enum Unreadable {
     Unclosed,
     /// A parenthesis closed that was never opened.
     Unopened,
+    /// More parentheses and signs open one inside another than `most`.
+    TooDeep { most: usize },
+    /// More numbers and variables than `most`.
+    TooLong { most: usize },
 }
 
 #[cfg(test)]

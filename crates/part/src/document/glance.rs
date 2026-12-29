@@ -4,7 +4,10 @@
 use std::io::Cursor;
 use std::path::Path;
 
-use super::{PartDocument, StepCounts, design, picture_entries};
+use super::{
+    METADATA_ENTRY, PartDocument, PartMetadata, StepCounts, design, picture_entries, read_entry,
+};
+use crate::errors::PartFileError;
 use crate::file_name;
 use crate::picture::Picture;
 use crate::ports::Files;
@@ -39,6 +42,15 @@ impl PartDocument {
                 .map(|index| StepCounts::of(&index)),
             picture: picture_entries::read(&mut archive),
         }
+    }
+
+    /// Whether what a part was written as reads back, asked before it goes over
+    /// a file that does. Its design alone is read, and nothing replayed: a
+    /// number that is not finite is written as nothing, and stops it there.
+    pub fn reads_back(bytes: &[u8]) -> Result<(), PartFileError> {
+        let mut archive = zip::ZipArchive::new(Cursor::new(bytes))?;
+        let _: PartMetadata = serde_json::from_str(&read_entry(&mut archive, METADATA_ENTRY)?)?;
+        design::read(&mut archive).map(drop)
     }
 }
 

@@ -62,7 +62,7 @@ fn each_apart(
     let mut taken: Vec<usize> = Vec::with_capacity(places.len());
     let mut within = Vec::with_capacity(places.len());
     for spot in places {
-        let place = spot.in_units(document);
+        let place = spot.in_units(document)?;
         let rank = area_under(regions, place).ok_or(Refusal::NoAreaThere(*spot))?;
         if taken.contains(&rank) {
             return Err(Refusal::AreaTwice(*spot));

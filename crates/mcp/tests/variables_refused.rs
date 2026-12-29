@@ -19,6 +19,8 @@
 //! - a variable the formula names that the part does not have says its name and
 //!   says `set_variable`, which makes it;
 //! - a formula that does not read says what is wrong with it, as a size does;
+//! - one nested past 100 parentheses or signs says `at most 100 `, one of more than 1000
+//!   numbers and variables `at most 1000 `, in a size as in a variable;
 //! - a variable that the part does not have, to rename or delete, is named, and
 //!   the sentence says `describe_variables`;
 //! - what changes nothing says `already`.
@@ -29,7 +31,8 @@
 //! - the formulas —
 //!   `a_formula_that_leans_on_itself_is_a_loop`,
 //!   `a_formula_over_a_variable_the_part_lacks_says_how_to_make_it`,
-//!   `a_formula_that_does_not_read_is_refused`
+//!   `a_formula_that_does_not_read_is_refused`,
+//!   `a_formula_too_deep_or_too_long_is_refused_with_the_most_it_holds`
 //! - what depends on it —
 //!   `a_variable_in_use_is_not_deleted`,
 //!   `a_value_that_breaks_a_dimension_is_refused`,
@@ -246,4 +249,32 @@ fn what_changes_nothing_is_refused() {
         json!({"name": "width", "new_name": "width"}),
     );
     assert!(said.contains("already"), "{said}");
+}
+
+#[test]
+fn a_formula_too_deep_or_too_long_is_refused_with_the_most_it_holds() {
+    let mut model = a_short_line();
+    let deep = format!("{}1{}", "(".repeat(101), ")".repeat(101));
+    let signs = format!("{}1", "-".repeat(101));
+    let long = vec!["1"; 1001].join(" + ");
+    for (text, most) in [
+        (deep, "at most 100 "),
+        (signs, "at most 100 "),
+        (long, "at most 1000 "),
+    ] {
+        for (tool, arguments) in [
+            ("set_variable", json!({"name": "width", "value": text})),
+            (
+                "set_dimension",
+                json!({"sketch": 1, "of": ["line 1"], "value": text}),
+            ),
+        ] {
+            let said = model.refused(tool, arguments);
+            assert!(
+                said.contains(most),
+                "{tool}: {}",
+                &said[said.len().saturating_sub(160)..]
+            );
+        }
+    }
 }

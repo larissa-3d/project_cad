@@ -15,7 +15,7 @@ use serde_json::Value;
 use super::Carried;
 use super::sketch::{OriginPlane, offered_by};
 use crate::describing;
-use crate::measures::{same_number, to_units};
+use crate::measures::{asked_in_units, same_number};
 use crate::names;
 use crate::refusal::Refusal;
 use crate::report::Report;
@@ -151,7 +151,8 @@ impl Carried for SaveSection {
             let document = attempt.document();
             let start = started(document, self.plane, self.face.as_deref(), None)?
                 .ok_or(Refusal::PlaneOrFace)?;
-            let distance = self.distance.map(|distance| to_units(document, distance));
+            let distance = self.distance.map(|it| asked_in_units(document, it));
+            let distance = distance.transpose()?;
             attempt.apply(Operation::SaveSection(SectionAsked {
                 plane: start.plane,
                 on: start.on,
@@ -197,7 +198,8 @@ impl ChangeSection {
             Some(asked) if !same_number(asked, standing) => asked,
             _ => standing,
         };
-        let distance = self.distance.map(|distance| to_units(document, distance));
+        let distance = self.distance.map(|it| asked_in_units(document, it));
+        let distance = distance.transpose()?;
         Ok(SectionAsked {
             plane: start.plane,
             on: start.on,

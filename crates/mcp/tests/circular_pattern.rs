@@ -21,7 +21,7 @@
 //!
 //! More copies than a full turn holds are not refused, as the application's
 //! field brings them down: the step lays the full turn, and a note `capped
-//! {asked, laid, degrees}` says so. A step that never comes back round in a turn
+//! {step, asked, laid, degrees}` says so. A step that never comes back round in a turn
 //! of copies is not capped.
 //!
 //! Refused, by name, leaving everything alone: a count that is not whole (the
@@ -207,7 +207,7 @@ fn a_count_above_a_full_turn_is_laid_as_the_full_turn_and_says_so() {
     let notes = notes_of(&report);
     assert_eq!(
         notes,
-        [json!({"note": "capped", "asked": 5, "laid": 4, "degrees": 90.0})]
+        [json!({"note": "capped", "step": 3, "asked": 5, "laid": 4, "degrees": 90.0})]
     );
     assert_eq!(how_many_lines(&model.describe(1)), 4);
     assert_eq!(pattern_of(&model).3.as_number(), Some(4.0));
