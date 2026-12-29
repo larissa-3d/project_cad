@@ -9,6 +9,7 @@
 #![allow(dead_code)]
 
 pub mod in_the_way;
+pub mod needles;
 
 use std::collections::BTreeSet;
 use std::f64::consts::{PI, SQRT_2, TAU};

@@ -3,15 +3,18 @@
 //! built at the volume the arithmetic leaves, never built wrong; and a value
 //! as large as a corner it takes matter from, a run that does not close, one
 //! to be filled, and an edge ending where a sharp third edge ends or more than
-//! three edges do stay declined `Unsupported`. The criteria are transcribed in
+//! three edges do stay declined `Unsupported`. Found in review: a needle of a
+//! void whose spike slipped past the guard, and the volume of a chamfer almost
+//! as wide as the corners it goes round, read wrong far from the origin. The
+//! criteria are transcribed in
 //! `a_closed_run_of_tangent_edges_is_chamfered_or_rounded_whole.rs`.
 
 mod step_reader;
 mod tangent_runs;
 
-use std::f64::consts::{FRAC_PI_2, PI};
+use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
-use glam::{DVec2, DVec3};
+use glam::{DVec2, DVec3, Vec3Swizzles};
 use larissa_solid::profile::{Contour, Frame, Run};
 use larissa_solid::{Declined, EdgeName};
 
@@ -19,8 +22,10 @@ use tangent_runs::in_the_way::{
     Cut, beside_the_corner, beside_the_front, block_less, bossed, declined_or_built_right,
     measured, never_wrong, on_the_diagonal,
 };
+use tangent_runs::needles::{Needle, taken_off_at};
 use tangent_runs::{
-    BOTH, Part, bracket, circle, ground, rounded, rounded_rectangle, slot, square, tool, waisted,
+    BOTH, Part, bracket, carried, circle, ground, rounded, rounded_rectangle, slot, square, tool,
+    waisted,
 };
 
 const VALUE: f64 = 0.8;
@@ -468,6 +473,179 @@ fn a_run_whose_rounds_are_a_hair_off_tangent_is_never_built_wrong() {
                     &format!("the rounds {off} off tangent, run {run}"),
                 );
             }
+        }
+    }
+}
+
+/// Lays both blends of 0.8 by the front of the block with the needle shut in
+/// it. Where the needle, whose own points tell, stands in the matter a blend
+/// takes off, it has to be declined `Unsupported`; elsewhere it may be built,
+/// taking off what the whole run does. Gives back how many of the two blends
+/// the needle stands in the way of, and how many were built.
+fn past(needle: &Needle, faults: &mut Vec<String>) -> [usize; 2] {
+    let (part, points) = needle.in_a_block();
+    let (mut in_the_way, mut built) = (0, 0);
+    for blend in BOTH {
+        let within = (points.iter())
+            .filter(|&&at| taken_off_at(&part, blend, VALUE, at))
+            .count();
+        in_the_way += usize::from(within > 0);
+        let what = format!("{blend:?}, {needle:?}");
+        match blend.on(&part.body, &[part.edge(0)], VALUE) {
+            Err(Declined::Unsupported) => {}
+            Err(declined) => faults.push(format!("{what}: declined {declined:?}")),
+            Ok(_) if within > 0 => faults.push(format!(
+                "{what}: built, {within} points of the needle in the matter taken off"
+            )),
+            Ok(laid) => {
+                built += 1;
+                let (left, taken) = (
+                    part.volume - laid.body.volume(),
+                    part.taken_off(blend, VALUE),
+                );
+                if (left - taken).abs() > 1e-9 * part.volume {
+                    faults.push(format!("{what}: built, less {left} instead of {taken}"));
+                }
+            }
+        }
+    }
+    [in_the_way, built]
+}
+
+#[test]
+fn a_run_a_needle_shut_in_the_block_spikes_into_is_declined() {
+    let needle = Needle {
+        apex: DVec3::new(13.884502691897453, 2.026561397625074, 2.8676139483328686),
+        axis: DVec3::new(
+            -0.25767796820127586,
+            -0.4551861125731494,
+            0.8522955283375634,
+        ),
+        half_angle: 0.3,
+        cone_high: 8.120360157567651,
+        foot: DVec3::new(13.892271849168598, 2.1005764535137015, 2.736516993001711),
+        along: DVec3::new(0.04750368190312677, -0.5004525790217605, 0.8644597251209075),
+        radius: 0.05,
+        high: 7.65,
+    };
+    let mut faults = Vec::new();
+
+    let [in_the_way, _] = past(&needle, &mut faults);
+
+    assert_eq!(in_the_way, 2, "it stands in the way of both blends");
+    assert!(faults.is_empty(), "{faults:#?}");
+}
+
+#[test]
+fn a_run_any_of_a_sweep_of_needles_spikes_into_is_declined() {
+    let mut faults = Vec::new();
+    for (tip, along) in [
+        (DVec3::new(9.3, 0.1, 5.9), DVec3::new(0.05, -0.5, 0.86)),
+        (
+            on_the_diagonal(0.1).extend(5.9),
+            DVec3::new(-0.4, -0.5, 0.7),
+        ),
+    ] {
+        for radius in [0.05, 0.1] {
+            for lean in [0.003, 0.01, 0.02, 0.04] {
+                for half_angle in [0.3, 0.7, 1.1] {
+                    let needle = Needle::ending_at(tip, along, [radius, lean, half_angle]);
+                    let [in_the_way, _] = past(&needle, &mut faults);
+                    assert_eq!(in_the_way, 2, "{needle:?} stands in the way of both blends");
+                }
+            }
+        }
+    }
+    assert!(faults.is_empty(), "{} of 96: {faults:#?}", faults.len());
+}
+
+#[test]
+fn a_run_is_built_past_needles_pointing_well_away_from_it() {
+    let mut faults = Vec::new();
+    for (tip, along) in [
+        (DVec3::new(9.3, 9.0, 1.0), DVec3::new(0.05, 0.5, -0.86)),
+        (DVec3::new(14.0, 8.0, 3.0), DVec3::new(1.0, 0.1, 0.05)),
+    ] {
+        for shape in [[0.05, 0.01, 0.3], [0.05, 0.04, 0.7], [0.1, 0.02, 1.1]] {
+            let needle = Needle::ending_at(tip, along, shape);
+            let laid = past(&needle, &mut faults);
+            assert_eq!(laid, [0, 2], "{needle:?}: in the way, and built");
+        }
+    }
+    assert!(faults.is_empty(), "{faults:#?}");
+}
+
+/// How near its closed form the volume of a blend almost as wide as the round
+/// corners it goes round is held, as a fraction of it.
+const ALMOST: f64 = 1e-7;
+
+/// The ground's frame, and three tilted ones about 3 m from the origin.
+fn near_and_far() -> [(&'static str, Frame); 4] {
+    let (axis, to) = (
+        DVec3::new(1.0, -2.0, 0.5),
+        DVec3::new(1800.0, -1900.0, 1450.0),
+    );
+    [
+        ("on the ground", ground()),
+        ("tilted by 38 degrees", carried(axis, 38.0, to)),
+        ("tilted by 71 degrees", carried(axis.yzx(), 71.0, -to.zxy())),
+        (
+            "tilted by 113 degrees",
+            carried(axis.zxy(), 113.0, to.yzx()),
+        ),
+    ]
+}
+
+/// A polygon of 18 sides of 8, its corners rounded by 3.
+fn eighteen_sided() -> Contour {
+    let around = |side: u32| DVec2::from_angle(f64::from(side) * TAU / 18.0);
+    let reach = 4.0 / (PI / 18.0).sin();
+    let corners: Vec<DVec2> = (0..18).map(|side| around(side) * reach).collect();
+    rounded(&corners, &[3.0; 18])
+}
+
+#[test]
+fn a_blend_almost_as_wide_as_its_round_corners_is_declined_or_its_volume_is_right() {
+    let mut faults = Vec::new();
+    for (stands, frame) in near_and_far() {
+        for (what, outline) in [
+            ("a plate", rounded_rectangle([20.0, 16.0], 3.0)),
+            ("eighteen sides", eighteen_sided()),
+        ] {
+            let part = Part::block(frame, outline, HIGH);
+            for blend in BOTH {
+                for value in [2.9, 2.97, 2.99, 2.997, 2.9997, 2.99997] {
+                    let what = format!("{what} {stands}, {blend:?} of {value}");
+                    let expected = part.volume - part.taken_off(blend, value);
+                    match blend.on(&part.body, &[part.edge(0)], value) {
+                        Err(Declined::Unsupported) => {}
+                        Err(declined) => faults.push(format!("{what}: {declined:?}")),
+                        Ok(laid) => {
+                            let off = (laid.body.volume() - expected).abs() / expected;
+                            if off > ALMOST {
+                                faults.push(format!("{what}: its volume is {off:.1e} off"));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(faults.is_empty(), "{faults:#?}");
+}
+
+#[test]
+fn a_blend_of_2_7_on_round_corners_of_3_is_built_near_the_origin_and_far_from_it() {
+    for (stands, frame) in near_and_far() {
+        let part = Part::block(frame, rounded_rectangle([20.0, 16.0], 3.0), HIGH);
+        for blend in BOTH {
+            let what = format!("{blend:?} of 2.7 {stands}");
+            let laid = blend
+                .on(&part.body, &[part.edge(0)], 2.7)
+                .unwrap_or_else(|declined| panic!("{what}: declined, {declined:?}"));
+            let expected = part.volume - part.taken_off(blend, 2.7);
+            let off = (laid.body.volume() - expected).abs() / expected;
+            assert!(off <= ALMOST, "{what}: its volume is {off:.1e} off");
         }
     }
 }

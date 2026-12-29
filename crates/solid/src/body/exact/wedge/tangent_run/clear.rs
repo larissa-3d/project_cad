@@ -130,35 +130,81 @@ impl Ring<'_> {
         if too_short(off, scale) {
             return false;
         }
-        let reach = match self.body.curve(self.body.edge(edge).curve) {
-            Curve::Line(_) => (to - from).abs() / 2.0,
-            Curve::Circle(circle) => circle.radius * (to - from).abs() / 2.0,
-            Curve::Meet(_) | Curve::Conic(_) => self.chords(edge, [from, to]).sum(),
-        };
-        !too_short(off - reach, scale)
-            || !too_short(reach, scale)
+        let stray = self.stray(edge, [from, to]);
+        stray.is_some_and(|stray| !too_short(off - stray, scale))
+            || self.may_be_halved(stray, [from, middle, to])
                 && [[from, middle], [middle, to]]
                     .into_iter()
                     .all(|half| self.is_clear_between(edge, half))
     }
 
-    /// The [`SAMPLES`] chords of an edge between two parameters, end to end. A
-    /// point of the edge strays from the nearer end of its chord by less than
-    /// the chord's length, a curve drawn round a wall turning well under a
-    /// quarter from one sample to the next.
-    fn chords(&self, edge: EdgeId, [from, to]: [f64; 2]) -> impl Iterator<Item = f64> {
-        let at = move |step: usize| {
-            let share = step as f64 / SAMPLES as f64;
-            self.body.point_on(edge, from + (to - from) * share)
-        };
-        (0..SAMPLES).map(move |step| at(step).distance(at(step + 1)))
+    fn may_be_halved(&self, stray: Option<f64>, [from, middle, to]: [f64; 3]) -> bool {
+        middle != from
+            && middle != to
+            && stray.is_none_or(|stray| !too_short(stray, self.body.scale()))
+    }
+
+    /// No less than how far an edge stands from its point halfway between two
+    /// parameters, anywhere between them; none where nothing bounds it, which
+    /// a shorter stretch may be.
+    fn stray(&self, edge: EdgeId, [from, to]: [f64; 2]) -> Option<f64> {
+        let half = (to - from).abs() / 2.0;
+        match self.body.curve(self.body.edge(edge).curve) {
+            Curve::Line(_) => Some(half),
+            Curve::Circle(circle) => Some(circle.radius * half),
+            Curve::Meet(meet) => meet.stray(from, to, self.body.scale().eps()),
+            Curve::Conic(conic) => {
+                let middle = conic.point((from + to) / 2.0);
+                let [low, high] = conic.bounds(from.min(to), from.max(to));
+                Some((middle - low).max(high - middle).length())
+            }
+        }
+    }
+
+    /// Balls no wider than `fine` that hold an edge between two parameters
+    /// between them, added to `balls`; false where there are none.
+    fn held(
+        &self,
+        edge: EdgeId,
+        [from, to]: [f64; 2],
+        fine: f64,
+        balls: &mut Vec<(DVec3, f64)>,
+    ) -> bool {
+        let middle = (from + to) / 2.0;
+        let stray = self.stray(edge, [from, to]);
+        if let Some(stray) = stray.filter(|stray| *stray <= fine) {
+            balls.push((self.body.point_on(edge, middle), stray));
+            return true;
+        }
+        self.may_be_halved(stray, [from, middle, to])
+            && [[from, middle], [middle, to]]
+                .into_iter()
+                .all(|half| self.held(edge, half, fine, balls))
     }
 
     /// Whether the ring stands clear of the box round a face along `axis`,
-    /// widened by the longest chord of the curves bounding it whose furthest
-    /// point [`reaching`] reads among samples: of the ball about it, or of each
-    /// half in turn, down to a sixty-fourth of the value.
+    /// drawn round the balls holding each curve [`reaching`] reads among
+    /// samples: of the ball about it, or of each half in turn, down to a
+    /// sixty-fourth of the value.
     fn is_clear_of_a_box(&self, face: FaceId, axis: DVec3) -> bool {
+        let mut balls = Vec::new();
+        for coedge in self.body.face(face).loops.iter().flatten() {
+            let edge = self.body.edge(coedge.edge);
+            if let Curve::Meet(_) | Curve::Conic(_) = self.body.curve(edge.curve) {
+                let at = |step: usize| {
+                    let share = step as f64 / SAMPLES as f64;
+                    self.body
+                        .point_on(coedge.edge, edge.from + (edge.to - edge.from) * share)
+                };
+                let long: f64 = (0..SAMPLES)
+                    .map(|step| at(step).distance(at(step + 1)))
+                    .sum();
+                let fine = long / SAMPLES as f64;
+                if !self.held(coedge.edge, [edge.from, edge.to], fine, &mut balls) {
+                    return false;
+                }
+            }
+        }
         // Along an axis all but upright, the cross is mostly rounding, and the
         // ways it gives would stand askew.
         let level = axis.cross(self.outline.up);
@@ -169,22 +215,14 @@ impl Ring<'_> {
         };
         let ways = [axis, across, axis.cross(across)];
         let spans = ways.map(|way| {
-            let [low, high] = [
-                -reaching(self.body, face, -way),
-                reaching(self.body, face, way),
-            ];
-            [(low + high) / 2.0, (high - low) / 2.0]
+            let [low, high] = [-way, way].map(|way| {
+                (balls.iter().map(|(at, stray)| way.dot(*at) + stray))
+                    .fold(reaching(self.body, face, way), f64::max)
+            });
+            [(high - low) / 2.0, (high + low) / 2.0]
         });
-        let margin = (self.body.face(face).loops.iter().flatten())
-            .map(|coedge| (coedge.edge, self.body.edge(coedge.edge)))
-            .filter(|(_, edge)| {
-                let curve = self.body.curve(edge.curve);
-                matches!(curve, Curve::Meet(_) | Curve::Conic(_))
-            })
-            .flat_map(|(id, edge)| self.chords(id, [edge.from, edge.to]))
-            .fold(0.0, f64::max);
         let middle = (ways.iter().zip(spans)).map(|(&way, [middle, _])| way * middle);
-        let halves = [0, 1, 2].map(|rank| ways[rank] * (spans[rank][1] + margin));
+        let halves = [0, 1, 2].map(|rank| ways[rank] * spans[rank][1]);
         self.is_clear_within(middle.sum(), halves)
     }
 

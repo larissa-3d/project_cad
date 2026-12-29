@@ -430,3 +430,23 @@ fn a_blend_goes_round_a_plate_bored_at_its_corners_or_hollowed_from_below() {
         }
     }
 }
+
+#[test]
+fn a_chamfered_run_whose_flats_answer_to_one_number_offers_a_drawing_no_plane() {
+    for (what, part) in [("the block", block()), ("the pocket", pocket(4.0))] {
+        for blend in BOTH {
+            let laid = blend
+                .on(&part.body, &[part.edge(0)], VALUE)
+                .unwrap_or_else(|declined| panic!("{what}, {blend:?}: declined, {declined:?}"));
+            let [run] = part.numbers_made(&laid.body)[..] else {
+                panic!("{what}, {blend:?}: the faces laid answer to one number");
+            };
+            assert!(!laid.body.is_flat(run), "{what}, {blend:?}: it is not flat");
+            assert_eq!(
+                laid.body.plane_of(run),
+                None,
+                "{what}, {blend:?}: face {run} is not flat, and offers a plane"
+            );
+        }
+    }
+}

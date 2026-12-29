@@ -128,7 +128,8 @@ impl Exact {
     /// two flat faces nor such a circle,
     /// one running on tangentially into the next edge of a face but round a
     /// closed run of such edges, which is cut whole as
-    /// [`Exact::blended_round`] lays it (#1403), one edge named twice, two edges meeting at any other corner where an edge meets inwards
+    /// [`Exact::blended_round`] lays it (#1403), one edge named twice, two
+    /// edges meeting at any other corner where an edge meets inwards
     /// — a cut and a fill —, four or more meeting at a corner, every edge
     /// ending there named, whose flats cross on no one plane there, an edge
     /// of a chain holding a crease whose other flats stand a hair off one

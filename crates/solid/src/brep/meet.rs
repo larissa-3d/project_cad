@@ -56,6 +56,7 @@ mod ruled;
 mod section;
 mod seen;
 mod spiric;
+mod stray;
 mod tube;
 
 use std::f64::consts::{PI, TAU};

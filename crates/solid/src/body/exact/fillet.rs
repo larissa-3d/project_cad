@@ -182,7 +182,8 @@ impl Exact {
     /// a circle, one
     /// running on tangentially into the next edge of a face on the body as
     /// given but round a closed run of such edges, which is rounded whole as
-    /// [`Exact::blended_round`] lays it (#1403), one edge named twice, two edges meeting at any other corner where
+    /// [`Exact::blended_round`] lays it (#1403), one edge named twice, two
+    /// edges meeting at any other corner where
     /// an edge meets inwards, three or more meeting at a corner where another
     /// edge, left out of the list, ends too — three at a hip's foot or of a
     /// pyramid's four hips, whose rounds no surface of the kernel closes yet

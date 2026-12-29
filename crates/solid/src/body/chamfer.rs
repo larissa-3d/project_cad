@@ -34,7 +34,8 @@ impl Body {
     }
 
     /// The edge each name finds cut off, or filled in, as [`Body::chamfer`]
-    /// cuts it — several of one closed tangent run as any one of them is — at `distance` or at the one largest distance every edge gives:
+    /// cuts it — several of one closed tangent run as any one of them is — at
+    /// `distance` or at the one largest distance every edge gives:
     /// alone, and for any two not meeting at a corner, with their set-backs
     /// short of reaching one point of a straight edge bounding a face of each
     /// — two parallel edges facing each other across a face they share, an

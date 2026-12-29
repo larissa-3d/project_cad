@@ -30,7 +30,9 @@ Back to the [`larissa_solid` index](README.md).
   numbers ended, one face apiece. A step of one edge keeps one number in
   `larissa_part`, so that the faces after it are found again however many edges
   the run comes to have. A chamfered run therefore has no one plane: no sketch
-  is laid on a single flat of it.
+  is laid on a single flat of it, and one laid on the flat of an edge that
+  becomes part of a run is adrift (`Body::plane_of` answers only where
+  `is_flat` does).
 
 ## What keeps it from a wrong body
 
@@ -54,8 +56,18 @@ word. Two questions are answered before anything is laid.
   — what is left of an upright under a hole through it — alone.
 
 Each distance to the ring is never more than the true one, so that a doubt
-declines. The box is what declines too often: a leaning bore or pocket breaking
-out of the flat face beside the run, clear of it where its box is not.
+declines, and no curve is read by samples alone. A line, a circle and a conic
+have their extent in closed form. The curve two walls meet along has a bound on
+how far it strays from the middle of a stretch (`Meet::stray`,
+`brep/meet/stray.rs`): on a cone, or round a ring, the stretch is held in a
+strip of one wall whose two sides stand clear of the other wall, and so cannot
+be crossed; two cylinders or elliptic walls, or a cylinder and a ball, have a
+greatest speed. A stretch with no bound, or one too wide to tell, is halved,
+and what is left without an answer declines the step. Samples missed the spike
+a thin cylinder leaves on a cone along one of its rulings.
+
+The box is what declines too often: a leaning bore or pocket breaking out of the
+flat face beside the run, clear of it where its box is not.
 
 ## What it declines
 

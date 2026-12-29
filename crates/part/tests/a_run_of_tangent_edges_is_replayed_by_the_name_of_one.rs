@@ -26,7 +26,9 @@ use std::f64::consts::{FRAC_PI_2, PI, TAU};
 use std::path::{Path, PathBuf};
 
 use glam::{DVec2, DVec3};
-use larissa_part::history::{BlendShape, FaceAnchor, Operation, PointRef};
+use larissa_part::history::{
+    BlendShape, ChamferAsked, CutAsked, CutChange, FaceAnchor, Operation, PointRef,
+};
 use larissa_part::{
     ExtrusionMode, FileError, Files, Formula, PartDocument, VariableChange, VariableId,
 };
@@ -601,4 +603,75 @@ fn the_foot_of_a_plate_blended_after_its_top_stays_blended_as_the_top_s_blend_is
             holds(&part, plate(high, corner) - gone, &what);
         }
     }
+}
+
+#[test]
+fn a_sketch_on_a_chamfer_s_flat_is_adrift_once_the_corners_beside_it_are_rounded_into_a_run() {
+    let mut part = a_part_with_its_variables();
+    let sketch = sketch_on(&mut part, WorkPlane::XY);
+    part.apply(Operation::AddRectangle {
+        sketch,
+        corner: PointRef::New(DVec2::ZERO),
+        opposite: PointRef::New(DVec2::new(LONG, WIDE)),
+        construction: false,
+    });
+    let corners = (0..4)
+        .map(|side| Corner::At(part.sketches()[sketch].segments()[side].start))
+        .collect();
+    part.apply(Operation::Chamfer {
+        sketch,
+        corners,
+        mode: ChamferAsked::Equal(CORNER.into()),
+        construction: false,
+    });
+    raise(&mut part, sketch, DVec2::splat(8.0), HIGH.into());
+    let back = (part.body().drawn_edges().into_iter())
+        .find(|edge| {
+            (edge.points.iter()).all(|at| (at.z - HIGH).abs() < NEAR && (at.y - WIDE).abs() < NEAR)
+        })
+        .expect("the top's back edge");
+    let run = blended(&mut part, &[back.name], BlendShape::Chamfer, "one edge");
+    let flat = part.body().faces_end() - 1;
+    let plane = part.body().plane_of(flat).expect("the chamfer is one flat");
+    part.apply(Operation::CreateSketch {
+        plane: WorkPlane::from_face(&plane.corners, plane.normal, DVec3::X),
+        on: Some(FaceAnchor {
+            face: flat,
+            up: DVec3::X,
+        }),
+    });
+    let on_it = part.sketches().len() - 1;
+    assert!(
+        !part.is_adrift(on_it),
+        "the sketch stands on the chamfer's flat"
+    );
+    let recorded = part.sketches()[on_it].plane;
+
+    let (cut, _) = (part.sketches()[sketch].live_corner_cuts())
+        .next()
+        .expect("the corners are cut");
+    part.apply(Operation::CutChange(CutChange::Reshape {
+        sketch,
+        cut,
+        value: CutAsked::Fillet(CORNER.into()),
+    }));
+
+    assert_eq!(
+        part.declined_because(run),
+        None,
+        "the whole run is chamfered"
+    );
+    let left = plate(HIGH, CORNER) - taken_off(BlendShape::Chamfer, SIZE, around(CORNER));
+    holds(&part, left, "the corners rounded, the run chamfered");
+    let plane = part.sketches()[on_it].plane;
+    assert!(
+        part.is_adrift(on_it),
+        "the run has several flats under one number, and the sketch is laid on one at {} facing \
+         {}, where it was drawn at {} facing {}",
+        plane.origin,
+        plane.u.cross(plane.v),
+        recorded.origin,
+        recorded.u.cross(recorded.v)
+    );
+    assert_eq!(plane, recorded, "it is left on the plane it was drawn on");
 }
