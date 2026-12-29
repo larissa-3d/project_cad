@@ -4,9 +4,11 @@ mod closing;
 mod cones;
 mod conics;
 pub(crate) mod fixtures;
+mod free_form;
 mod given_up;
 mod rounds;
 pub(crate) mod slanted;
+mod unmoved;
 
 use std::f64::consts::{PI, TAU};
 

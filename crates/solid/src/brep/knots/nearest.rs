@@ -116,12 +116,12 @@ fn squared(length: f64) -> f64 {
 }
 
 /// The parameters `low` of the way across `spans`.
-pub(super) fn placed(spans: [[f64; 2]; 2], low: [f64; 2]) -> [f64; 2] {
+pub fn placed(spans: [[f64; 2]; 2], low: [f64; 2]) -> [f64; 2] {
     [0, 1].map(|way| spans[way][0] * (1.0 - low[way]) + spans[way][1] * low[way])
 }
 
 /// The two halves of `spans` along `way`.
-pub(super) fn halves(spans: [[f64; 2]; 2], way: usize) -> [[[f64; 2]; 2]; 2] {
+pub fn halves(spans: [[f64; 2]; 2], way: usize) -> [[[f64; 2]; 2]; 2] {
     let middle = (spans[way][0] + spans[way][1]) / 2.0;
     let mut halves = [spans; 2];
     halves[0][way][1] = middle;

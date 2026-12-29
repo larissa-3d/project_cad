@@ -9,6 +9,7 @@ mod cylinder;
 mod knife;
 mod pierced;
 mod round;
+mod spline;
 mod strips;
 mod touched;
 mod tunnelled;
@@ -19,6 +20,7 @@ use glam::DVec2;
 
 use super::sampling::{Rounded, Samples, divisions_in};
 use super::sweep;
+use crate::brep::curve::Curve;
 use crate::brep::surface::Surface;
 use crate::brep::topology::{Body, FaceId};
 pub(in crate::brep) use central::FRONT;
@@ -50,14 +52,22 @@ impl Outline {
     /// another axis, as [`charted`] lays it, and
     /// failing those as [`pierced`] does; one the chart lays out is cut there
     /// or not at all. A face of a ring its chart cannot lay out is laid out
-    /// as [`tunnelled`] lays a ring with holes in its tube. None when the
-    /// face can be neither laid out nor cut.
+    /// as [`tunnelled`] lays a ring with holes in its tube, and one of a free
+    /// form as [`spline`] does. None when the face can be neither laid out nor
+    /// cut, or is a round one a free form bounds.
     pub(super) fn cut_of(
         body: &Body,
         samples: &mut Samples,
         id: FaceId,
         tolerance: f64,
     ) -> Option<(Outline, Vec<[usize; 3]>)> {
+        let surface = body.surface(body.face(id).surface);
+        if let Surface::Spline(patch) = surface {
+            return Outline::patched(body, samples, id, patch, tolerance);
+        }
+        if !matches!(surface, Surface::Plane(_)) && is_bounded_by_a_free_form(body, id) {
+            return None;
+        }
         if let Some(outline) = Outline::of(body, samples, id, tolerance) {
             let cut = outline.cut()?;
             return Some((outline, cut));
@@ -204,6 +214,13 @@ impl Outline {
             self.chain(&round);
         }
     }
+}
+
+/// Whether an edge of a face is a free form, which is not sampled on the grid of
+/// a round surface: a triangle of one could reach over more than a step of it.
+fn is_bounded_by_a_free_form(body: &Body, face: FaceId) -> bool {
+    (body.face(face).loops.iter().flatten())
+        .any(|coedge| matches!(body.curve(body.edge(coedge.edge).curve), Curve::Spline(_)))
 }
 
 /// The samples of each loop of a face, in the way the loop runs, turned when

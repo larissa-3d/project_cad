@@ -9,7 +9,7 @@
 mod boxes;
 mod hits;
 
-use glam::DVec3;
+use glam::{DVec2, DVec3};
 
 use super::Declined;
 use super::domain::Location;
@@ -89,15 +89,15 @@ impl Rays<'_> {
             }
             let lying = self.body.face(other);
             let surface = self.body.surface(lying.surface);
-            let found = match hits(surface, origin, direction, self.eps, self.body.scale) {
-                Hits::At(found) => found,
-                Hits::Along if enters <= room => return None,
-                Hits::Along => {
-                    nearest = enters;
-                    continue;
+            let found = hits(surface, origin, direction, self.eps, self.body.scale);
+            let Some(found) = Hits::each(found) else {
+                if enters <= room {
+                    return None;
                 }
+                nearest = enters;
+                continue;
             };
-            for (at, normal) in found.into_iter().flatten() {
+            for (at, normal, read) in found {
                 if at < -room || at >= nearest {
                     continue;
                 }
@@ -105,7 +105,8 @@ impl Rays<'_> {
                 if self.boxes.misses(other, place) {
                     continue;
                 }
-                let told = match self.body.locate(other, surface.parameters(place), near) {
+                let read = read.unwrap_or_else(|| surface.parameters(place));
+                let told = match self.body.locate(other, read, near) {
                     Ok(Location::Outside) => continue,
                     Ok(Location::Inside) => normal.dot(direction).abs() >= GRAZING,
                     Ok(Location::Boundary) | Err(_) => false,
@@ -173,7 +174,7 @@ impl Body {
                 eps,
                 boxes,
             )?;
-            for met in met.into_iter().flatten() {
+            for met in met {
                 match met {
                     Met::Through { at, step } => found.push((at / unit, -step)),
                     Met::Missed => {}
@@ -196,7 +197,7 @@ impl Body {
         let mut winding = 0;
         for face in self.face_ids() {
             let met = self.met(face, origin, direction, -eps, eps, Some(boxes))?;
-            for met in met.into_iter().flatten() {
+            for met in met {
                 match met {
                     Met::Through { at, .. } if at <= eps => return Ok(None),
                     Met::Through { step, .. } => winding += step,
@@ -210,7 +211,8 @@ impl Body {
 
     /// Where the line through `origin` along the unit `direction` meets a
     /// face from the parameter `from` on, each crossing with one for coming
-    /// out of the matter there: four times at most, on a torus.
+    /// out of the matter there: four times at most, on a torus, or any number,
+    /// on a free form.
     fn met(
         &self,
         face: FaceId,
@@ -219,29 +221,19 @@ impl Body {
         from: f64,
         eps: f64,
         boxes: Option<&Boxes>,
-    ) -> Result<[Option<Met>; 4], Declined> {
+    ) -> Result<impl Iterator<Item = Met>, Declined> {
         let lying = self.face(face);
         let surface = self.surface(lying.surface);
-        let found = match hits(surface, origin, direction, eps, self.scale) {
-            Hits::Along => return Ok([Some(Met::Doubtful), None, None, None]),
-            Hits::At(found) => found,
-        };
-        let mut met = [None, None, None, None];
-        for (slot, (at, normal)) in met
-            .iter_mut()
-            .zip(found)
-            .filter_map(|(slot, hit)| Some((slot, hit?)))
-            .filter(|(_, (at, _))| *at >= from)
-        {
+        let through = |(at, normal, read): (f64, DVec3, Option<DVec2>)| {
             let point = origin + direction * at;
             if boxes.is_some_and(|boxes| boxes.misses(face, point)) {
-                *slot = Some(Met::Missed);
-                continue;
+                return Ok(Met::Missed);
             }
-            let located = self.locate(face, surface.parameters(point), eps)?;
+            let read = read.unwrap_or_else(|| surface.parameters(point));
+            let located = self.locate(face, read, eps)?;
             let outward = if lying.flipped { -normal } else { normal };
             let across = outward.dot(direction);
-            *slot = Some(match located {
+            Ok(match located {
                 Location::Outside => Met::Missed,
                 Location::Boundary => Met::Doubtful,
                 Location::Inside if across.abs() < GRAZING => Met::Doubtful,
@@ -249,9 +241,22 @@ impl Body {
                     at,
                     step: if across > 0.0 { 1 } else { -1 },
                 },
-            });
+            })
+        };
+        let mut few = [None, None, None, None];
+        let mut many = Vec::new();
+        match Hits::each(hits(surface, origin, direction, eps, self.scale)) {
+            None => few[0] = Some(Met::Doubtful),
+            Some(found) => {
+                for (rank, hit) in found.filter(|hit| hit.0 >= from).enumerate() {
+                    match few.get_mut(rank) {
+                        Some(slot) => *slot = Some(through(hit)?),
+                        None => many.push(through(hit)?),
+                    }
+                }
+            }
         }
-        Ok(met)
+        Ok(few.into_iter().flatten().chain(many))
     }
 }
 

@@ -5,23 +5,47 @@
 //! nappe; a sphere's quadratic, and a torus's quartic kept on its own lobe
 //! (#576).
 
+mod spline;
+
 use glam::{DVec2, DVec3};
 
 use crate::brep::curve::Line;
+use crate::brep::knots::BOXES;
 use crate::brep::scale::Scale;
 use crate::brep::surface::{Cone, Cylinder, EllipticCylinder, Plane, Sphere, Surface, Torus};
+pub(super) use spline::on_spline;
 
 /// A hit: the parameter along the line, and the surface's own normal there.
 type Hit = Option<(f64, DVec3)>;
+
+/// The same, with the parameters of the surface there, or none where they are
+/// still to be read off the point.
+type Placed = (f64, DVec3, Option<DVec2>);
 
 pub(super) enum Hits {
     /// Parameters along the line, each with the surface's own normal there:
     /// a line meets a plane once, a cylinder, a cone or a sphere twice at
     /// most, and a torus four times at most.
     At([Hit; 4]),
-    /// The line runs along the surface, within the tolerance, or the surface
-    /// is a free form, which no line is met with yet.
+    /// The same on a free form, which a line meets any number of times, with
+    /// its parameters there, which are dear to read off the point.
+    Many(Vec<(f64, DVec3, DVec2)>),
+    /// The line runs along the surface, within the tolerance, or may touch a
+    /// free form.
     Along,
+}
+
+impl Hits {
+    /// Every hit, none at all where the line runs along the surface.
+    pub(super) fn each(self) -> Option<impl Iterator<Item = Placed>> {
+        let (few, many) = match self {
+            Hits::At(few) => (few, Vec::new()),
+            Hits::Many(many) => ([None; 4], many),
+            Hits::Along => return None,
+        };
+        let few = (few.into_iter().flatten()).map(|(at, normal)| (at, normal, None));
+        Some(few.chain((many.into_iter()).map(|(at, normal, place)| (at, normal, Some(place)))))
+    }
 }
 
 /// `direction` is of unit length; `scale` is the body's, within which a
@@ -40,7 +64,7 @@ pub(super) fn hits(
         Surface::Elliptic(wall) => on_elliptic(wall, origin, direction, eps),
         Surface::Sphere(sphere) => on_sphere(sphere, origin, direction),
         Surface::Torus(torus) => on_torus(torus, origin, direction),
-        Surface::Spline(_) => Hits::Along,
+        Surface::Spline(patch) => on_spline(patch, origin, direction, eps, &mut { BOXES }),
     }
 }
 
