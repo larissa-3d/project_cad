@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use larissa_part::{Files, Fineness, is_a_step, is_an_stl};
+use larissa_part::{Fineness, is_a_step, is_an_stl};
 use larissa_solid::{Body, step, stl};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -11,7 +11,7 @@ use super::Carried;
 use crate::not_exported::NotExported;
 use crate::refusal::Refusal;
 use crate::report::Report;
-use crate::session::Session;
+use crate::workplace::{Export, Workplace};
 
 /// Writes the part, every body of it, as a STEP file, its exact surfaces in millimetres, for another program to open. It is no step of the history: the part stays as it is. Answers the `path` written.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -65,12 +65,25 @@ fn of_fineness(fineness: Fineness) -> &'static str {
     }
 }
 
+impl ExportStep {
+    fn written_to(&self) -> Export<'_> {
+        Export {
+            path: &self.path,
+            overwrite: self.overwrite,
+        }
+    }
+}
+
 impl Carried for ExportStep {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
+    fn exports(&self) -> Option<Export<'_>> {
+        Some(self.written_to())
+    }
+
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
         if !is_a_step(&self.path) {
             return Err(NotExported::NotAStepPath(self.path).into());
         }
-        session.export(&self.path, self.overwrite, |document| {
+        workplace.export(self.written_to(), |document| {
             step::of_bodies(document.bodies(), document.scale())
                 .map(String::into_bytes)
                 .map_err(Into::into)
@@ -78,13 +91,26 @@ impl Carried for ExportStep {
     }
 }
 
+impl ExportStl {
+    fn written_to(&self) -> Export<'_> {
+        Export {
+            path: &self.path,
+            overwrite: self.overwrite,
+        }
+    }
+}
+
 impl Carried for ExportStl {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
+    fn exports(&self) -> Option<Export<'_>> {
+        Some(self.written_to())
+    }
+
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
         if !is_an_stl(&self.path) {
             return Err(NotExported::NotAnStlPath(self.path).into());
         }
         let fineness = Fineness::from(self.fineness);
-        session.export(&self.path, self.overwrite, |document| {
+        workplace.export(self.written_to(), |document| {
             let (bodies, scale) = (document.bodies(), document.scale());
             if bodies.iter().all(Body::is_empty) {
                 return Err(NotExported::NoMatter);

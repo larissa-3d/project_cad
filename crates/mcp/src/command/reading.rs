@@ -1,6 +1,6 @@
 //! Reading the part back, which changes nothing.
 
-use larissa_part::{Files, Operation};
+use larissa_part::Operation;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -9,8 +9,8 @@ use crate::describing;
 use crate::names;
 use crate::refusal::Refusal;
 use crate::report::Report;
-use crate::session::Session;
 use crate::steps;
+use crate::workplace::Workplace;
 
 /// Describes a sketch and changes nothing. Answers with its `plane` (how it lies in the part: `origin` in millimetres, `x_axis`, `y_axis` and `normal`), its `points` (name, x, y in millimetres, the origin first), `lines` (name, from, to, construction), `circles` (name, center, radius), `arcs` (name, center, start, end, radius, sweep_degrees), `ellipses` (name, center, first_axis and second_axis, which are lines), `areas` (a place `inside` each closed area and its `area` in square millimetres, which an extrusion names the area by), `dimensions` (name, which `dimension` it is, `of` what, value, `driven` when it only reads what the rest settles, `at` where it is written, `formula` when it was typed as one), `patterns` (the `step` each was laid in, which kind of `pattern`, its `elements`, then its `centre`, `count` and `angle_between`, or its `direction`, `along` and `across`), `mirrors` (`step`, `elements`, `axis`), `rules` (name, rule, `of` what) and `degrees_of_freedom` (how much of it can still move), `of_which_grips` counting those that are only a point held on the rim of a circle and by nothing else, there to grab it by: it slides round and shifts nothing drawn, so a sketch is settled once the two are equal. Only what is drawn now is described.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -21,8 +21,10 @@ pub struct DescribeSketch {
 }
 
 impl Carried for DescribeSketch {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.look(|document| {
+    const ONLY_LOOKS: bool = true;
+
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.look(|document| {
             let sketch = names::sketch(document, self.sketch)?;
             Ok(Report::answering(describing::sketch(document, sketch)))
         })
@@ -35,8 +37,10 @@ impl Carried for DescribeSketch {
 pub struct DescribeVariables {}
 
 impl Carried for DescribeVariables {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.look(|document| Ok(Report::answering(describing::variables(document))))
+    const ONLY_LOOKS: bool = true;
+
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.look(|document| Ok(Report::answering(describing::variables(document))))
     }
 }
 
@@ -49,8 +53,10 @@ pub struct DescribeBody {
 }
 
 impl Carried for DescribeBody {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.look(|document| {
+    const ONLY_LOOKS: bool = true;
+
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.look(|document| {
             let Some(step) = self.before_step else {
                 return Ok(Report::answering(describing::body(document)));
             };
@@ -76,7 +82,9 @@ impl Carried for DescribeBody {
 pub struct DescribePart {}
 
 impl Carried for DescribePart {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.look(|document| Ok(Report::answering(describing::part(document))))
+    const ONLY_LOOKS: bool = true;
+
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.look(|document| Ok(Report::answering(describing::part(document))))
     }
 }

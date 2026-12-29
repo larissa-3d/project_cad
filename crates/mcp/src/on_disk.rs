@@ -7,6 +7,7 @@ use chrono::{DateTime, Utc};
 use larissa_part::{FileError, Files, NotMade, PartDocument, PartFileError, Picture, is_a_step};
 
 use crate::file_words::FileWhy;
+use crate::not_made_editable::NotMadeEditable;
 use crate::refusal::Refusal;
 use crate::report::Note;
 
@@ -68,21 +69,24 @@ impl OnDisk {
 
     /// The part made of the reference this is, its import signed as a model's,
     /// written at `path` with the geometry it shows and what `pictured` takes
-    /// of it.
+    /// of it, once `lets_write` has let it.
     pub fn made_editable(
         &self,
         files: &impl Files,
         path: PathBuf,
         now: DateTime<Utc>,
         pictured: impl FnOnce(&PartDocument) -> Option<Picture>,
-    ) -> Result<Self, NotMade> {
+        lets_write: impl FnOnce() -> Result<(), Refusal>,
+    ) -> Result<Self, Refusal> {
         let watched = Watched::over(files);
-        let mut document = self.document.made_editable_for(&watched, &path, now)?;
+        let made = self.document.made_editable_for(&watched, &path, now);
+        let mut document = made.map_err(NotMadeEditable::from)?;
         document.history.sign_as_a_model(0);
         document.set_picture(pictured(&document));
+        lets_write()?;
         document
             .put_away(&watched, &path, now)
-            .map_err(NotMade::File)?;
+            .map_err(|error| NotMadeEditable::from(NotMade::File(error)))?;
         Ok(Self {
             document,
             path,
@@ -163,17 +167,23 @@ impl OnDisk {
     /// Puts in the file what `pictured` takes of the part, when it was changed
     /// here since the last time. A part is whole without its picture: what
     /// keeps it out of the file is no failure, and what something else wrote
-    /// there is left alone.
+    /// there is left alone. `lets_write` is asked last, a picture taking its
+    /// time: what it does not let is left for the next time.
     pub fn picture_what_changed(
         &mut self,
         files: &impl Files,
         now: DateTime<Utc>,
         pictured: impl FnOnce(&PartDocument) -> Option<Picture>,
+        lets_write: impl FnOnce() -> bool,
     ) {
         if !std::mem::take(&mut self.to_picture) {
             return;
         }
         if let Some(picture) = pictured(&self.document) {
+            if !lets_write() {
+                self.to_picture = true;
+                return;
+            }
             let mut document = self.document.clone();
             document.set_picture(picture);
             let written = self.write(files, document, now);
@@ -187,10 +197,7 @@ impl OnDisk {
         document: PartDocument,
         now: DateTime<Utc>,
     ) -> Result<(), Refusal> {
-        let aside = Aside::default();
-        document.save(&aside, &self.path, now)?;
-        let bytes = aside.0.into_inner();
-        PartDocument::reads_back(&bytes).map_err(|_| Refusal::WouldNotReadBack)?;
+        let bytes = bytes_that_read_back(&document, now)?;
         self.as_last_seen(files, now)?;
         files.write(&self.path, &bytes)?;
         self.seen = bytes;
@@ -198,6 +205,21 @@ impl OnDisk {
         Ok(())
     }
 }
+
+/// What the file of that part would hold; refused when it would not read back.
+pub(crate) fn bytes_that_read_back(
+    document: &PartDocument,
+    now: DateTime<Utc>,
+) -> Result<Vec<u8>, Refusal> {
+    let aside = Aside::default();
+    document.save(&aside, Path::new(NAMED_AS_A_PART), now)?;
+    let bytes = aside.0.into_inner();
+    PartDocument::reads_back(&bytes).map_err(|_| Refusal::WouldNotReadBack)?;
+    Ok(bytes)
+}
+
+/// A part is only written under the name of one, and goes nowhere here.
+const NAMED_AS_A_PART: &str = "aside.lpart";
 
 /// Where a part is written before its file is touched.
 #[derive(Default)]

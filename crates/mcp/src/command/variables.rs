@@ -1,6 +1,6 @@
 //! The part's variables, made, changed, renamed and deleted as the panel does.
 
-use larissa_part::{Files, PartDocument, Refused, VariableChange, VariableId};
+use larissa_part::{PartDocument, Refused, VariableChange, VariableId};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::json;
@@ -11,8 +11,8 @@ use crate::ceilings;
 use crate::measures::Size;
 use crate::refusal::Refusal;
 use crate::report::Report;
-use crate::session::Session;
 use crate::variable_words::{all_used_by, broken, name_of};
+use crate::workplace::Workplace;
 
 /// Makes a variable, or writes an existing one again, in one step. A size written as a formula over it ("width / 2" in set_dimension, a radius, a count) follows it. A name the part does not have makes a variable and is made; one it has changes it and makes nothing. Answers the `variable` and its `value`. Refused when the new value would break a size, or make a loop.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -43,8 +43,8 @@ pub struct DeleteVariable {
 }
 
 impl Carried for SetVariable {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let document = attempt.document();
             let (formula, value) = self.value.read(document)?;
             let (change, made) = match document.variables().named(&self.name) {
@@ -80,8 +80,8 @@ impl Carried for SetVariable {
 }
 
 impl Carried for RenameVariable {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let (variable, formula) = standing(attempt.document(), &self.name)?;
             if self.new_name == self.name {
                 return Err(Refusal::VariableAlreadySo(self.name));
@@ -98,8 +98,8 @@ impl Carried for RenameVariable {
 }
 
 impl Carried for DeleteVariable {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let (variable, _) = standing(attempt.document(), &self.name)?;
             changed(attempt, VariableChange::Erased { variable }, &self.name)?;
             Ok(Report::answering(json!({"variable": self.name})))

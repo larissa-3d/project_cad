@@ -1,6 +1,6 @@
 //! Taking away what is drawn, measured or held.
 
-use larissa_part::{Files, erasure_of};
+use larissa_part::erasure_of;
 use larissa_sketch::{Selection, Sketch};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -13,7 +13,7 @@ use crate::gone;
 use crate::names;
 use crate::refusal::Refusal;
 use crate::report::{Note, Report};
-use crate::session::Session;
+use crate::workplace::Workplace;
 
 /// Erases things of a sketch, in one step. What leans on them goes too, and a note `also_erased` names it: a point takes the lines and curves that end on it, a line its dimensions and its rules, an original its mirrored twin. The ends of a line erased stay. The numbers of dimensions and rules close up afterwards: describe the sketch again before naming one.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -26,8 +26,8 @@ pub struct Erase {
 }
 
 impl Carried for Erase {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let (erased, notes) = taken_away(attempt, self.sketch, &self.of, names::erasable)?;
             let mut report = Report::answering(json!({ "erased": erased }));
             report.notes = notes;

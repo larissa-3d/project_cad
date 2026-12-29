@@ -204,6 +204,26 @@ pub(crate) fn dimension(sketch: &Sketch, name: &str) -> Result<DimensionTarget, 
         .ok_or_else(|| Refusal::NotDrawn(name.to_string()))
 }
 
+/// The name of something selected in a sketch, or nothing when it is gone.
+pub(crate) fn of_selection(sketch: &Sketch, selection: &Selection) -> Option<String> {
+    match selection {
+        Selection::Element(element) => is_drawn(sketch, *element).then(|| of_element(*element)),
+        Selection::Cut(cut) => sketch
+            .live_corner_cuts()
+            .any(|(id, _)| id == *cut)
+            .then(|| of_cut(*cut)),
+        Selection::Dimension(target) => {
+            let mut laid = sketch.dimensions().iter();
+            laid.position(|laid| laid.target == *target)
+                .map(of_dimension)
+        }
+        Selection::Rule(rule) => {
+            let mut held = sketch.constraints().iter();
+            held.position(|held| held == rule).map(of_rule)
+        }
+    }
+}
+
 /// Anything of a sketch that can be erased.
 pub(crate) fn erasable(sketch: &Sketch, name: &str) -> Result<Selection, Refusal> {
     match kind_and_number(name) {

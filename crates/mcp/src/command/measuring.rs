@@ -1,7 +1,7 @@
 //! What the measure tool reads, of a drawing or of the matter: by names rather
 //! than by clicks, and changing nothing.
 
-use larissa_part::{Files, PartDocument};
+use larissa_part::PartDocument;
 use larissa_sketch::{
     DimensionPick, DimensionTarget, Element, Reading, RulePick, Sketch, point_and_trait, two_traits,
 };
@@ -14,7 +14,7 @@ use crate::names;
 use crate::place::Spot;
 use crate::refusal::Refusal;
 use crate::report::Report;
-use crate::session::Session;
+use crate::workplace::Workplace;
 
 mod of_the_body;
 
@@ -31,8 +31,10 @@ pub struct Measure {
 }
 
 impl Carried for Measure {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.look(|document| {
+    const ONLY_LOOKS: bool = true;
+
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.look(|document| {
             let read = match (self.sketch, &self.of, self.inside) {
                 (None, Some(of), None) => of_the_body::read(document, of)?,
                 (Some(number), Some(of), None) => {

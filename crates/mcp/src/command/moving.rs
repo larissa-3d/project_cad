@@ -1,7 +1,7 @@
 //! A point taken somewhere else, as a drag of it does.
 
 use larissa_part::dragging::{PointDrag, can_take, group_operation, pull_of, reshaped};
-use larissa_part::{Files, Operation, PointRef};
+use larissa_part::{Operation, PointRef};
 use larissa_sketch::{Constraint, Element, PointId, Sketch, SnapSettings, Support};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -15,7 +15,7 @@ use crate::names;
 use crate::place::{FALLS_ON, Landing, Place};
 use crate::refusal::Refusal;
 use crate::report::{Note, Report};
-use crate::session::Session;
+use crate::workplace::Workplace;
 
 /// Moves a point, and the drawing settles around it. A point held on a curve slides along it towards the place, unless let_go pulls it off. A place that falls on another point joins it, and one on a curve is held by it. A point held at the middle of a line carries the line, and the centre of an arc or of an ellipse carries the curve. When what holds the point keeps it from the place, a note `landed_elsewhere` says where it stands.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -39,8 +39,8 @@ const NO_GRID: SnapSettings = SnapSettings {
 };
 
 impl Carried for MovePoint {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let document = attempt.document();
             let sketch = names::sketch(document, self.sketch)?;
             let before = document.sketches()[sketch].clone();

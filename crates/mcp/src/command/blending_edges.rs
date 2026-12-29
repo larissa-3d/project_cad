@@ -1,7 +1,7 @@
 //! Edges of the part rounded or chamfered, and such a step changed.
 
 use larissa_part::history::BlendShape;
-use larissa_part::{Files, Formula, Operation, PartDocument, is_a_blend_size};
+use larissa_part::{Formula, Operation, PartDocument, is_a_blend_size};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -11,8 +11,8 @@ use crate::matter::{laid, laid_again};
 use crate::measures::{Size, kept_or};
 use crate::refusal::Refusal;
 use crate::report::Report;
-use crate::session::Session;
 use crate::steps;
+use crate::workplace::Workplace;
 
 /// Rounds or chamfers edges of the part, all at the same size, in one step. Edges inside a corner are filled as those outside are cut. Answers the `step` and the `volume` of the whole part in cubic millimetres. A size the faces have no room for is laid at the most they give, with a note `blend_reduced`.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -57,8 +57,8 @@ impl From<Shape> for BlendShape {
 }
 
 impl Carried for BlendEdges {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let document = attempt.document();
             if self.edges.is_empty() {
                 return Err(Refusal::NothingNamed);
@@ -80,8 +80,8 @@ fn a_size(document: &PartDocument, asked: &Size) -> Result<Formula, Refusal> {
 }
 
 impl Carried for ChangeEdgeBlend {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let document = attempt.document();
             let number = steps::operation(document, self.step)?;
             let Some(Operation::Blend { shape, size, .. }) = document.raised_as(number) else {

@@ -1,6 +1,6 @@
 //! Corners rounded or cut, several at once with the same values.
 
-use larissa_part::{DimensionOutcome, Files, NoFit, Outcome, PartDocument, cut_fits, cut_laid};
+use larissa_part::{DimensionOutcome, NoFit, Outcome, PartDocument, cut_fits, cut_laid};
 use larissa_sketch::{
     Corner, CornerCutId, CutShape, CutSide, Element, LengthOutcome, PointId, Sketch,
 };
@@ -15,7 +15,7 @@ use crate::measures::Size;
 use crate::names;
 use crate::refusal::Refusal;
 use crate::report::{Note, Report};
-use crate::session::Session;
+use crate::workplace::Workplace;
 
 /// A corner: the name of the point its two sides end at, such as "point 2", or the two sides themselves, such as {"between": ["line 1", "line 2"]}.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -141,8 +141,8 @@ pub struct ChamferCorners {
 }
 
 impl Carried for FilletCorners {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let values = CutValues {
                 radius: Some(&self.radius),
                 ..CutValues::default()
@@ -160,8 +160,8 @@ impl Carried for FilletCorners {
 }
 
 impl Carried for ChamferCorners {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let values = CutValues {
                 radius: None,
                 distance: self.distance.as_ref(),

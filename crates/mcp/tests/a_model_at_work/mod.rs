@@ -26,6 +26,7 @@ struct Inner {
     refusing_writes: Cell<bool>,
     writes: Cell<usize>,
     once_read: RefCell<Option<(PathBuf, Vec<u8>)>>,
+    links: RefCell<Vec<(PathBuf, PathBuf)>>,
 }
 
 /// One disk, shared by every model at work on it, and by the test.
@@ -39,7 +40,21 @@ impl Disk {
             refusing_writes: Cell::new(false),
             writes: Cell::new(0),
             once_read: RefCell::default(),
+            links: RefCell::default(),
         }))
+    }
+
+    /// `link` leads to the file at `path` from now on, as another spelling of
+    /// it, a relative path or a link would.
+    pub fn link(&self, link: &str, path: &Path) {
+        let named = (PathBuf::from(link), path.to_path_buf());
+        self.0.links.borrow_mut().push(named);
+    }
+
+    fn led_to(&self, path: &Path) -> PathBuf {
+        let links = self.0.links.borrow();
+        let found = links.iter().find(|(link, _)| link == path);
+        found.map_or(path, |(_, to)| to).to_path_buf()
     }
 
     pub fn refuse_writes(&self, refusing: bool) {
@@ -60,6 +75,8 @@ impl Disk {
 
 impl Files for Disk {
     fn read(&self, path: &Path) -> Result<Vec<u8>, FileError> {
+        let led_to = self.led_to(path);
+        let path = led_to.as_path();
         let found = self.0.files.read(path)?;
         let waiting = self.0.once_read.take();
         match waiting {
@@ -74,13 +91,17 @@ impl Files for Disk {
             true => Err(FileError::Refused(path.to_path_buf())),
             false => {
                 self.0.writes.set(self.0.writes.get() + 1);
-                self.0.files.write(path, bytes)
+                self.0.files.write(&self.led_to(path), bytes)
             }
         }
     }
 
     fn exists(&self, path: &Path) -> bool {
-        self.0.files.exists(path)
+        self.0.files.exists(&self.led_to(path))
+    }
+
+    fn is_same_file(&self, one: &Path, other: &Path) -> bool {
+        self.led_to(one) == self.led_to(other)
     }
 }
 

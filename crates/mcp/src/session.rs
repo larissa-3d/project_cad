@@ -1,35 +1,58 @@
-//! One model at work on one part: every command it gives is tried apart, then
-//! kept and saved, or dropped whole.
+//! One model at work on one part, where that part is: on the screen of a
+//! running application, which is given the command, or in its file, where every
+//! command is tried apart, then kept and saved, or dropped whole.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use chrono::{DateTime, Utc};
-use larissa_part::library::{self, Folder};
-use larissa_part::{Files, Folders, NotEditable, PartDocument, Picture, is_an_stl, part_file_in};
-use serde_json::json;
+use larissa_part::{Files, Folders, PartDocument, Picture};
 
-use crate::attempt::Attempt;
+use crate::application::{Application, Made, RunningApplication, Unanswered};
 use crate::called_off::{CalledOff, WhileWanted};
-use crate::ceilings::within_reach;
 use crate::command::Command;
-use crate::not_exported::NotExported;
-use crate::not_made_editable::NotMadeEditable;
 use crate::on_disk::OnDisk;
 use crate::pictures::{NothingToDrawWith, Pictures};
 use crate::refusal::Refusal;
-use crate::report::{Note, Report};
+use crate::report::Report;
+use crate::selection::NotSelected;
+
+mod in_the_file;
+
+/// How many times a command goes from the screen to the file and back, the user
+/// opening and closing the part meanwhile, before it is given up.
+const TIMES_TRIED: usize = 3;
 
 pub struct Session<F> {
     files: F,
     clock: fn() -> DateTime<Utc>,
     folder: Option<PathBuf>,
-    open: Option<OnDisk>,
+    open: Option<Open>,
     /// Whether the command being carried out is no longer wanted.
     called_off: CalledOff,
     pictures: Box<dyn Pictures + Send>,
     /// Whether a picture for the library was asked for and not drawn: the next
     /// would not be either, and each part would wait for it.
     cannot_picture: bool,
+    application: Application,
+}
+
+/// The part being worked on. Nothing is kept of one on the screen but where its
+/// file is: it changes there, and is read again once it is there no more.
+enum Open {
+    InItsFile(Box<OnDisk>),
+    OnTheScreen {
+        path: PathBuf,
+        mm_per_unit: Option<f64>,
+    },
+}
+
+impl Open {
+    fn path(&self) -> &std::path::Path {
+        match self {
+            Self::InItsFile(open) => open.path(),
+            Self::OnTheScreen { path, .. } => path,
+        }
+    }
 }
 
 impl<F: Files> Session<F> {
@@ -44,6 +67,7 @@ impl<F: Files> Session<F> {
             called_off: Box::new(|| false),
             pictures: Box::new(NothingToDrawWith),
             cannot_picture: false,
+            application: Application::none(),
         }
     }
 
@@ -56,191 +80,48 @@ impl<F: Files> Session<F> {
         }
     }
 
-    /// The part being worked on, as it was last read or saved.
+    /// The same, beside the application that may be running, `version` being
+    /// the build of this side. Without it, a session works as where none runs.
+    pub fn with_application(
+        self,
+        application: impl RunningApplication + Send + 'static,
+        version: &str,
+    ) -> Self {
+        Self {
+            application: Application::asked_by(Box::new(application), version),
+            ..self
+        }
+    }
+
+    /// The part being worked on in its file, as it was last read or saved;
+    /// nothing while it is on the screen.
     pub fn document(&self) -> Option<&PartDocument> {
-        self.open.as_ref().map(OnDisk::document)
-    }
-
-    pub(crate) fn create(
-        &mut self,
-        name: String,
-        folder: Option<PathBuf>,
-    ) -> Result<Report, Refusal> {
-        let folder = folder
-            .or_else(|| self.folder.clone())
-            .ok_or(Refusal::NowhereToSave)?;
-        let files = WhileWanted {
-            files: &self.files,
-            called_off: &self.called_off,
-        };
-        let made = OnDisk::create(&files, &folder, &name, (self.clock)())?;
-        let mut report = self.now_open(made);
-        if self.document().is_some_and(|part| part.name() != name) {
-            report.notes.push(Note::NameTaken { asked: name });
+        match &self.open {
+            Some(Open::InItsFile(open)) => Some(open.document()),
+            _ => None,
         }
-        Ok(report)
-    }
-
-    /// A part's own file, or one of another program's told by its extension:
-    /// an STL says no unit, and asks for `mm_per_unit`, which no other takes.
-    pub(crate) fn open(
-        &mut self,
-        path: PathBuf,
-        mm_per_unit: Option<f64>,
-    ) -> Result<Report, Refusal> {
-        match (is_an_stl(&path), mm_per_unit) {
-            (true, None) => return Err(Refusal::NoUnit),
-            (true, Some(unit)) if unit <= 0.0 => return Err(Refusal::NoSuchUnit(unit)),
-            (true, Some(unit)) => drop(within_reach(unit)?),
-            (false, Some(_)) => return Err(Refusal::UnitSaidAlready),
-            _ => {}
-        }
-        // The same part again: its picture goes in the file before it is read.
-        let is_the_open_one = |open: &OnDisk| self.files.is_same_file(open.path(), &path);
-        if self.open.as_ref().is_some_and(is_the_open_one) {
-            self.leave();
-        }
-        let read = OnDisk::open(&self.files, path, mm_per_unit, (self.clock)())?;
-        if (self.called_off)() {
-            return Err(Refusal::CalledOff);
-        }
-        Ok(self.now_open(read))
-    }
-
-    /// Makes a part of the import that is open and opens it in its place, once
-    /// it is on the disk.
-    pub(crate) fn make_editable(&mut self, path: Option<PathBuf>) -> Result<Report, Refusal> {
-        let open = self.open.as_ref().ok_or(Refusal::NoPartOpen)?;
-        let document = open.document();
-        if !document.is_reference() {
-            return Err(NotMadeEditable::AlreadySo.into());
-        }
-        let path = path
-            .or_else(|| part_file_in(self.folder.as_deref()?, document.name()))
-            .ok_or(NotMadeEditable::NoPath)?;
-        let files = WhileWanted {
-            files: &self.files,
-            called_off: &self.called_off,
-        };
-        let now = (self.clock)();
-        let pictured = thumbnail(self.pictures.as_mut(), &mut self.cannot_picture);
-        let made = open
-            .made_editable(&files, path, now, pictured)
-            .map_err(NotMadeEditable::from)?;
-        Ok(self.now_open(made))
-    }
-
-    /// Writes what `work` makes of the part at `path`, for another program:
-    /// never over the file the open part was read from, and over another only
-    /// when asked. The part is written as its file holds it, read again first
-    /// when something else changed it.
-    pub(crate) fn export(
-        &mut self,
-        path: &Path,
-        overwrite: bool,
-        work: impl FnOnce(&PartDocument) -> Result<Vec<u8>, NotExported>,
-    ) -> Result<Report, Refusal> {
-        let now = (self.clock)();
-        let open = self.open.as_mut().ok_or(Refusal::NoPartOpen)?;
-        if self.files.is_same_file(open.path(), path) {
-            return Err(NotExported::OverTheOpenFile(path.to_path_buf()).into());
-        }
-        if self.files.exists(path) && !overwrite {
-            return Err(NotExported::AlreadyThere(path.to_path_buf()).into());
-        }
-        open.read_again_if_changed(&self.files, now)?;
-        let bytes = work(open.document())?;
-        let files = WhileWanted {
-            files: &self.files,
-            called_off: &self.called_off,
-        };
-        files.write(path, &bytes)?;
-        let mut report = Report::answering(json!({ "path": path }));
-        report.notes.extend(open.say_it_was_read_again());
-        Ok(report)
     }
 
     /// Leaves the open part with its picture for the library, when the session
     /// changed it: at another part, and at the end. It stays open.
     pub fn leave(&mut self) {
         let pictured = thumbnail(self.pictures.as_mut(), &mut self.cannot_picture);
-        if let Some(open) = &mut self.open {
-            open.picture_what_changed(&self.files, (self.clock)(), pictured);
+        if let Some(Open::InItsFile(open)) = &mut self.open {
+            let path = open.path().to_path_buf();
+            let (files, application) = (&self.files, &mut self.application);
+            let lets_write = || {
+                application
+                    .lets_write_the_part(files, &path, &|| false)
+                    .is_ok()
+            };
+            open.picture_what_changed(files, (self.clock)(), pictured, lets_write);
         }
-    }
-
-    fn now_open(&mut self, part: OnDisk) -> Report {
-        self.leave();
-        let document = part.document();
-        let answer = json!({
-            "name": document.name(),
-            "path": part.path(),
-            "reference": document.is_reference(),
-        });
-        self.open = Some(part);
-        Report::answering(answer)
-    }
-
-    /// Answers from the part as it stands, changing nothing: not the part,
-    /// what can be redone, nor the file. A file something else changed is read
-    /// again first, and the report says so; one that is gone, or no longer
-    /// reads, refuses it as it refuses a change.
-    pub(crate) fn look(
-        &mut self,
-        work: impl FnOnce(&PartDocument) -> Result<Report, Refusal>,
-    ) -> Result<Report, Refusal> {
-        self.look_with(|document, _| work(document))
-    }
-
-    /// The same, with what draws the part.
-    pub(crate) fn look_with(
-        &mut self,
-        work: impl FnOnce(&PartDocument, &mut dyn Pictures) -> Result<Report, Refusal>,
-    ) -> Result<Report, Refusal> {
-        let now = (self.clock)();
-        let open = self.open.as_mut().ok_or(Refusal::NoPartOpen)?;
-        open.read_again_if_changed(&self.files, now)?;
-        let mut report = work(open.document(), self.pictures.as_mut())?;
-        report.notes.extend(open.say_it_was_read_again());
-        Ok(report)
-    }
-
-    /// Tries `work` on a copy of the part. What it did is one step of the
-    /// history, saved at once; a refusal, its own or the disk's, drops the
-    /// copy. A reference is refused before anything is looked at.
-    pub(crate) fn change(
-        &mut self,
-        work: impl FnOnce(&mut Attempt<'_>) -> Result<Report, Refusal>,
-    ) -> Result<Report, Refusal> {
-        let open = self.open.as_mut().ok_or(Refusal::NoPartOpen)?;
-        if open.document().is_reference() {
-            return Err(match open.document().why_not_editable() {
-                Some(NotEditable::Triangles) => Refusal::ReferenceMesh,
-                _ => Refusal::ReferencePart,
-            });
-        }
-        let now = (self.clock)();
-        open.as_last_seen(&self.files, now)?;
-        let mut attempt = Attempt::on(open.document());
-        let mut report = work(&mut attempt)?;
-        let (document, besides) = attempt.kept();
-        report.notes.extend(besides.notes);
-        if let Some(volume) = besides.volume {
-            report.answer_also("volume", volume);
-        }
-        let files = WhileWanted {
-            files: &self.files,
-            called_off: &self.called_off,
-        };
-        open.save(&files, document, now)?;
-        report.notes.extend(open.say_it_was_read_again());
-        Ok(report)
     }
 }
 
 impl<F: Files + Folders> Session<F> {
-    /// Does what is asked and saves it, or says why not and leaves the part,
-    /// what can be redone and the file as they were.
+    /// Does what is asked, on the screen or in the file, or says why not and
+    /// leaves the part, what can be redone and the file as they were.
     pub fn carry_out(&mut self, command: Command) -> Result<Report, Refusal> {
         self.carry_out_unless(|| false, command)
     }
@@ -252,20 +133,69 @@ impl<F: Files + Folders> Session<F> {
         called_off: impl Fn() -> bool + Send + 'static,
         command: Command,
     ) -> Result<Report, Refusal> {
-        if called_off() {
-            return Err(Refusal::CalledOff);
-        }
         self.called_off = Box::new(called_off);
-        command.carried_out(self)
+        self.is_still_wanted()?;
+        self.application.look(&self.called_off)?;
+        if self.application.is_stopped() && !command.only_looks() {
+            return Err(Refusal::Stopped);
+        }
+        if command.is_about_files() {
+            return command.carried_out(self);
+        }
+        for _ in 0..TIMES_TRIED {
+            if let Some(report) = self.done_on_the_screen(&command)? {
+                return Ok(report);
+            }
+            if self.open.is_some() && command.takes_what_is_selected() {
+                return Err(NotSelected::NotOnTheScreen.into());
+            }
+            match command.clone().carried_out(self) {
+                Err(Refusal::Unanswered(Unanswered::OpenedMeanwhile)) => {}
+                answered => return answered,
+            }
+        }
+        Err(Unanswered::OpenedMeanwhile.into())
     }
 
-    /// The parts of a folder and of those under it, by default the folder a new
-    /// part goes in.
-    pub(crate) fn library(&self, folder: Option<PathBuf>) -> Result<Folder, Refusal> {
-        let folder = folder
-            .or_else(|| self.folder.clone())
-            .ok_or(Refusal::NowhereToSave)?;
-        Ok(library::read(&self.files, &folder)?)
+    fn is_still_wanted(&self) -> Result<(), Refusal> {
+        match (self.called_off)() {
+            true => Err(Refusal::CalledOff),
+            false => Ok(()),
+        }
+    }
+
+    /// Has the application do it, when it shows the part. Nothing when it does
+    /// not, or no longer: the file is worked on then.
+    fn done_on_the_screen(&mut self, command: &Command) -> Result<Option<Report>, Refusal> {
+        let Some(open) = &self.open else {
+            return Ok(None);
+        };
+        let Some(shown) = self.application.shows(&self.files, open.path()) else {
+            return Ok(None);
+        };
+        let path = shown.path.clone();
+        self.open = Some(Open::OnTheScreen {
+            path: path.clone(),
+            mm_per_unit: shown.mm_per_unit,
+        });
+        self.is_still_wanted()?;
+        if let Some(to) = command.exports() {
+            to.may_be_written(&self.files, &path)?;
+        }
+        let answered = self.application.give(&path, command, &self.called_off)?;
+        let Some(Made { report, file }) = answered else {
+            return Ok(None);
+        };
+        if let Some(to) = command.exports() {
+            let bytes = file.ok_or(Unanswered::Unreadable)?;
+            self.application.lets_write(&self.called_off)?;
+            let files = WhileWanted {
+                files: &self.files,
+                called_off: &self.called_off,
+            };
+            files.write(to.path, &bytes)?;
+        }
+        Ok(Some(report))
     }
 }
 

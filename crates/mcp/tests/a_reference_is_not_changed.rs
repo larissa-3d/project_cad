@@ -20,7 +20,8 @@ use larissa_mcp::Command;
 use serde_json::{Value, json};
 
 /// Reading, measuring, and what is done to files rather than to the part.
-const CHANGES_NO_PART: [&str; 13] = [
+const CHANGES_NO_PART: [&str; 14] = [
+    "read_selection",
     "read_part",
     "look_at_part",
     "create_part",

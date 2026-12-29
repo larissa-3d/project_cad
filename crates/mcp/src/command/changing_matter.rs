@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use larissa_part::{Files, Formula, Operation, PartDocument};
+use larissa_part::{Formula, Operation, PartDocument};
 use larissa_sketch::Area;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -16,8 +16,8 @@ use crate::measures::{Size, kept_or};
 use crate::place::Spot;
 use crate::refusal::Refusal;
 use crate::report::Report;
-use crate::session::Session;
 use crate::steps;
+use crate::workplace::Workplace;
 
 /// Changes an extrusion already made, in one more step of the history that one undo takes back. The step keeps its number and its place, what is left out stays as it stands now, and the steps after it are built again on it: notes say which no longer hold. Answers the `step` changed and the `volume` of the whole part in cubic millimetres. Refused when the step would add or remove nothing, or cannot be built.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -50,8 +50,8 @@ pub struct ChangeRevolution {
 }
 
 impl Carried for ChangeExtrusion {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let document = attempt.document();
             let number = steps::operation(document, self.step)?;
             let Some(
@@ -84,8 +84,8 @@ impl Carried for ChangeExtrusion {
 }
 
 impl Carried for ChangeRevolution {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let document = attempt.document();
             let number = steps::operation(document, self.step)?;
             let Some(

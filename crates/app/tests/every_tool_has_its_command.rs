@@ -223,7 +223,7 @@ answered!(for_an_operation, the_operations, Operation, {
 });
 
 /// The commands of a model that answer neither table, and what they are for.
-const BESIDES: [(&str, &str); 10] = [
+const BESIDES: [(&str, &str); 11] = [
     ("create_part", "the start screen's « Créer »"),
     ("open_part", "the library's column, and « Importer »"),
     ("list_parts", "the library's column, read"),
@@ -236,6 +236,7 @@ const BESIDES: [(&str, &str); 10] = [
         "the Part panel, the history and the view, read",
     ),
     ("look_at_part", "the view, seen"),
+    ("read_selection", "what the user selected, read"),
     ("go_back_to_step", "a click on a line of the history"),
 ];
 

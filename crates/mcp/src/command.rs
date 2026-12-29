@@ -1,15 +1,17 @@
 //! The one table of the commands: what each is called, what it takes and what
 //! carries it out. A tool listed is a tool handled, since both are read here.
 
-use larissa_part::{Files, Folders};
+use larissa_part::PartDocument;
 use schemars::JsonSchema;
 use schemars::generate::SchemaSettings;
-use serde::de::DeserializeOwned;
+use serde::de::{DeserializeOwned, Error};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Map, Value};
 
 use crate::refusal::Refusal;
 use crate::report::Report;
-use crate::session::Session;
+use crate::selection::{self, Selected};
+use crate::workplace::{Export, Workplace};
 
 mod arcs;
 mod blending_edges;
@@ -39,6 +41,7 @@ mod rectangle;
 mod resizing;
 mod rules;
 mod sections;
+mod selecting;
 mod sketch;
 mod variables;
 
@@ -70,14 +73,23 @@ use rectangle::DrawRectangle;
 use resizing::ResizeCurve;
 use rules::{AddRule, MergePoints};
 use sections::{ChangeSection, DeleteSection, SaveSection};
+use selecting::ReadSelection;
 use sketch::StartSketch;
 use variables::{DeleteVariable, RenameVariable, SetVariable};
 
+/// Something a model asks, with its arguments: as it gave them, which is how
+/// the command is handed to the application, and as they were read.
+#[derive(Clone, Debug)]
+pub struct Command {
+    name: &'static str,
+    arguments: Value,
+    asked: Box<Asked>,
+}
+
 macro_rules! commands {
     ($($name:ident: $asked:ident,)+) => {
-        /// Something a model asks, with its arguments.
         #[derive(Clone, Debug)]
-        pub enum Command {
+        enum Asked {
             $($asked($asked),)+
         }
 
@@ -90,17 +102,43 @@ macro_rules! commands {
             /// The command of that name with these arguments, a JSON object.
             pub fn read(name: &str, arguments: Value) -> Result<Self, Refusal> {
                 match name {
-                    $(stringify!($name) => arguments_of(name, arguments).map(Self::$asked),)+
+                    $(stringify!($name) => Ok(Self {
+                        name: stringify!($name),
+                        asked: Box::new(Asked::$asked(arguments_of(name, &arguments)?)),
+                        arguments,
+                    }),)+
                     _ => Err(Refusal::UnknownCommand(name.to_string())),
                 }
             }
 
-            pub(crate) fn carried_out<F: Files + Folders>(
+            pub(crate) fn carried_out(
                 self,
-                session: &mut Session<F>,
+                workplace: &mut impl Workplace,
             ) -> Result<Report, Refusal> {
-                match self {
-                    $(Self::$asked(asked) => asked.carried_out(session),)+
+                match *self.asked {
+                    $(Asked::$asked(asked) => asked.carried_out(workplace),)+
+                }
+            }
+
+            /// Whether it neither changes a part nor writes a file.
+            pub(crate) fn only_looks(&self) -> bool {
+                match *self.asked {
+                    $(Asked::$asked(_) => $asked::ONLY_LOOKS,)+
+                }
+            }
+
+            /// Whether it is about the files there are, and so never of the
+            /// part on the screen.
+            pub(crate) fn is_about_files(&self) -> bool {
+                match *self.asked {
+                    $(Asked::$asked(_) => $asked::IS_ABOUT_FILES,)+
+                }
+            }
+
+            /// The file it writes for another program, if it is an export.
+            pub(crate) fn exports(&self) -> Option<Export<'_>> {
+                match &*self.asked {
+                    $(Asked::$asked(asked) => asked.exports(),)+
                 }
             }
         }
@@ -114,6 +152,7 @@ commands! {
     list_parts: ListParts,
     read_part: ReadPart,
     look_at_part: LookAtPart,
+    read_selection: ReadSelection,
     describe_part: DescribePart,
     describe_body: DescribeBody,
     measure: Measure,
@@ -180,9 +219,62 @@ pub struct Tool {
     pub input_schema: Map<String, Value>,
 }
 
-/// What the arguments of a command do once read.
+impl Command {
+    pub(crate) fn takes_what_is_selected(&self) -> bool {
+        selection::is_named_in(&self.arguments)
+    }
+
+    /// The same command, `selected` replaced by the names of what is.
+    pub(crate) fn naming(self, selected: &Selected, part: &PartDocument) -> Result<Self, Refusal> {
+        match self.takes_what_is_selected() {
+            true => Self::read(
+                self.name,
+                selection::named_in(&self.arguments, selected, part)?,
+            ),
+            false => Ok(self),
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct Written<'a> {
+    name: &'a str,
+    arguments: &'a Value,
+}
+
+#[derive(Deserialize)]
+struct Heard {
+    name: String,
+    arguments: Value,
+}
+
+impl Serialize for Command {
+    fn serialize<S: Serializer>(&self, to: S) -> Result<S::Ok, S::Error> {
+        let Self {
+            name, arguments, ..
+        } = self;
+        Written { name, arguments }.serialize(to)
+    }
+}
+
+impl<'de> Deserialize<'de> for Command {
+    fn deserialize<D: Deserializer<'de>>(from: D) -> Result<Self, D::Error> {
+        let Heard { name, arguments } = Heard::deserialize(from)?;
+        Self::read(&name, arguments).map_err(D::Error::custom)
+    }
+}
+
+/// What the arguments of a command do once read. A command is taken for one
+/// that changes the part unless it says otherwise.
 trait Carried {
-    fn carried_out<F: Files + Folders>(self, session: &mut Session<F>) -> Result<Report, Refusal>;
+    const ONLY_LOOKS: bool = false;
+    const IS_ABOUT_FILES: bool = false;
+
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal>;
+
+    fn exports(&self) -> Option<Export<'_>> {
+        None
+    }
 }
 
 impl Tool {
@@ -210,8 +302,8 @@ impl Tool {
     }
 }
 
-fn arguments_of<A: DeserializeOwned>(name: &str, arguments: Value) -> Result<A, Refusal> {
-    serde_json::from_value(arguments).map_err(|error| {
+fn arguments_of<A: DeserializeOwned>(name: &str, arguments: &Value) -> Result<A, Refusal> {
+    A::deserialize(arguments).map_err(|error| {
         let reason = error.to_string();
         // Of a value that may be of several kinds, serde names the Rust type.
         match reason.contains("untagged") {

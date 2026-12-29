@@ -4,7 +4,6 @@
 use std::path::PathBuf;
 
 use larissa_part::library::Folder;
-use larissa_part::{Files, Folders};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -12,7 +11,7 @@ use serde_json::{Value, json};
 use super::Carried;
 use crate::refusal::Refusal;
 use crate::report::Report;
-use crate::session::Session;
+use crate::workplace::Workplace;
 
 /// Makes a new, empty part, saves it and works on it from then on. Every command that changes it afterwards saves it again.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -24,13 +23,13 @@ pub struct CreatePart {
     folder: Option<PathBuf>,
 }
 
-/// Opens a part file (.lpart), or a STEP or an STL file another program wrote, and works on it from then on. The part open before is already saved. Answers its `name`, its `path` and `reference`: true for a STEP or an STL, which is described, measured and exported, and which nothing changes; make_import_editable makes a part of a STEP.
+/// Opens a part file (.lpart), or a STEP or an STL file another program wrote, and works on it from then on. With no `path`, the part on the screen of the application, the one the user sees. The part open before is already saved. Answers its `name`, its `path` and `reference`: true for a STEP or an STL, which is described, measured and exported, and which nothing changes; make_import_editable makes a part of a STEP.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct OpenPart {
-    /// The absolute path of the file, ending in .lpart, .step, .stp or .stl.
-    path: PathBuf,
-    /// For an STL file, which says no unit, and for it alone: how many millimetres one of its numbers is worth, 1 when it was written in millimetres, 25.4 in inches.
+    /// The absolute path of the file, ending in .lpart, .step, .stp or .stl. Left out, the part on the screen.
+    path: Option<PathBuf>,
+    /// For an STL file, which says no unit, and for it alone, unless it is on the screen already: how many millimetres one of its numbers is worth, 1 when it was written in millimetres, 25.4 in inches.
     mm_per_unit: Option<f64>,
 }
 
@@ -51,26 +50,36 @@ pub struct ListParts {
 }
 
 impl Carried for CreatePart {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.create(self.name, self.folder)
+    const IS_ABOUT_FILES: bool = true;
+
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.create(self.name, self.folder)
     }
 }
 
 impl Carried for OpenPart {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.open(self.path, self.mm_per_unit)
+    const IS_ABOUT_FILES: bool = true;
+    const ONLY_LOOKS: bool = true;
+
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.open(self.path, self.mm_per_unit)
     }
 }
 
 impl Carried for MakeImportEditable {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.make_editable(self.path)
+    const IS_ABOUT_FILES: bool = true;
+
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.make_editable(self.path)
     }
 }
 
 impl Carried for ListParts {
-    fn carried_out<F: Files + Folders>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        let library = session.library(self.folder)?;
+    const IS_ABOUT_FILES: bool = true;
+    const ONLY_LOOKS: bool = true;
+
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        let library = workplace.library(self.folder)?;
         let mut parts = Vec::new();
         listed(&library, &mut parts);
         Ok(Report::answering(

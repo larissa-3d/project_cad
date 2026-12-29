@@ -1,6 +1,6 @@
 //! A rectangle, as the application's tool draws one.
 
-use larissa_part::{Files, shapes};
+use larissa_part::shapes;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -9,7 +9,7 @@ use crate::names;
 use crate::place::{Landed, Place};
 use crate::refusal::Refusal;
 use crate::report::Report;
-use crate::session::Session;
+use crate::workplace::Workplace;
 
 /// Draws a rectangle along the sketch's axes from one corner to the opposite one: four corner points, four sides, and the three right angles that make it a rectangle, in one step. A corner laid on a point already there joins it. Its width and height are not dimensioned: use set_dimension for that.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -27,8 +27,8 @@ pub struct DrawRectangle {
 }
 
 impl Carried for DrawRectangle {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let sketch = names::sketch(attempt.document(), self.sketch)?;
             let landed = Landed::of(attempt.document(), sketch, &[&self.corner, &self.opposite])?;
             let (corner, opposite) = (landed.given(0), landed.given(1));

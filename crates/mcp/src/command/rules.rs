@@ -1,6 +1,6 @@
 //! Rules laid on what is drawn, and two points made one.
 
-use larissa_part::{Files, NoRule, Operation, rule_asked};
+use larissa_part::{NoRule, Operation, rule_asked};
 use larissa_sketch::{Element, PointId, Rule, RulePick, Sketch};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -12,7 +12,7 @@ use crate::gone;
 use crate::names;
 use crate::refusal::Refusal;
 use crate::report::{Note, Report};
-use crate::session::Session;
+use crate::workplace::Workplace;
 
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -65,8 +65,8 @@ pub struct AddRule {
 }
 
 impl Carried for AddRule {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let sketch = names::sketch(attempt.document(), self.sketch)?;
             let before = attempt.document().sketches()[sketch].clone();
             let picks = self
@@ -142,8 +142,8 @@ pub struct MergePoints {
 }
 
 impl Carried for MergePoints {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let sketch = names::sketch(attempt.document(), self.sketch)?;
             let drawing = &attempt.document().sketches()[sketch];
             let kept = names::point(drawing, &self.kept)?;

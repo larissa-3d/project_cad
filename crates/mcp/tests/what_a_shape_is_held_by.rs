@@ -80,7 +80,7 @@ fn a_line_in_the_open_says_neither() {
 
     assert_eq!(
         report,
-        json!({"made": ["point 1", "point 2", "line 1"]}),
+        json!({"done": "in the file", "made": ["point 1", "point 2", "line 1"]}),
         "{report}"
     );
 }

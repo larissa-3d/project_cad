@@ -1,7 +1,7 @@
 //! Fillets and chamfers changed once they are laid.
 
+use larissa_part::Operation;
 use larissa_part::history::CutChange;
-use larissa_part::{Files, Operation};
 use larissa_sketch::{Corner, CornerCutId, Selection, Sketch};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -15,7 +15,7 @@ use crate::measures::Size;
 use crate::names;
 use crate::refusal::Refusal;
 use crate::report::Report;
-use crate::session::Session;
+use crate::workplace::Workplace;
 
 /// Changes a fillet or a chamfer already laid. Either its values, which every cut laid by the same command takes with it: radius for a fillet, and for a chamfer those it was laid with, distance, or first_distance and second_distance, or along and angle. Or construction, for that one cut. The answer names the cuts that changed. To turn a fillet into a chamfer or a chamfer into another kind, cut the corner again.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -42,8 +42,8 @@ pub struct ChangeCornerCut {
 }
 
 impl Carried for ChangeCornerCut {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let document = attempt.document();
             let sketch = names::sketch(document, self.sketch)?;
             let before = document.sketches()[sketch].clone();
@@ -120,8 +120,8 @@ pub struct RemoveCornerCuts {
 }
 
 impl Carried for RemoveCornerCuts {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let read =
                 |drawing: &Sketch, name: &str| names::corner_cut(drawing, name).map(Selection::Cut);
             let (removed, notes) = taken_away(attempt, self.sketch, &self.cuts, read)?;
@@ -143,8 +143,8 @@ pub struct SwapChamferSides {
 }
 
 impl Carried for SwapChamferSides {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let sketch = names::sketch(attempt.document(), self.sketch)?;
             let drawing = &attempt.document().sketches()[sketch];
             let cut = names::corner_cut(drawing, &self.cut)?;

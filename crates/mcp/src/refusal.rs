@@ -1,7 +1,9 @@
 //! Why a command was not carried out, said to the model that gave it.
 
-use larissa_part::{FileError, PartFileError, Unreadable, Unusable};
+use larissa_part::{FileError, PartFileError};
 
+use crate::application::{Busy, Unanswered};
+use crate::bad_formula::BadFormula;
 use crate::cut_values::CutKind;
 use crate::file_words::FileWhy;
 use crate::not_built::NotBuilt;
@@ -9,6 +11,7 @@ use crate::not_exported::NotExported;
 use crate::not_made_editable::NotMadeEditable;
 use crate::not_shown::NotShown;
 use crate::place::Spot;
+use crate::selection::NotSelected;
 use crate::variable_words::NameWhy;
 
 /// Nothing is left of a command refused: not in the part, not in its file.
@@ -319,6 +322,20 @@ pub enum Refusal {
     NotExported(#[from] NotExported),
     #[error(transparent)]
     NotShown(#[from] NotShown),
+    #[error(transparent)]
+    NotSelected(#[from] NotSelected),
+    #[error(transparent)]
+    Unanswered(#[from] Unanswered),
+    #[error("{0}")]
+    SaidByTheApplication(String),
+    #[error("nothing was done, the user is busy on this part, {0}: try again in a moment")]
+    UserBusy(Busy),
+    #[error("nothing was done, the user kept changing the part meanwhile: try again")]
+    ChangedMeanwhile,
+    #[error("the command is about files: the server does it, and never the application")]
+    AboutFiles,
+    #[error("the user stopped you: change nothing more, and ask the user what to do")]
+    Stopped,
     #[error("the part does not take that step")]
     NotTaken,
     #[error("{asked} steps cannot be undone: {possible} can")]
@@ -342,52 +359,5 @@ impl From<PartFileError> for Refusal {
 impl From<FileError> for Refusal {
     fn from(error: FileError) -> Self {
         Self::File(FileWhy::Disk(error))
-    }
-}
-
-/// Why a size written as a formula cannot be used.
-#[derive(Clone, Debug, PartialEq, thiserror::Error)]
-pub enum BadFormula {
-    #[error("it is empty")]
-    Empty,
-    #[error("the part has no variable named {0}: set_variable makes it")]
-    UnknownName(String),
-    #[error("a formula cannot hold '{0}'")]
-    StrayCharacter(char),
-    #[error("a value is missing before '{0}'")]
-    MissingValue(char),
-    #[error("a value is missing at the end")]
-    MissingLastValue,
-    #[error("an operator is missing between two values")]
-    MissingOperator,
-    #[error("a parenthesis is not closed")]
-    Unclosed,
-    #[error("a parenthesis is closed that was never opened")]
-    Unopened,
-    #[error("it holds at most {0} parentheses and signs one inside another: split it in variables")]
-    TooDeep(usize),
-    #[error("it holds at most {0} numbers and variables: split it in several variables")]
-    TooLong(usize),
-    #[error("it comes to no number, as a division by zero does")]
-    NoNumber,
-}
-
-impl From<Unusable> for BadFormula {
-    fn from(unusable: Unusable) -> Self {
-        match unusable {
-            Unusable::NoNumber => Self::NoNumber,
-            Unusable::Unreadable(reason) => match reason {
-                Unreadable::Empty => Self::Empty,
-                Unreadable::UnknownName(name) => Self::UnknownName(name),
-                Unreadable::StrayCharacter(character) => Self::StrayCharacter(character),
-                Unreadable::MissingValue(Some(instead)) => Self::MissingValue(instead),
-                Unreadable::MissingValue(None) => Self::MissingLastValue,
-                Unreadable::MissingOperator => Self::MissingOperator,
-                Unreadable::Unclosed => Self::Unclosed,
-                Unreadable::Unopened => Self::Unopened,
-                Unreadable::TooDeep { most } => Self::TooDeep(most),
-                Unreadable::TooLong { most } => Self::TooLong(most),
-            },
-        }
     }
 }

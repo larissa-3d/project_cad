@@ -5,6 +5,7 @@ use rmcp::ErrorData;
 use rmcp::model::{CallToolResult, ContentBlock};
 use serde_json::Value;
 
+use crate::base64;
 use crate::pictures::{Shown, View};
 use crate::report::Report;
 
@@ -53,26 +54,7 @@ pub(crate) fn of(mut report: Report) -> Result<CallToolResult, ErrorData> {
     blocks.extend(told.map(ContentBlock::text));
     for Shown { view, png } in pictures {
         blocks.push(ContentBlock::text(SeenFrom::from(view).to_string()));
-        blocks.push(ContentBlock::image(base64(&png), "image/png"));
+        blocks.push(ContentBlock::image(base64::written(&png), "image/png"));
     }
     Ok(CallToolResult::success(blocks))
-}
-
-const DIGITS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-
-/// How the protocol carries the bytes of a picture.
-fn base64(bytes: &[u8]) -> String {
-    let mut text = String::with_capacity(bytes.len().div_ceil(3) * 4);
-    for three in bytes.chunks(3) {
-        let held = (0..3).fold(0, |held, rank| {
-            held << 8 | u32::from(three.get(rank).copied().unwrap_or(0))
-        });
-        for digit in 0..4 {
-            text.push(match digit <= three.len() {
-                true => DIGITS[(held >> (18 - 6 * digit) & 63) as usize] as char,
-                false => '=',
-            });
-        }
-    }
-    text
 }

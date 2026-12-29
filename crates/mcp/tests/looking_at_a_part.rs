@@ -479,5 +479,5 @@ fn looking_changes_nothing_and_the_report_holds_no_picture() {
     assert_eq!(before, model.standing(), "looking wrote something");
     let said = serde_json::to_value(&report).expect("a report is written");
     let fields: Vec<&String> = said.as_object().expect("an object").keys().collect();
-    assert_eq!(fields, ["answer"], "{said}");
+    assert_eq!(fields, ["answer", "done"], "{said}");
 }

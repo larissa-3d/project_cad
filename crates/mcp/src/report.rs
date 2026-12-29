@@ -3,13 +3,15 @@
 
 use larissa_part::Capped;
 use schemars::JsonSchema;
-use serde::Serialize;
+use serde::de::Error;
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Value, json};
 
 use crate::pictures::Shown;
 
-/// Builds parts for the Larissa 3D application. Each command is one step of the history of the open part, saved at once, or is refused with a sentence and changes nothing. A report holds, each left out when there is nothing to say:
-#[derive(Clone, Debug, Default, PartialEq, Serialize, JsonSchema)]
+/// Builds parts for the Larissa 3D application. Each command is one step of the history of the open part, saved at once, or is refused with a sentence and changes nothing. A part open in the application is worked on there, before the user's eyes, and any other in its file: nothing has to be said for it. `selected` goes for a name wherever a face, an edge, a corner or a thing drawn is named: what the user selected there, as in "this face". A report holds, each left out when there is nothing to say:
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(default)]
 pub struct Report {
     /// The names of what was made, to give to the commands that follow.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -29,6 +31,39 @@ pub struct Report {
     /// They go beside the report, and never in its text.
     #[serde(skip)]
     pub pictures: Vec<Shown>,
+    /// Where the command was done: "on the screen", on the part open in the application, or "in the file".
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(with = "Option<String>")]
+    pub done: Option<Where>,
+}
+
+/// Written as it is said.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum Where {
+    #[error("on the screen")]
+    OnTheScreen,
+    #[error("in the file")]
+    InTheFile,
+}
+
+#[derive(Debug, thiserror::Error)]
+#[error("{0} is no place a command is done")]
+struct Nowhere(String);
+
+impl Serialize for Where {
+    fn serialize<S: Serializer>(&self, to: S) -> Result<S::Ok, S::Error> {
+        to.collect_str(self)
+    }
+}
+
+impl<'de> Deserialize<'de> for Where {
+    fn deserialize<D: Deserializer<'de>>(from: D) -> Result<Self, D::Error> {
+        let said = String::deserialize(from)?;
+        [Self::OnTheScreen, Self::InTheFile]
+            .into_iter()
+            .find(|place| place.to_string() == said)
+            .ok_or_else(|| D::Error::custom(Nowhere(said)))
+    }
 }
 
 impl Report {
@@ -57,7 +92,7 @@ impl Report {
 const HARMLESS_LEAN: f64 = 1e-6;
 
 /// The notes there are, by what `note` says. A command that comes with one was carried out all the same:
-#[derive(Clone, Debug, PartialEq, Serialize, JsonSchema)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "note", rename_all = "snake_case")]
 pub enum Note {
     /// The part had no scale, and has one from now on: one unit as it was drawn is worth that many millimetres, and every coordinate is read in them.

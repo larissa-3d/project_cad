@@ -1,7 +1,7 @@
 //! Starting a sketch, on whatever a sketch is laid on.
 
 use larissa_part::history::FaceAnchor;
-use larissa_part::{Files, Operation, PartDocument};
+use larissa_part::{Operation, PartDocument};
 use larissa_sketch::WorkPlane;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -13,7 +13,7 @@ use crate::names;
 use crate::refusal::Refusal;
 use crate::report::Report;
 use crate::section_names;
-use crate::session::Session;
+use crate::workplace::Workplace;
 
 /// Starts an empty sketch on a plane of the origin, on a flat face of the part or on a section it keeps, one of the three. Makes the sketch, by the number the drawing commands name it by, and answers how it lies in the part: its `origin` in millimetres, its `x_axis` and `y_axis`, and its `normal`. A sketch on a face goes with the face when the part changes; its normal is out of the matter, and its origin the corner of the face nearest its lower left.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -92,8 +92,8 @@ impl From<OriginPlane> for WorkPlane {
 }
 
 impl Carried for StartSketch {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let laid = self.laid_on(attempt.document())?;
             attempt.apply(laid)?;
             let document = attempt.document();
