@@ -135,7 +135,7 @@ fn a_conic_s_stretch_is_read_on_the_registered_conic_round_its_period() {
     let own = one(&slanted(DVec3::new(0.0, 0.0, 4.0 + eps / 4.0), 0.5), &wall);
     let period = registered.period().expect("an ellipse closes");
     let mut registry = Registry::new(scale(), Apart::default(), Planes::default());
-    let rank = registry.register(registered, &[]);
+    let rank = registry.register(registered.clone(), &[]);
     for [from, to] in [[0.4, 0.6], [-0.1, 0.3], [0.45, 1.3]].map(|ends| ends.map(|at| at * period))
     {
         let [start, end] = registry.stretch(rank, &own, from, to);
@@ -171,7 +171,7 @@ fn a_conic_moved_with_its_operand_is_built_again_on_the_moved_surfaces() {
         .curves
         .iter()
         .enumerate()
-        .find_map(|(rank, curve)| matches!(curve, Curve::Conic(_)).then_some((rank, *curve)))
+        .find_map(|(rank, curve)| matches!(curve, Curve::Conic(_)).then_some((rank, curve.clone())))
         .expect("the slant's ellipse")
     else {
         unreachable!()
@@ -200,7 +200,7 @@ fn a_merge_putting_a_corner_on_a_plane_and_a_wall_far_from_their_conic_is_refuse
     let curve = one(&plane, &shaft(DVec3::ZERO, 5.0));
     let mut registry = Registry::new(scale(), Apart::default(), Planes::default());
     let [on_the_plane, on_the_wall] = [SurfaceId(0), SurfaceId(1)];
-    registry.register(curve, &[on_the_plane, on_the_wall]);
+    registry.register(curve.clone(), &[on_the_plane, on_the_wall]);
     let far = DVec3::new(0.0, 0.0, 4.0);
     let near = curve.point(0.7);
     for (place, merged) in [(far, false), (near, true)] {

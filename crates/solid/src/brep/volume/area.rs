@@ -72,17 +72,17 @@ impl Body {
 /// What a trace adds to the area in closed form: along a plane's lines and
 /// circles, and along a ruling or a level circle of a cylinder, a cone, a
 /// sphere or a torus; along a ruling of an elliptic wall, nothing.
-pub(super) fn closed(surface: &Surface, anchor: f64, trace: Trace) -> Option<f64> {
+pub(super) fn closed(surface: &Surface, anchor: f64, trace: &Trace) -> Option<f64> {
     match (surface, trace) {
-        (Surface::Plane(_), trace) => swept(&trace),
-        (Surface::Cylinder(cylinder), Trace::Segment { from, to }) => {
+        (Surface::Plane(_), trace) => swept(trace),
+        (Surface::Cylinder(cylinder), &Trace::Segment { from, to }) => {
             level(from, to, |h| h * cylinder.radius)
         }
-        (Surface::Cone(wall), Trace::Segment { from, to }) => {
+        (Surface::Cone(wall), &Trace::Segment { from, to }) => {
             level(from, to, |l| cone::swept(wall, anchor, l))
         }
-        (Surface::Elliptic(_), Trace::Segment { from, to }) => (from.x == to.x).then_some(0.0),
-        (Surface::Sphere(_) | Surface::Torus(_), Trace::Segment { from, to }) => {
+        (Surface::Elliptic(_), &Trace::Segment { from, to }) => (from.x == to.x).then_some(0.0),
+        (Surface::Sphere(_) | Surface::Torus(_), &Trace::Segment { from, to }) => {
             Meridian::of(surface)?
                 .integrating(Integrand::Area)
                 .straight(anchor, from, to)

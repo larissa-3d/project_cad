@@ -17,7 +17,7 @@ use super::trace::Trace;
 /// or none for a closed arc with no vertex. Arcs meet only at shared
 /// vertices, where they may touch, and may end at a vertex nothing else
 /// reaches.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Arc {
     pub trace: Trace,
     pub ends: Option<[usize; 2]>,

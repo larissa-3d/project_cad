@@ -56,7 +56,7 @@ impl Body {
     pub(super) fn charted(mut self) -> Body {
         let scale = Scale::of(self.reach());
         for face in self.face_ids().collect::<Vec<_>>() {
-            match self.surface_of(face) {
+            match *self.surface_of(face) {
                 Surface::Torus(torus) => self.cut_off_the_edges(face, &torus, scale),
                 Surface::Sphere(sphere) => self.turned_off_the_poles(face, &sphere, scale),
                 Surface::Plane(_)
@@ -68,8 +68,8 @@ impl Body {
         self
     }
 
-    fn surface_of(&self, face: FaceId) -> Surface {
-        *self.surface(self.face(face).surface)
+    fn surface_of(&self, face: FaceId) -> &Surface {
+        self.surface(self.face(face).surface)
     }
 
     fn cut_off_the_edges(&mut self, face: FaceId, torus: &Torus, scale: Scale) {
@@ -80,7 +80,7 @@ impl Body {
             return;
         }
         let lying = self.lying_with(face, scale);
-        let oval = |curve: Curve| matches!(curve, Curve::Meet(meet) if matches!(meet.first, Wall::Plane(_)));
+        let oval = |curve: &Curve| matches!(curve, Curve::Meet(meet) if matches!(meet.first, Wall::Plane(_)));
         if edged(self, &lying).any(oval) {
             return;
         }
@@ -137,7 +137,7 @@ impl Body {
         let lying = self.lying_with(face, scale);
         let circles: Vec<_> = edged(self, &lying)
             .filter_map(|curve| match curve {
-                Curve::Circle(circle) => Some(circle),
+                Curve::Circle(circle) => Some(*circle),
                 Curve::Line(_) | Curve::Conic(_) | Curve::Meet(_) => None,
             })
             .collect();
@@ -223,7 +223,7 @@ impl Body {
                     (Surface::Sphere(_), Surface::Sphere(_)) => true,
                     _ => false,
                 };
-                one_way && matches!(relation(&own, &on, scale), Relation::Same { .. })
+                one_way && matches!(relation(own, on, scale), Relation::Same { .. })
             })
             .collect()
     }

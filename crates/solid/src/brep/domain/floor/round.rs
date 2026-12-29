@@ -202,7 +202,7 @@ pub(in crate::brep) fn floors_round(
                     Trace::Round { .. }
                     | Trace::Graph { .. }
                     | Trace::Conic { .. }
-                    | Trace::Tilted { .. } => *floor,
+                    | Trace::Tilted { .. } => floor.clone(),
                 }));
                 interleaved(lap, joins)
             })

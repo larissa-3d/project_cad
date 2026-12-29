@@ -161,7 +161,7 @@ fn cut_faces(body: &Body, tolerance: f64) -> Vec<Drawn> {
                 face,
                 outline,
                 triangles,
-                surface: *body.surface(body.face(face).surface),
+                surface: body.surface(body.face(face).surface).clone(),
             }
         })
         .collect()

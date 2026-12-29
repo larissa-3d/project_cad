@@ -48,7 +48,7 @@ impl Surfaces {
                 })
                 .map(|(_, rank, agree)| (rank, agree));
             other.push(same.unwrap_or_else(|| {
-                list.push(*surface);
+                list.push(surface.clone());
                 (SurfaceId(list.len() as u32 - 1), true)
             }));
         }

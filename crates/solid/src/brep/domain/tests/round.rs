@@ -218,7 +218,7 @@ fn polygon(corners: &[[f64; 2]]) -> Vec<Trace> {
 /// first in turn.
 fn slit(from: [f64; 2], to: [f64; 2]) -> [Vec<Trace>; 2] {
     let there = polygon(&[from, to]);
-    let back = vec![there[1], there[0]];
+    let back = vec![there[1].clone(), there[0].clone()];
     [there, back]
 }
 
@@ -398,7 +398,7 @@ fn a_slit_of_round_traces_whose_reversal_rounds_its_angles_still_bounds_nothing(
     };
     let back = there.reversed();
     assert_ne!(back.reversed(), there, "the fixture rounds on the way back");
-    for slit in [vec![there, back], vec![back, there]] {
+    for slit in [vec![there.clone(), back.clone()], vec![back, there]] {
         let face = vec![hole.clone(), slit];
         assert!(
             poles.iter().all(|pole| holds(&face, pole, false)),

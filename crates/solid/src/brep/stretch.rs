@@ -58,7 +58,7 @@ const GOLDEN: f64 = 0.618_033_988_749_894_8;
 /// A curve from parameter `from` up to `to`; `whole` when it runs over one
 /// period of a closed curve, as an edge with no ends does, and goes on past
 /// `to` where it started.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct Stretch {
     curve: Curve,
     from: f64,
@@ -93,7 +93,7 @@ impl Body {
     pub fn stretch(&self, edge: EdgeId) -> Stretch {
         let edge = self.edge(edge);
         Stretch {
-            curve: *self.curve(edge.curve),
+            curve: self.curve(edge.curve).clone(),
             from: edge.from,
             to: edge.to,
             whole: edge.ends.is_none(),

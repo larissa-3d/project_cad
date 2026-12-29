@@ -280,7 +280,7 @@ fn two_uses_swapped_in_their_loop_leave_it_open() {
 fn a_face_bounded_by_no_loop_is_found() {
     let mut listing = brick();
     listing.faces.push(ListedFace {
-        surface: listing.faces[0].surface,
+        surface: listing.faces[0].surface.clone(),
         outward: true,
         loops: Vec::new(),
         poles: Vec::new(),

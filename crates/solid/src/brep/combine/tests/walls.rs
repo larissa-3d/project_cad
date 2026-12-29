@@ -379,8 +379,8 @@ fn a_round_post_a_hair_off_touching_an_elliptic_boss_is_moved_onto_the_touch() {
             |surface: &&Surface| matches!(surface, Surface::Cylinder(_)),
             |surface: &&Surface| matches!(surface, Surface::Elliptic(_)),
         ]
-        .map(|kind| *joined.surfaces.iter().find(kind).expect("both walls stand"));
-        let feet = crate::brep::relation::feet_of_touches(&round, &oval, joined.scale());
+        .map(|kind| joined.surfaces.iter().find(kind).expect("both walls stand"));
+        let feet = crate::brep::relation::feet_of_touches(round, oval, joined.scale());
         let [[on_round, on_oval]] = feet[..] else {
             panic!("the two walls touch along one ruling, not {feet:?}");
         };
@@ -614,8 +614,8 @@ fn touching_exactly_at_two(body: &Body) {
         |surface: &&Surface| matches!(surface, Surface::Cylinder(_)),
         |surface: &&Surface| matches!(surface, Surface::Elliptic(_)),
     ]
-    .map(|kind| *body.surfaces.iter().find(kind).expect("both walls stand"));
-    let feet = crate::brep::relation::feet_of_touches(&round, &oval, body.scale());
+    .map(|kind| body.surfaces.iter().find(kind).expect("both walls stand"));
+    let feet = crate::brep::relation::feet_of_touches(round, oval, body.scale());
     assert_eq!(feet.len(), 2, "the two walls touch along two rulings");
     for [on_round, on_oval] in feet {
         let off = on_round.distance(on_oval);

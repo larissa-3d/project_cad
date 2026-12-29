@@ -175,7 +175,7 @@ fn a_circle_a_hair_beside_the_node_of_two_cylinders_crosses_the_other_on_both_si
     );
     let beside = 32.0 * scale().eps();
     let circle = Curve::Circle(Circle::on(&first, beside));
-    let curve = registry.register(circle, &[SurfaceId(0)]);
+    let curve = registry.register(circle.clone(), &[SurfaceId(0)]);
     let touches = touches(&registry, curve, SurfaceId(1));
     let Crossings::At(found) = crossings_lying(&circle, &[], &surfaces[1], scale(), &touches)
     else {

@@ -59,11 +59,11 @@ pub(super) fn crossed(
             if across.is_empty() || registry.list[curve].support.contains(&surface) {
                 continue;
             }
-            let geometry = registry.list[curve].curve;
+            let geometry = &registry.list[curve].curve;
             let touches = touches(registry, curve, surface);
             let lying = lying(operands, registry, curve, surface);
             let list = match crossings_lying(
-                &geometry,
+                geometry,
                 &lying,
                 &operands.surfaces.list[rank],
                 operands.scale,

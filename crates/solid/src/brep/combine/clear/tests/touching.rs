@@ -108,7 +108,7 @@ fn the_band(body: &Body) -> (FaceId, Surface) {
     let [band] = bands[..] else {
         panic!("one face on a torus, where {bands:?} are");
     };
-    (band, *body.surface(body.face(band).surface))
+    (band, body.surface(body.face(band).surface).clone())
 }
 
 fn torus(round: &Surface) -> Torus {
@@ -120,11 +120,11 @@ fn torus(round: &Surface) -> Torus {
 
 /// The surface of the first face of `body` that `kind` holds of.
 fn surface_of(body: &Body, kind: impl Fn(&Surface) -> bool) -> Surface {
-    *body
-        .face_ids()
+    body.face_ids()
         .map(|face| body.surface(body.face(face).surface))
         .find(|surface| kind(surface))
         .expect("a face on that surface")
+        .clone()
 }
 
 /// A way square to the torus's axis, and one square to both.
@@ -391,10 +391,10 @@ fn a_band_bounded_by_meridians_or_by_the_curve_a_slanted_plane_cuts_it_along_is_
         .collect();
     assert!(!bands.is_empty(), "the cut ring keeps a face on its torus");
     for band in bands {
-        let round = *cut.surface(cut.face(band).surface);
+        let round = cut.surface(cut.face(band).surface);
         for other in &others {
             assert!(
-                !touching(&round, (&cut, band), other, room(&cut)),
+                !touching(round, (&cut, band), other, room(&cut)),
                 "a piece of the band bounded by the curve a slanted plane cuts it along is let \
                  through against {other:?}"
             );

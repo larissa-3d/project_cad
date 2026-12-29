@@ -45,7 +45,7 @@ impl Exchange {
         along: &Bounding,
         samples: Vec<DVec3>,
     ) -> Result<Followed, Unread> {
-        let &[one, other] = along.on else {
+        let [one, other] = along.on else {
             return Err(curve.unheld());
         };
         let allowed = self.allowance(along.scale);
@@ -54,15 +54,15 @@ impl Exchange {
         if (points.iter().map(off)).any(|gap| gap.is_nan() || gap > allowed) {
             return Err(Unread::EdgeOffItsFaces { edge: along.edge });
         }
-        let mut candidates = match relation(&one, &other, along.scale) {
+        let mut candidates = match relation(one, other, along.scale) {
             Relation::Same { .. } if matches!(one, Surface::Plane(_)) => {
                 return parting(curve, along);
             }
-            Relation::Same { .. } => own(&one, &points, along.scale),
+            Relation::Same { .. } => own(one, &points, along.scale),
             met => curves(met),
         };
         if candidates.is_empty() {
-            candidates = touched(&one, &other, along.scale);
+            candidates = touched(one, other, along.scale);
         }
         let strays = |candidate: &Curve| {
             (points.iter())

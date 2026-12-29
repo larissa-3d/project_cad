@@ -89,8 +89,16 @@ impl Body {
     /// lie on a surface.
     fn bare(listing: &Listing) -> Body {
         let mut body = Body::empty();
-        body.surfaces = listing.faces.iter().map(|face| face.surface).collect();
-        body.curves = listing.edges.iter().map(|edge| edge.curve).collect();
+        body.surfaces = listing
+            .faces
+            .iter()
+            .map(|face| face.surface.clone())
+            .collect();
+        body.curves = listing
+            .edges
+            .iter()
+            .map(|edge| edge.curve.clone())
+            .collect();
         body.vertices = (listing.vertices.iter())
             .map(|&point| Vertex {
                 point,
@@ -149,15 +157,15 @@ impl Body {
                     })
                 })
                 .collect();
-            let own = *body.surface(face.surface);
-            face.surface = laying.surface(own, &places);
-            let laid = *laying.body.surface(face.surface);
+            let own = body.surface(face.surface);
+            face.surface = laying.surface(own.clone(), &places);
+            let laid = laying.body.surface(face.surface);
             if let Surface::Cylinder(wall) = laid
                 && laid != own
             {
-                centre_circles(&mut body, face, &wall);
+                centre_circles(&mut body, face, wall);
             }
-            body.rewalled(face, &laid, scale.eps());
+            body.rewalled(face, laid, scale.eps());
             for coedge in face.loops.iter().flatten() {
                 for end in body.edge(coedge.edge).ends.into_iter().flatten() {
                     let on = &mut body.vertices[end.0 as usize].on;

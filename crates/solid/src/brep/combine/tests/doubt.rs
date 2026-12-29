@@ -316,7 +316,7 @@ fn a_body_with_a_face_replaced_is_in_doubt_where_it_was_and_only_there() {
         let gone = body.face_ids().next().expect("a block has faces");
         let face = body.face(gone).clone();
         let replaced = body
-            .replaced(&[gone], *body.surface(face.surface), face)
+            .replaced(&[gone], body.surface(face.surface).clone(), face)
             .expect("a face laid again on its own plane is taken");
         assert_eq!(
             replaced.doubt, doubt,

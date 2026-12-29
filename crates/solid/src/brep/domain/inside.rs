@@ -17,7 +17,7 @@ use crate::brep::trace::Trace;
 /// of both, in no strip narrower there than `narrowest`.
 pub(super) fn point_inside(
     loops: &[Vec<Trace>],
-    unrolling: Unrolling,
+    unrolling: &Unrolling,
     [across, up]: [f64; 2],
     narrowest: f64,
 ) -> Option<DVec2> {

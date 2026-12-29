@@ -1051,7 +1051,7 @@ fn every_other_pair_with_a_round_is_unsupported_and_none_is_at_a_slant() {
                 .iter()
                 .chain(&walls)
                 .chain(&others)
-                .copied()
+                .cloned()
                 .collect(),
         ),
     ] {

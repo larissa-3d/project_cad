@@ -18,7 +18,7 @@ use crate::brep::trace::Trace;
 /// How a surface's parameters unroll into lengths: on a sphere or a torus
 /// the angle about the axis at the point's own distance from it, and the
 /// angle along the meridian at the tube's radius (#576).
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub(super) enum Unrolling {
     /// A plane's, which are lengths already.
     Flat,
@@ -32,15 +32,15 @@ pub(super) enum Unrolling {
 
 impl Unrolling {
     /// Whether the first parameter is an angle, read modulo a turn.
-    pub(super) fn periodic(self) -> bool {
+    pub(super) fn periodic(&self) -> bool {
         !matches!(self, Unrolling::Flat)
     }
 
     /// The radius the angle unrolls at, at `at`; none on a plane.
-    fn radius_at(self, at: DVec2) -> Option<f64> {
+    fn radius_at(&self, at: DVec2) -> Option<f64> {
         match self {
             Unrolling::Flat => None,
-            Unrolling::Round(radius) => Some(radius),
+            Unrolling::Round(radius) => Some(*radius),
             Unrolling::Cone(cone) => Some(cone.radius_at(at.y).max(0.0)),
             Unrolling::Elliptic(wall) => Some(wall.speed(at.x)),
             Unrolling::Sphere(sphere) => Some((sphere.radius * at.y.cos()).max(0.0)),
@@ -49,13 +49,13 @@ impl Unrolling {
     }
 
     /// How long a stretch of the first parameter is on the surface, at `at`.
-    pub(super) fn across(self, stretch: f64, at: DVec2) -> f64 {
+    pub(super) fn across(&self, stretch: f64, at: DVec2) -> f64 {
         stretch * self.radius_at(at).unwrap_or(1.0)
     }
 
     /// What the second parameter unrolls at: one where it is a length
     /// already, the tube's radius where it is the angle along the meridian.
-    fn along(self) -> f64 {
+    fn along(&self) -> f64 {
         match self {
             Unrolling::Flat | Unrolling::Round(_) | Unrolling::Cone(_) | Unrolling::Elliptic(_) => {
                 1.0
@@ -66,12 +66,12 @@ impl Unrolling {
     }
 }
 
-pub(super) fn distance(trace: &Trace, at: DVec2, unrolling: Unrolling) -> f64 {
+pub(super) fn distance(trace: &Trace, at: DVec2, unrolling: &Unrolling) -> f64 {
     let radius = unrolling.radius_at(at);
     let along = unrolling.along();
-    match (*trace, radius) {
-        (Trace::Segment { from, to }, None) => to_segment(at, from, to),
-        (Trace::Segment { from, to }, Some(radius)) => {
+    match (trace, radius) {
+        (&Trace::Segment { from, to }, None) => to_segment(at, from, to),
+        (&Trace::Segment { from, to }, Some(radius)) => {
             let unrolled = |point: DVec2| DVec2::new(point.x * radius, point.y * along);
             let turns = (((from.x + to.x) / 2.0 - at.x) / TAU).round();
             [-1.0, 0.0, 1.0]
@@ -81,7 +81,7 @@ pub(super) fn distance(trace: &Trace, at: DVec2, unrolling: Unrolling) -> f64 {
                 .fold(f64::INFINITY, f64::min)
         }
         (
-            Trace::Round {
+            &Trace::Round {
                 center,
                 radius,
                 start,

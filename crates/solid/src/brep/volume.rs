@@ -99,7 +99,7 @@ impl Body {
         let edge = self.edge(coedge.edge);
         let curve = self.curve(edge.curve);
         let trace = traced(curve, surface, edge.from, edge.to, self.scale.eps()).ok();
-        let known = trace.and_then(|trace| match integrand {
+        let known = trace.as_ref().and_then(|trace| match integrand {
             Integrand::Flux => closed(surface, anchor, trace),
             Integrand::Area => area::closed(surface, anchor, trace),
         });
@@ -130,19 +130,19 @@ impl Body {
 /// What a trace adds to the flux in closed form: for the lines and circles
 /// a plane, a cylinder or a cone carries and for the rulings and conics of
 /// an elliptic wall.
-fn closed(surface: &Surface, anchor: f64, trace: Trace) -> Option<f64> {
+fn closed(surface: &Surface, anchor: f64, trace: &Trace) -> Option<f64> {
     match (surface, trace) {
-        (Surface::Plane(plane), trace) => swept(&trace).map(|area| plane.offset() * area),
-        (Surface::Cylinder(cylinder), Trace::Segment { from, to }) => {
+        (Surface::Plane(plane), trace) => swept(trace).map(|area| plane.offset() * area),
+        (Surface::Cylinder(cylinder), &Trace::Segment { from, to }) => {
             wall(cylinder, from.x, to.x, from.y, to.y)
         }
-        (Surface::Cone(cone), Trace::Segment { from, to }) => {
+        (Surface::Cone(cone), &Trace::Segment { from, to }) => {
             cone::straight(cone, anchor, from, to)
         }
-        (Surface::Elliptic(wall), Trace::Segment { from, to }) => {
+        (Surface::Elliptic(wall), &Trace::Segment { from, to }) => {
             elliptic::straight(wall, from, to)
         }
-        (Surface::Sphere(_) | Surface::Torus(_), Trace::Segment { from, to }) => {
+        (Surface::Sphere(_) | Surface::Torus(_), &Trace::Segment { from, to }) => {
             Meridian::of(surface).and_then(|round| round.straight(anchor, from, to))
         }
         (
@@ -153,7 +153,7 @@ fn closed(surface: &Surface, anchor: f64, trace: Trace) -> Option<f64> {
                 from,
                 to,
             },
-        ) => Some(elliptic::graph(wall, &conic, from, to)),
+        ) => Some(elliptic::graph(wall, conic, *from, *to)),
         _ => None,
     }
 }

@@ -46,7 +46,7 @@ fn about_the_rims(surface: &Surface, rims: &[Rim], rounding: f64) -> Surface {
         {
             Surface::Sphere(sphere.about(rim.circle.axis))
         }
-        _ => *surface,
+        _ => surface.clone(),
     }
 }
 

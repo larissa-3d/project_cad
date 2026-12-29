@@ -445,7 +445,7 @@ fn block_with_an_edge_laid(aside: DVec2, place: DVec3) -> (Body, [FaceId; 2]) {
         .into_iter()
         .flat_map(|normal| {
             let uses = body.uses(upright);
-            let surface = |face: FaceId| *body.surface(body.face(face).surface);
+            let surface = |face: FaceId| body.surface(body.face(face).surface);
             uses.into_iter().map(|(face, _)| face).find(|&face| {
                 matches!(surface(face), Surface::Plane(plane) if plane.normal.dot(normal).abs() > 0.5)
             })
@@ -616,9 +616,9 @@ fn pin() -> Straight {
 fn wall_beside(body: &Body, edge: EdgeId) -> Option<Cylinder> {
     let surfaces = body.uses(edge).into_iter();
     surfaces
-        .map(|(face, _)| *body.surface(body.face(face).surface))
+        .map(|(face, _)| body.surface(body.face(face).surface))
         .find_map(|surface| match surface {
-            Surface::Cylinder(wall) => Some(wall),
+            Surface::Cylinder(wall) => Some(*wall),
             _ => None,
         })
 }

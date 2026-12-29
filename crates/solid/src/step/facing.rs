@@ -59,14 +59,14 @@ const ELSEWHERE: [[f64; 2]; 4] = [[0.29, 0.37], [0.71, 0.61], [0.37, 0.77], [0.6
 /// one ball is what `listing` gives as one, to rounding, about whichever axis
 /// it is written.
 pub(super) fn covered<'a>(body: &'a Body, listing: &Listing) -> Option<&'a [u32]> {
-    let written = |face: &Face| listing.faces[face.numbers[0] as usize].surface;
+    let written = |face: &Face| &listing.faces[face.numbers[0] as usize].surface;
     let of_one = |one: &Face, other: &Face| {
         let one_round = match written(one) {
             Surface::Sphere(_) => true,
             Surface::Torus(_) => one.surface == other.surface,
             _ => false,
         };
-        one_round && gap(&written(one), &written(other)) <= body.told()
+        one_round && gap(written(one), written(other)) <= body.told()
     };
     let holds = |other: FaceId, face: FaceId| {
         let [own, others] = [face, other].map(|face| body.surface(body.face(face).surface));

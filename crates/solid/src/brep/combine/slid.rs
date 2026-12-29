@@ -25,11 +25,11 @@ pub(super) fn slid(first: &Body, second: &Body, scale: Scale) -> Option<Body> {
         .map(|rank| {
             let (shared, _) = sliding.surfaces.mapped[1][rank];
             let [free, held] =
-                [&sliding, &pinned].map(|laid| laid.surfaces.list[shared.0 as usize]);
+                [&sliding, &pinned].map(|laid| &laid.surfaces.list[shared.0 as usize]);
             if free == held {
                 return None;
             }
-            translation(&second.surfaces[rank], &free)
+            translation(&second.surfaces[rank], free)
         })
         .collect();
     carried_along(first, second, scale, |_, rank| moves[rank])

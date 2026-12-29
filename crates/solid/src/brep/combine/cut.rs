@@ -100,7 +100,7 @@ pub(super) fn cut(
             }
         }
     }
-    let curves: Vec<Curve> = registry.list.iter().map(|known| known.curve).collect();
+    let curves: Vec<Curve> = registry.list.iter().map(|one| one.curve.clone()).collect();
     let (edges, supports) = identified(edges, lying, &curves, &registry.apart, eps);
     let body = Body {
         surfaces: operands.surfaces.list.clone(),
@@ -153,7 +153,8 @@ pub(super) fn cut(
 fn relaid(registry: &mut Registry, points: &[DVec3], corners: &[Vec<SurfaceId>], eps: f64) {
     let Registry { list, planes, .. } = registry;
     for registered in list {
-        let (Curve::Line(line), &[one, other]) = (registered.curve, &registered.support[..]) else {
+        let (Curve::Line(line), &[one, other]) = (&registered.curve, &registered.support[..])
+        else {
             continue;
         };
         let beside = |point: DVec3| distance(&registered.curve, point) <= eps;

@@ -48,11 +48,13 @@ pub(super) fn conic_and_surface(
     };
     let own_plane = Surface::Plane(conic.plane);
     let (curves, across) = match surface {
-        Surface::Plane(plane) if let Some(lines) = along_the_axis(conic, plane, scale) => lines,
+        Surface::Plane(plane) if let Some(lines) = along_the_axis(conic, plane, scale) => {
+            (lines, &own_plane)
+        }
         Surface::Plane(plane) => match planes(&conic.plane, plane, scale) {
             Relation::Same { .. } => return Crossings::Along,
-            Relation::Line(line) => (vec![(Curve::Line(line), false)], wall),
-            Relation::Apart => (Vec::new(), wall),
+            Relation::Line(line) => (vec![(Curve::Line(line), false)], &wall),
+            Relation::Apart => (Vec::new(), &wall),
             Relation::Apex(_)
             | Relation::Lines(_)
             | Relation::Tangent(_)
@@ -72,26 +74,26 @@ pub(super) fn conic_and_surface(
                 Relation::Same { .. } => return Crossings::Along,
                 Relation::Lines(lines) => (
                     lines.map(|line| (Curve::Line(line), false)).to_vec(),
-                    own_plane,
+                    &own_plane,
                 ),
-                Relation::Tangent(line) => (vec![(Curve::Line(line), true)], own_plane),
+                Relation::Tangent(line) => (vec![(Curve::Line(line), true)], &own_plane),
                 Relation::Parallel(rulings) => (
                     rulings
                         .iter()
                         .map(|ruled| (Curve::Line(ruled.line), ruled.touching))
                         .collect(),
-                    own_plane,
+                    &own_plane,
                 ),
-                Relation::Circle(circle) => (vec![(Curve::Circle(circle), false)], own_plane),
+                Relation::Circle(circle) => (vec![(Curve::Circle(circle), false)], &own_plane),
                 Relation::Meet(meeting) => (
                     meeting
                         .components
                         .iter()
                         .map(|component| (Curve::Meet(*component), false))
                         .collect(),
-                    own_plane,
+                    &own_plane,
                 ),
-                Relation::Apart | Relation::Apex(_) => (Vec::new(), own_plane),
+                Relation::Apart | Relation::Apex(_) => (Vec::new(), &own_plane),
                 Relation::Line(_)
                 | Relation::Rulings { .. }
                 | Relation::Rims(_)
@@ -106,12 +108,12 @@ pub(super) fn conic_and_surface(
     for (curve, along_a_touch) in &curves {
         let touched = match (curve, surface, conic.round) {
             (Curve::Line(line), Surface::Plane(plane), Round::Cylinder(cylinder))
-                if across == wall =>
+                if across == &wall =>
             {
                 section::touched(line, [&conic.plane, plane], &cylinder, scale)
             }
             (Curve::Line(line), Surface::Plane(plane), Round::Elliptic(elliptic))
-                if across == wall =>
+                if across == &wall =>
             {
                 section::touched_on_an_ellipse(line, [&conic.plane, plane], &elliptic, scale)
             }
@@ -123,14 +125,14 @@ pub(super) fn conic_and_surface(
                 point: curve.point(at),
                 tangent: true,
             }],
-            None => match crossings_given(curve, &across, scale, touching) {
+            None => match crossings_given(curve, across, scale, touching) {
                 Crossings::At(found) => found,
-                Crossings::Along if across == own_plane => return Crossings::Along,
+                Crossings::Along if across == &own_plane => return Crossings::Along,
                 Crossings::Along | Crossings::Unsupported => return Crossings::Unsupported,
             },
         };
         let decided = match surface {
-            Surface::Plane(plane) if across == wall => {
+            Surface::Plane(plane) if across == &wall => {
                 grazed([&conic.plane, plane], &wall, &found, scale)
             }
             _ => None,
@@ -167,11 +169,7 @@ pub(super) fn conic_and_surface(
 /// (`lying.rs`). None for a plane across the axis, on a cone, or where
 /// the conic's plane leans too near the axis for those lines to fix where
 /// they cross it.
-fn along_the_axis(
-    conic: &Conic,
-    plane: &Plane,
-    scale: Scale,
-) -> Option<(Vec<(Curve, bool)>, Surface)> {
+fn along_the_axis(conic: &Conic, plane: &Plane, scale: Scale) -> Option<Vec<(Curve, bool)>> {
     let (wall, axis) = match conic.round {
         Round::Cylinder(cylinder) => (Surface::Cylinder(cylinder), cylinder.axis),
         Round::Elliptic(elliptic) => (Surface::Elliptic(elliptic), elliptic.axis),
@@ -183,18 +181,14 @@ fn along_the_axis(
     {
         return None;
     }
-    let own_plane = Surface::Plane(conic.plane);
     let found = match conic.round {
         Round::Elliptic(elliptic) => plane_and_elliptic(plane, &elliptic, scale),
         Round::Cylinder(cylinder) => plane_and_cylinder(plane, &cylinder, scale),
         Round::Cone(_) => return None,
     };
     Some(match found {
-        Relation::Lines(lines) => (
-            lines.map(|line| (Curve::Line(line), false)).to_vec(),
-            own_plane,
-        ),
-        Relation::Tangent(line) => (vec![(Curve::Line(line), true)], own_plane),
-        _ => (Vec::new(), own_plane),
+        Relation::Lines(lines) => lines.map(|line| (Curve::Line(line), false)).to_vec(),
+        Relation::Tangent(line) => vec![(Curve::Line(line), true)],
+        _ => Vec::new(),
     })
 }

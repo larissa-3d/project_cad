@@ -117,7 +117,8 @@ impl Exchange {
             return Err(surface.unheld());
         }
         let normal = turn.axis.cross(point - turn.origin).cross(running);
-        Ok((turned, agrees(&turned, point, normal)))
+        let agrees = agrees(&turned, point, normal);
+        Ok((turned, agrees))
     }
 
     /// The surface a line or a conic is raised into along the vector of a
@@ -166,7 +167,8 @@ impl Exchange {
             }
         };
         let (point, running) = swept.at(swept.stretch.map_or(0.0, |stretch| stretch.middle));
-        Ok((raised, agrees(&raised, point, running.cross(along))))
+        let agrees = agrees(&raised, point, running.cross(along));
+        Ok((raised, agrees))
     }
 
     /// The curve a swept surface sweeps — a line, a circle or an ellipse, or

@@ -26,12 +26,11 @@ pub(super) fn laid_across(first: &Body, second: &Body, scale: Scale) -> Option<B
     let mut body: Option<Body> = None;
     for rank in 0..second.surfaces.len() {
         let current = body.as_ref().unwrap_or(second);
-        let own = current.surfaces[rank];
+        let own = &current.surfaces[rank];
         let Some(known) = first
             .surfaces
             .iter()
-            .copied()
-            .find(|known| across(known, &own, scale))
+            .find(|known| across(known, own, scale))
         else {
             continue;
         };
@@ -65,13 +64,13 @@ fn across(known: &Surface, own: &Surface, scale: Scale) -> bool {
 /// rims cut again on it on the plane the rim's cap stands on; none where a
 /// corner stands on the wall, or an edge beside it is anything but a whole
 /// rim.
-fn laid_on(body: &Body, rank: usize, known: Surface, scale: Scale) -> Option<Body> {
+fn laid_on(body: &Body, rank: usize, known: &Surface, scale: Scale) -> Option<Body> {
     let id = SurfaceId(rank as u32);
     if body.vertices.iter().any(|vertex| vertex.on.contains(&id)) {
         return None;
     }
     let mut laid = body.clone();
-    laid.surfaces[rank] = known;
+    laid.surfaces[rank] = known.clone();
     for face in body
         .face_ids()
         .filter(|face| body.face(*face).surface == id)
@@ -83,8 +82,8 @@ fn laid_on(body: &Body, rank: usize, known: Surface, scale: Scale) -> Option<Bod
             }
             let cap = capped(body, coedge.edge, id)?;
             let rim = match known {
-                Surface::Cylinder(round) => rim_of_round(&round, cap, scale)?,
-                Surface::Elliptic(oval) => rim_of_oval(&oval, cap, scale)?,
+                Surface::Cylinder(round) => rim_of_round(round, cap, scale)?,
+                Surface::Elliptic(oval) => rim_of_oval(oval, cap, scale)?,
                 Surface::Plane(_) | Surface::Cone(_) | Surface::Sphere(_) | Surface::Torus(_) => {
                     return None;
                 }

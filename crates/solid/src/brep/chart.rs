@@ -111,22 +111,22 @@ pub(super) fn followed(curves: &mut [Curve], surfaces: &[Surface], eps: f64) {
 }
 
 /// The curves of the edges bounding `faces` of `body`.
-pub(super) fn edged<'a>(body: &'a Body, faces: &'a [FaceId]) -> impl Iterator<Item = Curve> + 'a {
+pub(super) fn edged<'a>(body: &'a Body, faces: &'a [FaceId]) -> impl Iterator<Item = &'a Curve> {
     faces
         .iter()
         .flat_map(|&face| body.face(face).loops.iter().flatten())
-        .map(|coedge| *body.curve(body.edge(coedge.edge).curve))
+        .map(|coedge| body.curve(body.edge(coedge.edge).curve))
 }
 
 /// Whether every one of `curves` is a circle standing clear of the poles of
 /// `sphere`.
-pub(super) fn off_the_poles(
+pub(super) fn off_the_poles<'a>(
     sphere: &Sphere,
-    mut curves: impl Iterator<Item = Curve>,
+    mut curves: impl Iterator<Item = &'a Curve>,
     eps: f64,
 ) -> bool {
     curves.all(|curve| match curve {
-        Curve::Circle(circle) => !sphere.through_a_pole(&circle, eps),
+        Curve::Circle(circle) => !sphere.through_a_pole(circle, eps),
         Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) => false,
     })
 }

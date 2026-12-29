@@ -23,7 +23,7 @@ use crate::soundness::listed::round::Tube;
 /// nothing for a ruling, the length from that of `about` times the angle for
 /// a cross-section.
 pub(super) fn sweep(surface: &Surface, edge: &ListedEdge, about: DVec3, room: f64) -> (f64, f64) {
-    match (surface, edge.curve) {
+    match (surface, &edge.curve) {
         (Surface::Plane(plane), Curve::Line(_)) => {
             let [from, to] = [edge.from, edge.to].map(|at| point(&edge.curve, at) - about);
             (plane.normal.dot(from.cross(to)) / 2.0, 0.0)
@@ -52,7 +52,7 @@ pub(super) fn sweep(surface: &Surface, edge: &ListedEdge, about: DVec3, room: f6
         (Surface::Sphere(sphere), _) => tube(&Tube::of_sphere(sphere), edge, about, room),
         (Surface::Torus(torus), _) => tube(&Tube::of_torus(torus), edge, about, room),
         (Surface::Cylinder(cylinder), Curve::Circle(circle))
-            if section(cylinder.origin, cylinder.axis, &circle, room) =>
+            if section(cylinder.origin, cylinder.axis, circle, room) =>
         {
             let axis = cylinder.axis.normalize();
             let height = (circle.center - about).dot(axis);
@@ -70,7 +70,7 @@ pub(super) fn sweep(surface: &Surface, edge: &ListedEdge, about: DVec3, room: f6
             })
         }
         (Surface::Cone(cone), Curve::Circle(circle))
-            if section(cone.origin, cone.axis, &circle, room) =>
+            if section(cone.origin, cone.axis, circle, room) =>
         {
             let nappe = Nappe::of(cone);
             let length = nappe.length(point(&edge.curve, edge.from)) - nappe.length(about);

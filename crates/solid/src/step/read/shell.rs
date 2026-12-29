@@ -173,7 +173,7 @@ impl Walk<'_> {
         let mut unless_gone = Vec::new();
         for ((&edge, faces), ends) in sides.iter().zip(ends.into_values()) {
             let on: Vec<Surface> = (faces.iter())
-                .map(|&face| self.listing.faces[face].surface)
+                .map(|&face| self.listing.faces[face].surface.clone())
                 .collect();
             let followed = self.curve(&ends, &on, scale)?;
             if let Some(unread) = &followed.unless_gone {
@@ -185,7 +185,7 @@ impl Walk<'_> {
                 }
             }
             runs.push(Run {
-                curve: followed.curve,
+                curve: followed.curve.clone(),
                 ends: [ends.start.0, ends.end.0],
                 on,
             });
@@ -205,7 +205,7 @@ impl Walk<'_> {
         }
         let mut ranks = BTreeMap::new();
         for (edge, ends, followed) in read {
-            ranks.insert(edge, self.edge(&ends, &followed, &shared, scale)?);
+            ranks.insert(edge, self.edge(&ends, followed, &shared, scale)?);
         }
         for (face, loops) in self.listing.faces.iter_mut().zip(bounds) {
             face.loops = (loops.iter())
@@ -324,11 +324,10 @@ impl Walk<'_> {
     fn edge(
         &mut self,
         ends: &Ends,
-        followed: &Followed,
+        followed: Followed,
         shared: &BTreeSet<usize>,
         scale: Scale,
     ) -> Result<(usize, bool), Unread> {
-        let curve = followed.curve;
         let along = ends.same_sense == followed.agrees;
         let (first, last) = if along {
             (ends.start.0, ends.end.0)
@@ -336,9 +335,9 @@ impl Walk<'_> {
             (ends.end.0, ends.start.0)
         };
         let points = [first, last].map(|vertex| self.listing.vertices[vertex]);
-        let [from, to] = passages::run(followed, points, scale.eps());
+        let [from, to] = passages::run(&followed, points, scale.eps());
         let whole = first == last && from == to && !shared.contains(&first);
-        let to = match curve.period() {
+        let to = match followed.curve.period() {
             Some(period) if to <= from => to + period,
             _ => to,
         };
@@ -348,7 +347,7 @@ impl Walk<'_> {
             });
         }
         self.listing.edges.push(ListedEdge {
-            curve,
+            curve: followed.curve,
             from,
             to,
             ends: (!whole).then_some([first, last]),

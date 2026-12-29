@@ -121,10 +121,10 @@ pub(super) fn touching(operands: &Operands, pair: [SurfaceId; 2]) -> bool {
 /// from that side's slanted neighbours only across its own axis, in the plane
 /// of the hexagon: square to the bore and to the neighbours' long edges.
 fn apart(one: (&Body, FaceId), other: (&Body, FaceId), room: f64) -> bool {
-    let [first, second] = [one, other].map(|(body, face)| *body.surface(body.face(face).surface));
-    let mut directions = vec![offered(&first), offered(&second)];
+    let [first, second] = [one, other].map(|(body, face)| body.surface(body.face(face).surface));
+    let mut directions = vec![offered(first), offered(second)];
     directions.push(directions[0].cross(directions[1]));
-    for (wall, edged) in [(&first, other), (&second, one)] {
+    for (wall, edged) in [(first, other), (second, one)] {
         let axis = match wall {
             Surface::Cylinder(cylinder) => cylinder.axis,
             Surface::Cone(cone) => cone.axis,
@@ -149,14 +149,14 @@ fn apart(one: (&Body, FaceId), other: (&Body, FaceId), room: f64) -> bool {
         .iter()
         .any(|surface| matches!(surface, Surface::Cone(_)));
     separated
-        || match (Wall::of(&first, one), Wall::of(&second, other)) {
+        || match (Wall::of(first, one), Wall::of(second, other)) {
             (Some(first), Some(second)) => {
                 first.beside(&second, room)
                     || conical && (first.within(&second, room) || second.within(&first, room))
             }
             _ => false,
         }
-        || [(&first, one, other), (&second, other, one)]
+        || [(first, one, other), (second, other, one)]
             .into_iter()
             .any(|(surface, nappe, face)| match surface {
                 Surface::Cone(cone) => {

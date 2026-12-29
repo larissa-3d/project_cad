@@ -61,10 +61,10 @@ impl Body {
 
     /// The poles of the surface a face lies on that it holds within itself.
     fn poles_within(&self, face: &Face) -> Vec<DVec3> {
-        let surface = *self.surface(face.surface);
+        let surface = self.surface(face.surface);
         match surface {
             Surface::Cone(_) => self.apex_within(face).into_iter().collect(),
-            Surface::Sphere(_) | Surface::Torus(_) => self.round_poles_within(face, &surface),
+            Surface::Sphere(_) | Surface::Torus(_) => self.round_poles_within(face, surface),
             Surface::Plane(_) | Surface::Cylinder(_) | Surface::Elliptic(_) => Vec::new(),
         }
     }
@@ -79,7 +79,7 @@ impl Body {
     /// declined when its body is verified (`assembly.rs`): its volume would
     /// lose the apex's share (#957).
     fn apex_within(&self, face: &Face) -> Option<DVec3> {
-        let surface = *self.surface(face.surface);
+        let surface = self.surface(face.surface);
         let Surface::Cone(cone) = surface else {
             return None;
         };
@@ -105,7 +105,7 @@ impl Body {
                     swept += way * run * (edge.to - edge.from);
                 }
                 curve @ (Curve::Conic(_) | Curve::Meet(_)) => {
-                    if let Ok(trace) = traced(curve, &surface, edge.from, edge.to, eps) {
+                    if let Ok(trace) = traced(curve, surface, edge.from, edge.to, eps) {
                         swept += run * (trace.end().x - trace.start().x);
                     }
                 }

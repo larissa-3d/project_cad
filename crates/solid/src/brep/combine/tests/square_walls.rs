@@ -395,8 +395,8 @@ fn an_elliptic_wall_square_to_another_is_related_along_the_curve_they_meet_along
     let walls = |body: &Body| {
         body.surfaces
             .iter()
-            .copied()
             .find(|surface| matches!(surface, Surface::Elliptic(_)))
+            .cloned()
             .expect("an elliptic wall")
     };
     let scale = Scale::of(20.0);

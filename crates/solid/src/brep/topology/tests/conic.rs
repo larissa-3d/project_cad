@@ -102,7 +102,7 @@ pub(in crate::brep) fn point_with_a_flat(at: f64) -> Cut {
         "the rim runs from one end of the hyperbola to the other beyond the flat"
     );
     let rim = Curve::Circle(circle);
-    let near = build.edge(rim, Some([low, high]), from, to);
+    let near = build.edge(rim.clone(), Some([low, high]), from, to);
     let far = build.edge(rim, Some([high, low]), to, from + TAU);
     let floor = build.line(high, low);
     let use_of = |edge, forward| Coedge { edge, forward };
