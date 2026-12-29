@@ -44,8 +44,9 @@ Left, in the order #497 set:
   arcs cut off round a flat face is done (#1403,
   [`blend_a_tangent_run.md`](blend_a_tangent_run.md)), at the least radius of its
   round corners where it is asked more (#1417), or down to the flat foot of
-  its walls (#1423); a run whose uneven walls, neck, slot or a hole in the flat
-  face gives less, one that does not close and one to fill
+  its walls (#1423); a key at half its width, its flat top
+  gone (#1431); a run whose uneven walls, neck or a hole in the flat face gives
+  less, one that does not close and one to fill
   in are left (#1204). On straight edges both are done
   — one edge (#696, #697), one ending alone at a convex corner of four or
   more edges (#943), and some of those ending there (#942), several at once

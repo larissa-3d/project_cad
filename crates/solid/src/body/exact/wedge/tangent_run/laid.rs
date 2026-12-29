@@ -11,12 +11,77 @@ use std::f64::consts::FRAC_1_SQRT_2;
 use glam::{DVec2, DVec3};
 
 use super::foot::Foot;
-use super::{Section, TangentRun};
+use super::{Corner, Section, TangentRun};
 use crate::body::exact::wedge::chain::ways;
 use crate::brep::{
     self, Circle, Coedge, Cone, Curve, Cylinder, Declined, EdgeId, Face, FaceId, Line, Plane,
     Sphere, Surface, Torus, VertexId,
 };
+
+/// What a blend changes of the faces that stay: the edges it draws back.
+#[derive(Default)]
+pub(super) struct Trimmed {
+    /// For each edge of the run, the one that takes its place on the flat face
+    /// and the one on the wall, none where it leaves that face.
+    pub drawn_back: BTreeMap<EdgeId, [Option<EdgeId>; 2]>,
+    uprights: BTreeMap<EdgeId, EdgeId>,
+}
+
+impl Trimmed {
+    /// A corner added to `laid` the way `down` from a corner of the run, its
+    /// upright shortened to it.
+    pub fn lowered(
+        &mut self,
+        laid: &mut brep::Body,
+        body: &brep::Body,
+        corner: &Corner,
+        down: DVec3,
+    ) -> Result<VertexId, Declined> {
+        let lowered = laid.corner_added(body.vertex(corner.vertex).point + down);
+        let edge = body.edge(corner.upright);
+        let left = (edge.ends.ok_or(Declined::Unsupported)?)
+            .map(|end| if end == corner.vertex { lowered } else { end });
+        let upright = body.curve(edge.curve).clone();
+        let shortened = laid.edge_beside(corner.upright, upright, left);
+        self.uprights.insert(corner.upright, shortened);
+        Ok(lowered)
+    }
+
+    /// The body `faces` close, with those of `body` that stay: the walls gone
+    /// where the blend goes `down_to_the_foot`, the flat face where no edge of
+    /// it is left.
+    pub fn closed(
+        &self,
+        laid: brep::Body,
+        body: &brep::Body,
+        run: &TangentRun,
+        down_to_the_foot: bool,
+        faces: Vec<Face>,
+    ) -> Result<brep::Body, Declined> {
+        let gone = |id: &FaceId| down_to_the_foot && run.sides.iter().any(|side| side.wall == *id);
+        let kept = body.face_ids().filter(|id| !gone(id)).map(|id| {
+            let mut face = body.face(id).clone();
+            for lap in &mut face.loops {
+                lap.retain_mut(|coedge| {
+                    let left = match self.drawn_back.get(&coedge.edge) {
+                        Some([set_back, _]) if id == run.top => *set_back,
+                        Some([_, lowered]) => *lowered,
+                        None => (self.uprights.get(&coedge.edge).copied()).or(Some(coedge.edge)),
+                    };
+                    coedge.edge = left.unwrap_or(coedge.edge);
+                    left.is_some()
+                });
+            }
+            face
+        });
+        let kept = kept.filter(|face| face.loops.iter().any(|lap| !lap.is_empty()));
+        let faces = kept.chain(faces).collect();
+        (laid.relaid(body, faces)).map_err(|declined| match declined {
+            Declined::Unverified => Declined::Unsupported,
+            other => other,
+        })
+    }
+}
 
 /// The body with the run blended at `value`, every face laid numbered
 /// `number`: each corner of the run gone for one on the flat face and one down
@@ -37,7 +102,7 @@ pub(super) fn laid(
     let down = -run.up * value;
     let points = run.points(body, value);
     let mut laid = body.clone();
-    let mut uprights: BTreeMap<EdgeId, EdgeId> = BTreeMap::new();
+    let mut trimmed = Trimmed::default();
     let mut ends: Vec<[VertexId; 2]> = Vec::new();
     let mut across: Vec<Coedge> = Vec::new();
     let count = run.sides.len();
@@ -48,30 +113,19 @@ pub(super) fn laid(
             .into_iter()
             .find_map(|side| points.get(&side).copied());
         let back = point.map_or(-corner.outward * value, |point| point - at);
-        let between = [point.unwrap_or(at + back), at + down];
+        let top = point.unwrap_or(at + back);
         let set_back = match shared.iter().find(|(held, _)| Some(*held) == point) {
             Some(&(_, held)) => held,
-            None => laid.corner_added(between[0]),
+            None => laid.corner_added(top),
         };
         shared.extend(point.map(|point| (point, set_back)));
         let lowered = match foot {
             Some(foot) => foot.corners[rank],
-            None => {
-                let lowered = laid.corner_added(between[1]);
-                let edge = body.edge(corner.upright);
-                let left = (edge.ends.ok_or(Declined::Unsupported)?)
-                    .map(|end| if end == corner.vertex { lowered } else { end });
-                let upright = body.curve(edge.curve).clone();
-                uprights.insert(
-                    corner.upright,
-                    laid.edge_beside(corner.upright, upright, left),
-                );
-                lowered
-            }
+            None => trimmed.lowered(&mut laid, body, corner, down)?,
         };
         let centre = at + back + down;
         let curve = match section {
-            Section::Flat => Curve::Line(Line::through(between[0], down - back)),
+            Section::Flat => Curve::Line(Line::through(top, down - back)),
             Section::Round => {
                 Curve::Circle(Circle::about(centre, corner.outward.cross(run.up), value))
             }
@@ -82,7 +136,6 @@ pub(super) fn laid(
     }
 
     let mut faces = Vec::new();
-    let mut drawn_back: BTreeMap<EdgeId, [Option<EdgeId>; 2]> = BTreeMap::new();
     for (rank, side) in run.sides.iter().enumerate() {
         let next = (rank + 1) % run.sides.len();
         let along = Coedge {
@@ -105,7 +158,7 @@ pub(super) fn laid(
             (!point).then(|| drawn(back, 0)),
             foot.is_none().then(|| drawn(lowered, 1)),
         ];
-        drawn_back.insert(side.edge, edges);
+        trimmed.drawn_back.insert(side.edge, edges);
         let under = laid.vertex(ends[rank][1]).point;
         let normal = surface.normal(surface.parameters(under));
         let turned = |coedge: Coedge| Coedge {
@@ -128,27 +181,7 @@ pub(super) fn laid(
         });
     }
 
-    let gone = |id: &FaceId| foot.is_some() && run.sides.iter().any(|side| side.wall == *id);
-    let kept = body.face_ids().filter(|id| !gone(id)).map(|id| {
-        let mut face = body.face(id).clone();
-        for lap in &mut face.loops {
-            lap.retain_mut(|coedge| {
-                let left = match drawn_back.get(&coedge.edge) {
-                    Some([set_back, _]) if id == run.top => *set_back,
-                    Some([_, lowered]) => *lowered,
-                    None => uprights.get(&coedge.edge).copied().or(Some(coedge.edge)),
-                };
-                coedge.edge = left.unwrap_or(coedge.edge);
-                left.is_some()
-            });
-        }
-        face
-    });
-    let faces = kept.chain(faces).collect();
-    (laid.relaid(body, faces)).map_err(|declined| match declined {
-        Declined::Unverified => Declined::Unsupported,
-        other => other,
-    })
+    trimmed.closed(laid, body, run, foot.is_some(), faces)
 }
 
 /// What the blend of `value` bounds itself by along `curve`, an edge of the
@@ -156,7 +189,7 @@ pub(super) fn laid(
 /// the curve set back in the flat face, which faces `up`, the one down the
 /// wall, and the surface through both, a cone to its apex or a ball where the
 /// first is but a `point`. None where the curve is no line nor circle.
-fn set_back(
+pub(super) fn set_back(
     curve: &Curve,
     outward: DVec3,
     start: DVec3,

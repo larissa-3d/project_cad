@@ -44,6 +44,16 @@ Back to the [`larissa_solid` index](README.md).
   uprights go, their numbers with them, and the blend ends on the edges they
   stood on, which the foot keeps as they were. At a height that is the corners'
   radius too, it comes to its points and to the foot at once.
+- **take a key at half its width** (#1431, `tangent_run/key.rs`): on two parallel
+  lines and the half circle at each end, that is the radius of the ends, where
+  the lines set back meet too and nothing is left of the flat face. Its number
+  goes. A fillet lays one half cylinder and a quarter of a ball at each end,
+  read about the line through the two feet of the half circle between them: a
+  pole elsewhere would stand within that circle. A chamfer lays two slants up to
+  one ridge and half a cone at each end. Walls as high as half the width go at
+  the same time. The ends have to be that radius to a billionth of it, where a
+  corner elsewhere is held by the kernel's tolerance: that is microns metres from
+  the origin, and what they leave of the flat face would be lost all along.
 - **answer to one number**: every face laid is numbered where the steps'
   numbers ended, one face apiece. A step of one edge keeps one number in
   `larissa_part`, so that the faces after it are found again however many edges
@@ -98,7 +108,8 @@ a boss, is out of it.
 ## What it declines
 
 `Unsupported`, all read at the value taken: one that brings two set-backs
-together — half the width of a slot, a neck —; one as large as a wall is high
+together — a neck, two sides that face each other on anything
+but a key, a key whose ends are a hair apart —; one as large as a wall is high
 where the walls are of uneven height, or bored, or stand on a foot that leans, is
 blended already or is flush with another wall; an arc left a sliver; something
 else of the part in the matter taken off, or nearer than the shortest cut the

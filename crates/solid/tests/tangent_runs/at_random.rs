@@ -9,7 +9,7 @@ use larissa_solid::soundness::{Random, closed, uncrossed};
 use larissa_solid::{Declined, EdgeName};
 
 use super::in_the_way::Cut;
-use super::{Blend, EXACT, Part, off_the_outline, rounded, square};
+use super::{Blend, Part, off_the_outline, rounded, square};
 
 /// A rounded outline drawn at random: a rectangle, a bracket or a polygon of
 /// unequal sides, each corner its own radius or all alike. None is under
@@ -103,7 +103,7 @@ pub fn built_right(
     let left = part.volume - part.taken_off(blend, laid.taken) + gone;
     let volume = laid.body.volume();
     assert!(
-        (volume - left).abs() <= 0.05 * gone + EXACT * left,
+        (volume - left).abs() <= 0.05 * gone + part.slack(),
         "{what}: it holds {volume}, where the arithmetic leaves {left}, {gone} of the void in \
          the matter taken off"
     );
