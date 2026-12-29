@@ -23,7 +23,11 @@
 //! - A value a hair under the radius is taken at the radius, or built right, or
 //!   declined; never built wrong —
 //!   `a_value_a_hair_from_the_corners_radius_is_never_built_wrong`, and corners
-//!   a hair apart by `corners_drawn_a_hair_apart_come_to_points_or_are_declined`
+//!   a hair apart by `corners_drawn_a_hair_apart_come_to_points_or_are_declined`,
+//!   a corner too small for any cut by
+//!   `corners_too_small_to_set_a_cut_back_by_decline_the_distance_and_not_the_run`,
+//!   and a circle or a round end in several arcs by
+//!   `a_round_drawn_as_several_arcs_is_blended_at_its_radius_as_one_or_declined`
 //! - Each body is exact, closed and uncrossed, drawn whole, written to STEP and
 //!   read back; a second step is made on it: a hole through the point where the
 //!   corner ends, a hole in its flat top, a blend of its bottom edge — every
@@ -56,8 +60,8 @@ use tangent_runs::in_the_way::{
     on_the_diagonal,
 };
 use tangent_runs::{
-    BOTH, Blend, EXACT, Part, bracket, carried, circle, ground, rounded, rounded_rectangle, square,
-    tool, waisted,
+    BOTH, Blend, EXACT, PLACE, Part, bracket, carried, circle, ground, rounded, rounded_rectangle,
+    square, tool, waisted,
 };
 
 const CORNER: f64 = 3.0;
@@ -220,6 +224,8 @@ fn an_outline_with_corners_of_both_kinds_is_held_back_by_those_round_the_matter_
 
 #[test]
 fn a_value_a_hair_from_the_corners_radius_is_never_built_wrong() {
+    // Built, of those asked for less than the radius: at the value, at the radius.
+    let mut under = [0; 2];
     let axis = DVec3::new(1.0, -2.0, 0.5);
     for (stands, frame) in [
         ("on the ground", ground()),
@@ -242,6 +248,9 @@ fn a_value_a_hair_from_the_corners_radius_is_never_built_wrong() {
                         }
                         Ok(laid) => laid,
                     };
+                    if asked < CORNER {
+                        under[usize::from(laid.taken != asked)] += 1;
+                    }
                     assert!(
                         laid.asked == asked && part.may_take(asked, laid.taken),
                         "{what}: asked {}, taken at {}",
@@ -262,6 +271,10 @@ fn a_value_a_hair_from_the_corners_radius_is_never_built_wrong() {
             }
         }
     }
+    assert!(
+        under.iter().all(|&built| built > 0),
+        "both ways under the radius are held: {under:?}"
+    );
 }
 
 #[test]
@@ -281,8 +294,188 @@ fn corners_drawn_a_hair_apart_come_to_points_or_are_declined() {
                 }
                 Ok(laid) => laid,
             };
+            // The radius is read off corners some 20 from the origin: a few
+            // last bits of that, which 1e-12 under 3 already shows.
+            let bits = 4.0 * f64::EPSILON * 20.0;
+            let least = part.least_corner();
             assert!(
-                (laid.taken - CORNER).abs() <= 1.001 * hair,
+                (least - (CORNER - hair)).abs() <= bits && (laid.taken - least).abs() <= bits,
+                "{what}: taken at {}, where the least corner drawn is {least}",
+                laid.taken
+            );
+            let left = part.volume - part.taken_off(blend, laid.taken);
+            assert!(
+                (laid.body.volume() - left).abs() <= EXACT * left,
+                "{what}: it holds {}, where the arithmetic gives {left}",
+                laid.body.volume()
+            );
+            let triangles = laid.body.triangles();
+            assert_eq!(closed(&triangles), Ok(()), "{what}");
+            assert_eq!(uncrossed(&triangles), Ok(()), "{what}");
+        }
+    }
+}
+
+/// The edges a part shows at the height of its flat top.
+fn at_the_top(part: &Part) -> Vec<EdgeName> {
+    let level = |point: &DVec3| (point.z - part.rim).abs() < PLACE;
+    (part.body.drawn_edges().into_iter())
+        .filter(|edge| edge.points.iter().all(level))
+        .map(|edge| edge.name)
+        .collect()
+}
+
+#[test]
+fn corners_too_small_to_set_a_cut_back_by_decline_the_distance_and_not_the_run() {
+    for (corner, built) in [(1e-7, false), (1e-6, false), (1e-5, true), (1e-4, true)] {
+        let part = Part::block(ground(), each_corner([3.0, 3.0, corner, 3.0]), HIGH);
+        let edges = at_the_top(&part);
+        for blend in BOTH {
+            for asked in [0.8, CORNER, 5.0] {
+                let what = format!("{blend:?} of {asked} on a corner of {corner:e}");
+                let taken = blend
+                    .on(&part.body, &edges[..1], asked)
+                    .map(|laid| laid.taken);
+                match taken {
+                    Ok(taken) => assert!(
+                        built && (taken - corner).abs() <= PLACE,
+                        "{what}: taken at {taken}"
+                    ),
+                    Err(declined) => {
+                        assert!(!built, "{what}: declined, {declined:?}");
+                        assert_eq!(declined, Declined::Distance, "{what}");
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// An arc about `centre` from the angle `from`, drawn as `count` arcs whose
+/// middles stand `stray` off it, one way and the other by turns.
+fn in_arcs(
+    outline: &mut Contour,
+    (centre, radius): (DVec2, f64),
+    [from, turn]: [f64; 2],
+    (count, stray): (usize, f64),
+) {
+    let each = turn / count as f64;
+    for rank in 0..count {
+        let start = from + each * rank as f64;
+        let across = DVec2::from_angle(start + each / 2.0).perp();
+        let stray = if rank % 2 == 0 { stray } else { -stray };
+        outline
+            .corners
+            .push(centre + DVec2::from_angle(start) * radius);
+        outline.runs.push(Run::Round {
+            center: centre + across * stray,
+            turn: each,
+        });
+    }
+}
+
+const NOTHING: Contour = Contour {
+    corners: Vec::new(),
+    runs: Vec::new(),
+};
+
+/// A circle of the corners' radius, drawn as several arcs.
+fn round_boss(arcs: (usize, f64)) -> Contour {
+    let mut outline = NOTHING;
+    in_arcs(&mut outline, (DVec2::ZERO, CORNER), [0.3, TAU], arcs);
+    outline
+}
+
+const FAR: DVec2 = DVec2::new(15.0, 0.0);
+const LARGE: f64 = 8.0;
+
+/// A large end about the origin and a small one of the corners' radius, two
+/// lines tangent to both between them; the small end drawn as several arcs.
+fn round_ended(arcs: (usize, f64)) -> Contour {
+    let lean = ((LARGE - CORNER) / FAR.x).acos();
+    let mut outline = NOTHING;
+    in_arcs(&mut outline, (FAR, CORNER), [-lean, 2.0 * lean], arcs);
+    for (corner, after) in [(FAR, CORNER), (DVec2::ZERO, LARGE)]
+        .into_iter()
+        .zip([1.0, -1.0])
+    {
+        let (centre, radius) = corner;
+        let end = centre + DVec2::from_angle(after * lean) * radius;
+        if after < 0.0 {
+            in_arcs(&mut outline, corner, [lean, TAU - 2.0 * lean], (2, 0.0));
+        }
+        outline.corners.push(end);
+        outline.runs.push(Run::Straight);
+    }
+    outline
+}
+
+/// The same, its small end two arcs of radii `wider` apart, tangent where they
+/// meet on the axis.
+fn ended_by_two_radii(wider: f64) -> Contour {
+    let near = FAR - DVec2::X * wider;
+    let [low, high] = [(CORNER, FAR.x), (CORNER + wider, near.x)]
+        .map(|(radius, off)| ((LARGE - radius) / off).acos());
+    let at = |centre: DVec2, radius: f64, angle: f64| centre + DVec2::from_angle(angle) * radius;
+    let round = |center, turn| Run::Round { center, turn };
+    Contour {
+        corners: vec![
+            at(FAR, CORNER, -low),
+            at(FAR, CORNER, 0.0),
+            at(near, CORNER + wider, high),
+            at(DVec2::ZERO, LARGE, high),
+            at(DVec2::ZERO, LARGE, -low),
+        ],
+        runs: vec![
+            round(FAR, low),
+            round(near, high),
+            Run::Straight,
+            round(DVec2::ZERO, TAU - high - low),
+            Run::Straight,
+        ],
+    }
+}
+
+#[test]
+fn a_round_drawn_as_several_arcs_is_blended_at_its_radius_as_one_or_declined() {
+    let mut drawn = Vec::new();
+    for count in [2, 3, 6] {
+        // What a solver may leave between arcs drawn on one circle.
+        for stray in [0.0, 1e-9] {
+            let what = format!("{count} arcs {stray:e} off one circle");
+            drawn.push((
+                format!("a boss of {what}"),
+                round_boss((count, stray)),
+                true,
+            ));
+            drawn.push((
+                format!("an end of {what}"),
+                round_ended((count, stray)),
+                true,
+            ));
+        }
+    }
+    for (wider, built) in [(1e-9, true), (1e-7, false), (1e-3, true), (0.1, true)] {
+        let what = format!("an end of two radii {wider:e} apart");
+        drawn.push((what, ended_by_two_radii(wider), built));
+    }
+    for (rank, (what, outline, built)) in drawn.into_iter().enumerate() {
+        let part = Part::block(ground(), outline, 8.0);
+        let edges = at_the_top(&part);
+        let asked_of = BOTH.map(|blend| [CORNER, 1.5 * CORNER].map(|asked| (blend, asked)));
+        for (turn, (blend, asked)) in asked_of.into_iter().flatten().enumerate() {
+            let named = &edges[(rank + turn) % edges.len()];
+            let what = format!("{what}, {blend:?} of {asked} by {named:?}");
+            let laid = match blend.on(&part.body, std::slice::from_ref(named), asked) {
+                Err(declined) => {
+                    assert_eq!(declined, Declined::Unsupported, "{what}");
+                    assert!(!built, "{what}: declined");
+                    continue;
+                }
+                Ok(laid) => laid,
+            };
+            assert!(
+                (laid.taken - CORNER).abs() <= 2.0 * PLACE,
                 "{what}: taken at {}",
                 laid.taken
             );
@@ -541,6 +734,7 @@ fn outlines_values_and_voids_drawn_at_random_are_built_right_or_declined() {
     // Of the parts with no void, then those with one: how many blends asked
     // for less than the least corner, and for that much or more, were built.
     let mut counted = [[[0; 2]; 2]; 2];
+    let mut in_the_way = 0;
     for rank in 0..80 {
         let outline = drawn(&mut random);
         let mut part = Part::block(ground(), outline, random.between(5.0, 9.0));
@@ -567,13 +761,14 @@ fn outlines_values_and_voids_drawn_at_random_are_built_right_or_declined() {
             let kind = [usize::from(hollow.is_some()), usize::from(asked >= least)];
             let count = &mut counted[kind[0]][kind[1]];
             count[1] += 1;
+            let gone = hollow
+                .as_ref()
+                .map_or(0.0, |cut| gone_into(cut, &part, (blend, value)));
             let laid = match blend.on(&part.body, std::slice::from_ref(&named), asked) {
                 Err(declined) => {
                     assert_eq!(declined, Declined::Unsupported, "{what}");
-                    assert!(
-                        hollow.is_some(),
-                        "{what}: declined, with nothing in the way"
-                    );
+                    assert!(gone > 0.0, "{what}: declined, with nothing in the way");
+                    in_the_way += 1;
                     continue;
                 }
                 Ok(laid) => laid,
@@ -585,9 +780,6 @@ fn outlines_values_and_voids_drawn_at_random_are_built_right_or_declined() {
                 laid.asked,
                 laid.taken
             );
-            let gone = hollow
-                .as_ref()
-                .map_or(0.0, |cut| gone_into(cut, &part, (blend, value)));
             let left = part.volume - part.taken_off(blend, laid.taken) + gone;
             let volume = laid.body.volume();
             assert!(
@@ -608,5 +800,9 @@ fn outlines_values_and_voids_drawn_at_random_are_built_right_or_declined() {
     assert!(
         over[1] > 20 && over_a_void[1] > 20,
         "enough reach the limit"
+    );
+    assert!(
+        in_the_way > 5,
+        "{in_the_way} declined, with the void in the matter taken off"
     );
 }
