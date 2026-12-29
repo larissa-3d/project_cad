@@ -353,3 +353,115 @@ fn two_walls_whose_lean_the_kernel_reads_as_none_are_not_noted() {
 
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
+
+/// The hole of `radius` along X, square to the bore of [`bored_leaning`],
+/// halfway up the plate and through both its sides.
+fn crossing(radius: f64) -> Body {
+    let frame = Frame {
+        origin: DVec3::new(-30.0, 0.0, 15.0),
+        u: DVec3::Y,
+        v: DVec3::Z,
+    };
+    Body::raised(
+        &Contour::circle(DVec2::ZERO, radius),
+        &[],
+        frame,
+        DVec3::X * 60.0,
+    )
+    .expect("a hole across raises")
+}
+
+#[test]
+fn two_walls_crossed_a_lean_the_kernel_reads_as_none_off_square_are_not_noted() {
+    let mut wrong = Vec::new();
+    for radius in [3.0, 5.0] {
+        let hole = crossing(radius);
+        let square = bored_leaning(0.0)
+            .cut_by(&hole)
+            .expect("the bore is crossed square")
+            .volume();
+        for sine in UP_TO_JUST_PAST {
+            let case = format!("a hole of {radius} across, by {sine:e}");
+            let cut = match bored_leaning(sine).cut_by(&hole) {
+                Ok(cut) => cut,
+                Err(declined) => {
+                    wrong.push(format!("{case}: declined, {declined:?}"));
+                    continue;
+                }
+            };
+            let noted = cut.unstable();
+            let degrees = sine.asin().to_degrees();
+            let right = match noted {
+                None => sine != JUST_PAST,
+                Some(noted) => {
+                    sine == JUST_PAST
+                        && noted.lean == Lean::Across
+                        && (noted.degrees - degrees).abs() <= 1e-5 * degrees
+                }
+            };
+            if !right {
+                wrong.push(format!("{case}: {noted:?}"));
+            }
+            let raised = 20.0 * sine * (40.0 * 40.0 - TAU / 2.0 * 25.0);
+            let off = cut.volume() - square - raised;
+            if off.abs() > 1e-12 * square {
+                wrong.push(format!("{case}: {off:e} off the volume at zero, {square}"));
+            }
+        }
+    }
+
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The volume at zero the test above compares with, for equal radii: the
+/// plate less two cylinders, what they share given back.
+#[test]
+fn a_bore_crossed_square_by_its_equal_holds_the_arithmetics_volume() {
+    let cut = bored_leaning(0.0)
+        .cut_by(&crossing(5.0))
+        .expect("the bore is crossed square");
+
+    let shared = 16.0 * 125.0 / 3.0;
+    let expected = 48_000.0 - TAU / 2.0 * 25.0 * (30.0 + 40.0) + shared;
+    let volume = cut.volume();
+    assert!(
+        (volume - expected).abs() <= 1e-9 * expected,
+        "{volume} against {expected}"
+    );
+}
+
+/// A body read from a file carries a slack, and is read as loosely: the bound
+/// follows it, a hundred times and more past the one of an exact body.
+#[test]
+fn a_lean_under_the_slack_of_a_body_is_not_noted_and_one_just_past_it_is() {
+    const SLACK: f64 = 1e-5;
+    let shaft = standing([0.0, 0.0], 5.0, -5.0, 35.0);
+    let mut wrong = Vec::new();
+    for (leaning, side, lean) in [
+        (Leaning::Top, 20.0, Lean::Square),
+        (Leaning::Side, 2.0, Lean::Along),
+    ] {
+        let exact = plate(DVec3::Z, side, 30.0, leaning, 0.0);
+        let reach = exact.scale().joined(shaft.scale()).reach();
+        let bound = SLACK / (2.0 * reach);
+        assert!(bound > 100.0 * JUST_PAST, "{bound:e} tells the slack apart");
+        for (share, slack, told) in [(0.9, SLACK, false), (1.1, SLACK, true), (0.9, 0.0, true)] {
+            let sine = share * bound;
+            let drawn = plate(DVec3::Z, side, 30.0, leaning, sine);
+            let scale = drawn.scale().slackened(slack);
+            let read = drawn.read_at(scale);
+            let case = format!("{leaning:?}, {share} of the bound, a slack of {slack:e}");
+            match read.cut_by(&shaft) {
+                Ok(cut) => {
+                    let noted = cut.unstable();
+                    if noted.map(|noted| noted.lean) != told.then_some(lean) {
+                        wrong.push(format!("{case}: {noted:?}"));
+                    }
+                }
+                Err(declined) => wrong.push(format!("{case}: declined, {declined:?}")),
+            }
+        }
+    }
+
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

@@ -88,18 +88,19 @@ Known and still open:
   decided clear of a face at a slant, so such a pair still declines;
 - the conics (#552): a plane a hair off square to, or along, a wall's
   axis is laid exactly so where that moves the tool by no more than `G`
-  (decision 11); past that, up to a sine of a thousandth, it is built as
-  drawn and the user is told the step is unstable (step 10 of the
-  boolean), unless the relations read the lean as none, some 3e-8° (#1422). A lean in that band, a lean of a hair between two walls,
-  which decision 11 leaves (two planes it lays parallel since #644), and a plane or a conic a hair from
-  tangent by an offset, held by no band, decline or draw crossing about
-  twice in a thousand random parts of the tilted draws, a draw weighted
-  towards such hairs; a handful with no hair are left too, a turn of
-  359.9° whose slit opens at a line of touch and cone bands of a wedge of
-  0.01° among them. `archive/exact-kernel-failures.md` names them, with the rates
-  of every round. Two planes at a few times the angle read as parallel
-  graze, and hold, where their corners allow it. The slanted and turned
-  draws are under one in a thousand;
+  (decision 11); past that, up to a sine of a thousandth, it is built as drawn
+  and the user is told the step is unstable (step 10 of the boolean), unless
+  the relations read the lean as none, some 3e-8° (#1422). A lean in that
+  band, a lean of a hair between two walls, which decision 11 leaves (two
+  planes it lays parallel since #644), and a plane or a conic a hair from
+  tangent by an offset, held by no band, decline or draw crossing about twice
+  in a thousand random parts of the tilted draws, a draw weighted towards such
+  hairs; a handful with no hair are left too, a turn of 359.9° whose slit
+  opens at a line of touch and cone bands of a wedge of 0.01° among them.
+  `archive/exact-kernel-failures.md` names them, with the rates of every
+  round. Two planes at a few times the angle read as parallel graze, and hold,
+  where their corners allow it. The slanted and turned draws are under one in
+  a thousand;
 - a face standing inside a cylinder's hollow is not decided clear of a
   cylinder at a skew angle to it: a boss raised, or a hole cut, square to
   the elliptic face a slanted cut leaves on a shaft declines, though the

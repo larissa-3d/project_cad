@@ -12,8 +12,8 @@
 //! operands are: a later step never notes an earlier one's lean again.
 //!
 //! A lean the relations read as none (`reads_as_none`, #1422) is not noted
-//! either, though decision 11 left it: the pair is built as if exactly square
-//! or parallel, or along a curve that never divides by the lean, a cone cut
+//! either, though decision 11 left it: the pair is cut along a circle or
+//! lines, or along a curve that never divides by the lean, that of a cone cut
 //! off its axis or two walls crossed. A sketch settled leaves such leans, on
 //! one face of a part whose opposite face stands exact, which no one turn
 //! lays.
