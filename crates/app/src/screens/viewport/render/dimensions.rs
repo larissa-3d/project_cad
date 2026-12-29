@@ -75,14 +75,9 @@ pub(crate) fn paint_dimension_labels(
         else {
             continue;
         };
-        let value = if dimension.driven {
-            context
-                .document
-                .measured(index, dimension.target)
-                .unwrap_or(dimension.value)
-        } else {
-            dimension.value
-        };
+        let value = (context.document)
+            .shown_value(index, dimension.target)
+            .unwrap_or(dimension.value);
         let text = if dimension.is_angle() {
             degrees(value)
         } else {

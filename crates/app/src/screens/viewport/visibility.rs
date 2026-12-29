@@ -110,12 +110,8 @@ impl ViewportState {
     fn used(&self, document: &PartDocument, sketch: usize) -> bool {
         key_steps(document)
             .enumerate()
-            .any(|(rank, (_, operation, _))| match operation {
-                Operation::Extrude { sketch: from, .. }
-                | Operation::Revolve { sketch: from, .. } => {
-                    *from == sketch && self.reads_through(rank)
-                }
-                _ => false,
+            .any(|(rank, (_, operation, _))| {
+                operation.is_made_from(sketch) && self.reads_through(rank)
             })
     }
 

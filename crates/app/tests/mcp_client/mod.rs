@@ -128,14 +128,20 @@ impl Client {
         }
     }
 
-    /// The `result` of a tool call: `isError` and the text it carries.
-    pub fn call(&mut self, tool: &str, arguments: Value) -> Called {
+    /// The `result` of a tool call, as it came.
+    pub fn result(&mut self, tool: &str, arguments: Value) -> Value {
         let answer = self.ask("tools/call", json!({"name": tool, "arguments": arguments}));
-        let result = &answer["result"];
+        let result = answer["result"].clone();
         assert!(
             result.is_object(),
             "{tool} was answered with a protocol error rather than a result: {answer}"
         );
+        result
+    }
+
+    /// The `result` of a tool call: `isError` and the text it carries.
+    pub fn call(&mut self, tool: &str, arguments: Value) -> Called {
+        let result = self.result(tool, arguments);
         let text = result["content"]
             .as_array()
             .into_iter()

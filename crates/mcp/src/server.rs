@@ -10,6 +10,7 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
+use std::time::Duration;
 
 use larissa_part::{Files, Folders};
 use rmcp::model::{
@@ -22,6 +23,7 @@ use serde_json::Value;
 use tokio::sync::oneshot;
 
 use crate::command::{Command, Tool};
+use crate::content;
 use crate::instructions::instructions;
 use crate::refusal::Refusal;
 use crate::report::Report;
@@ -41,18 +43,27 @@ pub enum ServeError {
 /// gets a quarter of it: a part is computed as deep here as in the application.
 const ROOM_TO_COMPUTE: usize = 8 * 1024 * 1024;
 
+/// How long the end waits for the thread of the commands, which takes the
+/// picture of the part it leaves and lets go of the graphics processor before
+/// the process does. One still computing is left to it, its command being called
+/// off; a part whose picture takes longer goes without one, its file being
+/// replaced whole or not at all.
+const TIME_TO_LET_GO: Duration = Duration::from_secs(2);
+
 /// Answers a client on stdin and stdout until it closes them.
 pub fn serve<F: Files + Folders + Send + 'static>(session: Session<F>) -> Result<(), ServeError> {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?;
     let (sender, given) = mpsc::channel();
-    // Not waited for at the end: once the client is gone, what is under way is
-    // called off before it is saved, and no one is there to answer.
+    let (ending, ended) = mpsc::channel::<()>();
     thread::Builder::new()
         .stack_size(ROOM_TO_COMPUTE)
-        .spawn(move || carry_out_in_turn(session, &given))?;
-    runtime.block_on(async {
+        .spawn(move || {
+            carry_out_in_turn(session, &given);
+            drop(ending);
+        })?;
+    let served = runtime.block_on(async {
         let running = match Served(sender).serve(rmcp::transport::stdio()).await {
             Ok(running) => running,
             Err(ServerInitializeError::ConnectionClosed(_)) => return Ok(()),
@@ -62,7 +73,11 @@ pub fn serve<F: Files + Folders + Send + 'static>(session: Session<F>) -> Result
             QuitReason::JoinError(error) => Err(error.into()),
             _ => Ok(()),
         }
-    })
+    });
+    // What it still holds is what the thread waits on for more commands.
+    drop(runtime);
+    let _ = ended.recv_timeout(TIME_TO_LET_GO);
+    served
 }
 
 /// A command waiting its turn, and where its answer goes.
@@ -86,6 +101,7 @@ fn carry_out_in_turn<F: Files + Folders>(mut session: Session<F>, given: &Receiv
         // Nobody waits any longer once the conversation is over.
         let _ = answer.send(said);
     }
+    let _ = catch_unwind(AssertUnwindSafe(|| session.leave()));
 }
 
 struct Served(Sender<Given>);
@@ -136,11 +152,7 @@ impl ServerHandler for Served {
             .answer(request, move || context.ct.is_cancelled())
             .await
         {
-            Ok(report) => {
-                let said = serde_json::to_value(&report)
-                    .map_err(|error| ErrorData::internal_error(error.to_string(), None))?;
-                CallToolResult::structured(said)
-            }
+            Ok(report) => content::of(report)?,
             Err(refusal) => CallToolResult::error(vec![ContentBlock::text(refusal.to_string())]),
         };
         Ok(result.into())

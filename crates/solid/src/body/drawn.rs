@@ -88,6 +88,13 @@ impl Drawn {
         })
     }
 
+    /// Every triangle, beside the number [`Drawn::ray_hit`] answers with there.
+    pub fn numbered(&self, body: &brep::Body) -> Vec<(Option<usize>, [DVec3; 3])> {
+        let number = |id: &FaceId| body.numbers(*id).first().map(|number| *number as usize);
+        let faces = self.faces.iter().map(number);
+        faces.zip(self.triangles.iter().copied()).collect()
+    }
+
     pub fn of_face<'a>(
         &'a self,
         body: &'a brep::Body,

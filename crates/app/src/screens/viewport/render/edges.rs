@@ -34,16 +34,7 @@ pub(super) fn push_pulled(
     colour: [f32; 4],
     height_px: f32,
 ) {
-    let camera = &state.camera;
-    let eye = camera.eye();
-    let units_per_pixel_per_unit_of_sight =
-        camera.world_units_per_pixel(height_px) / camera.distance();
-    let pulled = |point: Vec3| {
-        let sight = point - eye;
-        point
-            - sight.normalize_or_zero()
-                * (PULLED_PIXELS * units_per_pixel_per_unit_of_sight * sight.length())
-    };
+    let pulled = |point: Vec3| state.camera.pulled(point, PULLED_PIXELS, height_px);
     for pair in points.windows(2) {
         lines.push(Vertex::line(pulled(pair[0].as_vec3()), colour, WIDTH));
         lines.push(Vertex::line(pulled(pair[1].as_vec3()), colour, WIDTH));

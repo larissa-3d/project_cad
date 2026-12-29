@@ -62,5 +62,5 @@ pub use geometry::{
 };
 pub use grid::{GridPlane, GridStyle, adaptive_step, push_grid};
 pub use matter::MatterInFront;
-pub use offscreen::{Size, draw};
+pub use offscreen::{Size, draw, draw_under, open};
 pub use renderer::{SceneFrame, SceneRenderer, ViewportRect};

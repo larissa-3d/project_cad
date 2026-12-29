@@ -8,6 +8,7 @@ use larissa_solid::{Body, Declined, Unstable};
 use super::PartDocument;
 use crate::broken::Broken;
 use crate::history::Operation;
+use crate::nothing_raised::same_matter;
 use crate::outcome::Outcome;
 use crate::state::PartState;
 
@@ -85,6 +86,26 @@ impl PartDocument {
             true => numbers(&PartState::rebuild(&self.history)),
             false => numbers(&self.state),
         }
+    }
+
+    /// The sketches the matter of the part is made from. One whose steps are
+    /// all broken, or do nothing to the part as it stands, is not among them.
+    pub fn sketches_in_matter(&self) -> BTreeSet<usize> {
+        let broken = self.broken_steps();
+        let made_from = |(_, opened_at): (usize, usize)| {
+            let number = self.history.number_at(opened_at)?;
+            let operation = self.raised_as(number)?;
+            let sketch = (0..self.sketches().len()).find(|rank| operation.is_made_from(*rank))?;
+            (!broken.contains(&number) && self.does_something(number)).then_some(sketch)
+        };
+        self.history.key_steps().filter_map(made_from).collect()
+    }
+
+    /// Whether the part would be another without that step of matter. Replayed
+    /// only when no face it made is left: one that fills a hole flush has none.
+    fn does_something(&self, step: u32) -> bool {
+        !self.faces_made_by(step).is_empty()
+            || !same_matter(self.volume_without(step), self.body().volume())
     }
 
     /// Why the kernel declined the step of matter of that number, for a

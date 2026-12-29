@@ -28,19 +28,26 @@ session is needed.
 - Raise, turn and cut matter, round and chamfer edges, keep sections, draw on a
   face or on a section.
 - Change an earlier step, undo, redo, go back to a step, compact the history.
-- Read all of it back, and measure it.
+- Read all of it back, and measure it: `read_part` tells the whole part in one
+  text.
+- See it: `look_at_part` gives pictures from the front, the top, the side and
+  three quarters, the names the commands take written on what is in sight. Named
+  alone, a face or an edge is lit; given a sketch, its dimensions are drawn. This
+  needs a graphics processor, the rest does not.
 - Open a STEP or an STL file as a reference, make a part of a STEP file of one
   body, and write a part out as STEP or STL.
 
 Each command is saved in the part's file at once, as a step of the same history
 the application shows. A refused one changes nothing and says why; one cancelled
-while it runs changes nothing either. The commands are listed by the server with
-what each takes; the table is in
+while it runs changes nothing either. The file takes the picture the library
+shows when the model leaves the part, for another or at the end of the session.
+The commands are listed by the server with what each takes; the table is in
 `mcp/src/command.rs`.
 
 ## What is left out
 
-- What only shows: the camera, the views, what is hidden or seen through.
+- What only shows: turning the camera freely, the views kept, what is hidden or
+  seen through.
 - The files looked after in the library: a part is not renamed, moved nor thrown
   away, and no folder is.
 - A step put in the middle of the history: a model changes the step that is

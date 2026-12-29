@@ -113,8 +113,8 @@ impl PartDocument {
         self.picture.as_ref()
     }
 
-    pub fn set_picture(&mut self, picture: Picture) {
-        self.picture = Some(picture);
+    pub fn set_picture(&mut self, picture: impl Into<Option<Picture>>) {
+        self.picture = picture.into();
     }
 
     pub fn name(&self) -> &str {

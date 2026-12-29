@@ -24,6 +24,7 @@ pub const FOLDER: &str = "/parts";
 struct Inner {
     files: InMemoryFiles,
     refusing_writes: Cell<bool>,
+    writes: Cell<usize>,
     once_read: RefCell<Option<(PathBuf, Vec<u8>)>>,
 }
 
@@ -36,12 +37,18 @@ impl Disk {
         Self(Rc::new(Inner {
             files: InMemoryFiles::default(),
             refusing_writes: Cell::new(false),
+            writes: Cell::new(0),
             once_read: RefCell::default(),
         }))
     }
 
     pub fn refuse_writes(&self, refusing: bool) {
         self.0.refusing_writes.set(refusing);
+    }
+
+    /// How many times a file was written, whichever it was.
+    pub fn writes(&self) -> usize {
+        self.0.writes.get()
     }
 
     /// The next read of `path` finds what is there, and something else writes
@@ -65,7 +72,10 @@ impl Files for Disk {
     fn write(&self, path: &Path, bytes: &[u8]) -> Result<(), FileError> {
         match self.0.refusing_writes.get() {
             true => Err(FileError::Refused(path.to_path_buf())),
-            false => self.0.files.write(path, bytes),
+            false => {
+                self.0.writes.set(self.0.writes.get() + 1);
+                self.0.files.write(path, bytes)
+            }
         }
     }
 
@@ -118,8 +128,17 @@ impl Model {
     }
 
     pub fn on(disk: Disk) -> Self {
+        Self::served_by(Self::session_on(&disk), disk)
+    }
+
+    /// A session at work on that disk, for a test that gives it more.
+    pub fn session_on(disk: &Disk) -> Session<Disk> {
+        Session::new(disk.clone(), long_ago, Some(PathBuf::from(FOLDER)))
+    }
+
+    pub fn served_by(session: Session<Disk>, disk: Disk) -> Self {
         Self {
-            session: Session::new(disk.clone(), long_ago, Some(PathBuf::from(FOLDER))),
+            session,
             disk,
             path: None,
         }
@@ -157,6 +176,18 @@ impl Model {
             self.path = Some(PathBuf::from(path));
         }
         Ok(report)
+    }
+
+    /// The same part as its file holds it now, in a file of its own that is
+    /// open for another model: what is tried there leaves this one alone.
+    pub fn copy(&self) -> Self {
+        let path = PathBuf::from(FOLDER).join("Copy.lpart");
+        let disk = Disk::empty();
+        disk.write(&path, &self.disk_bytes())
+            .expect("the copy is laid");
+        let mut other = Self::on(disk);
+        other.done("open_part", json!({"path": path}));
+        other
     }
 
     /// The report of a command that is carried out.
@@ -321,6 +352,8 @@ pub mod copies;
 pub mod corners;
 pub mod imports;
 pub mod matter;
+pub mod read_text;
+pub mod rich_part;
 pub mod sections;
 pub mod steps;
 pub mod variables;

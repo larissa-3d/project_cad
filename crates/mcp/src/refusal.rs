@@ -7,6 +7,7 @@ use crate::file_words::FileWhy;
 use crate::not_built::NotBuilt;
 use crate::not_exported::NotExported;
 use crate::not_made_editable::NotMadeEditable;
+use crate::not_shown::NotShown;
 use crate::place::Spot;
 use crate::variable_words::NameWhy;
 
@@ -316,6 +317,8 @@ pub enum Refusal {
     NotMadeEditable(#[from] NotMadeEditable),
     #[error(transparent)]
     NotExported(#[from] NotExported),
+    #[error(transparent)]
+    NotShown(#[from] NotShown),
     #[error("the part does not take that step")]
     NotTaken,
     #[error("{asked} steps cannot be undone: {possible} can")]

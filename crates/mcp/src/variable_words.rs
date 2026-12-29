@@ -39,7 +39,7 @@ pub(crate) fn name_of(document: &PartDocument, variable: VariableId) -> String {
         .unwrap_or_default()
 }
 
-const DIMENSION: &str = "dimension";
+pub(crate) const DIMENSION: &str = "dimension";
 
 fn sketch_words(document: &PartDocument, sketch: usize) -> String {
     format!("sketch {}", names::sketch_number(document, sketch))

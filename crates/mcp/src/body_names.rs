@@ -5,6 +5,7 @@
 use larissa_solid::{Body, DrawnVertex, EdgeName, Element};
 
 use crate::names::kind_and_number;
+use crate::pictures::Thing;
 use crate::refusal::Refusal;
 
 pub(crate) fn of_face(rank: usize) -> String {
@@ -52,6 +53,15 @@ pub(crate) fn named(bodies: &[Body], name: &str) -> Result<Named, Refusal> {
             .ok_or_else(|| Refusal::NoSuchCorner(name.to_string())),
         _ => Err(Refusal::NotOfTheBody(name.to_string())),
     }
+}
+
+/// The same, as it is pointed at on a picture.
+pub(crate) fn thing(bodies: &[Body], name: &str) -> Result<Thing, Refusal> {
+    Ok(match named(bodies, name)? {
+        Named::Face(body, face) => Thing::Face { body, face },
+        Named::Element(body, Element::Edge(edge)) => Thing::Edge { body, edge },
+        Named::Element(body, Element::Vertex(corner)) => Thing::Corner { body, corner },
+    })
 }
 
 fn nth<T>(bodies: &[Body], rank: usize, listed: impl Fn(&Body) -> Vec<T>) -> Option<(usize, T)> {

@@ -120,6 +120,18 @@ impl PartDocument {
         path: &Path,
         now: DateTime<Utc>,
     ) -> Result<Self, NotMade> {
+        let part = self.made_editable_for(files, path, now)?;
+        part.put_away(files, path, now).map_err(NotMade::File)?;
+        Ok(part)
+    }
+
+    /// The same part, not written yet: for whoever puts more in the file.
+    pub fn made_editable_for(
+        &self,
+        files: &impl Files,
+        path: &Path,
+        now: DateTime<Utc>,
+    ) -> Result<Self, NotMade> {
         if !is_a_part(path) {
             return Err(NotMade::NotAPart(path.to_path_buf()));
         }
@@ -128,7 +140,6 @@ impl PartDocument {
         }
         let mut part = self.made_editable(now).map_err(NotMade::NotEditable)?;
         part.metadata.name = name_of(path);
-        part.put_away(files, path, now).map_err(NotMade::File)?;
         Ok(part)
     }
 
