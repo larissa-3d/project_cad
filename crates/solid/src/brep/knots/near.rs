@@ -8,6 +8,9 @@ use super::Pieces;
 /// How many steps Newton's method takes at most.
 const STEPS: usize = 32;
 
+/// Under what share of the reach of the poles a step may be a rounding.
+const ROUNDED: f64 = 1e-13;
+
 /// What moves of the two parameters make a move `by`, or come nearest to it.
 pub fn solved([first, second]: [DVec3; 2], by: DVec3) -> DVec2 {
     let [long, across, wide] = [
@@ -29,6 +32,7 @@ impl Pieces {
             .ends
             .each_ref()
             .map(|ends| [ends[0], ends[ends.len() - 1]]);
+        let mut last = f64::INFINITY;
         for _ in 0..STEPS {
             let [here, first, second] = self.at(at.to_array());
             let off = point - here;
@@ -46,9 +50,12 @@ impl Pieces {
             );
             let moved = next - at;
             at = next;
-            if (first * moved.x + second * moved.y).length() <= f64::EPSILON * self.reach {
+            let length = (first * moved.x + second * moved.y).length();
+            // Past a few roundings a step no longer shrinks, and tells nothing.
+            if length <= ROUNDED * self.reach && length >= last / 2.0 || length == 0.0 {
                 break;
             }
+            last = length;
         }
         at
     }

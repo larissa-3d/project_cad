@@ -131,6 +131,13 @@ impl Body {
                 poles: Vec::new(),
             })
             .collect();
+        // What a trimmed patch reaches is read inside its edges, traced within
+        // the scale: that of the edges first, then that of what it was found to
+        // reach, no less than what it does.
+        if body.holds_a_patch() {
+            body.scale = Scale::of(body.reach_of_edges());
+            body.scale = Scale::of(body.reach());
+        }
         body
     }
 
@@ -144,6 +151,9 @@ impl Body {
     /// operation's result is: a listing that bounds no solid is declined.
     fn laid(&self, slack: f64) -> Result<Body, Declined> {
         let mut body = self.clone();
+        if body.holds_a_patch() {
+            body.scale = body.scale.slackened(slack);
+        }
         let scale = Scale::of(body.reach()).slackened(slack);
         let mut laying = Laying::new(scale.eps());
         let mut faces = std::mem::take(&mut body.faces);

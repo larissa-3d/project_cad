@@ -33,15 +33,24 @@ impl Quotient {
         limit.is_finite() && self.net.poles.iter().all(|&pole| less(pole, limit) >= 0.0)
     }
 
-    /// Whether the quotient only grows or only shrinks one way or the other, so
-    /// that it is least on the border of the box.
-    pub(super) fn is_sloped(&self) -> bool {
-        self.runs.iter().any(|run| {
+    /// The side of the box the quotient falls to all over, where it only grows or
+    /// only shrinks one way or the other: that way, and whether it is the last of
+    /// its two sides. It is least on that side.
+    pub(super) fn falls_to(&self) -> Option<(usize, usize)> {
+        (0..2).find_map(|way| {
+            let run = &self.runs[way];
             if run.poles.is_empty() {
-                return false;
+                return None;
             }
             let slope = run.times(&self.net, |run, here| run.x * here.y - run.y * here.x);
-            slope.poles.iter().all(|&pole| pole > 0.0) || slope.poles.iter().all(|&pole| pole < 0.0)
+            let poles = &slope.poles;
+            if poles.iter().all(|&pole| pole > 0.0) {
+                Some((way, 0))
+            } else if poles.iter().all(|&pole| pole < 0.0) {
+                Some((way, 1))
+            } else {
+                None
+            }
         })
     }
 

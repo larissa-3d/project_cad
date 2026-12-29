@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use glam::{DVec3, Vec4Swizzles};
+use glam::DVec3;
 use serde::{Deserialize, Serialize};
 
 use crate::brep::knots::{Broken, Piece, Pieces, Whole, Written, furthest};
@@ -91,19 +91,15 @@ impl SplineCurve {
             .collect()
     }
 
-    /// Where the stretch goes furthest either way along each axis: at a knot,
-    /// where it may turn a corner, or between two.
+    /// Where the stretch goes furthest either way along each axis, past its two
+    /// ends.
     pub fn furthest(&self, from: f64, to: f64) -> Vec<DVec3> {
         let pieces = self.between(from.min(to), from.max(to));
-        let knots: Vec<DVec3> = (pieces.iter())
-            .flat_map(|piece| [piece.net.at([0.0, 0.0]), piece.net.at([1.0, 0.0])])
-            .map(|place| place.xyz() / place.w)
-            .collect();
+        let ends = [from, to].map(|t| self.point(t) - self.origin());
         (DVec3::AXES.into_iter().flat_map(|axis| [axis, -axis]))
             .filter_map(|way| {
-                let knot = (knots.iter().copied())
-                    .max_by(|&one, &other| way.dot(one).total_cmp(&way.dot(other)))?;
-                furthest(&pieces, way, way.dot(knot), &Whole).or(Some(knot))
+                let beat = way.dot(ends[0]).max(way.dot(ends[1]));
+                furthest(&pieces, way, beat, &Whole)
             })
             .map(|point| point + self.origin())
             .collect()

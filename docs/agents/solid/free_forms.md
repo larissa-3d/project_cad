@@ -85,7 +85,8 @@ refused.
 
 ## An edge on a face: the shadow
 
-An edge on a free form, and a free-form edge on any surface, is a
+A line, an arc or a free-form edge on a free form, and a free-form edge on a
+plane, a cylinder, a cone or an elliptic wall, is a
 `Trace::Cast` (`brep/trace/cast.rs`): polynomials of the parameters, one after
 the other along the edge, each held beside the piece of the edge it is the
 shadow of. It is found once (`brep/domain/traced/cast.rs`), and nothing is
@@ -102,7 +103,11 @@ searched for when it is read.
   where that bound is no more than its feet stand off, plus a sliver of the
   tolerance; otherwise it is halved. An edge that leaves the patch between two
   feet is therefore never read as lying on it: a foot further than the tolerance
-  is `Unsupported`, and a piece never settled `Unproven`.
+  is `Unsupported`, and a piece never settled `Unproven`. So is one that takes
+  too long: what a cast may take is counted in poles read, not in pieces, a piece
+  taking some twenty times longer at degree 25 than at degree 5.
+- **What it does not do.** A conic, or the curve two walls meet along, on a free
+  form is `Unsupported`: `cast/strands.rs` writes neither as a polynomial.
 - **On a plane or a wall** no polynomial writes the place under the shadow of an
   angle. The edge is measured there at more places than the equation of the
   surface has zeros along it, so that one off the surface is seen off it; how
@@ -116,11 +121,20 @@ searched for when it is read.
 
 `knots/furthest.rs` looks for the furthest place each way, past what the border
 of the face reaches. A box of the patch is dropped where its poles go no
-further, where it slopes one way all over, where it bends too little to climb,
-or where it stands whole outside the face; otherwise it is halved. The answer
+further, where it bends too little to climb, or where it stands whole outside
+the face; otherwise it is halved. One that climbs one way all over is furthest
+on the side it climbs to: within a polynomial piece that is no summit, but at a
+knot line the next piece may fall away, a ridge too blunt to be a crease or an
+edge turning a corner. That side is then looked at alone, and its end where it
+climbs along it, so that a corner of four pieces is looked at too. The answer
 is short by no more than a billionth of a millimetre. Past a count of boxes it
-is the furthest pole, which is too far and never short. An edge may turn a
-corner at a knot, so its knots are looked at besides.
+is the furthest pole, which is too far and never short.
+
+A listed body has no scale until its reach is known, and what a trimmed patch
+reaches is read inside its edges, traced within the scale. So a listing with a
+patch is given the scale of its corners and edges first, then that of what it
+is found to reach with it (`Body::bare`); a trace at a billionth of a millimetre
+hundreds of metres out would be one of roundings.
 
 ## No step is taken on one
 

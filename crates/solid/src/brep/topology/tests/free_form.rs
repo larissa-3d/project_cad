@@ -42,7 +42,7 @@ fn assert_boxed(what: &str, body: &Body, low: DVec3, high: DVec3) {
 
 /// The largest value of `f` over `[0, 1]`, which has one summit near each of
 /// the places that stand higher than their neighbours.
-fn summit(f: impl Fn(f64) -> f64) -> f64 {
+pub(crate) fn summit(f: impl Fn(f64) -> f64) -> f64 {
     const PLACES: usize = 4000;
     let at = |rank: usize| rank as f64 / PLACES as f64;
     let best = (0..=PLACES)

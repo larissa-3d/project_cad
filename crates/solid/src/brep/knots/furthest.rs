@@ -32,9 +32,14 @@ impl Bounded for Whole {
 /// no place held goes a hair past. The border is not looked at, what goes
 /// furthest there being asked of `beat`.
 ///
-/// A box is dropped where its poles go no further than the best found, where
-/// it slopes one way all over, where it bends back too little to climb there,
-/// or where it stands whole out of what is held; otherwise it is halved. Where
+/// A box is dropped where its poles go no further than the best found, where it
+/// bends back too little to climb there, or where it stands whole out of what is
+/// held; otherwise it is halved. One that climbs one way all over goes furthest
+/// on the side it climbs to. Within a piece, or on a knot line it climbs along,
+/// a place that climbs is no summit and the box is dropped; on a knot line the
+/// other side may fall away too, a ridge blunter than a crease, so that side is
+/// looked at alone, then its end where it climbs along it, a corner of four
+/// pieces. Where
 /// there are too many to tell, the point given is one no place goes past, held
 /// or not: what is read off it is too wide and never short.
 pub fn furthest(
@@ -46,6 +51,12 @@ pub fn furthest(
     let mut lowest = -beat;
     let mut found = None;
     let mut seen = 0;
+    let border = [0, 1].map(|way| {
+        let ends = pieces.iter().map(|piece| piece.spans[way]);
+        ends.fold([f64::INFINITY, f64::NEG_INFINITY], |[low, high], ends| {
+            [low.min(ends[0]), high.max(ends[1])]
+        })
+    });
     for piece in pieces {
         let mut left = vec![(piece.net.clone(), piece.spans)];
         while let Some((net, spans)) = left.pop() {
@@ -55,7 +66,16 @@ pub fn furthest(
             }
             let quotient =
                 Quotient::of(net.map(|pole| DVec2::new(-direction.dot(pole.xyz()), pole.w)));
-            if quotient.is_past(lowest - HAIR) || quotient.is_sloped() {
+            if quotient.is_past(lowest - HAIR) {
+                continue;
+            }
+            if let Some((way, side)) = quotient.falls_to() {
+                let at = spans[way][side];
+                if at == piece.spans[way][side] && at != border[way][side] {
+                    let mut line = spans;
+                    line[way] = [at; 2];
+                    left.push((net.side(way, side == 1), line));
+                }
                 continue;
             }
             let low = quotient.lowest();
@@ -71,7 +91,7 @@ pub fn furthest(
                 continue;
             }
             let limit = lowest - HAIR;
-            if quotient.is_past(limit) || quotient.rises_past(limit, low) {
+            if net.poles.len() == 1 || quotient.is_past(limit) || quotient.rises_past(limit, low) {
                 continue;
             }
             let way = quotient.steepest(limit);

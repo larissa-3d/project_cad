@@ -17,8 +17,8 @@ use glam::{DVec2, DVec3, DVec4, Vec4Swizzles};
 pub use furthest::{Bounded, Whole, furthest};
 pub use near::solved;
 pub use nearest::{Foot, nearest};
-pub use net::Net;
-use net::Pole;
+use net::shares_and_under;
+pub use net::{Net, Pole, binomials};
 
 /// How near two places of a free form are one, in millimetres.
 pub const HAIR: f64 = 1e-9;
@@ -206,10 +206,13 @@ impl Pieces {
         });
         let rank = self.rank_at(at);
         let within = self.held[rank].within(at);
-        let place = self.held[rank].net.at(within);
+        let net = &self.held[rank].net;
+        let [first, second] = [0, 1].map(|way| shares_and_under(net.counts[way], within[way]));
+        let place = net.weighed(&first[0], &second[0]);
         let point = place.xyz() / place.w;
+        let shares = [[&first[1], &second[0]], [&first[0], &second[1]]];
         let [first, second] = [0, 1].map(|way| {
-            let run = self.runs[way][rank].at(within);
+            let run = self.runs[way][rank].weighed(shares[way][0], shares[way][1]);
             (run.xyz() - point * run.w) / place.w
         });
         [self.origin + point, first, second]

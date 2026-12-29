@@ -242,14 +242,24 @@ impl Body {
     /// reaches: what its scale is taken against. A face on a sphere or a
     /// torus reaches as far as it bulges, where no edge of it need stand.
     pub fn reach(&self) -> f64 {
+        (self.face_ids().flat_map(|face| self.bulges_held(face)))
+            .map(|point| point.abs().max_element())
+            .fold(self.reach_of_edges(), f64::max)
+    }
+
+    /// The same, of its corners and its edges alone, which no tolerance is
+    /// needed to read.
+    pub(super) fn reach_of_edges(&self) -> f64 {
         let corners = self.vertices.iter().map(|vertex| vertex.point);
         let arcs = self.edges.iter().flat_map(|edge| self.extremes(edge));
-        let rounds = self.face_ids().flat_map(|face| self.bulges_held(face));
-        corners
-            .chain(arcs)
-            .chain(rounds)
+        (corners.chain(arcs))
             .map(|point| point.abs().max_element())
             .fold(0.0, f64::max)
+    }
+
+    /// Whether a face lies on a free form.
+    pub(super) fn holds_a_patch(&self) -> bool {
+        (self.surfaces.iter()).any(|surface| matches!(surface, Surface::Spline(_)))
     }
 
     /// How large the body itself is, as [`Scale`] reads a reach: the largest

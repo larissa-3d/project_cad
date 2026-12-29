@@ -31,7 +31,7 @@ impl Body {
     /// an area, and take off it no more than that all along the rim; far from
     /// the origin `rounding` takes more. A face of a sphere or of a ring
     /// reads the part of its surface left of its loops, never negative, and is
-    /// never found.
+    /// never found, nor is one whose area is no number ([`Body::untold`]).
     pub(crate) fn turned_over(&self) -> Option<FaceId> {
         self.face_ids().find(|&face| {
             let area = self.area(face);
@@ -40,6 +40,12 @@ impl Body {
                 && (self.perimeter(&[face]))
                     .is_some_and(|rim| area < -rounding - self.scale.eps() * rim)
         })
+    }
+
+    /// Whether the area of a face cannot be told: only a free form has one no
+    /// closed form or quadrature gives.
+    pub(crate) fn untold(&self) -> bool {
+        self.analytic().is_err() && self.face_ids().any(|face| self.area(face).is_nan())
     }
 
     /// What rounding may take off the area of a face, its places read off by no

@@ -11,11 +11,13 @@ use crate::brep::surface::{Cylinder, Surface};
 pub(crate) use chart::{Chart, Weighted};
 pub(crate) use draft::{Draft, face_of, laid};
 pub(crate) use humps::{humped, humps};
+pub(crate) use ridge::{CREST, LONG, ridged};
 pub(crate) use rule::integral;
 
 mod chart;
 mod draft;
 mod humps;
+mod ridge;
 mod rule;
 
 /// What covers a slab, 30 by 20 and 10 high.

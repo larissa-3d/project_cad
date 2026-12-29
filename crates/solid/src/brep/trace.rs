@@ -57,8 +57,9 @@ pub enum Trace {
         from: f64,
         to: f64,
     },
-    /// An edge read by its shadow: any curve on a free form, or a free-form
-    /// curve on any surface (#1415).
+    /// An edge read by its shadow: a line, a circle or a free-form curve on a
+    /// free form, or a free-form curve on a plane or a wall (#1415). A conic or
+    /// the curve two walls meet along on a free form is not traced.
     Cast(Arc<Cast>),
 }
 

@@ -53,7 +53,8 @@ Back to the [`larissa_solid` index](README.md).
   1e-10 the halves are kept, whose own error is some 2^16 times less, the rule
   being of the sixteenth order; otherwise each half is cut again. Where that does
   not settle, or an edge has no shadow on its face, the volume and the area are
-  no number: a failure is never a figure.
+  no number: a failure is never a figure, and a listing with a face of no area
+  told is declined `Unproven`, since nothing says which way its loops run.
 - **A body read from a STEP file measures what it is drawn at** (#1209,
   `measures_what_it_draws`, `body/exact/listed.rs`), or is declined
   `Unverified`. A chart read wrong moves a face's flux and not its triangles, so

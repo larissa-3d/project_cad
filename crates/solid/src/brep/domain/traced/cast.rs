@@ -13,8 +13,8 @@
 //! leaves it at one of them too. How far it slides along the surface from its
 //! shadow is read at those places alone.
 
-use std::f64::consts::{FRAC_PI_2, PI, TAU};
-use std::sync::{Arc, LazyLock};
+use std::f64::consts::{FRAC_PI_2, TAU};
+use std::sync::Arc;
 
 use glam::{DVec2, DVec3, DVec4, Vec4Swizzles};
 
@@ -24,9 +24,11 @@ use crate::brep::knots::Net;
 use crate::brep::surface::{SplineSurface, Surface};
 use crate::brep::trace::{Cast, PLACES, Run, Trace};
 
+use places::{POLES, share};
 use strands::strands;
 use under::under;
 
+mod places;
 mod strands;
 mod under;
 
@@ -34,14 +36,14 @@ mod under;
 /// through by: what an area is off by, along the whole edge.
 const TIGHT: f64 = 2e-4;
 
-/// How many roundings of a parameter a shadow may be off by besides.
+/// How many roundings of a place and of a parameter a shadow may be off by besides.
 const ROUNDINGS: f64 = 16.0;
 
-/// How many pieces a cast is tried in at most.
-const TRIES: usize = 1 << 13;
-
-/// The poles of a shadow, from its values at [`share`] of each rank.
-static POLES: LazyLock<[[f64; PLACES]; PLACES]> = LazyLock::new(poles);
+/// How much a cast may take at most, in poles of the edge and of the patch read
+/// for each piece tried, which is what a piece takes: ten thousand pieces or so
+/// on a cubic patch, a few hundred on one of the highest degree, and well under
+/// a second on any.
+const WORK: usize = 1 << 18;
 
 /// A piece of the curve still to be cast: its poles from the origin of the
 /// cast, and where it starts and ends along the trace.
@@ -65,6 +67,10 @@ pub(super) fn traced(
         Surface::Spline(patch) => patch.pieces().origin,
         _ => curve.point(from),
     };
+    let read = match surface {
+        Surface::Spline(patch) => patch.pieces().held[0].net.poles.len(),
+        _ => 0,
+    };
     let ground = match surface {
         Surface::Spline(patch) => Ground::Patch(patch),
         Surface::Plane(_) => Ground::Wall(surface, false),
@@ -83,7 +89,8 @@ pub(super) fn traced(
         off: 0.0,
     };
     let mut runs = Vec::new();
-    for _ in 0..TRIES {
+    let mut work = 0;
+    while work <= WORK {
         let Some(piece) = left.pop() else {
             return Ok(Trace::Cast(Arc::new(Cast {
                 turns: turns(&runs),
@@ -92,6 +99,7 @@ pub(super) fn traced(
                 off: caster.off,
             })));
         };
+        work += piece.0.poles.len() + read;
         match caster.cast(&piece)? {
             Ok(path) => {
                 caster.last = Some(path[PLACES - 1]);
@@ -157,11 +165,18 @@ impl Caster<'_> {
             return Ok(Err(0.5));
         }
         let path = self.path(&feet);
+        let held = |gap: &f64| *gap <= off + self.room(feet[PLACES / 2]);
         let proven = match self.ground {
-            Ground::Patch(patch) => under(patch, self.eps, net, &path),
-            Ground::Wall(..) => Some(self.measured(net, &path)),
+            // Most pieces to be halved are seen to be between the feet, for less
+            // than the bound costs.
+            Ground::Patch(patch) => (Some(self.measured(net, &path, 2 * PLACES - 1)))
+                .filter(held)
+                .and_then(|_| under(patch, self.eps, net, &path)),
+            Ground::Wall(..) => {
+                Some(self.measured(net, &path, (2 * net.counts[0]).max(2 * PLACES) + 1))
+            }
         };
-        match proven.filter(|proven| *proven <= off + self.room(feet[PLACES / 2])) {
+        match proven.filter(held) {
             Some(proven) => {
                 self.off = self.off.max(proven);
                 Ok(Ok(path))
@@ -217,26 +232,31 @@ impl Caster<'_> {
     }
 
     /// How far a shadow may stand off the feet it is drawn through, near `at`:
-    /// [`TIGHT`], and a few times what the parameters themselves round to, which
-    /// over knots far from nought and close together is more.
+    /// [`TIGHT`], and a few times what the place there and the parameters
+    /// themselves round to: far from the origin the one is more, over knots far
+    /// from nought and close together the other.
     fn room(&self, at: DVec2) -> f64 {
-        let grain = (at * f64::EPSILON).abs();
-        let lengths = self.lengths(at);
-        TIGHT * self.eps + ROUNDINGS * (grain.x * lengths[0] + grain.y * lengths[1])
+        self.lost(at).0
     }
 
     /// How much of each parameter is lost in that.
     fn hair(&self, at: DVec2) -> DVec2 {
-        let room = self.room(at) / ROUNDINGS;
-        DVec2::from(self.lengths(at).map(|length| room / length))
+        let (room, lengths) = self.lost(at);
+        room / ROUNDINGS / lengths
     }
 
-    fn lengths(&self, at: DVec2) -> [f64; 2] {
-        let runs = match self.ground {
-            Ground::Patch(patch) => patch.tangents(at),
-            Ground::Wall(wall, _) => wall.tangents(at),
+    /// The room there, and how long a move of each parameter is.
+    fn lost(&self, at: DVec2) -> (f64, DVec2) {
+        let [place, first, second] = match self.ground {
+            Ground::Patch(patch) => patch.pieces().at(at.to_array()),
+            Ground::Wall(wall, _) => {
+                let [first, second] = wall.tangents(at);
+                [wall.point(at), first, second]
+            }
         };
-        runs.map(DVec3::length)
+        let lengths = DVec2::new(first.length(), second.length());
+        let grain = f64::EPSILON * (place.length() + at.abs().dot(lengths));
+        (TIGHT * self.eps + ROUNDINGS * grain, lengths)
     }
 
     /// Where the shadow first passes a knot of the patch between two feet, its
@@ -309,10 +329,9 @@ impl Caster<'_> {
         path
     }
 
-    /// The furthest a piece of the curve stands from its shadow on an analytic
-    /// surface, at more places than twice its degree.
-    fn measured(&self, net: &Net<DVec4>, path: &[DVec2; PLACES]) -> f64 {
-        let places = (2 * net.counts[0]).max(2 * PLACES) + 1;
+    /// The furthest a piece of the curve stands from its shadow, at so many
+    /// `places` along it: on an analytic surface, more than twice its degree.
+    fn measured(&self, net: &Net<DVec4>, path: &[DVec2; PLACES], places: usize) -> f64 {
         let run = Run {
             ends: [0.0, 1.0],
             edge: net.clone(),
@@ -331,17 +350,6 @@ impl Caster<'_> {
 fn place(net: &Net<DVec4>, share: f64) -> DVec3 {
     let place = net.at([share, 0.0]);
     place.xyz() / place.w
-}
-
-/// Where the place of this `rank` among `count` stands, closer together
-/// towards the two ends: a polynomial through them swings no wider between two
-/// than it has to.
-fn share(rank: usize, count: usize) -> f64 {
-    match rank {
-        0 => 0.0,
-        _ if rank + 1 == count => 1.0,
-        _ => (1.0 - (PI * rank as f64 / (count - 1) as f64).cos()) / 2.0,
-    }
 }
 
 /// Where the shadow turns back in its first parameter: each piece halved until
@@ -373,40 +381,4 @@ fn turns(runs: &[Run]) -> Vec<f64> {
         }
     }
     turns
-}
-
-/// The matrix that gives the poles of a polynomial from its values at the
-/// places it is held at: that of the values over the poles, turned round by
-/// elimination.
-fn poles() -> [[f64; PLACES]; PLACES] {
-    let mut rows: [[f64; 2 * PLACES]; PLACES] = std::array::from_fn(|rank| {
-        let at = share(rank, PLACES);
-        std::array::from_fn(|column| {
-            if column >= PLACES {
-                return f64::from(u8::from(column - PLACES == rank));
-            }
-            let mut one = Net {
-                counts: [PLACES, 1],
-                poles: vec![0.0; PLACES],
-            };
-            one.poles[column] = 1.0;
-            one.at([at, 0.0])
-        })
-    });
-    for pivot in 0..PLACES {
-        let best = (pivot..PLACES)
-            .max_by(|&one, &other| rows[one][pivot].abs().total_cmp(&rows[other][pivot].abs()))
-            .unwrap_or(pivot);
-        rows.swap(pivot, best);
-        let scale = rows[pivot][pivot];
-        rows[pivot].iter_mut().for_each(|value| *value /= scale);
-        let row = rows[pivot];
-        for (rank, other) in rows.iter_mut().enumerate() {
-            if rank != pivot {
-                let share = other[pivot];
-                (other.iter_mut().zip(row)).for_each(|(value, taken)| *value -= taken * share);
-            }
-        }
-    }
-    rows.map(|row| std::array::from_fn(|column| row[PLACES + column]))
 }

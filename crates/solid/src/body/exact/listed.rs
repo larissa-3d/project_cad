@@ -48,6 +48,9 @@ impl Body {
                 let faces = brep.face(face).numbers.clone();
                 return Err(Unlaid::TurnedOver { faces });
             }
+            if brep.untold() {
+                return Err(Unlaid::Declined(Declined::Unproven));
+            }
             let drawn = Drawn::of(&brep);
             if !drawn.is_whole() {
                 return Err(Unlaid::Declined(Declined::Undrawn));
