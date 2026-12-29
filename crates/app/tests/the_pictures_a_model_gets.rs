@@ -4,7 +4,7 @@
 //! `Photographer::new()` opens nothing: the device is opened, with no window,
 //! at the first picture, and `NoPicture::NoGpu` is answered when there is none.
 //! The names are placed by `picture::labels::place`, from the very
-//! `labels::Eye::of(part, view, width, height)` of the picture's own size.
+//! `labels::Eye::of(part, names, view, width, height)` of the picture's own size.
 //!
 //! These want a GPU adapter. Without one they print that they were skipped and
 //! pass, unless `CAO_REQUIRE_GPU=1` is set, which turns the skip into a
@@ -17,6 +17,12 @@
 //!   reads — `the_edges_of_the_matter_are_drawn_dark`
 //! - what is picked out is lit where it stands and the rest is left as it was —
 //!   `a_face_picked_out_is_lit`, `an_edge_picked_out_is_lit`
+//! - what the matter hides is never lit through it, however thin the matter: a
+//!   thing hidden whole changes nothing, and an edge half hidden is lit over the
+//!   other half — `an_edge_hidden_by_a_thin_plate_is_not_lit`,
+//!   `an_edge_half_hidden_is_lit_where_it_shows`
+//! - the sketch given is drawn over the matter with no dimension asked, and the
+//!   others handed over are drawn — `the_sketch_given_is_drawn_over_the_matter`
 //! - what it says it wrote is what the placing says —
 //!   `what_is_said_to_be_written_is_what_was_placed`
 
@@ -26,32 +32,49 @@ use larissa_app::picture::Photographer;
 use larissa_app::picture::labels::Eye;
 use larissa_mcp::{Asked, Command, Named, NoPicture, Pictures, Session, Taken, Thing, View};
 use larissa_part::{InMemoryFiles, PartDocument};
-use serde_json::json;
+use serde_json::{Value, json};
 
-/// 40 along x, 30 along y, 20 up.
-fn a_box() -> PartDocument {
+fn made_by(commands: &[(&str, Value)]) -> PartDocument {
     let mut session = Session::new(
         InMemoryFiles::default(),
         chrono::Utc::now,
         Some("/parts".into()),
     );
-    for (name, arguments) in [
-        ("create_part", json!({"name": "Bracket"})),
-        ("start_sketch", json!({"plane": "xy"})),
-        (
-            "draw_rectangle",
-            json!({"sketch": 1, "corner": {"x": 0, "y": 0}, "opposite": {"x": 40, "y": 30}}),
-        ),
-        (
-            "extrude",
-            json!({"sketch": 1, "distance": 20, "mode": "add"}),
-        ),
-    ] {
-        Command::read(name, arguments)
+    let first = [("create_part", json!({"name": "Bracket"}))];
+    for (name, arguments) in first.iter().chain(commands) {
+        Command::read(name, arguments.clone())
             .and_then(|command| session.carry_out(command))
             .unwrap_or_else(|refusal| panic!("{name}: {refusal}"));
     }
     session.document().expect("a part is open").clone()
+}
+
+/// Boxes standing on the ground, each from a corner to the opposite, that high.
+fn boxes(sizes: &[([f64; 2], [f64; 2], f64)]) -> PartDocument {
+    let commands = sizes
+        .iter()
+        .zip(1..)
+        .flat_map(|((from, to, height), sketch)| {
+            let corner = json!({"x": from[0], "y": from[1]});
+            let opposite = json!({"x": to[0], "y": to[1]});
+            [
+                ("start_sketch", json!({"plane": "xy"})),
+                (
+                    "draw_rectangle",
+                    json!({"sketch": sketch, "corner": corner, "opposite": opposite}),
+                ),
+                (
+                    "extrude",
+                    json!({"sketch": sketch, "distance": height, "mode": "add"}),
+                ),
+            ]
+        });
+    made_by(&commands.collect::<Vec<_>>())
+}
+
+/// 40 along x, 30 along y, 20 up.
+fn a_box() -> PartDocument {
+    boxes(&[([0.0, 0.0], [40.0, 30.0], 20.0)])
 }
 
 struct Image {
@@ -93,7 +116,7 @@ impl Image {
     }
 
     fn place(&self, part: &PartDocument, at: DVec3) -> Pos2 {
-        let eye = Eye::of(part, self.taken.view, self.width, self.height);
+        let eye = Eye::of(part, &[], self.taken.view, self.width, self.height);
         let aspect = self.width as f32 / self.height as f32;
         let ndc = eye
             .camera
@@ -117,13 +140,18 @@ fn are_apart(one: [i32; 3], other: [i32; 3]) -> bool {
 /// Nothing where there is no GPU to draw with, which is said and is a failure
 /// where one is required.
 fn drawn(part: &PartDocument, views: &[View], names: &[Named], lit: bool) -> Option<Vec<Image>> {
-    let asked = Asked {
+    taken(&Asked {
         part,
         views: views.to_vec(),
         names: names.to_vec(),
+        sketch: None,
+        sketches: Vec::new(),
         lit,
-    };
-    match Photographer::new().take(&asked) {
+    })
+}
+
+fn taken(asked: &Asked<'_>) -> Option<Vec<Image>> {
+    match Photographer::new().take(asked) {
         Ok(taken) => Some(taken.into_iter().map(Image::of).collect()),
         Err(NoPicture::NoGpu) => {
             assert!(
@@ -325,4 +353,93 @@ fn what_is_said_to_be_written_is_what_was_placed() {
     expected.sort();
     assert_eq!(hidden, expected);
     assert!(image.taken.left_off.is_empty());
+}
+
+#[test]
+fn an_edge_hidden_by_a_thin_plate_is_not_lit() {
+    let plate = boxes(&[([0.0, 0.0], [200.0, 200.0], 0.5)]);
+    for (view, middle) in [
+        (View::Top, DVec3::new(100.0, 0.0, 0.0)),
+        (View::ThreeQuarter, DVec3::new(0.0, 100.0, 0.0)),
+        (View::Front, DVec3::new(100.0, 200.0, 0.5)),
+    ] {
+        let underneath = [the_edge_at(&plate, middle)];
+        let Some(bare) = seen_from(&plate, view, &[], false) else {
+            return;
+        };
+        let lit = seen_from(&plate, view, &underneath, true).expect("a GPU is there");
+
+        assert_eq!(lit.taken.hidden, [underneath[0].name.clone()], "{view:?}");
+        let changed = lit.changed_since(&bare).len();
+        assert_eq!(changed, 0, "{view:?}: the edge at {middle} shows through");
+    }
+}
+
+#[test]
+fn an_edge_half_hidden_is_lit_where_it_shows() {
+    let part = boxes(&[
+        ([0.0, 0.0], [100.0, 10.0], 50.0),
+        ([-5.0, -5.0], [0.0, 10.0], 80.0),
+        ([-2.0, -0.2], [50.0, -0.1], 70.0),
+    ]);
+    let edge = [the_edge_at(&part, DVec3::new(50.0, 0.0, 50.0))];
+    let Some(bare) = seen_from(&part, View::Front, &[], false) else {
+        return;
+    };
+    let lit = seen_from(&part, View::Front, &edge, true).expect("a GPU is there");
+
+    assert_eq!(lit.taken.written, [edge[0].name.clone()]);
+    let changed = lit.changed_since(&bare);
+    let shining = |places: [f64; 4]| {
+        let along = places.map(|x| lit.place(&part, DVec3::new(x, 0.0, 50.0)));
+        let is_lit = |at: &&Pos2| changed.iter().any(|found| found.distance(**at) <= 2.0);
+        along.iter().filter(is_lit).count()
+    };
+    assert_eq!(shining([60.0, 70.0, 85.0, 95.0]), 4, "it is lit in sight");
+    assert_eq!(shining([5.0, 15.0, 30.0, 44.0]), 0, "it is lit behind");
+}
+
+#[test]
+fn the_sketch_given_is_drawn_over_the_matter() {
+    let mut commands = vec![
+        ("start_sketch", json!({"plane": "xy"})),
+        (
+            "draw_rectangle",
+            json!({"sketch": 1, "corner": {"x": 0, "y": 0}, "opposite": {"x": 40, "y": 30}}),
+        ),
+        (
+            "draw_line",
+            json!({"sketch": 1, "from": {"x": 10, "y": 10}, "to": {"x": 30, "y": 20}}),
+        ),
+    ];
+    let flat = made_by(&commands);
+    commands.push((
+        "extrude",
+        json!({"sketch": 1, "distance": 20, "mode": "add"}),
+    ));
+    let raised = made_by(&commands);
+    let looked = |part: &PartDocument, sketch: Option<usize>, sketches: Vec<usize>| {
+        let asked = Asked {
+            part,
+            views: vec![View::Top],
+            names: Vec::new(),
+            sketch,
+            sketches,
+            lit: false,
+        };
+        taken(&asked).map(|mut images| images.remove(0))
+    };
+
+    for (part, given, others) in [(&raised, Some(0), vec![]), (&flat, None, vec![0])] {
+        let Some(without) = looked(part, None, Vec::new()) else {
+            return;
+        };
+        let with = looked(part, given, others).expect("a GPU is there");
+        let line = with.place(part, DVec3::new(20.0, 15.0, 0.0));
+        let changed = with.changed_since(&without);
+        assert!(
+            changed.iter().any(|at| at.distance(line) <= 2.0),
+            "the line across the sketch is not drawn, given as {given:?}"
+        );
+    }
 }

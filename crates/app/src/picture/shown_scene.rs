@@ -2,55 +2,55 @@
 //! dark so that the shape reads, the sketches where the matter does not hide
 //! them, the dimensions asked for, and what is picked out lit.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 
-use glam::{DVec2, DVec3, Mat4, Vec3};
+use glam::{DVec3, Mat4, Vec3};
 use larissa_mcp::{Asked, Named, Thing};
 use larissa_part::PartDocument;
 use larissa_render::{SceneFrame, Vertex, ViewportRect, push_smooth_solid, srgb};
 use larissa_solid::EdgeName;
 
+use super::dimension::Laid;
 use super::eye::Eye;
 use super::ink;
+use super::labels::Placed;
 use super::scene::{matter_of, push_drawing};
-use crate::screens::annotations;
-use crate::screens::part_tree::state::key_steps;
-use crate::screens::viewport::is_made_from;
+use super::things::Things;
 
 const EDGE_WIDTH: f32 = 2.0;
 const LIT_EDGE_WIDTH: f32 = 6.0;
 const STROKE_WIDTH: f32 = 1.5;
 const DIMENSION_WIDTH: f32 = 1.6;
 
-/// How far an edge is brought in front of the faces that meet along it, in
-/// pixels' worth.
+/// How far what is in sight of an edge is brought in front of the faces that
+/// meet along it, in pixels' worth. It would come through thin matter: nothing
+/// that is hidden is drawn.
 const PULLED_PIXELS: f32 = 4.0;
 
-pub(super) fn of(asked: &Asked<'_>, eye: &Eye) -> SceneFrame {
-    let part = asked.part;
+pub(super) fn of(asked: &Asked<'_>, things: &Things<'_>, placed: &Placed) -> SceneFrame {
+    let (part, eye) = (asked.part, things.eye);
     let mut solids = Vec::new();
     let towards = eye.camera.forward();
     push_smooth_solid(&mut solids, &matter_of(part), linear(ink::MATTER), towards);
 
-    let measured = sketches_measured(&asked.names);
     let (mut behind, mut over) = (Vec::new(), Vec::new());
-    for (rank, sketch) in part.sketches().iter().enumerate() {
-        // One whose values are asked is read whole, over the matter; one
-        // already made into matter is out of the way, as in the application:
-        // its strokes would be taken for edges.
-        if measured.contains(&rank) {
-            push_drawing(&mut over, sketch);
-        } else if !key_steps(part).any(|(_, step, _)| is_made_from(step, rank)) {
-            push_drawing(&mut behind, sketch);
-        }
+    for rank in &asked.sketches {
+        push_drawing(&mut behind, &part.sketches()[*rank]);
+    }
+    if let Some(rank) = asked.sketch {
+        push_drawing(&mut over, &part.sketches()[rank]);
     }
     for stroke in behind.iter_mut().chain(&mut over) {
         stroke.color = linear(ink::STROKE);
         stroke.width = STROKE_WIDTH;
     }
-    push_dimensions(&mut over, asked, eye);
+    let hidden: HashSet<&String> = placed.hidden.iter().chain(&placed.not_drawn).collect();
+    let shown: Vec<&Named> = (asked.names.iter())
+        .filter(|named| !hidden.contains(&named.name))
+        .collect();
+    push_dimensions(&mut over, asked, &shown, eye);
 
-    let lit: &[Named] = if asked.lit { &asked.names } else { &[] };
+    let lit: &[&Named] = if asked.lit { &shown } else { &[] };
     let lit_faces = faces_lit(part, lit);
     let whole = ViewportRect {
         x: 0.0,
@@ -58,7 +58,7 @@ pub(super) fn of(asked: &Asked<'_>, eye: &Eye) -> SceneFrame {
         width: eye.width as f32,
         height: eye.height as f32,
     };
-    let lines = edges(part, lit, eye);
+    let lines = edges(things, lit);
     let everything = [&solids, &behind, &over, &lit_faces, &lines];
     let (near, far) = depths(everything.into_iter().flatten(), eye);
     SceneFrame {
@@ -94,34 +94,26 @@ fn linear([r, g, b, a]: [f32; 4]) -> [f32; 4] {
     srgb(r, g, b, a)
 }
 
-fn sketches_measured(names: &[Named]) -> BTreeSet<usize> {
-    let sketch = |named: &Named| match named.thing {
-        Thing::Dimension { sketch, .. } => Some(sketch),
-        _ => None,
-    };
-    names.iter().filter_map(sketch).collect()
-}
-
 /// The dimensions asked for, drawn as the application draws them.
-fn push_dimensions(out: &mut Vec<Vertex>, asked: &Asked<'_>, eye: &Eye) {
+fn push_dimensions(out: &mut Vec<Vertex>, asked: &Asked<'_>, shown: &[&Named], eye: &Eye) {
     let color = match asked.lit {
         true => ink::LIT,
         false => ink::DIMENSION,
     };
-    let style = annotations::Style {
-        color: linear(color),
-        width: DIMENSION_WIDTH,
-    };
-    let pixel = f64::from(eye.camera.world_units_per_pixel(eye.height as f32));
-    for named in &asked.names {
+    for named in shown {
         if let Thing::Dimension { sketch, target } = named.thing {
-            let drawing = &asked.part.sketches()[sketch];
-            annotations::push(out, drawing, target, &style, pixel, DVec2::ZERO);
+            let laid = Laid::of(asked.part, sketch, target, eye);
+            let strokes = laid.into_iter().flat_map(|laid| laid.strokes);
+            out.extend(strokes.map(|mut end| {
+                end.color = linear(color);
+                end.width = DIMENSION_WIDTH;
+                end
+            }));
         }
     }
 }
 
-fn faces_lit(part: &PartDocument, lit: &[Named]) -> Vec<Vertex> {
+fn faces_lit(part: &PartDocument, lit: &[&Named]) -> Vec<Vertex> {
     let faces = lit.iter().filter_map(|named| match named.thing {
         Thing::Face { body, face } => Some((body, face)),
         _ => None,
@@ -133,8 +125,9 @@ fn faces_lit(part: &PartDocument, lit: &[Named]) -> Vec<Vertex> {
         .collect()
 }
 
-/// Every edge of the matter, those picked out after the others and over them.
-fn edges(part: &PartDocument, lit: &[Named], eye: &Eye) -> Vec<Vertex> {
+/// What is in sight of every edge of the matter, those picked out after the
+/// others and over them.
+fn edges(things: &Things<'_>, lit: &[&Named]) -> Vec<Vertex> {
     let lit: BTreeSet<(usize, &EdgeName)> = lit
         .iter()
         .filter_map(|named| match &named.thing {
@@ -143,11 +136,18 @@ fn edges(part: &PartDocument, lit: &[Named], eye: &Eye) -> Vec<Vertex> {
         })
         .collect();
     let (mut lines, mut lit_lines) = (Vec::new(), Vec::new());
-    for (rank, body) in part.bodies().iter().enumerate() {
-        for edge in body.drawn_edges() {
-            match lit.contains(&(rank, &edge.name)) {
-                true => push_edge(&mut lit_lines, &edge.points, ink::LIT, LIT_EDGE_WIDTH, eye),
-                false => push_edge(&mut lines, &edge.points, ink::EDGE, EDGE_WIDTH, eye),
+    for (body, name, edge) in things.edges() {
+        let is_lit = lit.contains(&(body, name));
+        for points in edge.in_sight() {
+            match is_lit {
+                true => push_edge(
+                    &mut lit_lines,
+                    &points,
+                    ink::LIT,
+                    LIT_EDGE_WIDTH,
+                    things.eye,
+                ),
+                false => push_edge(&mut lines, &points, ink::EDGE, EDGE_WIDTH, things.eye),
             }
         }
     }

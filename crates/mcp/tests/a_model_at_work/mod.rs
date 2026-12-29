@@ -24,6 +24,7 @@ pub const FOLDER: &str = "/parts";
 struct Inner {
     files: InMemoryFiles,
     refusing_writes: Cell<bool>,
+    writes: Cell<usize>,
     once_read: RefCell<Option<(PathBuf, Vec<u8>)>>,
 }
 
@@ -36,12 +37,18 @@ impl Disk {
         Self(Rc::new(Inner {
             files: InMemoryFiles::default(),
             refusing_writes: Cell::new(false),
+            writes: Cell::new(0),
             once_read: RefCell::default(),
         }))
     }
 
     pub fn refuse_writes(&self, refusing: bool) {
         self.0.refusing_writes.set(refusing);
+    }
+
+    /// How many times a file was written, whichever it was.
+    pub fn writes(&self) -> usize {
+        self.0.writes.get()
     }
 
     /// The next read of `path` finds what is there, and something else writes
@@ -65,7 +72,10 @@ impl Files for Disk {
     fn write(&self, path: &Path, bytes: &[u8]) -> Result<(), FileError> {
         match self.0.refusing_writes.get() {
             true => Err(FileError::Refused(path.to_path_buf())),
-            false => self.0.files.write(path, bytes),
+            false => {
+                self.0.writes.set(self.0.writes.get() + 1);
+                self.0.files.write(path, bytes)
+            }
         }
     }
 

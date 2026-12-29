@@ -4,6 +4,12 @@
 use super::{EllipseResize, MirrorAsked, Operation};
 
 impl Operation {
+    /// Whether it raises or turns that sketch into matter.
+    pub fn is_made_from(&self, sketch: usize) -> bool {
+        matches!(self, Self::Extrude { sketch: from, .. } | Self::Revolve { sketch: from, .. }
+            if *from == sketch)
+    }
+
     /// The sketch this operation edits, when it edits one.
     ///
     /// It is what says which step the operation belongs to, and so when it is

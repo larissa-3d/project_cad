@@ -9,6 +9,7 @@ use larissa_part::{PartDocument, Picture};
 use larissa_render::{SceneRenderer, Size, srgb};
 
 use super::eye::Eye;
+use super::things::Things;
 use super::writing::Writer;
 use super::{FORMAT, Painter, ink, shown_scene};
 
@@ -101,16 +102,17 @@ impl Bench {
     }
 
     fn picture(&mut self, asked: &Asked<'_>, view: View) -> Result<Taken, NoPicture> {
-        let eye = Eye::of(asked.part, view, WIDTH, HEIGHT);
+        let eye = Eye::of(asked.part, &asked.names, view, WIDTH, HEIGHT);
+        let things = Things::of(asked.part, &eye);
         let on = (&self.device, &self.queue);
-        let written = self.writer.write(on, asked, &eye);
+        let written = self.writer.write(on, asked, &things);
         let [r, g, b, a] = ink::GROUND;
         let [r, g, b, a] = srgb(r, g, b, a).map(f64::from);
         let writer = &mut self.writer;
         let rgba = larissa_render::draw_under(
             on,
             &mut self.renderer,
-            &shown_scene::of(asked, &eye),
+            &shown_scene::of(asked, &things, &written.placed),
             Size {
                 width: WIDTH,
                 height: HEIGHT,
@@ -133,6 +135,7 @@ impl Bench {
             written: labels.map(|label| label.name).collect(),
             hidden: written.placed.hidden,
             left_off: written.placed.left_off,
+            not_drawn: written.placed.not_drawn,
         })
     }
 }

@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Utc};
 use larissa_part::library::{self, Folder};
-use larissa_part::{Files, Folders, NotEditable, PartDocument, is_an_stl, part_file_in};
+use larissa_part::{Files, Folders, NotEditable, PartDocument, Picture, is_an_stl, part_file_in};
 use serde_json::json;
 
 use crate::attempt::Attempt;
@@ -27,6 +27,9 @@ pub struct Session<F> {
     /// Whether the command being carried out is no longer wanted.
     called_off: CalledOff,
     pictures: Box<dyn Pictures + Send>,
+    /// Whether a picture for the library was asked for and not drawn: the next
+    /// would not be either, and each part would wait for it.
+    cannot_picture: bool,
 }
 
 impl<F: Files> Session<F> {
@@ -40,6 +43,7 @@ impl<F: Files> Session<F> {
             open: None,
             called_off: Box::new(|| false),
             pictures: Box::new(NothingToDrawWith),
+            cannot_picture: false,
         }
     }
 
@@ -91,6 +95,11 @@ impl<F: Files> Session<F> {
             (false, Some(_)) => return Err(Refusal::UnitSaidAlready),
             _ => {}
         }
+        // The same part again: its picture goes in the file before it is read.
+        let is_the_open_one = |open: &OnDisk| self.files.is_same_file(open.path(), &path);
+        if self.open.as_ref().is_some_and(is_the_open_one) {
+            self.leave();
+        }
         let read = OnDisk::open(&self.files, path, mm_per_unit, (self.clock)())?;
         if (self.called_off)() {
             return Err(Refusal::CalledOff);
@@ -114,16 +123,10 @@ impl<F: Files> Session<F> {
             called_off: &self.called_off,
         };
         let now = (self.clock)();
-        let mut made = open
-            .made_editable(&files, path, now)
+        let pictured = thumbnail(self.pictures.as_mut(), &mut self.cannot_picture);
+        let made = open
+            .made_editable(&files, path, now, pictured)
             .map_err(NotMadeEditable::from)?;
-        let mut pictured = made.document().clone();
-        if let Some(picture) = self.pictures.thumbnail(&pictured) {
-            pictured.set_picture(picture);
-            // The part is made and on the disk: a picture it goes without is
-            // no reason to say it is not.
-            let _ = made.save(&files, pictured, now);
-        }
         Ok(self.now_open(made))
     }
 
@@ -157,7 +160,17 @@ impl<F: Files> Session<F> {
         Ok(report)
     }
 
+    /// Leaves the open part with its picture for the library, when the session
+    /// changed it: at another part, and at the end. It stays open.
+    pub fn leave(&mut self) {
+        let pictured = thumbnail(self.pictures.as_mut(), &mut self.cannot_picture);
+        if let Some(open) = &mut self.open {
+            open.picture_what_changed(&self.files, (self.clock)(), pictured);
+        }
+    }
+
     fn now_open(&mut self, part: OnDisk) -> Report {
+        self.leave();
         let document = part.document();
         let answer = json!({
             "name": document.name(),
@@ -210,13 +223,10 @@ impl<F: Files> Session<F> {
         open.as_last_seen(&self.files, now)?;
         let mut attempt = Attempt::on(open.document());
         let mut report = work(&mut attempt)?;
-        let (mut document, besides) = attempt.kept();
+        let (document, besides) = attempt.kept();
         report.notes.extend(besides.notes);
         if let Some(volume) = besides.volume {
             report.answer_also("volume", volume);
-        }
-        if let Some(picture) = self.pictures.thumbnail(&document) {
-            document.set_picture(picture);
         }
         let files = WhileWanted {
             files: &self.files,
@@ -256,5 +266,17 @@ impl<F: Files + Folders> Session<F> {
             .or_else(|| self.folder.clone())
             .ok_or(Refusal::NowhereToSave)?;
         Ok(library::read(&self.files, &folder)?)
+    }
+}
+
+/// Takes the picture of a part, unless one failed before in the session.
+fn thumbnail<'a>(
+    pictures: &'a mut dyn Pictures,
+    cannot_picture: &'a mut bool,
+) -> impl FnOnce(&PartDocument) -> Option<Picture> + 'a {
+    move |part| {
+        let taken = (!*cannot_picture).then(|| pictures.thumbnail(part));
+        *cannot_picture = !matches!(taken, Some(Some(_)));
+        taken.flatten()
     }
 }

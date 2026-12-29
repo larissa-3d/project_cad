@@ -1,5 +1,5 @@
 //! What a value typed for a dimension means to the part, before anything is
-//! recorded.
+//! recorded, and what a dimension then reads.
 
 use larissa_sketch::{DimensionTarget, InPlace};
 
@@ -20,6 +20,15 @@ pub enum TypedValue {
 }
 
 impl PartDocument {
+    /// What a dimension reads, in millimetres or degrees: the value given of
+    /// one that drives, what the drawing measures now of a readout, the value
+    /// kept with it being of when it was laid. Nothing where none is laid.
+    pub fn shown_value(&self, sketch: usize, target: DimensionTarget) -> Option<f64> {
+        let laid = self.sketches().get(sketch)?.dimension_of(target)?;
+        let measured = laid.driven.then(|| self.measured(sketch, target));
+        Some(measured.flatten().unwrap_or(laid.value))
+    }
+
     /// Reads `value`, which `written` comes to, typed for the dimension on
     /// `target`. `exact_angles_lay_rules` says whether an angle of exactly 0,
     /// 90 or 180 degrees is a rule rather than a number.

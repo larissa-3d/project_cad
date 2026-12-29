@@ -76,7 +76,9 @@ Back to the [crate page](README.md).
 | Taking that picture | `app/src/picture/mod.rs` | `Painter::take`, `SIDE` |
 | The pictures a model looks at, on a device opened at the first one | `app/src/picture/photographer.rs` | `Photographer`, over `larissa_mcp::Pictures` |
 | Whence each view looks, and what it draws | `app/src/picture/eye.rs`, `app/src/picture/shown_scene.rs` | `Eye::of`; `of` |
-| What each pixel shows, so what is in sight and what is hidden | `app/src/picture/sight.rs` | `Sight::sees`, `spot_on` |
+| Which face each pixel shows | `app/src/picture/sight.rs` | `Sight::spot_on` |
+| What the matter hides of an edge or a corner, however thin it is | `app/src/picture/hiding.rs` | `Hiding::stands` |
+| Where each thing shows, and the stretches of an edge in sight | `app/src/picture/things.rs` | `Things::shows`, `Edge::in_sight` |
 | Where each name goes, over no other | `app/src/picture/labels.rs`, `app/src/picture/room.rs` | `place`; `Room::beside` |
 | The names painted over the scene by egui | `app/src/picture/writing.rs` | `Writer` |
 

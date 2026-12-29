@@ -96,16 +96,6 @@ impl Seen {
     }
 }
 
-/// Whether a step raises or turns that sketch into a volume.
-pub(crate) fn is_made_from(step: &Operation, sketch: usize) -> bool {
-    match step {
-        Operation::Extrude { sketch: from, .. } | Operation::Revolve { sketch: from, .. } => {
-            *from == sketch
-        }
-        _ => false,
-    }
-}
-
 impl ViewportState {
     pub(crate) fn eye_lit(&self, document: &PartDocument, sketch: usize) -> bool {
         let chosen =
@@ -121,7 +111,7 @@ impl ViewportState {
         key_steps(document)
             .enumerate()
             .any(|(rank, (_, operation, _))| {
-                is_made_from(operation, sketch) && self.reads_through(rank)
+                operation.is_made_from(sketch) && self.reads_through(rank)
             })
     }
 

@@ -40,6 +40,8 @@ Back to the [crate page](README.md).
 | A circular pattern changed after it was laid, as one step: the operation, its replay, and what the patterns of a drawing hold | `part/src/history/pattern_change.rs`, `part/src/copying.rs`, `part/src/document/patterns.rs` | `PatternChange`, `PartState::change_pattern`, `PartDocument::patterns_of`, `pattern_as_it_stands`, `pattern_that_laid`, `copies_of` |
 | What an operation has to say for itself | `part/src/outcome.rs` | `Outcome` |
 | What a typed value does to a part, and what it measures back | `part/src/dimensioning.rs` | `DimensionOutcome`, `PartState::measured`, `apply_written_dimension` |
+| What a dimension reads: its value, or what the drawing measures of a readout | `part/src/document/typed_value.rs` | `PartDocument::shown_value` |
+| Which sketches the matter is made from, a step broken or doing nothing left out | `part/src/document/matter.rs` | `PartDocument::sketches_in_matter` |
 | How a value typed for a dimension is taken before anything is recorded: a rule in its place, refused, unchanged, or set — for the field and for a command | `part/src/document/typed_value.rs`, `part/src/document/rule_in_place.rs` | `PartDocument::typed_value`, `TypedValue`, `same_value`, `lay_in_place_of` |
 | What a rule asked for on picked things is recorded as, or why it lays nothing | `part/src/ruling.rs` | `rule_asked`, `NoRule` |
 | Whether a fillet or a chamfer fits the corners asked, the largest that does, and the step that lays it — for the tool and for a command | `part/src/corners.rs` | `cut_fits`, `NoFit`, `cut_laid` |

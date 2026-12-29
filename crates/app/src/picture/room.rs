@@ -8,6 +8,9 @@ use super::labels::{nearest_of, nearest_on};
 use super::sight::Sight;
 use super::tiles::Tiles;
 
+/// About how wide a name is, in pixels.
+const A_NAME: f32 = 64.0;
+
 /// The room left between two names, and between a name and the frame.
 const BETWEEN: f32 = 3.0;
 
@@ -29,7 +32,7 @@ const OVER_A_TIP: f32 = 60.0;
 const BY_A_TIP: f32 = 30.0;
 
 pub(super) struct Room<'a> {
-    sight: &'a Sight<'a>,
+    sight: &'a Sight,
     whole: Rect,
     tips: Tiles<Pos2>,
     taken: Tiles<Rect>,
@@ -38,14 +41,14 @@ pub(super) struct Room<'a> {
 
 impl<'a> Room<'a> {
     /// `tips` are the places lines may go to, which names leave clear.
-    pub fn of(sight: &'a Sight<'a>, eye: &Eye, tips: Vec<Pos2>) -> Self {
+    pub fn of(sight: &'a Sight, eye: &Eye, tips: Vec<Pos2>) -> Self {
         let whole = Rect::from_min_size(Pos2::ZERO, vec2(eye.width as f32, eye.height as f32));
         let mut room = Self {
             sight,
             whole: whole.shrink(BETWEEN),
-            tips: Tiles::over(whole.size()),
-            taken: Tiles::over(whole.size()),
-            lines: Tiles::over(whole.size()),
+            tips: Tiles::over(whole.size(), A_NAME),
+            taken: Tiles::over(whole.size(), A_NAME),
+            lines: Tiles::over(whole.size(), A_NAME),
         };
         for tip in tips {
             room.tips.keep(tip, Rect::from_pos(tip));

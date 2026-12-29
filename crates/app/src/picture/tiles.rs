@@ -4,18 +4,18 @@
 
 use egui::{Rect, Vec2};
 
-/// How wide a tile is, in pixels: about a name.
-const SIDE: f32 = 64.0;
-
 pub(super) struct Tiles<T> {
+    side: f32,
     across: usize,
     kept: Vec<Vec<T>>,
 }
 
 impl<T: Copy> Tiles<T> {
-    pub fn over(size: Vec2) -> Self {
-        let [across, down] = [size.x, size.y].map(|side| (side / SIDE) as usize + 1);
+    /// `side` is how wide a tile is, in pixels: about one of the things kept.
+    pub fn over(size: Vec2, side: f32) -> Self {
+        let [across, down] = [size.x, size.y].map(|whole| (whole / side) as usize + 1);
         Self {
+            side,
             across,
             kept: vec![Vec::new(); across * down],
         }
@@ -36,7 +36,8 @@ impl<T: Copy> Tiles<T> {
 
     fn touched(&self, rect: Rect) -> impl Iterator<Item = usize> + use<T> {
         let (across, down) = (self.across, self.kept.len() / self.across);
-        let tile = |at: f32, end: usize| ((at / SIDE).max(0.0) as usize).min(end - 1);
+        let side = self.side;
+        let tile = |at: f32, end: usize| ((at / side).max(0.0) as usize).min(end - 1);
         let columns = tile(rect.min.x, across)..=tile(rect.max.x, across);
         let rows = tile(rect.min.y, down)..=tile(rect.max.y, down);
         rows.flat_map(move |row| columns.clone().map(move |column| row * across + column))

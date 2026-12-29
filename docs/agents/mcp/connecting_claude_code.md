@@ -40,8 +40,8 @@ session is needed.
 Each command is saved in the part's file at once, as a step of the same history
 the application shows. A refused one changes nothing and says why; one cancelled
 while it runs changes nothing either. The file takes the picture the library
-shows, as one put away by hand does. The commands are listed by the server with
-what each takes; the table is in
+shows when the model leaves the part, for another or at the end of the session.
+The commands are listed by the server with what each takes; the table is in
 `mcp/src/command.rs`.
 
 ## What is left out

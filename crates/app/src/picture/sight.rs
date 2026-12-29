@@ -1,22 +1,14 @@
 //! What each pixel of a picture shows of the part, worked out with no GPU: the
-//! face there and how far it stands. It tells what is in sight from what the
-//! matter hides, and where a name would cover nothing.
+//! face there. It tells which faces are seen, and where a name would cover
+//! nothing.
 
 use std::collections::HashMap;
 
 use egui::{Pos2, Rect, pos2};
-use glam::{DVec2, DVec3};
+use glam::DVec2;
 use larissa_part::PartDocument;
 
 use super::eye::Eye;
-
-/// How far a place may stand from what its pixel shows and be what is seen
-/// there, in pixels' worth: an edge between two faces is a hair off both.
-const AS_GOOD_AS_THERE: f64 = 3.0;
-
-/// How many times that a thing stands nearer to be in front, and no slope of
-/// the faces that meet there.
-const IN_FRONT: f64 = 4.0;
 
 /// The least a face reaches from its border on the picture to be seen, in
 /// pixels: a thinner one is a line, as a wall seen end on is.
@@ -24,11 +16,10 @@ const LEAST_REACH: u16 = 2;
 
 type Face = (usize, Option<usize>);
 
-pub(super) struct Sight<'a> {
-    eye: &'a Eye,
+pub(super) struct Sight {
+    eye: Eye,
     /// The face at each pixel, by its rank in `spots`; `NOTHING` off the part.
     faces: Vec<u32>,
-    depths: Vec<f32>,
     ranks: HashMap<Face, u32>,
     /// For each face the pixel furthest from its borders, and how far.
     spots: Vec<(Pos2, u16)>,
@@ -40,24 +31,24 @@ pub(super) struct Sight<'a> {
 
 const NOTHING: u32 = u32::MAX;
 
-impl<'a> Sight<'a> {
-    pub fn of(part: &PartDocument, eye: &'a Eye) -> Self {
+impl Sight {
+    pub fn of(part: &PartDocument, eye: Eye) -> Self {
         let pixels = eye.width as usize * eye.height as usize;
         let mut sight = Self {
             eye,
             faces: vec![NOTHING; pixels],
-            depths: vec![f32::INFINITY; pixels],
             ranks: HashMap::new(),
             spots: Vec::new(),
             matter: Vec::new(),
             borders: Vec::new(),
         };
         let shows = eye.shows();
+        let mut depths = vec![f64::INFINITY; pixels];
         for (body, matter) in part.bodies().iter().enumerate() {
             for (face, triangle) in matter.triangles_by_face() {
                 let next = sight.ranks.len() as u32;
                 let rank = *sight.ranks.entry((body, face)).or_insert(next);
-                sight.fill(rank, triangle.map(&shows));
+                sight.fill(&mut depths, rank, triangle.map(&shows));
             }
         }
         let reaches = sight.reaches();
@@ -69,7 +60,7 @@ impl<'a> Sight<'a> {
 
     /// Lays a triangle over what stands behind it, a row of pixels at a time:
     /// how near it is runs evenly across the picture, which a depth does not.
-    fn fill(&mut self, rank: u32, corners: [(Pos2, f64); 3]) {
+    fn fill(&mut self, depths: &mut [f64], rank: u32, corners: [(Pos2, f64); 3]) {
         let [a, b, c] = corners.map(|(at, _)| DVec2::new(f64::from(at.x), f64::from(at.y)));
         let [near_a, near_b, near_c] = corners.map(|(_, depth)| 1.0 / depth);
         let whole = (b - a).perp_dot(c - a);
@@ -96,10 +87,10 @@ impl<'a> Sight<'a> {
             }
             for x in between(left, right, width) {
                 let near = near_a + slope.dot(DVec2::new(x as f64 + 0.5, row) - a);
-                let depth = (1.0 / near) as f32;
+                let depth = 1.0 / near;
                 let pixel = y * width + x;
-                if depth < self.depths[pixel] {
-                    self.depths[pixel] = depth;
+                if depth < depths[pixel] {
+                    depths[pixel] = depth;
                     self.faces[pixel] = rank;
                 }
             }
@@ -227,50 +218,16 @@ impl<'a> Sight<'a> {
         self.count_in(&self.borders, rect)
     }
 
+    /// Whether the part is drawn with that face, seen or not.
+    pub fn has(&self, body: usize, face: usize) -> bool {
+        self.ranks.contains_key(&(body, Some(face)))
+    }
+
     /// The pixel well inside what is seen of a face, or nothing when it is
     /// hidden or seen end on.
     pub fn spot_on(&self, body: usize, face: usize) -> Option<Pos2> {
         let rank = *self.ranks.get(&(body, Some(face)))?;
         let (at, reach) = self.spots[rank as usize];
         (reach >= LEAST_REACH).then_some(at)
-    }
-
-    /// Whether what is seen where a place shows is that place, and not the
-    /// ground beside matter further on. Something well in front within a pixel
-    /// or two hides it as well: two edges one behind the other would be drawn
-    /// as one line, and named as two.
-    pub fn sees(&self, (at, depth): (Pos2, f64)) -> bool {
-        let off = AS_GOOD_AS_THERE * self.eye.a_pixel_at(depth);
-        self.round(at, 1).any(|found| (found - depth).abs() <= off)
-            && !self
-                .round(at, 2)
-                .any(|found| found < depth - IN_FRONT * off)
-    }
-
-    /// How far what shows in each pixel round a place stands.
-    fn round(&self, at: Pos2, reach: i64) -> impl Iterator<Item = f64> {
-        let (width, height) = (i64::from(self.eye.width), i64::from(self.eye.height));
-        let (x, y) = (at.x.floor() as i64, at.y.floor() as i64);
-        (y - reach..=y + reach)
-            .flat_map(move |y| (x - reach..=x + reach).map(move |x| (x, y)))
-            .filter(move |(x, y)| (0..width).contains(x) && (0..height).contains(y))
-            .map(move |(x, y)| f64::from(self.depths[(y * width + x) as usize]))
-    }
-
-    /// Where the places of a line show, one every few pixels.
-    pub fn along(&self, points: &[DVec3]) -> Vec<(Pos2, f64)> {
-        const APART: f32 = 2.0;
-        let shows = self.eye.shows();
-        let mut places = Vec::new();
-        for pair in points.windows(2) {
-            let ends = [shows(pair[0]).0, shows(pair[1]).0];
-            let steps = (ends[0].distance(ends[1]) / APART).ceil().max(1.0) as usize;
-            let steps = steps.min(self.eye.width as usize);
-            places.extend(
-                (0..steps).map(|step| shows(pair[0].lerp(pair[1], step as f64 / steps as f64))),
-            );
-        }
-        places.extend(points.last().map(|end| shows(*end)));
-        places
     }
 }

@@ -2,11 +2,12 @@
 //! stands for the whole part to be in it, with room round it for the names.
 
 use glam::{DVec3, Vec2, Vec3};
-use larissa_mcp::View;
+use larissa_mcp::{Named, Thing, View};
 use larissa_part::PartDocument;
 use larissa_render::camera::view_angles_towards;
 use larissa_render::{CubeFace, CubeZone, OrbitCamera};
 
+use super::dimension::Laid;
 use super::scene::push_drawing;
 
 /// Whence a picture is taken, and how big it is in pixels.
@@ -25,8 +26,37 @@ const AFAR: f32 = 300.0;
 /// How much of the picture the part takes, either way: the rest is for names.
 const FILLED: Vec2 = Vec2::new(0.62, 0.66);
 
+/// How many times the picture is framed for the dimensions on it: their
+/// arrows and what they stand off keep their size in pixels, so that they reach
+/// elsewhere on the part each time it is seen from further.
+const FRAMED: usize = 3;
+
 impl Eye {
-    pub fn of(part: &PartDocument, view: View, width: u32, height: u32) -> Self {
+    /// It frames the part, and the dimensions among `names`.
+    pub fn of(part: &PartDocument, names: &[Named], view: View, width: u32, height: u32) -> Self {
+        let shown = shown_points(part);
+        let mut eye = Self::framing(&shown, view, width, height);
+        let dimensions = || {
+            names.iter().filter_map(|named| match named.thing {
+                Thing::Dimension { sketch, target } => Some((sketch, target)),
+                _ => None,
+            })
+        };
+        if dimensions().next().is_none() {
+            return eye;
+        }
+        for _ in 0..FRAMED {
+            let laid = dimensions()
+                .filter(|(sketch, _)| !eye.sees_end_on(part, *sketch))
+                .filter_map(|(sketch, target)| Laid::of(part, sketch, target, &eye));
+            let reached = laid.flat_map(|laid| laid.reaches().collect::<Vec<_>>());
+            let shown: Vec<Vec3> = shown.iter().copied().chain(reached).collect();
+            eye = Self::framing(&shown, view, width, height);
+        }
+        eye
+    }
+
+    fn framing(shown: &[Vec3], view: View, width: u32, height: u32) -> Self {
         let mut camera = OrbitCamera::default().seeing_through(2.0 / AFAR);
         let (yaw, pitch) = view_angles_towards(looks_from(view).direction());
         camera.set_view_angles(yaw, pitch);
@@ -35,7 +65,6 @@ impl Eye {
             width,
             height,
         };
-        let shown = shown_points(part);
         let (low, high) = shown.iter().fold(
             (Vec3::INFINITY, Vec3::NEG_INFINITY),
             |(low, high), point| (low.min(*point), high.max(*point)),
@@ -46,11 +75,11 @@ impl Eye {
         let reach = ((high - low).length() * 0.5).max(f32::EPSILON);
         eye.camera.focus_on((low + high) * 0.5, reach, eye.aspect());
         // Seen from a corner, the middle of a part is not that of its picture.
-        let (low, high) = eye.spans(&shown);
+        let (low, high) = eye.spans(shown);
         let size = Vec2::new(width as f32, height as f32);
         let off = (low + high) * 0.25 * size * Vec2::new(-1.0, 1.0);
         eye.camera.pan(off, size.y);
-        let (low, high) = eye.spans(&shown);
+        let (low, high) = eye.spans(shown);
         let most = low.abs().max(high.abs()).max(Vec2::splat(1e-3));
         // Through a narrower angle, never from nearer: the end of a long part
         // seen end on would come behind the eye.
@@ -70,6 +99,14 @@ impl Eye {
             .fold((Vec2::INFINITY, Vec2::NEG_INFINITY), |(low, high), at| {
                 (low.min(at), high.max(at))
             })
+    }
+
+    /// Whether the plane of a sketch is seen as a line, its values with it.
+    pub(super) fn sees_end_on(&self, part: &PartDocument, sketch: usize) -> bool {
+        const END_ON: f64 = 0.15;
+        let towards = self.camera.forward().as_dvec3();
+        let normal = part.sketches()[sketch].plane.normal();
+        normal.dot(towards).abs() < END_ON
     }
 
     pub fn aspect(&self) -> f32 {

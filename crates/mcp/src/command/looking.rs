@@ -9,6 +9,9 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::Carried;
+
+mod listed;
+
 use crate::body_names;
 use crate::describing;
 use crate::names;
@@ -39,7 +42,7 @@ enum NamedKind {
     Dimensions,
 }
 
-/// Shows the part in pictures, with the names the commands take written on them, and changes nothing. A name is written only where the thing is seen in that view, a line leading to it when it does not stand on it. Answers `views`, one for each picture: which `view` it is, the names `written` on it, those `hidden` there, behind the matter or seen end on, and those `left_off` for want of room, which `only` or fewer `names` bring out. The pictures come after, each announced by its view. To make sure of a name before using it, give it in `only`: it is lit, and alone.
+/// Shows the part in pictures, with the names the commands take written on them, and changes nothing. A name is written only where the thing is seen in that view, a line leading to it when it does not stand on it. Answers `views`, one for each picture: which `view` it is, the names `written` on it, those `hidden` there, behind the matter or seen end on, those `left_off` for want of room, which `only` or fewer `names` bring out, and those `not_drawn`, which this picture could not show. Past 150 names of a kind in a view the rest is counted in `more`, by list then by kind. A sketch made into matter is drawn only when it is given; `sketches_not_drawn` names the others. The pictures come after, each announced by its view. To make sure of a name before using it, give it in `only`: it is lit, and alone.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LookAtPart {
@@ -49,7 +52,7 @@ pub struct LookAtPart {
     names: Option<Vec<NamedKind>>,
     /// Writes just these names and lights what they are of: ["edge 7", "face 2"]. "dimension 1" goes with sketch. Not with names.
     only: Option<Vec<String>>,
-    /// The number of the sketch whose dimensions are meant.
+    /// The number of the sketch whose dimensions are meant. It is drawn whole over the matter, with no name when `names` is empty.
     sketch: Option<u32>,
 }
 
@@ -65,20 +68,35 @@ impl LookAtPart {
         if views.is_empty() {
             return Err(NotShown::NoView.into());
         }
-        let names = self.named(part)?;
+        let sketch = self
+            .sketch
+            .map(|number| names::sketch(part, number))
+            .transpose()?;
+        let names = self.named(part, sketch)?;
         if !shows_something(part) {
             return Err(NotShown::NothingToSee.into());
         }
+        let in_matter = part.sketches_in_matter();
+        let (not_drawn, sketches): (Vec<usize>, Vec<usize>) = (0..part.sketches().len())
+            .filter(|rank| Some(*rank) != sketch)
+            .partition(|rank| in_matter.contains(rank));
         let asked = Asked {
             part,
             views,
             names,
+            sketch,
+            sketches,
             lit: self.only.is_some(),
         };
         let taken = pictures.take(&asked).map_err(NotShown::from)?;
-        let mut report = Report::answering(json!({
-            "views": taken.iter().map(told).collect::<Vec<_>>(),
-        }));
+        let mut answer = json!({ "views": taken.iter().map(listed::told).collect::<Vec<_>>() });
+        if !not_drawn.is_empty() {
+            let named = not_drawn
+                .into_iter()
+                .flat_map(|rank| names::of_sketch(part, rank));
+            answer["sketches_not_drawn"] = named.collect();
+        }
+        let mut report = Report::answering(answer);
         report.pictures = taken
             .into_iter()
             .map(|Taken { view, png, .. }| Shown { view, png })
@@ -86,11 +104,10 @@ impl LookAtPart {
         Ok(report)
     }
 
-    fn named(&self, part: &PartDocument) -> Result<Vec<Named>, Refusal> {
-        let sketch = self
-            .sketch
-            .map(|number| names::sketch(part, number))
-            .transpose()?;
+    fn named(&self, part: &PartDocument, sketch: Option<usize>) -> Result<Vec<Named>, Refusal> {
+        if sketch.is_some() && !self.goes_with_a_sketch() {
+            return Err(NotShown::SketchForNothing.into());
+        }
         match (&self.only, &self.names) {
             (Some(_), Some(_)) => Err(NotShown::OnlyOrNames.into()),
             (Some(only), None) if only.is_empty() => Err(NotShown::NothingPicked.into()),
@@ -103,15 +120,18 @@ impl LookAtPart {
             (None, None) => of_kinds(part, None, &[NamedKind::Faces, NamedKind::Edges]),
         }
     }
-}
 
-fn told(taken: &Taken) -> Value {
-    json!({
-        "view": taken.view.called(),
-        "written": taken.written,
-        "hidden": taken.hidden,
-        "left_off": taken.left_off,
-    })
+    /// Whether what is to be written leaves a sketch something to mean: its
+    /// dimensions, or itself alone where no name is asked.
+    fn goes_with_a_sketch(&self) -> bool {
+        let is_a_dimension = |name: &String| {
+            names::kind_and_number(name).is_some_and(|(kind, _)| kind == "dimension")
+        };
+        let only = self.only.as_deref().unwrap_or_default();
+        let kinds = self.names.as_deref().unwrap_or_default();
+        (only.is_empty() || only.iter().any(is_a_dimension))
+            && (kinds.is_empty() || kinds.contains(&NamedKind::Dimensions))
+    }
 }
 
 /// A list with each of its items once, where it comes first.

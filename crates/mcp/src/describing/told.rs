@@ -11,9 +11,9 @@ use super::{body, part, sketch, variables};
 use crate::variable_words::DIMENSION;
 use said::Said;
 
-/// How many faces, and how many edges, are written: past that the text would
-/// be longer than a model is given of one answer.
-const MOST_WRITTEN: usize = 150;
+/// How many names of a kind are written, here and beside a picture: past that
+/// the text would be longer than a model is given of one answer.
+pub(crate) const MOST_WRITTEN: usize = 150;
 
 pub(crate) fn told(document: &PartDocument) -> String {
     let part = part(document);

@@ -43,9 +43,11 @@ pub enum ServeError {
 /// gets a quarter of it: a part is computed as deep here as in the application.
 const ROOM_TO_COMPUTE: usize = 8 * 1024 * 1024;
 
-/// How long the end waits for the thread of the commands: one with nothing left
-/// to do ends at once, and lets go of the graphics processor before the process
-/// does. One still computing is left to it, its command being called off.
+/// How long the end waits for the thread of the commands, which takes the
+/// picture of the part it leaves and lets go of the graphics processor before
+/// the process does. One still computing is left to it, its command being called
+/// off; a part whose picture takes longer goes without one, its file being
+/// replaced whole or not at all.
 const TIME_TO_LET_GO: Duration = Duration::from_secs(2);
 
 /// Answers a client on stdin and stdout until it closes them.
@@ -99,6 +101,7 @@ fn carry_out_in_turn<F: Files + Folders>(mut session: Session<F>, given: &Receiv
         // Nobody waits any longer once the conversation is over.
         let _ = answer.send(said);
     }
+    let _ = catch_unwind(AssertUnwindSafe(|| session.leave()));
 }
 
 struct Served(Sender<Given>);

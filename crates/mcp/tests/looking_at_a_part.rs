@@ -15,10 +15,13 @@
 //!     pub part: &'a PartDocument,
 //!     pub views: Vec<View>,
 //!     pub names: Vec<Named>,        // what is to be written, the names resolved here
+//!     pub sketch: Option<usize>,    // the one given, drawn whole over the matter
+//!     pub sketches: Vec<usize>,     // the others to draw, where the matter hides them not
 //!     pub lit: bool,                // whether those are lit too, which `only` asks
 //! }
 //! pub struct Taken { pub view: View, pub png: Vec<u8>, pub written: Vec<String>,
-//!                    pub hidden: Vec<String>, pub left_off: Vec<String> }
+//!                    pub hidden: Vec<String>, pub left_off: Vec<String>,
+//!                    pub not_drawn: Vec<String> }
 //! pub enum NoPicture { NoGpu, .. }
 //! pub trait Pictures {
 //!     fn take(&mut self, asked: &Asked<'_>) -> Result<Vec<Taken>, NoPicture>;
@@ -29,8 +32,9 @@
 //! ```
 //!
 //! All of these derive `Debug` and `PartialEq` where they can, `View` `Copy`.
-//! The answer is `{"views": [{"view", "written", "hidden", "left_off"}]}`, a
-//! list of names each, empty ones included. A session given no `Pictures` has
+//! The answer is `{"views": [{"view", "written", "hidden", "left_off",
+//! "not_drawn"}]}`, a list of names each, empty ones included; what is said
+//! besides when something is left out is in `what_a_picture_leaves_out.rs`. A session given no `Pictures` has
 //! no GPU: the refusal says no graphics processor is there and that `read_part`
 //! still works. That of an empty part says there is nothing to see.
 //!
@@ -158,6 +162,7 @@ impl Pictures for Drawer {
             written: nth(rank),
             hidden: nth(rank + 1),
             left_off: nth(rank + 2),
+            not_drawn: nth(rank + 3),
         });
         Ok(taken.collect())
     }
@@ -413,20 +418,31 @@ fn each_view_tells_what_it_shows_what_it_hides_and_what_it_leaves_off() {
 
     assert_eq!(
         report.answer,
-        Some(json!({"views": [
-            {"view": "front", "written": ["face 1"], "hidden": ["face 2"], "left_off": ["face 3"]},
-            {
-                "view": "three_quarter",
-                "written": ["face 2"], "hidden": ["face 3"], "left_off": ["face 4"],
-            },
-        ]}))
+        Some(json!({
+            "views": [
+                {
+                    "view": "front",
+                    "written": ["face 1"], "hidden": ["face 2"], "left_off": ["face 3"],
+                    "not_drawn": ["face 4"],
+                },
+                {
+                    "view": "three_quarter",
+                    "written": ["face 2"], "hidden": ["face 3"], "left_off": ["face 4"],
+                    "not_drawn": ["face 5"],
+                },
+            ],
+            "sketches_not_drawn": ["sketch 1", "sketch 2"],
+        }))
     );
     let (_, report) = looked_at(&model, json!({"views": ["top"], "names": []}));
     assert_eq!(
         report.answer,
-        Some(json!({"views": [
-            {"view": "top", "written": [], "hidden": [], "left_off": []},
-        ]}))
+        Some(json!({
+            "views": [
+                {"view": "top", "written": [], "hidden": [], "left_off": [], "not_drawn": []},
+            ],
+            "sketches_not_drawn": ["sketch 1", "sketch 2"],
+        }))
     );
 }
 

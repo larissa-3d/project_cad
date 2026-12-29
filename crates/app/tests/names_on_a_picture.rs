@@ -4,12 +4,15 @@
 //! ```text
 //! /// Whence a picture is taken, and how big it is in pixels.
 //! pub struct Eye { pub camera: OrbitCamera, pub width: u32, pub height: u32 }
-//! impl Eye { pub fn of(part: &PartDocument, view: View, width: u32, height: u32) -> Self }
+//! /// It frames the part, and the dimensions among `names`.
+//! impl Eye { pub fn of(part: &PartDocument, names: &[Named], view: View,
+//!                      width: u32, height: u32) -> Self }
 //!
 //! /// `measured` is the room a name takes, in pixels, its margins included.
 //! pub fn place(part: &PartDocument, eye: &Eye, names: &[Named],
 //!              measured: &dyn Fn(&str) -> egui::Vec2) -> Placed
-//! pub struct Placed { pub labels: Vec<Label>, pub hidden: Vec<String>, pub left_off: Vec<String> }
+//! pub struct Placed { pub labels: Vec<Label>, pub hidden: Vec<String>,
+//!                     pub left_off: Vec<String>, pub not_drawn: Vec<String> }
 //! /// `rect` is where the name is written, `tip` the pixel its line goes to.
 //! pub struct Label { pub name: String, pub rect: egui::Rect, pub tip: egui::Pos2 }
 //! ```
@@ -36,6 +39,14 @@
 //!   `three_hundred_faces_are_placed_in_bounded_time`
 //! - a dimension is named where its sketch faces the eye, and hidden where the
 //!   sketch is seen edge on — `a_dimension_is_named_where_its_sketch_is_seen`
+//! - a dimension asked for is part of what is framed, however far from the part
+//!   it is written; one that is still off the picture is not said to want room
+//!   — `a_dimension_written_far_from_the_part_is_in_the_picture`,
+//!   `a_dimension_off_the_picture_is_not_said_to_want_room`
+//! - hidden is behind the matter or end on, and what the part has nothing to
+//!   draw for is told apart — `what_could_not_be_drawn_is_not_said_to_be_hidden`
+//!
+//! What thin matter hides is in `what_thin_matter_hides.rs`.
 
 use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
@@ -171,7 +182,7 @@ fn room_of(name: &str) -> Vec2 {
 }
 
 fn placed(part: &PartDocument, view: View, names: &[Named]) -> (Eye, Placed) {
-    let eye = Eye::of(part, view, WIDTH, HEIGHT);
+    let eye = Eye::of(part, names, view, WIDTH, HEIGHT);
     let placed = place(part, &eye, names, &room_of);
     (eye, placed)
 }
@@ -291,7 +302,7 @@ fn each_view_shows_the_faces_that_look_its_way() {
         );
     }
 
-    let upright = Eye::of(&part, View::Front, WIDTH, HEIGHT);
+    let upright = Eye::of(&part, &[], View::Front, WIDTH, HEIGHT);
     let [low, high, right] =
         [DVec3::ZERO, DVec3::Z * 20.0, DVec3::X * 40.0].map(|at| on_the_picture(&upright, at));
     assert!(high.y < low.y && right.x > low.x, "{low} {high} {right}");
@@ -303,7 +314,7 @@ fn the_whole_part_is_inside_every_view() {
     let whole = Rect::from_min_size(Pos2::ZERO, vec2(WIDTH as f32, HEIGHT as f32));
 
     for view in VIEWS {
-        let eye = Eye::of(&part, view, WIDTH, HEIGHT);
+        let eye = Eye::of(&part, &[], view, WIDTH, HEIGHT);
         let mut round = Rect::NOTHING;
         for corner in part.body().triangles().into_iter().flatten() {
             round.extend_with(on_the_picture(&eye, corner));
@@ -412,6 +423,7 @@ fn is_laid_well(names: &[Named], placed: &Placed, view: View) {
     let mut told: Vec<&String> = labels
         .chain(&placed.hidden)
         .chain(&placed.left_off)
+        .chain(&placed.not_drawn)
         .collect();
     let mut asked: Vec<&String> = names.iter().map(|named| &named.name).collect();
     told.sort();
@@ -434,7 +446,7 @@ fn names_do_not_cover_each_other_and_stay_inside() {
 fn what_has_no_room_is_left_off_and_said() {
     let part = a_prism(120);
     let faces = faces_of(&part);
-    let eye = Eye::of(&part, View::ThreeQuarter, WIDTH, HEIGHT);
+    let eye = Eye::of(&part, &[], View::ThreeQuarter, WIDTH, HEIGHT);
     let wide = |_: &str| vec2(240.0, 80.0);
 
     let placed = place(&part, &eye, &faces, &wide);
@@ -515,5 +527,87 @@ fn a_dimension_is_named_where_its_sketch_is_seen() {
     for view in [View::Front, View::Side] {
         let (_, placed) = placed(&part, view, &names);
         assert_eq!(placed.hidden, ["dimension 1"], "{view:?} sees it edge on");
+    }
+}
+
+/// The value of a side of 40, written 200 below it.
+fn a_far_dimension() -> (PartDocument, [Named; 1]) {
+    let mut commands = a_rectangle();
+    commands.push((
+        "set_dimension",
+        json!({"sketch": 1, "of": ["line 1"], "value": 40, "at": {"x": 20, "y": -200}}),
+    ));
+    let part = part_of(&commands);
+    let target = part.sketches()[0].dimensions()[0].target;
+    let name = "dimension 1".to_string();
+    let thing = Thing::Dimension { sketch: 0, target };
+    (part, [Named { name, thing }])
+}
+
+#[test]
+fn a_dimension_written_far_from_the_part_is_in_the_picture() {
+    let (part, names) = a_far_dimension();
+
+    for view in [View::Top, View::ThreeQuarter] {
+        let (eye, placed) = placed(&part, view, &names);
+
+        assert_eq!(
+            written(&placed).len(),
+            1,
+            "{view:?}: it is not written, {placed:?}"
+        );
+        is_laid_well(&names, &placed, view);
+        let plane = &part.sketches()[0].plane;
+        let written_at = plane.to_world(DVec2::new(20.0, -200.0));
+        let whole = Rect::from_min_size(Pos2::ZERO, vec2(WIDTH as f32, HEIGHT as f32));
+        for place in [DVec3::ZERO, DVec3::new(40.0, 30.0, 0.0), written_at] {
+            let at = on_the_picture(&eye, place);
+            assert!(whole.contains(at), "{view:?}: {place} shows at {at}");
+        }
+    }
+}
+
+#[test]
+fn a_dimension_off_the_picture_is_not_said_to_want_room() {
+    let (part, names) = a_far_dimension();
+    let mut close = Eye::of(&part, &[], View::Top, WIDTH, HEIGHT);
+    close.camera.pan(Flat::new(0.0, -20_000.0), HEIGHT as f32);
+
+    let placed = place(&part, &close, &names, &room_of);
+
+    assert_eq!(placed.not_drawn, ["dimension 1"], "{placed:?}");
+    assert!(placed.left_off.is_empty() && placed.hidden.is_empty());
+}
+
+#[test]
+fn what_could_not_be_drawn_is_not_said_to_be_hidden() {
+    let holed = a_box_with_a_hole();
+    let part = a_box();
+    let own: BTreeSet<String> = part
+        .body()
+        .edge_names()
+        .iter()
+        .map(|edge| format!("{edge:?}"))
+        .collect();
+    let elsewhere = holed.body().edge_names();
+    let edge = elsewhere
+        .into_iter()
+        .find(|edge| !own.contains(&format!("{edge:?}")))
+        .expect("the hole has an edge the box has not");
+    let names = [
+        Named {
+            name: "edge 99".to_string(),
+            thing: Thing::Edge { body: 0, edge },
+        },
+        Named {
+            name: "face 99".to_string(),
+            thing: Thing::Face { body: 0, face: 98 },
+        },
+    ];
+
+    for view in VIEWS {
+        let (_, placed) = placed(&part, view, &names);
+        assert_eq!(placed.not_drawn, ["edge 99", "face 99"], "{view:?}");
+        assert!(placed.hidden.is_empty(), "{view:?}: {:?}", placed.hidden);
     }
 }

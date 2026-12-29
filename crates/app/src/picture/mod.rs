@@ -1,7 +1,9 @@
 //! The pictures of a part drawn with no window: the small one it carries for the
 //! library, and those a model looks at, its names written on them.
 
+mod dimension;
 mod eye;
+mod hiding;
 mod ink;
 pub mod labels;
 mod photographer;
@@ -9,6 +11,7 @@ mod room;
 mod scene;
 mod shown_scene;
 mod sight;
+mod things;
 mod tiles;
 mod writing;
 

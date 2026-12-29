@@ -18,7 +18,8 @@
 //!   part with one of everything, in `crates/mcp/tests/reading_a_part.rs`
 //!
 //! Besides what the issue asks: a part the server made has its picture for the
-//! library — `over_stdio_a_part_made_has_its_thumbnail`.
+//! library, taken as the client leaves and not before —
+//! `over_stdio_a_part_made_has_its_thumbnail`.
 //!
 //! In a result, `content` opens with the report as text, as every command
 //! answers; then, for each view, a text block that names the view as the
@@ -243,7 +244,7 @@ fn over_stdio_every_name_of_the_text_and_of_the_pictures_is_taken() {
         let views = report["answer"]["views"].as_array().expect("the views");
         let told: BTreeSet<&str> = views
             .iter()
-            .flat_map(|view| ["written", "hidden", "left_off"].map(|list| &view[list]))
+            .flat_map(|view| ["written", "hidden", "left_off", "not_drawn"].map(|list| &view[list]))
             .flat_map(|list| list.as_array().expect("names"))
             .map(|name| name.as_str().expect("a name"))
             .collect();
@@ -297,6 +298,11 @@ fn over_stdio_a_part_made_has_its_thumbnail() {
     let mut client = Client::start();
     a_block_over(&mut client, &folder);
     let can_draw = looked_at(&mut client, json!({"views": ["front"]})).is_some();
+    let before = PartDocument::load(&DiskFiles, &folder.the_part()).expect("the part opens");
+    assert!(
+        before.picture().is_none(),
+        "a picture is taken at each change"
+    );
     assert!(client.close_and_wait(), "the server ended on a failure");
 
     let part = PartDocument::load(&DiskFiles, &folder.the_part()).expect("the part opens");

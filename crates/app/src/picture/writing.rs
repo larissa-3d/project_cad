@@ -7,9 +7,9 @@ use egui::{FontId, LayerId, Painter, Pos2, Rect, Stroke, StrokeKind, Vec2, vec2}
 use larissa_mcp::{Asked, Named, Thing};
 use larissa_part::PartDocument;
 
-use super::eye::Eye;
 use super::ink;
-use super::labels::{Label, Placed, nearest_of, place};
+use super::labels::{Label, Placed, nearest_of, place_on};
+use super::things::Things;
 use crate::wording::dimension::{degrees, short};
 
 const TEXT_SIZE: f32 = 15.0;
@@ -48,8 +48,9 @@ impl Writer {
         &mut self,
         (device, queue): (&wgpu::Device, &wgpu::Queue),
         asked: &Asked<'_>,
-        eye: &Eye,
+        things: &Things<'_>,
     ) -> Written {
+        let eye = things.eye;
         let size = vec2(eye.width as f32, eye.height as f32);
         self.context.begin_pass(egui::RawInput {
             screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)),
@@ -65,7 +66,7 @@ impl Writer {
             painter.layout_no_wrap(text.clone(), font, ink::painted(*ink))
         };
         let measured = |name: &str| laid_out(name).size() + MARGIN * 2.0;
-        let placed = place(asked.part, eye, &asked.names, &measured);
+        let placed = place_on(things, &asked.names, &measured);
         for label in &placed.labels {
             paint_line(&painter, label, texts[label.name.as_str()].1, asked.lit);
         }
@@ -154,13 +155,12 @@ fn as_written(part: &PartDocument, Named { name, thing }: &Named) -> (String, [f
         Thing::Edge { .. } => (name.clone(), ink::EDGE_NAME),
         Thing::Corner { .. } => (name.clone(), ink::CORNER),
         Thing::Dimension { sketch, target } => {
-            let laid = part.sketches()[*sketch].dimension_of(*target);
-            let read = part.measured(*sketch, *target);
-            let value = laid.map(|laid| read.filter(|_| laid.driven).unwrap_or(laid.value));
-            let value = value.map(|value| match target.is_angle() {
-                true => degrees(value),
-                false => short(value),
-            });
+            let value = part
+                .shown_value(*sketch, *target)
+                .map(|value| match target.is_angle() {
+                    true => degrees(value),
+                    false => short(value),
+                });
             let value = value.map_or(String::new(), |value| format!(" = {value}"));
             (format!("{name}{value}"), ink::DIMENSION)
         }

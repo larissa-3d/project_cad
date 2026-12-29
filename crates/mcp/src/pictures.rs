@@ -71,12 +71,17 @@ pub struct Asked<'a> {
     pub part: &'a PartDocument,
     pub views: Vec<View>,
     pub names: Vec<Named>,
+    /// The sketch given, drawn whole over the matter.
+    pub sketch: Option<usize>,
+    /// The others to draw, where the matter does not hide them.
+    pub sketches: Vec<usize>,
     /// Whether what is named is lit too.
     pub lit: bool,
 }
 
-/// One picture, and what became of each name: written, hidden there, or left
-/// off for want of room.
+/// One picture, and what became of each name: written, hidden there behind the
+/// matter or seen end on, left off for want of room, or of something this
+/// picture could not draw.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Taken {
     pub view: View,
@@ -84,6 +89,7 @@ pub struct Taken {
     pub written: Vec<String>,
     pub hidden: Vec<String>,
     pub left_off: Vec<String>,
+    pub not_drawn: Vec<String>,
 }
 
 /// Why no picture was taken.

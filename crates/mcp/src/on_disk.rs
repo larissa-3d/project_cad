@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Utc};
-use larissa_part::{FileError, Files, NotMade, PartDocument, PartFileError, is_a_step};
+use larissa_part::{FileError, Files, NotMade, PartDocument, PartFileError, Picture, is_a_step};
 
 use crate::file_words::FileWhy;
 use crate::refusal::Refusal;
@@ -18,6 +18,8 @@ pub(crate) struct OnDisk {
     /// Whether the part was read again, the file having changed, and no report
     /// has said so yet.
     read_again: bool,
+    /// Whether the part was changed here since its picture was last looked to.
+    to_picture: bool,
 }
 
 impl OnDisk {
@@ -35,6 +37,7 @@ impl OnDisk {
             seen: watched.seen(),
             mm_per_unit: None,
             read_again: false,
+            to_picture: false,
         })
     }
 
@@ -59,24 +62,32 @@ impl OnDisk {
             seen: watched.seen(),
             mm_per_unit,
             read_again: false,
+            to_picture: false,
         })
     }
 
-    /// The part made of the reference this is, written at `path`.
+    /// The part made of the reference this is, written at `path` with the
+    /// geometry it shows and what `pictured` takes of it.
     pub fn made_editable(
         &self,
         files: &impl Files,
         path: PathBuf,
         now: DateTime<Utc>,
+        pictured: impl FnOnce(&PartDocument) -> Option<Picture>,
     ) -> Result<Self, NotMade> {
         let watched = Watched::over(files);
-        let document = self.document.made_editable_in(&watched, &path, now)?;
+        let mut document = self.document.made_editable_for(&watched, &path, now)?;
+        document.set_picture(pictured(&document));
+        document
+            .put_away(&watched, &path, now)
+            .map_err(NotMade::File)?;
         Ok(Self {
             document,
             path,
             seen: watched.seen(),
             mm_per_unit: None,
             read_again: false,
+            to_picture: false,
         })
     }
 
@@ -133,7 +144,42 @@ impl OnDisk {
     /// Writes `document` in place of the part, which stays as it was when the
     /// disk refuses, when the design would not read back, or when the file
     /// changed since it was last seen: a command may have computed for long.
+    /// Its picture is of the part before: it goes without until it is left,
+    /// and a session killed leaves no library a shape that is no longer so.
     pub fn save(
+        &mut self,
+        files: &impl Files,
+        mut document: PartDocument,
+        now: DateTime<Utc>,
+    ) -> Result<(), Refusal> {
+        document.set_picture(None);
+        self.write(files, document, now)?;
+        self.to_picture = true;
+        Ok(())
+    }
+
+    /// Puts in the file what `pictured` takes of the part, when it was changed
+    /// here since the last time. A part is whole without its picture: what
+    /// keeps it out of the file is no failure, and what something else wrote
+    /// there is left alone.
+    pub fn picture_what_changed(
+        &mut self,
+        files: &impl Files,
+        now: DateTime<Utc>,
+        pictured: impl FnOnce(&PartDocument) -> Option<Picture>,
+    ) {
+        if !std::mem::take(&mut self.to_picture) {
+            return;
+        }
+        if let Some(picture) = pictured(&self.document) {
+            let mut document = self.document.clone();
+            document.set_picture(picture);
+            let written = self.write(files, document, now);
+            self.read_again |= matches!(written, Err(Refusal::ChangedOnDisk));
+        }
+    }
+
+    fn write(
         &mut self,
         files: &impl Files,
         document: PartDocument,

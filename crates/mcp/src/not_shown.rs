@@ -18,6 +18,8 @@ pub enum NotShown {
     OnlyOrNames,
     #[error("dimensions are those of one sketch: say which in sketch")]
     NoSketchSaid,
+    #[error("sketch goes with dimensions: name some, or leave sketch out")]
+    SketchForNothing,
     #[error("\"{0}\" is not written on a picture: say face 3, edge 7, corner 2 or dimension 1")]
     NotWritten(String),
 }

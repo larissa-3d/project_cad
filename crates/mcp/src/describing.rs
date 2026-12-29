@@ -24,7 +24,7 @@ pub(crate) use kinds::of as kind_of;
 pub(crate) use part::part;
 pub(crate) use sections::cut_of;
 pub(crate) use space::{plane, vector};
-pub(crate) use told::told;
+pub(crate) use told::{MOST_WRITTEN, told};
 pub(crate) use variables::variables;
 
 pub(crate) fn sketch(document: &PartDocument, rank: usize) -> Value {
@@ -147,8 +147,6 @@ fn areas(drawing: &Sketch, scale: f64) -> Vec<Value> {
         .collect()
 }
 
-/// The value of a readout is what the drawing measures now, as the application
-/// shows it: the one kept with it is of when it was laid.
 fn dimensions(document: &PartDocument, sketch: usize) -> Vec<Value> {
     let drawing = &document.sketches()[sketch];
     let scale = document.scale();
@@ -159,7 +157,6 @@ fn dimensions(document: &PartDocument, sketch: usize) -> Vec<Value> {
         .map(|(rank, dimension)| {
             let target = dimension.target;
             let (kind, of) = rules::target(target);
-            let measured = document.measured(sketch, target);
             let at = drawing
                 .written_at(target)
                 .map(|at| json!({"x": at.x * scale, "y": at.y * scale}));
@@ -167,7 +164,7 @@ fn dimensions(document: &PartDocument, sketch: usize) -> Vec<Value> {
                 "name": of_dimension(rank),
                 "dimension": kind,
                 "of": of,
-                "value": measured.filter(|_| dimension.driven).unwrap_or(dimension.value),
+                "value": document.shown_value(sketch, target),
                 "driven": dimension.driven,
                 "at": at,
             });
