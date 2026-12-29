@@ -27,6 +27,12 @@ and a STEP file is not written with one (`Unwritten::Unfitted`).
   differences of its own poles keep half their figures. A curve is a surface
   that does not run its second way, so that the two share one evaluation and
   one search.
+- **Its weights over a power of two**, the one under the largest, so that their
+  cubes stay numbers whatever they are all times. What was written is kept as
+  it was, and the division changes no bit.
+- **Each piece from the poles that weigh on it**, so that a pole of a long
+  strip costs what one of a short one does. A degree past 25 is refused before
+  anything is cut.
 - **Sound, or refused by its name** (`Broken`), in this order: the writing
   does not hold together (`Malformed`), it has no extent (`Empty`), a side is
   a point (`Pointed`), the two ways run along each other somewhere (`Folded`),
@@ -45,21 +51,35 @@ refused.
 - **A fold.** `Su x Sv` times the cube of the weight is a polynomial. It is
   nought nowhere on a part of the patch where all its poles stand on one side
   of a plane; a part where they do not is halved, twelve times each way at
-  most, and refused after that.
+  most, and refused after that. "On one side" is by more than rounding: each
+  pole of the normal carries a bound on what it may be off by, and a normal
+  that is nought where the patch was meant to stand is never told from one that
+  is not. The bound starts from the coordinates as written, each good to a bit
+  of its own size however near the first pole it stands (`Pieces::rounding`),
+  is divided by the knots as the poles are (`Slack`), and adds the bits lost in
+  cutting, multiplying and halving.
 - **A crease.** The cross product and the dot product of the two normals along
   a knot line are polynomials of one degree. Where each pole of the first is
   no longer than a millionth of the second's, the turn is under a millionth all
-  along; an end of a part where it is not is a place that turns by more.
+  along; an end of a part where it is not is a place that turns by more. The
+  bound each normal carries is counted against it, so a knot line beside a
+  piece a hundred millionth wide, whose poles are too close to tell a turn that
+  small, may be refused where it is smooth.
 - **The nearest place** (`brep/knots/nearest.rs`). The square of the distance
   less that of the one to beat is a polynomial over a positive one. A box is
   dropped where its poles are above nought, or where its value at the foot
   found, its slope there and its least bend hold it so; otherwise it is halved.
   Newton's method only proposes feet: nothing rests on its finding one. The
   answer is proven to a billionth of a millimetre, and `Declined::FreeForm`
-  past a count of boxes. `Surface::distance` and `Surface::parameters` cannot
+  past a count of boxes. Rounding is not counted there: it adds under a
+  billionth more for a patch and a point within a metre of each other, and
+  grows with the distance. `Surface::distance` and `Surface::parameters` cannot
   decline, and answer with the nearest foot found.
 - **A closed patch.** One place of a side away from the opposite side proves
-  that the two are not one; without one, the patch is refused.
+  that the two are not one; without one, the patch is refused. "Away", like the
+  length of a side and the width of a patch, is by more than a billionth of a
+  millimetre, or than rounding where the patch stands far from the origin
+  (`Pieces::hair`).
 
 ## No step is taken on one
 

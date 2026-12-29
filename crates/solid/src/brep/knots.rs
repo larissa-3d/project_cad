@@ -9,19 +9,23 @@ mod net;
 
 use std::fmt;
 
-use glam::{DVec3, DVec4, Vec4Swizzles};
+use glam::{DVec2, DVec3, DVec4, Vec4Swizzles};
 
 pub use nearest::{Foot, nearest};
 pub use net::Net;
+use net::Pole;
 
 /// How near two places of a free form are one, in millimetres.
 pub const HAIR: f64 = 1e-9;
 
+/// The highest degree read, a file's own limit in most programs that write one.
+const HIGHEST: usize = 25;
+
 /// Why a free form is not held.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Broken {
-    /// The counts disagree, the knots do not grow or leave no range, a number
-    /// is not one, or a weight is not above nought.
+    /// The counts disagree, the degree is past 25, the knots do not grow or
+    /// leave no range, a number is not one, or a weight is not above nought.
     Malformed,
     /// A curve of no length, or a patch of no area.
     Empty,
@@ -86,7 +90,19 @@ pub struct Pieces {
     pub held: Vec<Piece>,
     /// How fast each piece runs each way, by the parameter as it was written.
     pub runs: [Vec<Net<DVec4>>; 2],
+    /// The furthest a pole stands from the first.
+    pub reach: f64,
+    /// How far rounding takes a pole from where it was meant, over its weight,
+    /// or the difference of two over both of theirs. A coordinate is written to
+    /// a bit of its own size, however near the first pole it stands, and
+    /// reading it loses a few bits of its distance to that one.
+    pub rounding: f64,
 }
+
+/// What bounds the rounding of each piece's two runs, cut as they are: the
+/// length of their poles, as [`Pieces::long`] tells it, and the weights of the
+/// two each is the difference of, added.
+pub type Slack = [Vec<Net<DVec2>>; 2];
 
 /// What is written of a spline, its two ways side by side.
 pub struct Written<'a> {
@@ -100,11 +116,11 @@ pub struct Written<'a> {
 impl Pieces {
     /// Every pole, weight, degree and knot answers for the others, or the
     /// spline is [`Broken::Malformed`].
-    pub fn of(written: &Written) -> Result<Pieces, Broken> {
+    pub fn of(written: &Written) -> Result<(Pieces, Slack), Broken> {
         Pieces::read(written).ok_or(Broken::Malformed)
     }
 
-    fn read(written: &Written) -> Option<Pieces> {
+    fn read(written: &Written) -> Option<(Pieces, Slack)> {
         let Written {
             degrees,
             counts,
@@ -113,11 +129,11 @@ impl Pieces {
             knots,
         } = *written;
         let origin = *poles.first()?;
+        let unit = weights.map_or(1.0, power_under);
         let sound = counts[0].checked_mul(counts[1]) == Some(poles.len())
             && poles.iter().all(|pole| pole.is_finite())
             && weights.is_none_or(|weights| {
-                weights.len() == poles.len()
-                    && (weights.iter()).all(|weight| weight.is_finite() && *weight > 0.0)
+                weights.len() == poles.len() && weights.iter().all(|weight| weight / unit > 0.0)
             });
         if !sound {
             return None;
@@ -142,25 +158,38 @@ impl Pieces {
             counts,
             poles: (poles.iter().enumerate())
                 .map(|(rank, &pole)| {
-                    let weight = weights.map_or(1.0, |weights| weights[rank]);
+                    let weight = weights.map_or(1.0, |weights| weights[rank] / unit);
                     ((pole - origin) * weight).extend(weight)
                 })
                 .collect(),
         };
         let laid = [&laid[0][..], &laid[1][..]];
         let nets = cut(&weighted, degrees, laid, &spans);
-        let runs = [0, 1].map(|way| slopes(&weighted, degrees, laid, &spans, way));
+        let furthest = |of: fn(DVec3, DVec3) -> f64| {
+            (poles.iter()).fold(0.0, |most: f64, &pole| most.max(of(pole, origin)))
+        };
+        let reach = furthest(|pole, origin| pole.distance(origin));
+        let written = furthest(|pole, _| pole.abs().max_element());
+        let run = |way| slopes(&weighted, degrees, laid, &spans, way, |one, two| two - one);
+        let slack = [0, 1].map(|way| {
+            slopes(&weighted, degrees, laid, &spans, way, |one, two| {
+                DVec2::new(long(two - one, reach), one.w + two.w)
+            })
+        });
         let boxes = (ends[0].windows(2))
             .flat_map(|first| ends[1].windows(2).map(move |second| [first, second]));
         let held = (boxes.zip(nets))
             .map(|(spans, net)| Piece::of(spans.map(|span| [span[0], span[1]]), net))
             .collect();
-        Some(Pieces {
+        let pieces = Pieces {
             origin,
             ends,
             held,
-            runs,
-        })
+            runs: [run(0), run(1)],
+            reach,
+            rounding: f64::EPSILON * (written + 5.0 * reach),
+        };
+        Some((pieces, slack))
     }
 
     /// The point at `at` and how fast it runs each way; past the last knots,
@@ -187,10 +216,22 @@ impl Pieces {
         [self.origin + point, first, second]
     }
 
+    /// How near two places are one: a [`HAIR`], or what rounding may part them
+    /// by, cut and searched for, where they stand far from the origin.
+    pub fn hair(&self) -> f64 {
+        HAIR.max(100.0 * self.rounding)
+    }
+
     /// The longest line of the box everything stands in.
     pub fn extent(&self) -> f64 {
         extent(&self.held)
     }
+}
+
+/// How long a weighted place or run is, its weight counting for the `reach` of
+/// the poles.
+pub fn long(pole: DVec4, reach: f64) -> f64 {
+    pole.xyz().extend(pole.w * reach).length()
 }
 
 /// The longest line of the box `pieces` stand in.
@@ -200,11 +241,19 @@ pub fn extent(pieces: &[Piece]) -> f64 {
     (high - low).length()
 }
 
+/// The power of two under the largest weight. The weights are read over it, so
+/// that their cubes stay numbers, and dividing by it changes no bit of them.
+fn power_under(weights: &[f64]) -> f64 {
+    let largest = (weights.iter()).fold(0.0, |most: f64, &weight| most.max(weight));
+    f64::from_bits(largest.to_bits() & f64::INFINITY.to_bits()).max(f64::MIN_POSITIVE)
+}
+
 /// Each knot as many times as it counts, where the knots answer for `count`
 /// poles, break the spline nowhere and leave it a range.
 fn laid_out(degree: usize, count: usize, knots: &[(f64, usize)]) -> Option<Vec<f64>> {
     let last = knots.len().checked_sub(1)?;
-    let sound = count > degree
+    let sound = degree <= HIGHEST
+        && count > degree
         && knots.iter().all(|knot| knot.0.is_finite())
         && knots.windows(2).all(|pair| pair[0].0 < pair[1].0)
         && (knots.iter().enumerate()).all(|(rank, &(_, times))| {
@@ -223,31 +272,42 @@ fn laid_out(degree: usize, count: usize, knots: &[(f64, usize)]) -> Option<Vec<f
 }
 
 /// The poles of every piece, each a mean of those written.
-fn cut(
-    net: &Net<DVec4>,
+fn cut<T: Pole>(
+    net: &Net<T>,
     degrees: [usize; 2],
     laid: [&[f64]; 2],
     spans: &[Vec<usize>; 2],
-) -> Vec<Net<DVec4>> {
+) -> Vec<Net<T>> {
+    let columns = net.counts[1];
     (spans[0].iter())
         .flat_map(|&row| {
-            let strip = net.along(0, |line| piece(line, degrees[0], laid[0], row));
-            (spans[1].iter())
-                .map(move |&column| strip.along(1, |line| piece(line, degrees[1], laid[1], column)))
+            let rows = Net {
+                counts: [degrees[0] + 1, columns],
+                poles: net.poles[(row - degrees[0]) * columns..(row + 1) * columns].to_vec(),
+            };
+            let strip = rows.along(0, |line| piece(line, laid[0], row));
+            (spans[1].iter()).map(move |&column| {
+                strip.along(1, |line| {
+                    piece(&line[column - degrees[1]..=column], laid[1], column)
+                })
+            })
         })
         .collect()
 }
 
-/// How fast each piece runs `way`. Differenced over the knots as they were
-/// written and cut afterwards: on a piece a hundred millionth wide, the
-/// differences of its own poles keep half their figures.
-fn slopes(
+/// What `of` makes of each two poles next to each other `way`, over the knots
+/// between them: how fast each piece runs, where it is their difference.
+/// Taken over the knots as they were written and cut afterwards: on a piece a
+/// hundred millionth wide, the differences of its own poles keep half their
+/// figures.
+fn slopes<R: Pole>(
     net: &Net<DVec4>,
     degrees: [usize; 2],
     laid: [&[f64]; 2],
     spans: &[Vec<usize>; 2],
     way: usize,
-) -> Vec<Net<DVec4>> {
+    of: impl Fn(DVec4, DVec4) -> R,
+) -> Vec<Net<R>> {
     let degree = degrees[way];
     if degree == 0 {
         return vec![Net::default(); spans[0].len() * spans[1].len()];
@@ -256,7 +316,7 @@ fn slopes(
         (line.windows(2).enumerate())
             .map(|(rank, pair)| {
                 let over = laid[way][rank + degree + 1] - laid[way][rank + 1];
-                (pair[1] - pair[0]) * (degree as f64 / over)
+                of(pair[0], pair[1]) * (degree as f64 / over)
             })
             .collect()
     });
@@ -267,20 +327,23 @@ fn slopes(
     cut(&run, degrees, laid, &spans)
 }
 
-/// The poles of the piece between the knots `span` and `span + 1`: the blossom
-/// of the line at its first end so many times and at its second the others.
-fn piece(line: &[DVec4], degree: usize, laid: &[f64], span: usize) -> Vec<DVec4> {
-    let first = span - degree;
+/// The poles of the piece between the knots `span` and `span + 1`, out of the
+/// `line` of those that weigh on it: their blossom at its first end so many
+/// times and at its second the others. Each share is a quotient of its own, so
+/// that it is off by a few bits of itself however small it is.
+fn piece<T: Pole>(line: &[T], laid: &[f64], span: usize) -> Vec<T> {
+    let degree = line.len() - 1;
     (0..=degree)
         .map(|rank| {
-            let mut held = line[first..=span].to_vec();
+            let mut held = line.to_vec();
             for round in 1..=degree {
                 let at = laid[if round <= rank { span + 1 } else { span }];
                 for pole in (round..=degree).rev() {
                     let [low, high] =
-                        [first + pole, first + pole + degree + 1 - round].map(|knot| laid[knot]);
-                    let share = (at - low) / (high - low);
-                    held[pole] = held[pole - 1] * (1.0 - share) + held[pole] * share;
+                        [pole, pole + degree + 1 - round].map(|knot| laid[span - degree + knot]);
+                    let over = high - low;
+                    held[pole] =
+                        held[pole - 1] * ((high - at) / over) + held[pole] * ((at - low) / over);
                 }
             }
             held[degree]

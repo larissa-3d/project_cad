@@ -9,6 +9,9 @@
 //! - A patch written to JSON comes back equal —
 //!   `a_free_form_surface_or_curve_written_to_json_comes_back_equal` and, in a
 //!   body, `a_body_holding_a_free_form_comes_back_from_json_and_still_declines_it`
+//! - found in review: so does one whose weights are all tiny or huge, its
+//!   weights as they were written —
+//!   `weights_all_times_one_factor_come_back_from_json_as_they_were_written`
 //! - The cached geometry of every other body reads as before —
 //!   `a_body_without_a_free_form_is_written_to_the_byte_as_before_there_was_one`
 
@@ -311,6 +314,28 @@ fn a_free_form_surface_or_curve_written_to_json_comes_back_equal() {
             "two bodies of different free forms are one"
         );
         read_so_far.push(body);
+    }
+}
+
+#[test]
+fn weights_all_times_one_factor_come_back_from_json_as_they_were_written() {
+    for factor in [1e-60, 1e-50, 1.0 / 3.0, 1e60] {
+        let mut top = dome(2.0);
+        for weight in top["Spline"]["weights"].as_array_mut().expect("a list") {
+            *weight = json!(weight.as_f64().expect("a number") * factor);
+        }
+        let mut edge = bend();
+        edge["Spline"]["weights"] = json!([factor, 2.0 * factor, factor, factor]);
+
+        let body = read(boxed(Some(top.clone()), Some(edge.clone())))
+            .unwrap_or_else(|refused| panic!("weights times {factor:e}: {refused}"));
+        let mut written = serde_json::to_value(&body).expect("a body writes");
+        let matter = &mut written["matter"]["Exact"]["brep"];
+        assert_eq!(matter["curves"][0], edge, "weights times {factor:e}");
+        let surfaces = matter["surfaces"].as_array().expect("a list");
+        assert!(surfaces.contains(&top), "weights times {factor:e}");
+        let back: Body = serde_json::from_str(&text(&body)).expect("and reads back");
+        assert_eq!(back, body);
     }
 }
 

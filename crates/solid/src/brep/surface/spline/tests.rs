@@ -18,8 +18,11 @@ use super::*;
 use crate::brep::knots::tests::{blossom, clamped, inserted, running_on, windows};
 use crate::brep::surface::Surface;
 
+mod long;
 mod nearest;
 mod refused;
+mod rounded;
+mod scaled;
 
 /// How near a closed form a patch within a few tens of the origin stands.
 const CLOSE: f64 = 1e-12;

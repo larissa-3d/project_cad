@@ -40,14 +40,14 @@ impl TryFrom<WrittenSurface> for SplineSurface {
         if written.degrees.contains(&0) {
             return Err(Broken::Malformed);
         }
-        let pieces = Pieces::of(&Written {
+        let (pieces, slack) = Pieces::of(&Written {
             degrees: written.degrees,
             counts: written.counts,
             poles: &written.poles,
             weights: written.weights.as_deref(),
             knots: written.knots.each_ref().map(Vec::as_slice),
         })?;
-        sound::checked(&pieces)?;
+        sound::checked(&pieces, &slack)?;
         Ok(SplineSurface(Arc::new(Patch { written, pieces })))
     }
 }

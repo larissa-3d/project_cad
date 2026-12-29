@@ -5,7 +5,7 @@ use std::sync::Arc;
 use glam::DVec3;
 use serde::{Deserialize, Serialize};
 
-use crate::brep::knots::{Broken, HAIR, Pieces, Written};
+use crate::brep::knots::{Broken, Pieces, Written};
 
 /// A B-spline curve: `poles.len()` poles, each knot with how many times it
 /// counts, and weights where it is rational.
@@ -35,14 +35,14 @@ impl TryFrom<WrittenCurve> for SplineCurve {
         if written.degree == 0 {
             return Err(Broken::Malformed);
         }
-        let pieces = Pieces::of(&Written {
+        let (pieces, _) = Pieces::of(&Written {
             degrees: [written.degree, 0],
             counts: [written.poles.len(), 1],
             poles: &written.poles,
             weights: written.weights.as_deref(),
             knots: [&written.knots, &[(0.0, 1), (1.0, 1)]],
         })?;
-        if pieces.extent() <= HAIR {
+        if pieces.extent() <= pieces.hair() {
             return Err(Broken::Empty);
         }
         Ok(SplineCurve(Arc::new(Path { written, pieces })))

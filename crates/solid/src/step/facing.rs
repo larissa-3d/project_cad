@@ -85,13 +85,16 @@ pub(super) fn covered<'a>(body: &'a Body, listing: &Listing) -> Option<&'a [u32]
 
 /// The first face that the kernel finds no matter behind, by the ranks it
 /// answers to in the listing; the first of all where there is none such and the
-/// body encloses no matter all the same.
+/// body encloses no matter all the same, or is not weighed.
 pub(super) fn inside_out(body: &Body) -> Option<&[u32]> {
     let eps = Scale::of(body.scale.reach()).eps();
     let rays = body.rays(eps);
     (body.face_ids())
         .find(|&face| faces_in(body, &rays, face, eps))
-        .or_else(|| body.face_ids().next().filter(|_| body.volume() <= 0.0))
+        .or_else(|| {
+            let volume = body.volume();
+            (body.face_ids().next()).filter(|_| volume.is_nan() || volume <= 0.0)
+        })
         .map(|face| body.face(face).numbers.as_slice())
 }
 

@@ -41,7 +41,7 @@ fn answers(what: &str, written: &WrittenSurface, expected: Result<(), Broken>) {
 }
 
 /// A patch over a grid of poles, row by row, not rational.
-fn grid<const N: usize>(
+pub(super) fn grid<const N: usize>(
     degrees: [usize; 2],
     rows: &[[DVec3; N]],
     knots: [Vec<(f64, usize)>; 2],
@@ -61,7 +61,7 @@ fn corners(rows: [[DVec3; 2]; 2]) -> WrittenSurface {
 }
 
 /// A rational patch over three knots each way, its middle raised.
-fn bulge() -> WrittenSurface {
+pub(super) fn bulge() -> WrittenSurface {
     let rows: Vec<[DVec3; 4]> = (0..4)
         .map(|row| {
             [0, 1, 2, 3].map(|column| {
@@ -225,7 +225,7 @@ fn a_patch_with_no_area_is_empty_and_a_sliver_is_held() {
 
 /// Two flat strips 10 long sharing the knot line across their middle, the
 /// second turned up by `turn`, run through twenty times as fast.
-fn bent(turn: f64) -> WrittenSurface {
+pub(super) fn bent(turn: f64) -> WrittenSurface {
     let across = [0.0, 20.0];
     let end = DVec2::new(10.0 + 10.0 * turn.cos(), 10.0 * turn.sin());
     let rows = [DVec2::ZERO, DVec2::new(10.0, 0.0), end]
@@ -303,7 +303,7 @@ fn a_knot_line_turned_by_less_than_a_millionth_is_held_and_by_more_is_creased() 
 
 /// Three corners of a square 10 wide and a fourth at `(at, at)`: past the
 /// middle of the square the two sides ending there cross over.
-fn dart(at: f64) -> WrittenSurface {
+pub(super) fn dart(at: f64) -> WrittenSurface {
     corners([
         [DVec3::ZERO, DVec3::Y * 10.0],
         [DVec3::X * 10.0, DVec3::new(at, at, 0.0)],
@@ -351,7 +351,7 @@ fn a_patch_that_folds_over_is_refused_however_narrow_the_fold() {
 }
 
 /// A cylinder turned by all but `gap` of a turn's arc, or by all of it.
-fn nearly_round(gap: f64) -> WrittenSurface {
+pub(super) fn nearly_round(gap: f64) -> WrittenSurface {
     let mut wall = cylinder();
     wall.round = Arcs {
         from: 0.3,
@@ -386,7 +386,7 @@ fn a_patch_whose_opposite_sides_are_one_is_closed_and_one_open_by_a_micron_is_he
 }
 
 /// Four corners, two of them `wide` apart.
-fn narrowing(wide: f64) -> WrittenSurface {
+pub(super) fn narrowing(wide: f64) -> WrittenSurface {
     corners([
         [DVec3::ZERO, DVec3::Y * 10.0],
         [
