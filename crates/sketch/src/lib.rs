@@ -119,7 +119,8 @@ pub use regions::{Leg, Outline, Region};
 pub use resizing::Curved;
 pub use rule_intent::{Rule, RuleIntent, RulePick, rule_intent};
 pub use shape_dimensions::{
-    ellipse_dimensions, line_dimensions, rectangle_dimensions, symmetric_segment_dimensions,
+    ellipse_dimensions, line_dimensions, rectangle_corners, rectangle_dimensions,
+    symmetric_segment_dimensions,
 };
 pub use sketch::settling::{CLEAR_OF_AN_END, PointPull};
 pub use sketch::{Circle, CircleId, Element, PointId, Segment, SegmentId, Sketch};

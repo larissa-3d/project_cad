@@ -12,8 +12,9 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use chrono::{DateTime, Utc};
+use glam::DVec2;
 use larissa_mcp::{Command, Refusal, Report, Session};
-use larissa_part::{FileError, Files, InMemoryFiles, Operation, PartDocument};
+use larissa_part::{FileError, Files, InMemoryFiles, Operation, PartDocument, PointRef};
 use serde_json::{Value, json};
 
 pub const FOLDER: &str = "/parts";
@@ -141,7 +142,12 @@ impl Model {
             self.standing(),
             "{name} was refused with {refusal:?}, and left something changed"
         );
-        refusal.to_string()
+        let said = refusal.to_string();
+        assert!(
+            !said.starts_with("there is no command named") || name == "fly_to_the_moon",
+            "{name} is not a command yet: {said}"
+        );
+        said
     }
 
     pub fn path(&self) -> &Path {
@@ -179,4 +185,88 @@ pub fn line(from: (f64, f64), to: (f64, f64)) -> Value {
         "from": {"x": from.0, "y": from.1},
         "to": {"x": to.0, "y": to.1},
     })
+}
+
+pub fn at(x: f64, y: f64) -> Value {
+    json!({"x": x, "y": y})
+}
+
+impl Model {
+    /// What `describe_sketch` answers for that sketch.
+    pub fn describe(&mut self, sketch: u32) -> Value {
+        self.done("describe_sketch", json!({"sketch": sketch}))
+            .answer
+            .expect("describe_sketch answers with the sketch")
+    }
+
+    /// The last step in effect in the file.
+    pub fn last_step(&self) -> Operation {
+        self.steps_in_the_file()
+            .pop()
+            .expect("the file holds a step")
+    }
+
+    /// What the last step lays, one operation at a time: a step folded from
+    /// several is read as the several.
+    pub fn last_step_parts(&self) -> Vec<Operation> {
+        match self.last_step() {
+            Operation::Gesture(parts) => parts,
+            alone => vec![alone],
+        }
+    }
+}
+
+/// What the description of a sketch holds under a kind (`points`, `lines`,
+/// `circles`, `arcs`, `ellipses`), the entry of that name.
+pub fn entry<'a>(sketch: &'a Value, kind: &str, name: &str) -> &'a Value {
+    sketch[kind]
+        .as_array()
+        .unwrap_or_else(|| panic!("the description has no list of {kind}: {sketch}"))
+        .iter()
+        .find(|entry| entry["name"] == name)
+        .unwrap_or_else(|| panic!("no {name} among the {kind} of {sketch}"))
+}
+
+/// Where a point of the description stands, in millimetres.
+pub fn place_of(sketch: &Value, point: &str) -> DVec2 {
+    let entry = entry(sketch, "points", point);
+    DVec2::new(
+        entry["x"].as_f64().expect("a point has an x"),
+        entry["y"].as_f64().expect("a point has a y"),
+    )
+}
+
+/// The two places a line of the description runs between.
+pub fn ends_of(sketch: &Value, line: &str) -> [DVec2; 2] {
+    let entry = entry(sketch, "lines", line);
+    ["from", "to"].map(|end| {
+        place_of(
+            sketch,
+            entry[end].as_str().expect("a line names its two ends"),
+        )
+    })
+}
+
+pub fn is_near(one: f64, other: f64) -> bool {
+    (one - other).abs() < 1e-6
+}
+
+pub fn same_place(one: DVec2, other: DVec2) -> bool {
+    one.distance(other) < 1e-6
+}
+
+/// The place of a point an operation lays new, in the open.
+pub fn laid_at(point: &PointRef) -> DVec2 {
+    match point {
+        PointRef::New(place) => *place,
+        other => panic!("the point is not laid new in the open: {other:?}"),
+    }
+}
+
+pub fn texts(list: &Value) -> Vec<&str> {
+    list.as_array()
+        .unwrap_or_else(|| panic!("not a list: {list}"))
+        .iter()
+        .map(|item| item.as_str().expect("a name"))
+        .collect()
 }

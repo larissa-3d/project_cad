@@ -74,7 +74,7 @@ Back to the [crate page](README.md).
 | Which circle the clicks gathered so far mean | `sketch/src/circling.rs` | `circle_from`, `rim_of`, `Found` |
 | What one click of the smart dimension tool measures | `sketch/src/measuring.rs` | `measure_pick`, `DimensionMode`, `DimensionPick` |
 | What the measure tool reads off a target or off the area under a place, and the run it draws its triangle on | `sketch/src/reading.rs` | `Sketch::read`, `Sketch::read_inside`, `Sketch::run_of`, `Reading` |
-| The dimensions a freshly-drawn rectangle or line earns on its own | `sketch/src/shape_dimensions.rs` | `rectangle_dimensions`, `line_dimensions` |
+| The dimensions a freshly-drawn rectangle or line earns on its own | `sketch/src/shape_dimensions.rs` | `rectangle_corners`, `rectangle_dimensions`, `line_dimensions` |
 | What each tool remembers between one click and the next | `sketch/src/tool.rs` | `ToolState`, `SelectState` |
 
 What it does: [`sketch.md`](../../sketch.md).

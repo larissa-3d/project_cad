@@ -35,6 +35,7 @@ mod replay;
 mod resizing;
 mod revolution;
 mod sections;
+pub mod shapes;
 mod showing;
 mod state;
 mod straight;

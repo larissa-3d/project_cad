@@ -1,0 +1,156 @@
+//! A sketch as a model reads it: what is drawn, by the names the commands use,
+//! in millimetres, and what holds it.
+
+use glam::DVec2;
+use larissa_part::PartDocument;
+use larissa_sketch::{Element, PointId, SegmentId, Sketch};
+use serde_json::{Value, json};
+
+use crate::names::{of_element, sketch_number};
+
+mod rules;
+
+pub(crate) fn sketch(document: &PartDocument, rank: usize) -> Value {
+    let drawing = &document.sketches()[rank];
+    let scale = document.scale();
+    json!({
+        "sketch": sketch_number(document, rank),
+        "points": points(drawing, scale),
+        "lines": lines(drawing),
+        "circles": circles(drawing, scale),
+        "arcs": arcs(drawing, scale),
+        "ellipses": ellipses(drawing),
+        "areas": areas(drawing, scale),
+        "dimensions": dimensions(drawing),
+        "rules": rules(drawing),
+        "degrees_of_freedom": drawing.freedom(scale).degrees_of_freedom,
+    })
+}
+
+fn point(id: PointId) -> String {
+    of_element(Element::Point(id))
+}
+
+fn line(id: SegmentId) -> String {
+    of_element(Element::Segment(id))
+}
+
+fn points(drawing: &Sketch, scale: f64) -> Vec<Value> {
+    drawing
+        .live_points()
+        .map(|(id, at)| json!({"name": point(id), "x": at.x * scale, "y": at.y * scale}))
+        .collect()
+}
+
+fn lines(drawing: &Sketch) -> Vec<Value> {
+    drawing
+        .live_segments()
+        .map(|(id, segment)| {
+            json!({
+                "name": line(id),
+                "from": point(segment.start),
+                "to": point(segment.end),
+                "construction": segment.construction,
+            })
+        })
+        .collect()
+}
+
+fn circles(drawing: &Sketch, scale: f64) -> Vec<Value> {
+    drawing
+        .live_circles()
+        .map(|(id, circle)| {
+            json!({
+                "name": of_element(Element::Circle(id)),
+                "center": point(circle.center),
+                "radius": circle.radius * scale,
+                "construction": circle.construction,
+            })
+        })
+        .collect()
+}
+
+fn arcs(drawing: &Sketch, scale: f64) -> Vec<Value> {
+    drawing
+        .live_arcs()
+        .map(|(id, arc)| {
+            let reach = drawing.point(arc.center).distance(drawing.point(arc.start));
+            json!({
+                "name": of_element(Element::Arc(id)),
+                "center": point(arc.center),
+                "start": point(arc.start),
+                "end": point(arc.end),
+                "radius": reach * scale,
+                "sweep_degrees": drawing.arc_sweep(id).to_degrees(),
+                "construction": arc.construction,
+            })
+        })
+        .collect()
+}
+
+fn ellipses(drawing: &Sketch) -> Vec<Value> {
+    drawing
+        .live_ellipses()
+        .map(|(id, ellipse)| {
+            json!({
+                "name": of_element(Element::Ellipse(id)),
+                "center": point(ellipse.center),
+                "first_axis": line(ellipse.first),
+                "second_axis": line(ellipse.second),
+                "construction": ellipse.construction,
+            })
+        })
+        .collect()
+}
+
+/// Each closed area with a place inside it, which is how a later command names
+/// it: the middle of its largest triangle, the hollows of the area left out.
+fn areas(drawing: &Sketch, scale: f64) -> Vec<Value> {
+    drawing
+        .regions()
+        .iter()
+        .filter_map(|region| {
+            let inside = region
+                .face_triangles()
+                .into_iter()
+                .max_by(|one, other| triangle_size(one).total_cmp(&triangle_size(other)))
+                .map(|[a, b, c]| (a + b + c) / 3.0)
+                .filter(|place| region.contains(*place))?;
+            Some(json!({
+                "inside": {"x": inside.x * scale, "y": inside.y * scale},
+                "area": region.area() * scale * scale,
+            }))
+        })
+        .collect()
+}
+
+fn triangle_size([a, b, c]: &[DVec2; 3]) -> f64 {
+    (*b - *a).perp_dot(*c - *a).abs()
+}
+
+fn dimensions(drawing: &Sketch) -> Vec<Value> {
+    drawing
+        .dimensions()
+        .iter()
+        .map(|dimension| {
+            let (kind, of) = rules::target(dimension.target);
+            json!({
+                "dimension": kind,
+                "of": of,
+                "value": dimension.value,
+                "driven": dimension.driven,
+            })
+        })
+        .collect()
+}
+
+fn rules(drawing: &Sketch) -> Vec<Value> {
+    drawing
+        .constraints()
+        .iter()
+        .map(|constraint| {
+            let (rule, of) = rules::rule(*constraint);
+            json!({"rule": rule, "of": of})
+        })
+        .collect()
+}

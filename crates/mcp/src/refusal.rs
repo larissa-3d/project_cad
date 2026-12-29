@@ -37,6 +37,28 @@ pub enum Refusal {
     NotOn(String),
     #[error("the two ends are at the same place: a line needs a length")]
     NoLength,
+    #[error("the rectangle is flat: its corners must differ in both x and y")]
+    FlatRectangle,
+    #[error("the radius has to be more than zero")]
+    NoRadius,
+    #[error("the arc sweeps nothing: its end lies from the centre the way its start does")]
+    NoSweep,
+    #[error("the places are aligned or the same, and no circle passes through them")]
+    Aligned,
+    #[error("a shape takes two or three {what}, not {got}")]
+    NotTwoOrThree { what: &'static str, got: usize },
+    #[error("{0} is not a line: a circle is tangent to lines")]
+    NotALine(String),
+    #[error("two lines touch four circles: say near, a place close to the one meant")]
+    NoNear,
+    #[error("three lines settle the circle: leave out near and radius")]
+    SettledByThree,
+    #[error("there is no tangent circle to these lines, as drawn")]
+    NoTangentCircle,
+    #[error("an axis of the ellipse would have no length: the places must differ on both axes")]
+    NoAxis,
+    #[error("a point is already there: {0}")]
+    PointThere(String),
     #[error("{text:?} is not a usable size: {why}")]
     Size { text: String, why: BadFormula },
     #[error("nothing came of it: the sketch would be as it was")]

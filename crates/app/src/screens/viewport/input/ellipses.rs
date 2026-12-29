@@ -2,10 +2,10 @@
 //! make.
 
 use glam::DVec2;
-use larissa_part::{Operation, PointRef};
+use larissa_part::Operation;
 use larissa_sketch::{
-    DimensionTarget, EllipseDraft, EllipseId, EllipseMode, LockedInput, ToolState, ellipse_aimed,
-    ellipse_dimensions, ellipse_from, rise_of,
+    DimensionTarget, EllipseDraft, EllipseId, LockedInput, ToolState, ellipse_aimed,
+    ellipse_dimensions, ellipse_from,
 };
 
 use super::super::values::{lay_values, shape_scale};
@@ -54,58 +54,17 @@ pub(crate) fn draw_ellipse(
     };
     let second_width = context.editor.live.typed(0);
 
-    // Only the places actually clicked reuse what is under them. The others
-    // are worked out rather than aimed at, and a point that happens to lie
-    // near one of them would tie the ellipse to whatever holds it.
-    let across = drawn.second_axis();
-    let (center, first) = match mode {
-        EllipseMode::ByCentre => (
-            point_ref_at(context, index, drawn.centre, snap),
-            [
-                PointRef::New(drawn.centre - drawn.first),
-                point_ref_at(context, index, drawn.centre + drawn.first, snap),
-            ],
-        ),
-        EllipseMode::ByEnds => (
-            PointRef::New(drawn.centre),
-            [
-                point_ref_at(context, index, drawn.centre - drawn.first, snap),
-                point_ref_at(context, index, drawn.centre + drawn.first, snap),
-            ],
-        ),
-    };
-    // Placed from its two ends, the second axis is laid out from the centre to
-    // the rise rather than across the curve: the other half of it would stand
-    // where nothing is drawn, and the figure it carries is the rise itself.
-    let second = match mode {
-        EllipseMode::ByCentre => [drawn.centre - across, drawn.centre + across].map(PointRef::New),
-        EllipseMode::ByEnds => [
-            center.clone(),
-            PointRef::New(drawn.centre + rise_of(drawn, cursor).reach(drawn)),
-        ],
-    };
-    // Only the half the rise fell on is drawn, and the stretch runs between the
-    // very points the first axis stands on — named by the same references, so
-    // that laying it does not put a second point on top of each end.
-    let stretch = match mode {
-        EllipseMode::ByCentre => None,
-        EllipseMode::ByEnds => Some(
-            rise_of(drawn, cursor)
-                .between()
-                .map(|rank| first[rank].clone()),
-        ),
-    };
-
     context.editor.tool_state = ToolState::None;
     let opened = context.document.history.mark();
-    context.document.apply(Operation::AddEllipse {
-        sketch: index,
-        center,
-        first,
-        second,
-        construction: context.editor.construction,
-        drawn: stretch,
-    });
+    let laid: Operation = larissa_part::shapes::ellipse(
+        index,
+        mode,
+        drawn,
+        cursor,
+        context.editor.construction,
+        |place| point_ref_at(context, index, place, snap),
+    );
+    context.document.apply(laid);
     let ellipse = EllipseId(
         context.document.sketches()[index]
             .ellipses()

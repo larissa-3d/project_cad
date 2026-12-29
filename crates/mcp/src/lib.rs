@@ -7,6 +7,7 @@
 mod attempt;
 mod command;
 mod consequences;
+mod describing;
 mod measures;
 mod names;
 mod on_disk;

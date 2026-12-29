@@ -70,6 +70,15 @@ impl<F: Files> Session<F> {
         Report::answering(answer)
     }
 
+    /// Answers from the part as it stands, changing nothing: not the part,
+    /// what can be redone, nor the file.
+    pub(crate) fn look(
+        &self,
+        work: impl FnOnce(&PartDocument) -> Result<Report, Refusal>,
+    ) -> Result<Report, Refusal> {
+        work(self.document().ok_or(Refusal::NoPartOpen)?)
+    }
+
     /// Tries `work` on a copy of the part. What it did is one step of the
     /// history, saved at once; a refusal, its own or the disk's, drops the
     /// copy.

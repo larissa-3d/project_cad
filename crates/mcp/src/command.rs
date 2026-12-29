@@ -11,14 +11,26 @@ use crate::refusal::Refusal;
 use crate::report::Report;
 use crate::session::Session;
 
+mod arcs;
+mod circles;
 mod drawing;
+mod ellipses;
 mod history;
 mod part;
+mod points;
+mod reading;
+mod rectangle;
 mod sketch;
 
+use arcs::{DrawArc, DrawArcThrough};
+use circles::{DrawCircle, DrawCircleThrough, DrawTangentCircle};
 use drawing::DrawLine;
+use ellipses::{DrawEllipse, DrawHalfEllipse};
 use history::{Redo, Undo};
 use part::{CreatePart, OpenPart};
+use points::{DrawPoint, DrawSymmetricLine};
+use reading::DescribeSketch;
+use rectangle::DrawRectangle;
 use sketch::StartSketch;
 
 macro_rules! commands {
@@ -59,7 +71,18 @@ commands! {
     create_part: CreatePart,
     open_part: OpenPart,
     start_sketch: StartSketch,
+    describe_sketch: DescribeSketch,
+    draw_point: DrawPoint,
     draw_line: DrawLine,
+    draw_symmetric_line: DrawSymmetricLine,
+    draw_rectangle: DrawRectangle,
+    draw_circle: DrawCircle,
+    draw_circle_through: DrawCircleThrough,
+    draw_tangent_circle: DrawTangentCircle,
+    draw_arc: DrawArc,
+    draw_arc_through: DrawArcThrough,
+    draw_ellipse: DrawEllipse,
+    draw_half_ellipse: DrawHalfEllipse,
     undo: Undo,
     redo: Redo,
 }

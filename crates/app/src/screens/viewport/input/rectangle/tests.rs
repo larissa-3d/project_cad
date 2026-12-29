@@ -18,7 +18,7 @@
 //!   issue's to change
 
 use chrono::Utc;
-use larissa_part::PartDocument;
+use larissa_part::{Operation, PartDocument};
 use larissa_sketch::WorkPlane;
 
 use super::*;

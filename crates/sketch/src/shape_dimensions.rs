@@ -6,6 +6,17 @@ use crate::constraints::{Constraint, DimensionTarget};
 use crate::ellipse::EllipseId;
 use crate::sketch::{SegmentId, Sketch};
 
+/// The three right angles that make four sides a rectangle, in the order the
+/// sides run: the fourth follows from them.
+pub fn rectangle_corners(sides: [SegmentId; 4]) -> Vec<Constraint> {
+    (0..3)
+        .map(|corner| Constraint::Perpendicular {
+            first: sides[corner],
+            second: sides[corner + 1],
+        })
+        .collect()
+}
+
 /// What a freshly-drawn rectangle earns on its own: three right angles — the
 /// fourth follows — held as constraints rather than dimensions, since a right
 /// angle is a relationship the rectangle holds by construction, not a
@@ -20,12 +31,7 @@ pub fn rectangle_dimensions(
     locked: LockedInput,
     scale: f64,
 ) -> (Vec<Constraint>, Vec<(DimensionTarget, f64)>) {
-    let corners = (0..3)
-        .map(|corner| Constraint::Perpendicular {
-            first: sides[corner],
-            second: sides[corner + 1],
-        })
-        .collect();
+    let corners = rectangle_corners(sides);
 
     let mut wanted: Vec<(DimensionTarget, f64)> = Vec::new();
     for (side, typed) in sides.iter().take(2).zip([locked.first, locked.second]) {

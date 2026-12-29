@@ -80,6 +80,24 @@ pub(crate) fn element(sketch: &Sketch, name: &str) -> Result<Element, Refusal> {
     }
 }
 
+pub(crate) fn segment(sketch: &Sketch, name: &str) -> Result<SegmentId, Refusal> {
+    match element(sketch, name)? {
+        Element::Segment(segment) => Ok(segment),
+        _ => Err(Refusal::NotALine(name.to_string())),
+    }
+}
+
+pub(crate) fn of_cut(CornerCutId(rank): CornerCutId) -> String {
+    format!("cut {}", rank + 1)
+}
+
+pub(crate) fn of_axis(axis: SketchAxis) -> String {
+    match axis {
+        SketchAxis::U => "x axis".to_string(),
+        SketchAxis::V => "y axis".to_string(),
+    }
+}
+
 pub(crate) fn point(sketch: &Sketch, name: &str) -> Result<PointId, Refusal> {
     match element(sketch, name)? {
         Element::Point(point) => Ok(point),

@@ -45,6 +45,61 @@ impl Landing {
     }
 }
 
+impl Landing {
+    /// Whether the two stand level or one above the other, which is no
+    /// corner of a rectangle.
+    pub fn is_flat_with(&self, other: &Self) -> bool {
+        let apart = (self.at - other.at).abs();
+        apart.x <= self.reach || apart.y <= self.reach
+    }
+
+    pub fn at(&self) -> DVec2 {
+        self.at
+    }
+}
+
+/// The places a command was given, and what a place it works out for itself
+/// refers to: the one given at that spot, or else a point already there to be
+/// joined, as for a click.
+pub(crate) struct Landed<'a> {
+    sketch: &'a Sketch,
+    given: Vec<Landing>,
+    reach: f64,
+}
+
+impl<'a> Landed<'a> {
+    pub fn of(
+        document: &'a PartDocument,
+        sketch: usize,
+        places: &[&Place],
+    ) -> Result<Self, Refusal> {
+        let given = places
+            .iter()
+            .map(|place| place.landing(document, sketch))
+            .collect::<Result<_, _>>()?;
+        Ok(Self {
+            sketch: &document.sketches()[sketch],
+            given,
+            reach: to_units(document, FALLS_ON),
+        })
+    }
+
+    pub fn given(&self, rank: usize) -> &Landing {
+        &self.given[rank]
+    }
+
+    pub fn refer(&self, place: DVec2) -> PointRef {
+        match self
+            .given
+            .iter()
+            .find(|landing| landing.at.distance(place) <= self.reach)
+        {
+            Some(landing) => landing.refers_to.clone(),
+            None => joined_or_born(self.sketch, place, self.reach),
+        }
+    }
+}
+
 impl Place {
     pub(crate) fn landing(
         &self,
