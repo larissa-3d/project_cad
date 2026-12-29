@@ -50,8 +50,8 @@ pub(super) fn walls(
         let rims: Vec<DVec3> = body
             .edge_ids()
             .filter_map(|edge| match body.curve(body.edge(edge).curve) {
-                Curve::Circle(circle) if lies_on(circle, cylinder, eps) => Some(circle.center),
-                _ => None,
+                Curve::Circle(circle) => lies_on(circle, cylinder, eps).then_some(circle.center),
+                Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_) => None,
             })
             .collect();
         let held = (id.0 as usize) < body.surfaces.len();
@@ -88,7 +88,7 @@ pub(super) fn walls(
                     !contact::held(body, edge, meet).contains(&curve::Wall::Cylinder(*cylinder))
                 }
                 Curve::Conic(conic) => conic.round != Round::Cylinder(*cylinder),
-                Curve::Line(_) => false,
+                Curve::Line(_) | Curve::Spline(_) => false,
             };
             if !across {
                 continue;

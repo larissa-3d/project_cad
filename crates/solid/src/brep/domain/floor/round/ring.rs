@@ -99,7 +99,10 @@ fn wraps(loops: &[Vec<Trace>], seam: f64, flipped: bool) -> Option<Vec<Vec<Trace
                     usize::from(whole),
                 ))
             }
-            _ => None,
+            Trace::Segment { .. }
+            | Trace::Round { .. }
+            | Trace::Tilted { .. }
+            | Trace::Conic { .. } => None,
         })
         .flatten()
         .collect();
@@ -142,7 +145,11 @@ fn holds_the_cut(loops: &[Vec<Trace>], flipped: bool) -> bool {
             Trace::Segment { from, to } if from.y == to.y && from.x != to.x => {
                 Some((from.y, to.x > from.x))
             }
-            _ => None,
+            Trace::Segment { .. }
+            | Trace::Round { .. }
+            | Trace::Tilted { .. }
+            | Trace::Graph { .. }
+            | Trace::Conic { .. } => None,
         })
         .collect();
     let tunnelled = |trace: &Trace| matches!(trace, Trace::Graph { .. });

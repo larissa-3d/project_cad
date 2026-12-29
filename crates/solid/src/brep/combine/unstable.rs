@@ -61,7 +61,7 @@ fn lean_of(one: &Surface, other: &Surface) -> Option<(Lean, f64)> {
         Surface::Elliptic(wall) => Some(wall.axis),
         Surface::Sphere(sphere) => Some(sphere.axis),
         Surface::Torus(torus) => Some(torus.axis),
-        Surface::Plane(_) => None,
+        Surface::Plane(_) | Surface::Spline(_) => None,
     };
     match (one, other) {
         (Surface::Plane(plane), wall) | (wall, Surface::Plane(plane)) => {
@@ -77,6 +77,7 @@ fn lean_of(one: &Surface, other: &Surface) -> Option<(Lean, f64)> {
             (Off::Parallel, sine) => Some((Lean::Abreast, sine)),
             (Off::Square, sine) => Some((Lean::Across, sine)),
         },
-        _ => None,
+        (Surface::Sphere(_) | Surface::Torus(_) | Surface::Spline(_), _)
+        | (_, Surface::Sphere(_) | Surface::Torus(_) | Surface::Spline(_)) => None,
     }
 }

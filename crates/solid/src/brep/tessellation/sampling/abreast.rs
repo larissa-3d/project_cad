@@ -176,7 +176,11 @@ impl Abreast {
                     divisions_in(oval.major, tolerance, span),
                     &mut self.left_out,
                 ),
-                Surface::Plane(_) | Surface::Cone(_) | Surface::Sphere(_) | Surface::Torus(_) => {
+                Surface::Plane(_)
+                | Surface::Cone(_)
+                | Surface::Sphere(_)
+                | Surface::Torus(_)
+                | Surface::Spline(_) => {
                     continue;
                 }
             };

@@ -133,7 +133,7 @@ fn apart(one: (&Body, FaceId), other: (&Body, FaceId), room: f64) -> bool {
             Surface::Elliptic(wall) => wall.axis,
             Surface::Sphere(sphere) => sphere.axis,
             Surface::Torus(torus) => torus.axis,
-            Surface::Plane(_) => continue,
+            Surface::Plane(_) | Surface::Spline(_) => continue,
         };
         directions.extend(straight_edges(edged).map(|along| axis.cross(along)));
     }
@@ -168,7 +168,10 @@ fn apart(one: (&Body, FaceId), other: (&Body, FaceId), room: f64) -> bool {
                     round::in_the_hollow(surface, nappe, face, room)
                         || round::beyond(surface, face, room)
                 }
-                Surface::Plane(_) | Surface::Cylinder(_) | Surface::Elliptic(_) => false,
+                Surface::Plane(_)
+                | Surface::Cylinder(_)
+                | Surface::Elliptic(_)
+                | Surface::Spline(_) => false,
             })
 }
 
@@ -193,7 +196,7 @@ fn farthest((body, face): (&Body, FaceId), origin: DVec3, axis: DVec3) -> Option
             Curve::Line(line) => off(line.point(edge.from)).max(off(line.point(edge.to))),
             Curve::Circle(circle) => off(circle.center) + circle.radius,
             Curve::Conic(conic) => boxed(conic, edge.from, edge.to, off),
-            Curve::Meet(_) => return None,
+            Curve::Meet(_) | Curve::Spline(_) => return None,
         };
         farthest = farthest.max(reached);
     }
@@ -210,6 +213,7 @@ fn offered(surface: &Surface) -> DVec3 {
         Surface::Elliptic(wall) => wall.axis,
         Surface::Sphere(sphere) => sphere.axis,
         Surface::Torus(torus) => torus.axis,
+        Surface::Spline(_) => DVec3::ZERO,
     }
 }
 
@@ -241,7 +245,7 @@ fn straight_edges((body, face): (&Body, FaceId)) -> impl Iterator<Item = DVec3> 
         let edge = body.edge(coedge.edge);
         match body.curve(edge.curve) {
             Curve::Line(line) => Some(line.direction),
-            _ => None,
+            Curve::Circle(_) | Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_) => None,
         }
     })
 }
@@ -275,7 +279,7 @@ fn reach((body, face): (&Body, FaceId), direction: DVec3) -> Option<[f64; 2]> {
                     .into_iter()
                     .map(|t| conic.point(t)),
             ),
-            Curve::Meet(_) => return None,
+            Curve::Meet(_) | Curve::Spline(_) => return None,
         }
         for point in points {
             let along = direction.dot(point);

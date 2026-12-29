@@ -84,7 +84,11 @@ fn laid_on(body: &Body, rank: usize, known: &Surface, scale: Scale) -> Option<Bo
             let rim = match known {
                 Surface::Cylinder(round) => rim_of_round(round, cap, scale)?,
                 Surface::Elliptic(oval) => rim_of_oval(oval, cap, scale)?,
-                Surface::Plane(_) | Surface::Cone(_) | Surface::Sphere(_) | Surface::Torus(_) => {
+                Surface::Plane(_)
+                | Surface::Cone(_)
+                | Surface::Sphere(_)
+                | Surface::Torus(_)
+                | Surface::Spline(_) => {
                     return None;
                 }
             };
@@ -96,7 +100,7 @@ fn laid_on(body: &Body, rank: usize, known: &Surface, scale: Scale) -> Option<Bo
                 < 0.0;
             let to = match rim {
                 Curve::Conic(conic) => conic.period()?,
-                Curve::Line(_) | Curve::Circle(_) | Curve::Meet(_) => TAU,
+                Curve::Line(_) | Curve::Circle(_) | Curve::Meet(_) | Curve::Spline(_) => TAU,
             };
             laid.curves[edge.curve.0 as usize] = rim;
             let stretch = &mut laid.edges[coedge.edge.0 as usize];

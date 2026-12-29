@@ -42,7 +42,8 @@ pub(super) fn offset(first: &Body, own: &EllipticCylinder, scale: Scale) -> Opti
             | Surface::Cylinder(_)
             | Surface::Cone(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_) => None,
+            | Surface::Torus(_)
+            | Surface::Spline(_) => None,
         })
         .min_by(|one, other| one.0.total_cmp(&other.0))?;
     (distance > ROUNDING * scale.eps()).then_some(across)

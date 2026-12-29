@@ -140,12 +140,20 @@ pub(super) fn off(
             }
             (Surface::Plane(_), Surface::Plane(_)) => Some(0.0),
             (
-                Surface::Cone(_) | Surface::Elliptic(_) | Surface::Sphere(_) | Surface::Torus(_),
+                Surface::Cone(_)
+                | Surface::Elliptic(_)
+                | Surface::Sphere(_)
+                | Surface::Torus(_)
+                | Surface::Spline(_),
                 _,
             )
             | (
                 _,
-                Surface::Cone(_) | Surface::Elliptic(_) | Surface::Sphere(_) | Surface::Torus(_),
+                Surface::Cone(_)
+                | Surface::Elliptic(_)
+                | Surface::Sphere(_)
+                | Surface::Torus(_)
+                | Surface::Spline(_),
             ) => None,
         },
         Relation::Meet(meeting) if !meeting.nodes.is_empty() || meeting.contact.is_some() => gap(),

@@ -66,7 +66,8 @@ impl Ends {
             | Surface::Cone(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_) => false,
+            | Surface::Torus(_)
+            | Surface::Spline(_) => false,
         };
         let own = eps * TOLD;
         let holds = |surface: &Surface| match surface {
@@ -82,7 +83,7 @@ impl Ends {
                     || sphere.carries(circle, own)
             }
             Surface::Torus(torus) => torus.holds(circle, own) || torus.meridian(circle, own),
-            Surface::Elliptic(_) => false,
+            Surface::Elliptic(_) | Surface::Spline(_) => false,
         };
         let surfaces = |vertex: VertexId| {
             body.vertex(vertex)
@@ -110,7 +111,7 @@ impl Ends {
             ending(vertex)
                 .filter_map(|curve| match curve {
                     Curve::Circle(circle) => Some(*circle),
-                    _ => None,
+                    Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_) => None,
                 })
                 .collect::<Vec<Circle>>()
         };
@@ -125,7 +126,7 @@ impl Ends {
                         };
                         on_the_wall.then_some(conic.plane)
                     }
-                    _ => None,
+                    Curve::Line(_) | Curve::Circle(_) | Curve::Meet(_) | Curve::Spline(_) => None,
                 })
                 .collect::<Vec<Plane>>()
         };
@@ -167,7 +168,8 @@ impl Ends {
             | Surface::Cone(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_) => true,
+            | Surface::Torus(_)
+            | Surface::Spline(_) => true,
         }
     }
 }

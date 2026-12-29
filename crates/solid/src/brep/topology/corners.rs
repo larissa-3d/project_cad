@@ -32,7 +32,7 @@ impl Body {
             match self.curve(edge.curve) {
                 Curve::Circle(circle) => points.extend(along(circle, edge.from, edge.to)),
                 Curve::Conic(conic) => points.extend(along_a_conic(conic, edge.from, edge.to)),
-                Curve::Line(_) | Curve::Meet(_) => {}
+                Curve::Line(_) | Curve::Meet(_) | Curve::Spline(_) => {}
             }
             corners.extend(points);
         }

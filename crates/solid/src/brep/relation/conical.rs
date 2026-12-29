@@ -75,7 +75,7 @@ pub(super) fn relation(cone: &Cone, other: &Surface, scale: Scale) -> Relation {
                 ruled(first, &Wall::Cone(*second), scale)
             }
         }
-        Surface::Cylinder(_) | Surface::Elliptic(_) => {
+        Surface::Cylinder(_) | Surface::Elliptic(_) | Surface::Spline(_) => {
             Wall::of(other).map_or(Relation::Unsupported, |wall| ruled(cone, &wall, scale))
         }
     }

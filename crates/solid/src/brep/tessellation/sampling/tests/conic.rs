@@ -20,7 +20,7 @@ fn conics(body: &Body) -> Vec<(EdgeId, Conic)> {
     body.edge_ids()
         .filter_map(|id| match body.curve(body.edge(id).curve) {
             Curve::Conic(conic) => Some((id, *conic)),
-            Curve::Line(_) | Curve::Circle(_) | Curve::Meet(_) => None,
+            Curve::Line(_) | Curve::Circle(_) | Curve::Meet(_) | Curve::Spline(_) => None,
         })
         .collect()
 }

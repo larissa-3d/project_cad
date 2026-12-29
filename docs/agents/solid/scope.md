@@ -11,7 +11,9 @@ Back to the [`larissa_solid` index](README.md).
 ## Scope
 
 - **Surfaces:** planes, circular cylinders, elliptic cylinders (#571),
-  circular cones, spheres and tori (#576), nothing else.
+  circular cones, spheres and tori (#576), nothing else. A B-spline surface or
+  curve is held too, and no operation is taken on it (#1406,
+  [`free_forms.md`](free_forms.md)).
 - **Curves:** lines, circles, the conics a plane cuts a cylinder or a cone
   along at a slant (#552), and the curve where two cylinders meet, square to
   each other (#498) or at any other angle (#577), either of them elliptic

@@ -48,7 +48,8 @@ pub(super) fn through_lines(
             | Surface::Cone(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_),
+            | Surface::Torus(_)
+            | Surface::Spline(_),
             _,
         ) => None,
     };
@@ -86,14 +87,19 @@ fn relation_with(own: &Wall, surface: &Surface, scale: Scale) -> Relation {
         (Wall::Cylinder(own), Surface::Cylinder(cylinder)) => cylinders(own, cylinder, scale),
         (
             Wall::Cylinder(_),
-            Surface::Cone(_) | Surface::Elliptic(_) | Surface::Sphere(_) | Surface::Torus(_),
+            Surface::Cone(_)
+            | Surface::Elliptic(_)
+            | Surface::Sphere(_)
+            | Surface::Torus(_)
+            | Surface::Spline(_),
         ) => Relation::Unsupported,
         (Wall::Elliptic(own), Surface::Plane(_) | Surface::Cylinder(_) | Surface::Elliptic(_)) => {
             relation(&Surface::Elliptic(*own), surface, scale)
         }
-        (Wall::Elliptic(_), Surface::Cone(_) | Surface::Sphere(_) | Surface::Torus(_)) => {
-            Relation::Unsupported
-        }
+        (
+            Wall::Elliptic(_),
+            Surface::Cone(_) | Surface::Sphere(_) | Surface::Torus(_) | Surface::Spline(_),
+        ) => Relation::Unsupported,
         (Wall::Cone(own), _) => relation(&Surface::Cone(*own), surface, scale),
         (Wall::Sphere(own), _) => relation(&Surface::Sphere(*own), surface, scale),
         (Wall::Torus(own), _) => relation(&Surface::Torus(*own), surface, scale),

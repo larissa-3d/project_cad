@@ -55,7 +55,8 @@ fn flat(body: &Body, normal: DVec3) -> FaceId {
             | Surface::Cone(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_) => false,
+            | Surface::Torus(_)
+            | Surface::Spline(_) => false,
         })
         .expect("a flat face")
 }

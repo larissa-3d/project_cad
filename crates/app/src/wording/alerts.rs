@@ -43,8 +43,8 @@ pub fn open_mesh(lang: &Catalogue, part: &str) -> (String, String) {
 }
 
 /// Why a chamfer or a fillet laid before on `edges` edges is not built once
-/// the part replays: an edge gone, an edge it does not handle, or the
-/// computation failing.
+/// the part replays: an edge gone, an edge it does not handle, a part with
+/// a free-form surface, or the computation failing.
 pub fn blend_not_built(
     lang: &Catalogue,
     shape: BlendShape,
@@ -63,6 +63,8 @@ pub fn blend_not_built(
         }
         (Declined::Unsupported, BlendShape::Fillet, false) => "alerts.blend_unsupported_fillet",
         (Declined::Unsupported, BlendShape::Fillet, true) => "alerts.blend_unsupported_fillet_many",
+        (Declined::FreeForm, BlendShape::Chamfer, _) => "alerts.blend_free_form_chamfer",
+        (Declined::FreeForm, BlendShape::Fillet, _) => "alerts.blend_free_form_fillet",
         (_, BlendShape::Chamfer, false) => "alerts.blend_failed_chamfer",
         (_, BlendShape::Chamfer, true) => "alerts.blend_failed_chamfer_many",
         (_, BlendShape::Fillet, false) => "alerts.blend_failed_fillet",

@@ -60,7 +60,8 @@ fn translation(before: &Surface, after: &Surface) -> Option<DVec3> {
             | Surface::Cone(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_),
+            | Surface::Torus(_)
+            | Surface::Spline(_),
             _,
         ) => {
             return None;

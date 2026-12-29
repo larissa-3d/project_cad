@@ -75,7 +75,8 @@ fn between(
         | Surface::Cone(_)
         | Surface::Elliptic(_)
         | Surface::Sphere(_)
-        | Surface::Torus(_) => return false,
+        | Surface::Torus(_)
+        | Surface::Spline(_) => return false,
     };
     let rounding = scale.eps() * ROUNDING;
     let sides: Vec<f64> = alike
@@ -89,7 +90,8 @@ fn between(
             | Surface::Cone(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_) => None,
+            | Surface::Torus(_)
+            | Surface::Spline(_) => None,
         })
         .collect();
     sides.iter().any(|side| *side > rounding) && sides.iter().any(|side| *side < -rounding)
@@ -127,6 +129,7 @@ pub(crate) fn gap(one: &Surface, other: &Surface) -> f64 {
         | (Surface::Cone(_), _)
         | (Surface::Elliptic(_), _)
         | (Surface::Sphere(_), _)
-        | (Surface::Torus(_), _) => f64::INFINITY,
+        | (Surface::Torus(_), _)
+        | (Surface::Spline(_), _) => f64::INFINITY,
     }
 }

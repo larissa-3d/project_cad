@@ -44,7 +44,8 @@ fn wall_of(listing: &Listing) -> (usize, EllipticCylinder) {
             | Surface::Cylinder(_)
             | Surface::Cone(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_) => None,
+            | Surface::Torus(_)
+            | Surface::Spline(_) => None,
         })
         .expect("the prism stands on an elliptic wall")
 }

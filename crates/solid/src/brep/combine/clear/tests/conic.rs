@@ -37,7 +37,8 @@ fn slanted_top(body: &Body) -> FaceId {
             | Surface::Cone(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_) => false,
+            | Surface::Torus(_)
+            | Surface::Spline(_) => false,
         })
         .expect("the slanted top")
 }

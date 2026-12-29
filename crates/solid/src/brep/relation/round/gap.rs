@@ -37,7 +37,11 @@ pub(in crate::brep) fn untouched(surface: &Surface, other: &Surface, scale: Scal
     let about = match other {
         Surface::Cylinder(Cylinder { origin, axis, .. })
         | Surface::Cone(Cone { origin, axis, .. }) => read_about(surface, *origin, *axis, scale),
-        Surface::Plane(_) | Surface::Sphere(_) | Surface::Torus(_) | Surface::Elliptic(_) => None,
+        Surface::Plane(_)
+        | Surface::Sphere(_)
+        | Surface::Torus(_)
+        | Surface::Elliptic(_)
+        | Surface::Spline(_) => None,
     };
     let (frame, center, radius) = about.or_else(|| round(surface))?;
     let line = line_of(&frame, other, scale)?;
@@ -104,6 +108,7 @@ fn line_of(frame: &Frame, other: &Surface, scale: Scale) -> Option<Meridian> {
         | Surface::Cone(_)
         | Surface::Sphere(_)
         | Surface::Torus(_)
-        | Surface::Elliptic(_) => None,
+        | Surface::Elliptic(_)
+        | Surface::Spline(_) => None,
     }
 }

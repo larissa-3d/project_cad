@@ -103,7 +103,8 @@ fn the_corners_of_a_face_bounded_by_an_ellipse_hold_points_along_it_that_move_wi
                 | Surface::Cone(_)
                 | Surface::Elliptic(_)
                 | Surface::Sphere(_)
-                | Surface::Torus(_) => false,
+                | Surface::Torus(_)
+                | Surface::Spline(_) => false,
             })
             .expect("the slanted top");
         let Curve::Conic(conic) = *body.curve(body.edge(body.face(top).loops[0][0].edge).curve)

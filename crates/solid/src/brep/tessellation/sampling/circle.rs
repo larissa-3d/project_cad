@@ -117,7 +117,8 @@ pub(super) fn on_circle_by(
         | Surface::Cone(_)
         | Surface::Elliptic(_)
         | Surface::Sphere(_)
-        | Surface::Torus(_) => eps * TOLD,
+        | Surface::Torus(_)
+        | Surface::Spline(_) => eps * TOLD,
     };
     let on_the_turn = |at: f64| {
         let round = low + (at - low).rem_euclid(TAU);

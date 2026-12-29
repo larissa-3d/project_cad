@@ -48,7 +48,11 @@ pub(super) fn kept_by_walls(
         .edge_ids()
         .filter_map(|id| match body.curve(body.edge(id).curve) {
             Curve::Circle(circle) if round.holds(circle, eps) => Some(circle),
-            Curve::Line(_) | Curve::Circle(_) | Curve::Meet(_) | Curve::Conic(_) => None,
+            Curve::Line(_)
+            | Curve::Circle(_)
+            | Curve::Meet(_)
+            | Curve::Conic(_)
+            | Curve::Spline(_) => None,
         })
         .collect();
     let mut walls: Vec<(Beside, usize)> = Vec::new();

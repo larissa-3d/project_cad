@@ -168,8 +168,9 @@ impl Exact {
     /// prism lays is numbered where the steps' numbers ended, plus the edge's
     /// rank in the list; a pair is laid at its later edge's turn, so
     /// that every number laid before stands below those a prism lays, as
-    /// [`Exact::cut_along`] reads them. A value shorter than the kernel can set
-    /// a cut back from an edge is declined first; a list of no edge
+    /// [`Exact::cut_along`] reads them. A body holding a free form is declined
+    /// `FreeForm` before anything is read; then a value shorter than the kernel
+    /// can set a cut back from an edge; a list of no edge
     /// `Unsupported`; an edge its name no longer finds `Lost`; an edge that is
     /// not a wedge, one edge two names find, two edges meeting at a corner that
     /// is neither convex — every edge ending there a wedge whose faces meet
@@ -199,6 +200,7 @@ impl Exact {
         tool: impl Fn(&Wedge, f64, Scale, (DVec3, DVec3)) -> Result<Prism, Declined>,
         meeting: Meeting,
     ) -> Result<(Exact, f64, Vec<pairs::Pair>), Declined> {
+        self.brep.analytic()?;
         if too_short(asked, self.brep.scale()) {
             return Err(Declined::Distance);
         }

@@ -291,7 +291,7 @@ impl Renumbering {
 /// every face with a loop — but a whole sphere or torus, which closes on
 /// itself holding every pole of its surface — and every loop closed: each
 /// use starting where the one before it ends, or a whole closed curve alone.
-/// A face of a cone, a sphere or a torus whose loops its surface cannot
+/// A face of a cone, a sphere, a torus or a free form whose loops its surface cannot
 /// trace is declined as the trace declines: the poles it holds are read off
 /// them.
 fn verified(body: &Body) -> Result<(), Declined> {
@@ -300,10 +300,11 @@ fn verified(body: &Body) -> Result<(), Declined> {
         if face.loops.is_empty() && !whole(body, face) {
             return Err(Declined::Unverified);
         }
-        if let Surface::Cone(_) | Surface::Sphere(_) | Surface::Torus(_) =
-            body.surface(face.surface)
-        {
-            body.traces_of(face)?;
+        match body.surface(face.surface) {
+            Surface::Cone(_) | Surface::Sphere(_) | Surface::Torus(_) | Surface::Spline(_) => {
+                body.traces_of(face)?;
+            }
+            Surface::Plane(_) | Surface::Cylinder(_) | Surface::Elliptic(_) => {}
         }
         for lap in &face.loops {
             for coedge in lap {
@@ -332,7 +333,11 @@ fn whole(body: &Body, face: &Face) -> bool {
         Surface::Sphere(_) | Surface::Torus(_) => {
             floor::poles_of(surface, body.scale.eps()).len() == face.poles.len()
         }
-        Surface::Plane(_) | Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_) => false,
+        Surface::Plane(_)
+        | Surface::Cylinder(_)
+        | Surface::Cone(_)
+        | Surface::Elliptic(_)
+        | Surface::Spline(_) => false,
     }
 }
 

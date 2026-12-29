@@ -125,9 +125,11 @@ impl Meridian {
         match surface {
             Surface::Sphere(sphere) => Some(Meridian::of_sphere(sphere)),
             Surface::Torus(torus) => Some(Meridian::of_torus(torus)),
-            Surface::Plane(_) | Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_) => {
-                None
-            }
+            Surface::Plane(_)
+            | Surface::Cylinder(_)
+            | Surface::Cone(_)
+            | Surface::Elliptic(_)
+            | Surface::Spline(_) => None,
         }
     }
 

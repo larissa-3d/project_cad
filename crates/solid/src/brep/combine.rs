@@ -24,6 +24,7 @@ use std::borrow::Cow;
 use glam::DVec3;
 
 use super::Declined;
+use super::analytic::Analytic;
 use super::assembly::assembled;
 use super::canonical::{
     Apart, Place, Planes, Pool, Registry, closed, edged, flush, squared, tangent,
@@ -69,12 +70,12 @@ pub(super) struct Arena {
 impl Body {
     /// Everything in either body.
     pub fn joined(&self, other: &Body) -> Result<Body, Declined> {
-        combine(self, other, Operation::Or)
+        combine(self.analytic()?, other.analytic()?, Operation::Or)
     }
 
     /// Everything in this body and not in the tool.
     pub fn cut_by(&self, tool: &Body) -> Result<Body, Declined> {
-        combine(self, tool, Operation::AndNot)
+        combine(self.analytic()?, tool.analytic()?, Operation::AndNot)
     }
 }
 
@@ -91,7 +92,12 @@ impl Body {
 /// two walls standing too near each other, or a hole in a pointed cone's
 /// flank, let through (#706, #711, `doubt.rs`): the body is kept, in doubt,
 /// only where its drawing holds, as is any made of an operand in doubt.
-pub(super) fn combine(first: &Body, second: &Body, operation: Operation) -> Result<Body, Declined> {
+pub(super) fn combine(
+    first: Analytic,
+    second: Analytic,
+    operation: Operation,
+) -> Result<Body, Declined> {
+    let (first, second): (&Body, &Body) = (&first, &second);
     let doubted = first.doubt || second.doubt;
     let scale = first.scale().joined(second.scale());
     let [first_aligned, second_aligned] = aligned(first, second, scale);

@@ -50,7 +50,11 @@ fn round(surface: &Surface) -> Option<(Frame, DVec2, f64)> {
             sphere.radius,
         )),
         Surface::Torus(torus) => Some((Frame::of_torus(torus), torus.center, torus.radius)),
-        Surface::Plane(_) | Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_) => None,
+        Surface::Plane(_)
+        | Surface::Cylinder(_)
+        | Surface::Cone(_)
+        | Surface::Elliptic(_)
+        | Surface::Spline(_) => None,
     }
 }
 
@@ -85,9 +89,11 @@ fn goes_first(one: &Surface, other: &Surface) -> bool {
                 .flat_map(|vector| vector.to_array())
                 .chain([1.0, torus.center.x, torus.center.y, torus.radius])
                 .collect(),
-            Surface::Plane(_) | Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_) => {
-                Vec::new()
-            }
+            Surface::Plane(_)
+            | Surface::Cylinder(_)
+            | Surface::Cone(_)
+            | Surface::Elliptic(_)
+            | Surface::Spline(_) => Vec::new(),
         }
     };
     bits(one)
@@ -118,7 +124,7 @@ fn against(
         | Surface::Cone(Cone { origin, axis, .. })
         | Surface::Sphere(Sphere { origin, axis, .. })
         | Surface::Torus(Torus { origin, axis, .. }) => (*origin, *axis),
-        Surface::Elliptic(_) => return Relation::Unsupported,
+        Surface::Elliptic(_) | Surface::Spline(_) => return Relation::Unsupported,
     };
     if coaxial(&frame, origin, axis, scale) {
         return about_the_axis(&frame, (center, radius), other, scale);
@@ -282,9 +288,11 @@ fn with_plane(
     match surface {
         Surface::Sphere(sphere) => section(sphere, plane, scale),
         Surface::Torus(torus) => read_through(torus, Wall::Plane(*plane), scale),
-        Surface::Plane(_) | Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_) => {
-            Relation::Unsupported
-        }
+        Surface::Plane(_)
+        | Surface::Cylinder(_)
+        | Surface::Cone(_)
+        | Surface::Elliptic(_)
+        | Surface::Spline(_) => Relation::Unsupported,
     }
 }
 

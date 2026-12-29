@@ -98,7 +98,8 @@ fn a_place_of_an_elliptic_wall_is_located_against_its_face() {
             | Surface::Cylinder(_)
             | Surface::Cone(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_) => None,
+            | Surface::Torus(_)
+            | Surface::Spline(_) => None,
         })
         .expect("the slot's end is an elliptic wall");
     let at = |point: DVec3| wall.parameters(point);

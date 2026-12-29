@@ -72,7 +72,11 @@ pub(super) fn ends_on_the_grid(
         .filter(|coedge| off_the_grid(coedge.edge))
         .filter_map(|coedge| match body.curve(body.edge(coedge.edge).curve) {
             Curve::Circle(circle) if round.holds(circle, eps) => Some(round.latitude(circle)),
-            Curve::Circle(_) | Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) => None,
+            Curve::Circle(_)
+            | Curve::Line(_)
+            | Curve::Meet(_)
+            | Curve::Conic(_)
+            | Curve::Spline(_) => None,
         })
         .collect();
     (ends(body, face, round, eps).into_iter())
@@ -93,7 +97,7 @@ pub(super) fn ends(body: &Body, face: &Face, round: &Rounded, eps: f64) -> Vec<[
     };
     let circle = |edge: EdgeId| match body.curve(body.edge(edge).curve) {
         Curve::Circle(circle) => Some(*circle),
-        Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) => None,
+        Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_) => None,
     };
     let mut ends = Vec::new();
     for coedge in face.loops.iter().flatten() {

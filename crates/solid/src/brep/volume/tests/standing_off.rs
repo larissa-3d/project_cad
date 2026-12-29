@@ -511,7 +511,9 @@ fn each_rim_moved(body: &Body) -> Vec<(Moved, f64)> {
         match &mut moved.curves[body.edge(edge).curve.0 as usize] {
             Curve::Circle(circle) => circle.center += way * NUDGE,
             Curve::Conic(conic) => conic.anchor += way * NUDGE,
-            Curve::Line(_) | Curve::Meet(_) => unreachable!("a rim is a circle or an ellipse"),
+            Curve::Line(_) | Curve::Meet(_) | Curve::Spline(_) => {
+                unreachable!("a rim is a circle or an ellipse")
+            }
         }
         let long = body.stretch(edge).length();
         ((format!("rim {} moved along {way}", edge.0), moved), long)

@@ -33,6 +33,7 @@ impl Surface {
             Surface::Sphere(sphere) => {
                 along_a_meridian_circle(sphere.axis, sphere.radial(at.x), 0.0, sphere.radius, at.y)
             }
+            Surface::Spline(patch) => patch.tangents(at),
             Surface::Torus(torus) => along_a_meridian_circle(
                 torus.axis,
                 torus.radial(at.x),
@@ -47,6 +48,8 @@ impl Surface {
     /// `speed`; the angle about an axis does not turn on that axis.
     pub(in crate::brep) fn pace(&self, point: DVec3, speed: DVec3) -> DVec2 {
         match self {
+            // No edge is traced on a free form yet, so none runs across one.
+            Surface::Spline(_) => DVec2::ZERO,
             Surface::Plane(plane) => DVec2::new(speed.dot(plane.u), speed.dot(plane.v)),
             Surface::Cylinder(cylinder) => {
                 let (turning, _, along) = about(cylinder.origin, cylinder.axis, point, speed);

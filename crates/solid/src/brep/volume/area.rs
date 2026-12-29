@@ -63,7 +63,12 @@ impl Body {
     fn rounding(&self, face: FaceId) -> f64 {
         let stretched = match self.surface(self.face(face).surface) {
             Surface::Elliptic(wall) => wall.major / wall.minor,
-            _ => 1.0,
+            Surface::Plane(_)
+            | Surface::Cylinder(_)
+            | Surface::Cone(_)
+            | Surface::Sphere(_)
+            | Surface::Torus(_)
+            | Surface::Spline(_) => 1.0,
         };
         self.told() * self.scale.reach() * stretched
     }
@@ -87,7 +92,11 @@ pub(super) fn closed(surface: &Surface, anchor: f64, trace: &Trace) -> Option<f6
                 .integrating(Integrand::Area)
                 .straight(anchor, from, to)
         }
-        _ => None,
+        (Surface::Spline(_), _)
+        | (
+            _,
+            Trace::Round { .. } | Trace::Tilted { .. } | Trace::Graph { .. } | Trace::Conic { .. },
+        ) => None,
     }
 }
 
@@ -112,6 +121,8 @@ pub(super) fn along(curve: &Curve, from: f64, to: f64, surface: &Surface, anchor
 /// The 1-form read along a curve passing through `point` at `speed`.
 pub(super) fn density(surface: &Surface, anchor: f64, point: DVec3, speed: DVec3) -> f64 {
     match surface {
+        // Not nought: the figure of a face not weighed yet must not pass for one.
+        Surface::Spline(_) => f64::NAN,
         Surface::Plane(plane) => {
             let pace = DVec2::new(speed.dot(plane.u), speed.dot(plane.v));
             plane.parameters(point).perp_dot(pace) / 2.0

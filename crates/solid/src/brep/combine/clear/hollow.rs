@@ -49,7 +49,7 @@ pub(super) fn corners((body, face): (&Body, FaceId)) -> Vec<DVec3> {
             let curve = body.curve(edge.curve);
             let centre = match curve {
                 Curve::Circle(circle) => Some(circle.center),
-                Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) => None,
+                Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_) => None,
             };
             [curve.point(edge.from), curve.point(edge.to)]
                 .into_iter()

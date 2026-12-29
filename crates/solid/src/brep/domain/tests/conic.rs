@@ -96,7 +96,8 @@ fn a_conic_on_a_wall_a_hair_beside_its_own_is_seen_as_the_conic_that_wall_meets_
                 Surface::Cone(_)
                 | Surface::Elliptic(_)
                 | Surface::Sphere(_)
-                | Surface::Torus(_) => unreachable!(),
+                | Surface::Torus(_)
+                | Surface::Spline(_) => unreachable!(),
             }
             let trace = trace.expect("seen");
             for (u, at) in [(0.0, from), (1.0, to)] {
@@ -176,7 +177,8 @@ fn slanted_top(body: &Body) -> FaceId {
             | Surface::Cone(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_) => false,
+            | Surface::Torus(_)
+            | Surface::Spline(_) => false,
         })
         .expect("the slanted top")
 }

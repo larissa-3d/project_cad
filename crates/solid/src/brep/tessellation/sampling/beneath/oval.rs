@@ -51,7 +51,7 @@ pub(in crate::brep::tessellation::sampling) fn walls(
                     !contact::held(body, edge, meet).contains(&Wall::Elliptic(*oval))
                 }
                 Curve::Conic(conic) => conic.round != Round::Elliptic(*oval),
-                Curve::Line(_) => false,
+                Curve::Line(_) | Curve::Spline(_) => false,
             };
             if !across {
                 continue;

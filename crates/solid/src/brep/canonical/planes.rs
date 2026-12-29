@@ -62,7 +62,8 @@ impl Planes {
                     | Surface::Cone(_)
                     | Surface::Elliptic(_)
                     | Surface::Sphere(_)
-                    | Surface::Torus(_) => None,
+                    | Surface::Torus(_)
+                    | Surface::Spline(_) => None,
                 })
                 .collect(),
             grazing: BTreeSet::new(),

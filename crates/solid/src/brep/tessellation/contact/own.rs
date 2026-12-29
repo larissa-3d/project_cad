@@ -44,7 +44,7 @@ pub(in crate::brep::tessellation) fn relays(body: &Body) -> BTreeSet<(EdgeId, us
             let edge = body.edge(id);
             match body.curve(edge.curve) {
                 Curve::Meet(meet) => Some((id, super::held(body, id, meet), meet.point(edge.from))),
-                Curve::Line(_) | Curve::Circle(_) | Curve::Conic(_) => None,
+                Curve::Line(_) | Curve::Circle(_) | Curve::Conic(_) | Curve::Spline(_) => None,
             }
         })
         .collect();

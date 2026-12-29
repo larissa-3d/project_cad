@@ -37,9 +37,11 @@ impl Body {
     pub(in crate::brep) fn bulges_held(&self, face: FaceId) -> Vec<DVec3> {
         match self.surface(self.face(face).surface) {
             Surface::Sphere(_) | Surface::Torus(_) => self.bulges_past(face, self.edged(face)),
-            Surface::Plane(_) | Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_) => {
-                Vec::new()
-            }
+            Surface::Plane(_)
+            | Surface::Cylinder(_)
+            | Surface::Cone(_)
+            | Surface::Elliptic(_)
+            | Surface::Spline(_) => Vec::new(),
         }
     }
 
@@ -109,9 +111,11 @@ fn furthest(surface: &Surface, direction: DVec3) -> Vec<DVec3> {
             .map(|way| sphere.middle() + direction * (way * sphere.radius))
             .to_vec(),
         Surface::Torus(torus) => bulges_of_a_torus(torus, direction),
-        Surface::Plane(_) | Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_) => {
-            Vec::new()
-        }
+        Surface::Plane(_)
+        | Surface::Cylinder(_)
+        | Surface::Cone(_)
+        | Surface::Elliptic(_)
+        | Surface::Spline(_) => Vec::new(),
     }
 }
 
@@ -128,12 +132,20 @@ fn furthest(surface: &Surface, direction: DVec3) -> Vec<DVec3> {
 fn readings(surface: &Surface, point: DVec3, eps: f64) -> Vec<DVec2> {
     let at = surface.parameters(point);
     let mut readings = vec![at];
-    if let Surface::Torus(torus) = surface {
-        let room = eps / torus.radius;
-        let [bottom, top] = [torus.seam - PI, torus.seam + PI];
-        if at.y - bottom <= room || top - at.y <= room {
-            readings.extend([top - room, bottom + room].map(|phi| DVec2::new(at.x, phi)));
+    match surface {
+        Surface::Torus(torus) => {
+            let room = eps / torus.radius;
+            let [bottom, top] = [torus.seam - PI, torus.seam + PI];
+            if at.y - bottom <= room || top - at.y <= room {
+                readings.extend([top - room, bottom + room].map(|phi| DVec2::new(at.x, phi)));
+            }
         }
+        Surface::Plane(_)
+        | Surface::Cylinder(_)
+        | Surface::Cone(_)
+        | Surface::Elliptic(_)
+        | Surface::Sphere(_)
+        | Surface::Spline(_) => {}
     }
     readings
 }

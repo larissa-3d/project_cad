@@ -229,7 +229,8 @@ impl Surfaces {
             | Surface::Cone(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_) => return None,
+            | Surface::Torus(_)
+            | Surface::Spline(_) => return None,
         };
         let planes: Vec<(usize, Plane, bool)> = (0..self.list.len())
             .filter(|&other| other != rank && near(rank, other))
@@ -251,7 +252,8 @@ impl Surfaces {
                 | Surface::Cone(_)
                 | Surface::Elliptic(_)
                 | Surface::Sphere(_)
-                | Surface::Torus(_) => None,
+                | Surface::Torus(_)
+                | Surface::Spline(_) => None,
             })
             .collect();
         for (index, &(one, plane, touches)) in planes.iter().enumerate() {

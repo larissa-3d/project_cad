@@ -76,9 +76,11 @@ fn bend(surface: &Surface, at: DVec3) -> DVec3 {
     match surface {
         Surface::Sphere(sphere) => (sphere.middle() - at) / (sphere.radius * sphere.radius),
         Surface::Torus(torus) => (tube_centre(torus, at) - at) / (torus.radius * torus.radius),
-        Surface::Plane(_) | Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_) => {
-            DVec3::ZERO
-        }
+        Surface::Plane(_)
+        | Surface::Cylinder(_)
+        | Surface::Cone(_)
+        | Surface::Elliptic(_)
+        | Surface::Spline(_) => DVec3::ZERO,
     }
 }
 
@@ -109,9 +111,11 @@ impl Axle {
                 axis: *axis,
                 u: *u,
             }),
-            Surface::Plane(_) | Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_) => {
-                None
-            }
+            Surface::Plane(_)
+            | Surface::Cylinder(_)
+            | Surface::Cone(_)
+            | Surface::Elliptic(_)
+            | Surface::Spline(_) => None,
         }
     }
 
@@ -197,7 +201,7 @@ impl Meridian {
                     from: Some(-cone.foot.y / cone.ruling.y),
                 }
             }
-            Surface::Elliptic(_) => return None,
+            Surface::Elliptic(_) | Surface::Spline(_) => return None,
         })
     }
 }
@@ -249,7 +253,8 @@ fn middle_of_the_stretch(
                 Surface::Plane(_)
                 | Surface::Cylinder(_)
                 | Surface::Cone(_)
-                | Surface::Elliptic(_) => {
+                | Surface::Elliptic(_)
+                | Surface::Spline(_) => {
                     return None;
                 }
             };

@@ -89,7 +89,9 @@ pub(super) fn parted(
                 (pole.point, pole.at, holds)
             })
             .collect(),
-        Surface::Plane(_) | Surface::Cylinder(_) | Surface::Elliptic(_) => Vec::new(),
+        Surface::Plane(_) | Surface::Cylinder(_) | Surface::Elliptic(_) | Surface::Spline(_) => {
+            Vec::new()
+        }
     };
     let cut: Vec<f64> = match floor::seam(geometry) {
         Some(seam) if poles.is_empty() => vec![seam - PI, seam + PI],

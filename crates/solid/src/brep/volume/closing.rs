@@ -235,7 +235,7 @@ impl Reading<'_> {
         let foot = self.surface.parameters(vertex);
         let near = |angle: f64, near: f64| angle + TAU * ((near - angle) / TAU).round();
         match self.surface {
-            Surface::Plane(_) => foot,
+            Surface::Plane(_) | Surface::Spline(_) => foot,
             Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_) | Surface::Sphere(_) => {
                 DVec2::new(near(foot.x, from.x), foot.y)
             }
@@ -251,7 +251,7 @@ impl Reading<'_> {
     /// at a corner on it.
     fn form(&self, at: DVec2, pace: DVec2, [point, speed]: Run) -> f64 {
         match (self.surface, self.integrand) {
-            (Surface::Plane(_), _) => {
+            (Surface::Plane(_) | Surface::Spline(_), _) => {
                 self.integrand
                     .density(self.surface, self.anchor, point, speed)
             }

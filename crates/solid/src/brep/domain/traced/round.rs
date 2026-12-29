@@ -65,9 +65,11 @@ impl Chart {
                 center: *center,
                 seam: Some(*seam),
             }),
-            Surface::Plane(_) | Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_) => {
-                None
-            }
+            Surface::Plane(_)
+            | Surface::Cylinder(_)
+            | Surface::Cone(_)
+            | Surface::Elliptic(_)
+            | Surface::Spline(_) => None,
         }
     }
 

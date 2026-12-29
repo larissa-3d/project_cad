@@ -149,7 +149,7 @@ fn runs_on(meet: &Meet, surface: &Surface, scale: Scale) -> bool {
         Surface::Cone(cone) => [meet.first, meet.second]
             .iter()
             .any(|own| matches!(own, Wall::Cone(own) if own == cone)),
-        Surface::Plane(_) | Surface::Sphere(_) | Surface::Torus(_) => false,
+        Surface::Plane(_) | Surface::Sphere(_) | Surface::Torus(_) | Surface::Spline(_) => false,
     }
 }
 
@@ -165,6 +165,7 @@ fn gradient(surface: &Surface, point: DVec3) -> DVec3 {
         Surface::Elliptic(wall) => wall.normal(wall.parameters(point).x),
         Surface::Sphere(sphere) => sphere.normal(sphere.parameters(point)),
         Surface::Torus(torus) => torus.normal(torus.parameters(point)),
+        Surface::Spline(patch) => patch.normal(patch.parameters(point)),
     }
 }
 

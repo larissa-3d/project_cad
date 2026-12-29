@@ -43,7 +43,11 @@ pub(super) fn hit(wall: &Surface, hub: DVec3, way: DVec3) -> Option<(DVec3, Take
             let at = from + pace * t;
             Some((hub + way * t, Taken::Angle(at.y.atan2(at.x))))
         }
-        Surface::Plane(_) | Surface::Cone(_) | Surface::Sphere(_) | Surface::Torus(_) => None,
+        Surface::Plane(_)
+        | Surface::Cone(_)
+        | Surface::Sphere(_)
+        | Surface::Torus(_)
+        | Surface::Spline(_) => None,
     }
 }
 
@@ -54,7 +58,11 @@ pub(super) fn grid(wall: &Surface, (tolerance, span): (f64, f64)) -> Vec<DVec3> 
     let steps = match wall {
         Surface::Cylinder(round) => divisions_in(round.radius, tolerance, span),
         Surface::Elliptic(oval) => divisions_in(oval.major, tolerance, span),
-        Surface::Plane(_) | Surface::Cone(_) | Surface::Sphere(_) | Surface::Torus(_) => {
+        Surface::Plane(_)
+        | Surface::Cone(_)
+        | Surface::Sphere(_)
+        | Surface::Torus(_)
+        | Surface::Spline(_) => {
             return Vec::new();
         }
     };
@@ -87,6 +95,7 @@ pub(super) fn axis_of(wall: &Surface) -> (DVec3, DVec3) {
         Surface::Cone(cone) => (cone.origin, cone.axis),
         Surface::Sphere(sphere) => (sphere.origin, sphere.axis),
         Surface::Torus(torus) => (torus.origin, torus.axis),
+        Surface::Spline(_) => (DVec3::ZERO, DVec3::ZERO),
     }
 }
 

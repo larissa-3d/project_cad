@@ -117,7 +117,8 @@ fn read_so(body: &Body, other: &Body, scale: Scale, reading: Reading) -> Option<
             | Surface::Cylinder(_)
             | Surface::Cone(_)
             | Surface::Elliptic(_)
-            | Surface::Torus(_) => None,
+            | Surface::Torus(_)
+            | Surface::Spline(_) => None,
         })
         .collect();
     laid_again(body, read)
@@ -272,7 +273,7 @@ fn about_a_wall(
 fn circled(curve: &Curve) -> Option<Circle> {
     match curve {
         Curve::Circle(circle) => Some(*circle),
-        Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) => None,
+        Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_) => None,
     }
 }
 

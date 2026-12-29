@@ -33,7 +33,8 @@ pub(super) fn across_the_cone_s_lobe(
             | Surface::Cone(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_),
+            | Surface::Torus(_)
+            | Surface::Spline(_),
             _,
         ) => {
             return None;
@@ -53,7 +54,8 @@ pub(super) fn across_the_cone_s_lobe(
         | Surface::Cylinder(_)
         | Surface::Elliptic(_)
         | Surface::Sphere(_)
-        | Surface::Torus(_) => Some(towards > 0.0),
+        | Surface::Torus(_)
+        | Surface::Spline(_) => Some(towards > 0.0),
     }
 }
 
@@ -90,7 +92,8 @@ pub(super) fn touching_the_cone(first: &Surface, second: &Surface) -> Option<boo
             | Surface::Cone(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_),
+            | Surface::Torus(_)
+            | Surface::Spline(_),
             _,
         ) => None,
     }
@@ -111,7 +114,8 @@ pub(super) fn across_the_rulings(first: &Surface, second: &Surface) -> Option<bo
             | Surface::Cone(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_),
+            | Surface::Torus(_)
+            | Surface::Spline(_),
             _,
         ) => None,
     }

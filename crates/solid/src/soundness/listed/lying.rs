@@ -1,7 +1,8 @@
 //! What lies on what: every vertex on the surfaces of the faces around it and
 //! of the face holding it within it, that one at its cone's apex, every
 //! edge's ends on its vertices, every edge on the surfaces of the faces
-//! beside it — each surface and curve evaluated by its own formula here.
+//! beside it — each surface and curve evaluated by its own formula here, but
+//! a free form, read as the kernel reads it.
 
 use std::collections::BTreeSet;
 
@@ -61,7 +62,10 @@ pub(super) fn lying(
                 Surface::Cone(cone) => Nappe::of(cone).apex().distance(place),
                 Surface::Sphere(sphere) => nearest(Tube::of_sphere(sphere).poles()),
                 Surface::Torus(torus) => nearest(Tube::of_torus(torus).poles()),
-                Surface::Plane(_) | Surface::Cylinder(_) | Surface::Elliptic(_) => f64::INFINITY,
+                Surface::Plane(_)
+                | Surface::Cylinder(_)
+                | Surface::Elliptic(_)
+                | Surface::Spline(_) => f64::INFINITY,
             };
             if !within(distance, room) {
                 return Err(Mislisted::ApexAway {
@@ -129,6 +133,7 @@ fn off(surface: &Surface, place: DVec3) -> f64 {
         Surface::Cone(cone) => Nappe::of(cone).off(place),
         Surface::Sphere(sphere) => Tube::of_sphere(sphere).off(place),
         Surface::Torus(torus) => Tube::of_torus(torus).off(place),
+        Surface::Spline(patch) => patch.distance(place).abs(),
         Surface::Elliptic(wall) => {
             let from = place - wall.origin;
             oval::off(
@@ -150,5 +155,6 @@ pub(super) fn point(curve: &Curve, at: f64) -> DVec3 {
         Curve::Meet(meet) if meet::elliptic(meet) => meet::point(meet, at),
         Curve::Meet(meet) => meet.point(at),
         Curve::Conic(conic) => conic::point(conic, at),
+        Curve::Spline(spline) => spline.point(at),
     }
 }

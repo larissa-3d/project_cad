@@ -96,7 +96,8 @@ impl Laying {
                 | (Surface::Cone(_), _)
                 | (Surface::Elliptic(_), _)
                 | (Surface::Sphere(_), _)
-                | (Surface::Torus(_), _) => false,
+                | (Surface::Torus(_), _)
+                | (Surface::Spline(_), _) => false,
             };
             alike
                 && corners

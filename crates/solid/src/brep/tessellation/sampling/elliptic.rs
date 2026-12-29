@@ -51,7 +51,8 @@ pub(super) fn reached_by_planes(body: &Body, wall: &EllipticCylinder) -> Vec<f64
             | Surface::Cone(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_) => None,
+            | Surface::Torus(_)
+            | Surface::Spline(_) => None,
         })
         .filter(|plane| {
             plane.normal.dot(wall.axis).abs() <= Scale::RELATIVE

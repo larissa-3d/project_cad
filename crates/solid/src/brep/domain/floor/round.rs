@@ -45,7 +45,11 @@ pub(in crate::brep) fn poles_of(surface: &Surface, eps: f64) -> Vec<Pole> {
             torus.radius,
             torus.poles(),
         ),
-        Surface::Plane(_) | Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_) => {
+        Surface::Plane(_)
+        | Surface::Cylinder(_)
+        | Surface::Cone(_)
+        | Surface::Elliptic(_)
+        | Surface::Spline(_) => {
             return Vec::new();
         }
     };
@@ -127,7 +131,8 @@ pub(in crate::brep) fn seam(surface: &Surface) -> Option<f64> {
         | Surface::Plane(_)
         | Surface::Cylinder(_)
         | Surface::Cone(_)
-        | Surface::Elliptic(_) => None,
+        | Surface::Elliptic(_)
+        | Surface::Spline(_) => None,
     }
 }
 

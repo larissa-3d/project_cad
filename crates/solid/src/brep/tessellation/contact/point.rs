@@ -78,7 +78,8 @@ fn holds_its_ruling(body: &Body, vertex: &Vertex, (_, cylinder): &Wall) -> bool 
             | Surface::Cone(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_) => false,
+            | Surface::Torus(_)
+            | Surface::Spline(_) => false,
         })
 }
 

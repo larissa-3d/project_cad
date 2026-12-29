@@ -271,6 +271,7 @@ fn names(body: &Body) -> Vec<(Vec<u32>, [i64; 3], bool)> {
                 Surface::Elliptic(wall) => (wall.axis, true),
                 Surface::Sphere(sphere) => (sphere.axis, true),
                 Surface::Torus(torus) => (torus.axis, true),
+                Surface::Spline(_) => unreachable!("no step makes a free form"),
             };
             let facing = facing.round().as_i64vec3().to_array();
             (body.numbers(face).to_vec(), facing, curved)

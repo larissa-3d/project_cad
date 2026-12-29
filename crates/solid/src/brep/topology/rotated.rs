@@ -48,6 +48,7 @@ impl Body {
         let mut moved = self.clone();
         for (rank, surface) in self.surfaces.iter().enumerate() {
             moved.surfaces[rank] = match surface {
+                Surface::Spline(_) => return None,
                 Surface::Plane(plane) => Surface::Plane(turning.plane(plane)?),
                 Surface::Cylinder(cylinder) => Surface::Cylinder(Cylinder::about(
                     turning.place(cylinder.origin),
@@ -94,7 +95,7 @@ impl Body {
                     })
                 }
                 Curve::Conic(conic) => Curve::Conic(turning.section(conic)?),
-                Curve::Meet(_) => return None,
+                Curve::Meet(_) | Curve::Spline(_) => return None,
             };
         }
         for vertex in &mut moved.vertices {

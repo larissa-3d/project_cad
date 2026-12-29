@@ -19,7 +19,8 @@ pub(super) enum Hits {
     /// a line meets a plane once, a cylinder, a cone or a sphere twice at
     /// most, and a torus four times at most.
     At([Hit; 4]),
-    /// The line runs along the surface, within the tolerance.
+    /// The line runs along the surface, within the tolerance, or the surface
+    /// is a free form, which no line is met with yet.
     Along,
 }
 
@@ -39,6 +40,7 @@ pub(super) fn hits(
         Surface::Elliptic(wall) => on_elliptic(wall, origin, direction, eps),
         Surface::Sphere(sphere) => on_sphere(sphere, origin, direction),
         Surface::Torus(torus) => on_torus(torus, origin, direction),
+        Surface::Spline(_) => Hits::Along,
     }
 }
 

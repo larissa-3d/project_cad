@@ -204,7 +204,7 @@ fn a_rounded_shaft_end_shares_its_shaft_s_circle_and_is_drawn_watertight() {
         .edge_ids()
         .filter(|&edge| match body.curve(body.edge(edge).curve) {
             Curve::Circle(circle) => (circle.center.y - 10.0).abs() < 1e-12,
-            Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) => false,
+            Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_) => false,
         })
         .collect::<Vec<_>>()[..]
     else {
@@ -305,7 +305,7 @@ fn both_meridians_of_a_partial_turn_are_sampled_on_the_same_rows_of_the_sphere()
         .edge_ids()
         .filter(|&edge| match body.curve(body.edge(edge).curve) {
             Curve::Circle(circle) => circle.center == DVec3::ZERO,
-            Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) => false,
+            Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_) => false,
         })
         .map(|edge| {
             let mut latitudes: Vec<f64> = samples

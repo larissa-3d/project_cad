@@ -68,7 +68,11 @@ impl Outline {
             Surface::Torus(torus) => {
                 return Outline::tunnelled(body, samples, id, torus, tolerance);
             }
-            Surface::Plane(_) | Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_) => {
+            Surface::Plane(_)
+            | Surface::Cylinder(_)
+            | Surface::Cone(_)
+            | Surface::Elliptic(_)
+            | Surface::Spline(_) => {
                 return None;
             }
         };
@@ -95,6 +99,7 @@ impl Outline {
         let face = body.face(face);
         let mut outline = Outline::default();
         match body.surface(face.surface) {
+            Surface::Spline(_) => return None,
             Surface::Plane(plane) => {
                 for lap in laps {
                     let placed: Vec<(DVec2, usize)> = lap

@@ -65,7 +65,10 @@ impl Body {
         match surface {
             Surface::Cone(_) => self.apex_within(face).into_iter().collect(),
             Surface::Sphere(_) | Surface::Torus(_) => self.round_poles_within(face, surface),
-            Surface::Plane(_) | Surface::Cylinder(_) | Surface::Elliptic(_) => Vec::new(),
+            Surface::Plane(_)
+            | Surface::Cylinder(_)
+            | Surface::Elliptic(_)
+            | Surface::Spline(_) => Vec::new(),
         }
     }
 
@@ -104,7 +107,7 @@ impl Body {
                     let way = circle.axis.dot(cone.axis).signum();
                     swept += way * run * (edge.to - edge.from);
                 }
-                curve @ (Curve::Conic(_) | Curve::Meet(_)) => {
+                curve @ (Curve::Conic(_) | Curve::Meet(_) | Curve::Spline(_)) => {
                     if let Ok(trace) = traced(curve, surface, edge.from, edge.to, eps) {
                         swept += run * (trace.end().x - trace.start().x);
                     }

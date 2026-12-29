@@ -711,7 +711,11 @@ pub(in crate::brep) fn points_of(body: &Body, face: FaceId) -> Vec<DVec3> {
     let (low, span) = match surface {
         Surface::Sphere(_) => (DVec2::new(-PI, -FRAC_PI_2), DVec2::new(TAU, PI)),
         Surface::Torus(torus) => (DVec2::new(-PI, torus.seam - PI), DVec2::splat(TAU)),
-        Surface::Plane(_) | Surface::Cylinder(_) | Surface::Cone(_) | Surface::Elliptic(_) => {
+        Surface::Plane(_)
+        | Surface::Cylinder(_)
+        | Surface::Cone(_)
+        | Surface::Elliptic(_)
+        | Surface::Spline(_) => {
             panic!("a face on a sphere or a torus")
         }
     };

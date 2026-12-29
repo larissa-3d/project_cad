@@ -73,7 +73,8 @@ fn cylinders(body: &Body) -> Vec<Cylinder> {
             | Surface::Cone(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_) => None,
+            | Surface::Torus(_)
+            | Surface::Spline(_) => None,
         })
         .collect()
 }
@@ -271,7 +272,8 @@ fn cones(body: &Body) -> Vec<Cone> {
             | Surface::Cylinder(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_) => None,
+            | Surface::Torus(_)
+            | Surface::Spline(_) => None,
         })
         .collect()
 }
@@ -336,7 +338,8 @@ fn spheres(body: &Body) -> Vec<Sphere> {
             | Surface::Cylinder(_)
             | Surface::Cone(_)
             | Surface::Elliptic(_)
-            | Surface::Torus(_) => None,
+            | Surface::Torus(_)
+            | Surface::Spline(_) => None,
         })
         .collect()
 }

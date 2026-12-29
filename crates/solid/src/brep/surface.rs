@@ -7,6 +7,7 @@ mod elliptic;
 mod round;
 mod speeds;
 mod sphere;
+mod spline;
 mod torus;
 
 use glam::{DVec2, DVec3};
@@ -15,6 +16,7 @@ use serde::{Deserialize, Serialize};
 pub use cone::Cone;
 pub use elliptic::EllipticCylinder;
 pub use sphere::Sphere;
+pub use spline::{SplineSurface, WrittenSurface};
 pub use torus::Torus;
 
 /// The plane of points `x` with `normal · x = offset`, read in `(s, t)` along
@@ -47,6 +49,7 @@ pub enum Surface {
     Elliptic(EllipticCylinder),
     Sphere(Sphere),
     Torus(Torus),
+    Spline(SplineSurface),
 }
 
 /// A direction of unit length with its sign fixed: its largest component, the
@@ -170,6 +173,7 @@ impl Surface {
             Surface::Elliptic(wall) => wall.point(at),
             Surface::Sphere(sphere) => sphere.point(at),
             Surface::Torus(torus) => torus.point(at),
+            Surface::Spline(patch) => patch.point(at),
         }
     }
 
@@ -181,13 +185,15 @@ impl Surface {
             Surface::Elliptic(wall) => wall.parameters(point),
             Surface::Sphere(sphere) => sphere.parameters(point),
             Surface::Torus(torus) => torus.parameters(point),
+            Surface::Spline(patch) => patch.parameters(point),
         }
     }
 
     /// The surface's own normal at `at`: a plane's normal, a cylinder's radial
     /// direction, a cone's normal along its ruling, an elliptic wall's normal
     /// away from its axis, a sphere's or a torus's away from its meridian
-    /// circle's centre. A face turns it round when its matter lies the other
+    /// circle's centre, a free form's the first way it runs turned to the second.
+    /// A face turns it round when its matter lies the other
     /// way.
     pub fn normal(&self, at: DVec2) -> DVec3 {
         match self {
@@ -197,6 +203,7 @@ impl Surface {
             Surface::Elliptic(wall) => wall.normal(at.x),
             Surface::Sphere(sphere) => sphere.normal(at),
             Surface::Torus(torus) => torus.normal(at),
+            Surface::Spline(patch) => patch.normal(at),
         }
     }
 
@@ -209,13 +216,14 @@ impl Surface {
             Surface::Elliptic(wall) => wall.distance(point),
             Surface::Sphere(sphere) => sphere.distance(point),
             Surface::Torus(torus) => torus.distance(point),
+            Surface::Spline(patch) => patch.distance(point),
         }
     }
 
     /// The period of the first parameter, for a surface that closes on itself.
     pub fn period(&self) -> Option<f64> {
         match self {
-            Surface::Plane(_) => None,
+            Surface::Plane(_) | Surface::Spline(_) => None,
             Surface::Cylinder(_)
             | Surface::Cone(_)
             | Surface::Elliptic(_)

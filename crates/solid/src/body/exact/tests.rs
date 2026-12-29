@@ -10,6 +10,8 @@ use glam::DVec3;
 use super::{Exact, PIECES, lineage, root};
 use crate::profile::{Contour, Frame};
 
+mod free_form;
+
 /// The lineage of `number`, read no further than one number past the longest
 /// lineage `roots` could hold without a cycle: one number for each root, and
 /// the number itself. A lineage read that long went round.

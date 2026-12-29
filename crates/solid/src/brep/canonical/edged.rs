@@ -50,7 +50,8 @@ pub(in crate::brep) fn edged(first: &Body, second: &Body, scale: Scale) -> Optio
             | Surface::Cone(_)
             | Surface::Elliptic(_)
             | Surface::Sphere(_)
-            | Surface::Torus(_) => return None,
+            | Surface::Torus(_)
+            | Surface::Spline(_) => return None,
         };
         offset(first, current, rank, &plane, scale)
     })
