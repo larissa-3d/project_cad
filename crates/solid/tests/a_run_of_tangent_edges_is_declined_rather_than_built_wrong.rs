@@ -596,12 +596,40 @@ fn near_and_far() -> [(&'static str, Frame); 4] {
     ]
 }
 
-/// A polygon of 18 sides of 8, its corners rounded by 3.
-fn eighteen_sided() -> Contour {
-    let around = |side: u32| DVec2::from_angle(f64::from(side) * TAU / 18.0);
-    let reach = 4.0 / (PI / 18.0).sin();
-    let corners: Vec<DVec2> = (0..18).map(|side| around(side) * reach).collect();
-    rounded(&corners, &[3.0; 18])
+/// A polygon of `count` sides of `side`, its corners rounded by `corner`.
+fn sided(count: u32, side: f64, corner: f64) -> Contour {
+    let around = |rank: u32| DVec2::from_angle(f64::from(rank) * TAU / f64::from(count));
+    let reach = side / 2.0 / (PI / f64::from(count)).sin();
+    let corners: Vec<DVec2> = (0..count).map(|rank| around(rank) * reach).collect();
+    rounded(&corners, &vec![corner; count as usize])
+}
+
+/// Lays both blends of `value` on the part and says where one is neither
+/// declined `Unsupported` nor built within [`ALMOST`] of its closed form.
+/// Gives back how many were built.
+fn declined_or_weighed_right(
+    part: &Part,
+    value: f64,
+    what: &str,
+    faults: &mut Vec<String>,
+) -> usize {
+    let mut built = 0;
+    for blend in BOTH {
+        let what = format!("{what}, {blend:?} of {value}");
+        let expected = part.volume - part.taken_off(blend, value);
+        match blend.on(&part.body, &[part.edge(0)], value) {
+            Err(Declined::Unsupported) => {}
+            Err(declined) => faults.push(format!("{what}: {declined:?}")),
+            Ok(laid) => {
+                built += 1;
+                let off = (laid.body.volume() - expected).abs() / expected;
+                if off > ALMOST {
+                    faults.push(format!("{what}: its volume is {off:.1e} off"));
+                }
+            }
+        }
+    }
+    built
 }
 
 #[test]
@@ -610,27 +638,32 @@ fn a_blend_almost_as_wide_as_its_round_corners_is_declined_or_its_volume_is_righ
     for (stands, frame) in near_and_far() {
         for (what, outline) in [
             ("a plate", rounded_rectangle([20.0, 16.0], 3.0)),
-            ("eighteen sides", eighteen_sided()),
+            ("eighteen sides", sided(18, 8.0, 3.0)),
         ] {
             let part = Part::block(frame, outline, HIGH);
-            for blend in BOTH {
-                for value in [2.9, 2.97, 2.99, 2.997, 2.9997, 2.99997] {
-                    let what = format!("{what} {stands}, {blend:?} of {value}");
-                    let expected = part.volume - part.taken_off(blend, value);
-                    match blend.on(&part.body, &[part.edge(0)], value) {
-                        Err(Declined::Unsupported) => {}
-                        Err(declined) => faults.push(format!("{what}: {declined:?}")),
-                        Ok(laid) => {
-                            let off = (laid.body.volume() - expected).abs() / expected;
-                            if off > ALMOST {
-                                faults.push(format!("{what}: its volume is {off:.1e} off"));
-                            }
-                        }
-                    }
-                }
+            for value in [2.9, 2.97, 2.99, 2.997, 2.9997, 2.99997] {
+                let what = format!("{what} {stands}");
+                declined_or_weighed_right(&part, value, &what, &mut faults);
             }
         }
     }
+    assert!(faults.is_empty(), "{faults:#?}");
+}
+
+#[test]
+fn a_blend_almost_as_wide_as_small_corners_between_short_sides_is_declined_or_its_volume_is_right()
+{
+    let (mut built, mut faults) = (0, Vec::new());
+    for (stands, frame) in near_and_far() {
+        for (count, side, corner) in [(6, 9.0, 0.68864), (6, 9.0, 1.1), (18, 2.0, 0.68864)] {
+            let part = Part::block(frame, sided(count, side, corner), HIGH);
+            for left in [0.1, 1e-2, 1e-3, 6.9e-4, 3e-4] {
+                let what = format!("{count} sides of {side}, corners of {corner}, {stands}");
+                built += declined_or_weighed_right(&part, corner - left, &what, &mut faults);
+            }
+        }
+    }
+    assert!(built >= 60, "only {built} of the 120 are built");
     assert!(faults.is_empty(), "{faults:#?}");
 }
 
