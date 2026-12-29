@@ -1,7 +1,8 @@
 //! The most a run gives its blend (#1417): the least radius of the corners the
 //! matter is within, where an arc set back comes to a point, the middle of the
 //! corner. The flat face has a sharp corner there, which the two sides beside
-//! the arc are set back to.
+//! the arc are set back to. Or, where that is less, the height of the walls
+//! ([`super::foot`], #1423).
 
 use std::collections::BTreeMap;
 
@@ -50,14 +51,15 @@ impl TangentRun {
 
 impl Outline {
     /// The value a blend asked for `value` is made at: the least radius of the
-    /// arcs the matter is within, where it is asked that much, or less by no
-    /// more than the kernel can set a cut back by.
-    pub fn taken(&self, value: f64, scale: Scale) -> f64 {
+    /// arcs the matter is within, or how `high` the walls are where that is
+    /// less, where it is asked that much, or less by no more than the kernel
+    /// can set a cut back by.
+    pub fn taken(&self, value: f64, high: f64, scale: Scale) -> f64 {
         let least = (self.pieces.iter())
             .filter_map(|piece| piece.round.as_ref())
             .filter(|round| round.turn > 0.0)
             .map(|round| round.radius)
-            .fold(f64::INFINITY, f64::min);
+            .fold(high, f64::min);
         if too_short(least - value, scale) {
             least
         } else {

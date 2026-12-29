@@ -42,7 +42,9 @@
 //! - What must not break: what stands in the way of the reduced value still
 //!   declines the step, and so does another limit that comes first —
 //!   `a_run_with_something_in_the_way_of_the_reduced_value_is_declined_or_built_right`,
-//!   `a_run_another_limit_of_which_comes_first_is_declined` and
+//!   `a_run_another_limit_of_which_comes_first_is_declined` — but for walls
+//!   lower than the corners, which decide since #1423, held in
+//!   `a_run_asked_for_more_than_its_walls_height_is_blended_down_to_its_foot.rs` — and
 //!   `outlines_values_and_voids_drawn_at_random_are_built_right_or_declined`
 
 mod step_reader;
@@ -55,6 +57,7 @@ use larissa_solid::profile::{Contour, Run};
 use larissa_solid::soundness::{Random, closed, uncrossed};
 use larissa_solid::{Declined, EdgeName};
 
+use tangent_runs::at_random::{built_right, drawn, void};
 use tangent_runs::in_the_way::{
     Cut, beside_the_corner, beside_the_front, block_less, declined_or_reduced_right, gone_into,
     on_the_diagonal,
@@ -608,8 +611,6 @@ fn a_run_another_limit_of_which_comes_first_is_declined() {
     );
     let bored = plate(HIGH).drilled(POINT, 1.0);
     for (what, part, asked) in [
-        ("walls 2 high", plate(2.0), [CORNER, 5.0]),
-        ("walls as high as the corners", plate(3.0), [CORNER, 5.0]),
         (
             "a waist 4 wide between ends of 4",
             Part::block(ground(), waisted(), HIGH),
@@ -664,70 +665,6 @@ fn a_run_with_something_in_the_way_of_the_reduced_value_is_declined_or_built_rig
     declined_or_reduced_right("a tunnel under the blend", &clear[1..], [5.0, CORNER]);
 }
 
-/// A rounded outline drawn at random: a rectangle, a bracket or a polygon of
-/// unequal sides, each corner its own radius or all alike. None is under
-/// twice its widest corner across.
-fn drawn(random: &mut Random) -> Contour {
-    let (sharp, widest) = match random.below(3) {
-        0 => {
-            let [long, wide] = [0; 2].map(|_| random.between(12.0, 40.0));
-            let sharp = Contour::rectangle(DVec2::ZERO, DVec2::new(long, wide));
-            (sharp.corners, 4.0)
-        }
-        1 => {
-            let [long, wide, arm] = [24.0, 20.0, 10.0].map(|side| side * random.between(1.0, 1.5));
-            let corners = [
-                [0.0, 0.0],
-                [long, 0.0],
-                [long, arm],
-                [arm, arm],
-                [arm, wide],
-                [0.0, wide],
-            ];
-            (corners.map(DVec2::from).to_vec(), 3.0)
-        }
-        _ => {
-            let (count, reach) = (5 + random.below(4), random.between(12.0, 25.0));
-            let corner = |rank: usize| {
-                let turned = (rank as f64 + random.between(-0.15, 0.15)) * TAU / count as f64;
-                DVec2::from_angle(turned) * reach
-            };
-            ((0..count).map(corner).collect(), 3.0)
-        }
-    };
-    let alike = random.chance(0.5).then(|| random.between(0.5, widest));
-    let radii: Vec<f64> = (sharp.iter())
-        .map(|_| alike.unwrap_or_else(|| random.between(0.5, widest)))
-        .collect();
-    rounded(&sharp, &radii)
-}
-
-/// A square void behind a corner of the outline, its middle no further back
-/// from it than twice `value`, and wholly in the matter of a part `high`; none
-/// where the draw is not.
-fn void(random: &mut Random, part: &Part, value: f64) -> Option<Cut> {
-    let arcs: Vec<_> = (0..part.runs()).filter_map(|run| part.arc(run)).collect();
-    let run = random.below(part.runs());
-    let (centre, radius, turn) = part.arc(run).unwrap_or(arcs[0]);
-    let from = part.outline.corners[run] - centre;
-    let out = match part.arc(run) {
-        Some(_) => DVec2::from_angle(turn / 2.0).rotate(from).normalize(),
-        None => DVec2::from_angle(random.between(0.0, TAU)),
-    };
-    let back = random.between(0.1, 2.0) * value;
-    let middle = centre + out * (radius - back * turn.signum());
-    let half = random.between(0.03, 0.3) * value;
-    let top = part.rim - random.between(0.05, 1.5) * value;
-    let span = [(top - 2.0 * half).max(0.2), top];
-    let outline = square(middle, half);
-    let shut_in = span[0] < span[1]
-        && (outline.corners.iter()).all(|&corner| {
-            let (off, inside) = tangent_runs::off_the_outline(&part.outline, corner);
-            inside && off > 0.02 * value
-        });
-    shut_in.then_some(Cut { outline, span })
-}
-
 #[test]
 fn outlines_values_and_voids_drawn_at_random_are_built_right_or_declined() {
     let mut random = Random::seeded(1417);
@@ -764,32 +701,10 @@ fn outlines_values_and_voids_drawn_at_random_are_built_right_or_declined() {
             let gone = hollow
                 .as_ref()
                 .map_or(0.0, |cut| gone_into(cut, &part, (blend, value)));
-            let laid = match blend.on(&part.body, std::slice::from_ref(&named), asked) {
-                Err(declined) => {
-                    assert_eq!(declined, Declined::Unsupported, "{what}");
-                    assert!(gone > 0.0, "{what}: declined, with nothing in the way");
-                    in_the_way += 1;
-                    continue;
-                }
-                Ok(laid) => laid,
-            };
-            count[0] += 1;
-            assert!(
-                laid.asked == asked && part.may_take(asked, laid.taken),
-                "{what}: asked {}, taken at {}",
-                laid.asked,
-                laid.taken
-            );
-            let left = part.volume - part.taken_off(blend, laid.taken) + gone;
-            let volume = laid.body.volume();
-            assert!(
-                (volume - left).abs() <= 0.05 * gone + EXACT * left,
-                "{what}: it holds {volume}, where the arithmetic leaves {left}, {gone} of the \
-                 void in the matter taken off"
-            );
-            let triangles = laid.body.triangles();
-            assert_eq!(closed(&triangles), Ok(()), "{what}");
-            assert_eq!(uncrossed(&triangles), Ok(()), "{what}");
+            match built_right(&part, &named, (blend, asked), gone, &what) {
+                true => count[0] += 1,
+                false => in_the_way += 1,
+            }
         }
     }
     let [[under, over], [under_a_void, over_a_void]] = counted;

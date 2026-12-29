@@ -14,8 +14,8 @@ use crate::step_reader::{self, held};
 /// goes as their fourth power, far under the billionth of a volume.
 const STEPS: usize = 100;
 
-/// A value nearer than this under a corner's radius, as a share of how far the
-/// part reaches, may be taken at the radius: four of the lengths the kernel
+/// A value nearer than this under the most a run gives, as a share of how far the
+/// part reaches, may be taken at that: four of the lengths the kernel
 /// tells two cuts apart by.
 const HAIR: f64 = 1e-7;
 
@@ -48,6 +48,12 @@ impl Part {
             .fold(f64::INFINITY, f64::min)
     }
 
+    /// The most a blend of the run is made at: the least corner the matter is
+    /// within, or the height of the walls where that is less.
+    pub fn most(&self) -> f64 {
+        self.least_corner().min(self.high())
+    }
+
     /// Whether an arc of the run is set back by `value` to a point.
     pub fn comes_to_a_point(&self, run: usize, value: f64) -> bool {
         self.arc(run).is_some_and(|(_, radius, turn)| {
@@ -56,11 +62,11 @@ impl Part {
     }
 
     /// Whether a blend asked for one value may be made at another: at itself,
-    /// or at the least corner's radius where it is that much or a hair under.
+    /// or at the most the run gives where it is that much or a hair under.
     pub fn may_take(&self, asked: f64, taken: f64) -> bool {
-        let (least, near) = (self.least_corner(), PLACE.max(1e-12 * self.reach()));
-        if asked >= least || asked > least - HAIR * self.reach() && taken != asked {
-            return (taken - least).abs() <= near;
+        let (most, near) = (self.most(), PLACE.max(1e-12 * self.reach()));
+        if asked >= most || asked > most - HAIR * self.reach() && taken != asked {
+            return (taken - most).abs() <= near;
         }
         (taken - asked).abs() <= near
     }
@@ -97,9 +103,14 @@ impl Part {
             });
             has - had
         });
+        // Walls no higher than the blend are gone.
+        let [flat, round] = match self.is_taken_to_its_foot(value) {
+            true => [lines, arcs],
+            false => [0; 2],
+        };
         let laid = [
-            solid.planes.len() - before.planes.len(),
-            solid.cylinders.len() - before.cylinders.len(),
+            solid.planes.len() + flat - before.planes.len(),
+            solid.cylinders.len() + round - before.cylinders.len(),
             cones,
             rings,
             solid.spheres.len() - before.spheres.len(),
@@ -110,7 +121,7 @@ impl Part {
         };
         assert_eq!(
             laid, expected,
-            "{what}: planes, cylinders, cones, rings and balls laid"
+            "{what}: planes, cylinders, cones, rings and balls laid, less the walls gone"
         );
 
         let (near, normal) = (solid.uncertainty.max(PLACE), self.frame.normal());

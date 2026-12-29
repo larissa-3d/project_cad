@@ -142,7 +142,7 @@ pub fn never_wrong(
     let around: f64 = (0..part.runs()).map(|run| part.length(run)).sum();
     let built = Part {
         volume: left,
-        curved: part.curved + 2.0 * value.min(part.least_corner()) * around,
+        curved: part.curved + 2.0 * value.min(part.most()) * around,
         outline: part.outline.clone(),
         body,
         ..*part

@@ -5,7 +5,9 @@
 //! edge ending where a sharp third edge ends or more than three edges do stay
 //! declined `Unsupported`. A value as large as a corner the matter is within,
 //! declined here until #1417, is reduced to it, and held in
-//! `a_run_asked_for_more_than_its_least_corner_is_blended_at_that_corner_s_radius.rs`.
+//! `a_run_asked_for_more_than_its_least_corner_is_blended_at_that_corner_s_radius.rs`;
+//! one as large as the walls are high, until #1423, in
+//! `a_run_asked_for_more_than_its_walls_height_is_blended_down_to_its_foot.rs`.
 //! Found in review: a needle of a
 //! void whose spike slipped past the guard, and the volume of a chamfer almost
 //! as wide as the corners it goes round, read wrong far from the origin. The
@@ -268,14 +270,6 @@ fn a_run_with_another_part_of_the_outline_s_own_room_taken_is_declined() {
     );
     for value in [1.0, 1.5] {
         no_edge_blended(&near_the_side, value, "a pocket 1 from the block's side");
-    }
-    let low = Part::block(ground(), rounded_rectangle([20.0, 16.0], 3.0), 1.0);
-    for value in [1.0, 1.5] {
-        no_edge_blended(&low, value, "a block 1 high");
-    }
-    let shallow = Part::pocketed(ground(), rounded_rectangle([20.0, 16.0], 3.0), 1.0);
-    for value in [1.0, 1.5] {
-        no_edge_blended(&shallow, value, "a pocket 1 deep");
     }
     let waist = Part::block(ground(), waisted(), HIGH);
     for value in [2.0, 2.5] {

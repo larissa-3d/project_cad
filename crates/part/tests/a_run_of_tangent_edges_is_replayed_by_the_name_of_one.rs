@@ -29,6 +29,18 @@
 //!   through the file; and a sketch on the flat top keeps its face on both
 //!   sides of the limit, by
 //!   `what_is_laid_after_a_blended_run_keeps_its_face_and_its_edge_as_the_run_is_changed_or_declined`
+//!
+//! Closes #1423 — the whole transcription is in
+//! `crates/solid/tests/a_run_asked_for_more_than_its_walls_height_is_blended_down_to_its_foot.rs`;
+//! this is the part's criterion.
+//! - The faces after the step keep their numbers, though the walls are gone,
+//!   and the step replays when the height changes, both ways across the limit —
+//!   `a_blend_higher_than_the_plate_is_reduced_to_its_height_and_read_again_as_it_changes`;
+//!   a sketch on the flat top and the steps after keep theirs by
+//!   `what_is_laid_after_a_blended_run_keeps_its_face_and_its_edge_as_the_run_is_changed_or_declined`;
+//!   what named a wall is adrift or lost, and never moved, by
+//!   `a_sketch_on_a_wall_is_adrift_while_the_blend_takes_it_whole` and
+//!   `the_foot_of_a_plate_blended_after_its_top_stays_blended_as_the_top_s_blend_is_changed`
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -615,7 +627,11 @@ fn what_is_laid_after_a_blended_run_keeps_its_face_and_its_edge_as_the_run_is_ch
                 (HIGH, 5.5, 5.0, true),
                 (HIGH, CORNER, CORNER, true),
                 (4.0, 0.5, SIZE, true),
-                (2.0, CORNER, 5.0, false),
+                // Its two ends all but half circles, 0.002 of a line between
+                // their arcs: the top would come down to a sliver.
+                (11.5, WIDE / 2.0 - 1e-3, 9.0, false),
+                (2.0, CORNER, 5.0, true),
+                (CORNER, CORNER, 5.0, true),
                 (4.0, CORNER, SIZE, true),
                 (7.0, 6.5, 2.25, true),
             ] {
@@ -624,7 +640,10 @@ fn what_is_laid_after_a_blended_run_keeps_its_face_and_its_edge_as_the_run_is_ch
                 set(&mut part, BLEND, size);
                 let what = format!("{what}, {high} high, corners of {corner}, by {size}");
                 let (declined, gone) = match built {
-                    true => (None, taken_off(shape, size.min(corner), around(corner))),
+                    true => {
+                        let taken = size.min(corner).min(high);
+                        (None, taken_off(shape, taken, around(corner)))
+                    }
                     false => (Some(Declined::Unsupported), 0.0),
                 };
                 assert_eq!(part.declined_because(run), declined, "{what}");
@@ -663,28 +682,33 @@ fn the_foot_of_a_plate_blended_after_its_top_stays_blended_as_the_top_s_blend_is
         assert_eq!(outcome, None, "{shape:?}: the foot is chamfered");
         let foot = part.history.steps().last().expect("a step").operations()[0];
 
-        for (high, corner, size, built) in [
+        // The walls gone, no edge is left between one and the foot.
+        for (high, corner, size, walls) in [
             (HIGH, CORNER, SIZE, true),
             (3.0, 4.5, 1.2, true),
             (HIGH, CORNER, 3.5, true),
             (2.5, CORNER, 3.5, false),
             (HIGH, CORNER, SIZE, true),
+            (CORNER, CORNER, CORNER, false),
+            (HIGH, CORNER, 3.5, true),
         ] {
             set(&mut part, HEIGHT, high);
             set(&mut part, ROUND, corner);
             set(&mut part, BLEND, size);
             let what = format!("{shape:?}, {high} high, corners of {corner}, by {size}");
             let around = around(corner);
-            let gone = match built {
-                true => taken_off(shape, size.min(corner), around),
-                false => 0.0,
-            } + taken_off(BlendShape::Chamfer, 0.4, around);
-            assert_eq!(
-                part.declined_because(top).is_none(),
-                built,
-                "{what}: the top"
-            );
-            assert_eq!(part.declined_because(foot), None, "{what}: the foot");
+            let mut gone = taken_off(shape, size.min(corner).min(high), around);
+            assert_eq!(part.declined_because(top), None, "{what}: the top");
+            let declined = part.declined_because(foot);
+            if walls {
+                gone += taken_off(BlendShape::Chamfer, 0.4, around);
+                assert_eq!(declined, None, "{what}: the foot");
+            } else {
+                assert!(
+                    matches!(declined, Some(Declined::Lost(_))),
+                    "{what}: the foot, {declined:?}"
+                );
+            }
             holds(&part, plate(high, corner) - gone, &what);
         }
     }
@@ -759,4 +783,106 @@ fn a_sketch_on_a_chamfer_s_flat_is_adrift_once_the_corners_beside_it_are_rounded
         recorded.u.cross(recorded.v)
     );
     assert_eq!(plane, recorded, "it is left on the plane it was drawn on");
+}
+
+#[test]
+fn a_blend_higher_than_the_plate_is_reduced_to_its_height_and_read_again_as_it_changes() {
+    let files = Memory::default();
+    let path = Path::new("/parts/Low plate.lpart");
+    for (plane_name, plane) in [("XY", WorkPlane::XY), ("YZ", WorkPlane::YZ)] {
+        for shape in SHAPES {
+            let edges = the_top_edges(&a_plate(plane), plane);
+            for (named, names) in [
+                ("a line", &edges[..1]),
+                ("an arc", &edges[1..2]),
+                ("all eight", &edges[..]),
+            ] {
+                let named = format!("{shape:?} on {plane_name} named by {named}");
+                let mut part = a_plate(plane);
+                let step = blended(&mut part, names, shape, &named);
+                let end = part.body().faces_end();
+                for (high, corner, asked) in [
+                    (2.0, CORNER, 2.5),
+                    (HIGH, CORNER, 2.5),
+                    (2.5, CORNER, 2.5),
+                    (0.7, CORNER, 2.5),
+                    (2.6, CORNER, 2.5),
+                    (CORNER, CORNER, 5.0),
+                    (4.0, CORNER, 5.0),
+                    (2.0, 5.5, 300.0),
+                ] {
+                    set(&mut part, HEIGHT, high);
+                    set(&mut part, ROUND, corner);
+                    set(&mut part, BLEND, asked);
+                    let what = format!("{named}, {high} high, corners of {corner}, by {asked}");
+                    let most = high.min(corner);
+                    says_it_was_reduced(&part, step, [asked, most], &what);
+                    let gone = taken_off(shape, asked.min(most), around(corner));
+                    holds(&part, plate(high, corner) - gone, &what);
+                    assert_eq!(part.body().faces_end(), end, "{what}: where numbers end");
+                }
+
+                let what = format!("{named}, saved and opened again");
+                (part.save(&files, path, at_nine()))
+                    .unwrap_or_else(|err| panic!("{what}: not written, {err:?}"));
+                let mut opened = PartDocument::load(&files, path)
+                    .unwrap_or_else(|err| panic!("{what}: does not open, {err:?}"));
+                says_it_was_reduced(&opened, step, [300.0, 2.0], &what);
+                let gone = taken_off(shape, 2.0, around(5.5));
+                holds(&opened, plate(2.0, 5.5) - gone, &what);
+                set(&mut opened, HEIGHT, 9.0);
+                says_it_was_reduced(&opened, step, [300.0, 5.5], &what);
+                let gone = taken_off(shape, 5.5, around(5.5));
+                holds(&opened, plate(9.0, 5.5) - gone, &what);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_sketch_on_a_wall_is_adrift_while_the_blend_takes_it_whole() {
+    for shape in SHAPES {
+        let mut part = a_plate(WorkPlane::XY);
+        let edges = the_top_edges(&part, WorkPlane::XY);
+        let run = blended(&mut part, &edges[1..2], shape, "the top");
+        let front = (0..part.body().faces_end())
+            .find(|&face| {
+                (part.body().plane_of(face))
+                    .is_some_and(|plane| plane.normal.distance(DVec3::NEG_Y) < NEAR)
+            })
+            .expect("the plate has a front");
+        let plane = part.body().plane_of(front).expect("the front is flat");
+        part.apply(Operation::CreateSketch {
+            plane: WorkPlane::from_face(&plane.corners, plane.normal, DVec3::Z),
+            on: Some(FaceAnchor {
+                face: front,
+                up: DVec3::Z,
+            }),
+        });
+        let on_it = part.sketches().len() - 1;
+        assert!(!part.is_adrift(on_it), "{shape:?}: laid on the front");
+        let level = plane.corners[0].y;
+
+        for (high, size, there) in [
+            (2.0, 2.5, false),
+            (HIGH, 2.5, true),
+            (CORNER, 5.0, false),
+            (4.0, 5.0, true),
+        ] {
+            set(&mut part, HEIGHT, high);
+            set(&mut part, BLEND, size);
+            let what = format!("{shape:?}, {high} high, by {size}");
+            assert_eq!(part.declined_because(run), None, "{what}");
+            assert_eq!(part.is_adrift(on_it), !there, "{what}: adrift");
+            assert_eq!(part.body().has_face(front), there, "{what}: the front");
+            let plane = part.sketches()[on_it].plane;
+            assert!(
+                plane.u.cross(plane.v).distance(DVec3::NEG_Y) < NEAR
+                    && (plane.origin.y - level).abs() < NEAR,
+                "{what}: the sketch was on the front at y = {level}, and stands at {} facing {}",
+                plane.origin,
+                plane.u.cross(plane.v)
+            );
+        }
+    }
 }

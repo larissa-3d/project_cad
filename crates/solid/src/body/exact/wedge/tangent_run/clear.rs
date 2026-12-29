@@ -13,6 +13,8 @@
 //!   two of the run's faces, but the run's own, stands in the ring: the rest of
 //!   an upright a hole cuts through further down does not. Every other edge of
 //!   those faces bounds another face as well;
+//!   Where the value is the height of the walls the uprights go whole, and the
+//!   edges of the foot, which the ring comes down to, are the blend's own;
 //! - every other face stands clear of the ring. A plane or a wall upright on
 //!   the flat face, or a plane level with it, that reached into the ring
 //!   without an edge of its own there would run on in it, raised or carried
@@ -29,6 +31,7 @@ use std::f64::consts::FRAC_1_SQRT_2;
 
 use glam::DVec3;
 
+use super::foot::Foot;
 use super::outline::Outline;
 use super::{Section, TangentRun};
 use crate::body::exact::wedge::reading::{SAMPLES, reaching};
@@ -36,13 +39,13 @@ use crate::body::exact::wedge::too_short;
 use crate::brep::{self, Curve, EdgeId, FaceId, Scale, Surface};
 
 /// Whether nothing of `body` but the run's own faces stands in the matter a
-/// blend of `value` takes off, nor nearer it than the kernel can set a cut
-/// back by.
+/// blend of `value` takes off, down to the `foot` where it reaches it, nor
+/// nearer it than the kernel can set a cut back by.
 pub(super) fn stands_clear(
     body: &brep::Body,
     run: &TangentRun,
     outline: &Outline,
-    value: f64,
+    (value, foot): (f64, Option<&Foot>),
     section: Section,
 ) -> bool {
     let own: BTreeSet<FaceId> = (run.sides.iter().map(|side| side.wall))
@@ -56,12 +59,16 @@ pub(super) fn stands_clear(
         outline,
         value,
         section,
+        rim: (foot.into_iter())
+            .flat_map(|foot| foot.edges.iter().map(|coedge| coedge.edge))
+            .collect(),
     };
-    let deep = run.corners.iter().all(|corner| {
-        let ends = body.edge(corner.upright).ends.into_iter().flatten();
-        let deepest = ends.map(|end| outline.depth(body.vertex(end).point));
-        !too_short(deepest.fold(0.0, f64::max) - value, body.scale())
-    });
+    let deep = foot.is_some()
+        || run.corners.iter().all(|corner| {
+            let ends = body.edge(corner.upright).ends.into_iter().flatten();
+            let deepest = ends.map(|end| outline.depth(body.vertex(end).point));
+            !too_short(deepest.fold(0.0, f64::max) - value, body.scale())
+        });
     deep && body.edge_ids().all(|edge| {
         between.contains(&edge)
             || body.uses(edge).iter().any(|(face, _)| !own.contains(face))
@@ -75,6 +82,8 @@ struct Ring<'a> {
     outline: &'a Outline,
     value: f64,
     section: Section,
+    /// The edges of the foot the blend comes down to.
+    rim: BTreeSet<EdgeId>,
 }
 
 impl Ring<'_> {
@@ -111,7 +120,8 @@ impl Ring<'_> {
             Surface::Spline(_) => return false,
         };
         if by_its_edges {
-            (held.loops.iter().flatten()).all(|coedge| self.is_clear_along(coedge.edge))
+            (held.loops.iter().flatten())
+                .all(|coedge| self.rim.contains(&coedge.edge) || self.is_clear_along(coedge.edge))
         } else {
             self.is_clear_of_a_box(face, axis)
         }

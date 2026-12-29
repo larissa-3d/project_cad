@@ -27,9 +27,9 @@ impl Body {
     /// edges — a line or an arc of the outline of a flat face whose walls stand
     /// square to it, each running on smoothly into the next — is cut off with
     /// the whole run, at `distance` or at the least radius of the corners the
-    /// matter is within, where it is no more than that (#1417), every face laid
-    /// answering to the one number (#1403). A drawing clipped behind a plane
-    /// names no edge: every name is gone, as [`Body::lost`] says.
+    /// matter is within (#1417) or the height of its walls (#1423), where that
+    /// is less, every face laid answering to the one number (#1403). A
+    /// drawing clipped behind a plane names no edge: every name is gone, as [`Body::lost`] says.
     pub fn chamfer(&self, edge: &EdgeName, distance: f64) -> Result<Chamfered, Declined> {
         self.chamfer_edges(slice::from_ref(edge), distance)
     }
