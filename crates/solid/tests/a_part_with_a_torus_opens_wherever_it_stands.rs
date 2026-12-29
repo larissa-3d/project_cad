@@ -41,7 +41,7 @@ use larissa_solid::soundness::{Random, closed, uncrossed};
 use larissa_solid::{Body, step};
 use step_reader::hand_written::{Head, a_quarter_of_a_rounded_bore, a_shaft_in_parts};
 use step_reader::held::{alone, faces, is_sound, moved_by_its_place, told};
-use step_reader::{carried, fixtures, turned};
+use step_reader::{carried, fixtures, turned, way};
 
 mod step_reader;
 
@@ -54,13 +54,6 @@ struct Part<'a> {
     text: &'a str,
     faces: usize,
     volume: f64,
-}
-
-fn way(random: &mut Random) -> DVec3 {
-    let z: f64 = random.between(-1.0, 1.0);
-    let around = random.between(0.0, TAU);
-    let across = (1.0 - z * z).sqrt();
-    DVec3::new(across * around.cos(), across * around.sin(), z)
 }
 
 /// A turn, and the way a part so turned is carried, square to where its Z

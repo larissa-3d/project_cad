@@ -42,18 +42,102 @@ enum Met {
     Doubtful,
 }
 
-impl Body {
-    /// The number of times the body wraps `point`: one inside its matter,
-    /// nought outside. A point on a face has no answer; one within `eps` of
-    /// a face is taken on whichever side it stands.
-    pub fn winding(&self, point: DVec3, eps: f64) -> Result<i32, Declined> {
-        let boxes = Boxes::of(self, eps);
+/// The rays cast through one body at one tolerance, its faces boxed once for
+/// all of them.
+pub(crate) struct Rays<'a> {
+    body: &'a Body,
+    boxes: Boxes<'a>,
+    eps: f64,
+}
+
+impl Rays<'_> {
+    /// As [`Body::winding`] tells it.
+    pub fn winding(&self, point: DVec3) -> Result<i32, Declined> {
         for direction in DIRECTIONS.map(|direction| DVec3::from(direction).normalize()) {
-            if let Some(winding) = self.cast(point, direction, eps, &boxes)? {
+            let cast = (self.body).cast(point, direction, self.eps, &self.boxes)?;
+            if let Some(winding) = cast {
                 return Ok(winding);
             }
         }
         Err(Declined::Tie)
+    }
+
+    /// How far the line from `origin`, a point of `face`, runs along the unit
+    /// `direction` before the first place it may meet a face at, infinite where
+    /// it meets none; nothing where another face, an edge of this one or another
+    /// place of it may stand within `room` of `origin` along the line, on either
+    /// side. A place the kernel cannot tell of — no further from an edge than the
+    /// body's corners may stand off theirs, at a graze, or in the box of a face
+    /// the line runs along — is one it may meet a face at, and leaves what is
+    /// nearer as it is.
+    pub fn clear_from(
+        &self,
+        face: FaceId,
+        origin: DVec3,
+        direction: DVec3,
+        room: f64,
+    ) -> Option<f64> {
+        let near = self.eps.max(self.body.scale.eps());
+        let mut nearest = f64::INFINITY;
+        let mut itself = false;
+        for other in self.body.face_ids() {
+            let Some([enters, leaves]) = self.boxes.span(other, origin, direction) else {
+                continue;
+            };
+            if leaves < -room || enters >= nearest {
+                continue;
+            }
+            let lying = self.body.face(other);
+            let surface = self.body.surface(lying.surface);
+            let found = match hits(surface, origin, direction, self.eps, self.body.scale) {
+                Hits::At(found) => found,
+                Hits::Along if enters <= room => return None,
+                Hits::Along => {
+                    nearest = enters;
+                    continue;
+                }
+            };
+            for (at, normal) in found.into_iter().flatten() {
+                if at < -room || at >= nearest {
+                    continue;
+                }
+                let place = origin + direction * at;
+                if self.boxes.misses(other, place) {
+                    continue;
+                }
+                let told = match self.body.locate(other, surface.parameters(place), near) {
+                    Ok(Location::Outside) => continue,
+                    Ok(Location::Inside) => normal.dot(direction).abs() >= GRAZING,
+                    Ok(Location::Boundary) | Err(_) => false,
+                };
+                if at > room {
+                    nearest = at;
+                } else if told && other == face && at.abs() <= self.eps && !itself {
+                    itself = true;
+                } else {
+                    return None;
+                }
+            }
+        }
+        Some(nearest)
+    }
+}
+
+impl Body {
+    /// The rays cast through the body at `eps`.
+    pub(crate) fn rays(&self, eps: f64) -> Rays<'_> {
+        Rays {
+            body: self,
+            boxes: Boxes::of(self, eps),
+            eps,
+        }
+    }
+
+    /// The number of times the body wraps `point`: one inside its matter,
+    /// nought outside. A point on a face has no answer; one within `eps` of
+    /// a face is taken on whichever side it stands.
+    pub fn winding(&self, point: DVec3, eps: f64) -> Result<i32, Declined> {
+        self.rays(eps).winding(point)
     }
 
     /// Every place the line through `origin` along `direction` passes through

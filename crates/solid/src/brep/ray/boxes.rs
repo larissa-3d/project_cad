@@ -71,23 +71,42 @@ impl<'a> Boxes<'a> {
         }
     }
 
+    /// The parameters the line through `origin` along `direction` enters and
+    /// leaves the box of a face at, past which [`Boxes::misses`] every place of
+    /// it; none where the line misses the box. An axis the line does not move
+    /// along divides by nought: infinite either way between the two sides of
+    /// the box, which leaves the span to the others, and one way outside them,
+    /// which leaves none.
+    pub fn span(&self, face: FaceId, origin: DVec3, direction: DVec3) -> Option<[f64; 2]> {
+        let [low, high] = self.whole(face);
+        let one = (low - self.margin - origin) / direction;
+        let other = (high + self.margin - origin) / direction;
+        let enters = one.min(other).max_element();
+        let leaves = one.max(other).min_element();
+        (enters <= leaves).then_some([enters, leaves])
+    }
+
+    /// The box of the whole of a face, with where it bulges past its boundary.
+    fn whole(&self, face: FaceId) -> [DVec3; 2] {
+        let rank = face.0 as usize;
+        let bounded = self.bounded[rank];
+        *self.bulged[rank].get_or_init(|| {
+            self.body
+                .bulges_held(face)
+                .into_iter()
+                .fold(bounded, |[low, high], bulge| {
+                    [low.min(bulge), high.max(bulge)]
+                })
+        })
+    }
+
     /// Whether `point` stands so far from a face that it can be neither in it
     /// nor within `eps` of its boundary.
     pub fn misses(&self, face: FaceId, point: DVec3) -> bool {
         let past = |[low, high]: [DVec3; 2]| {
             point.cmplt(low - self.margin).any() || point.cmpgt(high + self.margin).any()
         };
-        let rank = face.0 as usize;
-        let bounded = self.bounded[rank];
-        past(bounded)
-            && past(*self.bulged[rank].get_or_init(|| {
-                self.body
-                    .bulges_held(face)
-                    .into_iter()
-                    .fold(bounded, |[low, high], bulge| {
-                        [low.min(bulge), high.max(bulge)]
-                    })
-            }))
+        past(self.bounded[face.0 as usize]) && past(self.whole(face))
     }
 }
 

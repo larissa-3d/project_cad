@@ -111,9 +111,11 @@ Back to the [crate page](README.md).
 
 - The exact area of a face, read on its true surface along the same loops, anchors and floors as its
   flux, of the 1-form whose derivative is the area element — never off its triangles; none for a
-  mesh or a drawing clipped behind a plane (#1197)
+  mesh or a drawing clipped behind a plane (#1197); negative on a flat, a wall or a cone
+  turned over in its loops, which a STEP file is refused by before it is drawn, past what rounding
+  takes off it so far from the origin (#1346)
   File: `solid/src/brep/volume/area.rs`, `brep/volume.rs`, `solid/src/body.rs`
-  Way in: `brep::Body::area`, `Integrand`, `Meridian::integrating`, `Body::area_of`
+  Way in: `brep::Body::area`, `turned_over`, `Integrand`, `Meridian::integrating`, `Body::area_of`
 - What closes the boundary the volume and the areas are read over, where an edge ends short of its
   vertex or stands off a face that uses it: the stretch run on to the vertex, on every surface, and
   the strip from the edge to its foot on the face, along which such an edge is read; nothing where

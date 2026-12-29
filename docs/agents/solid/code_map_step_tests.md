@@ -97,6 +97,16 @@ Which parts and which forms of a STEP file are held, and by which test. The code
   `solid/tests/a_step_file_whose_circle_has_a_vertex_of_its_own_on_the_line_two_faces_touch_along_opens.rs`,
   `solid/tests/step_reader/touching_shells.rs`, `solid/tests/fixtures/export_the_touching_fixtures.py`
   Way in: `step::read`
+- Each face of a part read from a STEP file told to face out of its solid or into it wherever the
+  part stands, and where a ball, a cone, a ring or a line of the part touches the face at its
+  middle: the part opens as it was built, and with one face turned over it is refused by that face,
+  but for the round nose of a hole, which makes another solid of it; one of the several faces a ball
+  or a ring has on a part turned over is refused too, whichever axis the file writes its ball about,
+  and a part whose round hollows merely touch, or whose two balls or rings stand a hair apart, opens
+  (#1346, #1350)
+  File: `solid/tests/a_face_touched_at_its_middle_or_far_from_the_origin_is_told_to_face_out_or_in.rs`,
+  `solid/tests/step_reader/half_balls.rs`, `solid/tests/step_reader/rewritten.rs`
+  Way in: `step::read`, `Unread::FaceInsideOut`
 - A STEP file that bites back — a surface curve naming itself, two naming each other, a B-spline of
   an absurd degree or multiplicity, a rational B-spline weighing a pole by nought, by less than
   nought or past any number the machine holds, or one weight short of its poles, a trimmed curve

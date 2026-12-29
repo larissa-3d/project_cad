@@ -11,12 +11,14 @@
 
 pub mod bent_pipes;
 pub mod fixtures;
+pub mod half_balls;
 pub mod hand_written;
 pub mod held;
 pub mod loose_walls;
 mod measure;
 pub mod off_its_edges;
 pub mod parted_tops;
+pub mod rewritten;
 pub mod surface_curves;
 mod text;
 pub mod thin_features;
@@ -30,8 +32,10 @@ mod geometry;
 
 use std::collections::BTreeMap;
 use std::collections::btree_map::Entry;
+use std::f64::consts::TAU;
 
 use glam::{DQuat, DVec3};
+use larissa_solid::soundness::Random;
 
 use geometry::{Curve, Surface, at, boolean, list, number_of, reference};
 use text::{Exchange, Value, references};
@@ -548,6 +552,14 @@ pub fn carried(text: &str, by: DVec3) -> String {
 pub fn turned(text: &str, turn: DQuat) -> String {
     let points = laid_anew(text, "CARTESIAN_POINT", |point| turn * point);
     laid_anew(&points, "DIRECTION", |way| turn * way)
+}
+
+/// A direction drawn evenly over the sphere of them.
+pub fn way(random: &mut Random) -> DVec3 {
+    let z: f64 = random.between(-1.0, 1.0);
+    let around = random.between(0.0, TAU);
+    let across = (1.0 - z * z).sqrt();
+    DVec3::new(across * around.cos(), across * around.sin(), z)
 }
 
 /// `text` with the three numbers of every `kind` laid anew, whether it writes

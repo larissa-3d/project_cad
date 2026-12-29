@@ -38,10 +38,16 @@ impl Body {
     /// The exact solid a listing describes, its count past each of its
     /// faces, drawn as it is read: one the kernel cannot draw whole is
     /// declined, as a step's result is, and one whose corners stand off its
-    /// edges by more than the `widest` slack it may be given is refused.
+    /// edges by more than the `widest` slack it may be given is refused, as is
+    /// one with a face turned over in its loops, before it is drawn: what
+    /// comes of drawing it names no face.
     pub(crate) fn listed(listing: &Listing, widest: f64) -> Result<Body, Unlaid> {
         let exact = quietly(|| {
             let brep = brep::Body::listed(listing, widest)?;
+            if let Some(face) = brep.turned_over() {
+                let faces = brep.face(face).numbers.clone();
+                return Err(Unlaid::TurnedOver { faces });
+            }
             let drawn = Drawn::of(&brep);
             if !drawn.is_whole() {
                 return Err(Unlaid::Declined(Declined::Undrawn));

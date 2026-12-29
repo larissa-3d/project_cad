@@ -35,6 +35,7 @@ pub(super) use flush::flush;
 pub(super) use planes::{Place, Planes};
 pub(super) use squared::{Off, laid_exactly, leaning, squared};
 pub(super) use surfaces::Surfaces;
+pub(crate) use surfaces::gap;
 pub(super) use tangent::tangent;
 
 #[cfg(test)]

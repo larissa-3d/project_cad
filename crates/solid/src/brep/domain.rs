@@ -190,6 +190,24 @@ impl Body {
         Ok(inside::point_inside(
             &self.closed_traces(face)?,
             self.unrolled_at(face),
+            [0.5, 0.5],
+            0.0,
+        ))
+    }
+
+    /// Another such point, `shares` of the way across a strip of the face and
+    /// up a chord of it rather than halfway. A strip narrower than the body's
+    /// tolerance is passed over: every share of the way across it is one place.
+    pub(crate) fn point_inside_at(
+        &self,
+        face: FaceId,
+        shares: [f64; 2],
+    ) -> Result<Option<DVec2>, Declined> {
+        Ok(inside::point_inside(
+            &self.closed_traces(face)?,
+            self.unrolled_at(face),
+            shares,
+            self.scale.eps(),
         ))
     }
 
