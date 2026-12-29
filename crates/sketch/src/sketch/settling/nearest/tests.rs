@@ -33,6 +33,12 @@
 //! `a_point_stays_on_its_side_of_the_trait_its_distance_is_typed_to`,
 //! `a_point_on_the_trait_is_given_a_distance_to_it` and
 //! `a_point_held_on_one_trait_slides_along_it_to_its_distance_from_another`.
+//! The review of its first cure found a trait hung on what stays swung by one
+//! end, and so by which way it was drawn —
+//! `a_trait_hung_on_what_stays_is_not_swung_by_one_end`,
+//! `a_distance_to_a_trait_lands_the_same_whichever_way_the_trait_is_drawn` —
+//! and a trait with one end fixed keeps it —
+//! `a_distance_to_a_trait_with_one_end_fixed_leaves_that_end`.
 //! Its criteria are held in
 //! `crates/part/tests/the_width_of_a_slot_set_from_a_point_to_a_trait_is_changed.rs`.
 
@@ -520,5 +526,115 @@ fn a_point_held_on_one_trait_slides_along_it_to_its_distance_from_another() {
             corner + DVec2::splat(value),
             "the point held on the slope",
         );
+    }
+}
+
+/// A trait of 40 hung on the end of another of 30 that starts on the origin,
+/// or on a point fixed at (3, 4), and a free point 20 off it: drawn from the
+/// hung end, or towards it. The value typed, the hung end and the free one.
+fn retyped_to_a_hung_trait(fixed: bool, reversed: bool, value: f64) -> [DVec2; 2] {
+    let mut sketch = Sketch::new(WorkPlane::XY);
+    let (from, base) = match fixed {
+        true => {
+            let from = DVec2::new(3.0, 4.0);
+            let point = sketch.add_point(from);
+            sketch.add_constraint(Constraint::Fixed {
+                element: Element::Point(point),
+            });
+            (from, point)
+        }
+        false => (DVec2::ZERO, Sketch::ORIGIN),
+    };
+    let hung = sketch.add_point(from + DVec2::new(0.0, 30.0));
+    let free = sketch.add_point(from + DVec2::new(40.0, 30.0));
+    sketch.add_segment(base, hung);
+    let segment = match reversed {
+        true => sketch.add_segment(free, hung),
+        false => sketch.add_segment(hung, free),
+    };
+    let point = sketch.add_point(from + DVec2::new(10.0, 10.0));
+    let target = DimensionTarget::PointToSegment { point, segment };
+    sketch.set_dimension(target, 20.0, false);
+
+    type_value(&mut sketch, target, value);
+
+    assert_at(&sketch, base, from, "what the drawing hangs on");
+    [hung, free].map(|end| sketch.point(end) - from)
+}
+
+#[test]
+fn a_trait_hung_on_what_stays_is_not_swung_by_one_end() {
+    let mut swung = Vec::new();
+    for fixed in [false, true] {
+        for reversed in [false, true] {
+            for value in [5.0, 10.0, 12.0, 30.0] {
+                let [hung, free] = retyped_to_a_hung_trait(fixed, reversed, value);
+                // Before #1434 it leant by 17 degrees at most.
+                let lean = (free - hung).to_angle().to_degrees();
+                if lean.abs() > 20.0 {
+                    swung.push(format!(
+                        "fixed {fixed}, reversed {reversed}, {value}: leans by {lean:.1}, \
+                         from {hung} to {free}"
+                    ));
+                }
+            }
+        }
+    }
+    assert!(swung.is_empty(), "{}", swung.join("\n"));
+}
+
+#[test]
+fn a_distance_to_a_trait_lands_the_same_whichever_way_the_trait_is_drawn() {
+    let mut apart = Vec::new();
+    for value in [5.0, 10.0, 12.0, 30.0] {
+        for fixed in [false, true] {
+            let one = retyped_to_a_hung_trait(fixed, false, value);
+            let other = retyped_to_a_hung_trait(fixed, true, value);
+            if (0..2).any(|end| one[end].distance(other[end]) > SETTLED) {
+                apart.push(format!("hung, fixed {fixed}, {value}: {one:?}, {other:?}"));
+            }
+        }
+        for place in [DVec2::new(30.0, 60.0), DVec2::new(20.0, 20.0)] {
+            let ends = [DVec2::new(10.0, 40.0), DVec2::new(50.0, 40.0)];
+            let [one, other] = [false, true].map(|reversed| {
+                let mut sketch = Sketch::new(WorkPlane::XY);
+                let [left, right] = ends.map(|end| sketch.add_point(end));
+                let segment = match reversed {
+                    true => sketch.add_segment(right, left),
+                    false => sketch.add_segment(left, right),
+                };
+                let point = sketch.add_point(place);
+                let target = DimensionTarget::PointToSegment { point, segment };
+                sketch.set_dimension(target, 20.0, false);
+                type_value(&mut sketch, target, value);
+                [left, right, point].map(|point| sketch.point(point))
+            });
+            if (0..3).any(|at| one[at].distance(other[at]) > SETTLED) {
+                apart.push(format!("alone, from {place}, {value}: {one:?}, {other:?}"));
+            }
+        }
+    }
+    assert!(apart.is_empty(), "{}", apart.join("\n"));
+}
+
+#[test]
+fn a_distance_to_a_trait_with_one_end_fixed_leaves_that_end() {
+    let corner = DVec2::new(10.0, 40.0);
+    for off in [DVec2::new(10.0, -20.0), DVec2::new(20.0, 20.0)] {
+        for which in [0, 1] {
+            for value in [30.0, 10.0] {
+                let mut sketch = Sketch::new(WorkPlane::XY);
+                let (ends, segment, point) = a_point_off_a_trait(&mut sketch, corner, off);
+                sketch.add_constraint(Constraint::Fixed {
+                    element: Element::Point(ends[which]),
+                });
+                let target = DimensionTarget::PointToSegment { point, segment };
+
+                type_value(&mut sketch, target, value);
+
+                let drawn = corner + DVec2::new(40.0 * which as f64, 0.0);
+                assert_at(&sketch, ends[which], drawn, "the fixed end");
+            }
+        }
     }
 }

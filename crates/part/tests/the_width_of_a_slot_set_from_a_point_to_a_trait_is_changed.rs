@@ -13,6 +13,13 @@
 //!   `a_width_another_value_rules_out_is_refused_and_nothing_moves`,
 //!   `a_width_another_value_already_holds_is_only_read`
 //!
+//! The review of the first cure found a slot drawn from the origin still
+//! refused — `the_width_of_a_slot_drawn_from_the_origin_is_changed` — and a
+//! slot measured from the centre of an arc bent to a taper —
+//! `a_slot_measured_from_an_arc_s_centre_is_never_tapered`. A value that lands
+//! round a fixed side goes on leaving it —
+//! `a_width_that_lands_round_a_fixed_side_leaves_it_where_it_is`.
+//!
 //! What a value moves, and what it leaves, is held beside the settling:
 //! `crates/sketch/src/sketch/settling/nearest/tests.rs`.
 
@@ -22,7 +29,8 @@ use larissa_part::{
     Broken, DimensionOutcome, Formula, Outcome, PartDocument, Refused, VariableChange, VariableId,
 };
 use larissa_sketch::{
-    ArcId, Constraint, DimensionTarget, LaidFrom, LengthOutcome, PointId, SegmentId, WorkPlane,
+    ArcId, Constraint, DimensionTarget, Element, LaidFrom, LengthOutcome, PointId, SegmentId,
+    Sketch, WorkPlane,
 };
 
 const TOLERANCE: f64 = 1e-6;
@@ -43,6 +51,17 @@ const WHOLE: Tangencies = &[(0, NEAR), (0, FAR), (1, FAR), (1, NEAR)];
 /// end — at both where the second arc is held — and the variable `width` at 8.
 /// Drawn about `at`, turned by `turned`.
 fn drawn(held: Tangencies, turned: f64, at: DVec2) -> PartDocument {
+    drawn_with_its_near_line(held, turned, at, false)
+}
+
+/// The same, the near line drawn from its other end where it is `reversed`. A
+/// corner on the origin is the origin itself.
+fn drawn_with_its_near_line(
+    held: Tangencies,
+    turned: f64,
+    at: DVec2,
+    reversed: bool,
+) -> PartDocument {
     let date = "2026-01-02T09:00:00Z".parse().expect("a date");
     let mut document = PartDocument::new("Slot", date);
     document
@@ -55,10 +74,16 @@ fn drawn(held: Tangencies, turned: f64, at: DVec2) -> PartDocument {
         plane: WorkPlane::XY,
         on: None,
     });
-    let place =
-        |x: f64, y: f64| PointRef::New(at + DVec2::from_angle(turned).rotate(DVec2::new(x, y)));
+    let place = |x: f64, y: f64| {
+        let place = at + DVec2::from_angle(turned).rotate(DVec2::new(x, y));
+        match place.length() < TOLERANCE {
+            true => PointRef::Existing(Sketch::ORIGIN),
+            false => PointRef::New(place),
+        }
+    };
+    let side = if reversed { -6.0 } else { 6.0 };
     for (start, end) in [
-        (place(-6.0, -4.0), place(6.0, -4.0)),
+        (place(-side, -4.0), place(side, -4.0)),
         (place(6.0, 4.0), place(-6.0, 4.0)),
     ] {
         document.apply(Operation::AddSegment {
@@ -69,9 +94,10 @@ fn drawn(held: Tangencies, turned: f64, at: DVec2) -> PartDocument {
         });
     }
     let [near, far] = lines(&document);
+    let [left, right] = if reversed { [near[1], near[0]] } else { near };
     let ends = [
-        (place(6.0, 0.0), near[1], far[0]),
-        (place(-6.0, 0.0), far[1], near[0]),
+        (place(6.0, 0.0), right, far[0]),
+        (place(-6.0, 0.0), far[1], left),
     ];
     let arcs = held.iter().map(|(arc, _)| arc + 1).max().expect("an arc");
     for (center, start, end) in ends.into_iter().take(arcs) {
@@ -311,6 +337,140 @@ fn a_width_another_value_already_holds_is_only_read() {
                 "{held:?}, {value}"
             );
             assert_eq!(document.sketches()[0].points(), points, "{held:?}, {value}");
+        }
+    }
+}
+
+/// How far a line of `document` has turned since `before`, in degrees.
+fn turned_since(before: &PartDocument, document: &PartDocument, line: SegmentId) -> f64 {
+    let way = |document: &PartDocument| {
+        let (start, end) = document.sketches()[0].endpoints(line);
+        end - start
+    };
+    way(before).angle_to(way(document)).to_degrees().abs()
+}
+
+/// What an eye takes for a line lying as it did, in degrees.
+const AS_IT_LAY: f64 = 0.01;
+
+#[test]
+fn the_width_of_a_slot_drawn_from_the_origin_is_changed() {
+    let mut complaints = Vec::new();
+    for reversed in [false, true] {
+        let document = drawn_with_its_near_line(WHOLE, 0.0, DVec2::new(6.0, 4.0), reversed);
+        let [near, far] = lines(&document);
+        let free = near[usize::from(!reversed)];
+        let taken = |way: &str, target: DimensionTarget| {
+            let set = with_its_width(&document, target);
+            let mut found = Vec::new();
+            for value in [5.0, 7.0, 9.0, 12.0] {
+                let mut changed = set.clone();
+                let answer = typed(&mut changed, target, value);
+                if answer != LANDED {
+                    found.push(format!("{way}, {value}: {answer:?}"));
+                    continue;
+                }
+                let turned = [NEAR, FAR].map(|line| turned_since(&set, &changed, line));
+                let mut wrong = off(&changed, WHOLE, target, value);
+                if turned.iter().any(|turned| *turned > AS_IT_LAY) {
+                    wrong.push(format!("the sides turned by {turned:?} degrees"));
+                }
+                found.extend(wrong.iter().map(|wrong| format!("{way}, {value}: {wrong}")));
+            }
+            found
+        };
+        assert_eq!(
+            taken("point to point", between(free, far[0])),
+            Vec::<String>::new(),
+            "the drawing holds these widths, its sides lying as they do"
+        );
+        for (way, target) in [
+            (
+                "the far side's start to the near side",
+                to_the(NEAR, far[0]),
+            ),
+            (
+                "the near side's free end to the far side",
+                to_the(FAR, free),
+            ),
+        ] {
+            let found = taken(way, target);
+            complaints.extend(
+                found
+                    .iter()
+                    .map(|found| format!("near side reversed {reversed}, {found}")),
+            );
+        }
+    }
+    assert!(complaints.is_empty(), "{}", complaints.join("\n"));
+}
+
+/// Taken with both ends as wide and the sides parallel, or refused with
+/// nothing moved. Not asked of 4.2, nor of 8 from the left arc to the near
+/// side: those came out tapered before #1434 too.
+#[test]
+fn a_slot_measured_from_an_arc_s_centre_is_never_tapered() {
+    let mut complaints = Vec::new();
+    for at in [DVec2::new(30.0, 20.0), DVec2::ZERO] {
+        let document = drawn(WHOLE, 0.0, at);
+        for arc in 0..2 {
+            let centre = document.sketches()[0].arcs()[arc].center;
+            for side in [NEAR, FAR] {
+                let target = to_the(side, centre);
+                let mut set = document.clone();
+                assert_eq!(typed(&mut set, target, 4.0), LANDED);
+                for value in [3.0, 5.0, 6.0] {
+                    let what = format!("at {at}, arc {arc} to {side:?}, {value}");
+                    let mut changed = set.clone();
+                    let answer = typed(&mut changed, target, value);
+                    let sketch = &changed.sketches()[0];
+                    if answer != LANDED {
+                        assert_eq!(sketch.points(), set.sketches()[0].points(), "{what}");
+                        continue;
+                    }
+                    let radii = [0, 1].map(|arc| sketch.arc_radius(ArcId(arc)));
+                    let turned = [NEAR, FAR].map(|line| turned_since(&set, &changed, line));
+                    if (radii[0] - radii[1]).abs() > TOLERANCE
+                        || (turned[0] - turned[1]).abs() > AS_IT_LAY
+                    {
+                        complaints.push(format!(
+                            "{what}: ends of radius {radii:?}, sides turned by {turned:?} degrees"
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    assert!(complaints.is_empty(), "{}", complaints.join("\n"));
+}
+
+#[test]
+fn a_width_that_lands_round_a_fixed_side_leaves_it_where_it_is() {
+    let mut document = drawn(ONE, 0.3, DVec2::new(1.7, 5.3));
+    let [_, far] = lines(&document);
+    document.apply(Operation::Constrain {
+        sketch: 0,
+        constraint: Constraint::Fixed {
+            element: Element::Segment(FAR),
+        },
+    });
+    for end in far {
+        let target = to_the(NEAR, end);
+        let set = with_its_width(&document, target);
+        for value in [8.1, 7.9, 7.0, 9.0] {
+            let mut changed = set.clone();
+            assert_eq!(typed(&mut changed, target, value), LANDED, "{value}");
+            assert_eq!(
+                off(&changed, ONE, target, value),
+                Vec::<String>::new(),
+                "{value}"
+            );
+            for end in far {
+                let moved = changed.sketches()[0]
+                    .point(end)
+                    .distance(set.sketches()[0].point(end));
+                assert!(moved < TOLERANCE, "{value}: a fixed end moved by {moved}");
+            }
         }
     }
 }

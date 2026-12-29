@@ -6,7 +6,18 @@ use glam::DVec2;
 use super::{LengthOutcome, PointId, Sketch};
 use crate::constraints::DimensionTarget;
 use crate::precision::SOLVED;
-use crate::sketch::Element;
+use crate::sketch::{Element, SegmentId};
+
+/// A way a value may land as a movement: `far` taken by `shift`, `near` left
+/// where it is. No `far` leaves the whole movement to the solver.
+struct Carry {
+    near: PointId,
+    far: Vec<PointId>,
+    shift: DVec2,
+    /// Whether it is given up as soon as it leaves the solver something to
+    /// mend, or a point across the trait it is measured to.
+    only_clean: bool,
+}
 
 impl Sketch {
     /// The free point a value typed leaves where it is, for as long as it
@@ -32,27 +43,28 @@ impl Sketch {
         target: Option<DimensionTarget>,
         millimeters_per_unit: f64,
     ) -> LengthOutcome {
-        let Some((near, far)) =
-            target.and_then(|target| self.nearest_of(target, millimeters_per_unit))
-        else {
-            return self.resolve_keeping_places(millimeters_per_unit);
-        };
         let kept = self.shapes_now();
-        let tries = match far {
-            Some(_) => vec![far, None],
-            None => vec![None],
-        };
-        for far in tries {
-            let held: Vec<PointId> = far.iter().map(|(point, _)| *point).collect();
-            let still: Vec<PointId> = held.iter().copied().chain([near]).collect();
+        for carry in target
+            .and_then(|target| self.ways_to_land(target, millimeters_per_unit))
+            .unwrap_or_default()
+        {
+            let still: Vec<PointId> = carry.far.iter().copied().chain([carry.near]).collect();
             // Read on the drawing as it was: a point held on a trait keeps its
             // place along the trait before the value, not after it (#446).
             let shares = self.shares(&still, millimeters_per_unit);
-            if let Some((point, position)) = far {
-                self.stretch_to_the_value(near, point, position, millimeters_per_unit);
+            if !carry.far.is_empty() {
+                let sides = self.sides_measured_from();
+                self.stretch_to_the_value(&carry, millimeters_per_unit);
+                if carry.only_clean
+                    && (self.sides_measured_from() != sides
+                        || !self.leaves_nothing_to_mend(millimeters_per_unit))
+                {
+                    self.give_back(kept.clone());
+                    continue;
+                }
             }
-            self.held.stays = vec![near];
-            let landed = self.settle_held(held, Vec::new(), millimeters_per_unit);
+            self.held.stays = vec![carry.near];
+            let landed = self.settle_held(carry.far, Vec::new(), millimeters_per_unit);
             self.held.stays.clear();
             if landed {
                 self.keep_shares(&shares, &still, &[], millimeters_per_unit);
@@ -63,7 +75,21 @@ impl Sketch {
         self.resolve_keeping_places(millimeters_per_unit)
     }
 
-    /// Takes `far` to `to`, the shape it belongs to stretched along the way it
+    /// Which side of its trait each point measured to one stands on.
+    fn sides_measured_from(&self) -> Vec<bool> {
+        self.dimensions()
+            .iter()
+            .filter_map(|dimension| match dimension.target {
+                DimensionTarget::PointToSegment { point, segment } => {
+                    let (start, end) = self.endpoints(segment);
+                    Some((end - start).perp_dot(self.point(point) - start) > 0.0)
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Takes `far` by `shift`, the shape it belongs to stretched along the way it
     /// goes: what lies level with `near` or behind it stays, what lies level
     /// with `far` or beyond it goes the whole way, and what lies between goes
     /// part of it. A far side goes with its corner, and a height stays a
@@ -75,20 +101,15 @@ impl Sketch {
     /// move a corner nobody asked to move (#530).
     ///
     /// What stays for good does not move, and the solver takes it from there.
-    fn stretch_to_the_value(
-        &mut self,
-        near: PointId,
-        far: PointId,
-        to: DVec2,
-        millimeters_per_unit: f64,
-    ) {
-        let (from, shift) = (self.point(near), to - self.point(far));
+    fn stretch_to_the_value(&mut self, carry: &Carry, millimeters_per_unit: f64) {
+        let (near, far, shift) = (carry.near, carry.far[0], carry.shift);
+        let from = self.point(near);
         let reach = self.point(far) - from;
         let way = shift.try_normalize().unwrap_or(DVec2::ZERO);
         let way = way * way.dot(reach).signum();
         let span = reach.dot(way);
         if span < 1e-9 {
-            self.move_point(far, to);
+            self.move_all(&carry.far, shift);
             return;
         }
         let groups = self.shapes_joined();
@@ -116,9 +137,15 @@ impl Sketch {
 
         let stretched = self.shapes_now();
         self.give_back(drawn);
-        self.move_point(far, to);
+        self.move_all(&carry.far, shift);
         if !self.leaves_nothing_to_mend(millimeters_per_unit) {
             self.give_back(stretched);
+        }
+    }
+
+    fn move_all(&mut self, points: &[PointId], shift: DVec2) {
+        for point in points {
+            self.move_point(*point, self.point(*point) + shift);
         }
     }
 
@@ -167,17 +194,15 @@ impl Sketch {
             .collect()
     }
 
-    /// The point of a value that stays while it lands — the one nearest the
-    /// origin, or of two as near, the one drawn first — and where the value
-    /// puts the other, when it names a way to go. Measured to a trait, the
-    /// other is the point, on the side it is drawn on, or the trait's start
-    /// where the point is the one that stays (#1434). None when a point of it
-    /// already stays for good, which ranks above.
-    fn nearest_of(
+    /// The ways a value may land, in the order they are tried. What stays is
+    /// the point of it nearest the origin, or of two as near, the one drawn
+    /// first. None when a point of it already stays for good, which ranks
+    /// above.
+    fn ways_to_land(
         &self,
         target: DimensionTarget,
         millimeters_per_unit: f64,
-    ) -> Option<(PointId, Option<(PointId, DVec2)>)> {
+    ) -> Option<Vec<Carry>> {
         let (points, axis) = match target {
             DimensionTarget::Length(segment) => {
                 let line = self.segments()[segment.0];
@@ -191,37 +216,79 @@ impl Sketch {
             }
             _ => return None,
         };
-        let stays = self.points_that_stay();
-        if points.iter().any(|point| stays[point.0]) {
-            return None;
-        }
-        let near = self.nearest_the_origin(&points)?;
         let value = self.dimension_of(target)?.value / millimeters_per_unit.max(1e-9);
+        let stays = self.points_that_stay();
+        let near = self.nearest_the_origin(&points)?;
+        let left_to_the_solver = (!points.iter().any(|point| stays[point.0])).then(|| Carry {
+            near,
+            far: Vec::new(),
+            shift: DVec2::ZERO,
+            only_clean: false,
+        });
         if let DimensionTarget::PointToSegment { point, segment } = target {
-            let reach = self.point(point) - self.foot_on_segment(point, segment)?;
-            // A point on the trait is on neither side of it: the solver chooses.
-            if reach.length() < 1e-9 {
-                return Some((near, None));
+            let mut carries = self.carries_square_to(point, segment, value, &stays)?;
+            if near == point {
+                carries.reverse();
             }
-            let shift = reach.normalize() * value - reach;
-            let start = self.segments()[segment.0].start;
-            let far = match near == point {
-                true => (start, self.point(start) - shift),
-                false => (point, self.point(point) + shift),
-            };
-            return Some((near, Some(far)));
+            carries.retain(|carry| !carry.far.iter().any(|point| stays[point.0]));
+            carries.extend(left_to_the_solver);
+            return Some(carries);
         }
+        let left_to_the_solver = left_to_the_solver?;
         let other = points.into_iter().find(|point| *point != near)?;
         let span = self.point(other) - self.point(near);
-        let moved = match axis {
-            None => self.point(near) + span.try_normalize()? * value,
+        let shift = match axis {
+            None => span.try_normalize()? * value - span,
             Some(axis) => {
                 let along = span.dot(axis.direction());
                 let way = if along < 0.0 { -1.0 } else { 1.0 };
-                self.point(other) + axis.direction() * (way * value - along)
+                axis.direction() * (way * value - along)
             }
         };
-        Some((near, Some((other, moved))))
+        let carry = Carry {
+            near,
+            far: vec![other],
+            shift,
+            only_clean: false,
+        };
+        Some(vec![carry, left_to_the_solver])
+    }
+
+    /// The two ways a distance to a trait may land square to it: the point
+    /// goes, on the side it is drawn on, or the trait does (#1434). A shape
+    /// hung on what stays is not taken by a point of it: that would turn it.
+    fn carries_square_to(
+        &self,
+        point: PointId,
+        segment: SegmentId,
+        value: f64,
+        stays: &[bool],
+    ) -> Option<Vec<Carry>> {
+        let line = self.segments()[segment.0];
+        let ends = vec![line.start, line.end];
+        let reach = self.point(point) - self.foot_on_segment(point, segment)?;
+        // A point on the trait is on neither side of it: the solver chooses.
+        if reach.length() < 1e-9 {
+            return Some(Vec::new());
+        }
+        let shift = reach.normalize() * value - reach;
+        let groups = self.shapes_joined();
+        let turns = |far: PointId| {
+            groups[point.0] != groups[line.start.0] && self.hangs_on_what_stays(&groups, far, stays)
+        };
+        let the_point_goes = (!turns(point)).then_some(Carry {
+            near: self.nearest_the_origin(&ends)?,
+            far: vec![point],
+            shift,
+            only_clean: true,
+        });
+        let the_trait_goes = (!turns(line.start)).then_some(Carry {
+            near: point,
+            far: ends,
+            shift: -shift,
+            only_clean: true,
+        });
+        Some(the_point_goes.into_iter().chain(the_trait_goes).collect())
     }
 
     /// The point of `points` nearest the origin, or of two as near, the one
