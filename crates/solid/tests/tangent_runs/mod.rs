@@ -8,6 +8,7 @@
 // repository.
 #![allow(dead_code)]
 
+pub mod at_random;
 pub mod at_the_limit;
 pub mod in_the_way;
 pub mod needles;
@@ -504,6 +505,16 @@ impl Part {
         (top as usize, walls)
     }
 
+    /// How high the walls of the run are.
+    pub fn high(&self) -> f64 {
+        (self.rim - self.foot).abs()
+    }
+
+    /// Whether a blend of `value` takes the walls whole, down to the foot.
+    pub fn is_taken_to_its_foot(&self, value: f64) -> bool {
+        value >= self.high() - PLACE.max(1e-12 * self.reach())
+    }
+
     fn reach(&self) -> f64 {
         let (low, high) = self.body.bounds().expect("the part holds matter");
         low.abs().max(high.abs()).max_element()
@@ -524,8 +535,9 @@ impl Part {
     /// to the billionth, by a body exact, closed, uncrossed, written to STEP
     /// and read back; one face laid along each run, the lot answering to one
     /// new number; and every face there before still there under its own
-    /// number, the flat one and the walls set back by the value. Gives back
-    /// the part so blended.
+    /// number, the flat one and the walls set back by the value, but for walls
+    /// no higher than it, which are gone, the faces laid ending on the foot's
+    /// own edges. Gives back the part so blended.
     pub fn blended(&self, edges: &[EdgeName], blend: Blend, value: f64, what: &str) -> Part {
         self.reduced(edges, blend, [value, value], what)
     }
@@ -550,6 +562,30 @@ impl Part {
             laid.asked,
             laid.taken
         );
+        let after = self.less_a_blend(laid.body, (blend, value));
+        after.is_sound(what);
+        let solid = after.written(what);
+        let before = self.written(what);
+        let walls = if self.is_taken_to_its_foot(value) {
+            self.runs()
+        } else {
+            0
+        };
+        assert_eq!(
+            solid.faces + walls,
+            before.faces + self.runs(),
+            "{what}: one face more for each run, and one less for each wall gone"
+        );
+        self.leaves_its_faces(&after.body, (blend, value), what);
+        after.has_its_circles(&solid, value, what);
+        let top = self.faces().0;
+        self.comes_to_its_points([&before, &solid], (&after.body, top), (blend, value), what);
+        after
+    }
+
+    /// The part whose body is what a blend of `value` left of this one, with
+    /// what the arithmetic says it holds.
+    pub fn less_a_blend(&self, body: Body, (blend, value): (Blend, f64)) -> Part {
         let runs = 0..self.runs();
         let (across, back) = blend.across(value);
         let laid_on = |run: usize| across * self.length_back(run, back);
@@ -559,26 +595,13 @@ impl Part {
                 _ => (flat, round + laid_on(run)),
             }
         });
-        let after = Part {
-            body: laid.body,
+        Part {
+            body,
             volume: self.volume - self.taken_off(blend, value),
             curved: self.curved + rounds - self.round_walls(value),
             outline: self.outline.clone(),
             ..*self
-        };
-        after.is_sound(what);
-        let solid = after.written(what);
-        let before = self.written(what);
-        assert_eq!(
-            solid.faces,
-            before.faces + self.runs(),
-            "{what}: one face more for each run"
-        );
-        self.leaves_its_faces(&after.body, (blend, value), what);
-        after.has_its_circles(&solid, value, what);
-        let top = self.faces().0;
-        self.comes_to_its_points([&before, &solid], (&after.body, top), (blend, value), what);
-        after
+        }
     }
 
     /// Holds that the body keeps the rules every solid must: exact, holding
@@ -674,12 +697,36 @@ impl Part {
         let laid = runs.map(|run| across * self.length_back(run, back)).sum();
         expected.push((made[0], laid));
         let whole: f64 = expected.iter().map(|(_, area)| area).sum();
+        let to_the_foot = self.is_taken_to_its_foot(value);
         for (number, area) in expected {
+            if to_the_foot && walls.contains(&number) {
+                assert!(
+                    !after.has_face(number),
+                    "{what}: the wall {number} is there, where the blend is as high as it"
+                );
+                continue;
+            }
             let left = after.area_of(number);
             assert!(
                 left.is_some_and(|left| (left - area).abs() <= EXACT * whole),
                 "{what}: face {number} is left {left:?} of area, where the arithmetic gives {area}"
             );
+        }
+        if to_the_foot {
+            let foot = Part {
+                body: after.clone(),
+                outline: self.outline.clone(),
+                rim: self.foot,
+                foot: self.rim,
+                ..*self
+            };
+            for (run, edge) in foot.every_edge().iter().enumerate() {
+                assert!(
+                    (edge.between.iter()).any(|side| side[..] == [made[0] as u32]),
+                    "{what}: the foot's edge along run {run} is between {:?}, none of them laid",
+                    edge.between
+                );
+            }
         }
     }
 

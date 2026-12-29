@@ -104,9 +104,9 @@ impl Body {
             for coedge in face.loops.iter().flatten() {
                 for end in self.edge(coedge.edge).ends.into_iter().flatten() {
                     let on = &mut self.vertices[end.0 as usize].on;
-                    if end.0 >= before.vertices.len() as u32
-                        && let Err(at) = on.binary_search(&face.surface)
-                    {
+                    let added = end.0 >= before.vertices.len() as u32
+                        || face.surface.0 >= before.surfaces.len() as u32;
+                    if added && let Err(at) = on.binary_search(&face.surface) {
                         on.insert(at, face.surface);
                     }
                 }

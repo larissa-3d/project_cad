@@ -36,6 +36,14 @@ Back to the [`larissa_solid` index](README.md).
   tolerance of that radius comes to a point too; one a little wider would leave
   a sliver, and declines the step. A corner that turns away from the matter sets
   no limit.
+- **reduce it to the height of the walls** (#1423, `tangent_run/foot.rs`), where
+  that is less than the corners give, and by the same reading of a hair. Every
+  wall has to be of one height and to stand on a flat face level with the
+  run's, by one edge, with nothing else ending at its corners: a plate's
+  bottom, a pocket's floor, the wider face round a boss. The walls and the
+  uprights go, their numbers with them, and the blend ends on the edges they
+  stood on, which the foot keeps as they were. At a height that is the corners'
+  radius too, it comes to its points and to the foot at once.
 - **answer to one number**: every face laid is numbered where the steps'
   numbers ended, one face apiece. A step of one edge keeps one number in
   `larissa_part`, so that the faces after it are found again however many edges
@@ -81,14 +89,22 @@ a thin cylinder leaves on a cone along one of its rulings.
 The box is what declines too often: a leaning bore or pocket breaking out of the
 flat face beside the run, clear of it where its box is not.
 
+Down to the foot of the walls, the edges the blend ends on are its own. The
+faces of the foot are level with the run's, and so are read by their other
+edges: a hole through the plate, or a pit in its bottom, is held off the ring
+as anywhere, and what stands on the other side of the foot's edges, a pit beside
+a boss, is out of it.
+
 ## What it declines
 
 `Unsupported`, all read at the value taken: one that brings two set-backs
-together — half the width of a slot, a neck —, or as large as a wall is high; an
-arc left a sliver; something
+together — half the width of a slot, a neck —; one as large as a wall is high
+where the walls are of uneven height, or bored, or stand on a foot that leans, is
+blended already or is flush with another wall; an arc left a sliver; something
 else of the part in the matter taken off, or nearer than the shortest cut the
 kernel makes. Read as any other edge, and declined as a tangent chain is: a run
 that does not close, one to be filled in, one with a wall that leans or a cone
 in it, one past a corner where a fourth edge ends, edges of two runs, or of a
 run and others, in one step. The value is reduced to a round
-corner and to no other limit; what is to come is in #1204.
+corner and to the height of the walls, and to no other limit; what is to come is
+in #1204.

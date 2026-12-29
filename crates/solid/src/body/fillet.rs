@@ -26,10 +26,10 @@ impl Body {
     /// ended. An edge of a closed run of tangent edges — a line or an arc of
     /// the outline of a flat face whose walls stand square to it, each running
     /// on smoothly into the next — is rounded off with the whole run, at
-    /// `radius` or at the least radius of the corners the matter is within,
-    /// where it is no more than that (#1417), every face laid answering to the
-    /// one number (#1403). A drawing clipped behind a plane names no edge: every name is
-    /// gone, as [`Body::lost`] says.
+    /// `radius` or at the least radius of the corners the matter is within
+    /// (#1417) or the height of its walls (#1423), where that is less, every
+    /// face laid answering to the one number (#1403). A drawing
+    /// clipped behind a plane names no edge: every name is gone, as [`Body::lost`] says.
     pub fn fillet(&self, edge: &EdgeName, radius: f64) -> Result<Filleted, Declined> {
         self.fillet_edges(slice::from_ref(edge), radius)
     }
