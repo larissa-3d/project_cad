@@ -12,9 +12,9 @@
 //! - the uprights all reach deeper than the value, and no other edge between
 //!   two of the run's faces, but the run's own, stands in the ring: the rest of
 //!   an upright a hole cuts through further down does not. Every other edge of
-//!   those faces bounds another face as well;
-//!   Where the value is the height of the walls the uprights go whole, and the
-//!   edges of the foot, which the ring comes down to, are the blend's own;
+//!   those faces bounds another face as well. Where the value is the height of
+//!   the walls the uprights go whole, and the edges of the foot, which the ring
+//!   comes down to, are the blend's own;
 //! - every other face stands clear of the ring. A plane or a wall upright on
 //!   the flat face, or a plane level with it, that reached into the ring
 //!   without an edge of its own there would run on in it, raised or carried
