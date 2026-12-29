@@ -56,7 +56,10 @@ Back to the [`larissa_solid` index](README.md).
   their straight edges offer; beside a cone, also where the other face
   stands inside the hollow the cone's face leaves about its axis, or beyond
   a plane touching the cone along a ruling — a hex socket in a chamfered
-  head, a pocket beside a countersink, a block beside a point's slope.
+  head, a pocket beside a countersink, a block beside a point's slope; and
+  beside a torus, where it stands inside the hollow the torus's face leaves
+  about its axis — a hole or a post anywhere in the flat top of a rounded
+  shaft (#1402).
   Every leaf of the sixteen cases and
   of the campaign stands on a plane of the origin, so neither is needed to
   hold them.

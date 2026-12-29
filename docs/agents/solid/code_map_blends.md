@@ -82,6 +82,14 @@ Back to the [crate page](README.md).
   File: `solid/src/body/exact/wedge/circular.rs`
   Way in: `Circular`, `Exact::circular`, `Exact::turned_off`, `this_side`, `Exact::cornered_on`,
   `Exact::laid_alone`
+- A shaft rounded along its top, ours, turned and moved, or read from a file, and a plate rounded at
+  its corners and along its top, drilled, pocketed or joined to a post anywhere in the flat the round
+  leaves, each body written to STEP and read back; a hole a few tolerances from the round, one that
+  reaches it, and one that reaches a ring's inner side between the edges of its face, declined or
+  built right (#1402)
+  File: `solid/tests/a_rounded_shaft_or_plate_is_drilled_anywhere_in_its_flat_top.rs`,
+  `solid/tests/step_reader/rounded_plates.rs`
+  Way in: `Body::difference`, `Body::union`, `clear::round::in_the_hollow`
 
 | What one is after | File | Way in |
 | --- | --- | --- |

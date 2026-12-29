@@ -20,7 +20,8 @@
 //! A face on a sphere or a torus bulges between its edges, and a whole ball
 //! has none: its reach is read off the points of its surface that go
 //! furthest along the direction too, where they stand inside the face, and
-//! how far it stands from a line off the whole surface (#576).
+//! how far it stands from a line off the whole surface (#576); how near its
+//! own axis a torus's face stands is read off the face (#1402).
 //!
 //! A pair may also be let through where its faces touch rather than stand
 //! clear (#700): a band of a torus, bounded by circles about its axis, and a
@@ -115,7 +116,8 @@ pub(super) fn touching(operands: &Operands, pair: [SurfaceId; 2]) -> bool {
 /// a cone among the two, whether the other face stands inside the hollow
 /// the cone's face leaves about its axis, or beyond a plane touching the cone
 /// along a ruling; a sphere or a torus among the two, whether the other face
-/// stands beyond a plane touching the round, or inside a ring's hole.
+/// stands beyond a plane touching the round, or inside the hollow a torus's
+/// face leaves about its axis.
 ///
 /// A bore drilled through a hexagonal bar, past its far side, is told apart
 /// from that side's slanted neighbours only across its own axis, in the plane
@@ -163,7 +165,8 @@ fn apart(one: (&Body, FaceId), other: (&Body, FaceId), room: f64) -> bool {
                     in_the_hollow(cone, nappe, face, room) || beyond(cone, face, room)
                 }
                 Surface::Sphere(_) | Surface::Torus(_) => {
-                    round::in_the_hollow(surface, face, room) || round::beyond(surface, face, room)
+                    round::in_the_hollow(surface, nappe, face, room)
+                        || round::beyond(surface, face, room)
                 }
                 Surface::Plane(_) | Surface::Cylinder(_) | Surface::Elliptic(_) => false,
             })

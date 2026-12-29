@@ -148,11 +148,11 @@ Back to the [crate page](README.md).
 | --- | --- | --- |
 | A ray through a sphere by its quadratic, through a torus by the quartic bracketed between the critical points of its level, four hits at most and a graze doubtful (#576) | `solid/src/brep/ray/hits.rs` | `Hits::At` |
 
-- How far a round face stands from a line read off its surface, a face beyond or in the hollow of a
-  round passed apart, and which side of a coaxial pair a face stands on read from the rims — the
+- How far a round face stands from a line read off its surface, a face beyond a round or in the
+  hollow a torus's face leaves about its axis (#1402) passed apart, and which side of a coaxial pair a face stands on read from the rims — the
   surface whose meridian bends more towards the other's normal along a touching rim (#576)
   File: `solid/src/brep/combine/clear/round.rs`, `brep/selection/wrapped/above/round.rs`
-  Way in: `all_round`, `beyond`, `in_the_hollow`, `across_the_rims`, `rounded`, `bending_more`
+  Way in: `all_round`, `beyond`, `in_the_hollow`, `nearest`, `across_the_rims`, `rounded`, `bending_more`
 
 | What one is after | File | Way in |
 | --- | --- | --- |

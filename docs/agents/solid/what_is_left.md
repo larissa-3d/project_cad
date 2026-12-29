@@ -18,7 +18,8 @@ Left, in the order #497 set:
 - a torus against a plane at a slant or off its axis, a torus against a
   wall or a round of another axis, a sphere against a cone or a round of
   another axis off its centre, either against an elliptic wall: declined as unsupported
-  where the faces may cross — a sphere and a cylinder of another axis meet
+  where the faces may cross, as where a hole in a rounded shaft's flat top
+  reaches the round (#1314), one clear of it being built (#1402) — a sphere and a cylinder of another axis meet
   along the loops its rulings pierce it in, and are built (#805); a ring
   and a cylinder whose axis runs square to the ring's and right through its
   tube, and a ring and a plane through its centre leaning past the planes
