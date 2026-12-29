@@ -19,6 +19,16 @@
 //!   keeps the face and the edge it named whatever becomes of the run —
 //!   `what_is_laid_after_a_blended_run_keeps_its_face_and_its_edge_as_the_run_is_changed_or_declined`
 //!   and `the_foot_of_a_plate_blended_after_its_top_stays_blended_as_the_top_s_blend_is_changed`
+//!
+//! Closes #1417 — the whole transcription is in
+//! `crates/solid/tests/a_run_asked_for_more_than_its_least_corner_is_blended_at_that_corner_s_radius.rs`;
+//! this is the part's criterion.
+//! - The step replays by name, the limit read again when the corners change —
+//!   `a_blend_wider_than_the_plate_s_corners_is_reduced_to_them_and_read_again_as_they_change`,
+//!   which holds what the step says it was reduced to, on two planes and
+//!   through the file; and a sketch on the flat top keeps its face on both
+//!   sides of the limit, by
+//!   `what_is_laid_after_a_blended_run_keeps_its_face_and_its_edge_as_the_run_is_changed_or_declined`
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -297,6 +307,77 @@ fn a_plate_blended_by_the_name_of_one_edge_opens_again_as_it_was_saved_or_put_aw
     }
 }
 
+/// Holds what the step says of a value the corners do not give, and nothing
+/// where they give it.
+fn says_it_was_reduced(part: &PartDocument, step: u32, [asked, corner]: [f64; 2], what: &str) {
+    assert_eq!(part.declined_because(step), None, "{what}");
+    match part.reduced_at(step) {
+        None => assert!(
+            asked <= corner + NEAR,
+            "{what}: reduced, and it does not say so"
+        ),
+        Some(reduced) => assert!(
+            asked > corner && reduced.asked == asked && (reduced.taken - corner).abs() < NEAR,
+            "{what}: {reduced:?}"
+        ),
+    }
+}
+
+#[test]
+fn a_blend_wider_than_the_plate_s_corners_is_reduced_to_them_and_read_again_as_they_change() {
+    let files = Memory::default();
+    let path = Path::new("/parts/Plate.lpart");
+    for (plane_name, plane) in [("XY", WorkPlane::XY), ("YZ", WorkPlane::YZ)] {
+        for shape in SHAPES {
+            let edges = the_top_edges(&a_plate(plane), plane);
+            for (named, names) in [
+                ("a line", &edges[..1]),
+                ("an arc", &edges[1..2]),
+                ("all eight", &edges[..]),
+            ] {
+                let what = format!("{shape:?} on {plane_name} named by {named}");
+                let mut part = a_plate(plane);
+                set(&mut part, BLEND, 5.0);
+                let size = read(&part, BLEND);
+                let outcome = part.apply(Operation::Blend {
+                    edges: names.to_vec(),
+                    shape,
+                    size,
+                });
+                assert_eq!(outcome, None, "{what}: 5 is laid on corners of 3");
+                let step = part.history.steps().last().expect("a step").operations()[0];
+
+                for (high, corner, asked) in [
+                    (HIGH, CORNER, 5.0),
+                    (HIGH, 5.5, 5.0),
+                    (HIGH, CORNER, CORNER),
+                    (HIGH, 1.1, 5.0),
+                    (11.5, 7.0, 300.0),
+                    (HIGH, CORNER, SIZE),
+                    (HIGH, CORNER, 5.0),
+                ] {
+                    set(&mut part, HEIGHT, high);
+                    set(&mut part, ROUND, corner);
+                    set(&mut part, BLEND, asked);
+                    let what = format!("{what}, {high} high, corners of {corner}, by {asked}");
+                    says_it_was_reduced(&part, step, [asked, corner], &what);
+                    let gone = taken_off(shape, asked.min(corner), around(corner));
+                    holds(&part, plate(high, corner) - gone, &what);
+                }
+
+                let what = format!("{what}, saved and opened again");
+                (part.save(&files, path, at_nine()))
+                    .unwrap_or_else(|err| panic!("{what}: not written, {err:?}"));
+                let opened = PartDocument::load(&files, path)
+                    .unwrap_or_else(|err| panic!("{what}: does not open, {err:?}"));
+                says_it_was_reduced(&opened, step, [5.0, CORNER], &what);
+                let gone = taken_off(shape, CORNER, around(CORNER));
+                holds(&opened, plate(HIGH, CORNER) - gone, &what);
+            }
+        }
+    }
+}
+
 /// Draws a closed line through `corners`.
 fn a_polygon(part: &mut PartDocument, sketch: usize, corners: &[DVec2]) {
     let mut start = PointRef::New(corners[0]);
@@ -530,8 +611,11 @@ fn what_is_laid_after_a_blended_run_keeps_its_face_and_its_edge_as_the_run_is_ch
 
             for (high, corner, size, built) in [
                 (HIGH, CORNER, SIZE, true),
-                (HIGH, CORNER, 5.0, false),
-                (4.0, 0.5, SIZE, false),
+                (HIGH, CORNER, 5.0, true),
+                (HIGH, 5.5, 5.0, true),
+                (HIGH, CORNER, CORNER, true),
+                (4.0, 0.5, SIZE, true),
+                (2.0, CORNER, 5.0, false),
                 (4.0, CORNER, SIZE, true),
                 (7.0, 6.5, 2.25, true),
             ] {
@@ -540,7 +624,7 @@ fn what_is_laid_after_a_blended_run_keeps_its_face_and_its_edge_as_the_run_is_ch
                 set(&mut part, BLEND, size);
                 let what = format!("{what}, {high} high, corners of {corner}, by {size}");
                 let (declined, gone) = match built {
-                    true => (None, taken_off(shape, size, around(corner))),
+                    true => (None, taken_off(shape, size.min(corner), around(corner))),
                     false => (Some(Declined::Unsupported), 0.0),
                 };
                 assert_eq!(part.declined_because(run), declined, "{what}");
@@ -582,7 +666,8 @@ fn the_foot_of_a_plate_blended_after_its_top_stays_blended_as_the_top_s_blend_is
         for (high, corner, size, built) in [
             (HIGH, CORNER, SIZE, true),
             (3.0, 4.5, 1.2, true),
-            (HIGH, CORNER, 3.5, false),
+            (HIGH, CORNER, 3.5, true),
+            (2.5, CORNER, 3.5, false),
             (HIGH, CORNER, SIZE, true),
         ] {
             set(&mut part, HEIGHT, high);
@@ -591,7 +676,7 @@ fn the_foot_of_a_plate_blended_after_its_top_stays_blended_as_the_top_s_blend_is
             let what = format!("{shape:?}, {high} high, corners of {corner}, by {size}");
             let around = around(corner);
             let gone = match built {
-                true => taken_off(shape, size, around),
+                true => taken_off(shape, size.min(corner), around),
                 false => 0.0,
             } + taken_off(BlendShape::Chamfer, 0.4, around);
             assert_eq!(

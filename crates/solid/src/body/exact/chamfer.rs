@@ -151,7 +151,7 @@ impl Exact {
     /// a face the body held, but the edge's two, taken away whole.
     pub fn chamfered(&self, names: &[EdgeName], distance: f64) -> Result<(Exact, f64), Declined> {
         if let Some(blended) = self.blended_round(names, distance, Section::Flat)? {
-            return Ok((blended, distance));
+            return Ok(blended);
         }
         let (cut, taken, _) = self.cut_off(
             names,

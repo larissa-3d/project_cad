@@ -57,10 +57,15 @@
 //! Closes #1403 — the whole transcription is in
 //! `a_closed_run_of_tangent_edges_is_chamfered_or_rounded_whole.rs`; this is a
 //! decline pin it moved.
-//! - The declines that stay — the front of a block with four rounded corners,
-//!   declined here at 1 until the run it is part of was built, is still
-//!   declined at the corners' own radius and past it —
-//!   `a_chamfer_on_an_edge_running_on_tangentially_into_rounds_no_wider_than_it_is_declined_as_unsupported`
+//! - The declines that stay — no test: the front of a block with four rounded
+//!   corners, declined here at 1 until the run it is part of was built, and at
+//!   the corners' own radius and past it until #1417, is declined no more
+//!
+//! Closes #1417 — the whole transcription is in
+//! `a_run_asked_for_more_than_its_least_corner_is_blended_at_that_corner_s_radius.rs`;
+//! this is a decline pin it moved.
+//! - A chamfer asked for the corners' radius or more is made at that radius —
+//!   `a_chamfer_on_an_edge_running_on_tangentially_into_rounds_no_wider_than_it_is_made_at_their_radius`
 
 mod step_reader;
 
@@ -1347,7 +1352,7 @@ fn a_d_turned_about_the_vertical_gives_its_chamfer_the_same_distance() {
 }
 
 #[test]
-fn a_chamfer_on_an_edge_running_on_tangentially_into_rounds_no_wider_than_it_is_declined_as_unsupported()
+fn a_chamfer_on_an_edge_running_on_tangentially_into_rounds_no_wider_than_it_is_made_at_their_radius()
  {
     let rounded = raised(
         Contour {
@@ -1378,14 +1383,20 @@ fn a_chamfer_on_an_edge_running_on_tangentially_into_rounds_no_wider_than_it_is_
     );
     let edge = edge_between(&rounded, TOP, FRONT);
 
-    for distance in [2.0, 3.0] {
-        let declined = rounded.chamfer(&edge, distance).err();
+    let whole = (30.0 * 10.0 - (4.0 - PI) * 4.0) * 20.0;
+    let around = 2.0 * (30.0 + 10.0) - (8.0 - TAU) * 2.0;
+    let left = whole - 2.0 * (around - TAU * 2.0 / 3.0);
 
-        assert_eq!(
-            declined,
-            Some(Declined::Unsupported),
-            "{distance} asked: the front runs on into the corner rounds of 2 at both ends, and \
-             the chamfer of the whole run leaves them nothing in the top"
+    for distance in [2.0, 3.0] {
+        let what = format!("{distance} asked of a front running on into rounds of 2");
+        let chamfered = (rounded.chamfer(&edge, distance))
+            .unwrap_or_else(|declined| panic!("{what}: declined, {declined:?}"));
+
+        reduced(&chamfered, distance, 2.0, &what);
+        let volume = chamfered.body.volume();
+        assert!(
+            (volume - left).abs() <= 1e-9 * left,
+            "{what}: it holds {volume}, where the arithmetic gives {left}"
         );
     }
 }

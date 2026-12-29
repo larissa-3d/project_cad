@@ -12,14 +12,17 @@ use glam::{DVec2, DVec3};
 use super::{Section, TangentRun};
 use crate::body::exact::wedge::chain::ways;
 use crate::brep::{
-    self, Circle, Coedge, Cone, Curve, Cylinder, Declined, EdgeId, Face, Line, Plane, Surface,
-    Torus, VertexId,
+    self, Circle, Coedge, Cone, Curve, Cylinder, Declined, EdgeId, Face, Line, Plane, Sphere,
+    Surface, Torus, VertexId,
 };
 
 /// The body with the run blended at `value`, every face laid numbered
 /// `number`: each corner of the run gone for one on the flat face and one down
-/// the upright, the value from it both ways. Declined `Unsupported` where the
-/// run is so far from tangent that these do not lie on the faces they bound.
+/// the upright, the value from it both ways. An arc that comes to a point on
+/// the flat face ([`TangentRun::points`]) has that one corner there for both of
+/// its own, and a cone up to its apex or a piece of a ball. Declined
+/// `Unsupported` where the run is so far from tangent that these do not lie on
+/// the faces they bound.
 pub(super) fn laid(
     body: &brep::Body,
     run: &TangentRun,
@@ -28,14 +31,26 @@ pub(super) fn laid(
     number: u32,
 ) -> Result<brep::Body, Declined> {
     let down = -run.up * value;
+    let points = run.points(body, value);
     let mut laid = body.clone();
     let mut uprights: BTreeMap<EdgeId, EdgeId> = BTreeMap::new();
     let mut ends: Vec<[VertexId; 2]> = Vec::new();
     let mut across: Vec<Coedge> = Vec::new();
-    for corner in &run.corners {
-        let (at, back) = (body.vertex(corner.vertex).point, -corner.outward * value);
-        let between = [at + back, at + down];
-        let [set_back, lowered] = between.map(|point| laid.corner_added(point));
+    let count = run.sides.len();
+    let mut shared: Vec<(DVec3, VertexId)> = Vec::new();
+    for (rank, corner) in run.corners.iter().enumerate() {
+        let at = body.vertex(corner.vertex).point;
+        let point = [rank, (rank + count - 1) % count]
+            .into_iter()
+            .find_map(|side| points.get(&side).copied());
+        let back = point.map_or(-corner.outward * value, |point| point - at);
+        let between = [point.unwrap_or(at + back), at + down];
+        let set_back = match shared.iter().find(|(held, _)| Some(*held) == point) {
+            Some(&(_, held)) => held,
+            None => laid.corner_added(between[0]),
+        };
+        shared.extend(point.map(|point| (point, set_back)));
+        let lowered = laid.corner_added(between[1]);
         let edge = body.edge(corner.upright);
         let left = (edge.ends.ok_or(Declined::Unsupported)?)
             .map(|end| if end == corner.vertex { lowered } else { end });
@@ -59,7 +74,7 @@ pub(super) fn laid(
     }
 
     let mut faces = Vec::new();
-    let mut drawn_back: BTreeMap<EdgeId, [EdgeId; 2]> = BTreeMap::new();
+    let mut drawn_back: BTreeMap<EdgeId, [Option<EdgeId>; 2]> = BTreeMap::new();
     for (rank, side) in run.sides.iter().enumerate() {
         let next = (rank + 1) % run.sides.len();
         let along = Coedge {
@@ -67,27 +82,36 @@ pub(super) fn laid(
             forward: side.forward,
         };
         let outward = ways(body, along)[0].cross(run.up);
-        let start = laid.vertex(ends[rank][0]).point;
+        let start = body.vertex(run.corners[rank].vertex).point;
         let along_it = body.curve(body.edge(side.edge).curve);
-        let ([back, lowered], surface) = set_back(along_it, outward, start, run.up, value, section)
-            .ok_or(Declined::Unsupported)?;
+        let point = points.contains_key(&rank);
+        let ([back, lowered], surface) =
+            set_back(along_it, outward, start, run.up, (value, point), section)
+                .ok_or(Declined::Unsupported)?;
         let mut drawn = |curve: Curve, place: usize| {
             let [from, to] = [rank, next].map(|corner| ends[corner][place]);
             let ends = if side.forward { [from, to] } else { [to, from] };
             laid.edge_beside(side.edge, curve, ends)
         };
-        let edges = [drawn(back, 0), drawn(lowered, 1)];
+        let edges = [(!point).then(|| drawn(back, 0)), Some(drawn(lowered, 1))];
         drawn_back.insert(side.edge, edges);
-        let normal = surface.normal(surface.parameters(start));
+        let foot = laid.vertex(ends[rank][1]).point;
+        let normal = surface.normal(surface.parameters(foot));
         let turned = |coedge: Coedge| Coedge {
             forward: !coedge.forward,
             ..coedge
         };
-        let [top, foot] = edges.map(|edge| Coedge { edge, ..along });
+        let [top, foot] = edges.map(|edge| edge.map(|edge| Coedge { edge, ..along }));
+        let lap = [
+            top.map(turned),
+            Some(across[rank]),
+            foot,
+            Some(turned(across[next])),
+        ];
         faces.push(Face {
             surface: laid.surface_added(surface),
             flipped: normal.dot(outward + run.up) < 0.0,
-            loops: vec![vec![turned(top), across[rank], foot, turned(across[next])]],
+            loops: vec![lap.into_iter().flatten().collect()],
             numbers: vec![number],
             poles: Vec::new(),
         });
@@ -95,12 +119,16 @@ pub(super) fn laid(
 
     let kept = body.face_ids().map(|id| {
         let mut face = body.face(id).clone();
-        for coedge in face.loops.iter_mut().flatten() {
-            if let Some(&[set_back, lowered]) = drawn_back.get(&coedge.edge) {
-                coedge.edge = if id == run.top { set_back } else { lowered };
-            } else if let Some(&upright) = uprights.get(&coedge.edge) {
-                coedge.edge = upright;
-            }
+        for lap in &mut face.loops {
+            lap.retain_mut(|coedge| {
+                let left = match drawn_back.get(&coedge.edge) {
+                    Some([set_back, _]) if id == run.top => *set_back,
+                    Some([_, lowered]) => *lowered,
+                    None => uprights.get(&coedge.edge).copied().or(Some(coedge.edge)),
+                };
+                coedge.edge = left.unwrap_or(coedge.edge);
+                left.is_some()
+            });
         }
         face
     });
@@ -112,16 +140,16 @@ pub(super) fn laid(
 }
 
 /// What the blend of `value` bounds itself by along `curve`, an edge of the
-/// run whose wall faces `outward` at one end of it, and where it lies: the
-/// curve set back in the flat face, which faces `up` and holds `start` of it,
-/// the one down the wall, and the surface through both. None where the curve
-/// is no line nor circle.
+/// run whose wall faces `outward` at `start`, one end of it, and where it lies:
+/// the curve set back in the flat face, which faces `up`, the one down the
+/// wall, and the surface through both, a cone to its apex or a ball where the
+/// first is but a `point`. None where the curve is no line nor circle.
 fn set_back(
     curve: &Curve,
     outward: DVec3,
     start: DVec3,
     up: DVec3,
-    value: f64,
+    (value, point): (f64, bool),
     section: Section,
 ) -> Option<([Curve; 2], Surface)> {
     let (back, down) = (-outward * value, -up * value);
@@ -139,13 +167,20 @@ fn set_back(
         }
         Curve::Circle(circle) => {
             let out = outward.dot(start - circle.center).signum();
-            let radius = circle.radius - out * value;
+            let radius = if point {
+                0.0
+            } else {
+                circle.radius - out * value
+            };
             let set_back = Circle { radius, ..*circle };
             let center = circle.center + down;
             let lowered = Circle { center, ..*circle };
             let [top, foot] = [DVec2::new(0.0, radius), DVec2::new(-value, circle.radius)];
             let surface = match section {
                 Section::Flat => Surface::Cone(Cone::through(circle.center, up, [top, foot])),
+                Section::Round if point => {
+                    Surface::Sphere(Sphere::through(circle.center, up, -value, value))
+                }
                 Section::Round => {
                     let tube = DVec2::new(-value, radius);
                     let middle = tube + DVec2::new(1.0, out) * (value * FRAC_1_SQRT_2);

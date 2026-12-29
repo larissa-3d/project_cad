@@ -1,9 +1,12 @@
 //! What a chamfer or a fillet of a run of tangent edges must not break
 //! (#1403): a run with something else of the part in its way is declined, or
 //! built at the volume the arithmetic leaves, never built wrong; and a value
-//! as large as a corner it takes matter from, a run that does not close, one
-//! to be filled, and an edge ending where a sharp third edge ends or more than
-//! three edges do stay declined `Unsupported`. Found in review: a needle of a
+//! as wide as half a slot, a run that does not close, one to be filled, and an
+//! edge ending where a sharp third edge ends or more than three edges do stay
+//! declined `Unsupported`. A value as large as a corner the matter is within,
+//! declined here until #1417, is reduced to it, and held in
+//! `a_run_asked_for_more_than_its_least_corner_is_blended_at_that_corner_s_radius.rs`.
+//! Found in review: a needle of a
 //! void whose spike slipped past the guard, and the volume of a chamfer almost
 //! as wide as the corners it goes round, read wrong far from the origin. The
 //! criteria are transcribed in
@@ -281,37 +284,10 @@ fn a_run_with_another_part_of_the_outline_s_own_room_taken_is_declined() {
 }
 
 #[test]
-fn a_blend_as_large_as_a_corner_it_takes_matter_from_or_larger_is_declined() {
-    let block = Part::block(ground(), rounded_rectangle([20.0, 16.0], 3.0), HIGH);
-    let one_small = Part::block(
-        ground(),
-        rounded(
-            &Contour::rectangle(DVec2::ZERO, DVec2::new(20.0, 16.0)).corners,
-            &[3.0, 3.0, 0.5, 3.0],
-        ),
-        HIGH,
-    );
-    let slotted = Part::block(ground(), slot(), HIGH);
-    let bracket_pocket = Part::pocketed(ground(), bracket(4.0), 5.0);
-    for (what, part, values) in [
-        ("corners of 3", &block, [3.0, 5.0]),
-        ("one corner of 0.5", &one_small, [0.5, 0.8]),
-        ("a slot 8 wide", &slotted, [4.0, 5.0]),
-        ("a pocket round a corner of 4", &bracket_pocket, [4.0, 4.5]),
-    ] {
-        for value in values {
-            no_edge_blended(part, value, what);
-        }
-    }
-    for blend in BOTH {
-        let value = 3.0 - 1e-10;
-        never_wrong(
-            &block,
-            &[block.edge(1)],
-            (blend, value),
-            [block.taken_off(blend, value), 0.0],
-            "corners of 3, a blend a hair under them",
-        );
+fn a_blend_as_wide_as_half_a_slot_or_wider_is_declined() {
+    let part = Part::block(ground(), slot(), HIGH);
+    for value in [4.0, 5.0] {
+        no_edge_blended(&part, value, "a slot 8 wide");
     }
 }
 
@@ -616,12 +592,15 @@ fn declined_or_weighed_right(
     let mut built = 0;
     for blend in BOTH {
         let what = format!("{what}, {blend:?} of {value}");
-        let expected = part.volume - part.taken_off(blend, value);
         match blend.on(&part.body, &[part.edge(0)], value) {
             Err(Declined::Unsupported) => {}
             Err(declined) => faults.push(format!("{what}: {declined:?}")),
             Ok(laid) => {
                 built += 1;
+                if !part.may_take(value, laid.taken) {
+                    faults.push(format!("{what}: taken at {}", laid.taken));
+                }
+                let expected = part.volume - part.taken_off(blend, laid.taken);
                 let off = (laid.body.volume() - expected).abs() / expected;
                 if off > ALMOST {
                     faults.push(format!("{what}: its volume is {off:.1e} off"));

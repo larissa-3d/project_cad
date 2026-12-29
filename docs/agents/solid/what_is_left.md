@@ -42,9 +42,10 @@ Left, in the order #497 set:
 - an exact STEP;
 - a chamfer and a fillet on a curved edge: a closed run of tangent lines and
   arcs cut off round a flat face is done (#1403,
-  [`blend_a_tangent_run.md`](blend_a_tangent_run.md)); a run asked more than it
-  gives, one that does not close and one to fill in are left (#1204). On
-  straight edges both are done
+  [`blend_a_tangent_run.md`](blend_a_tangent_run.md)), at the least radius of its
+  round corners where it is asked more (#1417); a run whose walls, neck, slot or
+  a hole in the flat face gives less, one that does not close and one to fill
+  in are left (#1204). On straight edges both are done
   — one edge (#696, #697), one ending alone at a convex corner of four or
   more edges (#943), and some of those ending there (#942), several at once
   (#698), edges meeting at a convex corner (#699), stopping at the wall of a

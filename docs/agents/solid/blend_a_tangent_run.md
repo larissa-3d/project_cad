@@ -26,6 +26,16 @@ Back to the [`larissa_solid` index](README.md).
   by two such sections, a copy of the edge set back and one lowered. The flat
   face and the walls keep their surface and their number; `Body::relaid`
   checks that every face touched holds its edges.
+- **reduce the value to the least round corner** (#1417, `tangent_run/most.rs`,
+  `Outline::taken`): asked for as much as the least radius of the corners the
+  matter is within, or more, or less by no more than the shortest cut the kernel
+  makes, the whole run is blended at that radius, and `taken` is the radius
+  itself. The arc set back is a point there, the middle of the corner: a chamfer
+  lays a cone up to its apex, a fillet a piece of a ball whose pole it is, and
+  the flat face keeps a sharp corner where four edges end. An arc within the
+  tolerance of that radius comes to a point too; one a little wider would leave
+  a sliver, and declines the step. A corner that turns away from the matter sets
+  no limit.
 - **answer to one number**: every face laid is numbered where the steps'
   numbers ended, one face apiece. A step of one edge keeps one number in
   `larissa_part`, so that the faces after it are found again however many edges
@@ -40,11 +50,13 @@ The checks on a body laid read its loops, not whether two of its faces cross:
 a tunnel through the matter taken off would be kept, a wrong body with no
 word. Two questions are answered before anything is laid.
 
-- **Does the run leave itself room?** (`tangent_run/outline.rs`) An arc with
-  the matter within it has to be wider than the value, and the outline set back
+- **Does the run leave itself room?** (`tangent_run/most.rs`) An arc with
+  the matter within it has to come to a point or keep a radius, and the outline set back
   by the value has to stay further than it from every piece of the outline but
   the one it was set back from and the two next to that one, which cannot come
-  nearer: they are tangent and turn a quarter at most each.
+  nearer: they are tangent and turn a quarter at most each. Two pieces set back
+  to one point part from each other there as the sine of what the outline turns
+  between them, and are read so beside it (`Outline::parts_from`).
 - **Is the matter taken off matter alone?** (`tangent_run/clear.rs`) It is a
   ring, each point of which stays in it when raised to the flat face or carried
   straight out to the walls. A face reaching into it without an edge there
@@ -71,11 +83,12 @@ flat face beside the run, clear of it where its box is not.
 
 ## What it declines
 
-`Unsupported`: a value as large as a round corner it takes matter from, or
-that brings two set-backs together, or as large as a wall is high; something
+`Unsupported`, all read at the value taken: one that brings two set-backs
+together — half the width of a slot, a neck —, or as large as a wall is high; an
+arc left a sliver; something
 else of the part in the matter taken off, or nearer than the shortest cut the
 kernel makes. Read as any other edge, and declined as a tangent chain is: a run
 that does not close, one to be filled in, one with a wall that leans or a cone
 in it, one past a corner where a fourth edge ends, edges of two runs, or of a
-run and others, in one step. The value is never reduced to what the run gives.
-What is to come is in #1204.
+run and others, in one step. The value is reduced to a round
+corner and to no other limit; what is to come is in #1204.
