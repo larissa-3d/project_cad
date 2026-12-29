@@ -24,8 +24,10 @@ Back to the [crate page](README.md).
   along its rulings: the other wall as a quadric, the zeros of `D` sorted into loops, nodes and a
   contact, the curve seen on either wall, the snap onto a touch (#577)
   File: `solid/src/brep/meet/ruled.rs`, `brep/meet/kept.rs`, `brep/meet/ruled/configured.rs`,
-  `ruled/local.rs`, `ruled/quadric.rs`, `ruled/seen.rs`, `ruled/met.rs`, `brep/relation/conical.rs`
-  Way in: `Ruled`, `Ruled::steadiness`, `Ruled::configured`, `Quadric`, `Lap`, `nearest_approaches`,
+  `ruled/local.rs`, `ruled/quadric.rs`, `ruled/seen.rs`, `ruled/met.rs`,
+  `ruled/base.rs`, `brep/relation/conical.rs`
+  Way in: `Ruled`, `Ruled::steadiness`, `Ruled::configured`,
+  `Ruled::local_base`, `Quadric`, `Lap`, `nearest_approaches`,
   `Meet::winds_round`
 - A cone pair declined rather than built: a ruling along the other wall's axis, a hair off coaxial,
   an apex within the box on the other wall; and, built where the body's drawing holds, a hole in the flank of a

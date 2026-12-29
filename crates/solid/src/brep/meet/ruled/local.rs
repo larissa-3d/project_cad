@@ -51,8 +51,9 @@ impl Ruled {
     pub fn local(&self, lap: &Lap, t: f64) -> [DVec2; 2] {
         let (theta, theta1, root, ratio) = self.root_at(lap, t);
         let terms = self.terms(theta);
-        let l = self.solved(&terms, root);
-        let pull = terms.a[1] * l * l + terms.b[1] * l + terms.c[1];
+        let from = self.solved(&terms, root);
+        let l = self.base + from;
+        let pull = terms.a[1] * from * from + terms.b[1] * from + terms.c[1];
         let by_a_node = self
             .doubles
             .iter()
@@ -61,7 +62,7 @@ impl Ruled {
             Some(ratio) => -pull * ratio,
             None if root != 0.0 && !by_a_node => -pull * theta1 / root,
             None => {
-                let step = 1e-7;
+                let step = 1e-5;
                 let around = |t: f64| {
                     let (theta, _, root, _) = self.root_at(lap, t);
                     self.solved(&self.terms(theta), root)

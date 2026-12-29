@@ -14,8 +14,9 @@
 
 use glam::{DVec2, DVec3};
 
+use super::Integrand;
 use super::closing::{Reading, Run, across};
-use super::{GAUSS_LEGENDRE, Integrand};
+use super::quadrature::GAUSS_LEGENDRE;
 use crate::brep::surface::{SplineSurface, Surface};
 use crate::brep::trace::Cast;
 

@@ -42,7 +42,23 @@ Back to the [`larissa_solid` index](README.md).
   apex, is anchored at the edge starting nearest the apex
   (`brep/volume/cone.rs`): read from the foot, as far off as the
   origin, the angle a rounding moves on the tiny circle left of a round
-  corner was worth a hundred-thousandth of a plate (#1403).
+  corner was worth a hundred-thousandth of a plate (#1403). A cylinder or an
+  elliptic wall a cone meets is read from beside its face as a plane is (#1419);
+  any other counts its heights from the foot.
+- **The curve a cone meets another wall along is read in panels that settle**
+  (#1419, `brep/volume/quadrature.rs`). It is read at the angle about the cone's
+  axis, and where it passes a hair from the apex that angle turns nearly half way
+  round within the hair, so nearly all its length is run through in slivers of
+  the parameter as narrow as the hair. Panels laid ahead miss them: each is cut
+  in two until the rule on it and on its halves agree, to 1e-12 of what the whole
+  stretch adds without its sign, or to a few roundings of the distance to the
+  origin where that is more. The flux, the area, the shares and a length all go
+  through `integrated`, and past `CUTS` they are no number, never a wrong one.
+  The places of that curve are read far from the origin too: the terms of its
+  equation are counted from the apex or from beside the other wall, not from the
+  ruling's foot, from which they are the square of the distance and cancel
+  (`brep/meet/ruled/base.rs`). Two walls that touch, laid a hair off by the
+  rounding of that distance, are read as touching.
 - **A face or an edge of a free form is read by its shadow** (#1415,
   `brep/volume/spline.rs`), the trace of [`free_forms.md`](free_forms.md). A patch
   has no closed form, so its 1-form is `−(∫ g dv) du`, `g` what a unit of its

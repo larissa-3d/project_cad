@@ -18,6 +18,7 @@
 //! loop passes twice, going straight through; one standing alone is a
 //! contact.
 
+mod base;
 mod configured;
 mod local;
 mod met;
@@ -64,7 +65,6 @@ pub(super) const ACROSS_A_NODE: f64 = 1e-4;
 /// wider share would take it along the rulings nearly parallel to the other
 /// wall too, where `A` all but vanishes and that rounding shows.
 const AT_THE_FOOT: f64 = 1e-10;
-
 /// One closed component: a span of `θ` its two roots run over and join at
 /// the ends of, or a whole turn round the cone on one root.
 #[derive(Clone, Debug, PartialEq)]
@@ -90,8 +90,14 @@ pub(super) struct Ruled {
     /// The simple zeros of `D`, where two roots join, and the double ones.
     pub zeros: Vec<f64>,
     pub doubles: Vec<f64>,
+    /// The double zeros `D` does not quite come to nought at, each with what it
+    /// reads there: how far off a touch the walls were laid.
+    residues: Vec<[f64; 2]>,
     /// Every angle where `D` turns, a touch within reach or not.
     pub turning: Vec<f64>,
+    /// The length along the ruling `A`, `B` and `C` are counted from, as
+    /// [`Ruled::local_base`] says.
+    base: f64,
     /// The greatest size of `D`'s terms round the cone.
     size: f64,
 }
@@ -140,7 +146,9 @@ impl Ruled {
             contact: None,
             zeros: Vec::new(),
             doubles: Vec::new(),
+            residues: Vec::new(),
             turning: Vec::new(),
+            base: 0.0,
             size: 0.0,
         }
     }
@@ -185,6 +193,7 @@ impl Ruled {
             return None;
         }
         let mut ruled = Ruled::unread(cone, other)?;
+        ruled.base = ruled.local_base();
         ruled.laid();
         Some(ruled)
     }
@@ -201,16 +210,6 @@ impl Ruled {
         ]
     }
 
-    pub fn terms(&self, theta: f64) -> Terms {
-        let (sin, cos) = theta.sin_cos();
-        let cone = &self.cone;
-        let radial = cone.u * cos + cone.v * sin;
-        let turned = cone.v * cos - cone.u * sin;
-        let foot = cone.origin + cone.axis * cone.foot.x + radial * cone.foot.y;
-        let [d, d1] = self.ruling(theta);
-        self.other.along([foot, turned * cone.foot.y], [d, d1])
-    }
-
     pub(super) fn discriminant(&self, theta: f64) -> [f64; 2] {
         self.terms(theta).discriminant()
     }
@@ -224,7 +223,7 @@ impl Ruled {
             })
             .collect();
         self.size = samples.iter().map(|s| s.2).fold(0.0, f64::max);
-        let rounding = ROUNDING * self.size;
+        let rounding = self.rounding();
         let mut doubles = Vec::new();
         let mut zeros = Vec::new();
         let mut turning = Vec::new();
@@ -256,6 +255,11 @@ impl Ruled {
         doubles.sort_by(f64::total_cmp);
         doubles.dedup_by(|one, other| angle_between(*one, *other) <= NEAR_A_NODE);
         self.zeros = zeros;
+        if self.base != 0.0 {
+            self.residues = (doubles.iter())
+                .map(|&double| [double, self.discriminant(double)[0]])
+                .collect();
+        }
         self.doubles = doubles;
         self.turning = turning;
         self.configured();
@@ -274,10 +278,10 @@ impl Ruled {
     fn root(&self, theta: f64, sign: f64) -> f64 {
         let terms = self.terms(theta);
         let [discriminant, _] = terms.discriminant();
-        self.solved(&terms, sign * discriminant.max(0.0).sqrt())
+        self.base + self.solved(&terms, sign * discriminant.max(0.0).sqrt())
     }
 
-    /// The root `l` of `A l² + B l + C` given `√D` signed, the form free of
+    /// The root of `A l² + B l + C`, from `base`, given `√D` signed, the form free of
     /// cancellation, or by the ruling's foot the one free of `C`.
     fn solved(&self, terms: &Terms, root: f64) -> f64 {
         let (a, b, c) = (terms.a[0], terms.b[0], terms.c[0]);
@@ -336,8 +340,10 @@ impl Ruled {
     /// root.
     pub fn touching(&self, theta: f64) -> DVec3 {
         let terms = self.terms(theta);
-        self.cone
-            .point(DVec2::new(theta, -terms.b[0] / (2.0 * terms.a[0])))
+        self.cone.point(DVec2::new(
+            theta,
+            self.base - terms.b[0] / (2.0 * terms.a[0]),
+        ))
     }
 
     /// The double roots at the angles where `D` turns, those on the nappe.
@@ -346,7 +352,7 @@ impl Ruled {
             .iter()
             .filter_map(|&theta| {
                 let terms = self.terms(theta);
-                let l = -terms.b[0] / (2.0 * terms.a[0]);
+                let l = self.base - terms.b[0] / (2.0 * terms.a[0]);
                 (l >= self.cone.apex_at()).then(|| self.cone.point(DVec2::new(theta, l)))
             })
             .collect()
