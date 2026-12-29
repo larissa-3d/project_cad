@@ -1,9 +1,12 @@
+use egui::{Rect, Vec2, pos2, vec2};
 use larissa_part::{Hold, Holder, PartDocument};
 
 use crate::lang::Catalogue;
-use crate::screens::sketch_pill::BOTTOM_BELOW_THE_EDGE;
-use crate::ui::theme::tokens::SPACING_L;
+use crate::ui::theme::tokens::{SPACING_L, SPACING_M, SPACING_XXL};
 use crate::wording::hold;
+
+/// How much nearer than its gap a pill may stand by the rounding of a place.
+const TOUCHING: f32 = 0.01;
 
 /// Whether the user stopped the models that work here.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -72,20 +75,36 @@ fn held(lang: &Catalogue, part: &PartDocument, by: Holder, held: Hold) -> ModelP
     }
 }
 
-/// The part of `view` whose top centre a pill that wide stands at: to the left
-/// of `another`, or under it when the view is too narrow for the two.
-pub fn beside(another: egui::Rect, width: f32, view: egui::Rect) -> egui::Rect {
-    let middle = another.left() - SPACING_L - width / 2.0;
-    if middle - width / 2.0 < view.left() {
-        return under(view, 1);
-    }
-    let half = middle - view.left();
-    egui::Rect::from_x_y_ranges(middle - half..=middle + half, view.y_range())
-}
-
-/// What is left of `view` under that many rows of pills.
-pub fn under(view: egui::Rect, rows: usize) -> egui::Rect {
-    let mut under = view;
-    under.min.y += rows as f32 * BOTTOM_BELOW_THE_EDGE;
-    under
+/// Where a pill of that size stands: as high as it finds room from the bottom of
+/// `above` down, the pill before it, clear of what is `taken`, and there as close
+/// as it can to the middle of that one, or of the view for the first.
+pub fn room_for(size: Vec2, above: Option<Rect>, view: Rect, taken: &[Rect]) -> Rect {
+    let middle = above.unwrap_or(view).center().x;
+    let first = above.map_or(view.top(), |above| above.bottom()) + SPACING_XXL;
+    let under = taken.iter().map(|other| other.bottom() + SPACING_M);
+    let mut tops: Vec<f32> = under.filter(|top| *top > first).collect();
+    tops.sort_by(f32::total_cmp);
+    tops.insert(0, first);
+    let standing = |left: f32, top: f32| Rect::from_min_size(pos2(left, top), size);
+    let inside = view.shrink(SPACING_M);
+    let beside = |top: f32| {
+        let beside = taken
+            .iter()
+            .flat_map(|other| [other.left() - SPACING_L - size.x, other.right() + SPACING_L]);
+        let mut free: Vec<Rect> = [middle - size.x / 2.0]
+            .into_iter()
+            .chain([inside.left(), inside.right() - size.x])
+            .chain(beside)
+            .map(|left| standing(left, top))
+            .filter(|pill| {
+                let around = pill.expand2(vec2(SPACING_L, SPACING_M) - Vec2::splat(TOUCHING));
+                inside.contains_rect(*pill) && !taken.iter().any(|other| around.intersects(*other))
+            })
+            .collect();
+        let away = |pill: &Rect| (pill.center().x - middle).abs().round();
+        free.sort_by(|one, other| away(one).total_cmp(&away(other)));
+        free.first().copied()
+    };
+    let found = tops.into_iter().find_map(beside);
+    found.unwrap_or_else(|| standing(middle - size.x / 2.0, first))
 }

@@ -34,6 +34,14 @@ pub enum Refusal {
     ChangedSince { version: u64, changed: String },
     #[error("nothing was done, the user took {0} back: you hold nothing any more")]
     TakenBack(String),
+    /// A hold that is no more, and what else is news to the model: one refusal
+    /// for both.
+    #[error("{unheld}; the part changed too, now at version {version}: {changed}")]
+    UnheldAndChanged {
+        unheld: Box<Refusal>,
+        version: u64,
+        changed: String,
+    },
     #[error(transparent)]
     HoldLost(#[from] HoldLost),
     #[error(transparent)]

@@ -16,8 +16,9 @@
 //! at, or refused by `ChangedSince`: what it was told of is not said again. On
 //! the screen the part it saw is given back by the application, `Beside::seen`;
 //! in a file the session has it, and the sentence still says "changed outside".
-//! A part that goes from the screen to its file or back is met anew, its
-//! version with it, as #1369 has it.
+//! A part that goes from its file to the screen is met with the version it has
+//! there; what the user changed as it went is told all the same, which wants the
+//! real file and is held in `crates/app/tests/a_model_waits_for_the_hand.rs`.
 //!
 //! - in every report, and up at every change alone —
 //!   `every_report_says_the_version`
@@ -26,8 +27,13 @@
 //! - a hold is asked on names that may be old, and is refused so too; a release
 //!   never is, and tells nothing —
 //!   `a_hold_is_refused_as_a_change_is_and_a_release_is_not`
-//! - what only looks is never refused, and counts as having seen —
-//!   `what_only_looks_is_answered_and_counts_as_having_seen`
+//! - what only looks is never refused, and counts as having seen: on the screen
+//!   by a note whose `changed` is the lines of it, once, and in a file by
+//!   `read_again`; nothing is noted of an eye opened —
+//!   `what_only_looks_is_answered_and_counts_as_having_seen`,
+//!   `what_only_looks_says_what_the_user_changed`
+//! - a step taken back, then the part changed, is one refusal that says both —
+//!   `taken_back_then_changed_is_told_by_one_refusal`
 //! - `the_model_s_own_changes_are_never_refused`
 //! - with a step held, a change further down is a note and no refusal —
 //!   `under_a_hold_a_change_further_down_goes_through_with_a_note`; one before
@@ -47,7 +53,7 @@ use an_application_running::by_hand::{
 use an_application_running::either_place::{
     Placed, a_plate_a_square_and_a_slab, answer_of, everywhere,
 };
-use an_application_running::{on_the_screen, says};
+use an_application_running::{on_the_screen, says, sentence};
 use larissa_mcp::Report;
 use serde_json::{Value, json};
 
@@ -198,6 +204,74 @@ fn what_only_looks_is_answered_and_counts_as_having_seen() {
             assert!(before < now, "{}, {name}: {before}, {now}", placed.place());
             placed.done("draw_circle", a_circle(2));
         }
+    }
+}
+
+/// The lines a note tells of what the user changed, whatever it is called.
+fn told_to_have_changed(report: &Report) -> Vec<Value> {
+    let notes = notes_of(report);
+    notes
+        .iter()
+        .filter_map(|note| note["changed"].as_array().cloned())
+        .flatten()
+        .collect()
+}
+
+#[test]
+fn what_only_looks_says_what_the_user_changed() {
+    for (name, arguments) in [
+        ("read_part", json!({})),
+        ("describe_part", json!({})),
+        ("look_at_part", json!({"views": ["top"]})),
+        (
+            "export_step",
+            json!({"path": "/exports/b.step", "overwrite": true}),
+        ),
+    ] {
+        for held in [false, true] {
+            let (mut model, application) = on_the_screen(&a_plate_a_square_and_a_slab());
+            model.done("describe_part", json!({}));
+            if held {
+                model.done("hold", json!({"step": "sketch 2"}));
+            }
+            application.by_hand(an_undo);
+            application.by_hand(a_circle_in(0));
+
+            let told = told_to_have_changed(&model.done(name, arguments.clone()));
+
+            let what = format!("{name}, held: {held}: {told:?}");
+            assert_eq!(told.len(), 2, "{what}");
+            let undone = told[0].as_str().expect("a line");
+            says(undone, &["undone: step 8: extrude, sketch 3"]);
+            says(told[1].as_str().expect("a line"), &["circle, sketch 1"]);
+            let again = model.done(name, arguments.clone());
+            assert!(told_to_have_changed(&again).is_empty(), "{what}, twice");
+            model.done("draw_circle", a_circle(2));
+        }
+    }
+
+    let (mut model, application) = on_the_screen(&a_block_with_a_section());
+    model.done("describe_part", json!({}));
+    application.by_hand(|part| part.open_section_by_hand(0));
+    let looked = model.done("describe_part", json!({}));
+    assert!(looked.notes.is_empty(), "an eye alone: {looked:?}");
+}
+
+#[test]
+fn taken_back_then_changed_is_told_by_one_refusal() {
+    for step in ["sketch 2", "step 8"] {
+        let (mut model, application) = on_the_screen(&a_plate_a_square_and_a_slab());
+        model.done("hold", json!({ "step": step }));
+        application.takes_back();
+        application.by_hand(an_undo);
+        let steps = application.steps();
+
+        let said = sentence(&mut model, "draw_circle", a_circle(2));
+
+        says(&said, &["the user", "back", "undone: step 8: extrude"]);
+        assert_eq!(application.steps(), steps, "refused, and done");
+        let drawn = model.done("draw_circle", a_circle(2));
+        assert!(drawn.notes.is_empty(), "{step}: {drawn:?}");
     }
 }
 

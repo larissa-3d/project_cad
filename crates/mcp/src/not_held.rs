@@ -18,8 +18,9 @@ pub enum HoldLost {
     ToAnother(String),
     #[error("nothing was done, what you held is gone from the part: you hold nothing any more")]
     Gone,
-    #[error("nothing was done, the user is in the sketch you held: you hold nothing any more")]
+    #[error("nothing was done, the user is in what you held: you hold nothing any more")]
     OpenOnTheScreen,
+    /// By the user, or with the application it was on the screen of.
     #[error("nothing was done, the part was closed and opened again: you hold nothing any more")]
     PartClosed,
 }

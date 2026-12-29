@@ -35,6 +35,14 @@ pub enum Question {
         /// not know.
         #[serde(default)]
         held: Option<Held>,
+        /// Whether an application was given that hold already: one that finds
+        /// nothing of it then lays it no more, the part it was on having gone.
+        #[serde(default)]
+        laid: bool,
+        /// The file of the part as the session last worked on it there, said
+        /// once as the work comes to the screen: what the model knows of it.
+        #[serde(default, with = "base64::if_any")]
+        known: Option<Vec<u8>>,
     },
     /// The command under way is no longer wanted. It has no answer of its own:
     /// that of `Do` tells whether it came in time.
@@ -77,7 +85,9 @@ impl From<Refusal> for Answer {
     fn from(refusal: Refusal) -> Self {
         let said = refusal.to_string();
         match refusal {
-            Refusal::TakenBack(_) | Refusal::HoldLost(_) => Self::TakenBack(said),
+            Refusal::TakenBack(_) | Refusal::UnheldAndChanged { .. } | Refusal::HoldLost(_) => {
+                Self::TakenBack(said)
+            }
             _ => Self::Refused(said),
         }
     }

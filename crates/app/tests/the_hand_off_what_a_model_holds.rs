@@ -8,9 +8,13 @@
 //!   under it, a fillet reopened, a section shown, reopened or deleted, and
 //!   anything at all with the whole part held. Refused as it opens, not once
 //!   the user has worked in it
-//! - `ctrl_z_on_what_is_held_asks_and_no_changes_nothing`: « Annuler » and
-//!   Escape alike
-//! - `interrupted_the_model_loses_its_hold_and_the_undo_is_done`
+//! - `with_the_whole_part_held_the_hand_is_kept_off_each_kind_of_step`: the same
+//!   gestures, and an extrusion reopened
+//! - `ctrl_z_on_what_is_held_asks_and_no_changes_nothing`: « Laisser continuer »
+//!   and Escape alike; no button of the question reads « Annuler », which is the
+//!   undo's name
+//! - `interrupted_the_model_loses_its_hold_and_the_undo_is_done`, the model being
+//!   told both by one refusal
 //! - `redoing_going_back_and_compacting_ask_too`: compacting asks this first, then
 //!   its own question
 //! - `a_command_waits_while_the_question_is_asked`: what would be undone does not
@@ -23,7 +27,7 @@
 //! hold.interrupt_title  Interrompre le modèle ?
 //! hold.interrupt_body   Le modèle travaille sur {what}.
 //! hold.interrupt        Interrompre
-//! hold.leave_it         Annuler
+//! hold.leave_it         Laisser continuer
 //! ```
 //! The refusal is the one the variables say already, by « variables.held », with
 //! the names of here: « l'extrusion 1 » and no longer « l'étape 4 de
@@ -37,7 +41,8 @@ use std::time::Duration;
 
 use a_model_beside::held::{
     LINES, a_circle_in, a_model_holding, a_model_on, click_near, double_click_the_row,
-    fold_the_history, held, held_off, lines_held, the_part, the_part_with_a_section, working_at,
+    fold_the_history, held, held_off, lines_held, reopen_the_lost_post, the_part,
+    the_part_with_a_post_lost, the_part_with_a_section, working_at,
 };
 use a_model_beside::{
     AModel, Gate, ON_THE_TOP, a_sketch_of_the_model_s, answered, in_the_file, the_block,
@@ -50,6 +55,7 @@ use meeting::Meeting;
 use serde_json::{Value, json};
 
 const QUESTION: &str = "Interrompre le modèle ?";
+const LEAVE_IT: &str = "Laisser continuer";
 
 type Hand = fn(&mut App);
 
@@ -133,6 +139,27 @@ fn gestures() -> Vec<Gesture> {
     ]
 }
 
+/// The same with the whole part held, and an extrusion reopened.
+fn gestures_on_the_whole_part() -> Vec<Gesture> {
+    let reopened = Gesture {
+        called: "an_extrusion",
+        part: the_part_with_a_post_lost,
+        hold: Value::Null,
+        what: "",
+        hand: reopen_the_lost_post,
+    };
+    let of_a_step = gestures().into_iter();
+    let each = of_a_step
+        .filter(|gesture| gesture.hold["step"].is_string())
+        .chain([reopened]);
+    each.map(|gesture| Gesture {
+        hold: json!({"whole_part": true}),
+        what: "la pièce entière",
+        ..gesture
+    })
+    .collect()
+}
+
 /// What went wrong with that gesture, nothing when it was refused in words.
 fn not_held_off(gesture: Gesture) -> Vec<String> {
     let Gesture {
@@ -142,7 +169,8 @@ fn not_held_off(gesture: Gesture) -> Vec<String> {
         what,
         hand,
     } = gesture;
-    let (test, at) = (format!("held_off_{called}"), Meeting::new());
+    let kept = hold["step"].as_str().unwrap_or("all").replace(' ', "_");
+    let (test, at) = (format!("held_off_{called}_{kept}"), Meeting::new());
     let (mut app, model) = a_model_on(&test, &at, part());
     let rounded = json!({"edges": ["edge 1"], "shape": "fillet", "size": 2});
     model.done(&mut app, "blend_edges", rounded);
@@ -158,6 +186,10 @@ fn not_held_off(gesture: Gesture) -> Vec<String> {
         (!driver::reads(&app, &said), "nothing says why"),
         (driver::a_sketch_is_open(&app), "a sketch is open"),
         (driver::reads(&app, "Rayon :"), "the fillet is reopened"),
+        (
+            driver::the_extrusion_panel_is_open(&app),
+            "the extrusion is reopened",
+        ),
         (
             driver::a_button_reads(&app, "Inverser"),
             "the section is reopened",
@@ -182,11 +214,18 @@ fn a_gesture_on_what_is_held_does_nothing_and_says_so() {
 }
 
 #[test]
+fn with_the_whole_part_held_the_hand_is_kept_off_each_kind_of_step() {
+    let gestures = gestures_on_the_whole_part();
+    let wrong: Vec<String> = gestures.into_iter().flat_map(not_held_off).collect();
+    assert!(wrong.is_empty(), "\n  {}", wrong.join("\n  "));
+}
+
+#[test]
 fn ctrl_z_on_what_is_held_asks_and_no_changes_nothing() {
     let (test, at) = ("ctrl_z_asks", Meeting::new());
     let (mut app, model) = a_model_holding(test, &at, "sketch 3");
     let answers: [Hand; 2] = [
-        |app| answer(app, "Annuler"),
+        |app| answer(app, LEAVE_IT),
         |app| driver::press(app, egui::Key::Escape),
     ];
 
@@ -216,10 +255,13 @@ fn interrupted_the_model_loses_its_hold_and_the_undo_is_done() {
     assert_eq!(what_stands(test, "Bloc").len(), 8, "the line is undone");
     assert!(held(&app).is_empty() && lines_held(&app).is_empty());
     let said = model.refused(&mut app, "draw_circle", a_circle_in(3));
-    assert_eq!(said, Refusal::TakenBack("sketch 3".to_string()).to_string());
+    for word in ["the user", "sketch 3", "back", "undone: step 9: line"] {
+        assert!(said.contains(word), "« {word} » is not said: {said}");
+    }
+    model.done(&mut app, "draw_circle", a_circle_in(3));
     driver::press_with_command(&mut app, egui::Key::Z);
     assert!(!asks(&app), "nothing is held any more");
-    assert_eq!(what_stands(test, "Bloc").len(), 7);
+    assert_eq!(what_stands(test, "Bloc").len(), 8, "the circle is undone");
 }
 
 /// Sketch 3 is held, its line undone: 8 steps in effect, and one to redo.
@@ -253,7 +295,7 @@ fn redoing_going_back_and_compacting_ask_too() {
 
         hand(&mut app);
         assert!(asks(&app), "{way}: {:?}", driver::said(&app));
-        answer(&mut app, "Annuler");
+        answer(&mut app, LEAVE_IT);
         assert_eq!(what_stands(&test, "Bloc").len(), 8, "{way}");
         assert_eq!(driver::steps(&app).len(), 9, "{way}");
         assert_eq!(held(&app), ["l'esquisse 3"], "{way}");
@@ -283,7 +325,7 @@ fn a_command_waits_while_the_question_is_asked() {
 
     assert_eq!(said, Refusal::UserBusy(Busy::InAPanel).to_string());
     assert!(asks(&app), "the question went away by itself");
-    answer(&mut app, "Annuler");
+    answer(&mut app, LEAVE_IT);
     model.done(&mut app, "draw_circle", a_circle_in(3));
 }
 

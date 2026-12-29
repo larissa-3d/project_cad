@@ -63,7 +63,7 @@ impl<F: Files + Folders> Workplace for Session<F> {
         let held = asked(part)?;
         let told = held.told(part);
         self.is_still_wanted()?;
-        self.held = Some(held);
+        (self.held, self.laid) = (Some(held), false);
         self.done_here(Report::answering(told), None)
     }
 
@@ -238,7 +238,10 @@ impl<F: Files> Session<F> {
     /// The part is on the screen no more: the application wrote its file on the
     /// way out, and that is no change made behind the model's back.
     fn read_from_its_file(&mut self) -> Result<(), Refusal> {
-        if let Some(Open::OnTheScreen { path, mm_per_unit }) = &self.open {
+        if let Some(Open::OnTheScreen {
+            path, mm_per_unit, ..
+        }) = &self.open
+        {
             let read = OnDisk::open(&self.files, path.clone(), *mm_per_unit, (self.clock)())
                 .map_err(|error| Refusal::LostOnDisk(error.into()))?;
             self.untold = None;
@@ -274,10 +277,7 @@ impl<F: Files> Session<F> {
         self.let_go();
         let mut report = opened(&shown.name, &shown.path, shown.reference);
         report.done = Some(Where::OnTheScreen);
-        self.open = Some(Open::OnTheScreen {
-            path: shown.path,
-            mm_per_unit: shown.mm_per_unit,
-        });
+        self.goes_on_the_screen(shown);
         Ok(report)
     }
 }

@@ -14,7 +14,7 @@ use crate::screens::model_pill::Asks;
 use crate::screens::part_tree::TreeAction;
 use crate::screens::part_tree::state::About;
 use crate::screens::ribbon::Ribbon;
-use crate::screens::viewport::ViewportState;
+use crate::screens::viewport::{ViewportState, cube_rect};
 use crate::{commands, wording};
 
 /// What of the open part a gesture reaches beside the document.
@@ -34,8 +34,8 @@ pub(super) fn settle(
     mut around: Around<'_>,
 ) -> bool {
     let mut changed = false;
-    let free = (view, part.editor.active_sketch().is_some());
-    match models.show_the_pills(ui.ctx(), free, part.document, part.lang) {
+    let over = (view, cube_rect(view, &around.viewport.config));
+    match models.show_the_pills(ui.ctx(), over, part.document, part.lang) {
         Some(Asks::TakeBack(by)) => take_back(models, by, part),
         Some(Asks::Show(step)) => changed |= show(step, part, &mut around),
         Some(Asks::Stop | Asks::LetGoOn) | None => {}

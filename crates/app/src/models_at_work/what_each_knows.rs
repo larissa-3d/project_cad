@@ -1,35 +1,33 @@
-//! What the window keeps of each server beside the part it shows: the part as
-//! that model was last told of it, what it held that was taken back from it
-//! and it was not told of yet, and why what it held is not held here. What it
-//! holds is on the part itself.
+//! What the window keeps of each server, by the part it is of: the part as that
+//! model was last told of it, and what the user took back from it. It outlives
+//! the part being closed, and ends with the server.
 //!
-//! All of it is of the part shown: another one shown, or none, forgets it, but
-//! for which models held something there as it went away.
+//! What a model holds is on the part itself, and what its session believes it
+//! holds comes with each command. The two are held against each other there: a
+//! hold the session took in the file is laid, and one that was laid before and is
+//! not there any more was taken back, or went with the part it was on.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use larissa_mcp::{Beside, Done, Held, HoldLost, Refusal, Selected};
+use larissa_mcp::{Beside, Done, Held, HoldLost, Refusal, Selected, with_what_changed};
 use larissa_part::{Holder, PartDocument};
 
-use super::callers::Callers;
+use super::callers::{Callers, Session};
 use crate::screens::OpenPart;
 
 #[derive(Default)]
 pub(super) struct WhatEachKnows {
+    /// Where the part shown is.
     of: PathBuf,
-    models: BTreeMap<u64, Known>,
-    /// What a server is refused with at its next command, once.
-    lost: BTreeMap<u64, Refusal>,
-    /// The servers that hold something on the part shown.
-    holding: BTreeSet<u64>,
-    /// The part each server held something of as it was closed.
-    closed: BTreeMap<u64, PathBuf>,
+    models: BTreeMap<(u64, PathBuf), Known>,
 }
 
 #[derive(Clone, Default)]
 pub(super) struct Known {
     seen: Option<PartDocument>,
+    /// Until the session says no more that it holds it: an answer that tells it
+    /// may be lost.
     taken_back: Option<Held>,
 }
 
@@ -53,16 +51,10 @@ impl WhatEachKnows {
         let path = path.unwrap_or(Path::new(""));
         let is_another = self.of != path;
         if is_another {
-            let was = std::mem::replace(&mut self.of, path.to_path_buf());
-            let holding = std::mem::take(&mut self.holding).into_iter();
-            self.closed
-                .extend(holding.map(|server| (server, was.clone())));
-            self.models.clear();
-            self.lost.clear();
+            self.of = path.to_path_buf();
         }
-        self.models.retain(|server, _| callers.is_there(*server));
-        self.lost.retain(|server, _| callers.is_there(*server));
-        self.closed.retain(|server, _| callers.is_there(*server));
+        self.models
+            .retain(|(server, _), _| callers.is_there(*server));
         let Some(part) = part else {
             return is_another;
         };
@@ -77,107 +69,83 @@ impl WhatEachKnows {
         is_another
     }
 
-    /// Once the commands of the frame are carried on with: only the user takes
-    /// something back until the next.
-    pub fn remembers_who_holds(&mut self, part: &PartDocument) {
-        let holders = part.holders().into_iter();
-        self.holding = holders.map(|Holder(server)| server).collect();
-    }
-
-    /// Gives the user what that model holds, which it is told by its next
-    /// command unless [`Self::is_told_of_it`] first. Hands back what it was.
+    /// Gives the user what that model holds, which its next command tells it.
+    /// Hands back what it was.
     pub fn takes_back(&mut self, by: Holder, part: &mut PartDocument) -> Option<Held> {
         let held = Held::of(part, by)?;
         part.release(by);
-        self.holding.remove(&by.0);
-        self.models.entry(by.0).or_default().taken_back = Some(held.clone());
+        self.here(by.0).taken_back = Some(held.clone());
         Some(held)
     }
 
-    pub fn is_told_of_it(&mut self, server: u64) {
-        self.models.entry(server).or_default().taken_back = None;
-    }
-
-    /// A session that held something in the file, or in an application gone
-    /// since, holds it here too, or is told once why it holds nothing any more.
-    /// What it held here as the part was closed does not come back by itself.
-    pub fn holds_here_too(
+    /// Takes in what a session says of itself with a command on the part shown,
+    /// and lays what it holds; or says, once, why it holds nothing any more.
+    pub fn hears(
         &mut self,
         server: u64,
-        held: Option<Held>,
+        Session { held, laid, known }: Session,
         part: &mut OpenPart,
     ) -> Result<(), Refusal> {
-        let closed = self.closed.remove(&server);
-        if let Some(lost) = self.lost.remove(&server) {
-            return Err(lost);
+        let here = self.here(server);
+        if known.is_some() {
+            here.seen = known;
+        }
+        if held.is_none() || !laid {
+            here.taken_back = None;
         }
         let by = Holder(server);
-        let is_told_already = self
-            .models
-            .get(&server)
-            .is_some_and(|known| known.taken_back.is_some());
-        let is_news = !is_told_already && part.doc.held_by(by).is_none();
-        let Some(held) = held.filter(|_| is_news) else {
+        let is_known = here.taken_back.is_some() || part.doc.held_by(by).is_some();
+        let Some(held) = held.filter(|_| !is_known) else {
             return Ok(());
         };
-        if closed.is_some_and(|path| path == part.path) {
-            return Err(HoldLost::PartClosed.into());
-        }
-        if is_open_under(&held, part, &part.doc) {
-            return Err(HoldLost::OpenOnTheScreen.into());
-        }
-        let laid = held.laid_on(&mut part.doc, by);
-        laid.map_err(|why| Held::lost(&part.doc, why))
+        let lost = if laid {
+            HoldLost::PartClosed.into()
+        } else if is_open_under(&held, part, &part.doc) {
+            HoldLost::OpenOnTheScreen.into()
+        } else {
+            match held.laid_on(&mut part.doc, by) {
+                Ok(()) => return Ok(()),
+                Err(why) => Held::lost(&part.doc, why),
+            }
+        };
+        let was = here.seen.replace(part.doc.clone());
+        Err(with_what_changed(lost, was.as_ref(), &part.doc))
     }
 
     pub fn of(&self, server: u64) -> Known {
-        self.models.get(&server).cloned().unwrap_or_default()
+        let here = self.models.get(&(server, self.of.clone()));
+        here.cloned().unwrap_or_default()
     }
 
-    /// What that server is answered was made of the part as it was `on`. What
-    /// was taken back from it since is still to be told.
+    /// What that server is answered was made of the part as it was `on`.
     pub fn is_told(&mut self, server: u64, on: &PartDocument, made: &Result<Done, Refusal>) {
-        let known = self.models.entry(server).or_default();
-        match made {
-            Ok(done) => {
-                known.seen = Some(on.clone());
-                if on.held_by(Holder(server)).is_none() || done.held.is_none() {
-                    known.taken_back = None;
-                }
-            }
-            Err(Refusal::ChangedSince { .. }) => known.seen = Some(on.clone()),
-            Err(Refusal::TakenBack(_)) => known.taken_back = None,
-            Err(_) => {}
+        if let Ok(_) | Err(Refusal::ChangedSince { .. } | Refusal::UnheldAndChanged { .. }) = made {
+            self.has_seen(server, on);
         }
     }
 
-    /// A command of that server is answered, the part being so.
     pub fn has_seen(&mut self, server: u64, part: &PartDocument) {
-        let known = self.models.entry(server).or_default();
-        *known = Known {
-            seen: Some(part.clone()),
-            taken_back: None,
-        };
+        self.here(server).seen = Some(part.clone());
     }
 
-    /// What a command of that server left held, laid on the part shown. When it
-    /// cannot be, another model having taken it meanwhile, the next command is
-    /// refused for it.
-    pub fn holds_now(&mut self, server: u64, held: Option<&Held>, part: &mut PartDocument) {
-        let by = Holder(server);
-        part.release(by);
-        if let Some(held) = held
-            && let Err(why) = held.laid_on(part, by)
-        {
-            self.lost.insert(server, Held::lost(part, why));
-        }
+    /// What is kept of that server for the part shown.
+    fn here(&mut self, server: u64) -> &mut Known {
+        self.models.entry((server, self.of.clone())).or_default()
     }
 }
 
-/// Whether the sketch open on the screen would be held with it, `after` being
-/// the part it would be held on.
+/// Whether the user is in a step that would be held with it, `after` being the
+/// part it would be held on: the sketch open, or what a panel was reopened on.
 pub(super) fn is_open_under(held: &Held, part: &OpenPart, after: &PartDocument) -> bool {
-    let open = part.editor.active_sketch();
-    let step = open.and_then(|sketch| after.step_of_sketch(sketch));
-    step.is_some_and(|step| held.covers(after, step))
+    let sketch = part.editor.active_sketch();
+    let section = part.viewport.section().and_then(|section| section.editing);
+    let matter = part.extrusion.reopened.as_ref();
+    let steps = [
+        sketch.and_then(|sketch| after.step_of_sketch(sketch)),
+        section.and_then(|section| after.step_of_section(section)),
+        matter.map(|reopened| reopened.raised_by),
+        part.blend.reopened,
+    ];
+    let mut open = steps.into_iter().flatten();
+    open.any(|step| held.covers(after, step))
 }

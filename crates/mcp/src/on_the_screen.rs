@@ -39,10 +39,10 @@ pub struct Beside<'a> {
     /// Which model this one is on the part, whose hold is read there.
     pub by: Holder,
     /// The part as the model was last told of it: at the last command answered,
-    /// or refused by [`Refusal::ChangedSince`]. Nothing before the first.
+    /// or refused by a sentence that says what changed. Nothing before the first.
     pub seen: Option<&'a PartDocument>,
-    /// What the user took back from the model, which was not told yet: it is by
-    /// any command answered, and by [`Refusal::TakenBack`].
+    /// What the user took back from the model, for as long as its session says
+    /// that it holds it: any command tells it.
     pub taken_back: Option<&'a Held>,
 }
 
@@ -95,8 +95,8 @@ pub fn carry_out_on_the_screen(
 }
 
 /// What the user did that the model is to be told of: a change by names that may
-/// be old is refused instead. A release tells it to the server alone, which
-/// refuses the next change for it.
+/// be old is refused instead, once for all of it. A release tells what changed
+/// to the server alone, which refuses the next change for it.
 fn news(
     part: &PartDocument,
     beside: &Beside<'_>,
@@ -104,19 +104,21 @@ fn news(
     held: Option<&Held>,
 ) -> Result<Vec<Note>, Refusal> {
     let changes = command.changes_the_part();
-    let mut news = Vec::new();
-    if let Some(taken) = beside.taken_back {
-        let held = taken.called(part);
-        if changes || command.releases() {
-            return Err(Refusal::TakenBack(held));
-        }
-        news.push(Note::TakenBack { held });
+    if let Some(taken) = beside.taken_back
+        && (changes || command.releases())
+    {
+        let refusal = taken.taken_back(part);
+        return Err(with_what_changed(refusal, beside.seen, part));
     }
-    let Some(seen) = beside.seen.filter(|_| changes || command.releases()) else {
-        return Ok(news);
-    };
+    let taken = beside.taken_back.map(|taken| Note::TakenBack {
+        held: taken.called(part),
+    });
+    let mut news = Vec::from_iter(taken);
     let held = held.filter(|_| !command.takes_a_hold());
-    match changed_since::since(seen, part, held) {
+    let since = beside.seen.map_or(Changed::Nothing, |seen| {
+        changed_since::since(seen, part, held)
+    });
+    match since {
         Changed::Nothing => {}
         Changed::InTheWay(changed) if changes => {
             return Err(Refusal::ChangedSince {
@@ -124,11 +126,34 @@ fn news(
                 changed: changed.join("; "),
             });
         }
+        Changed::InTheWay(changed) if !command.releases() => {
+            news.push(Note::ChangedSince { changed });
+        }
         Changed::FurtherOn(changed) | Changed::InTheWay(changed) => {
             news.push(Note::ChangedFurtherOn { changed });
         }
     }
     Ok(news)
+}
+
+/// Why the model holds nothing any more, with what changed on the part since it
+/// was `seen`: the model has then seen it as it is.
+pub fn with_what_changed(
+    unheld: Refusal,
+    seen: Option<&PartDocument>,
+    part: &PartDocument,
+) -> Refusal {
+    let since = seen.map(|seen| changed_since::since(seen, part, None));
+    match since {
+        None | Some(Changed::Nothing) => unheld,
+        Some(Changed::FurtherOn(changed) | Changed::InTheWay(changed)) => {
+            Refusal::UnheldAndChanged {
+                unheld: Box::new(unheld),
+                version: part.version(),
+                changed: changed.join("; "),
+            }
+        }
+    }
 }
 
 struct OnTheScreen<'a> {
@@ -142,7 +167,9 @@ struct OnTheScreen<'a> {
 
 impl Workplace for OnTheScreen<'_> {
     /// The application saves what it is handed: a part that would not read back
-    /// is refused here, as it is before a file is written.
+    /// is refused here, as it is before a file is written. So is a step that
+    /// would join what is held and rests on what another model holds: nothing
+    /// done loses a hold.
     fn change(
         &mut self,
         work: impl FnOnce(&mut Attempt<'_>) -> Result<Report, Refusal>,
@@ -152,6 +179,9 @@ impl Workplace for OnTheScreen<'_> {
         let mut tried = tried(self.lent, who, work)?;
         on_disk::bytes_that_read_back(&tried.document, DateTime::UNIX_EPOCH)?;
         tried.document.take_holds_of(self.lent);
+        if let Some(held) = &tried.held {
+            held.may_be_held(&tried.document, self.beside.by)?;
+        }
         self.made = Some(tried.document);
         self.held = tried.held;
         Ok(tried.report)

@@ -1010,7 +1010,7 @@
   "hold.interrupt_title": "Interrompre le modèle ?",
   "hold.interrupt_body": "Le modèle travaille sur {what}.",
   "hold.interrupt": "Interrompre",
-  "hold.leave_it": "Annuler",
+  "hold.leave_it": "Laisser continuer",
   "hold.broke": "Le modèle a cassé {what}",
   "hold.show": "Montrer",
   "app.newer_version": "Une version plus récente est disponible : {version}.",

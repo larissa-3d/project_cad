@@ -6,7 +6,9 @@
 //!
 //! Of the one server it knows it keeps, as the adapter is to, what #1370 asks:
 //! the part as the model last saw it, and what the user took back from it. The
-//! hold itself is on the part shown.
+//! hold itself is on the part shown. One the session says was laid on a screen
+//! before, and that is not on the part shown, went with the part it was on: it
+//! is not laid again, and is told to be lost.
 
 #![allow(dead_code)]
 
@@ -20,8 +22,9 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use chrono::Utc;
 use larissa_mcp::{
-    Answer, Asked, Beside, Command, Done, Held, NoAnswer, NoPicture, PartOnScreen, Pictures,
-    Question, Refusal, Report, RunningApplication, Selected, Taken, carry_out_on_the_screen,
+    Answer, Asked, Beside, Command, Done, Held, HoldLost, NoAnswer, NoPicture, PartOnScreen,
+    Pictures, Question, Refusal, Report, RunningApplication, Selected, Taken,
+    carry_out_on_the_screen,
 };
 use larissa_part::{Holder, Operation, PartDocument, Picture};
 use serde::Serialize;
@@ -84,6 +87,8 @@ pub struct Window {
     seen: Option<PartDocument>,
     /// What the user took back, until the model was told.
     taken_back: Option<Held>,
+    /// Whether the session says that what it holds was on a screen already.
+    is_said_laid: bool,
     /// What was asked of the one who draws, for the part on the screen.
     pub orders: Orders,
     journal: Journal,
@@ -109,6 +114,7 @@ impl AnApplication {
             knows_the_server: false,
             seen: None,
             taken_back: None,
+            is_said_laid: false,
             orders: Orders::default(),
             journal: Journal::default(),
         })))
@@ -288,6 +294,7 @@ impl RunningApplication for AnApplication {
     ) -> Result<Answer, NoAnswer> {
         let mut window = self.window();
         let written = serde_json::to_value(question).expect("a question is written");
+        window.is_said_laid = written["do"]["laid"] == true;
         if let Some(name) = written["do"]["command"]["name"].as_str() {
             window.given.push(name.to_string());
         }
@@ -304,13 +311,14 @@ impl Window {
                 path,
                 command,
                 held,
+                ..
             } => {
                 if !self.is_running {
                     return Err(NoAnswer::NotRunning);
                 }
                 let is_there = self.screen.as_ref().is_some_and(|open| open.path == path);
-                if is_there {
-                    self.holds_what_the_session_says(held);
+                if is_there && let Err(lost) = self.holds_what_the_session_says(held) {
+                    return Ok(lost.into());
                 }
                 match self.next.take() {
                     _ if !is_there => return Ok(Answer::NotOpen),
@@ -372,14 +380,18 @@ impl Window {
         })
     }
 
-    /// A session that held something elsewhere, in the file or on the screen of
-    /// an application gone since, holds it here too.
-    fn holds_what_the_session_says(&mut self, held: Option<Held>) {
+    /// What a session took in the file is held here too, unless it was on a
+    /// screen since.
+    fn holds_what_the_session_says(&mut self, held: Option<Held>) -> Result<(), Refusal> {
         let part = &mut self.screen.as_mut().expect("the part is there").part;
         let is_news = self.taken_back.is_none() && Held::of(part, THE_MODEL).is_none();
         if let Some(held) = held.filter(|_| is_news) {
+            if self.is_said_laid {
+                return Err(HoldLost::PartClosed.into());
+            }
             held.laid_on(part, THE_MODEL).expect("nobody else holds it");
         }
+        Ok(())
     }
 
     fn carry_out(&mut self, command: Command, called_off: bool) -> Answer {
@@ -419,12 +431,16 @@ impl Window {
                 Answer::Done { report, file, held }
             }
             Err(refusal) => {
-                match &refusal {
-                    Refusal::ChangedSince { .. } => self.seen = Some(screen.part.clone()),
-                    Refusal::TakenBack(_) => self.taken_back = None,
-                    _ => {}
+                let is_told_what_changed = matches!(refusal, Refusal::ChangedSince { .. });
+                let answer = Answer::from(refusal);
+                let is_told_it_was_taken = matches!(answer, Answer::TakenBack(_));
+                if is_told_what_changed || is_told_it_was_taken {
+                    self.seen = Some(screen.part.clone());
                 }
-                refusal.into()
+                if is_told_it_was_taken {
+                    self.taken_back = None;
+                }
+                answer
             }
         }
     }

@@ -26,7 +26,7 @@ In the application:
 | What is answered with no frame of the window: what is open, a command called off, a stop, a window held by a dialog | `app/src/models_at_work/callers.rs` | `Callers::hear`, `watch` |
 | The threads that compute, one for the changes and one for what only looks | `app/src/models_at_work/computing.rs` | `Computing::takes`, `has_room_for` |
 | What a command made, landing on the part it was tried on | `app/src/models_at_work/landing.rs` | `ModelsAtWork::land` |
-| What each model was last told of the part, what was taken back from it, and why what it held is not held here | `app/src/models_at_work/what_each_knows.rs` | `WhatEachKnows`, `holds_here_too`, `takes_back` |
+| What each model was last told of each part and what was taken back from it, held against what its session says as a command comes | `app/src/models_at_work/what_each_knows.rs` | `WhatEachKnows`, `hears`, `takes_back`, `is_open_under` |
 | What is held given back to the user | `app/src/models_at_work/taking_back.rs` | `ModelsAtWork::take_back` |
 | The steps of the user's a model broke, until they are looked at, built again or gone | `app/src/models_at_work/broken_by_a_model.rs` | `broken_between`, `BrokenByAModel` |
 | What was selected as a command came | `app/src/models_at_work/selected_as_it_came.rs` | `SelectedAsItCame` |
@@ -34,7 +34,8 @@ In the application:
 | What the user is in the middle of | `app/src/screens/busy.rs` | `busy` |
 | What the user selected last | `app/src/screens/selected_by_hand.rs` | `SelectedByHand::follow`, `last` |
 | The part a command made put in the place of the one shown, whose holds it takes over | `app/src/commands/landing.rs` | `land`, `follow_the_history`, which Undo calls too |
-| The pills, and what their buttons ask | `app/src/screens/model_pill/`, `app/src/models_at_work/pills.rs` | `pills`, `Asks`, `show_the_pills` |
+| The pills, and what their buttons ask | `app/src/screens/model_pill/`, `app/src/models_at_work/pills.rs` | `pills`, `Asks`, `room_for`, `show_the_pills` |
+| Where what floats over the view stands, for the pills to keep clear of it | `app/src/ui/over_the_view.rs` | `stands`, `all` |
 | The question before a model is interrupted | `app/src/screens/interruption/`, `app/src/screens/ribbon/questions.rs` | `Interruption`, `asks_to_interrupt`, `ask_to_compact` |
 | The holds against the gestures of a frame: the pills, the answer, the refusal said | `app/src/app/what_is_held.rs` | `settle` |
 | The names of what is held, and the sentences about it | `app/src/wording/hold.rs` | `what`, `refused`, `broke` |
@@ -133,8 +134,9 @@ the first is closed.
 - What the application did not answer to is not done again when it may have
   changed the part: the refusal says that it is not known. What only looks, and
   an export, is done on the file.
-- Nothing is kept of a part while it is on the screen. Once it is there no more
-  its file is read again, with neither `ChangedSince` nor a note.
+- Nothing is kept of a part while it is on the screen, but for the file as the
+  session left it, until the application is told of it. Once the part is there no
+  more its file is read again, with neither `ChangedSince` nor a note.
 - Stopped by the user, a session changes and writes nothing more, thumbnails
   included, and answers what only looks. The application going away does not
   lift it.

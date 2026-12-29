@@ -106,6 +106,12 @@ impl OnDisk {
         &self.path
     }
 
+    /// What the file held when it was last read or written here; nothing of a
+    /// reference, which nobody changes.
+    pub fn known(&self) -> Option<Vec<u8>> {
+        (!self.document.is_reference()).then(|| self.seen.clone())
+    }
+
     /// Refuses when the file is not what was last read or written here, the
     /// application having saved the same part, say. The part is then read
     /// again, so that the next command works on what is there.
@@ -220,10 +226,17 @@ pub(crate) fn bytes_that_read_back(
     aside.read_back()
 }
 
+/// The part a file of those bytes holds; nothing when it does not read.
+pub fn part_in(bytes: Vec<u8>) -> Option<PartDocument> {
+    let aside = Aside(RefCell::new(bytes));
+    PartDocument::load(&aside, Path::new(NAMED_AS_A_PART)).ok()
+}
+
 /// A part is only written under the name of one, and goes nowhere here.
 const NAMED_AS_A_PART: &str = "aside.lpart";
 
-/// Where a part is written before its file is touched.
+/// Where a part is written before its file is touched, and one that came
+/// without its file is read.
 #[derive(Default)]
 struct Aside(RefCell<Vec<u8>>);
 
@@ -236,8 +249,8 @@ impl Aside {
 }
 
 impl Files for Aside {
-    fn read(&self, path: &Path) -> Result<Vec<u8>, FileError> {
-        Err(FileError::Absent(path.to_path_buf()))
+    fn read(&self, _: &Path) -> Result<Vec<u8>, FileError> {
+        Ok(self.0.borrow().clone())
     }
 
     fn write(&self, _: &Path, bytes: &[u8]) -> Result<(), FileError> {

@@ -1227,3 +1227,41 @@ fn a_fillet_or_a_chamfer_applied_while_read_to_a_box_goes_in_there_and_is_seen()
         );
     }
 }
+
+#[test]
+fn an_edge_chosen_then_read_to_before_it_exists_is_declined_in_words() {
+    for (tool, value) in [("Congé", "Rayon :"), ("Chanfrein", "Distance :")] {
+        let test = format!("read_to_before_the_edge_{}", tool.to_lowercase());
+        let mut app = a_block_with_a_hole(&test);
+        let (before, _) = the_steps_in_the_file(&test);
+        let (_, high) = before.body().bounds().expect("the block");
+        let [one, other, _] = THE_HOLE;
+        let on_the_rim = DVec3::new(high.x, (one.x + other.x) / 2.0, one.y.max(other.y));
+        driver::click_exactly(&mut app, "Extrusion");
+        driver::click_exactly(&mut app, tool);
+        driver::click_at_world_point(&mut app, on_the_rim);
+        let chosen = app.state().the_edges_chosen();
+        let runs_there = |at: &DVec3| at.x == high.x && (at.z - on_the_rim.z).abs() < 1e-3;
+        assert!(
+            chosen.len() == 1 && chosen[0].iter().all(runs_there),
+            "the fixture chooses an edge of the hole: {chosen:?}, not at {on_the_rim}",
+        );
+        driver::type_beside(&mut app, value, "1");
+
+        driver::click_the_button(&mut app, "Étape 2");
+        driver::click(&mut app, "Appliquer");
+
+        assert!(
+            driver::says(&app, "Cette arête n'est plus dans la pièce"),
+            "« {tool} » on an edge the part read to its block has not: {:?}",
+            driver::said(&app),
+        );
+        let (after, _) = the_steps_in_the_file(&test);
+        assert!(after.history == before.history, "« {tool} » was recorded");
+        assert_eq!(
+            where_the_reader_stands(&app),
+            stands("2 / 4", Some("Extrusion")),
+            "« {tool} » declined, where the part is read to",
+        );
+    }
+}

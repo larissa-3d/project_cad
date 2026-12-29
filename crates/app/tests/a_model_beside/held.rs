@@ -1,14 +1,21 @@
 //! A part with steps to hold, and what the screen reads of a hold.
 
+use std::path::PathBuf;
+use std::sync::mpsc;
+use std::thread;
+
 use egui::accesskit::Role;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use glam::{DVec2, DVec3};
+use larissa_app::adapters::local_socket::TheApplication;
+use larissa_app::app::this_version;
+use larissa_mcp::{Answer, Question, RunningApplication as _};
 use larissa_part::history::{ExtrusionMode, PointRef, SectionAsked, SideDrawing};
 use larissa_part::{Operation, PartDocument, VariableChange};
-use larissa_sketch::WorkPlane;
+use larissa_sketch::{Element, SegmentId, WorkPlane};
 use serde_json::{Value, json};
 
-use super::{AModel, BLOCK, open_on, reached};
+use super::{AModel, BLOCK, frames_until, open_on, reached};
 use crate::driver::{self, App};
 use crate::meeting::Meeting;
 
@@ -30,7 +37,7 @@ pub const STOP: &str = "Arrêter";
 pub const AT_WORK: &str = "Un modèle travaille sur cette pièce";
 
 /// Said by the pill before the name of what is held.
-const HOLDS: &str = "Un modèle travaille sur ";
+pub const HOLDS: &str = "Un modèle travaille sur ";
 
 /// The quiet word of a line or a row that is held.
 const KEPT: &str = "réservé";
@@ -109,6 +116,24 @@ pub fn the_part_with_a_section() -> PartDocument {
     part
 }
 
+/// The same with a side of the post's sketch erased: « Extrusion 2 » stands on
+/// nothing, and its alert is the one way there is to reopen an extrusion.
+pub fn the_part_with_a_post_lost() -> PartDocument {
+    let mut part = the_part_with_a_section();
+    part.apply(Operation::EraseMany {
+        sketch: 1,
+        elements: vec![Element::Segment(SegmentId(0))],
+        dimensions: Vec::new(),
+        constraints: Vec::new(),
+    });
+    part
+}
+
+pub fn reopen_the_lost_post(app: &mut App) {
+    driver::click_the_button(app, "1 alerte");
+    driver::click_the_button(app, "Modifier");
+}
+
 pub fn a_model_on(test: &str, at: &Meeting, part: PartDocument) -> (App, AModel) {
     let mut app = reached(open_on(test, part), at);
     let model = AModel::at_work_on_the_screen(&mut app, at);
@@ -124,6 +149,51 @@ pub fn a_model_holding(test: &str, at: &Meeting, step: &str) -> (App, AModel) {
 
 pub fn a_circle_in(sketch: u32) -> Value {
     json!({"sketch": sketch, "center": {"x": 300.0, "y": 300.0}, "radius": 5.0})
+}
+
+/// What a server says to the application and hears back, with no session behind
+/// it: what one that lost an answer goes on saying is said here.
+pub struct AServer(Option<TheApplication>);
+
+impl AServer {
+    pub fn beside(at: &Meeting) -> Self {
+        Self(Some(TheApplication::at(&at.address())))
+    }
+
+    /// The part on the screen, as the application says where it is.
+    pub fn the_part_shown(&mut self, app: &mut App) -> PathBuf {
+        let question = json!({"open": {"version": this_version(), "stopped": false}});
+        match self.asks(app, question) {
+            Answer::Open {
+                part: Some(part), ..
+            } => part.path,
+            answer => panic!("no part is shown: {answer:?}"),
+        }
+    }
+
+    pub fn asks(&mut self, app: &mut App, question: Value) -> Answer {
+        let what = format!("the answer to {question}");
+        let question: Question = serde_json::from_value(question).expect("it is read");
+        let mut way = self.0.take().expect("the way was given back");
+        let (sender, answered) = mpsc::channel();
+        thread::spawn(move || {
+            let answer = way.ask(&question, &|| false);
+            let _ = sender.send((way, answer));
+        });
+        let (way, answer) = frames_until(app, &what, |_| answered.try_recv().ok());
+        self.0 = Some(way);
+        answer.unwrap_or_else(|none| panic!("{what}: {none:?}"))
+    }
+}
+
+/// Every text and every button that stands over the view, wholly or in part.
+pub fn over_the_view(app: &App) -> Vec<(String, egui::Rect)> {
+    let mut over = texts(app);
+    over.retain(|(text, at)| {
+        let view = driver::canvas(app);
+        !text.is_empty() && at.is_positive() && view.contains(at.center())
+    });
+    over
 }
 
 fn texts(app: &App) -> Vec<(String, egui::Rect)> {

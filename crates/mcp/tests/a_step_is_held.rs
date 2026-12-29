@@ -21,8 +21,9 @@
 //! nothing with the whole part held, whose work goes on at the end.
 //!
 //! A hold is no change: no step, nothing written, and what can be redone stays.
-//! It is of the session and not of the place: it follows the work from the
-//! screen to the file and back, by the messages (`what_the_two_sides_say.rs`).
+//! It follows the work from the screen to the file, and one taken in the file
+//! goes to the screen, by the messages (`what_the_two_sides_say.rs`); one that
+//! was on a screen is never laid on another.
 //!
 //! What the application gives and gets, on its side of the conversation:
 //! ```text
@@ -54,22 +55,29 @@
 //! - the step going away — `a_hold_ends_with_its_step`
 //! - « Reprendre »: the next change is refused once, what only looks notes
 //!   `taken_back {held}` — `what_the_user_took_back_is_told_once`
-//! - `a_hold_goes_with_the_work_to_the_file_and_back`
+//! - `a_hold_goes_with_the_work_to_the_file_and_is_lost_on_the_way_back`, the
+//!   part closed and opened again, or the application started again
+//! - `a_hold_taken_in_the_file_is_laid_once_on_the_screen`: the session goes on
+//!   saying it was, refused as the next command may be
+//! - `a_hold_is_written_in_no_file`
 //! - « Arrêter » — `a_model_stopped_holds_nothing`
 
 mod a_model_at_work;
 mod an_application_running;
 
+use std::path::Path;
+
 use a_model_at_work::matter::{circle, the_top};
-use a_model_at_work::{Model, at, notes_of};
+use a_model_at_work::{Disk, Model, at, notes_of};
 use an_application_running::either_place::{
     a_plate_a_square_and_a_slab, a_plate_and_a_square, answer_of, everywhere, order_of, working_at,
 };
 use an_application_running::{
     ANOTHER_MODEL, AnApplication, Next, THE_MODEL, in_a_file, on_the_screen, says, sentence,
 };
+use chrono::DateTime;
 use larissa_mcp::{Busy, Refusal};
-use larissa_part::{Hold, PartDocument};
+use larissa_part::{Files, Hold, PartDocument};
 use serde_json::{Value, json};
 
 /// Sketch 1 raised by step 4 to `depth`, made by step 3; sketch 2 on its top,
@@ -302,7 +310,7 @@ fn what_the_user_took_back_is_told_once() {
 }
 
 #[test]
-fn a_hold_goes_with_the_work_to_the_file_and_back() {
+fn a_hold_goes_with_the_work_to_the_file_and_is_lost_on_the_way_back() {
     for leaves in [AnApplication::closes_the_part, AnApplication::quits] {
         let made = a_plate_a_square_and_a_slab();
         let (mut model, application) = on_the_screen(&made);
@@ -310,27 +318,87 @@ fn a_hold_goes_with_the_work_to_the_file_and_back() {
 
         leaves(&application, &made.disk);
         let in_the_file = model.done("start_sketch", json!({"plane": "xz"}));
-
         assert_eq!(working_at(&in_the_file), "sketch 4");
         assert_eq!(order_of(&made.in_the_file()), [0, 2, 3, 8, 5, 7]);
 
         application.starts_again_on(made.path(), &made.disk);
-        let on_the_screen = model.done("save_section", json!({"plane": "xy"}));
+        let said = sentence(&mut model, "start_sketch", json!({"plane": "xz"}));
 
-        assert_eq!(working_at(&on_the_screen), "section 1");
+        says(&said, &["closed", "you hold nothing any more"]);
+        assert!(!said.contains("took"), "{said}");
         let part = application.part();
-        assert_eq!(order_of(&part), [0, 2, 3, 8, 9, 5, 7]);
-        for step in [4, 9] {
-            let held = part.who_holds(number_of(&part, step));
-            assert!(held.is_some(), "step {step} is held no more");
-        }
+        assert_eq!(order_of(&part), [0, 2, 3, 8, 5, 7], "refused, and done");
+        assert!(part.holders().is_empty(), "laid again");
+        let after = model.done("start_sketch", json!({"plane": "xz"}));
+        assert_eq!(working_at(&after), Value::Null);
+        assert_eq!(order_of(&application.part()), [0, 2, 3, 8, 5, 7, 9]);
 
+        model.done("hold", json!({"step": "sketch 2"}));
         application.takes_back();
         sentence(&mut model, "start_sketch", json!({"plane": "yz"}));
         leaves(&application, &made.disk);
         let after = model.done("start_sketch", json!({"plane": "yz"}));
         assert_eq!(working_at(&after), Value::Null, "taken back, and held");
-        assert_eq!(order_of(&made.in_the_file()), [0, 2, 3, 8, 9, 5, 7, 10]);
+        assert_eq!(order_of(&made.in_the_file()), [0, 2, 3, 8, 5, 7, 9, 10]);
+    }
+}
+
+#[test]
+fn a_hold_taken_in_the_file_is_laid_once_on_the_screen() {
+    let made = a_plate_a_square_and_a_slab();
+    let (mut model, application) = in_a_file(&made);
+    model.done("hold", json!({"step": "sketch 2"}));
+    application.opens(made.path(), &made.disk);
+    let busy = Refusal::UserBusy(Busy::Dragging);
+    application.window().next = Some(Next::Refused(busy));
+    sentence(&mut model, "draw_circle", a_circle(2));
+    let part = application.part();
+    assert!(part.who_holds(number_of(&part, 4)).is_some(), "not laid");
+
+    application.quits(&made.disk);
+    application.starts_again_on(made.path(), &made.disk);
+    let said = sentence(&mut model, "draw_circle", a_circle(2));
+    says(&said, &["you hold nothing any more"]);
+
+    application.closes_the_part(&made.disk);
+    model.done("hold", json!({"step": "sketch 2"}));
+    application.opens(made.path(), &made.disk);
+    let drawn = model.done("draw_circle", a_circle(2));
+    assert_eq!(working_at(&drawn), "sketch 2", "taken anew in the file");
+    let drawn = model.done("draw_circle", a_circle(2));
+    assert_eq!(working_at(&drawn), "sketch 2", "lost on the same screen");
+}
+
+/// What the file of that part holds, saved at an hour that is always the same.
+fn file_of(part: &PartDocument) -> Vec<u8> {
+    let (disk, path) = (Disk::empty(), Path::new("/parts/Saved.lpart"));
+    let saved = part.save(&disk, path, DateTime::UNIX_EPOCH);
+    saved.expect("the part is saved");
+    disk.read(path).expect("the file")
+}
+
+#[test]
+fn a_hold_is_written_in_no_file() {
+    for held in [json!({"step": "sketch 2"}), json!({"whole_part": true})] {
+        for mut placed in everywhere(a_plate_a_square_and_a_slab) {
+            let as_it_was = placed.left();
+            placed.done("hold", held.clone());
+            assert_eq!(placed.left(), as_it_was, "written by the hold itself");
+
+            placed.done("draw_circle", a_circle(2));
+
+            if let Some(application) = &placed.application {
+                let part = application.part();
+                assert_eq!(part.holders(), [THE_MODEL]);
+                let mut free = part.clone();
+                free.release(THE_MODEL);
+                assert!(file_of(&part) == file_of(&free), "{held} is in the file");
+                application.closes_the_part(&placed.model.disk);
+            }
+            let read = placed.model.in_the_file();
+            assert_eq!(read.history.applied(), 9, "{}", placed.place());
+            assert!(read.holders().is_empty(), "{held} is read back");
+        }
     }
 }
 

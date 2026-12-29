@@ -102,11 +102,14 @@ fn open() -> Question {
 
 fn a_line_drawn() -> Question {
     let arguments = json!({"sketch": 1, "from": {"x": 0.1, "y": -3}, "to": {"x": 1e-9, "y": 7}});
-    Question::Do {
-        path: "/parts/The \"big\" one\n\u{e9}.lpart".into(),
-        command: Command::read("draw_line", arguments).expect("it is read"),
-        held: Some(Held::Steps(vec![4, 9])),
-    }
+    let command = Command::read("draw_line", arguments).expect("it is read");
+    let held = Some(Held::Steps(vec![4, 9]));
+    given("/parts/The \"big\" one\n\u{e9}.lpart", &command, held)
+}
+
+fn given(path: &str, command: &Command, held: Option<Held>) -> Question {
+    let said = json!({"do": {"path": path, "command": command, "held": held}});
+    serde_json::from_value(said).expect("it is read")
 }
 
 fn nothing_open(version: &str) -> Answer {
@@ -640,12 +643,7 @@ fn a_question_too_long_is_refused_before_it_is_said() {
     let Question::Do { command, .. } = a_line_drawn() else {
         panic!("a line is drawn by a command");
     };
-    let path = "a".repeat(AT_MOST).into();
-    let question = Question::Do {
-        path,
-        command,
-        held: None,
-    };
+    let question = given(&"a".repeat(AT_MOST), &command, None);
 
     let asked = asking(TheApplication::at(&address), question, false);
     let (said, server) = said_to(&asked);

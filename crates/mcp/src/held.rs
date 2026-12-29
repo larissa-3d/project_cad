@@ -75,7 +75,7 @@ impl Held {
     }
 
     /// Refuses what another model holds.
-    pub(crate) fn may_be_held(&self, part: &PartDocument, by: Holder) -> Result<(), Refusal> {
+    pub fn may_be_held(&self, part: &PartDocument, by: Holder) -> Result<(), Refusal> {
         let asked = self.asked();
         match asked.and_then(|(hold, joined)| part.may_hold(by, hold, joined)) {
             Ok(()) => Ok(()),

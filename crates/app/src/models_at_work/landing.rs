@@ -1,7 +1,8 @@
 //! What a command made of the part, put on the screen while the part is still
 //! the one it was tried on.
 
-use larissa_mcp::{Busy, Done, Refusal};
+use larissa_mcp::{Busy, Done, Held, Refusal};
+use larissa_part::{Holder, PartDocument};
 
 use super::computing::{Tried, answer_of};
 use super::what_each_knows::is_open_under;
@@ -19,7 +20,7 @@ impl ModelsAtWork {
     ) -> Step {
         let Done {
             mut report,
-            part: made,
+            part: mut made,
             held,
             ..
         } = match made {
@@ -30,14 +31,14 @@ impl ModelsAtWork {
                 return Step::Answered;
             }
         };
-        // Refused at once, the user staying in a sketch for as long as they
-        // like: nothing is waited for.
+        if let Some(made) = &mut made {
+            made.take_holds_of(&part.doc);
+        }
         let after = made.as_ref().unwrap_or(&part.doc);
-        if held
+        let held_there = held
             .as_ref()
-            .is_some_and(|held| is_open_under(held, part, after))
-        {
-            let refusal = Refusal::UserBusy(Busy::ReopeningAStep);
+            .map_or(Ok(()), |held| may_be_held(held, server, part, after));
+        if let Err(refusal) = held_there {
             self.callers.answer(rank, refusal.into());
             return Step::Answered;
         }
@@ -51,9 +52,29 @@ impl ModelsAtWork {
             self.broken.takes_in(broke, &part.doc);
         }
         self.known.has_seen(server, &part.doc);
-        self.known.holds_now(server, held.as_ref(), &mut part.doc);
+        part.doc.release(Holder(server));
+        if let Some(held) = &held {
+            // It was asked just above whether it may be.
+            let _ = held.laid_on(&mut part.doc, Holder(server));
+        }
         // An eye opened meanwhile is a change too.
         report.version = Some(part.doc.version());
         Step::Landed(report, held, reply)
+    }
+}
+
+/// Whether that server may hold it on `after`, the part as it is about to be:
+/// another model may have taken it since the command was tried, and the user
+/// stays in a sketch for as long as they like, which nothing waits for.
+fn may_be_held(
+    held: &Held,
+    server: u64,
+    part: &OpenPart,
+    after: &PartDocument,
+) -> Result<(), Refusal> {
+    held.may_be_held(after, Holder(server))?;
+    match is_open_under(held, part, after) {
+        true => Err(Refusal::UserBusy(Busy::ReopeningAStep)),
+        false => Ok(()),
     }
 }

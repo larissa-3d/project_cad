@@ -164,6 +164,8 @@ pub enum Note {
     SectionLost { section: usize },
     /// The file had changed outside, saved by the application for instance: the part was read again first, and names given before may be of other things now.
     ReadAgain,
+    /// The user changed the part since you last saw it, and names given before may be of other things now: what was done, by the lines read_part gives.
+    ChangedSince { changed: Vec<String> },
     /// The user changed the part further on than the step you hold, which your work does not feel: what was done, by the lines read_part gives.
     ChangedFurtherOn { changed: Vec<String> },
     /// The user took back what you held: you hold nothing any more, and new steps go at the end of the part. Your next change goes through.

@@ -42,9 +42,24 @@
 //! And what this slice settles besides:
 //! - `two_models_hold_a_step_each_and_one_is_taken_back`
 //! - a hold leaves the screen with the part: `another_part_opened_holds_nothing`,
-//!   `a_model_gone_to_another_part_holds_nothing_here`; it is laid again by the
-//!   model's next command, `a_hold_is_laid_again_on_an_application_started_since`
+//!   `a_model_gone_to_another_part_holds_nothing_here`; and never comes back by
+//!   itself, the model being told once why it holds nothing any more:
+//!   `a_hold_lost_as_the_part_was_closed_is_told_whatever_was_opened_since`,
+//!   `a_hold_taken_back_does_not_come_back_with_the_part`,
+//!   `a_hold_is_not_laid_again_on_an_application_started_since`
+//! - one taken in the file, that no screen had, is laid as the part is opened:
+//!   `a_hold_taken_in_the_file_is_laid_as_the_part_is_opened`; but not under the
+//!   user: `a_hold_taken_in_the_file_is_not_laid_on_a_step_the_user_is_in`
+//! - « Reprendre » is told until the server says no more that it holds, an answer
+//!   being lost when the command is called off as it comes:
+//!   `taken_back_is_told_until_the_server_says_no_more_that_it_holds`
+//! - no command done loses a hold:
+//!   `a_step_that_cannot_join_what_is_held_is_refused_and_both_keep_theirs`
 //! - `a_step_the_user_is_in_is_not_held`: the sketch open, or what stands on it
+//!
+//! `Question::Do` says beside `held` whether that was on a screen already,
+//! `laid: bool`, for an application that knows nothing of it:
+//! `crates/mcp/tests/what_the_two_sides_say.rs`.
 //! - one that cannot be laid says why, never that the user took it back:
 //!   `a_hold_another_model_took_meanwhile_is_said_so`,
 //!   `a_hold_whose_step_is_gone_is_said_so`
@@ -72,17 +87,20 @@ mod meeting;
 use std::time::Duration;
 
 use a_model_beside::held::{
-    AT_WORK, LINES, STOP, TAKE_BACK, a_circle_in, a_model_holding, a_model_on,
-    double_click_the_row, fold_the_history, held, is_marked, is_the_user_s, lines_held, take_back,
-    the_part, the_part_with_a_section, working_at,
+    AServer, AT_WORK, LINES, STOP, TAKE_BACK, a_circle_in, a_model_holding, a_model_on,
+    double_click_the_row, fold_the_history, held, is_marked, is_the_user_s, lines_held,
+    reopen_the_lost_post, take_back, the_part, the_part_with_a_post_lost, the_part_with_a_section,
+    working_at,
 };
 use a_model_beside::{
-    AModel, Gate, a_sketch_of_the_model_s, answered, frames_until, in_the_file, reached,
+    AModel, Gate, a_sketch_of_the_model_s, answered, frames_until, in_the_file, reached, the_block,
+    what_stands,
 };
 use driver::App;
-use larissa_mcp::{Busy, Refusal};
+use larissa_mcp::{Answer, Busy, Refusal};
+use larissa_part::PartDocument;
 use meeting::Meeting;
-use serde_json::json;
+use serde_json::{Value, json};
 
 fn until_nothing_is_held(app: &mut App) {
     frames_until(app, "the hold to be gone", |app| {
@@ -207,7 +225,9 @@ fn two_models_hold_a_step_each_and_one_is_taken_back() {
     let report = another.done(&mut app, "draw_circle", a_circle_in(3));
     assert_eq!(working_at(&report), Some("sketch 3"));
     let said = one.refused(&mut app, "draw_circle", a_circle_in(2));
-    assert_eq!(said, Refusal::TakenBack("sketch 2".to_string()).to_string());
+    for word in ["the user", "sketch 2", "back"] {
+        assert!(said.contains(word), "« {word} » is not said: {said}");
+    }
 
     drop(another);
     until_nothing_is_held(&mut app);
@@ -267,20 +287,253 @@ fn a_model_gone_to_another_part_holds_nothing_here() {
     assert!(is_the_user_s(&mut app, "Esquisse 2"));
 }
 
+/// The model draws in sketch 2 and is refused, which is said once; then it
+/// works on, holding nothing, and the sketch is the user's.
+fn is_told_once_that_it_holds_nothing(app: &mut App, model: &AModel, what: &str) -> String {
+    assert!(held(app).is_empty(), "{what}: held on its own");
+
+    let said = model.refused(app, "draw_circle", a_circle_in(2));
+
+    assert!(said.contains("you hold nothing any more"), "{what}: {said}");
+    assert!(held(app).is_empty(), "{what}: held again");
+    let report = model.done(app, "draw_circle", a_circle_in(2));
+    assert_eq!(working_at(&report), None, "{what}");
+    assert!(held(app).is_empty(), "{what}: held by the next command");
+    assert!(is_the_user_s(app, "Esquisse 2"), "{what}");
+    said
+}
+
+fn close_the_part_and_open_it_again(app: &mut App, by_the_other: bool) {
+    driver::click(app, "Accueil");
+    if by_the_other {
+        driver::open_the_recent_part(app, "Autre");
+        driver::click(app, "Accueil");
+    }
+    driver::open_the_recent_part(app, "Bloc");
+}
+
 #[test]
-fn a_hold_is_laid_again_on_an_application_started_since() {
-    let (test, at) = ("a_hold_is_laid_again", Meeting::new());
-    let (app, model) = a_model_holding(test, &at, "sketch 2");
+fn a_hold_lost_as_the_part_was_closed_is_told_whatever_was_opened_since() {
+    for by_the_other in [false, true] {
+        let (test, at) = (format!("lost_as_it_closed_{by_the_other}"), Meeting::new());
+        let (mut app, model) = a_model_holding(&test, &at, "sketch 2");
+
+        close_the_part_and_open_it_again(&mut app, by_the_other);
+
+        let said = is_told_once_that_it_holds_nothing(&mut app, &model, &test);
+        assert!(said.contains("closed and opened again"), "{said}");
+    }
+}
+
+#[test]
+fn a_hold_taken_back_does_not_come_back_with_the_part() {
+    type TakesBack = fn(&mut App);
+    let ways: [(&str, TakesBack); 2] = [
+        ("reprendre", |app| take_back(app, "l'esquisse 2")),
+        ("arreter", |app| {
+            driver::click_the_button(app, STOP);
+            until_nothing_is_held(app);
+            driver::click_the_button(app, "Laisser continuer");
+        }),
+    ];
+    for (way, takes_back) in ways {
+        for by_the_other in [false, true] {
+            let (test, at) = (format!("no_way_back_{way}_{by_the_other}"), Meeting::new());
+            let (mut app, model) = a_model_holding(&test, &at, "sketch 2");
+            takes_back(&mut app);
+
+            close_the_part_and_open_it_again(&mut app, by_the_other);
+
+            let said = is_told_once_that_it_holds_nothing(&mut app, &model, &test);
+            let taken = Refusal::TakenBack("sketch 2".to_string()).to_string();
+            assert_eq!(said, taken, "{test}");
+        }
+    }
+}
+
+fn started_again_on_the_part(app: App, test: &str, at: &Meeting) -> App {
     drop(app);
-    let mut app = reached(driver::open_again(test), &at);
+    let mut app = reached(driver::open_again(test), at);
     driver::open_the_recent_part(&mut app, "Bloc");
-    assert!(held(&app).is_empty(), "no model spoke to it yet");
+    app
+}
 
-    let report = model.done(&mut app, "draw_circle", a_circle_in(2));
+#[test]
+fn a_hold_is_not_laid_again_on_an_application_started_since() {
+    type Before = fn(&str, &Meeting) -> (App, AModel);
+    let ways: [(&str, Before); 3] = [
+        ("held", |test, at| a_model_holding(test, at, "sketch 2")),
+        ("taken_back", |test, at| {
+            let (mut app, model) = a_model_holding(test, at, "sketch 2");
+            take_back(&mut app, "l'esquisse 2");
+            (app, model)
+        }),
+        ("laid_by_a_command_refused", |test, at| {
+            let (mut app, model) = a_hold_taken_in_the_file(test, at);
+            app.state_mut().wait_for_the_hand_at_most(Duration::ZERO);
+            driver::click_exactly(&mut app, "Extrusion");
+            driver::click_exactly(&mut app, "Congé");
+            let said = model.refused(&mut app, "draw_circle", a_circle_in(2));
+            assert_eq!(said, Refusal::UserBusy(Busy::InAPanel).to_string());
+            assert_eq!(held(&app), ["l'esquisse 2"], "the fixture lays it");
+            (app, model)
+        }),
+    ];
+    for (way, before) in ways {
+        let (test, at) = (format!("started_since_{way}"), Meeting::new());
+        let (app, model) = before(&test, &at);
 
-    assert_eq!(working_at(&report), Some("sketch 2"));
+        let mut app = started_again_on_the_part(app, &test, &at);
+
+        let said = is_told_once_that_it_holds_nothing(&mut app, &model, way);
+        assert!(said.contains("closed"), "{way}, no cause is said: {said}");
+    }
+}
+
+#[test]
+fn a_hold_taken_in_the_file_is_laid_as_the_part_is_opened() {
+    for is_started_again in [false, true] {
+        let (test, at) = (format!("laid_as_opened_{is_started_again}"), Meeting::new());
+        let (mut app, model) = a_hold_taken_in_the_file(&test, &at);
+        if is_started_again {
+            app = started_again_on_the_part(app, &test, &at);
+        }
+
+        let report = model.done(&mut app, "draw_circle", a_circle_in(2));
+
+        assert_eq!(working_at(&report), Some("sketch 2"), "{test}");
+        assert_eq!(held(&app), ["l'esquisse 2"], "{test}");
+        assert!(!is_the_user_s(&mut app, "Esquisse 2"), "{test}: it is held");
+    }
+}
+
+/// A step held in the file, and how the user goes in and out of it.
+struct GoneInto {
+    called: &'static str,
+    part: fn() -> PartDocument,
+    step: &'static str,
+    goes_in: fn(&mut App),
+    is_in: fn(&App) -> bool,
+    comes_out: fn(&mut App),
+}
+
+#[test]
+fn a_hold_taken_in_the_file_is_not_laid_on_a_step_the_user_is_in() {
+    let steps = [
+        GoneInto {
+            called: "a_sketch",
+            part: the_part,
+            step: "sketch 2",
+            goes_in: |app| double_click_the_row(app, "Esquisse 2"),
+            is_in: driver::a_sketch_is_open,
+            comes_out: driver::finish_the_sketch,
+        },
+        GoneInto {
+            called: "an_extrusion",
+            part: the_part_with_a_post_lost,
+            step: "step 7",
+            goes_in: reopen_the_lost_post,
+            is_in: driver::the_extrusion_panel_is_open,
+            comes_out: |app| driver::click_the_button(app, "Annuler"),
+        },
+        GoneInto {
+            called: "a_fillet",
+            part: the_block,
+            step: "step 4",
+            goes_in: |app| {
+                let line = driver::steps(app).pop().expect("the line of the fillet");
+                driver::right_click(app, &line);
+                driver::click_the_button(app, "Modifier le congé");
+            },
+            is_in: |app| driver::reads(app, "Rayon :"),
+            comes_out: |app| driver::click_the_button(app, "Annuler"),
+        },
+    ];
+    let wrong: Vec<String> = steps.into_iter().filter_map(laid_under_the_user).collect();
+    assert!(wrong.is_empty(), "\n  {}", wrong.join("\n  "));
+}
+
+fn laid_under_the_user(into: GoneInto) -> Option<String> {
+    let GoneInto { called, step, .. } = into;
+    let (test, at) = (format!("laid_under_the_user_{called}"), Meeting::new());
+    let (mut app, model) = a_model_on(&test, &at, (into.part)());
+    if called == "a_fillet" {
+        let rounded = json!({"edges": ["edge 1"], "shape": "fillet", "size": 2});
+        model.done(&mut app, "blend_edges", rounded);
+    }
+    holds_in_the_file(&mut app, &model, step);
+    app.state_mut().wait_for_the_hand_at_most(Duration::ZERO);
+    (into.goes_in)(&mut app);
+    assert!((into.is_in)(&app), "{called}: the fixture goes in");
+
+    let said = model.refused(&mut app, "start_sketch", a_sketch_of_the_model_s());
+
+    if !said.contains("you hold nothing any more") || !held(&app).is_empty() {
+        return Some(format!("{called}: holds {:?}, told {said}", held(&app)));
+    }
+    assert!(said.contains("the user is in"), "{called}: {said}");
+    assert!((into.is_in)(&app), "{called}: closed on the user");
+    (into.comes_out)(&mut app);
+    let report = model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+    assert_eq!(working_at(&report), None, "{called}");
+    None
+}
+
+#[test]
+fn taken_back_is_told_until_the_server_says_no_more_that_it_holds() {
+    let (test, at) = ("told_until_it_is_heard", Meeting::new());
+    let mut app = reached(a_model_beside::open_on(test, the_part()), &at);
+    let mut server = AServer::beside(&at);
+    let path = server.the_part_shown(&mut app);
+    let mut given = |app: &mut App, (name, arguments): (&str, Value), held: &Value| {
+        let command = json!({"name": name, "arguments": arguments});
+        let laid = !held.is_null();
+        let said = json!({"path": path, "command": command, "held": held, "laid": laid});
+        server.asks(app, json!({ "do": said }))
+    };
+    let holds = || ("hold", json!({"step": "sketch 2"}));
+    let draws = || ("draw_circle", a_circle_in(2));
+    let what_is_held = |answer: Answer| match answer {
+        Answer::Done { held, .. } => serde_json::to_value(held).expect("it is written"),
+        answer => panic!("it was not done: {answer:?}"),
+    };
+    let sketch_2 = what_is_held(given(&mut app, holds(), &Value::Null));
     assert_eq!(held(&app), ["l'esquisse 2"]);
-    assert!(!is_the_user_s(&mut app, "Esquisse 2"), "it is held");
+    take_back(&mut app, "l'esquisse 2");
+
+    let taken = Refusal::TakenBack("sketch 2".to_string()).to_string();
+    for time in ["first", "answer lost", "lost again"] {
+        let answer = given(&mut app, draws(), &sketch_2);
+        assert_eq!(answer, Answer::TakenBack(taken.clone()), "{time}");
+        assert!(held(&app).is_empty(), "{time}: held again");
+    }
+    assert_eq!(in_the_file(test, "Bloc").sketches()[1].circles().len(), 0);
+
+    let after = what_is_held(given(&mut app, draws(), &Value::Null));
+    assert_eq!(after, Value::Null);
+    let again = what_is_held(given(&mut app, holds(), &Value::Null));
+    assert_eq!(what_is_held(given(&mut app, draws(), &again)), sketch_2);
+    assert_eq!(held(&app), ["l'esquisse 2"], "held anew");
+}
+
+#[test]
+fn a_step_that_cannot_join_what_is_held_is_refused_and_both_keep_theirs() {
+    let (test, at) = ("it_cannot_join", Meeting::new());
+    let (mut app, model) = a_model_holding(test, &at, "sketch 3");
+    let another = AModel::at_work_on_the_screen(&mut app, &at);
+    another.done(&mut app, "hold", json!({"step": "step 4"}));
+    let both = ["l'esquisse 3", "l'extrusion 1"];
+    assert_eq!(held(&app), both);
+
+    let rounded = json!({"edges": ["edge 1"], "shape": "fillet", "size": 2});
+    let said = model.refused(&mut app, "blend_edges", rounded);
+
+    assert!(said.contains("another model holds step 4"), "{said}");
+    assert_eq!(what_stands(test, "Bloc").len(), 9, "refused, and done");
+    assert_eq!(held(&app), both);
+    let report = model.done(&mut app, "draw_circle", a_circle_in(3));
+    assert_eq!(working_at(&report), Some("sketch 3"));
+    assert_eq!(held(&app), both);
 }
 
 #[test]
@@ -311,12 +564,18 @@ fn a_step_the_user_is_in_is_not_held() {
 /// the screen; it said nothing since.
 fn a_hold_taken_in_the_file(test: &str, at: &Meeting) -> (App, AModel) {
     let (mut app, model) = a_model_on(test, at, the_part());
-    driver::click(&mut app, "Accueil");
-    let report = model.done(&mut app, "hold", json!({"step": "sketch 2"}));
-    assert_eq!(working_at(&report), Some("sketch 2"));
-    driver::open_the_recent_part(&mut app, "Bloc");
-    driver::open_the_history(&mut app);
+    holds_in_the_file(&mut app, &model, "sketch 2");
     (app, model)
+}
+
+/// The part is closed, that step of it held in its file, and it is opened again.
+fn holds_in_the_file(app: &mut App, model: &AModel, step: &str) {
+    driver::click(app, "Accueil");
+    let report = model.done(app, "hold", json!({ "step": step }));
+    assert_eq!(report["done"], "in the file");
+    assert_eq!(working_at(&report), Some(step));
+    driver::open_the_recent_part(app, "Bloc");
+    driver::open_the_history(app);
 }
 
 #[test]

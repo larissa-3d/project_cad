@@ -8,6 +8,7 @@ use egui::{
 };
 
 use crate::ui::icon::{Icon, IconSize};
+use crate::ui::over_the_view;
 use crate::ui::theme::hovered_menu_rows_stand_out;
 use crate::ui::theme::tokens::{
     BORDER_CONTROL, SPACING_L, SPACING_M, SPACING_XXL, TEXT_QUIET, TEXT_SUBDUED,
@@ -123,6 +124,7 @@ pub fn floating_row<R>(
                 })
                 .inner
         });
+    over_the_view::stands(ctx, shown.response.rect);
     // Placed by the size it had the frame before, as a pill is: one that grew
     // or shrank stands off the corner until the next frame lays it again.
     if size_before != Some(shown.response.rect.size()) {

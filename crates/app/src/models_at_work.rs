@@ -13,7 +13,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use larissa_mcp::{Answer, Busy, Command, FileWhy, Held, Note, PartOnScreen, Refusal, Report};
-use larissa_part::PartFileError;
+use larissa_part::{Holder, PartFileError};
 
 use crate::adapters::files::DiskFiles;
 use crate::adapters::local_socket::{Address, Listening, NotListening, listen};
@@ -33,7 +33,7 @@ mod taking_back;
 mod what_each_knows;
 
 use broken_by_a_model::BrokenByAModel;
-use callers::{Callers, Came};
+use callers::{Callers, Came, Session};
 use computing::{BeforeEachTry, Computing, Job, Tried, answer_of};
 use selected_as_it_came::SelectedAsItCame;
 use what_each_knows::WhatEachKnows;
@@ -169,10 +169,10 @@ impl ModelsAtWork {
         for came in self.callers.came() {
             match part.as_deref_mut().filter(|part| part.path == came.path) {
                 Some(part) => {
-                    let held = came.held.clone();
-                    match self.known.holds_here_too(came.server, held, part) {
-                        Ok(()) => self.given.push(Given::on(part, came)),
-                        Err(lost) => self.callers.answer(came.rank, lost.into()),
+                    let (given, session) = Given::on(part, came);
+                    match self.known.hears(given.server, session, part) {
+                        Ok(()) => self.given.push(given),
+                        Err(lost) => self.callers.answer(given.rank, lost.into()),
                     }
                 }
                 None => self.callers.answer(came.rank, Answer::NotOpen),
@@ -221,9 +221,6 @@ impl ModelsAtWork {
         {
             reached.computing.rest();
         }
-        if let Some(part) = part.as_deref() {
-            self.known.remembers_who_holds(&part.doc);
-        }
         self.look_again(part.as_deref());
         failed
     }
@@ -266,7 +263,7 @@ impl ModelsAtWork {
             Progress::Computed(tried) => {
                 // Of what only looks, a release alone leaves nothing held.
                 if tried.made.as_ref().is_ok_and(|done| done.held.is_none()) {
-                    self.known.holds_now(given.server, None, &mut part.doc);
+                    part.doc.release(Holder(given.server));
                 }
                 self.known.is_told(given.server, &tried.on, &tried.made);
                 self.callers.answer(given.rank, answer_of(tried.made));
@@ -341,15 +338,15 @@ impl ModelsAtWork {
 }
 
 impl Given {
-    fn on(part: &OpenPart, came: Came) -> Self {
+    fn on(part: &OpenPart, came: Came) -> (Self, Session) {
         let Came {
             rank,
             server,
             path,
             command,
-            held: _,
+            session,
         } = came;
-        Self {
+        let given = Self {
             rank,
             server,
             path,
@@ -358,7 +355,8 @@ impl Given {
             progress: Progress::ToDo,
             tries: 0,
             waits_since: None,
-        }
+        };
+        (given, session)
     }
 }
 

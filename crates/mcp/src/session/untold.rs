@@ -2,7 +2,7 @@
 //! next report, or by refusing once a change made on names that may be old.
 //! What the model holds goes with it, for a file may lose the step held.
 
-use larissa_part::PartDocument;
+use larissa_part::{Files, PartDocument};
 use serde_json::json;
 
 use super::{Open, Session};
@@ -18,21 +18,21 @@ pub(super) struct Untold {
     changed: Vec<String>,
 }
 
-impl<F> Session<F> {
+impl<F: Files> Session<F> {
     /// Lets go of what is held, the work leaving the part for another: on the
     /// screen it is the user's again.
     pub(super) fn let_go(&mut self) {
         self.untold = None;
-        let Some(held) = self.held.take() else {
-            return;
-        };
         let release = Command::read("release", json!({}));
-        if let (Some(Open::OnTheScreen { path, .. }), Ok(release)) = (&self.open, release) {
-            let given = (&release, Some(&held));
+        if self.held.is_some()
+            && let (Some(Open::OnTheScreen { path, .. }), Ok(release)) = (&self.open, release)
+        {
             // An application that does not answer is gone, and what was held of
             // its part with it.
-            let _ = self.application.give(path, given, &self.called_off);
+            let path = path.clone();
+            let _ = self.give(&path, &release);
         }
+        self.held = None;
     }
 
     /// Refuses once a change that was made not knowing of it.
@@ -47,9 +47,12 @@ impl<F> Session<F> {
     }
 
     /// The report of the application as the model reads it: a release tells
-    /// nothing of what changed, which is kept for the next change.
+    /// nothing of what changed, which is kept for the next change, or the next
+    /// look.
     pub(super) fn told_by(&mut self, command: &Command, mut report: Report) -> Report {
-        self.untold = None;
+        if let Some(Untold { changed, .. }) = self.untold.take() {
+            report.notes.push(Note::ChangedSince { changed });
+        }
         if command.releases() {
             for note in std::mem::take(&mut report.notes) {
                 match note {

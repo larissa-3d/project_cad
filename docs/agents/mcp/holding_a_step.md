@@ -20,30 +20,52 @@ in [`history.md`](../../history.md).
 
 A hold is on the part shown, by the number of the server as its `Holder`: the
 guard of `larissa_part` keeps the hand and the other models off it. The session
-keeps it too, `Held`, and says it in `Question::Do`: an application that does not
-know of it, the part just opened or the application started since, lays it on
-the part. `Answer::Done` says what is held afterwards.
+keeps it too, `Held`, and says it in `Question::Do` with `laid`, whether an
+application had it already. `Answer::Done` says what is held afterwards.
+
+As a command comes, `WhatEachKnows::hears` holds what the session says against
+what is on the part shown, and there is nothing else to remember of a hold:
+
+- not laid before, it was taken in the file: it is laid;
+- laid before and not there any more, it was taken back, or went with the part it
+  was on, closed since or in an application closed since. It is never laid again:
+  the model is told, and holds again if it wants to.
 
 It ends with `release`, with the step held, with « Reprendre », with « Arrêter »,
-and with the server. One taken back by the user is said once, by
-`Answer::TakenBack` to a command that changes the part, the one under way
-included, and by a note to one that only looks; the session then holds nothing.
-Opening another part, or the same one again, lets go of it.
+and with the server. One taken back by the user is said by `Answer::TakenBack` to
+a command that changes the part, the one under way included, and by a note to one
+that only looks; the session then holds nothing. It is told again until the
+session says no more that it holds it, since the answer to a command called off
+may be lost. Opening another part, or the same one again, lets go of
+what is held.
 
 What cannot be held on the part shown is said once too, by the same answer and
 with its own reason, `HoldLost`: another model holds it, its step is gone, the
-user is in the sketch, or the part was closed and opened again. That last one
-never comes back by itself. A command that only looks is refused with it as well,
-and is done when given again.
+user is in it, the sketch open or its panel reopened, or the part was closed and
+opened again. A command that only looks is refused with it as well, and is done
+when given again. Either refusal says also what changed on the part since the model saw
+it, `UnheldAndChanged`, so that the next command is not refused for that.
 
 `Beside::seen` is the part as the model was last told of it. A change asked
 after someone else's is refused once, `ChangedSince`, with a hold or without; the
-session does the same in a file. A release is never refused and tells nothing: it
-hands what changed to the session in a note, and the session refuses the next
-change with it.
+session does the same in a file. What only looks is done, and says it in a note:
+`changed_since`, or `changed_further_on` for what is after the step held. A
+release is never refused and tells nothing: it hands what changed to the session
+in a note, and the session refuses the next change with it, or notes it to the
+next look.
+
+The application keeps `seen` by server and by part, so that a part closed and
+opened again is held against what the model knew. What a session did in the file
+the application did not see: as the work comes to the screen, the first question
+carries that file as the session left it, `known`, which becomes `seen`. The other
+way round nothing is kept: a part that leaves the screen is read from its file
+with nothing said of what the user did last.
 
 ## What the window does of it
 
+- The pills are laid from the top down, each at the first place clear of the
+  orientation cube and of what floats over the view: a panel, a bar or a pill that
+  is to be avoided says where it is by `over_the_view::stands` as it is drawn.
 - A pill for each model that holds something names the step it asked for, those
   it put in since left out, with « Reprendre ». The lines and the rows held, or
   rested on, read « réservé »: `KeptOff` is read once for all of them.
@@ -75,6 +97,9 @@ change with it.
   `Attempt::apply`, and so is a variable written again, renamed or deleted;
   adding one is not.
 - Undo and redo under a hold never cross what the user did elsewhere.
+- A command done never loses a hold, and one refused never changes one. A step
+  that would join what is held and rests on what another model holds is refused
+  before it lands, by `Held::may_be_held`, asked as it is tried and as it lands.
 - What another model holds is refused by the same guard as the hand, read back
   with `take_held_off`.
 - The version is in every report. It is in memory alone: a part read from its

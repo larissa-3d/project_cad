@@ -1,10 +1,11 @@
 use egui::text::{LayoutJob, TextFormat};
 use egui::{
     Align, Align2, Area, AreaState, Color32, Context, FontId, Frame, Id, Label, Layout, Margin,
-    Order, Rect, Response, RichText, Sense, Stroke, StrokeKind, TextStyle, TextWrapMode, Ui,
+    Order, Pos2, Rect, Response, RichText, Sense, Stroke, StrokeKind, TextStyle, TextWrapMode, Ui,
     WidgetText, pos2, vec2,
 };
 
+use crate::ui::over_the_view;
 use crate::ui::theme::tokens::{
     ACCENT_AMBER, BACKGROUND_FLOATING, BACKGROUND_HOVER, BORDER_CONTROL, BORDER_GROUP,
     RADIUS_BUTTON, RADIUS_PILL, SPACING_L, SPACING_M, SPACING_S, SPACING_XXL, STATE_ERROR,
@@ -80,12 +81,27 @@ pub fn floating_pill<R>(
     row_height: f32,
     contents: impl FnOnce(&mut Ui) -> R,
 ) -> R {
+    let top = pos2(view.center().x, view.top() + SPACING_XXL);
+    let (at, inner) = pill_from(ctx, id, (top, view), row_height, contents);
+    over_the_view::stands(ctx, at);
+    inner
+}
+
+/// The same with the middle of its top at `top`, and where it stands: whoever
+/// lays it there has seen to what else floats over the view.
+pub fn pill_from<R>(
+    ctx: &Context,
+    id: Id,
+    (top, view): (Pos2, Rect),
+    row_height: f32,
+    contents: impl FnOnce(&mut Ui) -> R,
+) -> (Rect, R) {
     let size_before = AreaState::load(ctx, id).and_then(|state| state.size);
     let shown = Area::new(id)
         .order(Order::Middle)
         .interactable(ctx.dragged_id().is_none())
         .pivot(Align2::CENTER_TOP)
-        .fixed_pos(pos2(view.center().x, view.top() + SPACING_XXL))
+        .fixed_pos(top)
         .constrain_to(view)
         .show(ctx, |ui| {
             Frame::popup(ui.style())
@@ -111,7 +127,7 @@ pub fn floating_pill<R>(
     if size_before != Some(shown.response.rect.size()) {
         ctx.request_repaint();
     }
-    shown.inner
+    (shown.response.rect, shown.inner)
 }
 
 /// A name in the strongest ink, then what it stands on after a middle dot, as

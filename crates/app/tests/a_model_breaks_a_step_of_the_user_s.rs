@@ -9,6 +9,10 @@
 //! - `a_step_of_the_user_s_broken_by_the_model_is_said_and_shown`: and once; a
 //!   step broken already is not said again
 //! - `a_step_of_its_own_that_the_model_breaks_is_its_own_affair`
+//! - `the_pills_and_what_stands_over_the_view_never_meet`: this one and those of
+//!   what is held, against « Extruder l'esquisse », the orientation cube, « Vue
+//!   d'origine », the view bar and one another, in half a screen and wider; the
+//!   cube, which no reader of the screen is told of, where the settings lay it
 //!
 //! The sentences, in `lang/fr.json`, `{what}` as the tree names it, several
 //! after commas:
@@ -21,9 +25,12 @@ mod a_model_beside;
 mod driver;
 mod meeting;
 
-use a_model_beside::a_sketch_of_the_model_s;
-use a_model_beside::held::{a_model_on, click_near, the_part};
+use a_model_beside::held::{
+    HOLDS, STOP, TAKE_BACK, a_model_on, click_near, held, over_the_view, the_part,
+};
+use a_model_beside::{AModel, a_sketch_of_the_model_s};
 use egui_kittest::kittest::NodeT as _;
+use larissa_prefs::config::ViewportConfig;
 use meeting::Meeting;
 use serde_json::json;
 
@@ -88,4 +95,89 @@ fn a_step_of_its_own_that_the_model_breaks_is_its_own_affair() {
         "{:?}",
         driver::said(&app)
     );
+}
+
+/// Half the screen of the laptop this was first seen on, and the width most
+/// tests open at.
+const WINDOWS: [egui::Vec2; 2] = [egui::vec2(756.0, 949.0), egui::vec2(1280.0, 949.0)];
+
+/// How far the frame of what floats over the view reaches past what it holds,
+/// at the least, in points.
+const FRAME: f32 = 4.0;
+
+fn where_the_cube_stands(app: &driver::App) -> egui::Rect {
+    let laid = ViewportConfig::default();
+    let size = egui::Vec2::splat(laid.cube_size);
+    let corner = driver::canvas(app).right_top();
+    let from = corner + egui::vec2(-laid.cube_margin - laid.cube_size, laid.cube_margin);
+    egui::Rect::from_min_size(from, size)
+}
+
+fn is_of_a_pill(text: &str) -> bool {
+    text.starts_with(HOLDS) || text == BROKE || [TAKE_BACK, STOP, "Montrer"].contains(&text)
+}
+
+/// What meets a pill in a window of that size, or leaves the view.
+fn met(app: &mut driver::App, size: egui::Vec2, (what, pieces): (&str, usize)) -> Vec<String> {
+    app.set_size(size);
+    app.run();
+    let over = over_the_view(app);
+    let (pills, mut others): (Vec<_>, Vec<_>) =
+        over.into_iter().partition(|(text, _)| is_of_a_pill(text));
+    let at = format!("{what}, {} wide", size.x);
+    for name in ["Extruder l'esquisse", "Vue d'origine", "Recadrer"] {
+        let is_there = others.iter().any(|(text, _)| text.starts_with(name));
+        assert!(is_there, "{at}: the fixture shows « {name} »: {others:?}");
+    }
+    others.push(("the cube".to_string(), where_the_cube_stands(app)));
+
+    let mut wrong = Vec::new();
+    if pills.len() != pieces {
+        wrong.push(format!(
+            "{at}: {} of {pieces} pieces: {pills:?}",
+            pills.len()
+        ));
+    }
+    for (rank, (text, piece)) in pills.iter().enumerate() {
+        let framed = piece.expand(FRAME);
+        if !driver::stands_inside_the_view(app, framed) {
+            wrong.push(format!("{at}: « {text} » leaves the view, {piece:?}"));
+        }
+        let beside = others.iter().filter(|(_, other)| framed.intersects(*other));
+        let under = pills[rank + 1..].iter();
+        let under = under.filter(|(_, other)| piece.intersects(*other));
+        for (other, _) in beside.chain(under) {
+            wrong.push(format!("{at}: « {text} » meets « {other} »"));
+        }
+    }
+    wrong
+}
+
+#[test]
+fn the_pills_and_what_stands_over_the_view_never_meet() {
+    let at = Meeting::new();
+    let (mut app, model) = a_model_on("the_pills_meet_nothing", &at, the_part());
+    let mut wrong = Vec::new();
+    let mut look = |app: &mut driver::App, what: (&str, usize)| {
+        for size in WINDOWS {
+            wrong.extend(met(app, size, what));
+        }
+    };
+
+    model.done(&mut app, "hold", json!({"step": "sketch 2"}));
+    look(&mut app, ("one model", 3));
+
+    let another = AModel::at_work_on_the_screen(&mut app, &at);
+    another.done(&mut app, "hold", json!({"step": "sketch 3"}));
+    assert_eq!(held(&app), ["l'esquisse 2", "l'esquisse 3"]);
+    look(&mut app, ("two models", 5));
+
+    let erased = json!({"sketch": 2, "of": ["line 1"]});
+    model.done(&mut app, "erase", erased);
+    look(&mut app, ("two models and a broken step", 7));
+
+    another.done(&mut app, "release", json!({}));
+    look(&mut app, ("a broken step", 5));
+
+    assert!(wrong.is_empty(), "\n  {}", wrong.join("\n  "));
 }

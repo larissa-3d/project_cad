@@ -21,6 +21,10 @@
 //!   changed nothing has it done at once — the same tests, each saying which
 //! - `a_change_of_the_user_s_is_told_once_to_a_model_that_holds_nothing`: the same
 //!   of what was done between two commands, an undo included, told together
+//! - `what_the_user_changed_in_a_part_opened_again_is_told_once`: the same of what
+//!   was done since the part went from its file to the screen, or was closed and
+//!   opened again; `a_part_opened_again_as_the_model_knows_it_refuses_nothing`,
+//!   the model's own work in the file meanwhile being no news to it
 //! - `what_is_not_a_gesture_holds_no_command`: measuring, a lit row, a sketch
 //!   open with a tool in hand and nothing begun; the sketch laid is told once,
 //!   which is no wait
@@ -407,6 +411,91 @@ fn a_change_of_the_user_s_is_told_once_to_a_model_that_holds_nothing() {
     a_sketch_by_hand(&mut app);
     model.done(&mut app, "describe_part", json!({}));
     model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+}
+
+fn close_the_part(app: &mut App) {
+    driver::click(app, "Accueil");
+}
+
+fn open_the_part(app: &mut App) {
+    driver::open_the_recent_part(app, "Bloc");
+}
+
+/// The model's sketch undone, and one of the user's in its place.
+fn a_sketch_in_place_of_the_model_s(app: &mut App) {
+    driver::press_with_command(app, egui::Key::Z);
+    a_sketch_by_hand(app);
+}
+
+#[test]
+fn what_the_user_changed_in_a_part_opened_again_is_told_once() {
+    type Goes = fn(&mut App, &AModel);
+    let ways: [(&str, Goes); 3] = [
+        ("from_its_file", |app, model| {
+            close_the_part(app);
+            let made = model.done(app, "start_sketch", a_sketch_of_the_model_s());
+            assert_eq!(made["done"], "in the file");
+            open_the_part(app);
+            a_sketch_in_place_of_the_model_s(app);
+        }),
+        ("closed_then_changed", |app, model| {
+            model.done(app, "start_sketch", a_sketch_of_the_model_s());
+            close_the_part(app);
+            open_the_part(app);
+            a_sketch_in_place_of_the_model_s(app);
+        }),
+        ("changed_then_closed", |app, model| {
+            model.done(app, "start_sketch", a_sketch_of_the_model_s());
+            a_sketch_in_place_of_the_model_s(app);
+            close_the_part(app);
+            open_the_part(app);
+        }),
+    ];
+    for (way, goes) in ways {
+        let (test, at) = (format!("opened_again_{way}"), Meeting::new());
+        let mut app = reached(a_block_open(&test), &at);
+        let model = AModel::at_work_on_the_screen(&mut app, &at);
+        model.done(&mut app, "describe_part", json!({}));
+        goes(&mut app, &model);
+
+        let read = model.asks(&mut app, "start_sketch", a_sketch_of_the_model_s());
+
+        let said = read.expect_err(way);
+        is_told(&said, &["undone: step 4: sketch 2", "; step 4: sketch"]);
+        let by_hand = the_block_then(&[("sketch", false)]);
+        assert_eq!(what_stands(&test, "Bloc"), by_hand, "{way}");
+        for _ in 0..2 {
+            let report = model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+            assert!(report["notes"].is_null(), "{way}: {report}");
+        }
+    }
+}
+
+#[test]
+fn a_part_opened_again_as_the_model_knows_it_refuses_nothing() {
+    let (test, at) = ("opened_again_as_it_is", Meeting::new());
+    let mut app = reached(a_block_open(test), &at);
+    let model = AModel::at_work_on_the_screen(&mut app, &at);
+    let mut made = 0;
+    let mut a_sketch = |app: &mut App, place: &str| {
+        let report = model.done(app, "start_sketch", a_sketch_of_the_model_s());
+        assert_eq!(report["done"], place);
+        assert!(report["notes"].is_null(), "{report}");
+        made += 1;
+        assert_eq!(sketches_of_the_model_s(test), made);
+    };
+    a_sketch(&mut app, "on the screen");
+
+    close_the_part(&mut app);
+    open_the_part(&mut app);
+    a_sketch(&mut app, "on the screen");
+
+    close_the_part(&mut app);
+    a_sketch(&mut app, "in the file");
+    a_sketch(&mut app, "in the file");
+    open_the_part(&mut app);
+    a_sketch(&mut app, "on the screen");
+    a_sketch(&mut app, "on the screen");
 }
 
 #[test]

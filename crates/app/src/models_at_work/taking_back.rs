@@ -7,7 +7,8 @@ use super::ModelsAtWork;
 
 impl ModelsAtWork {
     /// At once, whatever the model does: its change under way is refused, and
-    /// lands no more; with none, its next command tells it.
+    /// lands no more. Its next command tells it too, unless its session says by
+    /// then that it holds nothing.
     pub fn take_back(&mut self, by: Holder, part: &mut PartDocument) {
         let Some(held) = self.known.takes_back(by, part) else {
             return;
@@ -19,7 +20,6 @@ impl ModelsAtWork {
         for given in under_way {
             if let Some(reply) = self.callers.answered_by_me(given.rank) {
                 reply.with(held.taken_back(part).into());
-                self.known.is_told_of_it(by.0);
             }
         }
         self.wake();

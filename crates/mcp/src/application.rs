@@ -118,6 +118,14 @@ pub(crate) struct Made {
     pub held: Option<Held>,
 }
 
+/// A command, and what the session says of itself as it gives it.
+pub(crate) struct ToDo<'a> {
+    pub command: &'a Command,
+    pub held: Option<&'a Held>,
+    pub laid: bool,
+    pub known: Option<Vec<u8>>,
+}
+
 /// What became of a command given to the application.
 pub(crate) enum Given {
     Done(Box<Made>),
@@ -227,19 +235,26 @@ impl Application {
         }
     }
 
-    /// Has the command done on the part shown at `path` by a session that holds
-    /// `held`. A change with no answer may have been made: it is neither said
+    /// Has the command done on the part shown at `path`. A change with no answer may have been made: it is neither said
     /// done nor done again.
     pub fn give(
         &mut self,
         path: &Path,
-        (command, held): (&Command, Option<&Held>),
+        to_do: ToDo<'_>,
         called_off: &dyn Fn() -> bool,
     ) -> Result<Given, Refusal> {
+        let ToDo {
+            command,
+            held,
+            laid,
+            known,
+        } = to_do;
         let question = Question::Do {
             path: path.to_path_buf(),
             command: command.clone(),
             held: held.cloned(),
+            laid,
+            known,
         };
         let may_have_changed = !command.only_looks() && command.exports().is_none();
         match self.way.ask(&question, called_off) {

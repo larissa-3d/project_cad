@@ -7,6 +7,7 @@
 //!     Do {                                      // the path as `Open` answered it
 //!         path: PathBuf, command: Command,
 //!         held: Option<Held>,                   // what the session holds, #1370
+//!         laid: bool,                           // whether that was on a screen already
 //!     },
 //!     CallOff,                                  // the command under way is no longer wanted
 //! }
@@ -50,14 +51,20 @@
 //!     // the one asked first, then those the model put in after it, in order
 //! ```
 //!
+//! `laid` turns true once a question that says `held` was given to an application
+//! that shows the part, whatever it answered, or once the application answered
+//! that the session holds something; false again with a hold taken in the file.
+//! An application that finds nothing of a hold laid before does not lay it
+//! again: the part it was on went away, and the session is told that it is lost.
+//!
 //! - `what_is_held_goes_across_both_ways`, a question that says nothing of it
-//!   read as one that holds nothing
+//!   read as one that holds nothing, and one laid before as such
 //! - `a_step_taken_back_is_told_apart_from_another_refusal`
 
 mod a_model_at_work;
 mod an_application_running;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use a_model_at_work::{Model, line};
 use an_application_running::over_the_wire;
@@ -68,6 +75,11 @@ use serde_json::{Value, json};
 
 fn written(question: &Question) -> Value {
     serde_json::to_value(question).expect("it is written")
+}
+
+fn asking_for(path: &Path, command: &Command, held: Option<Held>) -> Question {
+    let said = json!({"do": {"path": path, "command": command, "held": held}});
+    serde_json::from_value(said).expect("it is read")
 }
 
 #[test]
@@ -143,11 +155,7 @@ fn a_command_is_given_whole() {
     ] {
         let command = Command::read(name, arguments.clone()).expect("it is read");
         let debugged = format!("{command:?}");
-        let question = Question::Do {
-            path: path.clone(),
-            command,
-            held: None,
-        };
+        let question = asking_for(&path, &command, None);
 
         let said = written(&question);
         let heard = over_the_wire(&question);
@@ -175,11 +183,8 @@ fn a_command_heard_does_what_the_one_given_does() {
         "to": {"x": 1.0 / 3.0, "y": 20.0}, "construction": true,
     });
     given.done("draw_line", arguments.clone());
-    let question = Question::Do {
-        path: heard.path().to_path_buf(),
-        command: Command::read("draw_line", arguments).expect("it is read"),
-        held: None,
-    };
+    let command = Command::read("draw_line", arguments).expect("it is read");
+    let question = asking_for(heard.path(), &command, None);
 
     let said = written(&over_the_wire(&question));
 
@@ -302,18 +307,15 @@ fn the_pictures_travel_and_stay_out_of_the_report_a_model_reads() {
 
 #[test]
 fn what_is_held_goes_across_both_ways() {
-    let command = || Command::read("release", json!({})).expect("it is read");
+    let command = Command::read("release", json!({})).expect("it is read");
+    let path = PathBuf::from("/parts/Bracket.lpart");
     for held in [
         None,
         Some(Held::WholePart),
         Some(Held::Steps(vec![4])),
         Some(Held::Steps(vec![4, 9, 11])),
     ] {
-        let asked = over_the_wire(&Question::Do {
-            path: PathBuf::from("/parts/Bracket.lpart"),
-            command: command(),
-            held: held.clone(),
-        });
+        let asked = over_the_wire(&asking_for(&path, &command, held.clone()));
         let Question::Do { held: heard, .. } = asked else {
             panic!("it is heard as something else");
         };
@@ -329,8 +331,16 @@ fn what_is_held_goes_across_both_ways() {
     let silent = json!({"do": {
         "path": "/parts/Bracket.lpart", "command": {"name": "release", "arguments": {}},
     }});
-    let read: Question = serde_json::from_value(silent).expect("it is read");
+    let read: Question = serde_json::from_value(silent.clone()).expect("it is read");
     assert!(matches!(read, Question::Do { held: None, .. }));
+
+    for laid in [true, false] {
+        let mut said = silent.clone();
+        said["do"]["laid"] = json!(laid);
+        let read: Question = serde_json::from_value(said).expect("it is read");
+        let heard = written(&over_the_wire(&read));
+        assert_eq!(heard["do"]["laid"], laid, "whether it was on a screen");
+    }
 }
 
 #[test]

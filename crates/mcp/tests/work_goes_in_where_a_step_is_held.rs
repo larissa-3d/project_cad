@@ -15,6 +15,9 @@
 //!   `what_is_put_in_is_held_too_and_the_next_goes_after_it`
 //! - what is not held is changed neither before nor after: refused, naming what
 //!   is held — `what_is_not_held_is_left_alone`
+//! - what would join it and rests on what another model holds is refused with
+//!   nothing done, naming that, and the hold is kept —
+//!   `a_step_that_cannot_join_what_is_held_is_refused_and_the_hold_is_kept`
 //! - released, the work goes on at the end — `released_the_work_goes_on_at_the_end`
 //! - a later step broken by it is named by the notes there are, `step_broken` or
 //!   `step_not_built`, once — `a_later_step_broken_is_named_once`,
@@ -29,7 +32,8 @@ use an_application_running::either_place::{
     FILLED, HOLE, PLATE, Placed, SLAB, a_plate_a_square_and_a_slab, a_plate_and_a_square,
     a_slab_across, answer_of, cut_the_square, everywhere, is_worth, order_of, working_at,
 };
-use an_application_running::{THE_MODEL, says};
+use an_application_running::{ANOTHER_MODEL, THE_MODEL, on_the_screen, says, sentence};
+use larissa_part::Hold;
 use larissa_part::history::StepKind;
 use serde_json::{Value, json};
 
@@ -188,6 +192,28 @@ fn is_held_through(placed: &Placed, expected: &[usize]) {
             .is_some_and(|held| held.by == THE_MODEL)
     });
     assert_eq!(held, expected);
+}
+
+#[test]
+fn a_step_that_cannot_join_what_is_held_is_refused_and_the_hold_is_kept() {
+    let (mut model, application) = on_the_screen(&a_plate_a_square_and_a_slab());
+    let edge = the_lower_edge(&mut model);
+    application.by_hand(|part| {
+        let plate = part.history.number_at(2).expect("the plate");
+        let held = part.hold(ANOTHER_MODEL, Hold::Step(plate));
+        held.expect("nobody holds it");
+    });
+    model.done("hold", json!({"step": "sketch 2"}));
+    let steps = application.steps();
+
+    let said = sentence(&mut model, "blend_edges", blended("fillet", &edge));
+
+    says(&said, &["another model", "step 3"]);
+    assert_eq!(application.steps(), steps, "refused, and done");
+    let holders = application.part().holders();
+    assert_eq!(holders, [THE_MODEL, ANOTHER_MODEL]);
+    let report = model.done("start_sketch", json!({"plane": "xz"}));
+    assert_eq!(working_at(&report), "sketch 4");
 }
 
 #[test]

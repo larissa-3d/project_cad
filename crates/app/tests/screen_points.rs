@@ -59,6 +59,12 @@ const WINDOW_POSITIONS: &[WindowPosition] = &[
               drawing stands for",
     },
     WindowPosition {
+        file: "crates/app/tests/a_model_breaks_a_step_of_the_user_s.rs",
+        written: "driver::canvas(app)",
+        why: "the canvas read only for its corner, where the orientation cube stands, \
+              to check that no pill covers it: nothing is aimed from it",
+    },
+    WindowPosition {
         file: "crates/app/tests/clicking_the_drawing.rs",
         written: "driver::canvas(&app)",
         why: "the canvas read only to check that the window gives one taller than \

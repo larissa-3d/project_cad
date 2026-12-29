@@ -12,7 +12,9 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use larissa_mcp::{Answer, Busy, Command, Held, PartOnScreen, Question, Refusal};
+use larissa_mcp::{Answer, Busy, Command, Held, PartOnScreen, Question, Refusal, part_in};
+
+use larissa_part::PartDocument;
 
 use crate::app::this_version;
 use crate::ports::models::{Heard, Reply, Said};
@@ -59,8 +61,16 @@ pub(super) struct Came {
     pub server: u64,
     pub path: PathBuf,
     pub command: Command,
-    /// What the server says its session holds.
+    pub session: Session,
+}
+
+/// What a server says of its session with a command.
+pub(super) struct Session {
     pub held: Option<Held>,
+    /// Whether an application was given that hold before.
+    pub laid: bool,
+    /// The part as the session last worked on it in its file.
+    pub known: Option<PartDocument>,
 }
 
 impl Default for Callers {
@@ -101,10 +111,15 @@ impl Callers {
                     path,
                     command,
                     held,
+                    laid,
+                    known,
                 },
                 reply,
             ) => {
-                self.take(server, (path, command, held), reply, ctx);
+                // Built here, which may take long, and never by the window.
+                let known = known.and_then(part_in);
+                let session = Session { held, laid, known };
+                self.take(server, (path, command, session), reply, ctx);
                 ctx.request_repaint();
             }
             // Told as `Said::CalledOff`, and answered by nothing.
@@ -126,7 +141,7 @@ impl Callers {
     fn take(
         self: &Arc<Self>,
         server: u64,
-        (path, command, held): (PathBuf, Command, Option<Held>),
+        (path, command, session): (PathBuf, Command, Session),
         reply: Reply,
         ctx: &egui::Context,
     ) {
@@ -151,7 +166,7 @@ impl Callers {
             server,
             path,
             command,
-            held,
+            session,
         });
         if !known.is_watched {
             let (callers, ctx) = (self.clone(), ctx.clone());

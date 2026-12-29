@@ -1,6 +1,7 @@
 //! A panel standing over a view, always in front, dragged anywhere in it by
 //! its title.
 
+use crate::ui::over_the_view;
 use crate::ui::theme::tokens::{TEXT_QUIET, TYPOGRAPHY_SIZES_DETAIL};
 
 /// How wide C13 of `docs/redesign/components.md` draws a tool's panel.
@@ -89,6 +90,7 @@ fn floated<R>(
                 })
                 .inner
         });
+    over_the_view::stands(ctx, shown.response.rect);
     let size = shown.response.rect.size();
     if let Some(title) = titled {
         let panel = shown.response.labelled_by(title);
