@@ -18,6 +18,8 @@ pub enum NotBuilt {
     FailedItsCheck,
     #[error("that kind of shape is not handled yet")]
     NotYet,
+    #[error("the body has a free form in it, and cannot be cut, joined or blended yet")]
+    FreeForm,
     #[error("a face of it cannot be drawn whole: a slightly different size or place may do")]
     NotDrawn,
     #[error("the work on it stopped on a bug: try it another way")]
@@ -39,6 +41,7 @@ impl From<Declined> for NotBuilt {
             Declined::Tie => Self::TooClose,
             Declined::Unverified => Self::FailedItsCheck,
             Declined::Unfinished => Self::NotYet,
+            Declined::FreeForm => Self::FreeForm,
             Declined::Undrawn => Self::NotDrawn,
             Declined::Panicked => Self::Stopped,
             Declined::Lost(Lost::Gone) => Self::EdgeMissing,

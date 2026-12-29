@@ -128,5 +128,6 @@ fn kind(kind: FaceKind) -> &'static str {
         FaceKind::Sphere => "sphere",
         FaceKind::Torus => "torus",
         FaceKind::Elliptic => "elliptic",
+        FaceKind::FreeForm => "free_form",
     }
 }

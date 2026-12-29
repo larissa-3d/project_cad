@@ -19,6 +19,8 @@ pub enum FaceKind {
     Torus,
     /// The wall an ellipse raises.
     Elliptic,
+    /// A surface with no simpler name, as an imported file may hold.
+    FreeForm,
 }
 
 /// A place on a face, off its edges and out of its holes, and which way the
@@ -65,6 +67,7 @@ impl Body {
             Surface::Sphere(_) => FaceKind::Sphere,
             Surface::Torus(_) => FaceKind::Torus,
             Surface::Elliptic(_) => FaceKind::Elliptic,
+            Surface::Spline(_) => FaceKind::FreeForm,
         })
     }
 
