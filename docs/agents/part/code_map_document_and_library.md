@@ -6,7 +6,7 @@ Back to the [crate page](README.md).
 | What one is after | File | Way in |
 | --- | --- | --- |
 | Changing the variables, and what is refused | `part/src/document/variables.rs` | `PartDocument::change_variable`, `Refused`, `Use`, `uses_of`, `formula_of` |
-| What later steps lost to what was done last | `part/src/document/variables.rs` | `PartDocument::broken_since` |
+| What later steps lost to what was done last, what became of the areas they stand on, and whether it is under the matter | `part/src/document/since.rs` | `PartDocument::since`, `Since`, `AreasSince` |
 | The variables through a compaction | `part/src/compaction/variables.rs` | `compact_variables`, `Renumbered` |
 | The `.lpart` file (zip) | `part/src/document.rs` | `PartDocument`, `SCHEMA_VERSION = 2` |
 

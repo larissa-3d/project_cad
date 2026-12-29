@@ -98,20 +98,6 @@ impl PartDocument {
         Ok(())
     }
 
-    /// What no longer holds in this part that held in `before`, the same part
-    /// before what was done last: later steps left with a size they cannot
-    /// use, a face or elements gone from under them.
-    pub fn broken_since(&self, before: &Self) -> Vec<Broken> {
-        // Work landing in an earlier step had the whole part replayed, and a
-        // part opened on its cached geometry has noted nothing to compare.
-        match self.history.last_is_at_the_end() {
-            true => self.state.broken_since(&before.state),
-            false => self
-                .state
-                .broken_since(&PartState::rebuild(&before.history)),
-        }
-    }
-
     fn may_change(&self, change: &VariableChange) -> Result<(), Refused> {
         if self.is_reference() {
             return Err(Refused::Reference);

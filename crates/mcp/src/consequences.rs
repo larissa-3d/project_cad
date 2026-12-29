@@ -1,27 +1,44 @@
 //! What a command did beyond what it drew: the scale it gave the part, the
-//! later steps and the sections it left standing on nothing, the blends it left
-//! smaller than they were asked, the patterns it brought to a full turn, and
-//! the corner cuts it left no room for.
+//! later steps and the sections it left standing on nothing, the areas those
+//! steps lost, left out or took for others, the blends it left smaller than
+//! they were asked, the patterns it brought to a full turn, the corner cuts it
+//! left no room for, and what the matter comes to when it stands on what
+//! changed.
 
-use larissa_part::{Broken, PartDocument};
+use larissa_part::{AreasSince, Broken, PartDocument};
 use larissa_sketch::{CornerCutId, Sketch};
 
+use crate::matter;
 use crate::names;
 use crate::report::Note;
 use crate::section_names;
 use crate::steps;
 
-pub(crate) fn between(before: &PartDocument, after: &PartDocument) -> Vec<Note> {
+/// What is told of a command besides its own answer.
+#[derive(Default)]
+pub(crate) struct Consequences {
+    pub notes: Vec<Note>,
+    /// What the whole part holds, in cubic millimetres, once what its matter
+    /// stands on changed.
+    pub volume: Option<f64>,
+}
+
+pub(crate) fn between(before: &PartDocument, after: &PartDocument) -> Consequences {
+    let since = after.since(before);
     let scale = (after.has_scale() && !before.has_scale()).then(|| Note::ScaleDefined {
         millimeters_per_unit: after.scale(),
     });
     let declined_now = |number: u32| after.is_declined(number) && !before.is_declined(number);
-    let broken = after
-        .broken_since(before)
+    let broken = since
+        .broken
         .into_iter()
         // One whose matter cannot be computed is said as that.
         .filter(|broken| !matches!(broken, Broken::Operation(number) if declined_now(*number)))
         .map(|broken| said(after, broken));
+    let areas = since
+        .areas
+        .into_iter()
+        .flat_map(|areas| of_the_areas(after, areas));
     let matter = (0..after.history.applied())
         .filter_map(|at| after.history.number_at(at))
         .flat_map(|number| {
@@ -64,13 +81,33 @@ pub(crate) fn between(before: &PartDocument, after: &PartDocument) -> Vec<Note> 
             sketch: names::sketch_number(after, sketch),
             cut: names::of_cut(cut),
         });
-    scale
+    let notes = scale
         .into_iter()
         .chain(broken)
+        .chain(areas)
         .chain(lost)
         .chain(matter)
         .chain(too_tight)
-        .collect()
+        .collect();
+    Consequences {
+        notes,
+        volume: since
+            .under_matter
+            .then(|| matter::volume(after.body(), after.scale())),
+    }
+}
+
+/// One that stands on none any more is said broken, and nothing else.
+fn of_the_areas(after: &PartDocument, found: AreasSince) -> impl Iterator<Item = Note> {
+    let step = steps::of(after, found.step);
+    let some = |areas: usize| (areas > 0 && found.standing > 0).then_some(areas);
+    [
+        some(found.left_out).map(|areas| Note::AreasLeftOut { step, areas }),
+        some(found.lost).map(|areas| Note::AreasLost { step, areas }),
+        some(found.swapped).map(|areas| Note::AreasSwapped { step, areas }),
+    ]
+    .into_iter()
+    .flatten()
 }
 
 /// The corner cuts a drawing holds and has no room to draw.

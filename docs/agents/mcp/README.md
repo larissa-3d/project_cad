@@ -16,6 +16,7 @@ Back to the [index](../README.md).
 | --- | --- | --- |
 | The one table of the commands: name, arguments, what carries each out | `mcp/src/command.rs` | `commands!`, `Command::tools`, `Command::read` |
 | The commands themselves, by subject | `mcp/src/command/` | one struct of arguments and its `Carried` each; the shapes (`points`, `rectangle`, `circles`, `arcs`, `ellipses`) lay what `larissa_part::shapes` lays for the tools; `dimensions`, `rules` and `erasing` ask `PartDocument::typed_value`, `rule_asked` and `erasure_of`; `corners` and `corner_cuts` ask `cut_fits` and `Sketch::whole_group_at`; `cutting` asks `trim_at` and `Sketch::crossing_at` |
+| Which of the four angles two lines make a value is put on | `mcp/src/command/dimensions/which_angle.rs` | `the_one_meant`, over `Sketch::angle_drawn_at` and `oriented` |
 | The commands that copy, and those that move, turn or resize | `mcp/src/command/` | `mirroring`, `patterns` and `changing_pattern` ask `mcp/src/copies.rs`; `moving`, `moving_shapes` and `resizing` ask `larissa_part::dragging` |
 | Areas raised or turned, edges rounded or chamfered, a sketch started on a plane, a face or a section | `mcp/src/command/` | `extruding`, `blending_edges`, `sketch` |
 | Such a step changed in place: an extrusion, a revolution, a blend of edges | `mcp/src/command/` | `changing_matter`; `ChangeEdgeBlend`, over `PartDocument::edges_before`, `step_reopened` and `blend_stands_as` |
@@ -38,7 +39,7 @@ Back to the [index](../README.md).
 | A command called off while it runs: nothing more of it is written | `mcp/src/called_off.rs` | `Session::carry_out_unless`, `WhileWanted` |
 | The most a model may give: a length, the copies of a pattern, and a variable either is written from | `mcp/src/ceilings.rs` | `within_reach`, `few_enough`, `once_changed` |
 | The copy a command works on, its operations folded into one step; the report of a shape, with the rules it laid and the points it joined | `mcp/src/attempt.rs` | `Attempt::apply`, `drawn_in`, `shape_drawn_in`, `go_to` |
-| What a command did besides: a scale defined, a later step broken or not built, a section that lost its face, a blend reduced, a pattern brought to a full turn, a corner cut with no room left | `mcp/src/consequences.rs` | `between` |
+| What a command did besides: a scale defined, a later step broken or not built, a section that lost its face, a blend reduced, a pattern brought to a full turn, a corner cut with no room left, areas a step of matter lost, left out or took for others; and the volume, once what the matter stands on changed | `mcp/src/consequences.rs` | `between` |
 | The variables: made, written again, renamed, deleted, and read back with what uses each | `mcp/src/command/variables.rs`, `describing/variables.rs` | `SetVariable`, `RenameVariable`, `DeleteVariable`, `DescribeVariables`; `Attempt::change_variable` asks `PartDocument::change_variable` |
 | What a use of a variable or a size it would break is called, and why a name does not do | `mcp/src/variable_words.rs` | `used_by`, `broken`, `NameWhy` |
 | The file beside the open part, whether something else changed it, and whether what is to be written reads back | `mcp/src/on_disk.rs` | `OnDisk::as_last_seen`, `read_again_if_changed`, `save` |
@@ -84,6 +85,12 @@ Back to the [index](../README.md).
   `larissa_app`, and never written a second time here.
 - Where a value is written is said without a view: `Sketch::written_at` gives
   the place, and the same place handed back means the same dimension.
+- A value an angle of the drawing already measures is put on that angle wherever
+  it is written, and moves nothing: a hand reads the angle before it types, a
+  model does not. Any other value is of the quarter the place is in, as by hand.
+- What a command did to the matter is read off the parts before and after, by
+  `PartDocument::since`, which replays the part before once at most for all of
+  it: a note or a volume more is not one replay more.
 - `set_dimension` lays a dimension whatever the angle. The option by which 0, 90
   or 180 degrees typed lays a rule is the user's; a model has `add_rule`.
 - Corners that are already one group of the same kind of cut are not cut again:

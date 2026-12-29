@@ -63,6 +63,8 @@ Back to the [crate page](README.md).
 | How finely the drawing holds its rules: the distance below which it cannot tell two places apart | `sketch/src/resolution.rs` | `Sketch::resolution` |
 | Which side of a line a corner lies on, read exactly, for cutting an area into triangles | `sketch/src/regions/side.rs` | `side`, `Side` |
 | Naming an area by the curves that bound it, and finding it again | `sketch/src/naming.rs` | `CurveId`, `Area`, `Standing`, `Became`, `area_under` |
+| Whether an area lies on the same side of its curves as another did, which tells the two areas across a curve apart | `sketch/src/regions/beside.rs` | `Region::lies_beside_as` |
+| Which of the four angles of two lines, or of a line and an axis, measures a value | `sketch/src/quarters.rs` | `Sketch::angle_drawn_at` |
 | Random drawings held to the rules every area keeps, a campaign over them, and what it found ([`sketch-soundness.md`](../../sketch-soundness.md)) | `sketch/tests/random_sketches/`, `sketch/tests/every_sketch_keeps_its_areas.rs`, `sketch/tests/what_random_sketches_found.rs` | `holds`, `drawn`, `a_campaign_of_random_drawings_keeps_every_rule` |
 | Which reading of a leaning trait the cursor asks for | `sketch/src/dimensioning.rs` | `Sketch::oriented`, `Sketch::is_slanted`, `Sketch::segment_touches`, `axis_under` |
 | What pulls the cursor, and which magnet wins | `sketch/src/snap.rs` | `Sketch::magnetise`, `SnapSettings`, `Snap` |

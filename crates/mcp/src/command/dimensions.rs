@@ -1,7 +1,6 @@
 //! Values put on what is drawn, and where they are written.
 
-use glam::DVec2;
-use larissa_part::{DimensionOutcome, Files, Operation, Outcome, PartDocument, TypedValue};
+use larissa_part::{DimensionOutcome, Files, Operation, Outcome, TypedValue};
 use larissa_sketch::{
     DimensionPick, DimensionTarget, Element, LengthOutcome, RulePick, Sketch, point_and_trait,
     two_traits,
@@ -12,7 +11,6 @@ use serde_json::json;
 
 use super::Carried;
 use crate::attempt::Attempt;
-use crate::describing::rules;
 use crate::measures::{Size, to_units};
 use crate::names;
 use crate::place::{Spot, hung_on_a_cut};
@@ -20,9 +18,9 @@ use crate::refusal::Refusal;
 use crate::report::{Note, Report};
 use crate::session::Session;
 
-/// How near the place given for an angle has to be to where one is written to
-/// mean that one, in millimetres.
-const WRITTEN_THERE: f64 = 1e-2;
+mod which_angle;
+
+use which_angle::{is_of_two_lines, same_angle, the_one_meant};
 
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -57,7 +55,7 @@ impl DimensionKind {
     }
 }
 
-/// Puts a value on something drawn, or replaces the one it has, and moves the drawing to it. The first length of a part moves nothing: it says what the drawing is worth, a note `scale_defined` gives the factor, and every coordinate is in the new millimetres from then on. A value on what the rest already settles moves nothing and is kept as a readout, which a note `readout_only` says. An angle stays a dimension whatever its value: for lines to be parallel or perpendicular, use add_rule.
+/// Puts a value on something drawn, or replaces the one it has, and moves the drawing to it. The first length of a part moves nothing: it says what the drawing is worth, a note `scale_defined` gives the factor, and every coordinate is in the new millimetres from then on. A value on what the rest already settles moves nothing and is kept as a readout, which a note `readout_only` says. An angle stays a dimension whatever its value: for lines to be parallel or perpendicular, use add_rule. Of an angle a value the drawing already has moves nothing, wherever it is written: it is that of the angle that measures it. With another value, `measured_before` answers what the angle set read before, in degrees: far from the value, the line may have turned over.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SetDimension {
@@ -69,7 +67,7 @@ pub struct SetDimension {
     value: Size,
     /// Which measure is meant. Left out: a line is its length, two points or a point and a line a distance, two points and an axis a projected_distance, a circle its diameter, an arc its radius, two lines or a line and an axis an angle.
     kind: Option<DimensionKind>,
-    /// Where the value is written. Two lines that cross make four angles, and the one set is the one this place is in. Left out, the application finds it a place, and an angle is the one the lines are drawn along.
+    /// Where the value is written. Two lines make four angles, about the place where the two lines cross; a line and an axis make four too, about the middle of the line and not where it meets the axis. The one set is the one this place is in, unless another already measures the value. Left out, the application finds it a place, and an angle is the one the lines are drawn along.
     at: Option<Spot>,
 }
 
@@ -81,14 +79,13 @@ impl Carried for SetDimension {
             let document = attempt.document();
             let drawing = &document.sketches()[sketch];
             let at = self.at.map(|at| at.in_units(document)).transpose()?;
-            let target = match at {
-                Some(at) => facing(document, drawing, self.target(drawing, &picks)?, at),
-                None => self.target(drawing, &picks)?,
-            };
+            let target = self.target(drawing, &picks)?;
             let (written, value) = match target.is_angle() {
                 true => self.value.read(document)?,
                 false => self.value.read_length(document)?,
             };
+            let target = the_one_meant(document, drawing, target, at, value);
+            let before = is_of_two_lines(target).then(|| drawing.opening(target));
             let held = rank_of(drawing, target);
             if let Some(rank) = held
                 && drawing.dimensions()[rank].driven
@@ -136,6 +133,11 @@ impl Carried for SetDimension {
             let (dimension, value) = (names::of_dimension(rank), after.dimensions()[rank].value);
             let mut report =
                 Report::answering(json!({ "dimension": dimension.clone(), "value": value }));
+            if let Some(before) = before.flatten()
+                && !same_angle(before, value)
+            {
+                report.answer_also("measured_before", before);
+            }
             if outcome == DimensionOutcome::Reference {
                 report.notes.push(Note::ReadoutOnly {
                     dimension: dimension.clone(),
@@ -154,12 +156,11 @@ impl Carried for SetDimension {
 /// Values no drawing can have, told apart from those this one cannot hold. A
 /// line may lie along an axis, at no angle to it.
 fn check(target: DimensionTarget, value: f64) -> Result<(), Refusal> {
-    let lines = target.is_angle() && !matches!(target, DimensionTarget::ArcSweep(_));
     let least = match target {
         DimensionTarget::AxisAngle { .. } => value >= 0.0,
         _ => value > 0.0,
     };
-    match lines {
+    match is_of_two_lines(target) {
         true if !least || value > 180.0 => Err(Refusal::NotAnAngle(value)),
         false if !least => Err(Refusal::NotAboveZero(value)),
         _ => Ok(()),
@@ -171,37 +172,6 @@ fn rank_of(drawing: &Sketch, target: DimensionTarget) -> Option<usize> {
         .dimensions()
         .iter()
         .position(|dimension| dimension.target.normalised() == target.normalised())
-}
-
-/// Which of the angles two lines make is written at a place: the one a
-/// dimension already writes there, or else the one the place opens in. Anything
-/// but an angle measures the same wherever it is written.
-fn facing(
-    document: &PartDocument,
-    drawing: &Sketch,
-    target: DimensionTarget,
-    at: DVec2,
-) -> DimensionTarget {
-    if !target.is_angle() {
-        return target;
-    }
-    let measured = |target| {
-        let (_, mut of) = rules::target(target);
-        of.sort_unstable();
-        of
-    };
-    let near = to_units(document, WRITTEN_THERE);
-    drawing
-        .dimensions()
-        .iter()
-        .map(|dimension| dimension.target)
-        .filter(|laid| laid.is_angle() && measured(*laid) == measured(target))
-        .find(|laid| {
-            drawing
-                .written_at(*laid)
-                .is_some_and(|written| written.distance(at) <= near)
-        })
-        .unwrap_or_else(|| drawing.oriented(target, at))
 }
 
 impl SetDimension {

@@ -2,11 +2,11 @@
 
 use larissa_part::{Operation, Outcome, PartDocument, Refused, VariableChange};
 
-use crate::consequences;
+use crate::consequences::{self, Consequences};
 use crate::describing;
 use crate::names;
 use crate::refusal::Refusal;
-use crate::report::{Note, Report};
+use crate::report::Report;
 
 pub(crate) struct Attempt<'a> {
     before: &'a PartDocument,
@@ -99,15 +99,15 @@ impl<'a> Attempt<'a> {
 
     /// The part the attempt leaves, everything it recorded folded into one
     /// step, and what that did beyond the drawing itself.
-    pub fn kept(mut self) -> (PartDocument, Vec<Note>) {
+    pub fn kept(mut self) -> (PartDocument, Consequences) {
         if self.recorded == 0 {
-            return (self.document, Vec::new());
+            return (self.document, Consequences::default());
         }
         // From what is in effect rather than from the end of the list, which
         // held what had been undone until the first operation dropped it.
         let opened = self.before.history.applied();
         self.document.history.fold_into_one_gesture(opened);
-        let notes = consequences::between(self.before, &self.document);
-        (self.document, notes)
+        let besides = consequences::between(self.before, &self.document);
+        (self.document, besides)
     }
 }

@@ -9,6 +9,13 @@
 //!   `each_plane_is_said_with_its_axes_and_its_normal`; and that a "negative
 //!   distance" goes against the normal —
 //!   `a_negative_distance_is_said_to_go_the_other_way`
+//! - `set_dimension` says that the four angles of a line and an axis lie "about
+//!   the middle of the line", those of two lines "where the two lines cross",
+//!   and that a value the drawing already has "moves nothing" wherever it is
+//!   written — `the_four_angles_of_two_lines_are_said_with_where_they_lie`
+//! - `change_circular_pattern` says that with a new count "the angle between
+//!   two copies stays" unless total_angle is given —
+//!   `a_new_count_is_said_to_keep_the_angle_between_two_copies`
 //!
 //! What the notes mean is in the instructions of the server, held by
 //! `crates/app/tests/a_model_is_told_what_the_notes_mean.rs`.
@@ -69,4 +76,23 @@ fn each_plane_is_said_with_its_axes_and_its_normal() {
 fn a_negative_distance_is_said_to_go_the_other_way() {
     let said = said_of("start_sketch");
     assert!(said.contains("negative distance"), "{said}");
+}
+
+#[test]
+fn the_four_angles_of_two_lines_are_said_with_where_they_lie() {
+    let said = said_of("set_dimension");
+    for wanted in [
+        "about the middle of the line",
+        "where the two lines cross",
+        "a value the drawing already has moves nothing",
+    ] {
+        assert!(said.contains(wanted), "{wanted:?} is not said: {said}");
+    }
+}
+
+#[test]
+fn a_new_count_is_said_to_keep_the_angle_between_two_copies() {
+    let said = said_of("change_circular_pattern");
+    let wanted = "the angle between two copies stays unless total_angle is given";
+    assert!(said.contains(wanted), "{wanted:?} is not said: {said}");
 }

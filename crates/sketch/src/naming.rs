@@ -119,6 +119,24 @@ impl Standing {
         Self { borders, inside }
     }
 
+    /// Every one of these areas the name could be of, by rank: those bounded
+    /// by a curve out of each border it asks for.
+    pub fn answered_by(&self, regions: &[Region]) -> Vec<usize> {
+        if self.borders.is_empty() {
+            return Vec::new();
+        }
+        regions
+            .iter()
+            .enumerate()
+            .filter(|(_, region)| {
+                self.borders
+                    .iter()
+                    .all(|border| border.iter().any(|curve| region.runs_along(*curve)))
+            })
+            .map(|(rank, _)| rank)
+            .collect()
+    }
+
     /// Which of these areas the name answers to, and nothing when the drawing
     /// no longer encloses it.
     ///
@@ -136,20 +154,7 @@ impl Standing {
     /// drawing having moved out from under it, which is the whole point of
     /// naming — does the closest fit take it.
     pub fn found_in(&self, regions: &[Region]) -> Option<usize> {
-        if self.borders.is_empty() {
-            return None;
-        }
-        let answering: Vec<usize> = regions
-            .iter()
-            .enumerate()
-            .filter(|(_, region)| {
-                self.borders
-                    .iter()
-                    .all(|border| border.iter().any(|curve| region.runs_along(*curve)))
-            })
-            .map(|(rank, _)| rank)
-            .collect();
-
+        let answering = self.answered_by(regions);
         answering
             .iter()
             .copied()

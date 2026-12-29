@@ -182,8 +182,11 @@ impl<F: Files> Session<F> {
         open.as_last_seen(&self.files, now)?;
         let mut attempt = Attempt::on(open.document());
         let mut report = work(&mut attempt)?;
-        let (document, notes) = attempt.kept();
-        report.notes.extend(notes);
+        let (document, besides) = attempt.kept();
+        report.notes.extend(besides.notes);
+        if let Some(volume) = besides.volume {
+            report.answer_also("volume", volume);
+        }
         let files = WhileWanted {
             files: &self.files,
             called_off: &self.called_off,

@@ -4,7 +4,7 @@
 use larissa_part::Capped;
 use schemars::JsonSchema;
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 /// Builds parts for the Larissa 3D application. Each command is one step of the history of the open part, saved at once, or is refused with a sentence and changes nothing. A report holds, each left out when there is nothing to say:
 #[derive(Clone, Debug, Default, PartialEq, Serialize, JsonSchema)]
@@ -21,7 +21,7 @@ pub struct Report {
     /// What the part took otherwise than asked, or what changed besides. Each is explained below.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<Note>,
-    /// What the command was asked to tell.
+    /// What the command was asked to tell. Of any command that changes a sketch matter is raised from, or a variable under matter, it holds `volume` too: what the whole part holds from now on, in cubic millimetres.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub answer: Option<Value>,
 }
@@ -39,6 +39,11 @@ impl Report {
             answer: Some(answer),
             ..Self::default()
         }
+    }
+
+    /// Answers that too, beside what the command answers.
+    pub(crate) fn answer_also(&mut self, name: &str, value: f64) {
+        self.answer.get_or_insert_with(|| json!({}))[name] = json!(value);
     }
 }
 
@@ -73,8 +78,14 @@ pub enum Note {
     StillHeld { point: String, rule: String },
     /// Another part goes by that name in the folder: this one has a number after it.
     NameTaken { asked: String },
-    /// A size or an area of that step no longer comes to anything it can use, and the step does nothing until it does.
+    /// A size of that step no longer comes to anything it can use, or none of its areas is enclosed any more, and the step does nothing until it does.
     StepBroken { step: usize },
+    /// That step took every closed area of its sketch, and leaves out that many of those there are now: it stands on the ones it was given. Give it all of them with change_extrusion or change_revolution when they are meant.
+    AreasLeftOut { step: usize, areas: usize },
+    /// That many areas of that step are no longer enclosed, and it goes on with the others. Areas drawn there again are new ones: give them to it with change_extrusion or change_revolution.
+    AreasLost { step: usize, areas: usize },
+    /// That many areas of that step are now others, across a curve that bounds both: the drawing moved past the places given for them. Give it the ones meant with change_extrusion or change_revolution.
+    AreasSwapped { step: usize, areas: usize },
     /// The matter of that step can no longer be computed, and the part stands without it.
     StepNotBuilt { step: usize },
     /// The faces of the edges of that step gave less than the size asked, in millimetres: the blend is laid at what they gave.

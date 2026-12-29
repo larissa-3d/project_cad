@@ -35,6 +35,11 @@ pub struct Outline {
     /// one nobody trusts twice. Tinting and extruding want the steps; measuring
     /// wants the curve, and this is where the walk leaves it.
     pub(crate) bends: Vec<Bend>,
+    /// For each curve running along this loop, whether the loop encloses what
+    /// lies on its left as the curve runs: a trait from its start to its end,
+    /// a curve counter-clockwise. The curves of the corner cuts are left out,
+    /// as they are of the name of an area.
+    pub(crate) on_the_left: Vec<(CurveId, bool)>,
 }
 
 /// A closed area of the drawing, ready to be tinted.
@@ -334,6 +339,7 @@ fn covers(triangles: &[[DVec2; 3]], measure: f64) -> bool {
 }
 
 mod across;
+mod beside;
 mod ears;
 mod hollow;
 mod measure;
