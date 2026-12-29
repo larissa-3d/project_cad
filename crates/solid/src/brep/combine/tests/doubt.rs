@@ -26,6 +26,12 @@
 //! where they pass each other closer than a chord's sag: the body is built,
 //! and is in doubt for it, where the same rod a tenth off is not.
 //!
+//! Far from the origin the drawing looked at is the one the view cuts there,
+//! as finely as the size of the body asks (#1347): a shaft bored square across
+//! and again a five-hundredth of a degree off its axis, 3000 away, crosses cut
+//! that finely and not at the same share of that distance. Asked as finely as
+//! its size wants, it is drawn whole by the coarser cut, and kept on that one.
+//!
 //! A body is also laid again without a boolean — its edges rejoined, a face
 //! replaced, a ball read about another axis — and what is laid stays in
 //! doubt, or the next step on it would go unchecked. Rejoined, that is read
@@ -46,11 +52,16 @@ use crate::turning::{Axis, Corner, Straight, Turn};
 /// A cylinder of `radius` about an axis through the origin leaning
 /// `degrees` from Z towards `towards`, running `half` to either side.
 fn slanted(towards: DVec3, degrees: f64, radius: f64, half: f64) -> Body {
+    slanted_at(DVec3::ZERO, towards, degrees, radius, half)
+}
+
+/// The same, its axis through `middle`.
+fn slanted_at(middle: DVec3, towards: DVec3, degrees: f64, radius: f64, half: f64) -> Body {
     let (sin, cos) = degrees.to_radians().sin_cos();
     let axis = DVec3::Z * cos + towards * sin;
     let u = DVec3::Z.cross(towards);
     let frame = Frame {
-        origin: axis * -half,
+        origin: middle - axis * half,
         u,
         v: axis.cross(u),
     };
@@ -255,6 +266,35 @@ fn a_step_far_from_two_cylinders_let_through_is_declined_where_their_drawing_no_
     assert_eq!(soundness::uncrossed(&drawn), Ok(()), "without the bore");
     let declined = posted_and_bored().joined(&far).err();
     assert_eq!(declined, Some(Declined::Unsupported));
+}
+
+#[test]
+fn a_body_in_doubt_far_from_the_origin_is_kept_only_where_it_is_drawn_whole_when_asked_as_finely_as_its_size_wants()
+ {
+    let mut wrong = Vec::new();
+    for place in DVec3::AXES.map(|axis| axis * 3000.0) {
+        let answered = slanted_at(place, DVec3::Y, 0.0, 5.0, 4.0)
+            .cut_by(&slanted_at(place, DVec3::Y, 90.0, 5.0, 8.0))
+            .expect("a bore square to the shaft")
+            .cut_by(&slanted_at(place, DVec3::Y, 2e-3, 5.0, 8.0));
+        let Ok(body) = answered else {
+            assert_eq!(answered.err(), Some(Declined::Unsupported), "at {place}");
+            continue;
+        };
+        assert!(body.doubt, "at {place}: let through, so in doubt");
+        let (low, high) = body.bounds().expect("the body holds matter");
+        let cut = body.triangles_by_face(VIEWED * (high - low).max_element());
+        let flaw = (soundness::closed(&cut.triangles))
+            .and_then(|()| soundness::uncrossed(&cut.triangles))
+            .err();
+        if !cut.uncut.is_empty() || flaw.is_some() {
+            wrong.push(format!(
+                "at {place}: kept, with {} faces uncut and {flaw:?}",
+                cut.uncut.len()
+            ));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 #[test]

@@ -164,6 +164,11 @@ Back to the [`larissa_solid` index](README.md).
   found cut wrong are cut into a few thousand at most. `Cut::cutting` is the
   way the cut was made, which the edges must be sampled by to stand on its
   triangles.
+- **As fine wherever it stands** (#1347). The view's tolerance is a share of
+  the largest side of the body's box, or of its distance from the origin where
+  that is less. Two walls a hair off parallel far away may cross so fine: a
+  first cut wrong there, read whatever its size, every way is tried at that
+  distance's share (`triangles_by_face`), but not for an export (`cut_within`).
 - **Cones.** A cone has one grid, cut for the furthest from its axis any
   circle or vertex on it stands, and every circle lying on it is sampled on
   that grid as well as on its own: the narrow rim and the wide one then

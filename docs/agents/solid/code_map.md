@@ -21,7 +21,7 @@ Back to the [crate page](README.md).
 
 | What one is after | File | Way in |
 | --- | --- | --- |
-| The triangles an exact body is drawn with, made once and kept, each knowing its face, their tolerance a share of the body's own reach and never of a wider tool's its scale carries; a ray against them answering with the true surface's normal | `solid/src/body/drawn.rs` | `Drawn`, `DRAWN`, `Body::reach_of_its_own`, `ray_hit`, `ray_triangle` |
+| The triangles an exact body is drawn with, made once and kept, each knowing its face, their tolerance a share of the body's size wherever it stands, never of a wider tool's reach (#1347); a ray against them answering with the true surface's normal | `solid/src/body/drawn.rs` | `Drawn`, `DRAWN`, `Body::reach_of_its_own`, `ray_hit`, `ray_triangle` |
 
 - The way a body faces at each corner of its triangles, for the light: the facets meeting there
   within one face, weighed by their angle, corners within the scale's eps taken as one, so that a
@@ -96,6 +96,12 @@ Back to the [crate page](README.md).
   File: `solid/src/body/names/drawn_edges.rs`, `solid/src/brep/tessellation.rs`,
   `solid/src/body/drawn.rs`
   Way in: `Body::drawn_edges`, `DrawnEdge`, `brep::Body::edge_lines`, `Cut::cutting`
+- How finely a round part is drawn far from the origin: a rounded knob and a disc 3 m away drawn as
+  they are with a corner of their box there, and a part whose box holds the origin with the
+  triangles it had before (#1347)
+  File: `solid/tests/a_round_part_far_from_the_origin_is_drawn_as_finely_as_one_beside_it.rs`,
+  `solid/src/brep/combine/tests/doubt.rs`
+  Way in: `Body::triangles`, `Body::reach_of_its_own`
 
 | What one is after | File | Way in |
 | --- | --- | --- |

@@ -252,18 +252,27 @@ impl Body {
             .fold(0.0, f64::max)
     }
 
-    /// How far the body itself reaches from the origin, as [`Scale`] reads a
-    /// reach, and never further than its scale's: what the tolerance the view
-    /// draws it at is a share of. The scale of a body cut by a tool wider than
-    /// itself carries the tool's reach, so that a later operation never decides
-    /// finer than that cut did (#824); the tool is gone, and the part is drawn
-    /// at its own size.
+    /// How large the body itself is, as [`Scale`] reads a reach: the largest
+    /// side of its box, or how far it reaches from the origin where that is
+    /// less, so that it is drawn as finely wherever it stands (#1347). Never
+    /// further than its scale's: what the tolerance the view draws it at is a
+    /// share of. The scale of a body cut by a tool wider than itself carries
+    /// the tool's reach, so that a later operation never decides finer than
+    /// that cut did (#824); the tool is gone, and the part is drawn at its own
+    /// size.
     pub(crate) fn reach_of_its_own(&self) -> f64 {
         let scale = self.scale.reach();
         self.bounds().map_or(scale, |(low, high)| {
-            let own = Scale::of(low.abs().max(high.abs()).max_element());
+            let furthest = low.abs().max(high.abs()).max_element();
+            let own = Scale::of(furthest.min((high - low).max_element()));
             own.reach().min(scale)
         })
+    }
+
+    /// How far the body reaches from the origin, as [`Scale`] reads a reach,
+    /// and never further than its scale's.
+    pub(crate) fn reach_from_the_origin(&self) -> f64 {
+        Scale::of(self.reach()).reach().min(self.scale.reach())
     }
 
     /// The lowest and the highest corner of the box the body fits in, read

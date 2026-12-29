@@ -67,15 +67,16 @@ impl Body {
     /// what all the triangles enclose. The two are read apart, a face's flux
     /// along its boundary in the chart of its surface and its triangles off
     /// samples laid in it, so that a chart read wrong moves one and not the
-    /// other. The triangles stand within the tolerance they were cut at of a
-    /// curved face and on a flat one, their boundary as near a bent edge and
-    /// on a straight one, but for the hair the body is laid at: a face's
-    /// enclose what it counts for but for that thickness over its area and
-    /// along its rim, and all of them, each rim that of two faces, but for the
-    /// thickness over the areas alone. A face too thin to be drawn has no
-    /// triangles to give an area: it is given the same thickness over its
-    /// exact one, many times the matter it can hold. Faces folded onto each
-    /// other, some of their triangles left out, are held together.
+    /// other. The triangles stand within the view's share of how far the body
+    /// stands from the origin, or nearer, of a curved face and on a flat one,
+    /// their boundary as near a bent edge and on a straight one, but for the
+    /// hair the body is laid at: a face's enclose what it counts for but for
+    /// that thickness over its area and along its rim, and all of them, each
+    /// rim that of two faces, but for the thickness over the areas alone. A
+    /// face too thin to be drawn has no triangles to give an area: it is given
+    /// the same thickness over its exact one, many times the matter it can
+    /// hold. Faces folded onto each other, some of their triangles left out,
+    /// are held together.
     pub(crate) fn measures_what_it_draws(&self) -> bool {
         let Some(exact) = self.exact() else {
             return true;
@@ -113,7 +114,9 @@ impl Body {
 
 /// The gap of each face of `brep`, by its rank.
 fn gaps(brep: &brep::Body, drawn: &Drawn) -> Vec<Gap> {
-    let (chord, hair) = (drawn::tolerance(brep), brep.scale().hair());
+    // Not `drawn::tolerance`: far away a round wall's volume is off by more (#1353).
+    let chord = drawn::DRAWN * brep.reach_from_the_origin();
+    let hair = brep.scale().hair();
     let middle = (brep.bounds()).map_or(DVec3::ZERO, |(low, high)| (low + high) / 2.0);
     let shares = brep.shares(middle);
     let enclosed = drawn.shares(middle, shares.len());

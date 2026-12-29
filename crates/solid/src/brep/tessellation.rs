@@ -79,6 +79,13 @@
 //! for the face given up, whichever cut that was. A body that never uses up its
 //! count goes through every way, and is drawn as its first cut stands when none
 //! is right, crossed or not.
+//!
+//! A body far from the origin is asked as finely as its size wants (#1347), and
+//! two walls leaning a hair off each other may cross there and not at a share
+//! of how far it stands. It is cut that finely once only, and that cut weighed
+//! however many triangles it has: where it is wrong, the body goes through
+//! every way at the coarser share, going through them all at both having taken
+//! thirty times as long ([`Body::triangles_by_face`]).
 
 mod closing;
 mod contact;
@@ -92,6 +99,7 @@ use std::collections::BTreeSet;
 
 use glam::DVec3;
 
+use super::VIEWED;
 use super::crossing::whole::first_crossing;
 use super::surface::Surface;
 use super::topology::{Body, FaceId};
@@ -180,7 +188,8 @@ const fn finer(tolerance: f64) -> Cutting {
 /// The most triangles a cut is weighed for a crossing at. Weighing a larger one
 /// costs more than cutting it did, while the bodies found cut wrong are cut
 /// into a few thousand triangles at most: such a body is drawn as its first cut
-/// stands, crossed or not. A cut made again is weighed whatever its size.
+/// stands, crossed or not. A cut made again is weighed whatever its size, and
+/// so is the fine one of a body far from the origin.
 const WEIGHED: usize = 20_000;
 
 /// The most triangles looked at for the folds of a body that stay, over all its
@@ -199,25 +208,46 @@ impl Body {
     /// facing out of the matter. A face that cannot be laid out or cut is
     /// left open rather than drawn wrong: the rules on the triangles see it.
     pub fn triangles(&self, tolerance: f64) -> Vec<[DVec3; 3]> {
-        self.triangles_by_face(tolerance).triangles
+        self.cut_within(tolerance).triangles
     }
 
-    /// The same triangles, and beside them the face each one belongs to. A
-    /// face is never drawn alone: its edges are sampled with every face
-    /// along them, so that the triangles of two faces close against each
-    /// other. Cut again when they come out wrong, which no way of cutting
+    /// The triangles the body is viewed by: those within `tolerance`, or, for
+    /// a body standing further from the origin than it is large, those within
+    /// the share [`VIEWED`] of how far it stands where its first cut comes out
+    /// wrong. That cut is weighed whatever its size: one of more than
+    /// [`WEIGHED`] triangles may cross where the coarser one does not.
+    pub fn triangles_by_face(&self, tolerance: f64) -> Cut {
+        let coarser = VIEWED * self.reach_from_the_origin();
+        if coarser <= tolerance || !self.is_curved() {
+            return self.cut_within(tolerance);
+        }
+        let asked = Cutting::from(tolerance);
+        let fine = self.cut_on(Samples::of(self, asked), asked, &mut None);
+        if fine.holds() {
+            fine
+        } else {
+            self.cut_within(coarser)
+        }
+    }
+
+    fn is_curved(&self) -> bool {
+        self.face_ids()
+            .any(|id| !matches!(self.surface(self.face(id).surface), Surface::Plane(_)))
+    }
+
+    /// The same triangles as [`Body::triangles`], and beside them the face each
+    /// one belongs to. A face is never drawn alone: its edges are sampled with
+    /// every face along them, so that the triangles of two faces close against
+    /// each other. Cut again when they come out wrong, which no way of cutting
     /// changes for a body with no curved face, nor dropping the relays of a
     /// body with none, nor joining the places its edges touch at where the
     /// samples hold none apart.
-    pub fn triangles_by_face(&self, tolerance: f64) -> Cut {
+    pub fn cut_within(&self, tolerance: f64) -> Cut {
         let asked = Cutting::from(tolerance);
         let samples = Samples::of(self, asked);
         let mut left = None;
         let mut first = self.cut_on(samples.clone(), asked, &mut left);
-        let curved = self
-            .face_ids()
-            .any(|id| !matches!(self.surface(self.face(id).surface), Surface::Plane(_)));
-        if !curved || first.is_right() {
+        if !self.is_curved() || first.is_right() {
             return first;
         }
         let mut kept = Some(samples);
@@ -417,8 +447,13 @@ impl Cut {
     /// wrong: with none of the faults looked for in that one, nor one it had
     /// not — a skin left open, or a round capped, which an export refuses.
     fn stands_in_for(&self, first: &Cut) -> bool {
+        (first.capped || !self.capped) && self.holds()
+    }
+
+    /// Whether every face is cut and the triangles are closed and uncrossed,
+    /// however many they are.
+    pub(crate) fn holds(&self) -> bool {
         self.uncut.is_empty()
-            && (first.capped || !self.capped)
             && closed(&self.triangles)
             && first_crossing(&self.triangles).is_none()
     }

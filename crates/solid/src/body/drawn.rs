@@ -12,7 +12,7 @@ use crate::brep::{self, Cutting, FaceId};
 use corner_normals::CornerNormals;
 
 /// How far the triangles may stand from the exact surfaces, as a share of the
-/// body's reach.
+/// body's size ([`brep::Body::reach_of_its_own`]).
 ///
 /// The flats cut every circle into 48 steps whatever its size, which stands
 /// a chord 0.21 % of the radius inside it. A fifth of a thousandth of the
