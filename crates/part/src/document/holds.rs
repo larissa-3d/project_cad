@@ -142,6 +142,12 @@ impl PartDocument {
         self.holds.held_off.take()
     }
 
+    /// Whether a gesture was refused for a hold since [`Self::take_held_off`]
+    /// was last asked: what recorded nothing leaves what it was made with open.
+    pub fn was_held_off(&self) -> bool {
+        self.holds.held_off.is_some()
+    }
+
     /// The part with no hold on it, for a model to work in: what it does there
     /// is free, and is held against the part's own holds where it lands.
     pub fn copy_to_work_on(&self) -> Self {
@@ -189,7 +195,7 @@ impl PartDocument {
     }
 
     /// Whether `step` is `under`, or rests on it.
-    fn is_on(&self, step: u32, under: u32) -> bool {
+    pub(super) fn is_on(&self, step: u32, under: u32) -> bool {
         step == under || self.rests_on(step).steps.contains(&under)
     }
 }

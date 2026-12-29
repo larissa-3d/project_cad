@@ -144,7 +144,8 @@ impl Reading {
     /// to the new one, the rest still unread — a step of matter whose sketch
     /// stands past that box going right after its sketch instead, never before
     /// it. A sketch laid on a kept section's cut goes at the end, after the
-    /// section, and the part is read whole. Anything else, or anything made
+    /// section, and the part is read whole. One refused for what a model holds
+    /// moves nothing. Anything else, or anything made
     /// while the part is read whole, is recorded as it always is.
     pub(super) fn record(
         &mut self,
@@ -155,9 +156,12 @@ impl Reading {
             return document.apply(operation);
         };
         if matches!(operation, Operation::CreateSketchOnSection { .. }) {
-            self.point = None;
-            self.moved = true;
-            return document.apply(operation);
+            let outcome = document.apply(operation);
+            if !document.was_held_off() {
+                self.point = None;
+                self.moved = true;
+            }
+            return outcome;
         }
         let point = match &operation {
             Operation::Extrude { sketch, .. } | Operation::Revolve { sketch, .. } => {
@@ -168,7 +172,7 @@ impl Reading {
         };
         let opens_a_box = StepKind::opened_by(&operation).is_some_and(StepKind::is_key);
         let outcome = document.insert_after(point, operation);
-        if opens_a_box {
+        if opens_a_box && !document.was_held_off() {
             self.point = Some(point + 1);
             self.boxes = boxes_of(document);
             self.moved = true;

@@ -1,10 +1,9 @@
-use larissa_part::PartDocument;
-use larissa_part::VolumeState;
 use larissa_part::history::ExtrusionMode;
+use larissa_part::{KeptOff, PartDocument, VolumeState};
 
 use crate::lang::Catalogue;
 use crate::screens::part_tree::state::{
-    self, Body, Drawn, PartTree, Points, Row, TreeAction, Variable, clickable, clicked, marked,
+    self, Body, Drawn, PartTree, Points, Row, TreeAction, clickable, clicked, marked,
 };
 use crate::screens::sketch::SketchEditor;
 use crate::screens::theme_colours;
@@ -17,6 +16,7 @@ use crate::wording::part_tree::{self as said, Problem, Rubric};
 
 mod history;
 mod pattern;
+mod read_only;
 mod reader;
 mod section;
 pub use history::compact_confirm;
@@ -27,6 +27,7 @@ struct Asked<'a> {
     document: &'a PartDocument,
     editor: &'a SketchEditor,
     viewport: &'a ViewportState,
+    kept: KeptOff,
     adding: bool,
     action: TreeAction,
     hovering: Option<Points>,
@@ -34,6 +35,13 @@ struct Asked<'a> {
 }
 
 impl Asked<'_> {
+    /// The quiet words under the row of the step at that place of the design,
+    /// the word of an import among them when it has one.
+    fn mark(&self, lang: &Catalogue, step: usize, of_an_import: Option<&str>) -> Option<String> {
+        let held = state::held(lang, self.document, &self.kept, step);
+        state::mark([held, of_an_import.map(str::to_owned)])
+    }
+
     /// Where the row just laid ends, a place the tree's list may stop at.
     fn ended(&mut self, ui: &egui::Ui) {
         self.ends.push(ui.cursor().top());
@@ -55,6 +63,7 @@ pub fn panel(
         document,
         editor,
         viewport,
+        kept: document.kept_off(),
         adding: ui.input(|input| input.modifiers.command || input.modifiers.shift),
         action: TreeAction::None,
         hovering: None,
@@ -139,7 +148,7 @@ fn show(ui: &mut egui::Ui, asked: &mut Asked<'_>, lang: &Catalogue) {
                 }
                 Rubric::Volumes => {
                     if let Some(name) = &tree.import {
-                        import(ui, name, mark, asked);
+                        read_only::import(ui, name, mark, asked, lang);
                     }
                     for body in &tree.bodies {
                         made_of_matter(ui, body, mark, asked, lang);
@@ -153,7 +162,7 @@ fn show(ui: &mut egui::Ui, asked: &mut Asked<'_>, lang: &Catalogue) {
                         section::section(ui, kept, asked, lang);
                     }
                 }
-                Rubric::Variables => variables(ui, &tree.variables, asked, lang),
+                Rubric::Variables => read_only::variables(ui, &tree.variables, asked, lang),
             }
         }
         asked.ends.push(ui.cursor().top() + margin.bottomf());
@@ -178,43 +187,9 @@ fn make_all_opaque(ui: &mut egui::Ui, offered: &state::Offered, asked: &mut Aske
     asked.ended(ui);
 }
 
-/// The variables, read only: the name in the variable colour, the value on
-/// the right.
-fn variables(ui: &mut egui::Ui, variables: &[Variable], asked: &mut Asked<'_>, lang: &Catalogue) {
-    if variables.is_empty() {
-        tree_note(ui, 0, &lang.t("part_tree.no_variables"));
-        asked.ended(ui);
-    }
-    for variable in variables {
-        tree_row(
-            ui,
-            TreeRow {
-                name: &variable.name,
-                ink: Some(tokens::VARIABLE_TEXT),
-                inert: true,
-                value: Some(&variable.value),
-                ..TreeRow::default()
-            },
-        );
-        asked.ended(ui);
-    }
-}
-
 /// The patch and the ink of a badge saying `found`, as the theme has its level.
 fn worn(asked: &Asked<'_>, found: Problem) -> (egui::Color32, egui::Color32) {
     theme_colours::worn(&asked.viewport.theme, found.level())
-}
-
-/// The body the part was made from: no eye, as it is always drawn.
-fn import(ui: &mut egui::Ui, name: &str, mark: Option<&str>, asked: &mut Asked<'_>) {
-    let row = TreeRow {
-        name,
-        icon: Some((icon::PART, tokens::TEXT_QUIET)),
-        mark,
-        ..TreeRow::default()
-    };
-    tree_row(ui, row);
-    asked.ended(ui);
 }
 
 /// One volume: C11's button stepping it round its three states, whether it
@@ -226,6 +201,7 @@ fn made_of_matter(
     asked: &mut Asked<'_>,
     lang: &Catalogue,
 ) {
+    let mark = asked.mark(lang, body.step, mark);
     let badge = body.badge.map(|found| said::badge(lang, found));
     let made = match body.mode {
         ExtrusionMode::Add => (icon::EXTRUSION_ADD, tokens::VOLUME_ADD),
@@ -246,7 +222,7 @@ fn made_of_matter(
             .zip(body.badge.map(|found| worn(asked, found))),
         eye: Some(Eye::Pictured(drawn, &body.visibility_button)),
         icon: Some(made),
-        mark,
+        mark: mark.as_deref(),
         ..TreeRow::default()
     };
     let id = egui::Id::new(("body", body.step));
@@ -280,6 +256,7 @@ fn drawn(
 ) {
     let lit = asked.viewport.eye_lit(asked.document, drawing.sketch);
     let eye = said::eye(lang, lit);
+    let mark = asked.mark(lang, drawing.step, mark);
     let badge = drawing.badge.map(|found| said::badge(lang, found));
     let heading = TreeRow {
         name: &drawing.name,
@@ -290,7 +267,7 @@ fn drawn(
             .as_deref()
             .zip(drawing.badge.map(|found| worn(asked, found))),
         eye: Some(Eye::Open(lit, &eye)),
-        mark,
+        mark: mark.as_deref(),
         ..TreeRow::default()
     };
     let id = egui::Id::new(("sketch", drawing.step));

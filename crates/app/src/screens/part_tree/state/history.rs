@@ -12,7 +12,7 @@ use larissa_part::history::{BlendShape, Operation, PointRef, StepKind};
 use larissa_part::{Formula, PartDocument, Variables};
 
 use super::volumes::{mode_key, volume_name};
-use super::{experimental, numbered};
+use super::{experimental, held, mark, numbered};
 use crate::lang::Catalogue;
 use crate::wording::{self, dimension, formula};
 
@@ -38,8 +38,9 @@ pub struct HistoryLine {
     pub blend: Option<(usize, BlendShape)>,
     /// What a pattern laying a full turn short of its count says of itself.
     pub capped: Option<String>,
-    /// The quiet words on the line: that a model made the action, and that it
-    /// opens a step in a part made from an import. Nothing when neither holds.
+    /// The quiet words on the line: that a model made the action, that one
+    /// holds it, and that it opens a step in a part made from an import. Nothing
+    /// when none holds.
     pub mark: Option<String>,
 }
 
@@ -54,6 +55,7 @@ impl History {
     pub fn of(document: &PartDocument, lang: &Catalogue) -> Self {
         let variables = document.variables();
         let experimental = experimental(document, lang);
+        let kept = document.kept_off();
         let (mut sketches, mut volumes) = (0, 0);
         let mut lines = Vec::new();
         for line in document.history.lines() {
@@ -134,13 +136,14 @@ impl History {
                     .number_at(step)
                     .and_then(|number| document.capped_at(number))
                     .map(|capped| wording::pattern::step_capped(lang, capped)),
-                mark: mark(
+                mark: mark([
                     document
                         .history
                         .is_by_a_model(step)
                         .then(|| lang.t("part_tree.history.by_a_model")),
+                    held(lang, document, &kept, step),
                     StepKind::opened_by(operation).and_then(|_| experimental.clone()),
-                ),
+                ]),
             });
         }
         let actions = counted(lang, lines.len());
@@ -153,12 +156,6 @@ impl History {
         let count = document.history.lines().count();
         (count > 0).then(|| counted(lang, count))
     }
-}
-
-/// « modèle · expérimental »: the words a line is marked with, in one.
-fn mark(by_a_model: Option<String>, experimental: Option<String>) -> Option<String> {
-    let words: Vec<String> = by_a_model.into_iter().chain(experimental).collect();
-    (!words.is_empty()).then(|| words.join(" · "))
 }
 
 fn counted(lang: &Catalogue, count: usize) -> String {

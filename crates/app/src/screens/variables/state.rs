@@ -127,7 +127,7 @@ impl VariablesPanel {
             name,
             formula,
         };
-        match document.change_variable(change) {
+        match changed(document, change) {
             Ok(()) => self.done(),
             Err(refused) => self.refused(Problem::Refused(refused), Some((variable, typed))),
         }
@@ -149,7 +149,7 @@ impl VariablesPanel {
             name: self.adding.name.trim().to_string(),
             formula,
         };
-        match document.change_variable(change) {
+        match changed(document, change) {
             Ok(()) => {
                 self.adding = Typed::default();
                 self.done()
@@ -159,7 +159,7 @@ impl VariablesPanel {
     }
 
     pub fn erase(&mut self, document: &mut PartDocument, variable: VariableId) -> bool {
-        match document.change_variable(VariableChange::Erased { variable }) {
+        match changed(document, VariableChange::Erased { variable }) {
             Ok(()) => {
                 self.editing = None;
                 self.done()
@@ -234,6 +234,13 @@ impl VariablesPanel {
         }
         false
     }
+}
+
+/// What the part answers. A refusal is said in the panel, and nowhere else.
+fn changed(document: &mut PartDocument, change: VariableChange) -> Result<(), Refused> {
+    let answered = document.change_variable(change);
+    document.take_held_off();
+    answered
 }
 
 fn read(variables: &Variables, text: &str) -> Result<Formula, Problem> {

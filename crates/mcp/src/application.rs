@@ -121,7 +121,8 @@ pub(crate) struct Made {
 /// What became of a command given to the application.
 pub(crate) enum Given {
     Done(Box<Made>),
-    /// Refused, in that sentence: the user took back what the session held.
+    /// Refused, in that sentence, which says why the session holds nothing any
+    /// more.
     TakenBack(String),
     /// It was not done, and the file is to be worked on instead.
     NotDone,

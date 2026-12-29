@@ -15,6 +15,7 @@ use std::thread;
 use larissa_mcp::{Answer, Command, Done, Refusal, Selected, carry_out_on_the_screen};
 use larissa_part::PartDocument;
 
+use super::broken_by_a_model::broken_between;
 use super::callers::Callers;
 use super::what_each_knows::Known;
 use crate::picture::Photographer;
@@ -45,6 +46,8 @@ pub(super) struct Job {
 pub(super) struct Tried {
     pub on: PartDocument,
     pub made: Result<Done, Refusal>,
+    /// The steps of the user's that the part it made leaves broken.
+    pub broke: Vec<u32>,
 }
 
 /// What the server is answered of it, once the part it made is on the screen.
@@ -183,14 +186,19 @@ fn tried(job: Job, callers: &Arc<Callers>, pictures: &mut Photographer) -> Tried
     let callers = callers.clone();
     let called_off = move || !callers.is_awaited(rank);
     let carried_out = AssertUnwindSafe(|| {
-        carry_out_on_the_screen(
-            &part,
-            &known.beside(server, &selected),
-            command,
-            pictures,
-            called_off,
-        )
+        let beside = known.beside(server, &selected);
+        let done = carry_out_on_the_screen(&part, &beside, command, pictures, called_off)?;
+        let after = done.part.as_ref();
+        let broke = after.map_or_else(Vec::new, |after| broken_between(&part, after));
+        Ok((done, broke))
     });
-    let made = catch_unwind(carried_out).unwrap_or(Err(Refusal::Crashed));
-    Tried { on: part, made }
+    let (made, broke) = match catch_unwind(carried_out).unwrap_or(Err(Refusal::Crashed)) {
+        Ok((done, broke)) => (Ok(done), broke),
+        Err(refusal) => (Err(refusal), Vec::new()),
+    };
+    Tried {
+        on: part,
+        made,
+        broke,
+    }
 }

@@ -24,20 +24,46 @@ keeps it too, `Held`, and says it in `Question::Do`: an application that does no
 know of it, the part just opened or the application started since, lays it on
 the part. `Answer::Done` says what is held afterwards.
 
-It ends with `release`, with the step held, with « Arrêter », and with the
-server. One taken back by the user is said once, by `Answer::TakenBack` to a
-command that changes the part and by a note to one that only looks; the session
-then holds nothing. Opening another part lets go of it.
+It ends with `release`, with the step held, with « Reprendre », with « Arrêter »,
+and with the server. One taken back by the user is said once, by
+`Answer::TakenBack` to a command that changes the part, the one under way
+included, and by a note to one that only looks; the session then holds nothing.
+Opening another part, or the same one again, lets go of it.
+
+What cannot be held on the part shown is said once too, by the same answer and
+with its own reason, `HoldLost`: another model holds it, its step is gone, the
+user is in the sketch, or the part was closed and opened again. That last one
+never comes back by itself. A command that only looks is refused with it as well,
+and is done when given again.
 
 `Beside::seen` is the part as the model was last told of it. A change asked
-after someone else's is refused once, `ChangedSince`; the session does the same
-in a file. The application gives it for a model that holds something and for no
-other: without a hold, a command that waited for the hand goes through as before.
-A release is never refused and tells nothing: it hands what changed to the
-session in a note, and the session refuses the next change with it.
+after someone else's is refused once, `ChangedSince`, with a hold or without; the
+session does the same in a file. A release is never refused and tells nothing: it
+hands what changed to the session in a note, and the session refuses the next
+change with it.
 
-What the window says of a hold is still to come: a gesture that a hold refuses
-does nothing, without a word.
+## What the window does of it
+
+- A pill for each model that holds something names the step it asked for, those
+  it put in since left out, with « Reprendre ». The lines and the rows held, or
+  rested on, read « réservé »: `KeptOff` is read once for all of them.
+- A sketch open on the screen, or what rests on it, is not held: refused at once,
+  `Busy::ReopeningAStep`, with no wait, since a sketch stays open for long.
+- What opens a step to change it goes through `panels::carry_out`, which asks
+  `PartDocument::may_be_opened` first. Everything else is refused by the part as
+  it is recorded.
+- A refusal is said in one place, `app/what_is_held.rs`, from `take_held_off`, at
+  the end of each frame; the panel of the variables says its own and takes it.
+  The code that asked for a change reads `was_held_off` to keep its panel open and
+  to take nothing for recorded, a new sketch above all.
+- Undoing, redoing, going back and compacting ask « Interrompre le modèle ? ». The
+  question is on the `Ribbon`, as that of the compaction is, and commands wait
+  under it. When two models stand in the way, it is asked for each in turn; when
+  the model lets go meanwhile, it goes away and nothing is done.
+- A step of the user's that a command leaves broken is said over the view, « Le
+  modèle a cassé Extrusion 3 », until « Montrer », which shows them one at a
+  time, or until it is built again or gone. It is worked out on the thread that
+  computes, against the part before. What a model made is not said.
 
 ## What must not break
 

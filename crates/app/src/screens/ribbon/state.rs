@@ -1,6 +1,7 @@
 use crate::lang::Catalogue;
 use crate::screens::blend::BlendState;
 use crate::screens::extrusion::ExtrusionState;
+use crate::screens::interruption::Interruption;
 use crate::screens::sketch::{SketchEditor, Tool};
 use crate::ui::icon::Icon;
 use crate::wording::{command as wording, matter};
@@ -43,6 +44,9 @@ pub struct Ribbon {
     /// The kept section the tree is asking to confirm the deletion of, held
     /// here for the reason the compaction's question is.
     pub section_delete_confirm: Option<usize>,
+    /// What is asked before a model that holds what the user goes back over is
+    /// interrupted, held here for the same reason.
+    pub interruption: Option<Interruption>,
     /// Whether the viewport's section view is on, so its button shows pressed.
     pub section_on: bool,
     /// Whether the part, as it is read, holds matter to take an edge of.
@@ -70,6 +74,7 @@ impl Ribbon {
             variables_open: false,
             history_compact_confirm: false,
             section_delete_confirm: None,
+            interruption: None,
             section_on: false,
             reads_matter: true,
             last_used: HashMap::new(),
@@ -159,8 +164,7 @@ pub(super) struct Context<'a> {
     pub(super) lang: &'a Catalogue,
     pub(super) section_on: bool,
     pub(super) blend: &'a BlendState,
-    /// Whether the part, as it is read, holds what it holds read whole: matter
-    /// to take an edge of.
+    /// Whether the part, as it is read, holds matter to take an edge of.
     pub(super) read_whole: bool,
 }
 

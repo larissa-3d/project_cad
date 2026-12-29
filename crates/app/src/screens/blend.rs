@@ -181,6 +181,10 @@ pub fn apply_blend_with(
         blend.declined = Some(reason);
         return false;
     }
+    // Held off by a model: the panel stays, with what was typed in it.
+    if document.was_held_off() {
+        return false;
+    }
     blend.close();
     true
 }

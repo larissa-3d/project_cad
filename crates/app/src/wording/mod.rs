@@ -23,6 +23,7 @@ pub mod export;
 pub mod file;
 pub mod formula;
 pub mod history;
+pub mod hold;
 pub mod library;
 pub mod making_editable;
 pub mod matter;

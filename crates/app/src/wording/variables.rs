@@ -1,7 +1,7 @@
 //! What the part says when it refuses a change to its variables: the name
 //! that does not do, the loop, what still uses a variable, what would break.
 
-use larissa_part::{Broken, Hold, NameProblem, PartDocument, Refused, Use, VariableId};
+use larissa_part::{Broken, NameProblem, PartDocument, Refused, Use, VariableId};
 use larissa_sketch::DimensionTarget;
 
 use crate::lang::Catalogue;
@@ -35,10 +35,7 @@ pub fn refused(lang: &Catalogue, document: &PartDocument, refused: &Refused) -> 
         Refused::Gone => lang.t("variables.gone"),
         Refused::Reference => lang.t("variables.reference"),
         Refused::Held(held_off) => {
-            let held = match held_off.hold {
-                Hold::Step(number) => step(lang, document, number),
-                Hold::WholePart => lang.t("variables.held_whole_part"),
-            };
+            let held = wording::hold::what(lang, document, held_off.hold);
             lang.t_with("variables.held", &[("held", &held)])
         }
     }

@@ -57,7 +57,7 @@ pub use measures::Size;
 pub use messages::{Answer, PartOnScreen, Question};
 pub use not_built::NotBuilt;
 pub use not_exported::NotExported;
-pub use not_held::Unheld;
+pub use not_held::{HoldLost, Unheld};
 pub use not_made_editable::NotMadeEditable;
 pub use not_shown::NotShown;
 pub use on_the_screen::{Beside, Done, carry_out_on_the_screen};

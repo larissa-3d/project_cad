@@ -21,6 +21,7 @@ mod put_away;
 mod settings_window;
 mod start_menu;
 mod unit_question;
+mod what_is_held;
 
 pub use crate::screens::viewport::EDGE_REACH;
 pub use about_window::{this_version, version_shown};
@@ -263,8 +264,6 @@ impl CaoApp {
         let finish_on = settings.shortcuts.chord_for(Command::FinishSketch);
         let finished = screens::sketch_pill::SketchPill::of(doc, editor, finish_on, lang)
             .is_some_and(|pill| screens::sketch_pill::show(ui.ctx(), view.response.rect, &pill));
-        let free = (view.response.rect, editor.active_sketch().is_some());
-        self.models.show_the_pill(ui.ctx(), free, lang);
         let mut worked_on = screens::SketchContext {
             document: doc,
             editor,
@@ -295,6 +294,13 @@ impl CaoApp {
         if let Some(asked) = over_the_view {
             changed |= commands::run(asked, &mut worked_on, ribbon, viewport, blend);
         }
+        let around = what_is_held::Around {
+            ribbon,
+            viewport,
+            blend,
+        };
+        let rect = view.response.rect;
+        changed |= what_is_held::settle(ui, &mut self.models, rect, &mut worked_on, around);
 
         if changed {
             autosave.touched();

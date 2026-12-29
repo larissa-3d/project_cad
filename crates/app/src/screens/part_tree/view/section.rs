@@ -12,6 +12,7 @@ use crate::wording::part_tree as said;
 pub(super) fn section(ui: &mut egui::Ui, kept: &Kept, asked: &mut Asked<'_>, lang: &Catalogue) {
     let badge = kept.badge.map(|found| said::badge(lang, found));
     let eye = said::section_eye(lang, kept.shown);
+    let mark = asked.mark(lang, kept.step, None);
     let row = TreeRow {
         name: &kept.name,
         selected: asked.viewport.kept_sections.is_on(kept.id),
@@ -19,6 +20,7 @@ pub(super) fn section(ui: &mut egui::Ui, kept: &Kept, asked: &mut Asked<'_>, lan
             .as_deref()
             .zip(kept.badge.map(|found| worn(asked, found))),
         eye: Some(Eye::Open(kept.shown, &eye)),
+        mark: mark.as_deref(),
         ..TreeRow::default()
     };
     let touched = tree_row(ui, row);

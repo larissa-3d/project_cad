@@ -11,7 +11,7 @@ use crate::report::Report;
 use crate::steps;
 use crate::workplace::Workplace;
 
-/// Holds a step of the part, to work there while the user carries on further on. Nobody else changes it, nor what it rests on, until release; the user can take it back at any time. While it is held, the part is read as it stands just after it, by the names of that place, and each report says so in `working_at`; what is drawn goes into the sketch held; a new sketch, extrusion, revolution, edge blend or section goes in right after it, before the later steps, and is held with it; the next goes after that one. What is not held is left alone. One hold at a time: another takes the place of the first. This is no step of the history. Answers `held`, and `rests_on`, the steps and the variables nobody else changes either.
+/// Holds a step of the part, to work there while the user carries on further on. Nobody else changes it, nor what it rests on, until release; the user can take it back at any time. While it is held, the part is read as it stands just after it, by the names of that place, and each report says so in `working_at`; what is drawn goes into the sketch held; a new sketch, extrusion, revolution, edge blend or section goes in right after it, before the later steps, and is held with it; the next goes after that one. What is not held is left alone. One hold at a time: another takes the place of the first, and opening any part, the same one again too, lets go of it. This is no step of the history. Answers `held`, and `rests_on`, the steps and the variables nobody else changes either.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Hold {

@@ -34,6 +34,16 @@ impl PartDocument {
         self.held_off_where(|_, _| true)
     }
 
+    /// Whether the hand may open that step to change it. When a model holds it,
+    /// or holds one that rests on it, why not is kept for
+    /// [`Self::take_held_off`].
+    pub fn may_be_opened(&mut self, step: u32) -> bool {
+        self.held_off_where(|part, taken| {
+            taken.is_of_the_whole_part() || taken.steps().any(|held| part.is_on(held, step))
+        })
+        .is_none()
+    }
+
     fn held_off_where(&mut self, in_the_way: impl Fn(&Self, &Taken) -> bool) -> Option<HeldOff> {
         let (by, taken) = self
             .holds

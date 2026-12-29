@@ -10,6 +10,20 @@ pub(crate) enum Called {
     AStepGone,
 }
 
+/// Why the application could not hold on the screen what the session held: the
+/// session holds nothing any more, and the user took nothing back.
+#[derive(Debug, thiserror::Error)]
+pub enum HoldLost {
+    #[error("nothing was done, another model holds {0} by now: you hold nothing any more")]
+    ToAnother(String),
+    #[error("nothing was done, what you held is gone from the part: you hold nothing any more")]
+    Gone,
+    #[error("nothing was done, the user is in the sketch you held: you hold nothing any more")]
+    OpenOnTheScreen,
+    #[error("nothing was done, the part was closed and opened again: you hold nothing any more")]
+    PartClosed,
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum Unheld {
     #[error("say what to hold by either step, as \"sketch 2\" or \"step 14\", or whole_part true")]

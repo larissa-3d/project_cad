@@ -1,5 +1,8 @@
 //! The elements of the tree wearing a badge, and what each badge is pinned on.
 
+use larissa_part::PartDocument;
+use larissa_part::history::StepKind;
+
 use super::PartTree;
 use crate::wording::part_tree::Problem;
 
@@ -14,6 +17,26 @@ pub enum About {
     Section(usize),
     Blend { step: usize },
     Body,
+}
+
+impl About {
+    /// The step opened by the operation of that number; nothing for one that
+    /// stands neither in the tree nor on an edge.
+    pub fn step(document: &PartDocument, number: u32) -> Option<Self> {
+        let step = document.history.position_of(number)?;
+        let kind = StepKind::opened_by(document.history.operations().get(step)?)?;
+        let ranked = |step_of: fn(&PartDocument, usize) -> Option<u32>| {
+            let mut numbers = (0..).map_while(|rank| step_of(document, rank));
+            numbers.position(|found| found == number)
+        };
+        match kind {
+            StepKind::Sketch => ranked(PartDocument::step_of_sketch).map(Self::Sketch),
+            StepKind::Section => ranked(PartDocument::step_of_section).map(Self::Section),
+            StepKind::Blend => Some(Self::Blend { step }),
+            StepKind::Extrusion | StepKind::Revolution => Some(Self::Volume { step }),
+            StepKind::Import => None,
+        }
+    }
 }
 
 /// An element wearing a badge: what it is, named as the tree names it, and

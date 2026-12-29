@@ -65,8 +65,9 @@ pub enum Answer {
     },
     /// The sentence the model reads.
     Refused(String),
-    /// Refused too, the user having taken back what the session held: it holds
-    /// nothing any more.
+    /// Refused too, the user having taken back what the session held, or the
+    /// application not holding it on the part it shows: it holds nothing any
+    /// more.
     TakenBack(String),
     /// That part is not on the screen: nothing was done.
     NotOpen,
@@ -76,7 +77,7 @@ impl From<Refusal> for Answer {
     fn from(refusal: Refusal) -> Self {
         let said = refusal.to_string();
         match refusal {
-            Refusal::TakenBack(_) => Self::TakenBack(said),
+            Refusal::TakenBack(_) | Refusal::HoldLost(_) => Self::TakenBack(said),
             _ => Self::Refused(said),
         }
     }

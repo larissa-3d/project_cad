@@ -79,6 +79,10 @@ before anything is done:
   would cross;
 - compacting, while anything at all is held.
 
+So is opening a held step to change it, which the application asks before it opens
+anything. What goes back over a held step asks first whether to interrupt the
+model.
+
 A model works in a copy that carries every hold but its own, and the part that lands takes over
 the holds of the one it replaces, but for a step that is gone.
 
@@ -115,7 +119,7 @@ a volume are named as their rows above name them. Undone steps stay listed,
 dimmed, and the current one stands lit. Clicking a line puts the part back in
 the state it was in just after that step; a sketch's line reopens it from its
 menu, and a link at the foot asks before compacting. A line a command of a model
-made reads « modèle ».
+made reads « modèle », and one a model keeps the hand off « réservé ».
 
 ## Extrusion in the history
 

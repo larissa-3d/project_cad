@@ -27,12 +27,15 @@ use crate::wording::{self, formula, plane};
 mod clicks;
 mod flagged;
 mod history;
+mod marks;
 mod reader;
 mod seen;
 mod volumes;
 pub use clicks::*;
 pub use flagged::{About, Flagged};
 pub use history::History;
+use marks::experimental;
+pub use marks::{held, mark};
 pub use reader::{KeyStep, StepReader, key_steps};
 pub use seen::Offered;
 use volumes::volume;
@@ -168,13 +171,6 @@ impl Problem {
             Self::NotBuilt | Self::AreaLost => Level::Error,
         }
     }
-}
-
-/// The word on every step of a part made from an import, which all stand on
-/// it: a mark, and not a [`Problem`], as nothing is wrong with them.
-fn experimental(document: &PartDocument, lang: &Catalogue) -> Option<String> {
-    let stands_on_one = document.stands_on_an_import().is_some();
-    stands_on_one.then(|| lang.t("part_tree.experimental"))
 }
 
 fn gravest(declined: bool, lost: bool, unstable: bool) -> Option<Problem> {

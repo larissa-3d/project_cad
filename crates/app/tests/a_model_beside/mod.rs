@@ -32,6 +32,8 @@
 
 #![allow(dead_code)]
 
+pub mod held;
+
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -314,13 +316,18 @@ pub fn the_block() -> PartDocument {
 /// The application on « Bloc », opened from its file with its history unfolded,
 /// and « Autre », an empty part, among the recent parts.
 pub fn a_block_open(test: &str) -> App {
+    open_on(test, the_block())
+}
+
+/// The same on that part, named « Bloc » too.
+pub fn open_on(test: &str, part: PartDocument) -> App {
     let another = PartDocument::new("Autre", at("2026-12-29T08:00:00Z"));
     let recent = |part: PartDocument| driver::RecentPart {
         lies_at: PathBuf::from(format!("{}.lpart", part.name())),
         part,
         opened_at: at("2026-12-29T10:00:00Z"),
     };
-    let parts = vec![recent(the_block()), recent(another)];
+    let parts = vec![recent(part), recent(another)];
     let mut app = driver::open_on_remembering_parts(test, TALL, parts);
     driver::open_the_recent_part(&mut app, "Bloc");
     driver::open_the_history(&mut app);

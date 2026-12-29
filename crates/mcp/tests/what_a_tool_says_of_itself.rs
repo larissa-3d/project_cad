@@ -16,6 +16,8 @@
 //! - `change_circular_pattern` says that with a new count "the angle between
 //!   two copies stays" unless total_angle is given —
 //!   `a_new_count_is_said_to_keep_the_angle_between_two_copies`
+//! - `hold` says that "opening any part" lets go of what is held —
+//!   `a_hold_is_said_to_end_when_a_part_is_opened`
 //!
 //! What the notes mean is in the instructions of the server, held by
 //! `crates/app/tests/a_model_is_told_what_the_notes_mean.rs`.
@@ -95,4 +97,10 @@ fn a_new_count_is_said_to_keep_the_angle_between_two_copies() {
     let said = said_of("change_circular_pattern");
     let wanted = "the angle between two copies stays unless total_angle is given";
     assert!(said.contains(wanted), "{wanted:?} is not said: {said}");
+}
+
+#[test]
+fn a_hold_is_said_to_end_when_a_part_is_opened() {
+    let said = said_of("hold");
+    assert!(said.contains("opening any part"), "{said}");
 }

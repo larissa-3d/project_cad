@@ -7,7 +7,7 @@ use larissa_part::{Hold, Holder, NotHeld, PartDocument, VariableId};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::not_held::{Called, Unheld};
+use crate::not_held::{Called, HoldLost, Unheld};
 use crate::refusal::Refusal;
 use crate::report::Report;
 use crate::steps;
@@ -35,6 +35,33 @@ impl Held {
     pub fn laid_on(&self, part: &mut PartDocument, by: Holder) -> Result<(), NotHeld> {
         let (hold, joined) = self.asked()?;
         part.hold_with(by, hold, joined)
+    }
+
+    /// Why it could not be laid on that part, as the model that held it reads it.
+    pub fn lost(part: &PartDocument, why: NotHeld) -> Refusal {
+        match why {
+            NotHeld::Gone => HoldLost::Gone,
+            NotHeld::HeldByAnother(other) => {
+                let held = Self::of(part, other);
+                HoldLost::ToAnother(held.map_or_else(String::new, |held| held.called(part)))
+            }
+        }
+        .into()
+    }
+
+    /// What the model is refused with when the user took it back.
+    pub fn taken_back(&self, part: &PartDocument) -> Refusal {
+        Refusal::TakenBack(self.called(part))
+    }
+
+    /// Whether it covers that step, as one held or as one rested on.
+    pub fn covers(&self, part: &PartDocument, step: u32) -> bool {
+        match self {
+            Self::Steps(steps) => steps
+                .iter()
+                .any(|held| *held == step || part.rests_on(*held).steps.contains(&step)),
+            Self::WholePart => true,
+        }
     }
 
     fn asked(&self) -> Result<(Hold, &[u32]), NotHeld> {

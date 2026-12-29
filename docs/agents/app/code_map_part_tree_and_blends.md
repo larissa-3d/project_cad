@@ -40,7 +40,7 @@ Back to the [crate page](README.md).
 
 | What one is after | File | Way in |
 | --- | --- | --- |
-| The tree of a part: its bodies, its sketches and its kept sections, a step marked when an area is lost or the kernel declined it, a sketch or a section when its face is gone; of a part made from an import, the import heading its volumes with no eye, and « expérimental » under it and under each sketch and volume (#1196) | `app/src/screens/part_tree/` | `state.rs` `PartTree::of`, `view.rs` `panel` |
+| The tree of a part: its bodies, its sketches and its kept sections, a step marked when an area is lost or the kernel declined it, a sketch or a section when its face is gone; of a part made from an import, the import heading its volumes with no eye, and « expérimental » under it and under each sketch and volume (#1196); « réservé » under a held step | `app/src/screens/part_tree/` | `state.rs` `PartTree::of`, `state/marks.rs` `mark`, `held`, `view.rs` `panel`, `view/read_only.rs` |
 
 - The tree's rows clicked: in the open sketch they select, as a click on the canvas does; in another
   they light an element or an area on the canvas; the eye of a sketch; a volume's visibility button
@@ -61,7 +61,7 @@ Back to the [crate page](README.md).
   kept and dimmed; H or its header unfolds it, a click on a line rewinds to it, a sketch's line and
   a chamfer's or a fillet's reopen them from their menus, a blend step changed reading its new
   values and its change a line of its own, each line opening a step marked « expérimental » in a
-  part made from an import and each line a model made « modèle », and a quiet link asks before compacting, greyed while the import is all
+  part made from an import and each line a model made « modèle », each one held « réservé », and a quiet link asks before compacting, greyed while the import is all
   there is; with the reader's card it is a bottom panel that keeps the tree its title and three rows
   and itself two lines where they fit, both lists ending on whole rows (`THE_TREE_KEEPS`, the tree's
   row ends kept between frames in `part_tree/view.rs`)

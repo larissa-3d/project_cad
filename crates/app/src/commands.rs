@@ -6,6 +6,7 @@ use larissa_sketch::Rule;
 use crate::screens::SketchContext;
 use crate::screens::blend::{BlendState, apply_blend_with};
 use crate::screens::extrusion::apply_extrusion_with;
+use crate::screens::interruption::GoingBack;
 use crate::screens::ribbon::{Ribbon, changes_the_part};
 use crate::screens::sketch::SketchEditor;
 use crate::screens::viewport::{
@@ -123,6 +124,9 @@ pub(crate) fn run(
             } else {
                 doc.redo()
             };
+            if ribbon.asks_to_interrupt(doc, GoingBack::By(command)) {
+                return false;
+            }
             if changed {
                 clamp_editor_to_document(editor, doc);
                 viewport.history_moved(doc, command, editor.active_sketch());
@@ -134,7 +138,7 @@ pub(crate) fn run(
         // opens it.
         Command::CompactHistory => {
             ribbon.history_unfolded = true;
-            ribbon.history_compact_confirm = true;
+            ribbon.ask_to_compact(doc);
             false
         }
         Command::ToolSelect => {

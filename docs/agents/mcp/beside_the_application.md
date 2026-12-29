@@ -25,13 +25,19 @@ In the application:
 | The commands given: tried on a copy, waiting for the hand, put on the screen | `app/src/models_at_work.rs` | `ModelsAtWork::carry_on`, `look_again` |
 | What is answered with no frame of the window: what is open, a command called off, a stop, a window held by a dialog | `app/src/models_at_work/callers.rs` | `Callers::hear`, `watch` |
 | The threads that compute, one for the changes and one for what only looks | `app/src/models_at_work/computing.rs` | `Computing::takes`, `has_room_for` |
-| What each model was last told of the part, and what was taken back from it | `app/src/models_at_work/what_each_knows.rs` | `WhatEachKnows` |
+| What a command made, landing on the part it was tried on | `app/src/models_at_work/landing.rs` | `ModelsAtWork::land` |
+| What each model was last told of the part, what was taken back from it, and why what it held is not held here | `app/src/models_at_work/what_each_knows.rs` | `WhatEachKnows`, `holds_here_too`, `takes_back` |
+| What is held given back to the user | `app/src/models_at_work/taking_back.rs` | `ModelsAtWork::take_back` |
+| The steps of the user's a model broke, until they are looked at, built again or gone | `app/src/models_at_work/broken_by_a_model.rs` | `broken_between`, `BrokenByAModel` |
 | What was selected as a command came | `app/src/models_at_work/selected_as_it_came.rs` | `SelectedAsItCame` |
 | The same, from the application's frame | `app/src/app/models_beside.rs` | `CaoApp::be_reached_at`, `wait_for_the_hand_at_most`, `wait_for_the_window_at_most` |
 | What the user is in the middle of | `app/src/screens/busy.rs` | `busy` |
 | What the user selected last | `app/src/screens/selected_by_hand.rs` | `SelectedByHand::follow`, `last` |
 | The part a command made put in the place of the one shown, whose holds it takes over | `app/src/commands/landing.rs` | `land`, `follow_the_history`, which Undo calls too |
-| The pill, and its button | `app/src/screens/model_pill/` | `ModelPill`, `show` |
+| The pills, and what their buttons ask | `app/src/screens/model_pill/`, `app/src/models_at_work/pills.rs` | `pills`, `Asks`, `show_the_pills` |
+| The question before a model is interrupted | `app/src/screens/interruption/`, `app/src/screens/ribbon/questions.rs` | `Interruption`, `asks_to_interrupt`, `ask_to_compact` |
+| The holds against the gestures of a frame: the pills, the answer, the refusal said | `app/src/app/what_is_held.rs` | `settle` |
+| The names of what is held, and the sentences about it | `app/src/wording/hold.rs` | `what`, `refused`, `broke` |
 
 ## How a command reaches the screen
 
@@ -50,7 +56,9 @@ In the application:
   20 seconds at most, before it is tried and again before it lands. The wait is
   on the clock and draws no frame. What only looks, and an export, never waits.
 - When the user changed the part meanwhile, it is tried again on the part as it
-  is now, three times in all, then refused.
+  is now, three times in all, then refused. A model that was told of the part
+  before is then refused once with what changed, whether it holds something or
+  not, and so is a command whose wait ended on a change; given again, it is done.
 - The file is written before the answer goes. When it cannot be, the change
   stays on the screen, the report notes `not_saved` with the reason, and the
   application tries again at its next frames.

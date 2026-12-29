@@ -72,6 +72,10 @@ pub(super) fn choose_a_plane(
         context.document,
         laid.unwrap_or(Operation::CreateSketch { plane, on }),
     );
+    if context.document.was_held_off() {
+        context.editor.close();
+        return false;
+    }
     let sketch = context.document.sketches().len() - 1;
     let plane = context.document.sketches()[sketch].plane;
     context.editor.begin_editing(sketch, plane);

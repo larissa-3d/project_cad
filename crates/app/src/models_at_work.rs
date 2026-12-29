@@ -12,26 +12,27 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use larissa_mcp::{
-    Answer, Busy, Command, Done, FileWhy, Held, Note, PartOnScreen, Refusal, Report,
-};
+use larissa_mcp::{Answer, Busy, Command, FileWhy, Held, Note, PartOnScreen, Refusal, Report};
 use larissa_part::PartFileError;
 
 use crate::adapters::files::DiskFiles;
 use crate::adapters::local_socket::{Address, Listening, NotListening, listen};
-use crate::commands;
 use crate::lang::Catalogue;
 use crate::ports::models::Reply;
 use crate::screens::selected_by_hand::SelectedByHand;
 use crate::screens::{OpenPart, busy::busy};
 use crate::wording;
 
+mod broken_by_a_model;
 mod callers;
 mod computing;
+mod landing;
+mod pills;
 mod selected_as_it_came;
-mod stopping;
+mod taking_back;
 mod what_each_knows;
 
+use broken_by_a_model::BrokenByAModel;
 use callers::{Callers, Came};
 use computing::{BeforeEachTry, Computing, Job, Tried, answer_of};
 use selected_as_it_came::SelectedAsItCame;
@@ -48,6 +49,7 @@ pub(crate) struct ModelsAtWork {
     /// The commands to carry out, in the order they were given.
     given: Vec<Given>,
     known: WhatEachKnows,
+    broken: BrokenByAModel,
     waits_at_most: Duration,
     before_each_try: Option<BeforeEachTry>,
 }
@@ -92,6 +94,7 @@ impl Default for ModelsAtWork {
             reached: None,
             given: Vec::new(),
             known: WhatEachKnows::default(),
+            broken: BrokenByAModel::default(),
             waits_at_most: FOR_THE_HAND_AT_MOST,
             before_each_try: None,
         }
@@ -154,7 +157,9 @@ impl ModelsAtWork {
             SelectedByHand::follow(part);
         }
         self.callers.a_frame_shows(part.as_deref().map(on_screen));
-        self.known.follow(part.as_deref_mut(), &self.callers);
+        if self.known.follow(part.as_deref_mut(), &self.callers) {
+            self.broken = BrokenByAModel::default();
+        }
         for (rank, tried) in reached.computing.done() {
             // One that is no longer wanted is not there any more.
             if let Some(given) = self.given.iter_mut().find(|given| given.rank == rank) {
@@ -165,8 +170,10 @@ impl ModelsAtWork {
             match part.as_deref_mut().filter(|part| part.path == came.path) {
                 Some(part) => {
                     let held = came.held.clone();
-                    self.known.holds_here_too(came.server, held, &mut part.doc);
-                    self.given.push(Given::on(part, came));
+                    match self.known.holds_here_too(came.server, held, part) {
+                        Ok(()) => self.given.push(Given::on(part, came)),
+                        Err(lost) => self.callers.answer(came.rank, lost.into()),
+                    }
                 }
                 None => self.callers.answer(came.rank, Answer::NotOpen),
             }
@@ -214,6 +221,9 @@ impl ModelsAtWork {
         {
             reached.computing.rest();
         }
+        if let Some(part) = part.as_deref() {
+            self.known.remembers_who_holds(&part.doc);
+        }
         self.look_again(part.as_deref());
         failed
     }
@@ -255,7 +265,7 @@ impl ModelsAtWork {
             Progress::Computing => Step::Waits(given),
             Progress::Computed(tried) => {
                 // Of what only looks, a release alone leaves nothing held.
-                if matches!(&tried.made, Ok(Done { held: None, .. })) {
+                if tried.made.as_ref().is_ok_and(|done| done.held.is_none()) {
                     self.known.holds_now(given.server, None, &mut part.doc);
                 }
                 self.known.is_told(given.server, &tried.on, &tried.made);
@@ -276,34 +286,7 @@ impl ModelsAtWork {
         given.waits_since = None;
         match given.progress {
             Progress::Computed(tried) if part.doc.is_unchanged_since(&tried.on) => {
-                let Tried { on, made } = *tried;
-                let Done {
-                    mut report,
-                    part: made,
-                    held,
-                    ..
-                } = match made {
-                    Ok(done) => done,
-                    refused => {
-                        self.known.is_told(given.server, &on, &refused);
-                        self.callers.answer(given.rank, answer_of(refused));
-                        return Step::Answered;
-                    }
-                };
-                // Called off or stopped just now, it does not land.
-                let Some(reply) = self.callers.answered_by_me(given.rank) else {
-                    return Step::Answered;
-                };
-                if let Some(made) = made {
-                    commands::land(part, made);
-                    SelectedByHand::follow(part);
-                }
-                self.known.has_seen(given.server, &part.doc);
-                self.known
-                    .holds_now(given.server, held.as_ref(), &mut part.doc);
-                // An eye opened meanwhile is a change too.
-                report.version = Some(part.doc.version());
-                Step::Landed(report, held, reply)
+                self.land((given.rank, given.server), *tried, part)
             }
             Progress::Computed(_) if given.tries >= TIMES_TRIED => {
                 let refusal = Refusal::ChangedMeanwhile;
@@ -344,7 +327,7 @@ impl ModelsAtWork {
             rank: given.rank,
             part: part.doc.clone(),
             server: given.server,
-            known: self.known.of(given.server, &part.doc),
+            known: self.known.of(given.server),
             selected: given.selected.in_the_part_as_it_is(&part.doc),
             command: given.command.clone(),
             before: self.before_each_try.clone(),

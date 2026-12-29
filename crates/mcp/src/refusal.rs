@@ -8,7 +8,7 @@ use crate::cut_values::CutKind;
 use crate::file_words::FileWhy;
 use crate::not_built::NotBuilt;
 use crate::not_exported::NotExported;
-use crate::not_held::Unheld;
+use crate::not_held::{HoldLost, Unheld};
 use crate::not_made_editable::NotMadeEditable;
 use crate::not_shown::NotShown;
 use crate::place::Spot;
@@ -34,6 +34,8 @@ pub enum Refusal {
     ChangedSince { version: u64, changed: String },
     #[error("nothing was done, the user took {0} back: you hold nothing any more")]
     TakenBack(String),
+    #[error(transparent)]
+    HoldLost(#[from] HoldLost),
     #[error(transparent)]
     Unheld(#[from] Unheld),
     #[error("the file can no longer be read, open or create a part: {0}")]

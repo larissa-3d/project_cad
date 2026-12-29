@@ -299,9 +299,9 @@ pub fn apply_extrusion_with(
     let step = reopened
         .as_ref()
         .map_or_else(|| doc.history.next_number(), |reopened| reopened.raised_by);
-    extrusion.picks.clear();
-    extrusion.mode = None;
-    extrusion.before_the_drag = None;
+    let picks = std::mem::take(&mut extrusion.picks);
+    let armed = extrusion.mode.take();
+    let before_the_drag = extrusion.before_the_drag.take();
     if as_raised.as_ref() == Some(&operation) {
         *notice = None;
         return false;
@@ -315,7 +315,7 @@ pub fn apply_extrusion_with(
     };
     record(
         doc,
-        match reopened {
+        match &reopened {
             Some(reopened) => Operation::EditMatter {
                 raised_by: reopened.raised_by,
                 to: Box::new(operation),
@@ -323,6 +323,15 @@ pub fn apply_extrusion_with(
             None => operation,
         },
     );
+
+    // Held off by a model: the panel stays, with what was chosen in it.
+    if doc.was_held_off() {
+        extrusion.picks = picks;
+        extrusion.mode = armed;
+        extrusion.before_the_drag = before_the_drag;
+        extrusion.reopened = reopened;
+        return false;
+    }
 
     // An extrusion that changes nothing is worth saying out loud: a cut that
     // misses the matter looks exactly like a tool that did not work. One the

@@ -20,7 +20,9 @@
 //! - `a_command_done_again_keeps_what_was_selected_as_it_came`
 //! - `a_line_drawn_in_the_place_of_the_one_selected_is_never_taken_for_it`: undone
 //!   and drawn otherwise while the command computed, the new line has the name of
-//!   the old one; refused, `NotSelected::Gone`
+//!   the old one; refused, `NotSelected::Gone`, and nothing is selected any more
+//!   when it is given again. The model that gives it was told nothing of the part:
+//!   one that was is refused first for what changed, as #1370 has it
 
 mod a_model_beside;
 mod driver;
@@ -277,13 +279,14 @@ fn a_line_drawn_in_the_place_of_the_one_selected_is_never_taken_for_it() {
     let (test, at) = ("a_line_drawn_in_the_place_of_another", Meeting::new());
     let mut app = reached(driver::a_block(test), &at);
     let model = AModel::at_work_on_the_screen(&mut app, &at);
+    let another = AModel::at_work_on_the_screen(&mut app, &at);
     driver::bring_into_the_ribbon(&mut app, "Nouvelle esquisse");
     driver::start_a_sketch(&mut app);
     driver::draw_a_segment(&mut app);
     driver::click(&mut app, "Sélection (S)");
     driver::click_at_sketch_point(&mut app, driver::ON_THE_SEGMENT);
     let the_line = (vec!["line 1".to_string()], json!(2));
-    assert_eq!(selected(&mut app, &model), the_line);
+    assert_eq!(selected(&mut app, &another), the_line);
     let gate = Gate::on(&mut app);
     let given = model.gives("erase", json!({"sketch": 2, "of": ["selected"]}));
     gate.wait_for_try(&mut app, 1);
@@ -303,5 +306,8 @@ fn a_line_drawn_in_the_place_of_the_one_selected_is_never_taken_for_it() {
 
     let read = answered(&mut app, given);
     assert_eq!(read, Err(NotSelected::Gone.to_string()));
+    let again = json!({"sketch": 2, "of": ["selected"]});
+    let said = model.refused(&mut app, "erase", again);
+    assert_eq!(said, NotSelected::Nothing.to_string());
     assert_eq!(what_stands(test, "Bloc"), drawn_again, "it was erased");
 }
