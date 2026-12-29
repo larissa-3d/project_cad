@@ -32,9 +32,9 @@ pub struct Cut {
 /// The matter a blend takes off over the plan's box between `low` and `high`,
 /// as `depth` says it of a point of the plan and of the side of the square
 /// cell about it.
-fn summed([low, high]: [DVec2; 2], depth: impl Fn(DVec2, f64) -> f64) -> f64 {
+fn summed([low, high]: [DVec2; 2], cells: usize, depth: impl Fn(DVec2, f64) -> f64) -> f64 {
     let span = high - low;
-    let cell = span.max_element() / CELLS as f64;
+    let cell = span.max_element() / cells as f64;
     let [columns, rows] = [span.x, span.y].map(|side| (side / cell).ceil() as usize);
     let column = |x: usize| {
         let at = |y: usize| low + DVec2::new(x as f64 + 0.5, y as f64 + 0.5) * cell;
@@ -56,10 +56,14 @@ fn share_of(outline: &Contour, inside: bool, at: DVec2, cell: f64) -> (f64, f64)
 /// on the matter's side where the outline runs through it.
 pub fn measured(part: &Part, blend: Blend, value: f64) -> f64 {
     let [low, high] = box_of(&part.outline);
-    summed([low - 2.0 * value, high + 2.0 * value], |at, cell| {
-        let (back, share) = share_of(&part.outline, part.inside, at, cell);
-        share * blend.depth(value, back)
-    })
+    summed(
+        [low - 2.0 * value, high + 2.0 * value],
+        CELLS,
+        |at, cell| {
+            let (back, share) = share_of(&part.outline, part.inside, at, cell);
+            share * blend.depth(value, back)
+        },
+    )
 }
 
 /// The block 20 by 16 and 6 high, its corners rounded by 3, less `cuts`.
@@ -74,14 +78,14 @@ pub fn block_less(cuts: &[Cut]) -> Part {
 }
 
 /// The matter the blend finds already gone, between the cuts, none of them
-/// over another, and what it takes off.
-fn gone_already(blend: Blend, part: &Part, cuts: &[Cut]) -> f64 {
+/// over another, and what it takes off, over a grid of `cells` for each.
+fn gone_already((blend, value): (Blend, f64), part: &Part, cuts: &[Cut], cells: usize) -> f64 {
     let each = cuts.iter().map(|cut| {
-        summed(box_of(&cut.outline), |at, cell| {
+        summed(box_of(&cut.outline), cells, |at, cell| {
             let (back, share) = share_of(&part.outline, true, at, cell);
             let (_, taken) = share_of(&cut.outline, true, at, cell);
-            let under = (HIGH - blend.depth(VALUE, back)).max(cut.span[0]);
-            share * taken * (cut.span[1].min(HIGH) - under).max(0.0)
+            let under = (part.rim - blend.depth(value, back)).max(cut.span[0]);
+            share * taken * (cut.span[1].min(part.rim) - under).max(0.0)
         })
     });
     each.sum()
@@ -91,16 +95,27 @@ fn gone_already(blend: Blend, part: &Part, cuts: &[Cut]) -> f64 {
 /// `cuts`, each named alone, and holds each declined `Unsupported` or built
 /// sound at the volume the arithmetic leaves.
 pub fn declined_or_built_right(what: &str, cuts: &[Cut]) {
+    declined_or_reduced_right(what, cuts, [VALUE, VALUE]);
+}
+
+/// The same of blends asked for one value and made at another.
+pub fn declined_or_reduced_right(what: &str, cuts: &[Cut], [asked, value]: [f64; 2]) {
     let part = block_less(cuts);
     for blend in BOTH {
-        let gone = gone_already(blend, &part, cuts);
-        let taken_off = part.taken_off(blend, VALUE);
+        let gone = gone_already((blend, value), &part, cuts, CELLS);
+        let taken_off = part.taken_off(blend, value);
         for run in [0, 1] {
             let what = format!("{what}, {blend:?} named by run {run}");
             let edge = [part.edge(run)];
-            never_wrong(&part, &edge, (blend, VALUE), [taken_off, gone], &what);
+            never_wrong(&part, &edge, (blend, asked), [taken_off, gone], &what);
         }
     }
+}
+
+/// The matter a blend of `value` of a part upright on the ground finds gone
+/// into `cut` already, off a grid coarse enough for a part drawn at random.
+pub fn gone_into(cut: &Cut, part: &Part, blend: (Blend, f64)) -> f64 {
+    gone_already(blend, part, std::slice::from_ref(cut), 100)
 }
 
 /// Holds a blend of `edges` declined `Unsupported`, or built sound and less
@@ -127,7 +142,7 @@ pub fn never_wrong(
     let around: f64 = (0..part.runs()).map(|run| part.length(run)).sum();
     let built = Part {
         volume: left,
-        curved: part.curved + 2.0 * value * around,
+        curved: part.curved + 2.0 * value.min(part.least_corner()) * around,
         outline: part.outline.clone(),
         body,
         ..*part

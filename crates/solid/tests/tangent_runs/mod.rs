@@ -8,6 +8,7 @@
 // repository.
 #![allow(dead_code)]
 
+pub mod at_the_limit;
 pub mod in_the_way;
 pub mod needles;
 
@@ -526,13 +527,26 @@ impl Part {
     /// number, the flat one and the walls set back by the value. Gives back
     /// the part so blended.
     pub fn blended(&self, edges: &[EdgeName], blend: Blend, value: f64, what: &str) -> Part {
-        let what = &format!("{what}, {blend:?} of {value}");
+        self.reduced(edges, blend, [value, value], what)
+    }
+
+    /// Holds the same of a blend asked for one value and made at another, the
+    /// part's own limit where it is less; and that each arc of that very
+    /// radius, the matter within it, comes to a point of the flat face.
+    pub fn reduced(
+        &self,
+        edges: &[EdgeName],
+        blend: Blend,
+        [asked, value]: [f64; 2],
+        what: &str,
+    ) -> Part {
+        let what = &format!("{what}, {blend:?} of {asked}");
         let laid = blend
-            .on(&self.body, edges, value)
+            .on(&self.body, edges, asked)
             .unwrap_or_else(|declined| panic!("{what}: declined, {declined:?}"));
         assert!(
-            (laid.asked - value).abs() < PLACE && (laid.taken - value).abs() < PLACE,
-            "{what}: asked {} and took {}",
+            laid.asked == asked && (laid.taken - value).abs() < PLACE.max(1e-12 * self.reach()),
+            "{what}: asked {} and took {}, where {value} fits",
             laid.asked,
             laid.taken
         );
@@ -554,13 +568,16 @@ impl Part {
         };
         after.is_sound(what);
         let solid = after.written(what);
+        let before = self.written(what);
         assert_eq!(
             solid.faces,
-            self.written(what).faces + self.runs(),
+            before.faces + self.runs(),
             "{what}: one face more for each run"
         );
         self.leaves_its_faces(&after.body, (blend, value), what);
         after.has_its_circles(&solid, value, what);
+        let top = self.faces().0;
+        self.comes_to_its_points([&before, &solid], (&after.body, top), (blend, value), what);
         after
     }
 
@@ -677,7 +694,8 @@ impl Part {
                 continue;
             };
             let set_back = radius - value * turn.signum() * if self.inside { 1.0 } else { -1.0 };
-            for (height, expected) in [(self.rim, set_back), (self.rim + down, radius)] {
+            let kept = (!self.comes_to_a_point(run, value)).then_some((self.rim, set_back));
+            for (height, expected) in kept.into_iter().chain([(self.rim + down, radius)]) {
                 let centre = self.frame.at(center) + normal * height;
                 assert!(
                     solid.circles.iter().any(|&(at, axis, written)| {

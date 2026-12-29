@@ -17,22 +17,22 @@ pub(super) struct Outline {
     u: DVec3,
     v: DVec3,
     pub up: DVec3,
-    pieces: Vec<Piece>,
+    pub pieces: Vec<Piece>,
 }
 
 /// A line of the outline, or a stretch of an arc turning a quarter at most.
-struct Piece {
+pub(super) struct Piece {
     from: DVec2,
     to: DVec2,
-    round: Option<Round>,
+    pub round: Option<Round>,
 }
 
-struct Round {
+pub(super) struct Round {
     centre: DVec2,
-    radius: f64,
+    pub radius: f64,
     /// How far the stretch turns, to the left where positive: the matter is
     /// then within the arc.
-    turn: f64,
+    pub turn: f64,
 }
 
 impl Outline {
@@ -97,28 +97,6 @@ impl Outline {
                 },
             )
     }
-
-    /// Whether the outline set back by `value` keeps that far from all of the
-    /// outline but where it was set back from, and leaves something of every
-    /// arc it shortens: the set-backs then cross nowhere, since a point of two
-    /// of them would bring the end of the longer nearer the foot of the other
-    /// than the value.
-    ///
-    /// Two pieces next to each other keep that far by themselves: they are
-    /// tangent, turn a quarter at most each, and no arc the matter is within
-    /// is narrower than the value, so that a disc of that radius touching one
-    /// of them from the matter's side does not reach into the other.
-    pub fn has_room(&self, value: f64, scale: Scale) -> bool {
-        let count = self.pieces.len();
-        let left = |round: &Round| round.turn < 0.0 || !too_short(round.radius - value, scale);
-        (self.pieces.iter()).all(|piece| piece.round.as_ref().is_none_or(left))
-            && (0..count).all(|rank| {
-                (2..count - 1).all(|on| {
-                    let far = &self.pieces[(rank + on) % count];
-                    self.pieces[rank].keeps_off(far, value, [0.0, 1.0], scale)
-                })
-            })
-    }
 }
 
 impl Piece {
@@ -133,6 +111,21 @@ impl Piece {
                 let from = DVec2::from_angle(round.turn * share).rotate(self.from - round.centre);
                 round.centre + from * (1.0 - round.turn.signum() * value / round.radius)
             }
+        }
+    }
+
+    /// The radius the piece set back by `value` has, endless along a line.
+    pub fn left_of(&self, value: f64) -> f64 {
+        (self.round.as_ref()).map_or(f64::INFINITY, |round| {
+            round.radius - round.turn.signum() * value
+        })
+    }
+
+    /// How long the piece set back by `value` is.
+    pub fn length_set_back(&self, value: f64) -> f64 {
+        match &self.round {
+            None => self.from.distance(self.to),
+            Some(round) => self.left_of(value) * round.turn.abs(),
         }
     }
 
@@ -163,14 +156,10 @@ impl Piece {
     /// than the kernel can set a cut back by, from all of `far`: between two
     /// shares of it, each half in turn where its middle stands off by less
     /// than half its length more.
-    fn keeps_off(&self, far: &Piece, value: f64, [from, to]: [f64; 2], scale: Scale) -> bool {
+    pub fn keeps_off(&self, far: &Piece, value: f64, [from, to]: [f64; 2], scale: Scale) -> bool {
         let middle = (from + to) / 2.0;
         let spare = far.off(self.set_back(middle, value)).0 - value;
-        let length = match &self.round {
-            None => self.from.distance(self.to),
-            Some(round) => (round.radius - round.turn.signum() * value) * round.turn.abs(),
-        };
-        let reach = length * (to - from) / 2.0;
+        let reach = self.length_set_back(value) * (to - from) / 2.0;
         if too_short(spare, scale) {
             return false;
         }

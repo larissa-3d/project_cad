@@ -5,12 +5,14 @@
 //!
 //! Cut edge by edge, or with one tool, the blend's faces would meet walls they
 //! are tangent to about another axis, pairs the kernel does not hold; so they
-//! are laid straight into the body, as [`laid`] lays them, once [`outline`]
-//! says that the run leaves itself the room and [`clear`] that nothing else of
-//! the body stands in the matter taken off.
+//! are laid straight into the body, as [`laid`] lays them, once [`most`] says
+//! the value the run gives, no more than its least round corner, and that it
+//! leaves itself the room, and [`clear`] that nothing else of the body stands
+//! in the matter taken off.
 
 mod clear;
 mod laid;
+mod most;
 mod outline;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -68,21 +70,22 @@ impl Exact {
     }
 
     /// The body with the whole of the closed tangent run the edges `names`
-    /// find are on cut off by `section` at `value`, every face laid answering
-    /// to the one number where the steps' numbers ended; none where they are
-    /// not on one such run, two of them find one edge, or the value is shorter
-    /// than the kernel can set a cut back by, for the step to read as it reads
-    /// any edges. Declined `Lost` where a name no longer finds its edge,
-    /// `Distance` where a round would stand off the edge by less than that,
-    /// and `Unsupported` where the value leaves nothing of a round corner
-    /// the run takes matter from, or its set-backs meet, or something else of
-    /// the body stands in the matter taken off.
+    /// find are on cut off by `section` at `value`, or at the least radius of
+    /// the corners the matter is within where that is less, every face laid
+    /// answering to the one number where the steps' numbers ended, and the
+    /// value taken; none where they are not on one such run, two of them find
+    /// one edge, or the value is shorter than the kernel can set a cut back by,
+    /// for the step to read as it reads any edges. Declined `Lost` where a
+    /// name no longer finds its edge, `Distance` where the blend would stand
+    /// off the edge by less than that, and `Unsupported` where at the value
+    /// taken its set-backs meet, or an arc is left too short to hold, or
+    /// something else of the body stands in the matter taken off.
     pub(in crate::body::exact) fn blended_round(
         &self,
         names: &[EdgeName],
         value: f64,
         section: Section,
-    ) -> Result<Option<Exact>, Declined> {
+    ) -> Result<Option<(Exact, f64)>, Declined> {
         let scale = self.brep.scale();
         if names.is_empty() || too_short(value, scale) {
             return Ok(None);
@@ -98,11 +101,15 @@ impl Exact {
             let Some(run) = run.filter(whole) else {
                 return Ok(None);
             };
-            let stands_off = value * (1.0 - FRAC_1_SQRT_2);
-            if section == Section::Round && too_short(stands_off, scale) {
+            let outline = Outline::of(&self.brep, &run);
+            let value = outline.taken(value, scale);
+            let stands_off = match section {
+                Section::Flat => value,
+                Section::Round => value * (1.0 - FRAC_1_SQRT_2),
+            };
+            if too_short(stands_off, scale) {
                 return Err(Declined::Distance);
             }
-            let outline = Outline::of(&self.brep, &run);
             if !outline.has_room(value, scale)
                 || !clear::stands_clear(&self.brep, &run, &outline, value, section)
             {
@@ -110,7 +117,7 @@ impl Exact {
             }
             let brep = laid::laid(&self.brep, &run, value, section, self.next)?;
             let blended = self.patched(brep, self.next + 1)?;
-            Ok(Some(blended.parted_as_one(self)))
+            Ok(Some((blended.parted_as_one(self), value)))
         })
     }
 }

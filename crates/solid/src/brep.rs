@@ -129,7 +129,9 @@ pub enum Declined {
     /// or within a few `Scale::HAIR` tolerances of what the cut replaces,
     /// where the kernel would read it back onto that — a chamfer onto its
     /// edge, a fillet's round onto the edge's two faces. A chamfer's distance
-    /// is measured as it is asked. A fillet's radius is measured so too, and
+    /// is measured as it is asked, and on a run of tangent edges as it is
+    /// reduced, to a corner of a few such tolerances for one (#1417). A
+    /// fillet's radius is measured so too, and
     /// by how far its round would stand off the two faces at the middle of
     /// its turn, which grows with the radius: on an edge bent nearly flat a
     /// small radius stands too near them, and a larger one, up to the most

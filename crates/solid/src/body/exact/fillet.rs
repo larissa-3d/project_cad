@@ -219,7 +219,7 @@ impl Exact {
     /// the radius was not measured for them.
     pub fn filleted(&self, names: &[EdgeName], radius: f64) -> Result<(Exact, f64), Declined> {
         if let Some(blended) = self.blended_round(names, radius, Section::Round)? {
-            return Ok((blended, radius));
+            return Ok(blended);
         }
         let (cut, taken, pairs) = self.cut_off(
             names,
