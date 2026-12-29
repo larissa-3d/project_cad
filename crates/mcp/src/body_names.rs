@@ -26,26 +26,43 @@ pub(crate) fn corners(body: &Body) -> Vec<DrawnVertex> {
     corners
 }
 
-/// Something of the matter a model names to measure it.
+/// Something of the matter a model names to measure it, and which of the bodies
+/// of the part has it.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Named {
-    Face(usize),
-    Element(Element),
+    Face(usize, usize),
+    Element(usize, Element),
 }
 
-pub(crate) fn named(body: &Body, name: &str) -> Result<Named, Refusal> {
+/// What a name is of, among all the bodies of the part: the ranks run on from
+/// one to the next.
+pub(crate) fn named(bodies: &[Body], name: &str) -> Result<Named, Refusal> {
     match kind_and_number(name) {
-        Some(("face", _)) => face(body, name).map(Named::Face),
+        Some(("face", _)) => rank("face", name)
+            .and_then(|rank| nth(bodies, rank, Body::faces))
+            .map(|(body, face)| Named::Face(body, face))
+            .ok_or_else(|| Refusal::NoSuchFace(name.to_string())),
         Some(("edge", _)) => rank("edge", name)
-            .and_then(|rank| body.edge_names().get(rank).cloned())
-            .map(|edge| Named::Element(Element::Edge(edge)))
+            .and_then(|rank| nth(bodies, rank, Body::edge_names))
+            .map(|(body, edge)| Named::Element(body, Element::Edge(edge)))
             .ok_or_else(|| Refusal::NoSuchEdge(name.to_string())),
         Some(("corner", _)) => rank("corner", name)
-            .and_then(|rank| corners(body).get(rank).cloned())
-            .map(|corner| Named::Element(Element::Vertex(corner.name)))
+            .and_then(|rank| nth(bodies, rank, corners))
+            .map(|(body, corner)| Named::Element(body, Element::Vertex(corner.name)))
             .ok_or_else(|| Refusal::NoSuchCorner(name.to_string())),
         _ => Err(Refusal::NotOfTheBody(name.to_string())),
     }
+}
+
+fn nth<T>(bodies: &[Body], rank: usize, listed: impl Fn(&Body) -> Vec<T>) -> Option<(usize, T)> {
+    let mut before = rank;
+    for (body, listed) in bodies.iter().map(listed).enumerate() {
+        match before.checked_sub(listed.len()) {
+            Some(left) => before = left,
+            None => return listed.into_iter().nth(before).map(|found| (body, found)),
+        }
+    }
+    None
 }
 
 /// The number the part gives the face of that name.

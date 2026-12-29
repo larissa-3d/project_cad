@@ -1,0 +1,59 @@
+# Connecting Claude Code to the application
+
+Back to [larissa_mcp](README.md).
+
+The application serves a model itself: started with `--mcp`, it speaks the Model
+Context Protocol over stdin and stdout and opens no window. Nothing else is
+installed.
+
+```sh
+claude mcp add larissa -- <path>/larissa-3d --mcp
+```
+
+`<path>` is the folder of the binary, written whole: `target/debug` or
+`target/release` of a checkout, `Larissa 3D.app/Contents/MacOS` for the
+application on macOS. As written, the server is known in the folder the command
+is run from; `--scope user` before `larissa` makes it known everywhere.
+`claude mcp remove larissa` takes it out. Claude Code starts the server by
+itself, and ends it with the session: after the binary is built again, a new
+session is needed.
+
+## What it can do
+
+- Make a part, open one, and list those there are in the folder where the
+  application keeps its parts or in another.
+- Draw: every shape, dimension and rule of the sketch, trimming, splitting,
+  rounded and chamfered corners, mirrors and patterns; move, turn, resize and
+  erase what is drawn; name sizes with variables.
+- Raise, turn and cut matter, round and chamfer edges, keep sections, draw on a
+  face or on a section.
+- Change an earlier step, undo, redo, go back to a step, compact the history.
+- Read all of it back, and measure it.
+- Open a STEP or an STL file as a reference, make a part of a STEP file of one
+  body, and write a part out as STEP or STL.
+
+Each command is saved in the part's file at once, as a step of the same history
+the application shows. A refused one changes nothing and says why. The commands
+are listed by the server with what each takes; the table is in
+`mcp/src/command.rs`.
+
+## What is left out
+
+- What only shows: the camera, the views, what is hidden or seen through.
+- The files looked after in the library: a part is not renamed, moved nor thrown
+  away, and no folder is.
+- A step put in the middle of the history: a model changes the step that is
+  there, or goes back and loses what followed.
+- Changing a reference, and making a part of an STL file or of a STEP file of
+  several bodies.
+
+`crates/app/tests/every_tool_has_its_command.rs` holds this list to the
+application's own commands.
+
+## A part is not open in the application at the same time
+
+Close a part in the application before a model works on it, and open it there
+again afterwards. The two do not see each other: the application does not read a
+file again once it is open, and its next save writes over what the model did. The
+other way, a model's next command finds that the file changed, does nothing,
+reads the part again and says so.

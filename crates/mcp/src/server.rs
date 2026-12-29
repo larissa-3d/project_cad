@@ -6,7 +6,7 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Mutex, PoisonError};
 
-use larissa_part::Files;
+use larissa_part::{Files, Folders};
 use rmcp::model::{
     CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation,
     ListToolsResult, PaginatedRequestParams, ServerCapabilities, ServerConfig,
@@ -31,7 +31,7 @@ pub enum ServeError {
 }
 
 /// Answers a client on stdin and stdout until it closes them.
-pub fn serve<F: Files + Send + 'static>(session: Session<F>) -> Result<(), ServeError> {
+pub fn serve<F: Files + Folders + Send + 'static>(session: Session<F>) -> Result<(), ServeError> {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?;
@@ -51,7 +51,7 @@ pub fn serve<F: Files + Send + 'static>(session: Session<F>) -> Result<(), Serve
 
 struct Served<F>(Mutex<Session<F>>);
 
-impl<F: Files> Served<F> {
+impl<F: Files + Folders> Served<F> {
     /// A command that panics was working on a copy: the session behind the
     /// lock is whole, and the client is answered rather than left waiting.
     fn answer(&self, request: CallToolRequestParams) -> Result<Report, Refusal> {
@@ -63,7 +63,7 @@ impl<F: Files> Served<F> {
     }
 }
 
-impl<F: Files + Send + 'static> ServerHandler for Served<F> {
+impl<F: Files + Folders + Send + 'static> ServerHandler for Served<F> {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("larissa-3d", env!("CARGO_PKG_VERSION")))

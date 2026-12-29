@@ -1,14 +1,17 @@
 //! One model at work on one part: every command it gives is tried apart, then
 //! kept and saved, or dropped whole.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Utc};
-use larissa_part::{Files, PartDocument};
+use larissa_part::library::{self, Folder};
+use larissa_part::{Files, Folders, NotEditable, PartDocument, is_a_step, is_an_stl, part_file_in};
 use serde_json::json;
 
 use crate::attempt::Attempt;
 use crate::command::Command;
+use crate::not_exported::NotExported;
+use crate::not_made_editable::NotMadeEditable;
 use crate::on_disk::OnDisk;
 use crate::refusal::Refusal;
 use crate::report::{Note, Report};
@@ -32,12 +35,6 @@ impl<F: Files> Session<F> {
         }
     }
 
-    /// Does what is asked and saves it, or says why not and leaves the part,
-    /// what can be redone and the file as they were.
-    pub fn carry_out(&mut self, command: Command) -> Result<Report, Refusal> {
-        command.carried_out(self)
-    }
-
     /// The part being worked on, as it was last read or saved.
     pub fn document(&self) -> Option<&PartDocument> {
         self.open.as_ref().map(OnDisk::document)
@@ -59,13 +56,71 @@ impl<F: Files> Session<F> {
         Ok(report)
     }
 
-    pub(crate) fn open(&mut self, path: PathBuf) -> Result<Report, Refusal> {
-        let read = OnDisk::read(&self.files, path)?;
+    /// A part's own file, or one of another program's told by its extension:
+    /// an STL says no unit, and asks for `mm_per_unit`, which no other takes.
+    pub(crate) fn open(
+        &mut self,
+        path: PathBuf,
+        mm_per_unit: Option<f64>,
+    ) -> Result<Report, Refusal> {
+        match (is_an_stl(&path), mm_per_unit) {
+            (true, None) => return Err(Refusal::NoUnit),
+            (true, Some(unit)) if unit <= 0.0 => return Err(Refusal::NoSuchUnit(unit)),
+            (false, Some(_)) => return Err(Refusal::UnitSaidAlready),
+            _ => {}
+        }
+        let read = match is_a_step(&path) || is_an_stl(&path) {
+            true => OnDisk::import(&self.files, path, mm_per_unit, (self.clock)())?,
+            false => OnDisk::read(&self.files, path)?,
+        };
         Ok(self.now_open(read))
     }
 
+    /// Makes a part of the import that is open and opens it in its place, once
+    /// it is on the disk.
+    pub(crate) fn make_editable(&mut self, path: Option<PathBuf>) -> Result<Report, Refusal> {
+        let open = self.open.as_ref().ok_or(Refusal::NoPartOpen)?;
+        let document = open.document();
+        if !document.is_reference() {
+            return Err(NotMadeEditable::AlreadySo.into());
+        }
+        let path = path
+            .or_else(|| part_file_in(self.folder.as_deref()?, document.name()))
+            .ok_or(NotMadeEditable::NoPath)?;
+        let made = open
+            .made_editable(&self.files, path, (self.clock)())
+            .map_err(NotMadeEditable::from)?;
+        Ok(self.now_open(made))
+    }
+
+    /// Writes what `work` makes of the part at `path`, for another program:
+    /// never over the file the open part was read from, and over another only
+    /// when asked.
+    pub(crate) fn export(
+        &self,
+        path: &Path,
+        overwrite: bool,
+        work: impl FnOnce(&PartDocument) -> Result<Vec<u8>, NotExported>,
+    ) -> Result<Report, Refusal> {
+        let open = self.open.as_ref().ok_or(Refusal::NoPartOpen)?;
+        if self.files.is_same_file(open.path(), path) {
+            return Err(NotExported::OverTheOpenFile(path.to_path_buf()).into());
+        }
+        if self.files.exists(path) && !overwrite {
+            return Err(NotExported::AlreadyThere(path.to_path_buf()).into());
+        }
+        let bytes = work(open.document())?;
+        self.files.write(path, &bytes)?;
+        Ok(Report::answering(json!({ "path": path })))
+    }
+
     fn now_open(&mut self, part: OnDisk) -> Report {
-        let answer = json!({ "name": part.document().name(), "path": part.path() });
+        let document = part.document();
+        let answer = json!({
+            "name": document.name(),
+            "path": part.path(),
+            "reference": document.is_reference(),
+        });
         self.open = Some(part);
         Report::answering(answer)
     }
@@ -81,12 +136,18 @@ impl<F: Files> Session<F> {
 
     /// Tries `work` on a copy of the part. What it did is one step of the
     /// history, saved at once; a refusal, its own or the disk's, drops the
-    /// copy.
+    /// copy. A reference is refused before anything is looked at.
     pub(crate) fn change(
         &mut self,
         work: impl FnOnce(&mut Attempt<'_>) -> Result<Report, Refusal>,
     ) -> Result<Report, Refusal> {
         let open = self.open.as_mut().ok_or(Refusal::NoPartOpen)?;
+        if open.document().is_reference() {
+            return Err(match open.document().why_not_editable() {
+                Some(NotEditable::Triangles) => Refusal::ReferenceMesh,
+                _ => Refusal::ReferencePart,
+            });
+        }
         open.as_last_seen(&self.files)?;
         let mut attempt = Attempt::on(open.document());
         let mut report = work(&mut attempt)?;
@@ -94,5 +155,22 @@ impl<F: Files> Session<F> {
         report.notes.extend(notes);
         open.save(&self.files, document, (self.clock)())?;
         Ok(report)
+    }
+}
+
+impl<F: Files + Folders> Session<F> {
+    /// Does what is asked and saves it, or says why not and leaves the part,
+    /// what can be redone and the file as they were.
+    pub fn carry_out(&mut self, command: Command) -> Result<Report, Refusal> {
+        command.carried_out(self)
+    }
+
+    /// The parts of a folder and of those under it, by default the folder a new
+    /// part goes in.
+    pub(crate) fn library(&self, folder: Option<PathBuf>) -> Result<Folder, Refusal> {
+        let folder = folder
+            .or_else(|| self.folder.clone())
+            .ok_or(Refusal::NowhereToSave)?;
+        Ok(library::read(&self.files, &folder)?)
     }
 }

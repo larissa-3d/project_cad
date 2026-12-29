@@ -12,7 +12,7 @@ use crate::matter::volume;
 use crate::steps;
 
 pub(crate) fn body(document: &PartDocument) -> Value {
-    described(document, document.body(), |step| {
+    described(document, document.bodies(), |step| {
         document.faces_made_by(step)
     })
 }
@@ -20,49 +20,49 @@ pub(crate) fn body(document: &PartDocument) -> Value {
 /// The matter as it stood just before a step, by the names a change of that
 /// step takes.
 pub(crate) fn body_before(document: &PartDocument, reopened: &StepReopened) -> Value {
-    described(document, reopened.body(), |step| {
-        reopened.faces_made_by(step)
-    })
+    let before = std::slice::from_ref(reopened.body());
+    described(document, before, |step| reopened.faces_made_by(step))
 }
 
+/// The names run on from one body to the next.
 fn described(
     document: &PartDocument,
-    body: &Body,
+    bodies: &[Body],
     faces_made_by: impl Fn(u32) -> Vec<usize>,
 ) -> Value {
     let scale = document.scale();
-    let bounds = body.bounds();
-    let numbers = body.faces();
+    let bounds = bodies
+        .iter()
+        .filter_map(Body::bounds)
+        .reduce(|(low, high), (lower, higher)| (low.min(lower), high.max(higher)));
     let made_by = steps_by_face(document, faces_made_by);
     json!({
-        "volume": volume(body, scale),
+        "volume": bodies.iter().map(|body| volume(body, scale)).sum::<f64>(),
+        "bodies": bodies.iter().filter(|body| !body.is_empty()).count(),
+        "closed": bodies.iter().all(Body::is_closed),
         "from": bounds.map(|(low, _)| vector(low * scale)),
         "to": bounds.map(|(_, high)| vector(high * scale)),
         "size": bounds.map(|(low, high)| vector((high - low) * scale)),
-        "faces": faces(body, scale, &numbers, &made_by),
-        "edges": edges(body, scale, &numbers),
-        "corners": standing(body, scale),
+        "faces": faces(bodies, scale, &made_by),
+        "edges": edges(bodies, scale),
+        "corners": standing(bodies, scale),
     })
 }
 
-fn faces(
-    body: &Body,
-    scale: f64,
-    numbers: &[usize],
-    made_by: &BTreeMap<usize, usize>,
-) -> Vec<Value> {
-    numbers
+fn faces(bodies: &[Body], scale: f64, made_by: &BTreeMap<usize, usize>) -> Vec<Value> {
+    bodies
         .iter()
+        .flat_map(|body| body.faces().into_iter().map(move |face| (body, face)))
         .enumerate()
-        .map(|(rank, face)| {
-            let point = body.point_on(*face);
+        .map(|(rank, (body, face))| {
+            let point = body.point_on(face);
             json!({
                 "name": of_face(rank),
-                "kind": body.kind_of(*face).map(kind),
+                "kind": body.kind_of(face).map(kind),
                 "point": point.map(|point| vector(point.at * scale)),
                 "normal": point.map(|point| vector(point.normal)),
-                "area": body.area_of(*face).map(|area| area * scale * scale),
-                "step": made_by.get(face),
+                "area": body.area_of(face).map(|area| area * scale * scale),
+                "step": made_by.get(&face),
             })
         })
         .collect()
@@ -85,32 +85,36 @@ fn steps_by_face(
         .collect()
 }
 
-fn edges(body: &Body, scale: f64, numbers: &[usize]) -> Vec<Value> {
-    body.edges()
-        .into_iter()
-        .enumerate()
-        .map(|(rank, edge)| {
+fn edges(bodies: &[Body], scale: f64) -> Vec<Value> {
+    let mut said = Vec::new();
+    let mut faces_before = 0;
+    for body in bodies {
+        let numbers = body.faces();
+        for edge in body.edges() {
             let [from, to] = edge.ends.map(|end| vector(end * scale));
             let between: Vec<String> = edge
                 .between
                 .iter()
                 .filter_map(|face| numbers.binary_search(face).ok())
-                .map(of_face)
+                .map(|rank| of_face(faces_before + rank))
                 .collect();
-            json!({
-                "name": of_edge(rank),
+            said.push(json!({
+                "name": of_edge(said.len()),
                 "from": from,
                 "to": to,
                 "length": edge.length * scale,
                 "faces": between,
-            })
-        })
-        .collect()
+            }));
+        }
+        faces_before += numbers.len();
+    }
+    said
 }
 
-fn standing(body: &Body, scale: f64) -> Vec<Value> {
-    corners(body)
+fn standing(bodies: &[Body], scale: f64) -> Vec<Value> {
+    bodies
         .iter()
+        .flat_map(corners)
         .enumerate()
         .map(|(rank, corner)| json!({"name": of_corner(rank), "at": vector(corner.point * scale)}))
         .collect()

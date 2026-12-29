@@ -1,7 +1,7 @@
 //! The one table of the commands: what each is called, what it takes and what
 //! carries it out. A tool listed is a tool handled, since both are read here.
 
-use larissa_part::Files;
+use larissa_part::{Files, Folders};
 use schemars::JsonSchema;
 use schemars::generate::SchemaSettings;
 use serde::de::DeserializeOwned;
@@ -23,6 +23,7 @@ mod dimensions;
 mod drawing;
 mod ellipses;
 mod erasing;
+mod exporting;
 mod extruding;
 mod history;
 mod measuring;
@@ -52,13 +53,14 @@ use dimensions::{MoveDimension, SetDimension};
 use drawing::DrawLine;
 use ellipses::{DrawEllipse, DrawHalfEllipse};
 use erasing::Erase;
+use exporting::{ExportStep, ExportStl};
 use extruding::{Extrude, Revolve};
 use history::{CompactHistory, GoBackToStep, Redo, Undo};
 use measuring::Measure;
 use mirroring::Mirror;
 use moving::MovePoint;
 use moving_shapes::{MoveElements, MoveLine, TurnElements};
-use part::{CreatePart, OpenPart};
+use part::{CreatePart, ListParts, MakeImportEditable, OpenPart};
 use patterns::{CircularPattern, RectangularPattern};
 use points::{DrawPoint, DrawSymmetricLine};
 use reading::{DescribeBody, DescribePart, DescribeSketch, DescribeVariables};
@@ -91,7 +93,7 @@ macro_rules! commands {
                 }
             }
 
-            pub(crate) fn carried_out<F: Files>(
+            pub(crate) fn carried_out<F: Files + Folders>(
                 self,
                 session: &mut Session<F>,
             ) -> Result<Report, Refusal> {
@@ -106,6 +108,8 @@ macro_rules! commands {
 commands! {
     create_part: CreatePart,
     open_part: OpenPart,
+    make_import_editable: MakeImportEditable,
+    list_parts: ListParts,
     describe_part: DescribePart,
     describe_body: DescribeBody,
     measure: Measure,
@@ -160,6 +164,8 @@ commands! {
     redo: Redo,
     go_back_to_step: GoBackToStep,
     compact_history: CompactHistory,
+    export_step: ExportStep,
+    export_stl: ExportStl,
 }
 
 /// A command as a model is told of it.
@@ -172,7 +178,7 @@ pub struct Tool {
 
 /// What the arguments of a command do once read.
 trait Carried {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal>;
+    fn carried_out<F: Files + Folders>(self, session: &mut Session<F>) -> Result<Report, Refusal>;
 }
 
 impl Tool {
@@ -201,8 +207,15 @@ impl Tool {
 }
 
 fn arguments_of<A: DeserializeOwned>(name: &str, arguments: Value) -> Result<A, Refusal> {
-    serde_json::from_value(arguments).map_err(|reason| Refusal::Arguments {
-        command: name.to_string(),
-        reason: reason.to_string(),
+    serde_json::from_value(arguments).map_err(|error| {
+        let reason = error.to_string();
+        // Of a value that may be of several kinds, serde names the Rust type.
+        match reason.contains("untagged") {
+            true => Refusal::NoSuchKind(name.to_string()),
+            false => Refusal::Arguments {
+                command: name.to_string(),
+                reason,
+            },
+        }
     })
 }

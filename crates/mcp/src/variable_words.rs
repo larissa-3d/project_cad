@@ -13,7 +13,7 @@ pub enum NameWhy {
     Empty,
     #[error("it opens on a digit: a name opens on a letter or _")]
     OpensOnADigit,
-    #[error("{0:?} is no letter, digit or _: a name is made of those")]
+    #[error("'{0}' is no letter, digit or _: a name is made of those")]
     NotAllowed(char),
     #[error("another variable has it, it is taken: pick another name")]
     Taken,

@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use larissa_part::{Files, PartDocument, PartFileError};
+use larissa_part::{Files, Fineness, PartDocument, PartFileError};
 use larissa_prefs::Command;
 
 use crate::lang::Catalogue;
@@ -17,14 +17,26 @@ pub(crate) struct ExportRequest {
     pub millimetres_per_unit: f64,
 }
 
-/// The gap a level promises, in millimetres.
-pub(crate) fn gap(command: Command) -> Option<f64> {
+fn fineness(command: Command) -> Option<Fineness> {
     match command {
-        Command::ExportStlCoarse => Some(0.1),
-        Command::ExportStlNormal => Some(0.02),
-        Command::ExportStlFine => Some(0.005),
+        Command::ExportStlCoarse => Some(Fineness::Coarse),
+        Command::ExportStlNormal => Some(Fineness::Normal),
+        Command::ExportStlFine => Some(Fineness::Fine),
         _ => None,
     }
+}
+
+fn level(fineness: Fineness) -> Command {
+    match fineness {
+        Fineness::Coarse => Command::ExportStlCoarse,
+        Fineness::Normal => Command::ExportStlNormal,
+        Fineness::Fine => Command::ExportStlFine,
+    }
+}
+
+/// The gap a level promises, in millimetres.
+pub(crate) fn gap(command: Command) -> Option<f64> {
+    fineness(command).map(Fineness::gap)
 }
 
 pub(crate) fn export_request(command: Command, document: &PartDocument) -> Option<ExportRequest> {
@@ -32,16 +44,6 @@ pub(crate) fn export_request(command: Command, document: &PartDocument) -> Optio
         gap: gap(command)?,
         millimetres_per_unit: document.scale(),
     })
-}
-
-/// The levels tried in place of one the triangles cannot hold, the coarser
-/// first.
-fn in_place_of(asked: Command) -> [Command; 2] {
-    match asked {
-        Command::ExportStlFine => [Command::ExportStlNormal, Command::ExportStlCoarse],
-        Command::ExportStlNormal => [Command::ExportStlCoarse, Command::ExportStlFine],
-        _ => [Command::ExportStlNormal, Command::ExportStlFine],
-    }
 }
 
 /// The part written as an STL where `destination` says. A level the
@@ -58,9 +60,9 @@ pub(crate) fn stl(
     let bodies = part.document.bodies();
     let scale = request.millimetres_per_unit;
     let Ok(bytes) = larissa_solid::stl::of_bodies(bodies, request.gap, scale) else {
-        let fits = in_place_of(asked).into_iter().find(|level| {
-            gap(*level).is_some_and(|gap| larissa_solid::stl::of_bodies(bodies, gap, scale).is_ok())
-        });
+        let fits = fineness(asked)
+            .and_then(|asked| asked.covering_instead(bodies, scale))
+            .map(level);
         part.editor.message = Some(wording::export::uncovered(part.lang, asked, fits));
         return;
     };

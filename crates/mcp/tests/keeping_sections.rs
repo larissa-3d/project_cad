@@ -37,7 +37,8 @@
 //! - told — `the_part_lists_its_sections`,
 //!   `a_section_that_loses_its_face_is_noted_and_told_broken`
 //! - changed — `a_section_changes_and_the_rest_stays`,
-//!   `a_new_plane_starts_from_the_middle`
+//!   `a_new_plane_starts_from_the_middle`,
+//!   `a_section_laid_on_another_face_keeps_its_pivot`
 //! - deleted — `a_section_is_deleted_and_its_number_is_not_given_again`,
 //!   `a_section_a_sketch_stands_on_asks_first`
 //! - refusals — `a_section_on_nothing_it_can_lie_on_is_refused`,
@@ -46,8 +47,8 @@
 mod a_model_at_work;
 
 use a_model_at_work::matter::{
-    a_block, a_block_with_a_pocket, a_rectangle, body, faces, holds_a_volume_of, name_of, the_top,
-    vector,
+    a_block, a_block_with_a_pocket, a_rectangle, body, face_looking, faces, holds_a_volume_of,
+    name_of, the_top, vector,
 };
 use a_model_at_work::sections::{
     a_block_with_a_section, a_section_under_the_top, sections_in_the_file, sections_told,
@@ -283,6 +284,29 @@ fn a_new_plane_starts_from_the_middle() {
     assert!((cut_of(&section).origin.z - 10.0).abs() < 1e-9);
     model.done("change_section", json!({"section": 1, "plane": "xy"}));
     assert!(the_section(&model).on.is_none(), "it still holds the face");
+}
+
+/// The point the cut is tilted about, brought onto the new face: from the
+/// middle of the part again, it would stand at half the height.
+#[test]
+fn a_section_laid_on_another_face_keeps_its_pivot() {
+    let mut model = a_block();
+    let top = the_top(&mut model);
+    model.done("save_section", json!({"face": top}));
+    assert!(near(
+        the_section(&model).pivot,
+        DVec3::new(20.0, 15.0, 10.0)
+    ));
+    let side = name_of(&face_looking(&body(&mut model), DVec3::NEG_Y));
+
+    model.done("change_section", json!({"section": 1, "face": side}));
+
+    let section = the_section(&model);
+    assert!(near(cut_of(&section).normal(), DVec3::NEG_Y), "{section:?}");
+    assert!(
+        near(section.pivot, DVec3::new(20.0, 0.0, 10.0)),
+        "{section:?}"
+    );
 }
 
 #[test]

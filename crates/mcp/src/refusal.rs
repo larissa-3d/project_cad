@@ -1,9 +1,12 @@
 //! Why a command was not carried out, said to the model that gave it.
 
-use larissa_part::{PartFileError, Unreadable, Unusable};
+use larissa_part::{FileError, PartFileError, Unreadable, Unusable};
 
 use crate::cut_values::CutKind;
+use crate::file_words::FileWhy;
 use crate::not_built::NotBuilt;
+use crate::not_exported::NotExported;
+use crate::not_made_editable::NotMadeEditable;
 use crate::place::Spot;
 use crate::variable_words::NameWhy;
 
@@ -14,19 +17,21 @@ pub enum Refusal {
     UnknownCommand(String),
     #[error("the arguments of {command} are not usable: {reason}")]
     Arguments { command: String, reason: String },
+    #[error("an argument of {0} is of no kind it takes: its schema says which")]
+    NoSuchKind(String),
     #[error("no part is open: use create_part or open_part first")]
     NoPartOpen,
     #[error("the system offers no folder to keep parts in: give one as folder")]
     NowhereToSave,
     #[error(transparent)]
-    File(#[from] PartFileError),
+    File(FileWhy),
     #[error("the file changed outside: nothing done, the part was read again, look at it first")]
     ChangedOnDisk,
     #[error("the file can no longer be read, open or create a part: {0}")]
-    LostOnDisk(PartFileError),
+    LostOnDisk(FileWhy),
     #[error("the part has no sketch {number}; its sketches: {standing}")]
     NoSuchSketch { number: u32, standing: String },
-    #[error("{0:?} names nothing: say origin, or point 3, line 2, circle 1, arc 4, ellipse 1")]
+    #[error("\"{0}\" names nothing: say origin, or point 3, line 2, circle 1, arc 4, ellipse 1")]
     NotAName(String),
     #[error("the sketch has no {0}: it was never drawn, or was erased")]
     NotDrawn(String),
@@ -64,7 +69,7 @@ pub enum Refusal {
     NoAxis,
     #[error("a point is already there: {0}")]
     PointThere(String),
-    #[error("{text:?} is not a usable size: {why}")]
+    #[error("\"{text}\" is not a usable size: {why}")]
     Size { text: String, why: BadFormula },
     #[error("nothing came of it: the sketch would be as it was")]
     NothingDrawn,
@@ -219,7 +224,7 @@ pub enum Refusal {
     NoSuchEdgeBefore { edge: String, step: usize },
     #[error("the part has no corner called {0}: describe_body lists those it has now")]
     NoSuchCorner(String),
-    #[error("{0:?} is no face, edge or corner of the part: for a thing drawn, give its sketch")]
+    #[error("\"{0}\" is no face, edge or corner of the part: for a thing drawn, give its sketch")]
     NotOfTheBody(String),
     #[error("{0} is curved: it has to be a flat face, as describe_body tells by its kind")]
     CurvedFace(String),
@@ -273,7 +278,7 @@ pub enum Refusal {
     FaceAlone(String),
     #[error("nothing is measured of {0}: the description of measure says what is")]
     NothingRead(String),
-    #[error("the name {name:?} does not do: {why}")]
+    #[error("the name \"{name}\" does not do: {why}")]
     BadName { name: String, why: NameWhy },
     #[error("that makes a loop: {0} lean on one another, and a variable cannot lean on itself")]
     VariableLoop(String),
@@ -285,8 +290,20 @@ pub enum Refusal {
     NoSuchVariable(String),
     #[error("{0} is already so: nothing would change")]
     VariableAlreadySo(String),
-    #[error("the part is a reference read from another file: its variables are not changed")]
+    #[error("the part is a reference, never changed: make_import_editable makes one that can be")]
     ReferencePart,
+    #[error("the part is a reference read from an STL file, which is not changed: only looked at")]
+    ReferenceMesh,
+    #[error("an STL file says no unit: give mm_per_unit, how many millimetres 1 is worth in it")]
+    NoUnit,
+    #[error("mm_per_unit goes with an STL file alone: this one says its own unit")]
+    UnitSaidAlready,
+    #[error("mm_per_unit has to be more than zero, not {0}")]
+    NoSuchUnit(f64),
+    #[error(transparent)]
+    NotMadeEditable(#[from] NotMadeEditable),
+    #[error(transparent)]
+    NotExported(#[from] NotExported),
     #[error("the part does not take that step")]
     NotTaken,
     #[error("{asked} steps cannot be undone: {possible} can")]
@@ -301,6 +318,18 @@ pub enum Refusal {
     Crashed,
 }
 
+impl From<PartFileError> for Refusal {
+    fn from(error: PartFileError) -> Self {
+        Self::File(error.into())
+    }
+}
+
+impl From<FileError> for Refusal {
+    fn from(error: FileError) -> Self {
+        Self::File(FileWhy::Disk(error))
+    }
+}
+
 /// Why a size written as a formula cannot be used.
 #[derive(Clone, Debug, PartialEq, thiserror::Error)]
 pub enum BadFormula {
@@ -308,9 +337,9 @@ pub enum BadFormula {
     Empty,
     #[error("the part has no variable named {0}: set_variable makes it")]
     UnknownName(String),
-    #[error("a formula cannot hold {0:?}")]
+    #[error("a formula cannot hold '{0}'")]
     StrayCharacter(char),
-    #[error("a value is missing before {0:?}")]
+    #[error("a value is missing before '{0}'")]
     MissingValue(char),
     #[error("a value is missing at the end")]
     MissingLastValue,

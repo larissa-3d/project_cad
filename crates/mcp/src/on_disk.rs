@@ -4,8 +4,9 @@ use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Utc};
-use larissa_part::{FileError, Files, PartDocument, PartFileError};
+use larissa_part::{FileError, Files, NotMade, PartDocument, PartFileError};
 
+use crate::file_words::FileWhy;
 use crate::refusal::Refusal;
 
 pub(crate) struct OnDisk {
@@ -40,6 +41,42 @@ impl OnDisk {
         })
     }
 
+    /// A STEP or an STL file another program wrote, held as a reference that
+    /// nothing changes nor saves; `mm_per_unit` is asked of an STL alone.
+    pub fn import(
+        files: &impl Files,
+        path: PathBuf,
+        mm_per_unit: Option<f64>,
+        now: DateTime<Utc>,
+    ) -> Result<Self, PartFileError> {
+        let watched = Watched::over(files);
+        let document = match mm_per_unit {
+            Some(unit) => PartDocument::imported_stl(&watched, &path, unit, now)?,
+            None => PartDocument::imported(&watched, &path, now)?,
+        };
+        Ok(Self {
+            document,
+            path,
+            seen: watched.seen(),
+        })
+    }
+
+    /// The part made of the reference this is, written at `path`.
+    pub fn made_editable(
+        &self,
+        files: &impl Files,
+        path: PathBuf,
+        now: DateTime<Utc>,
+    ) -> Result<Self, NotMade> {
+        let watched = Watched::over(files);
+        let document = self.document.made_editable_in(&watched, &path, now)?;
+        Ok(Self {
+            document,
+            path,
+            seen: watched.seen(),
+        })
+    }
+
     pub fn document(&self) -> &PartDocument {
         &self.document
     }
@@ -54,11 +91,12 @@ impl OnDisk {
     pub fn as_last_seen(&mut self, files: &impl Files) -> Result<(), Refusal> {
         let found = files
             .read(&self.path)
-            .map_err(|error| Refusal::LostOnDisk(error.into()))?;
+            .map_err(|error| Refusal::LostOnDisk(FileWhy::Disk(error)))?;
         if found == self.seen {
             return Ok(());
         }
-        *self = Self::read(files, self.path.clone()).map_err(Refusal::LostOnDisk)?;
+        *self = Self::read(files, self.path.clone())
+            .map_err(|error| Refusal::LostOnDisk(error.into()))?;
         Err(Refusal::ChangedOnDisk)
     }
 
@@ -113,5 +151,9 @@ impl<F: Files> Files for Watched<'_, F> {
 
     fn exists(&self, path: &Path) -> bool {
         self.files.exists(path)
+    }
+
+    fn is_same_file(&self, one: &Path, other: &Path) -> bool {
+        self.files.is_same_file(one, other)
     }
 }

@@ -1,10 +1,13 @@
-//! The part a session works on: made, or opened.
+//! The part a session works on: made, opened, or made from an import; and those
+//! there are to open.
 
 use std::path::PathBuf;
 
-use larissa_part::Files;
+use larissa_part::library::Folder;
+use larissa_part::{Files, Folders};
 use schemars::JsonSchema;
 use serde::Deserialize;
+use serde_json::{Value, json};
 
 use super::Carried;
 use crate::refusal::Refusal;
@@ -21,22 +24,65 @@ pub struct CreatePart {
     folder: Option<PathBuf>,
 }
 
+/// Opens a part file (.lpart), or a STEP or an STL file another program wrote, and works on it from then on. The part open before is already saved. Answers its `name`, its `path` and `reference`: true for a STEP or an STL, which is described, measured and exported, and which nothing changes; make_import_editable makes a part of a STEP.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct OpenPart {
+    /// The absolute path of the file, ending in .lpart, .step, .stp or .stl.
+    path: PathBuf,
+    /// For an STL file, which says no unit, and for it alone: how many millimetres one of its numbers is worth, 1 when it was written in millimetres, 25.4 in inches.
+    mm_per_unit: Option<f64>,
+}
+
+/// Makes a part of the STEP file that is open, and works on it from then on: a new part file, whose first step is the import and on which one draws and raises matter. The STEP file is left as it is. Answers as open_part does. Only a STEP file of one body can be; an STL cannot.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct MakeImportEditable {
+    /// The absolute path of the part file to write, ending in .lpart, which also names the part. Left out, the name of the STEP file, in the folder where the application keeps its parts.
+    path: Option<PathBuf>,
+}
+
+/// Lists the parts there are to open and changes nothing. Answers the `folder` looked in and its `parts`, those of the folders under it included, each with its `name` and the `path` open_part takes. STEP files are listed too; STL files are not.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ListParts {
+    /// The absolute path of the folder to look in. Left out, the folder where the application keeps its parts.
+    folder: Option<PathBuf>,
+}
+
 impl Carried for CreatePart {
     fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
         session.create(self.name, self.folder)
     }
 }
 
-/// Opens a part file (.lpart) and works on it from then on. The part open before is already saved.
-#[derive(Clone, Debug, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct OpenPart {
-    /// The absolute path of the file.
-    path: PathBuf,
-}
-
 impl Carried for OpenPart {
     fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.open(self.path)
+        session.open(self.path, self.mm_per_unit)
     }
+}
+
+impl Carried for MakeImportEditable {
+    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
+        session.make_editable(self.path)
+    }
+}
+
+impl Carried for ListParts {
+    fn carried_out<F: Files + Folders>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
+        let library = session.library(self.folder)?;
+        let mut parts = Vec::new();
+        listed(&library, &mut parts);
+        Ok(Report::answering(
+            json!({"folder": library.path, "parts": parts}),
+        ))
+    }
+}
+
+fn listed(folder: &Folder, parts: &mut Vec<Value>) {
+    for under in &folder.folders {
+        listed(under, parts);
+    }
+    let own = folder.parts.iter();
+    parts.extend(own.map(|part| json!({"name": part.name, "path": part.path})));
 }

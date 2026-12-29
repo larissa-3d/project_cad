@@ -14,7 +14,9 @@ use std::rc::Rc;
 use chrono::{DateTime, Utc};
 use glam::DVec2;
 use larissa_mcp::{Command, Refusal, Report, Session};
-use larissa_part::{FileError, Files, InMemoryFiles, Operation, PartDocument, PointRef};
+use larissa_part::{
+    Entry, FileError, Files, Folders, InMemoryFiles, Operation, PartDocument, PointRef,
+};
 use serde_json::{Value, json};
 
 pub const FOLDER: &str = "/parts";
@@ -55,6 +57,24 @@ impl Files for Disk {
 
     fn exists(&self, path: &Path) -> bool {
         self.0.files.exists(path)
+    }
+}
+
+impl Folders for Disk {
+    fn entries(&self, folder: &Path) -> Result<Vec<Entry>, FileError> {
+        self.0.files.entries(folder)
+    }
+
+    fn create(&self, folder: &Path) -> Result<(), FileError> {
+        self.0.files.create(folder)
+    }
+
+    fn rename(&self, from: &Path, to: &Path) -> Result<(), FileError> {
+        self.0.files.rename(from, to)
+    }
+
+    fn discard(&self, path: &Path) -> Result<(), FileError> {
+        self.0.files.discard(path)
     }
 }
 
@@ -113,9 +133,11 @@ impl Model {
     pub fn ask(&mut self, name: &str, arguments: Value) -> Result<Report, Refusal> {
         let report =
             Command::read(name, arguments).and_then(|command| self.session.carry_out(command))?;
+        let opens = ["create_part", "open_part", "make_import_editable"].contains(&name);
         if let Some(path) = report
             .answer
             .as_ref()
+            .filter(|_| opens)
             .and_then(|answer| answer["path"].as_str())
         {
             self.path = Some(PathBuf::from(path));
@@ -283,6 +305,7 @@ pub fn texts(list: &Value) -> Vec<&str> {
 pub mod a_drawing;
 pub mod copies;
 pub mod corners;
+pub mod imports;
 pub mod matter;
 pub mod sections;
 pub mod steps;

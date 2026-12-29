@@ -66,7 +66,11 @@ fn a_rectangle_is_four_sides_and_three_right_angles_in_one_step() {
     let undone = model.done("undo", json!({}));
     assert_eq!(
         undone.answer,
-        Some(json!({"steps_in_effect": 1, "steps_to_redo": 1})),
+        Some(json!({
+            "undone": [{"kind": "rectangle", "step": 2}],
+            "steps_in_effect": 1,
+            "steps_to_redo": 1,
+        })),
         "the rectangle is not one step, undone whole"
     );
 }

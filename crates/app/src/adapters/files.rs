@@ -22,6 +22,13 @@ impl Files for DiskFiles {
     fn exists(&self, path: &Path) -> bool {
         path.exists()
     }
+
+    fn is_same_file(&self, one: &Path, other: &Path) -> bool {
+        match (fs::canonicalize(one), fs::canonicalize(other)) {
+            (Ok(one), Ok(other)) => one == other,
+            _ => one == other,
+        }
+    }
 }
 
 impl Folders for DiskFiles {

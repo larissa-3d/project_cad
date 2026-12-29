@@ -6,11 +6,9 @@ opens no window. It lives in `crates/mcp/`.
 
 Back to the [index](../README.md).
 
-To connect Claude Code:
-
-```sh
-claude mcp add larissa -- <path>/larissa-3d --mcp
-```
+- [`connecting_claude_code.md`](connecting_claude_code.md): read it to connect
+  Claude Code to the application, and to know what a model can do and what is
+  left out.
 
 ## How the crate is cut
 
@@ -22,6 +20,9 @@ claude mcp add larissa -- <path>/larissa-3d --mcp
 | Areas raised or turned, edges rounded or chamfered, a sketch started on a plane, a face or a section | `mcp/src/command/` | `extruding`, `blending_edges`, `sketch` |
 | Such a step changed in place: an extrusion, a revolution, a blend of edges | `mcp/src/command/` | `changing_matter`; `ChangeEdgeBlend`, over `PartDocument::edges_before`, `step_reopened` and `blend_stands_as` |
 | A step of matter tried, new or changed: refused when it cannot be built or changes nothing, answered with its step and the volume | `mcp/src/matter.rs` | `raised`, `laid`, `raised_again`, `laid_again`, over `larissa_part::same_matter` and `PartDocument::volume_without` |
+| The part made, opened, made from an import, and those there are to open | `mcp/src/command/part.rs`, `mcp/src/session.rs` | `CreatePart`, `OpenPart`, `MakeImportEditable`, `ListParts`, over `PartDocument::imported`, `imported_stl`, `made_editable_in` and `larissa_part::library::read` |
+| The part written out as a STEP or an STL file | `mcp/src/command/exporting.rs` | `ExportStep`, `ExportStl`, `Session::export`, over `larissa_part::Fineness` |
+| Why a file is not opened, an import not made editable, a part not exported, a sentence for each case | `mcp/src/file_words.rs`, `mcp/src/not_made_editable.rs`, `mcp/src/not_exported.rs` | `FileWhy`, `StepWhy`, `StlWhy`, `NotMadeEditable`, `NotExported` |
 | The sections kept, changed and deleted, and what they are called | `mcp/src/command/sections.rs`, `mcp/src/section_names.rs` | `SaveSection`, `ChangeSection`, `DeleteSection`, over `larissa_part::middle_of`, `to_the_middle` and `pivot_of` |
 | Undo, redo, going back to a step, compacting | `mcp/src/command/history.rs` | `Undo`, `Redo`, `GoBackToStep`, `CompactHistory` |
 | What a step number names, both ways | `mcp/src/steps.rs` | `of`, `in_effect`, `line`, `operation`, over `History::lines` |
@@ -101,6 +102,14 @@ claude mcp add larissa -- <path>/larissa-3d --mcp
   as to a drawing.
 - `describe_part` replays a part opened on its cached geometry, once a call: the
   cache does not hold which steps are broken.
+- A reference is refused every change in `Session::change`, before anything else
+  is looked at. It is read whole: `describe_body` and `measure` name the faces,
+  the edges and the corners of all its bodies, running on from one to the next.
+- An export is no step and changes neither the part nor its file. It is never
+  written over the file the open part was read from, however its path is spelt:
+  `Files::is_same_file` tells, since this crate does not reach the disk itself.
+- No refusal shows a Rust case or its debug form: a reason that comes from below
+  is an enum here, with a sentence for each case.
 - A sentence is written in a `///` or an `#[error(…)]` and nowhere else.
 
 Read [`code-map.md`, The invariants](../../code-map.md#the-invariants), and the

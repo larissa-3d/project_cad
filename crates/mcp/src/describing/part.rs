@@ -15,6 +15,7 @@ use crate::steps;
 pub(crate) fn part(document: &PartDocument) -> Value {
     json!({
         "name": document.name(),
+        "reference": document.is_reference(),
         "millimeters_per_unit": document.has_scale().then(|| document.scale()),
         "steps": steps(document),
         "sections": sections(document),
