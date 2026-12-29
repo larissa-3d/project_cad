@@ -92,8 +92,11 @@ impl Default for ModelsAtWork {
 }
 
 impl ModelsAtWork {
-    /// Heard at that address from now on, unless another application is.
-    pub fn be_reached_at(&mut self, at: &Address, ctx: &egui::Context) {
+    /// Heard at that address from now on, unless another application is. What
+    /// is shown is known before the first question, which may come before the
+    /// first frame.
+    pub fn be_reached_at(&mut self, at: &Address, shown: Option<&OpenPart>, ctx: &egui::Context) {
+        self.callers.a_frame_shows(shown.map(on_screen));
         let (callers, woken) = (self.callers.clone(), ctx.clone());
         match listen(at, move |heard| callers.hear(heard, &woken)) {
             Ok(listening) => {

@@ -89,7 +89,7 @@ pub enum Unanswered {
     OpenedMeanwhile,
     #[error("the application is not running, and shows no part: give the path of one")]
     NotRunning,
-    #[error("no part is open on the screen of the application: give the path of one")]
+    #[error("the application shows no part on screen: open or create one, or give a path")]
     NothingShown,
     #[error("the part is on the screen at {0} millimetres for 1: leave out mm_per_unit")]
     OtherUnit(f64),
@@ -176,6 +176,11 @@ impl Application {
             Screen::Empty => Err(Unanswered::NothingShown),
             Screen::Shows(part) => Ok(part),
         }
+    }
+
+    /// The part shown, when the application runs and shows one.
+    pub fn the_part_on_the_screen(&self) -> Option<&PartOnScreen> {
+        self.the_part_shown().ok()
     }
 
     /// The part of that file, when it is the one shown.

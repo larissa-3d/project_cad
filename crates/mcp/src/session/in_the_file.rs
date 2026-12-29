@@ -157,6 +157,15 @@ impl<F: Files + Folders> Workplace for Session<F> {
         Ok(self.now_open(made))
     }
 
+    fn part_on_the_screen(&self) -> Option<(String, PathBuf)> {
+        let shown = self.application.the_part_on_the_screen()?;
+        Some((shown.name.clone(), shown.path.clone()))
+    }
+
+    fn is_on_the_screen(&self, path: &Path) -> bool {
+        self.application.shows(&self.files, path).is_some()
+    }
+
     /// The parts of a folder and of those under it, by default the folder a new
     /// part goes in.
     fn library(&self, folder: Option<PathBuf>) -> Result<Folder, Refusal> {

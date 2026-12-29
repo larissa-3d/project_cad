@@ -141,6 +141,7 @@ impl<F: Files + Folders> Session<F> {
             return command.carried_out(self);
         }
         for _ in 0..TIMES_TRIED {
+            self.take_the_part_on_the_screen()?;
             if let Some(report) = self.done_on_the_screen(&command)? {
                 return Ok(report);
             }
@@ -153,6 +154,25 @@ impl<F: Files + Folders> Session<F> {
             }
         }
         Err(Unanswered::OpenedMeanwhile.into())
+    }
+
+    /// With nothing opened in the session, the part on the screen is the one
+    /// worked on, as `open_part` with no path would make it.
+    fn take_the_part_on_the_screen(&mut self) -> Result<(), Refusal> {
+        if self.open.is_some() {
+            return Ok(());
+        }
+        match self.application.the_part_shown() {
+            Ok(shown) => {
+                self.open = Some(Open::OnTheScreen {
+                    path: shown.path.clone(),
+                    mm_per_unit: shown.mm_per_unit,
+                });
+                Ok(())
+            }
+            Err(Unanswered::NothingShown) => Err(Unanswered::NothingShown.into()),
+            Err(_) => Ok(()),
+        }
     }
 
     fn is_still_wanted(&self) -> Result<(), Refusal> {

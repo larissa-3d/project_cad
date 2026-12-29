@@ -53,6 +53,15 @@
 //! - a thumbnail is a write like another —
 //!   `no_picture_is_put_in_the_file_of_a_part_on_the_screen`
 //! - no application — `with_no_application_the_report_says_in_the_file`
+//! - nothing opened in the session yet: a command that needs a part takes the
+//!   one on the screen, as `open_part {}` would —
+//!   `a_command_with_nothing_opened_takes_the_part_on_the_screen`,
+//!   `read_selection_as_the_first_call_reads_the_screen`
+//! - a part the session opened or created stays its own, and so does one whose
+//!   screen has moved on — `a_part_the_session_made_its_own_stays_so`
+//! - nothing on the screen, or no application — `with_nothing_on_the_screen_the_refusal_says_so`
+//! - `list_parts` says which part is on the screen, a part of another folder
+//!   included — `list_parts_says_which_part_is_on_the_screen`
 
 mod a_model_at_work;
 mod an_application_running;
@@ -65,9 +74,11 @@ use a_model_at_work::imports::{
 };
 use a_model_at_work::matter::{a_block, a_rectangle};
 use a_model_at_work::{Model, line};
+use an_application_running::picked::{face_looking, of_the_part};
 use an_application_running::{
     AnApplication, Next, Screen, done_where, in_a_file, on_the_screen, says, sentence,
 };
+use glam::DVec3;
 use larissa_part::{Files, PartDocument};
 use larissa_solid::step;
 use serde_json::{Value, json};
@@ -441,4 +452,103 @@ fn the_application_is_asked_last_before_anything_is_written() {
             );
         }
     }
+}
+
+#[test]
+fn a_command_with_nothing_opened_takes_the_part_on_the_screen() {
+    let made = a_short_line();
+    let application = AnApplication::with_nothing_open();
+    application.shows(made.path(), made.in_the_file());
+    let mut model = application.a_server_on(&made.disk);
+    let (bytes, writes) = (made.disk_bytes(), made.disk.writes());
+
+    let read = model.done("read_part", json!({}));
+    let drawn = model.done("draw_line", line((0.0, 50.0), (30.0, 50.0)));
+
+    assert_eq!(done_where(&read), "on the screen");
+    assert_eq!(done_where(&drawn), "on the screen");
+    assert_eq!(application.steps().len(), 3, "a sketch and two lines");
+    assert_eq!(made.disk.writes(), writes, "a file was written");
+    assert_eq!(made.disk_bytes(), bytes);
+}
+
+#[test]
+fn read_selection_as_the_first_call_reads_the_screen() {
+    let made = a_block();
+    let application = AnApplication::with_nothing_open();
+    application.shows(made.path(), made.in_the_file());
+    application.window().selected = of_the_part(vec![face_looking(&made.in_the_file(), DVec3::Y)]);
+    let mut model = application.a_server_on(&made.disk);
+
+    let report = model.done("read_selection", json!({}));
+
+    assert_eq!(done_where(&report), "on the screen");
+    let answer = report.answer.expect("the selection is told");
+    assert_eq!(answer["selected"].as_array().map(Vec::len), Some(1));
+}
+
+#[test]
+fn a_part_the_session_made_its_own_stays_so() {
+    let (made, other) = (a_short_line(), a_block());
+    let application = AnApplication::with_nothing_open();
+    let mut model = application.a_server_on(&made.disk);
+    model.done("create_part", json!({"name": "Mine"}));
+    model.done("start_sketch", json!({"plane": "xy"}));
+    let mine = model.path().to_path_buf();
+    application.shows(made.path(), made.in_the_file());
+
+    let drawn = model.done("draw_line", line((0.0, 50.0), (30.0, 50.0)));
+
+    assert_eq!(done_where(&drawn), "in the file");
+    assert_eq!(application.steps().len(), 2, "the screen changed");
+    assert_eq!(application.given(), [""; 0]);
+    assert_eq!(made.steps_in_the_file().len(), 2);
+    application.shows(Path::new("/elsewhere/Block.lpart"), other.in_the_file());
+    let again = model.done("draw_line", line((0.0, 60.0), (30.0, 60.0)));
+    assert_eq!(done_where(&again), "in the file");
+    assert_eq!(model.path(), mine);
+}
+
+#[test]
+fn with_nothing_on_the_screen_the_refusal_says_so() {
+    let made = a_short_line();
+    let application = AnApplication::with_nothing_open();
+    let mut model = application.a_server_on(&made.disk);
+
+    let nothing_shown = sentence(&mut model, "read_part", json!({}));
+    application.window().is_running = false;
+    let not_running = sentence(&mut model, "read_part", json!({}));
+    let alone = sentence(&mut Model::on(made.disk.clone()), "read_part", json!({}));
+
+    says(&nothing_shown, &["application", "no part", "screen"]);
+    assert!(!nothing_shown.contains("create_part"), "{nothing_shown}");
+    says(&not_running, &["no part is open", "create_part"]);
+    assert_eq!(alone, not_running);
+}
+
+#[test]
+fn list_parts_says_which_part_is_on_the_screen() {
+    let (made, other) = (a_short_line(), a_block());
+    let application = AnApplication::with_nothing_open();
+    let mut model = application.a_server_on(&made.disk);
+    let listed = |model: &mut Model| model.done("list_parts", json!({})).answer.expect("parts");
+    let on_screen = |parts: &Value, path: &Path| {
+        let parts = parts["parts"].as_array().expect("parts");
+        let found = parts.iter().find(|part| part["path"] == json!(path));
+        found.map(|part| part["on_screen"].clone())
+    };
+
+    application.shows(made.path(), made.in_the_file());
+    let here = listed(&mut model);
+    application.shows(Path::new("/elsewhere/Block.lpart"), other.in_the_file());
+    let away = listed(&mut model);
+    application.window().screen = None;
+    let none = listed(&mut model);
+
+    assert_eq!(on_screen(&here, made.path()), Some(json!(true)), "{here}");
+    assert_eq!(on_screen(&away, made.path()), Some(Value::Null), "{away}");
+    let elsewhere = Path::new("/elsewhere/Block.lpart");
+    assert_eq!(on_screen(&away, elsewhere), Some(json!(true)), "{away}");
+    assert_eq!(on_screen(&none, made.path()), Some(Value::Null), "{none}");
+    assert_eq!(on_screen(&none, elsewhere), None, "{none}");
 }

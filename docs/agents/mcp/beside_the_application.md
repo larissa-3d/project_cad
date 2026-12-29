@@ -80,6 +80,16 @@ face or a line goes by a number that another may bear after an undo: what was
 selected is looked for again in the operations that gave the numbers, and is
 `Gone` unless they are all still there with nothing in between.
 
+## A session that opened nothing
+
+With nothing opened or created in the session, a command that needs a part takes
+the one on the screen, as `open_part` with no path would: `read_selection` may be
+the first call. A part the session opened or created stays its own, whatever the
+screen shows later. With the application running and nothing on its screen, the
+command is refused, saying so; with no application, it says that no part is open.
+`list_parts` marks the part on the screen with `on_screen: true`, and lists it
+even when it is in another folder.
+
 ## Who may talk to the application
 
 The same user, on the same machine. On Unix the socket is in a folder closed to

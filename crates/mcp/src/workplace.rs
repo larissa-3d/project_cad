@@ -88,6 +88,15 @@ pub(crate) trait Workplace {
         Err(Refusal::AboutFiles)
     }
 
+    /// The name and the path of the part on the screen, if there is one.
+    fn part_on_the_screen(&self) -> Option<(String, PathBuf)> {
+        None
+    }
+
+    fn is_on_the_screen(&self, _path: &Path) -> bool {
+        false
+    }
+
     fn library(&self, _folder: Option<PathBuf>) -> Result<Folder, Refusal> {
         Err(Refusal::AboutFiles)
     }

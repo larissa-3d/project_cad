@@ -10,7 +10,9 @@
 //! - A command of the model acts on the part open on the screen and shows as it
 //!   lands. — `a_command_lands_on_the_screen_marked_and_saved_and_the_view_stays`,
 //!   and from the real process
-//!   `the_real_server_works_on_the_face_selected_in_the_open_application`; said
+//!   `the_real_server_works_on_the_face_selected_in_the_open_application`, and
+//!   with no `open_part` before it,
+//!   `the_real_server_reads_the_selection_as_its_very_first_call`; said
 //!   when its file could not be written,
 //!   `a_part_that_could_not_be_written_is_said_so_and_written_with_the_next_command`.
 //!   What lands while the user is at work, or in a dialog, in
@@ -357,5 +359,26 @@ mod the_real_process {
         frames_until(&mut app, "the pill to go with the process", |app| {
             (!driver::reads(app, "Un modèle travaille sur cette pièce")).then_some(())
         });
+    }
+
+    #[test]
+    fn the_real_server_reads_the_selection_as_its_very_first_call() {
+        let (test, home) = ("the_real_server_reads_the_selection", Meeting::new());
+        let mut app = a_block_open(test);
+        let ctx = app.ctx.clone();
+        let address = Address::of(&a_user_at(home.folder()));
+        app.state_mut().be_reached_at(&address, &ctx);
+        driver::click_in_the_ribbon(&mut app, "Mesurer");
+        driver::click_at_world_point(&mut app, ON_THE_TOP);
+        let mut client = Client::start_at_home(home.folder());
+        client.initialize();
+
+        let (_client, told) = done(&mut app, client, "read_selection", json!({}));
+
+        assert_eq!(told["done"], "on the screen", "{told}");
+        let selected = told["answer"]["selected"]
+            .as_array()
+            .expect("the names selected");
+        assert_eq!(selected.len(), 1, "{told}");
     }
 }

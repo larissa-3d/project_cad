@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use crate::pictures::Shown;
 
-/// Builds parts for the Larissa 3D application. Each command is one step of the history of the open part, saved at once, or is refused with a sentence and changes nothing. A part open in the application is worked on there, before the user's eyes, and any other in its file: nothing has to be said for it. `selected` goes for a name wherever a face, an edge, a corner or a thing drawn is named: what the user selected there, as in "this face". A report holds, each left out when there is nothing to say:
+/// Builds parts for the Larissa 3D application. Each command is one step of the history of the open part, saved at once, or is refused with a sentence and changes nothing. With nothing opened or created in the session, a command works on the part on the screen of the application, as open_part with no path would open it. A part open in the application is worked on there, before the user's eyes, and any other in its file: nothing has to be said for it. `selected` goes for a name wherever a face, an edge, a corner or a thing drawn is named: what the user selected there, as in "this face". A report holds, each left out when there is nothing to say:
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(default)]
 pub struct Report {

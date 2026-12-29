@@ -11,7 +11,11 @@ impl CaoApp {
     /// speaks. Taken by another application, this one is reached by none, and
     /// says nothing of it. Never called, nothing listens.
     pub fn be_reached_at(&mut self, at: &Address, ctx: &egui::Context) {
-        self.models.be_reached_at(at, ctx);
+        let shown = match &self.screen {
+            Screen::PartOpened(part) => Some(&**part),
+            Screen::StartMenu => None,
+        };
+        self.models.be_reached_at(at, shown, ctx);
     }
 
     /// How long a command waits for the user's hand: 20 seconds unless this is
