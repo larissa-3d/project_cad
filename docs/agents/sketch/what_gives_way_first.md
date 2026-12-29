@@ -54,7 +54,15 @@ From what never gives to what gives first:
    that stretch breaks something already decided — a side typed beside the
    one it stretches — and the other point going alone breaks nothing, it goes
    alone: mending the stretch would move a corner nobody asked to move
-   (#530). Of two
+   (#530). A distance from a point to a trait goes square to the trait, and
+   is tried in this order (#1434): the point goes, on the side it is drawn
+   on, where an end of the trait is the nearest, or the whole trait by both
+   its ends where the point is; then the solver lands the value alone, kept
+   where what was to stay has neither moved nor turned; then the other of the
+   two goes; and last, whatever the solver gave stands. A point or a trait
+   goes only if that is clean: nothing left to mend, no trait reversed, no
+   point across the trait it is measured to. So a point hung on what stays
+   does not go where that turns a shape its rules keep square. Of two
    points as near the origin, the one drawn first stays. Construction
    geometry is ordinary here: it settles like the profile, and gives neither
    first nor last (#452 tried otherwise, and was turned down in use).

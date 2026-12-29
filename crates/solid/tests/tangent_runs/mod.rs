@@ -11,7 +11,9 @@
 pub mod at_random;
 pub mod at_the_limit;
 pub mod in_the_way;
+pub mod key;
 pub mod needles;
+pub mod shut_in;
 
 use std::collections::BTreeSet;
 use std::f64::consts::{PI, SQRT_2, TAU};
@@ -520,10 +522,18 @@ impl Part {
         low.abs().max(high.abs()).max_element()
     }
 
+    /// How far the volume the kernel says may stand from the arithmetic's: its
+    /// billionth, and the rounding of a sum over faces of moments about the
+    /// origin, each as large as the cube of how far the part reaches: nothing
+    /// near it, some billionths of a small part metres away.
+    pub fn slack(&self) -> f64 {
+        EXACT * self.volume + f64::EPSILON * self.reach().powi(3)
+    }
+
     pub fn holds_its_volume(&self, what: &str) {
         let volume = self.body.volume();
         assert!(
-            (volume - self.volume).abs() <= EXACT * self.volume,
+            (volume - self.volume).abs() <= self.slack(),
             "{what}: it holds {volume}, where the arithmetic gives {}, {:e} of it apart",
             self.volume,
             (volume - self.volume).abs() / self.volume
@@ -648,7 +658,7 @@ impl Part {
         );
         let read = step_reader::held::alone(what, &text);
         assert!(
-            read.is_exact() && (read.volume() - self.volume).abs() <= EXACT * self.volume,
+            read.is_exact() && (read.volume() - self.volume).abs() <= self.slack(),
             "{what}: read back by the kernel, it holds {}, where the arithmetic gives {}",
             read.volume(),
             self.volume

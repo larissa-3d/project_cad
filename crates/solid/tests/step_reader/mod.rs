@@ -425,7 +425,9 @@ fn face_of(
         }
         bounds.push(Bound::Edges(uses));
     }
-    if bounds.is_empty() {
+    // A whole ring has no pole to be bounded by, and is written with no bound.
+    let whole_ring = matches!(surface, Surface::Torus { outer: None, .. });
+    if bounds.is_empty() && !whole_ring {
         return Err(format!("#{id}: a face bounded by nothing"));
     }
     Ok(Face {

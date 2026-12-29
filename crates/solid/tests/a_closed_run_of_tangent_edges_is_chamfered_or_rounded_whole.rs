@@ -39,7 +39,8 @@
 //!
 //! Beside the criteria, a part that has something else, clear of the run, is
 //! the ordinary one —
-//! `a_blend_goes_round_a_plate_bored_at_its_corners_or_hollowed_from_below`.
+//! `a_blend_goes_round_a_plate_bored_at_its_corners_or_hollowed_from_below`,
+//! and, found in the review of #1431, `a_blend_goes_round_a_plate_a_void_is_shut_in`.
 //! What stands in the way of a run, and what stays declined, is held in
 //! `a_run_of_tangent_edges_is_declined_rather_than_built_wrong.rs`.
 
@@ -52,6 +53,7 @@ use glam::{DVec2, DVec3};
 use larissa_solid::profile::Contour;
 use larissa_solid::{Body, EdgeName};
 
+use tangent_runs::shut_in::VOIDS;
 use tangent_runs::{
     BOTH, Blend, EXACT, Part, bracket, carried, ground, rounded, rounded_rectangle, slot, tool,
     waisted,
@@ -427,6 +429,17 @@ fn a_blend_goes_round_a_plate_bored_at_its_corners_or_hollowed_from_below() {
                     &format!("{what}, run {run}"),
                 );
             }
+        }
+    }
+}
+
+#[test]
+fn a_blend_goes_round_a_plate_a_void_is_shut_in() {
+    let plate = Part::block(ground(), rounded_rectangle([40.0, 30.0], CORNER), 20.0);
+    for void in VOIDS {
+        let part = plate.around(void, DVec3::new(15.0, 6.0, 5.0));
+        for blend in BOTH {
+            part.blended(&[part.edge(0)], blend, 1.0, &format!("{void:?} shut in"));
         }
     }
 }

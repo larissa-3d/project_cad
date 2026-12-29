@@ -96,7 +96,8 @@ Back to the [crate page](README.md).
   itself room and nothing else of the body to stand in the matter taken (#1403,
   [`blend_a_tangent_run.md`](blend_a_tangent_run.md))
   File: `solid/src/body/exact/wedge/tangent_run.rs`, its `outline.rs`, `most.rs` (the value it is
-  reduced to, #1417), `foot.rs` (what its walls stand on, #1423), `clear.rs` and `laid.rs`;
+  reduced to, #1417), `foot.rs` (what its walls stand on, #1423),
+  `key.rs` (a key taken at half its width, #1431), `clear.rs` and `laid.rs`;
   the corners, edges and surfaces added to a body in `solid/src/brep/assembly/relaid.rs`;
   how far the curve of two walls strays from a point of it, bounded by the walls and not by samples,
   in `solid/src/brep/meet/stray.rs`

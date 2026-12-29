@@ -28,7 +28,8 @@ impl Body {
     /// on smoothly into the next — is rounded off with the whole run, at
     /// `radius` or at the least radius of the corners the matter is within
     /// (#1417) or the height of its walls (#1423), where that is less, every
-    /// face laid answering to the one number (#1403). A drawing
+    /// face laid answering to the one number (#1403); a key rounded at half its
+    /// width loses its flat face (#1431). A drawing
     /// clipped behind a plane names no edge: every name is gone, as [`Body::lost`] says.
     pub fn fillet(&self, edge: &EdgeName, radius: f64) -> Result<Filleted, Declined> {
         self.fillet_edges(slice::from_ref(edge), radius)

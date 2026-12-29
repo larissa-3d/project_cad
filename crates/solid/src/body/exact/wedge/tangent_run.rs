@@ -7,11 +7,13 @@
 //! are tangent to about another axis, pairs the kernel does not hold; so they
 //! are laid straight into the body, as [`laid`] lays them, once [`most`] says
 //! the value the run gives, no more than its least round corner nor than the
-//! height of its walls, and that it leaves itself the room, and [`clear`] that
+//! height of its walls, and that it leaves itself the room or, a key taken at
+//! half its width, nothing of its flat face at all ([`key`]), and [`clear`] that
 //! nothing else of the body stands in the matter taken off.
 
 mod clear;
 mod foot;
+mod key;
 mod laid;
 mod most;
 mod outline;
@@ -27,6 +29,7 @@ use crate::body::caught::caught;
 use crate::body::exact::{Exact, root};
 use crate::brep::{self, Curve, Declined, EdgeId, EdgeName, FaceId, Surface, VertexId};
 use foot::Foot;
+use key::Key;
 use outline::Outline;
 
 /// What is laid across a square edge.
@@ -115,12 +118,17 @@ impl Exact {
             if too_short(stands_off, scale) {
                 return Err(Declined::Distance);
             }
-            if !outline.has_room(value, scale)
+            let key = Key::of(&self.brep, &run, value);
+            if !(key.is_some() || outline.has_room(value, scale))
                 || !clear::stands_clear(&self.brep, &run, &outline, (value, foot.as_ref()), section)
             {
                 return Err(Declined::Unsupported);
             }
-            let brep = laid::laid(&self.brep, &run, (value, foot.as_ref()), section, self.next)?;
+            let down_to = (value, foot.as_ref());
+            let brep = match key {
+                Some(key) => key.laid(&self.brep, &run, down_to, section, self.next),
+                None => laid::laid(&self.brep, &run, down_to, section, self.next),
+            }?;
             let blended = self.patched(brep, self.next + 1)?;
             Ok(Some((blended.parted_as_one(self), value)))
         })
