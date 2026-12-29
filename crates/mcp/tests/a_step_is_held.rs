@@ -74,6 +74,11 @@
 //! - gone to another part while the window heard nothing, the session gives the
 //!   release again with each command until it is heard —
 //!   `a_release_the_window_did_not_hear_is_given_again`
+//! - the same part opened again while the window heard nothing: a command there
+//!   is refused with the reason of the window, and done once the release is
+//!   heard — `a_command_waits_for_the_release_the_window_did_not_hear`; or once
+//!   the part is off the screen —
+//!   `a_release_unheard_refuses_nothing_once_the_part_is_closed`
 
 mod a_model_at_work;
 mod an_application_running;
@@ -595,4 +600,89 @@ fn a_release_the_window_did_not_hear_is_given_again() {
     application.opens(made.path(), &made.disk);
     model.done("start_sketch", json!({"plane": "xz"}));
     assert!(application.part().holders().is_empty());
+}
+
+/// Sketch 2 held on the screen, then the part opened again, by another part or
+/// not, with a dialog open: it is still held there, and the session let it go.
+fn a_release_unheard(goes_elsewhere: bool) -> (Model, Model, AnApplication) {
+    let in_a_dialog = || Some(Next::Refused(Refusal::UserBusy(Busy::InADialog)));
+    let made = a_plate_a_square_and_a_slab();
+    let (mut model, application) = on_the_screen(&made);
+    model.done("hold", json!({"step": "sketch 2"}));
+    if goes_elsewhere {
+        application.window().next = in_a_dialog();
+        model.done("create_part", json!({"name": "Beside"}));
+    }
+    application.window().next = in_a_dialog();
+    model.done("open_part", json!({"path": made.path()}));
+    let holders = application.part().holders();
+    assert_eq!(holders, [THE_MODEL], "the fixture leaves it held");
+    (made, model, application)
+}
+
+#[test]
+fn a_command_waits_for_the_release_the_window_did_not_hear() {
+    for goes_elsewhere in [false, true] {
+        for (name, arguments) in [
+            ("describe_part", json!({})),
+            ("start_sketch", json!({"plane": "xz"})),
+            ("hold", json!({"step": "step 3"})),
+        ] {
+            let (_, mut model, application) = a_release_unheard(goes_elsewhere);
+            for busy in [Busy::InADialog, Busy::Dragging] {
+                let expected = Refusal::UserBusy(busy).to_string();
+                application.window().next = Some(Next::Refused(Refusal::UserBusy(busy)));
+                application.window().given.clear();
+
+                let said = sentence(&mut model, name, arguments.clone());
+
+                assert_eq!(said, expected, "{name}");
+                assert_eq!(application.given(), ["release"], "{name}");
+                assert_eq!(application.steps().len(), 8, "{name}: done");
+                assert_eq!(application.part().holders(), [THE_MODEL], "{name}");
+            }
+            application.window().given.clear();
+
+            let report = model.done(name, arguments);
+
+            assert!(report.notes.is_empty(), "{name}: {report:?}");
+            assert_eq!(application.given(), ["release", name]);
+            let (held, steps) = match name {
+                "hold" => (json!("step 3"), 8),
+                "start_sketch" => (Value::Null, 9),
+                _ => (Value::Null, 8),
+            };
+            assert_eq!(working_at(&report), held, "{name}");
+            assert_eq!(application.steps().len(), steps, "{name}");
+            let is_held = !application.part().holders().is_empty();
+            assert_eq!(is_held, !held.is_null(), "{name}");
+            application.window().given.clear();
+            model.done("describe_part", json!({}));
+            assert_eq!(application.given(), ["describe_part"], "given twice");
+        }
+    }
+}
+
+#[test]
+fn a_release_unheard_refuses_nothing_once_the_part_is_closed() {
+    for goes_elsewhere in [false, true] {
+        for comes_back in [false, true] {
+            let (made, mut model, application) = a_release_unheard(goes_elsewhere);
+            application.closes_the_part(&made.disk);
+            if comes_back {
+                application.opens(made.path(), &made.disk);
+            }
+
+            let report = model.done("start_sketch", json!({"plane": "xz"}));
+
+            assert!(report.notes.is_empty(), "{report:?}");
+            assert_eq!(working_at(&report), Value::Null);
+            let part = match comes_back {
+                true => application.part(),
+                false => made.in_the_file(),
+            };
+            assert_eq!(part.history.applied(), 9, "back: {comes_back}");
+            assert!(part.holders().is_empty(), "back: {comes_back}");
+        }
+    }
 }

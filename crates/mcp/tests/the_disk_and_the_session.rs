@@ -10,6 +10,9 @@
 //!   kept: the command is done again on the part read afresh, and refused, once,
 //!   when a step differs too —
 //!   `what_is_no_step_is_kept_when_it_is_written_as_a_command_computes`
+//! - one that changes again at each try is given up, the file as the other wrote
+//!   it, and the next command works —
+//!   `a_file_that_changes_at_each_try_is_left_as_the_other_wrote_it`
 //! - a write the disk refuses leaves the part as it was —
 //!   `a_write_the_disk_refuses_leaves_the_part_as_it_was`
 //! - a refusal leaves history, redo tail and bytes alone —
@@ -23,7 +26,7 @@ use a_model_at_work::sections::{
     BESIDE_THE_STEPS, a_block_with_two_sections, eyes, is_written_by_the_window,
 };
 use a_model_at_work::{Model, line};
-use larissa_mcp::Note;
+use larissa_mcp::{Note, Refusal};
 use larissa_part::{Files, PartDocument};
 use serde_json::json;
 
@@ -152,6 +155,48 @@ fn what_is_no_step_is_kept_when_it_is_written_as_a_command_computes() {
     let said = said.expect_err("a step differs").to_string();
     assert!(said.contains("changed outside"), "{said}");
     model.done("start_sketch", json!({"plane": "xz"}));
+}
+
+#[test]
+fn a_file_that_changes_at_each_try_is_left_as_the_other_wrote_it() {
+    for is_held in [false, true] {
+        let made = a_block_with_two_sections();
+        let mut model = made.beside();
+        model.done("open_part", json!({"path": made.path()}));
+        if is_held {
+            model.done("hold", json!({"step": "sketch 1"}));
+        }
+        let steps = model.in_the_file().history.applied();
+        let written = [Some(false), None].map(|eye| {
+            is_written_by_the_window(&made, |part| {
+                part.set_section_choice(0, eye);
+            });
+            made.disk_bytes()
+        });
+        assert!(written[0] != written[1], "the fixture changes nothing");
+        let writes = model.disk.writes();
+        model.disk.change_at_each_read(made.path(), written.clone());
+
+        let answered = model.ask("start_sketch", json!({"plane": "xz"}));
+
+        model.disk.is_left_alone();
+        let refusal = answered.expect_err("the command says it was carried out");
+        assert!(matches!(refusal, Refusal::ChangedMeanwhile), "{refusal}");
+        assert_eq!(model.disk.writes(), writes, "held: {is_held}, written over");
+        let left = model.disk_bytes();
+        assert!(written.contains(&left), "held: {is_held}, of nobody");
+        let as_the_other_left_it = eyes(&model.in_the_file());
+
+        let report = model.done("start_sketch", json!({"plane": "xz"}));
+
+        assert_eq!(report.made, ["sketch 2"], "held: {is_held}");
+        assert!(report.notes.is_empty(), "held: {is_held}: {report:?}");
+        let told = serde_json::to_value(&report).expect("a report is written");
+        assert_eq!(!told["working_at"].is_null(), is_held, "{told}");
+        let after = model.in_the_file();
+        assert_eq!(after.history.applied(), steps + 1, "held: {is_held}");
+        assert_eq!(eyes(&after), as_the_other_left_it, "held: {is_held}");
+    }
 }
 
 #[test]

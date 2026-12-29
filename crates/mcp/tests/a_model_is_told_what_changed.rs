@@ -33,6 +33,13 @@
 //!   `a_part_opened_again_says_what_changed_since_it_was_told`; of one nobody
 //!   else changed it says nothing —
 //!   `a_part_only_the_model_changed_says_nothing_as_it_is_opened_again`
+//! - `open_part` on the same part, by any path, once the hold on it ended: it
+//!   opens, and its note `hold_ended` says the cause and what changed, once —
+//!   `a_part_opened_again_says_why_its_hold_ended`; by « Arrêter », while it
+//!   lasts or after — `a_part_opened_again_says_that_a_stop_ended_its_hold`
+//! - the step taken back by the user while the release the session gave is
+//!   unheard: what changed is told once, and neither side holds anything —
+//!   `a_step_taken_back_while_its_release_is_unheard_is_held_by_nobody`
 //! - `what_no_answer_told_is_told_by_the_next`: lost, given up or called off
 //! - what the model would redo is no more what it undid —
 //!   `what_can_be_redone_is_of_what_the_model_knows`
@@ -460,6 +467,8 @@ struct Order {
     /// Whether the model still holds the step, or held it and holds it no more.
     keeps: bool,
     lost: bool,
+    /// Words of why it was lost, when one thing alone ended it.
+    cause: &'static str,
 }
 
 fn every_order(holds: &[Hold]) -> Vec<Order> {
@@ -510,6 +519,11 @@ fn an_order(way: &Way, hold: Hold, (what, does, lines): &ByHand) -> Order {
         is_on_the_screen: way.leaves.is_none() || way.comes_back,
         keeps,
         lost: hold != Hold::Nothing && !keeps,
+        cause: match (hold, way.leaves) {
+            (Hold::TakenBack, None) => "the user took sketch 2 back",
+            (Hold::Sketch2, Some(_)) => "the part was closed",
+            _ => "",
+        },
     }
 }
 
@@ -595,9 +609,10 @@ impl Order {
         self.is_wrong_after()
     }
 
-    /// The same of the part opened again, with nothing held: a note of
-    /// `open_part` tells it, wherever the part is.
+    /// The same of the part opened again, which lets go of what is held: a note
+    /// of `open_part` tells it, wherever the part is.
     fn is_wrong_as_it_is_opened_again(&mut self, opens: Opens) -> Option<String> {
+        self.keeps = false;
         let (path, disk) = (self.made.path(), &self.made.disk);
         let answered = opens(&mut self.model, path, disk);
 
@@ -606,8 +621,16 @@ impl Order {
         if is_refused {
             return Some(format!("refused: {whole}"));
         }
-        if read.len() != usize::from(!self.lines.is_empty()) {
+        if read.len() != usize::from(self.lost || !self.lines.is_empty()) {
             return Some(format!("{} things told: {whole}", read.len()));
+        }
+        for said in [r#""note":"hold_ended""#, "you hold nothing any more"] {
+            if whole.contains(said) != self.lost {
+                return Some(format!("what is held is told wrong: {whole}"));
+            }
+        }
+        if !whole.contains(self.cause) {
+            return Some(format!("{:?} is not told: {whole}", self.cause));
         }
         if let Some(missing) = self.lines.iter().find(|line| !whole.contains(**line)) {
             return Some(format!("{missing:?} is not told: {whole}"));
@@ -692,6 +715,127 @@ fn a_part_opened_again_says_what_changed_since_it_was_told() {
         wrong.len(),
         wrong.join("\n  ")
     );
+}
+
+#[test]
+fn a_part_opened_again_says_why_its_hold_ended() {
+    let [the_same, _, by_another_path] = OPENED_AGAIN;
+    let mut wrong = Vec::new();
+    for (way, opens) in [the_same, by_another_path] {
+        for mut order in every_order(&[Hold::Sketch2, Hold::TakenBack]) {
+            if let Some(why) = order.is_wrong_as_it_is_opened_again(opens) {
+                wrong.push(format!("{way}, {}: {why}", order.called));
+            }
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} orders:\n  {}",
+        wrong.len(),
+        wrong.join("\n  ")
+    );
+}
+
+#[test]
+fn a_part_opened_again_says_that_a_stop_ended_its_hold() {
+    for is_on_the_screen in [true, false] {
+        for is_over in [false, true] {
+            let made = a_plate_a_square_and_a_slab();
+            let (mut model, application) = match is_on_the_screen {
+                true => on_the_screen(&made),
+                false => in_a_file(&made),
+            };
+            model.done("hold", json!({"step": "sketch 2"}));
+            match is_on_the_screen {
+                true => application.by_hand(a_circle_in(2)),
+                false => {
+                    let mut part = made.in_the_file();
+                    a_circle_in(2)(&mut part);
+                    let saved = part.save(&made.disk, made.path(), chrono::Utc::now());
+                    saved.expect("the part is saved");
+                }
+            }
+            application.stops_the_model();
+            if is_over {
+                sentence(&mut model, "start_sketch", json!({"plane": "xz"}));
+                application.window().is_stopped = false;
+            }
+            let what = format!("on the screen: {is_on_the_screen}, over: {is_over}");
+
+            let opened = model.done("open_part", json!({"path": made.path()}));
+
+            let notes = notes_of(&opened);
+            assert_eq!(notes.len(), 1, "{what}: {notes:?}");
+            assert_eq!(notes[0]["note"], "hold_ended", "{what}");
+            let why = notes[0]["why"].as_str().expect("a sentence");
+            says(
+                why,
+                &[
+                    "the user took sketch 2 back",
+                    "you hold nothing any more",
+                    "step 9: circle, sketch 3",
+                ],
+            );
+            application.window().is_stopped = false;
+            let looked = model.done("describe_part", json!({}));
+            assert!(looked.notes.is_empty(), "{what}, twice: {looked:?}");
+            let drawn = model.done("draw_circle", a_circle(2));
+            assert!(drawn.notes.is_empty(), "{what}, twice: {drawn:?}");
+            assert_eq!(working_at(&drawn), Value::Null, "{what}");
+        }
+    }
+}
+
+#[test]
+fn a_step_taken_back_while_its_release_is_unheard_is_held_by_nobody() {
+    let in_a_dialog = || Some(Next::Refused(Refusal::UserBusy(Busy::InADialog)));
+    for is_taken_back_first in [true, false] {
+        for goes_elsewhere in [false, true] {
+            for looks_first in [false, true] {
+                let what = format!(
+                    "taken back first: {is_taken_back_first}, \
+                     by another part: {goes_elsewhere}, a look first: {looks_first}"
+                );
+                let made = a_plate_a_square_and_a_slab();
+                let (mut model, application) = on_the_screen(&made);
+                model.done("hold", json!({"step": "sketch 2"}));
+                if is_taken_back_first {
+                    application.takes_back();
+                }
+                if goes_elsewhere {
+                    application.window().next = in_a_dialog();
+                    model.done("create_part", json!({"name": "Beside"}));
+                }
+                application.window().next = in_a_dialog();
+                model.done("open_part", json!({"path": made.path()}));
+                assert!(application.window().next.is_none(), "{what}: heard");
+                if !is_taken_back_first {
+                    application.takes_back();
+                }
+                application.by_hand(a_circle_in(2));
+
+                let line = "step 9: circle, sketch 3";
+                if looks_first {
+                    let looked = model.done("describe_part", json!({}));
+                    let told = told_to_have_changed(&looked);
+                    assert_eq!(told.len(), 1, "{what}: {looked:?}");
+                    says(told[0].as_str().expect("a line"), &[line]);
+                } else {
+                    let said = sentence(&mut model, "draw_circle", a_circle(2));
+                    says(&said, &[line]);
+                    assert_eq!(application.steps().len(), 9, "{what}: done");
+                }
+
+                let drawn = model.done("draw_circle", a_circle(2));
+                assert!(drawn.notes.is_empty(), "{what}, twice: {drawn:?}");
+                assert_eq!(working_at(&drawn), Value::Null, "{what}");
+                assert!(application.part().holders().is_empty(), "{what}");
+                model.done("hold", json!({"step": "sketch 2"}));
+                let drawn = model.done("draw_circle", a_circle(2));
+                assert_eq!(working_at(&drawn), "sketch 2", "{what}: held anew");
+            }
+        }
+    }
 }
 
 #[test]

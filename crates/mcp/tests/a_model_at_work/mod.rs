@@ -32,6 +32,7 @@ struct Inner {
     refusing_writes: Cell<bool>,
     writes: Cell<usize>,
     once_read: RefCell<Option<(PathBuf, Vec<u8>)>>,
+    each_read: RefCell<Option<(PathBuf, [Vec<u8>; 2])>>,
     links: RefCell<Vec<(PathBuf, PathBuf)>>,
 }
 
@@ -47,6 +48,7 @@ impl Disk {
             refusing_writes: Cell::new(false),
             writes: Cell::new(0),
             once_read: RefCell::default(),
+            each_read: RefCell::default(),
             links: RefCell::default(),
         }))
     }
@@ -87,6 +89,16 @@ impl Disk {
     pub fn change_once_read(&self, path: &Path, bytes: Vec<u8>) {
         self.0.once_read.replace(Some((path.to_path_buf(), bytes)));
     }
+
+    /// The same after every read of `path`, something else writing the one then
+    /// the other of `bytes`, until `is_left_alone`.
+    pub fn change_at_each_read(&self, path: &Path, bytes: [Vec<u8>; 2]) {
+        self.0.each_read.replace(Some((path.to_path_buf(), bytes)));
+    }
+
+    pub fn is_left_alone(&self) {
+        self.0.each_read.replace(None);
+    }
 }
 
 impl Files for Disk {
@@ -99,6 +111,12 @@ impl Files for Disk {
         match waiting {
             Some((changed, bytes)) if changed == path => self.0.files.write(path, &bytes)?,
             other => drop(self.0.once_read.replace(other)),
+        }
+        if let Some((changed, [next, after])) = &mut *self.0.each_read.borrow_mut()
+            && changed == path
+        {
+            self.0.files.write(path, next)?;
+            std::mem::swap(next, after);
         }
         Ok(found)
     }
