@@ -4,10 +4,12 @@
 use std::path::{Path, PathBuf};
 
 use larissa_part::library::Folder;
-use larissa_part::{Files, NotEditable, PartDocument};
+use larissa_part::{Files, Holder, NotEditable, PartDocument};
 
-use crate::attempt::Attempt;
+use crate::attempt::{Attempt, Kept};
+use crate::held::{self, Held};
 use crate::not_exported::NotExported;
+use crate::part_read::PartRead;
 use crate::pictures::Pictures;
 use crate::refusal::Refusal;
 use crate::report::Report;
@@ -47,19 +49,28 @@ pub(crate) trait Workplace {
         Ok(())
     }
 
+    /// Has the model hold what `asked` finds on the part, in place of what it
+    /// held; refused as a change is, the part being left as it is.
+    fn hold(
+        &mut self,
+        asked: impl FnOnce(&PartDocument) -> Result<Held, Refusal>,
+    ) -> Result<Report, Refusal>;
+
+    fn release(&mut self) -> Result<Report, Refusal>;
+
     /// Answers from the part as it stands, changing nothing: not the part,
     /// what can be redone, nor the file.
     fn look(
         &mut self,
-        work: impl FnOnce(&PartDocument) -> Result<Report, Refusal>,
+        work: impl FnOnce(&PartRead<'_>) -> Result<Report, Refusal>,
     ) -> Result<Report, Refusal> {
-        self.look_with(|document, _| work(document))
+        self.look_with(|part, _| work(part))
     }
 
     /// The same, with what draws the part.
     fn look_with(
         &mut self,
-        work: impl FnOnce(&PartDocument, &mut dyn Pictures) -> Result<Report, Refusal>,
+        work: impl FnOnce(&PartRead<'_>, &mut dyn Pictures) -> Result<Report, Refusal>,
     ) -> Result<Report, Refusal>;
 
     /// Has what `work` makes of the part written, for another program.
@@ -110,18 +121,36 @@ pub(crate) fn changeable(document: &PartDocument) -> Result<(), Refusal> {
     }
 }
 
-/// The part `work` makes of a copy of `before`, and its report, with what the
-/// change did besides.
+/// What a command made: the part, what is held on it from then on, and what is
+/// answered.
+pub(crate) struct Tried {
+    pub document: PartDocument,
+    pub held: Option<Held>,
+    pub report: Report,
+}
+
+/// The part `work` makes of a copy of `before`, on which `by` holds `held`, and
+/// its report, with what the change did besides.
 pub(crate) fn tried(
     before: &PartDocument,
+    (by, held): (Holder, Option<&Held>),
     work: impl FnOnce(&mut Attempt<'_>) -> Result<Report, Refusal>,
-) -> Result<(PartDocument, Report), Refusal> {
-    let mut attempt = Attempt::on(before);
-    let mut report = work(&mut attempt)?;
-    let (document, besides) = attempt.kept();
+) -> Result<Tried, Refusal> {
+    let mut attempt = Attempt::on(before, by, held);
+    let worked = work(&mut attempt);
+    let mut report = worked.map_err(|refusal| held::said_with(refusal, before, held))?;
+    let Kept {
+        document,
+        held,
+        besides,
+    } = attempt.kept();
     report.notes.extend(besides.notes);
     if let Some(volume) = besides.volume {
         report.answer_also("volume", volume);
     }
-    Ok((document, report))
+    Ok(Tried {
+        document,
+        held,
+        report,
+    })
 }

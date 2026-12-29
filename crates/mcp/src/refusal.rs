@@ -8,6 +8,7 @@ use crate::cut_values::CutKind;
 use crate::file_words::FileWhy;
 use crate::not_built::NotBuilt;
 use crate::not_exported::NotExported;
+use crate::not_held::Unheld;
 use crate::not_made_editable::NotMadeEditable;
 use crate::not_shown::NotShown;
 use crate::place::Spot;
@@ -29,8 +30,12 @@ pub enum Refusal {
     NowhereToSave,
     #[error(transparent)]
     File(FileWhy),
-    #[error("the file changed outside: nothing done, the part was read again, look at it first")]
-    ChangedOnDisk,
+    #[error("nothing done, the part changed outside, now at version {version}: {changed}")]
+    ChangedSince { version: u64, changed: String },
+    #[error("nothing was done, the user took {0} back: you hold nothing any more")]
+    TakenBack(String),
+    #[error(transparent)]
+    Unheld(#[from] Unheld),
     #[error("the file can no longer be read, open or create a part: {0}")]
     LostOnDisk(FileWhy),
     #[error("the part would not read back from its file: nothing done, try smaller values")]

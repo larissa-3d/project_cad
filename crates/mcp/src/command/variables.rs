@@ -8,6 +8,7 @@ use serde_json::json;
 use super::Carried;
 use crate::attempt::Attempt;
 use crate::ceilings;
+use crate::held;
 use crate::measures::Size;
 use crate::refusal::Refusal;
 use crate::report::Report;
@@ -125,6 +126,9 @@ fn changed(attempt: &mut Attempt<'_>, change: VariableChange, name: &str) -> Res
         VariableChange::Added { name, .. } | VariableChange::Edited { name, .. } => name.clone(),
         VariableChange::Erased { .. } => name.to_string(),
     };
+    if !matches!(change, VariableChange::Added { .. }) {
+        attempt.leaves_alone(|| format!("variable {name}"))?;
+    }
     ceilings::once_changed(attempt.document(), &change)?;
     attempt
         .change_variable(change)
@@ -156,7 +160,6 @@ fn refusal(document: &PartDocument, name: &str, named: String, refused: Refused)
         )),
         Refused::Gone => Refusal::NoSuchVariable(name.to_string()),
         Refused::Reference => Refusal::ReferencePart,
-        // Not met by an attempt, whose copy carries no hold.
-        Refused::Held(_) => Refusal::NotTaken,
+        Refused::Held(held_off) => held::by_another(document, held_off.by),
     }
 }

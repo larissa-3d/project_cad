@@ -35,10 +35,32 @@ pub enum NotHeld {
     HeldByAnother(Holder),
 }
 
+/// The hold of a model, and the steps it put in since, which it holds too.
+#[derive(Clone, Debug)]
+pub(super) struct Taken {
+    pub(super) hold: Hold,
+    joined: Vec<u32>,
+}
+
+impl Taken {
+    /// Each step held, the one asked first; none for the whole part.
+    pub(super) fn steps(&self) -> impl Iterator<Item = u32> + '_ {
+        let first = match self.hold {
+            Hold::Step(step) => Some(step),
+            Hold::WholePart => None,
+        };
+        first.into_iter().chain(self.joined.iter().copied())
+    }
+
+    pub(super) fn is_of_the_whole_part(&self) -> bool {
+        self.hold == Hold::WholePart
+    }
+}
+
 #[derive(Clone, Debug, Default)]
 pub(super) struct Holds {
     /// One a model.
-    pub(super) taken: BTreeMap<Holder, Hold>,
+    pub(super) taken: BTreeMap<Holder, Taken>,
     /// Why the last gesture refused was, until it is asked.
     pub(super) held_off: Option<HeldOff>,
 }
@@ -48,19 +70,35 @@ impl PartDocument {
     /// and leaves that one. Two steps that only rest on the same one can be held
     /// side by side.
     pub fn hold(&mut self, by: Holder, held: Hold) -> Result<(), NotHeld> {
+        self.hold_with(by, held, &[])
+    }
+
+    /// The same with the steps that `joined` the one held, those the model put
+    /// in after it: the hold covers them all. One that is gone is left out.
+    pub fn hold_with(&mut self, by: Holder, held: Hold, joined: &[u32]) -> Result<(), NotHeld> {
+        self.may_hold(by, held, joined)?;
+        let mut joined = joined.to_vec();
+        joined.retain(|step| self.history.has_step(*step));
+        self.holds.taken.insert(by, Taken { hold: held, joined });
+        Ok(())
+    }
+
+    /// Whether that model may take that hold, nothing being taken.
+    pub fn may_hold(&self, by: Holder, held: Hold, joined: &[u32]) -> Result<(), NotHeld> {
         if let Hold::Step(step) = held
             && !self.history.has_step(step)
         {
             return Err(NotHeld::Gone);
         }
-        let others = self.holds.taken.iter().filter(|(other, _)| **other != by);
-        for (other, taken) in others {
-            if self.overlap(*taken, held) {
-                return Err(NotHeld::HeldByAnother(*other));
-            }
+        let asked = Taken {
+            hold: held,
+            joined: joined.to_vec(),
+        };
+        let mut others = self.holds.taken.iter().filter(|(other, _)| **other != by);
+        match others.find(|(_, taken)| self.overlap(taken, &asked)) {
+            Some((other, _)) => Err(NotHeld::HeldByAnother(*other)),
+            None => Ok(()),
         }
-        self.holds.taken.insert(by, held);
-        Ok(())
     }
 
     /// Gives back what that model holds, if anything.
@@ -69,7 +107,19 @@ impl PartDocument {
     }
 
     pub fn held_by(&self, by: Holder) -> Option<Hold> {
-        self.holds.taken.get(&by).copied()
+        self.holds.taken.get(&by).map(|taken| taken.hold)
+    }
+
+    /// The steps that model holds, the one asked first, then those it put in
+    /// since; none when it holds the whole part, or nothing.
+    pub fn steps_held_by(&self, by: Holder) -> Vec<u32> {
+        let taken = self.holds.taken.get(&by);
+        taken.into_iter().flat_map(Taken::steps).collect()
+    }
+
+    /// The models that hold something.
+    pub fn holders(&self) -> Vec<Holder> {
+        self.holds.taken.keys().copied().collect()
     }
 
     /// The hold that covers the step of that number, as the one held or as one
@@ -78,13 +128,12 @@ impl PartDocument {
         self.holds
             .taken
             .iter()
-            .find(|(_, hold)| match hold {
-                Hold::WholePart => true,
-                Hold::Step(held) => self.is_on(*held, step),
+            .find(|(_, taken)| {
+                taken.is_of_the_whole_part() || taken.steps().any(|held| self.is_on(held, step))
             })
-            .map(|(by, hold)| HeldOff {
+            .map(|(by, taken)| HeldOff {
                 by: *by,
-                hold: *hold,
+                hold: taken.hold,
             })
     }
 
@@ -102,29 +151,41 @@ impl PartDocument {
         }
     }
 
+    /// The same for that model, which others may be beside: what they hold holds
+    /// it off there as it does the hand.
+    pub fn copy_to_work_on_as(&self, by: Holder) -> Self {
+        let mut copy = self.clone();
+        copy.release(by);
+        copy.holds.held_off = None;
+        copy
+    }
+
     /// Takes over the holds of `before`, the part this one takes the place of,
-    /// but for those whose step is gone. The version goes on from that part's
-    /// when this one is another, however far it was undone and redone since the
-    /// copy was made.
+    /// but for those whose step is gone. The version goes on from that part's,
+    /// past it when this one is another, however far it was undone and redone
+    /// since the copy was made.
     pub fn take_holds_of(&mut self, before: &Self) {
         self.holds = before.holds.clone();
         let history = &self.history;
-        self.holds.taken.retain(|_, hold| match hold {
-            Hold::Step(step) => history.has_step(*step),
-            Hold::WholePart => true,
+        self.holds.taken.retain(|_, taken| {
+            taken.joined.retain(|step| history.has_step(*step));
+            match taken.hold {
+                Hold::Step(step) => history.has_step(step),
+                Hold::WholePart => true,
+            }
         });
-        if !self.is_unchanged_since(before) {
-            self.version = self.version.max(before.version + 1);
-        }
+        let raised = u64::from(!self.is_unchanged_since(before));
+        self.version = self.version.max(before.version + raised);
     }
 
-    fn overlap(&self, one: Hold, other: Hold) -> bool {
-        match (one, other) {
-            (Hold::Step(one), Hold::Step(other)) => {
-                self.is_on(one, other) || self.is_on(other, one)
-            }
-            _ => true,
+    fn overlap(&self, one: &Taken, other: &Taken) -> bool {
+        if one.is_of_the_whole_part() || other.is_of_the_whole_part() {
+            return true;
         }
+        one.steps().any(|one| {
+            let mut others = other.steps();
+            others.any(|other| self.is_on(one, other) || self.is_on(other, one))
+        })
     }
 
     /// Whether `step` is `under`, or rests on it.

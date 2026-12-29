@@ -9,7 +9,7 @@ what the window does with it.
 
 | What one is after | File | Way in |
 | --- | --- | --- |
-| The application's side: a command done on the part it shows, lent, the new part handed back | `mcp/src/on_the_screen.rs` | `carry_out_on_the_screen`, `Done` |
+| The application's side: a command done on the part it shows, lent, the new part handed back | `mcp/src/on_the_screen.rs` | `carry_out_on_the_screen`, `Beside`, `Done` |
 | The port to a running application, what its screen last showed, whether the user stopped the model, and why it does not serve | `mcp/src/application.rs` | `RunningApplication`, `NoAnswer`, `Busy`, `Unanswered` |
 | What the two say to one another, a line of JSON each | `mcp/src/messages.rs`, `mcp/src/base64.rs` | `Question`, `Answer`, `PartOnScreen` |
 | What the user selected, and the name `selected`, replaced by the names of what is before a command is carried out | `mcp/src/selection.rs`, `mcp/src/command/selecting.rs` | `Selected`, `named_in`, `NotSelected`, `ReadSelection` |
@@ -25,6 +25,7 @@ In the application:
 | The commands given: tried on a copy, waiting for the hand, put on the screen | `app/src/models_at_work.rs` | `ModelsAtWork::carry_on`, `look_again` |
 | What is answered with no frame of the window: what is open, a command called off, a stop, a window held by a dialog | `app/src/models_at_work/callers.rs` | `Callers::hear`, `watch` |
 | The threads that compute, one for the changes and one for what only looks | `app/src/models_at_work/computing.rs` | `Computing::takes`, `has_room_for` |
+| What each model was last told of the part, and what was taken back from it | `app/src/models_at_work/what_each_knows.rs` | `WhatEachKnows` |
 | What was selected as a command came | `app/src/models_at_work/selected_as_it_came.rs` | `SelectedAsItCame` |
 | The same, from the application's frame | `app/src/app/models_beside.rs` | `CaoApp::be_reached_at`, `wait_for_the_hand_at_most`, `wait_for_the_window_at_most` |
 | What the user is in the middle of | `app/src/screens/busy.rs` | `busy` |
@@ -75,6 +76,9 @@ panel. It outlives its tool, and ends when the part changes. An area lit in the
 panel has no case in `Selection`: a command given `selected` is then refused,
 saying that nothing is selected.
 
+With a step held, it is the same thing in the part as it stands there; one made
+after the step held is refused, saying so.
+
 It is taken when the command comes, and kept while it waits or is done again. A
 face or a line goes by a number that another may bear after an undo: what was
 selected is looked for again in the operations that gave the numbers, and is
@@ -122,7 +126,7 @@ the first is closed.
   changed the part: the refusal says that it is not known. What only looks, and
   an export, is done on the file.
 - Nothing is kept of a part while it is on the screen. Once it is there no more
-  its file is read again, with neither `ChangedOnDisk` nor a note.
+  its file is read again, with neither `ChangedSince` nor a note.
 - Stopped by the user, a session changes and writes nothing more, thumbnails
   included, and answers what only looks. The application going away does not
   lift it.

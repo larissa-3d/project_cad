@@ -7,20 +7,22 @@ use larissa_part::library::{self, Folder};
 use larissa_part::{Files, Folders, PartDocument, is_an_stl, part_file_in};
 use serde_json::json;
 
-use super::{Open, Session, thumbnail};
+use super::{ALONE, Open, Session, thumbnail};
 use crate::application::Unanswered;
 use crate::attempt::Attempt;
 use crate::called_off::OnceLet;
 use crate::ceilings::within_reach;
+use crate::held::{self, Held};
 use crate::messages::PartOnScreen;
 use crate::not_exported::NotExported;
 use crate::not_made_editable::NotMadeEditable;
 use crate::on_disk::OnDisk;
+use crate::part_read::PartRead;
 use crate::pictures::Pictures;
 use crate::refusal::Refusal;
 use crate::report::{Note, Report, Where};
 use crate::selection::NotSelected;
-use crate::workplace::{Export, Workplace, changeable, tried};
+use crate::workplace::{Export, Tried, Workplace, changeable, tried};
 
 impl<F: Files + Folders> Workplace for Session<F> {
     /// What `work` did is saved at once; the disk may refuse it, or the
@@ -31,18 +33,47 @@ impl<F: Files + Folders> Workplace for Session<F> {
     ) -> Result<Report, Refusal> {
         let now = (self.clock)();
         self.read_from_its_file()?;
+        changeable(in_its_file(&mut self.open)?.document())?;
+        self.is_as_the_model_knows_it(false)?;
         let open = in_its_file(&mut self.open)?;
-        changeable(open.document())?;
-        open.as_last_seen(&self.files, now)?;
-        let (document, mut report) = tried(open.document(), work)?;
+        let Tried {
+            document,
+            held,
+            report,
+        } = tried(open.document(), (ALONE, self.held.as_ref()), work)?;
         let path = open.path().to_path_buf();
         let application = &mut self.application;
         let lets_write = || application.lets_write_the_part(&self.files, &path, &self.called_off);
         let files = OnceLet::over(&self.files, &self.called_off, lets_write);
         let saved = open.save(&files, document, now);
         saved.map_err(|refusal| files.why(refusal))?;
-        report.notes.extend(open.say_it_was_read_again());
-        Ok(done_here(report))
+        self.held = held;
+        let further_on = self.says_what_changed_further_on();
+        self.done_here(report, further_on)
+    }
+
+    fn hold(
+        &mut self,
+        asked: impl FnOnce(&PartDocument) -> Result<Held, Refusal>,
+    ) -> Result<Report, Refusal> {
+        self.read_from_its_file()?;
+        changeable(in_its_file(&mut self.open)?.document())?;
+        self.is_as_the_model_knows_it(true)?;
+        let part = in_its_file(&mut self.open)?.document();
+        let held = asked(part)?;
+        let told = held.told(part);
+        self.is_still_wanted()?;
+        self.held = Some(held);
+        self.done_here(Report::answering(told), None)
+    }
+
+    /// The file is not read again: what changed there is told to the next
+    /// change.
+    fn release(&mut self) -> Result<Report, Refusal> {
+        self.read_from_its_file()?;
+        let part = in_its_file(&mut self.open)?.document();
+        let report = held::released(&mut self.held, part)?;
+        self.done_here(report, None)
     }
 
     /// A file something else changed is read again first, and the report says
@@ -50,15 +81,13 @@ impl<F: Files + Folders> Workplace for Session<F> {
     /// change.
     fn look_with(
         &mut self,
-        work: impl FnOnce(&PartDocument, &mut dyn Pictures) -> Result<Report, Refusal>,
+        work: impl FnOnce(&PartRead<'_>, &mut dyn Pictures) -> Result<Report, Refusal>,
     ) -> Result<Report, Refusal> {
-        let now = (self.clock)();
-        self.read_from_its_file()?;
+        let lost = self.read_as_it_is()?;
         let open = in_its_file(&mut self.open)?;
-        open.read_again_if_changed(&self.files, now)?;
-        let mut report = work(open.document(), self.pictures.as_mut())?;
-        report.notes.extend(open.say_it_was_read_again());
-        Ok(done_here(report))
+        let read = PartRead::of(open.document(), self.held.as_ref());
+        let report = read.answers(work, self.pictures.as_mut())?;
+        self.done_here(report, lost)
     }
 
     /// The part is written as its file holds it, read again first when
@@ -68,11 +97,10 @@ impl<F: Files + Folders> Workplace for Session<F> {
         to: Export<'_>,
         work: impl FnOnce(&PartDocument) -> Result<Vec<u8>, NotExported>,
     ) -> Result<Report, Refusal> {
-        let now = (self.clock)();
         self.read_from_its_file()?;
+        to.may_be_written(&self.files, in_its_file(&mut self.open)?.path())?;
+        let lost = self.read_as_it_is()?;
         let open = in_its_file(&mut self.open)?;
-        to.may_be_written(&self.files, open.path())?;
-        open.read_again_if_changed(&self.files, now)?;
         let bytes = work(open.document())?;
         let application = &mut self.application;
         let lets_write =
@@ -80,9 +108,7 @@ impl<F: Files + Folders> Workplace for Session<F> {
         let files = OnceLet::over(&self.files, &self.called_off, lets_write);
         let written = files.write(to.path, &bytes);
         written.map_err(|error| files.why(error.into()))?;
-        let mut report = Report::answering(json!({ "path": to.path }));
-        report.notes.extend(open.say_it_was_read_again());
-        Ok(done_here(report))
+        self.done_here(Report::answering(json!({ "path": to.path })), lost)
     }
 
     fn selection(&mut self) -> Result<Report, Refusal> {
@@ -177,12 +203,45 @@ impl<F: Files + Folders> Workplace for Session<F> {
 }
 
 impl<F: Files> Session<F> {
+    /// The file read again when something else changed it, before a change of the
+    /// part or `is_a_hold`: refused once when that may be of what the model
+    /// works on.
+    fn is_as_the_model_knows_it(&mut self, is_a_hold: bool) -> Result<(), Refusal> {
+        let open = in_its_file(&mut self.open)?;
+        if let Some(was) = open.brought_up_to_date(&self.files, (self.clock)())? {
+            self.takes_in(&was, is_a_hold)?;
+        }
+        match self.held.is_none() || is_a_hold {
+            true => self.refuses_what_is_untold(),
+            false => Ok(()),
+        }
+    }
+
+    /// The same before what only looks, which is not refused: what it says is
+    /// that the model holds nothing any more, when the step held is gone.
+    fn read_as_it_is(&mut self) -> Result<Option<Note>, Refusal> {
+        self.read_from_its_file()?;
+        let open = in_its_file(&mut self.open)?;
+        let was = open.brought_up_to_date(&self.files, (self.clock)())?;
+        Ok(self.looks_past(was))
+    }
+
+    fn done_here(&mut self, report: Report, besides: Option<Note>) -> Result<Report, Refusal> {
+        let open = in_its_file(&mut self.open)?;
+        let mut report = report.of(open.document(), self.held.as_ref());
+        report.done = Some(Where::InTheFile);
+        report.notes.extend(open.say_it_was_read_again());
+        report.notes.extend(besides);
+        Ok(report)
+    }
+
     /// The part is on the screen no more: the application wrote its file on the
     /// way out, and that is no change made behind the model's back.
     fn read_from_its_file(&mut self) -> Result<(), Refusal> {
         if let Some(Open::OnTheScreen { path, mm_per_unit }) = &self.open {
             let read = OnDisk::open(&self.files, path.clone(), *mm_per_unit, (self.clock)())
                 .map_err(|error| Refusal::LostOnDisk(error.into()))?;
+            self.untold = None;
             self.open = Some(Open::InItsFile(Box::new(read)));
         }
         Ok(())
@@ -190,10 +249,13 @@ impl<F: Files> Session<F> {
 
     fn now_open(&mut self, part: OnDisk) -> Report {
         self.leave();
+        self.let_go();
         let document = part.document();
-        let report = opened(document.name(), part.path(), document.is_reference());
+        let mut report = opened(document.name(), part.path(), document.is_reference());
+        report.done = Some(Where::InTheFile);
+        report.version = Some(document.version());
         self.open = Some(Open::InItsFile(Box::new(part)));
-        done_here(report)
+        report
     }
 
     fn open_on_the_screen(
@@ -209,6 +271,7 @@ impl<F: Files> Session<F> {
             _ => {}
         }
         self.leave();
+        self.let_go();
         let mut report = opened(&shown.name, &shown.path, shown.reference);
         report.done = Some(Where::OnTheScreen);
         self.open = Some(Open::OnTheScreen {
@@ -228,11 +291,4 @@ fn in_its_file(open: &mut Option<Open>) -> Result<&mut OnDisk, Refusal> {
 
 fn opened(name: &str, path: &Path, reference: bool) -> Report {
     Report::answering(json!({ "name": name, "path": path, "reference": reference }))
-}
-
-fn done_here(report: Report) -> Report {
-    Report {
-        done: Some(Where::InTheFile),
-        ..report
-    }
 }

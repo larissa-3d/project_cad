@@ -27,6 +27,8 @@ session is needed.
   erase what is drawn; name sizes with variables.
 - Raise, turn and cut matter, round and chamfer edges, keep sections, draw on a
   face or on a section.
+- Hold a step, `hold`, to work on it or put others in right after it while the
+  user carries on further on, and give it back, `release`.
 - Change an earlier step, undo, redo, go back to a step, compact the history.
 - Read all of it back, and measure it: `read_part` tells the whole part in one
   text.
@@ -50,8 +52,6 @@ The commands are listed by the server with what each takes; the table is in
   seen through.
 - The files looked after in the library: a part is not renamed, moved nor thrown
   away, and no folder is.
-- A step put in the middle of the history: a model changes the step that is
-  there, or goes back and loses what followed.
 - Changing a reference, and making a part of an STL file or of a STEP file of
   several bodies.
 
@@ -73,7 +73,8 @@ A part that is not on the screen is worked on in its file. Only the first
 application started is reached: a part open in a second one is not to be given to
 a model, since that window does not read its file again and its next save writes
 over what the model did. The other way, a model finds that the file changed: a
-command that changes the part does nothing, reads the part again and says so, and
+command that changes the part does nothing once, reads the part again and says
+what changed, and
 one that only looks at it reads it again, answers and notes it.
 
 How the two talk: [beside_the_application.md](beside_the_application.md).

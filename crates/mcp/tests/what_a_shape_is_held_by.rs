@@ -76,8 +76,10 @@ fn only_what_that_shape_laid_is_said() {
 fn a_line_in_the_open_says_neither() {
     let mut model = Model::with_a_sketch();
 
-    let report = told(&model.done("draw_line", line((3.0, 4.0), (30.0, 9.0))));
+    let mut report = told(&model.done("draw_line", line((3.0, 4.0), (30.0, 9.0))));
 
+    let fields = report.as_object_mut().expect("an object");
+    assert!(fields.remove("version").is_some(), "{fields:?}");
     assert_eq!(
         report,
         json!({"done": "in the file", "made": ["point 1", "point 2", "line 1"]}),

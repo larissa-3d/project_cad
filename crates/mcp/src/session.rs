@@ -5,18 +5,25 @@
 use std::path::PathBuf;
 
 use chrono::{DateTime, Utc};
-use larissa_part::{Files, Folders, PartDocument, Picture};
+use larissa_part::{Files, Folders, Holder, PartDocument, Picture};
 
-use crate::application::{Application, Made, RunningApplication, Unanswered};
+use crate::application::{Application, Given, Made, RunningApplication, Unanswered};
 use crate::called_off::{CalledOff, OnceLet};
 use crate::command::Command;
+use crate::held::Held;
 use crate::on_disk::OnDisk;
 use crate::pictures::{NothingToDrawWith, Pictures};
 use crate::refusal::Refusal;
 use crate::report::Report;
 use crate::selection::NotSelected;
+use untold::Untold;
 
 mod in_the_file;
+mod untold;
+
+/// Which model a session is in a file of its own, where nobody else holds
+/// anything.
+const ALONE: Holder = Holder(0);
 
 /// How many times a command goes from the screen to the file and back, the user
 /// opening and closing the part meanwhile, before it is given up.
@@ -34,6 +41,11 @@ pub struct Session<F> {
     /// would not be either, and each part would wait for it.
     cannot_picture: bool,
     application: Application,
+    /// What the model holds on the open part, which goes with the work from the
+    /// screen to the file and back.
+    held: Option<Held>,
+    /// What someone else did to the open part, and the model was not told yet.
+    untold: Option<Untold>,
 }
 
 /// The part being worked on. Nothing is kept of one on the screen but where its
@@ -68,6 +80,8 @@ impl<F: Files> Session<F> {
             pictures: Box::new(NothingToDrawWith),
             cannot_picture: false,
             application: Application::none(),
+            held: None,
+            untold: None,
         }
     }
 
@@ -134,8 +148,11 @@ impl<F: Files + Folders> Session<F> {
         self.called_off = Box::new(called_off);
         self.is_still_wanted()?;
         self.application.look(&self.called_off)?;
-        if self.application.is_stopped() && !command.only_looks() {
-            return Err(Refusal::Stopped);
+        if self.application.is_stopped() {
+            self.held = None;
+            if !command.only_looks() {
+                return Err(Refusal::Stopped);
+            }
         }
         if command.is_about_files() {
             return command.carried_out(self);
@@ -192,6 +209,9 @@ impl<F: Files + Folders> Session<F> {
             return Ok(None);
         };
         let path = shown.path.clone();
+        if matches!(self.open, Some(Open::InItsFile(_))) {
+            self.untold = None;
+        }
         self.open = Some(Open::OnTheScreen {
             path: path.clone(),
             mm_per_unit: shown.mm_per_unit,
@@ -200,10 +220,21 @@ impl<F: Files + Folders> Session<F> {
         if let Some(to) = command.exports() {
             to.may_be_written(&self.files, &path)?;
         }
-        let answered = self.application.give(&path, command, &self.called_off)?;
-        let Some(Made { report, file }) = answered else {
-            return Ok(None);
+        if command.changes_the_part() {
+            self.refuses_what_is_untold()?;
+        }
+        let given = (command, self.held.as_ref());
+        let answered = self.application.give(&path, given, &self.called_off)?;
+        let Made { report, file, held } = match answered {
+            Given::Done(made) => *made,
+            Given::TakenBack(said) => {
+                self.held = None;
+                return Err(Refusal::SaidByTheApplication(said));
+            }
+            Given::NotDone => return Ok(None),
         };
+        self.held = held;
+        let report = self.told_by(command, report);
         if let Some(to) = command.exports() {
             let bytes = file.ok_or(Unanswered::Unreadable)?;
             let lets_write = || self.application.lets_write(&self.called_off);

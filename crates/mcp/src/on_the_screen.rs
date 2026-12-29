@@ -2,16 +2,19 @@
 //! is handed back, and nothing here saves it nor reaches a file.
 
 use chrono::DateTime;
-use larissa_part::PartDocument;
+use larissa_part::{Holder, PartDocument};
 use serde_json::json;
 
 use crate::attempt::Attempt;
+use crate::changed_since::{self, Changed};
 use crate::command::Command;
+use crate::held::{self, Held};
 use crate::not_exported::NotExported;
 use crate::on_disk;
+use crate::part_read::PartRead;
 use crate::pictures::Pictures;
 use crate::refusal::Refusal;
-use crate::report::{Report, Where};
+use crate::report::{Note, Report, Where};
 use crate::selection::{self, Selected};
 use crate::workplace::{Export, Workplace, changeable, tried};
 
@@ -23,13 +26,31 @@ pub struct Done {
     pub part: Option<PartDocument>,
     /// What an export makes, for the server to write.
     pub file: Option<Vec<u8>>,
+    /// What the model holds from now on, for the application to lay on the part
+    /// it shows; nothing gives back what it held.
+    pub held: Option<Held>,
 }
 
-/// Does what is asked on a copy of `part`, or says why not. `selected` is what
-/// the user has selected on it. One called off meanwhile is refused.
+/// What the application knows beside the part it lends.
+#[derive(Clone, Copy, Debug)]
+pub struct Beside<'a> {
+    /// What the user has selected on the part.
+    pub selected: &'a Selected,
+    /// Which model this one is on the part, whose hold is read there.
+    pub by: Holder,
+    /// The part as the model was last told of it: at the last command answered,
+    /// or refused by [`Refusal::ChangedSince`]. Nothing before the first.
+    pub seen: Option<&'a PartDocument>,
+    /// What the user took back from the model, which was not told yet: it is by
+    /// any command answered, and by [`Refusal::TakenBack`].
+    pub taken_back: Option<&'a Held>,
+}
+
+/// Does what is asked on a copy of `part`, or says why not. One called off
+/// meanwhile is refused.
 pub fn carry_out_on_the_screen(
     part: &PartDocument,
-    selected: &Selected,
+    beside: &Beside<'_>,
     command: Command,
     pictures: &mut dyn Pictures,
     called_off: impl Fn() -> bool + Send + 'static,
@@ -37,28 +58,83 @@ pub fn carry_out_on_the_screen(
     if called_off() {
         return Err(Refusal::CalledOff);
     }
+    let held = Held::of(part, beside.by);
+    let news = news(part, beside, &command, held.as_ref())?;
+    let command = match command.takes_what_is_selected() {
+        true => {
+            let read = PartRead::of(part, held.as_ref());
+            let named = command.naming(beside.selected, &read);
+            named.map_err(|refusal| held::said_with(refusal, part, held.as_ref()))?
+        }
+        false => command,
+    };
     let mut screen = OnTheScreen {
         lent: part,
-        selected,
+        held,
+        beside,
         pictures,
         made: None,
         file: None,
     };
-    let mut report = command.naming(selected, part)?.carried_out(&mut screen)?;
+    let report = command.carried_out(&mut screen)?;
     if called_off() {
         return Err(Refusal::CalledOff);
     }
+    let OnTheScreen {
+        made, held, file, ..
+    } = screen;
+    let mut report = report.of(made.as_ref().unwrap_or(part), held.as_ref());
     report.done = Some(Where::OnTheScreen);
+    report.notes.extend(news);
     Ok(Done {
         report,
-        part: screen.made,
-        file: screen.file,
+        part: made,
+        file,
+        held,
     })
+}
+
+/// What the user did that the model is to be told of: a change by names that may
+/// be old is refused instead. A release tells it to the server alone, which
+/// refuses the next change for it.
+fn news(
+    part: &PartDocument,
+    beside: &Beside<'_>,
+    command: &Command,
+    held: Option<&Held>,
+) -> Result<Vec<Note>, Refusal> {
+    let changes = command.changes_the_part();
+    let mut news = Vec::new();
+    if let Some(taken) = beside.taken_back {
+        let held = taken.called(part);
+        if changes || command.releases() {
+            return Err(Refusal::TakenBack(held));
+        }
+        news.push(Note::TakenBack { held });
+    }
+    let Some(seen) = beside.seen.filter(|_| changes || command.releases()) else {
+        return Ok(news);
+    };
+    let held = held.filter(|_| !command.takes_a_hold());
+    match changed_since::since(seen, part, held) {
+        Changed::Nothing => {}
+        Changed::InTheWay(changed) if changes => {
+            return Err(Refusal::ChangedSince {
+                version: part.version(),
+                changed: changed.join("; "),
+            });
+        }
+        Changed::FurtherOn(changed) | Changed::InTheWay(changed) => {
+            news.push(Note::ChangedFurtherOn { changed });
+        }
+    }
+    Ok(news)
 }
 
 struct OnTheScreen<'a> {
     lent: &'a PartDocument,
-    selected: &'a Selected,
+    held: Option<Held>,
+    beside: &'a Beside<'a>,
     pictures: &'a mut dyn Pictures,
     made: Option<PartDocument>,
     file: Option<Vec<u8>>,
@@ -72,10 +148,29 @@ impl Workplace for OnTheScreen<'_> {
         work: impl FnOnce(&mut Attempt<'_>) -> Result<Report, Refusal>,
     ) -> Result<Report, Refusal> {
         changeable(self.lent)?;
-        let (made, report) = tried(self.lent, work)?;
-        on_disk::bytes_that_read_back(&made, DateTime::UNIX_EPOCH)?;
-        self.made = Some(made);
-        Ok(report)
+        let who = (self.beside.by, self.held.as_ref());
+        let mut tried = tried(self.lent, who, work)?;
+        on_disk::bytes_that_read_back(&tried.document, DateTime::UNIX_EPOCH)?;
+        tried.document.take_holds_of(self.lent);
+        self.made = Some(tried.document);
+        self.held = tried.held;
+        Ok(tried.report)
+    }
+
+    fn hold(
+        &mut self,
+        asked: impl FnOnce(&PartDocument) -> Result<Held, Refusal>,
+    ) -> Result<Report, Refusal> {
+        changeable(self.lent)?;
+        let held = asked(self.lent)?;
+        held.may_be_held(self.lent, self.beside.by)?;
+        let told = held.told(self.lent);
+        self.held = Some(held);
+        Ok(Report::answering(told))
+    }
+
+    fn release(&mut self) -> Result<Report, Refusal> {
+        held::released(&mut self.held, self.lent)
     }
 
     fn may_compact(&self) -> Result<(), Refusal> {
@@ -84,9 +179,9 @@ impl Workplace for OnTheScreen<'_> {
 
     fn look_with(
         &mut self,
-        work: impl FnOnce(&PartDocument, &mut dyn Pictures) -> Result<Report, Refusal>,
+        work: impl FnOnce(&PartRead<'_>, &mut dyn Pictures) -> Result<Report, Refusal>,
     ) -> Result<Report, Refusal> {
-        work(self.lent, self.pictures)
+        PartRead::of(self.lent, self.held.as_ref()).answers(work, self.pictures)
     }
 
     fn export(
@@ -99,7 +194,8 @@ impl Workplace for OnTheScreen<'_> {
     }
 
     fn selection(&mut self) -> Result<Report, Refusal> {
-        let told = selection::told(self.selected, self.lent)?;
+        let read = PartRead::of(self.lent, self.held.as_ref());
+        let told = selection::told(self.beside.selected, &read)?;
         Ok(Report::answering(told))
     }
 }

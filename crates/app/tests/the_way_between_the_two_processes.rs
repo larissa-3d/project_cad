@@ -81,8 +81,8 @@ use larissa_app::adapters::local_socket::{
 };
 use larissa_app::ports::models::{Heard, Reply, Said};
 use larissa_mcp::{
-    Answer, Command, NoAnswer, Note, PartOnScreen, Question, Report, RunningApplication, Shown,
-    View, Where,
+    Answer, Command, Held, NoAnswer, Note, PartOnScreen, Question, Report, RunningApplication,
+    Shown, View, Where,
 };
 use meeting::Meeting;
 use serde_json::{Value, json};
@@ -105,6 +105,7 @@ fn a_line_drawn() -> Question {
     Question::Do {
         path: "/parts/The \"big\" one\n\u{e9}.lpart".into(),
         command: Command::read("draw_line", arguments).expect("it is read"),
+        held: Some(Held::Steps(vec![4, 9])),
     }
 }
 
@@ -210,11 +211,13 @@ fn every_message_goes_across_whole() {
         ),
         (a_line_drawn(), Answer::NotOpen),
         (a_line_drawn(), Answer::Refused("no\nsuch face".to_string())),
+        (a_line_drawn(), Answer::TakenBack("yours again".to_string())),
         (
             a_line_drawn(),
             Answer::Done {
                 report: a_report_with_pictures(),
                 file: Some(a_picture_of(2_000_000)),
+                held: Some(Held::WholePart),
             },
         ),
         (open(), nothing_open("2.4.0")),
@@ -609,7 +612,11 @@ fn an_answer_too_long_becomes_a_refusal_and_the_conversation_goes_on() {
     ] {
         let asked = asking(server, a_line_drawn(), false);
         let (one, _, reply) = next_question(&heard);
-        reply.with(Answer::Done { report, file });
+        reply.with(Answer::Done {
+            report,
+            file,
+            held: None,
+        });
         let (said, back) = said_to(&asked);
         is_too_long(said, what);
 
@@ -634,7 +641,11 @@ fn a_question_too_long_is_refused_before_it_is_said() {
         panic!("a line is drawn by a command");
     };
     let path = "a".repeat(AT_MOST).into();
-    let question = Question::Do { path, command };
+    let question = Question::Do {
+        path,
+        command,
+        held: None,
+    };
 
     let asked = asking(TheApplication::at(&address), question, false);
     let (said, server) = said_to(&asked);

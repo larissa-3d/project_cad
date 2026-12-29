@@ -48,7 +48,7 @@ impl History {
 
     /// Whether the operation of that number opened a step the part has: in
     /// effect, and not a section deleted since.
-    pub(crate) fn has_step(&self, number: u32) -> bool {
+    pub fn has_step(&self, number: u32) -> bool {
         self.in_effect(number)
             && self
                 .place_opened_by(number)

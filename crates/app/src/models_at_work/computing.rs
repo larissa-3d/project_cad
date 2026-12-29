@@ -12,10 +12,11 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 
-use larissa_mcp::{Command, Done, Refusal, Selected, carry_out_on_the_screen};
+use larissa_mcp::{Answer, Command, Done, Refusal, Selected, carry_out_on_the_screen};
 use larissa_part::PartDocument;
 
 use super::callers::Callers;
+use super::what_each_knows::Known;
 use crate::picture::Photographer;
 
 /// What the main thread has, in bytes, where a thread left to itself gets a
@@ -33,7 +34,9 @@ pub(super) type BeforeEachTry = Arc<dyn Fn() + Send + Sync>;
 pub(super) struct Job {
     pub rank: u64,
     pub part: PartDocument,
+    pub server: u64,
     pub selected: Selected,
+    pub known: Known,
     pub command: Command,
     pub before: Option<BeforeEachTry>,
 }
@@ -42,6 +45,16 @@ pub(super) struct Job {
 pub(super) struct Tried {
     pub on: PartDocument,
     pub made: Result<Done, Refusal>,
+}
+
+/// What the server is answered of it, once the part it made is on the screen.
+pub(super) fn answer_of(made: Result<Done, Refusal>) -> Answer {
+    match made {
+        Ok(Done {
+            report, file, held, ..
+        }) => Answer::Done { report, file, held },
+        Err(refusal) => refusal.into(),
+    }
 }
 
 pub(super) struct Computing {
@@ -158,7 +171,9 @@ fn tried(job: Job, callers: &Arc<Callers>, pictures: &mut Photographer) -> Tried
     let Job {
         rank,
         part,
+        server,
         selected,
+        known,
         command,
         before,
     } = job;
@@ -168,7 +183,13 @@ fn tried(job: Job, callers: &Arc<Callers>, pictures: &mut Photographer) -> Tried
     let callers = callers.clone();
     let called_off = move || !callers.is_awaited(rank);
     let carried_out = AssertUnwindSafe(|| {
-        carry_out_on_the_screen(&part, &selected, command, pictures, called_off)
+        carry_out_on_the_screen(
+            &part,
+            &known.beside(server, &selected),
+            command,
+            pictures,
+            called_off,
+        )
     });
     let made = catch_unwind(carried_out).unwrap_or(Err(Refusal::Crashed));
     Tried { on: part, made }

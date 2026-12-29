@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use std::ops::Range;
 
 use super::PartDocument;
-use super::holds::{HeldOff, Hold};
+use super::holds::{HeldOff, Taken};
 use crate::history::{Operation, StepKind};
 use crate::variables::{VariableChange, VariableId};
 
@@ -24,9 +24,8 @@ impl PartDocument {
     /// The hold a gesture runs into, kept for [`Self::take_held_off`]; nothing
     /// when it is free.
     pub(super) fn held_off_by(&mut self, touched: &Touched) -> Option<HeldOff> {
-        self.held_off_where(|part, hold| match hold {
-            Hold::WholePart => true,
-            Hold::Step(step) => part.feels(step, touched),
+        self.held_off_where(|part, taken| {
+            taken.is_of_the_whole_part() || taken.steps().any(|step| part.feels(step, touched))
         })
     }
 
@@ -35,15 +34,15 @@ impl PartDocument {
         self.held_off_where(|_, _| true)
     }
 
-    fn held_off_where(&mut self, in_the_way: impl Fn(&Self, Hold) -> bool) -> Option<HeldOff> {
-        let (by, hold) = self
+    fn held_off_where(&mut self, in_the_way: impl Fn(&Self, &Taken) -> bool) -> Option<HeldOff> {
+        let (by, taken) = self
             .holds
             .taken
             .iter()
-            .find(|(_, hold)| in_the_way(self, **hold))?;
+            .find(|(_, taken)| in_the_way(self, taken))?;
         let held_off = HeldOff {
             by: *by,
-            hold: *hold,
+            hold: taken.hold,
         };
         self.holds.held_off = Some(held_off);
         Some(held_off)

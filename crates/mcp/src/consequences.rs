@@ -18,12 +18,18 @@ use crate::steps;
 #[derive(Default)]
 pub(crate) struct Consequences {
     pub notes: Vec<Note>,
-    /// What the whole part holds, in cubic millimetres, once what its matter
+    /// What the part holds there, in cubic millimetres, once what its matter
     /// stands on changed.
     pub volume: Option<f64>,
 }
 
-pub(crate) fn between(before: &PartDocument, after: &PartDocument) -> Consequences {
+/// `here` gives the part `after` as it stands where the command worked, which is
+/// what is measured.
+pub(crate) fn between<'a>(
+    before: &PartDocument,
+    after: &PartDocument,
+    here: impl FnOnce() -> &'a PartDocument,
+) -> Consequences {
     let since = after.since(before);
     let scale = (after.has_scale() && !before.has_scale()).then(|| Note::ScaleDefined {
         millimeters_per_unit: after.scale(),
@@ -93,7 +99,8 @@ pub(crate) fn between(before: &PartDocument, after: &PartDocument) -> Consequenc
         notes,
         volume: since
             .under_matter
-            .then(|| matter::volume(after.body(), after.scale())),
+            .then(here)
+            .map(|here| matter::volume(here.body(), here.scale())),
     }
 }
 

@@ -23,6 +23,7 @@ mod insertion;
 mod matter;
 mod patterns;
 mod picture_entries;
+mod reading;
 mod recording;
 mod reference;
 mod resting;

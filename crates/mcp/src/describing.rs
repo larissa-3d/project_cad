@@ -24,7 +24,7 @@ pub(crate) use kinds::of as kind_of;
 pub(crate) use part::part;
 pub(crate) use sections::cut_of;
 pub(crate) use space::{plane, vector};
-pub(crate) use told::{MOST_WRITTEN, told};
+pub(crate) use told::{MOST_WRITTEN, lines_between, told};
 pub(crate) use variables::variables;
 
 pub(crate) fn sketch(document: &PartDocument, rank: usize) -> Value {

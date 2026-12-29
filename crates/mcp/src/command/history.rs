@@ -15,7 +15,7 @@ use crate::report::Report;
 use crate::steps;
 use crate::workplace::Workplace;
 
-/// Takes back the last things done to the part, whoever did them, one command at a time; a section and a change of a circular pattern count, though they take no step number. They can be redone until something else is done. Answers `undone`, what went, the last first, each its `kind` and its `step` when it has one; `steps_in_effect`, the number of the last step left; and `steps_to_redo`, how many times redo can go.
+/// Takes back the last things done to the part, whoever did them, one command at a time; a section and a change of a circular pattern count, though they take no step number. They can be redone until something else is done. Answers `undone`, what went, the last first, each its `kind` and its `step` when it has one; `steps_in_effect`, the number of the last step left; and `steps_to_redo`, how many times redo can go. While a step is held, what the user did elsewhere is not taken back.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Undo {
@@ -36,7 +36,7 @@ pub struct GoBackToStep {
     step: usize,
 }
 
-/// Rewrites the history as the steps that still describe the part, which stays as it is: what was moved, erased or changed on the way is no longer told. This cannot be undone, and nothing taken back can be redone (redo) any more. The steps are numbered again, and the points, lines and curves of a sketch may change names: read describe_part and describe_sketch again. A drawing may take more steps than before, a rectangle coming back side by side. Answers `steps_before` and `steps_in_effect`, how many steps were in effect and how many are now. Refused on a part open in the application, where the user alone compacts it.
+/// Rewrites the history as the steps that still describe the part, which stays as it is: what was moved, erased or changed on the way is no longer told. This cannot be undone, and nothing taken back can be redone (redo) any more. The steps are numbered again, and the points, lines and curves of a sketch may change names: read describe_part and describe_sketch again. A drawing may take more steps than before, a rectangle coming back side by side. Answers `steps_before` and `steps_in_effect`, how many steps were in effect and how many are now. Refused while something is held, and on a part open in the application, where the user alone compacts it.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CompactHistory {}
@@ -46,7 +46,7 @@ impl Carried for Undo {
         let asked = self.times.map_or(1, NonZeroUsize::get);
         workplace.change(|attempt| {
             let applied = attempt.document().history.applied();
-            let left = attempt.go_to(applied.saturating_sub(asked));
+            let left = attempt.go_to(applied.saturating_sub(asked))?;
             let possible = applied - left;
             if possible < asked {
                 return Err(Refusal::NotSoFarBack { asked, possible });
@@ -64,7 +64,7 @@ impl Carried for Redo {
                 return Err(Refusal::NothingToRedo);
             }
             let applied = attempt.document().history.applied();
-            let now = attempt.go_to(applied + 1);
+            let now = attempt.go_to(applied + 1)?;
             Ok(standing_after(attempt.document(), "redone", applied..now))
         })
     }
@@ -77,7 +77,7 @@ impl Carried for GoBackToStep {
             if line.current {
                 return Err(Refusal::AlreadyAtStep(self.step));
             }
-            attempt.go_to(line.back_to);
+            attempt.go_to(line.back_to)?;
             Ok(Report::answering(where_it_stands(attempt.document())))
         })
     }
@@ -92,7 +92,7 @@ impl Carried for CompactHistory {
                 return Err(Refusal::NothingToCompact);
             }
             let before = steps::in_effect(document);
-            attempt.compact();
+            attempt.compact()?;
             Ok(Report::answering(json!({
                 "steps_before": before,
                 "steps_in_effect": steps::in_effect(attempt.document()),

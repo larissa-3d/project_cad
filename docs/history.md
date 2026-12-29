@@ -67,7 +67,8 @@ Its operation is still the last in the list, so undo takes it back first.
 A model holds a step while it works on it, or the whole part. The hold covers the
 step and all it rests on: its sketch, the section under that sketch, the
 variables under their sizes, and every step of matter before a step laid on a
-face or an edge, which does not say which of them shaped it.
+face or an edge, which does not say which of them shaped it. What the model puts
+in after the step it holds joins it, and is held with it.
 
 What would change a held step by hand is refused whole, in `larissa_part` and
 before anything is done:
@@ -78,7 +79,7 @@ before anything is done:
   would cross;
 - compacting, while anything at all is held.
 
-A model works in a copy that carries no hold, and the part that lands takes over
+A model works in a copy that carries every hold but its own, and the part that lands takes over
 the holds of the one it replaces, but for a step that is gone.
 
 The version of a part is a number that every change raises, undo and redo

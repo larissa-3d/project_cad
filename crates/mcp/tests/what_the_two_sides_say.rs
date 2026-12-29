@@ -4,13 +4,17 @@
 //! ```text
 //! pub enum Question {                           // from the server
 //!     Open { version: String, stopped: bool },  // the first, before each command
-//!     Do { path: PathBuf, command: Command },   // the path as `Open` answered it
+//!     Do {                                      // the path as `Open` answered it
+//!         path: PathBuf, command: Command,
+//!         held: Option<Held>,                   // what the session holds, #1370
+//!     },
 //!     CallOff,                                  // the command under way is no longer wanted
 //! }
 //! pub enum Answer {                             // from the application
 //!     Open { version: String, part: Option<PartOnScreen>, stopped: bool },
-//!     Done { report: Report, file: Option<Vec<u8>> },
+//!     Done { report: Report, file: Option<Vec<u8>>, held: Option<Held> },   // held once done
 //!     Refused(String),                          // the sentence the model reads
+//!     TakenBack(String),                        // refused too: the session holds nothing more
 //!     NotOpen,                                  // that part is not on the screen: nothing done
 //! }
 //! pub struct PartOnScreen {
@@ -34,6 +38,21 @@
 //! - `an_answer_comes_back_as_it_was_given` — every kind, every part of a
 //!   report, to the last digit
 //! - `the_pictures_travel_and_stay_out_of_the_report_a_model_reads`
+//!
+//! Slice 2 of #1370: what is held goes with the work, from the screen of one
+//! application to a file and to the screen of another, so each side says it.
+//! `hold` and `release` are commands like the others, and the version is in the
+//! report, `Report::version`.
+//!
+//! ```text
+//! pub enum Held { Steps(Vec<u32>), WholePart }  // Clone, Debug, PartialEq, Serialize,
+//!     // Deserialize: the steps by the number of the operation that opened each,
+//!     // the one asked first, then those the model put in after it, in order
+//! ```
+//!
+//! - `what_is_held_goes_across_both_ways`, a question that says nothing of it
+//!   read as one that holds nothing
+//! - `a_step_taken_back_is_told_apart_from_another_refusal`
 
 mod a_model_at_work;
 mod an_application_running;
@@ -43,7 +62,7 @@ use std::path::PathBuf;
 use a_model_at_work::{Model, line};
 use an_application_running::over_the_wire;
 use larissa_mcp::{
-    Answer, Command, Note, PartOnScreen, Question, Refusal, Report, Shown, View, Where,
+    Answer, Command, Held, Note, PartOnScreen, Question, Refusal, Report, Shown, View, Where,
 };
 use serde_json::{Value, json};
 
@@ -118,12 +137,16 @@ fn a_command_is_given_whole() {
             "look_at_part",
             json!({"views": ["three_quarter"], "names": ["faces"]}),
         ),
+        ("hold", json!({"step": "sketch 2"})),
+        ("hold", json!({"whole_part": true})),
+        ("release", json!({})),
     ] {
         let command = Command::read(name, arguments.clone()).expect("it is read");
         let debugged = format!("{command:?}");
         let question = Question::Do {
             path: path.clone(),
             command,
+            held: None,
         };
 
         let said = written(&question);
@@ -131,7 +154,10 @@ fn a_command_is_given_whole() {
 
         assert_eq!(said["do"]["command"]["name"], name);
         assert_eq!(written(&heard), said, "{name}");
-        let Question::Do { path: to, command } = heard else {
+        let Question::Do {
+            path: to, command, ..
+        } = heard
+        else {
             panic!("{name} is heard as something else");
         };
         assert_eq!(to, path);
@@ -152,6 +178,7 @@ fn a_command_heard_does_what_the_one_given_does() {
     let question = Question::Do {
         path: heard.path().to_path_buf(),
         command: Command::read("draw_line", arguments).expect("it is read"),
+        held: None,
     };
 
     let said = written(&over_the_wire(&question));
@@ -190,6 +217,12 @@ fn a_full_report() -> Report {
                 why: "the system refused \"it\"".to_string(),
             },
             Note::ReadAgain,
+            Note::ChangedFurtherOn {
+                changed: vec!["undone: step 8: line, sketch 3".to_string()],
+            },
+            Note::TakenBack {
+                held: "sketch 2".to_string(),
+            },
         ],
         answer: Some(json!({"step": 3, "volume": 12000.000000000002, "none": null})),
         pictures: vec![
@@ -203,6 +236,8 @@ fn a_full_report() -> Report {
             },
         ],
         done: Some(Where::OnTheScreen),
+        version: Some(u64::MAX),
+        working_at: Some("sketch 2".to_string()),
     }
 }
 
@@ -226,10 +261,12 @@ fn an_answer_comes_back_as_it_was_given() {
         Answer::Done {
             report: a_full_report(),
             file: None,
+            held: Some(Held::Steps(vec![4, 9])),
         },
         Answer::Done {
             report: Report::default(),
             file: Some((0..=255).rev().collect()),
+            held: None,
         },
         Answer::from(Refusal::NoSuchFace("face 9".to_string())),
         Answer::NotOpen,
@@ -246,7 +283,11 @@ fn the_pictures_travel_and_stay_out_of_the_report_a_model_reads() {
     let report = a_full_report();
     let read_by_a_model = serde_json::to_value(&report).expect("a report is written");
     let bytes: usize = report.pictures.iter().map(|shown| shown.png.len()).sum();
-    let answer = Answer::Done { report, file: None };
+    let answer = Answer::Done {
+        report,
+        file: None,
+        held: None,
+    };
     let line = serde_json::to_string(&answer).expect("it is written");
 
     assert_eq!(read_by_a_model["pictures"], Value::Null);
@@ -257,4 +298,52 @@ fn the_pictures_travel_and_stay_out_of_the_report_a_model_reads() {
         "{} characters for {bytes} bytes of pictures",
         line.len()
     );
+}
+
+#[test]
+fn what_is_held_goes_across_both_ways() {
+    let command = || Command::read("release", json!({})).expect("it is read");
+    for held in [
+        None,
+        Some(Held::WholePart),
+        Some(Held::Steps(vec![4])),
+        Some(Held::Steps(vec![4, 9, 11])),
+    ] {
+        let asked = over_the_wire(&Question::Do {
+            path: PathBuf::from("/parts/Bracket.lpart"),
+            command: command(),
+            held: held.clone(),
+        });
+        let Question::Do { held: heard, .. } = asked else {
+            panic!("it is heard as something else");
+        };
+        assert_eq!(heard, held);
+        let answer = Answer::Done {
+            report: Report::default(),
+            file: None,
+            held,
+        };
+        assert_eq!(over_the_wire(&answer), answer);
+    }
+
+    let silent = json!({"do": {
+        "path": "/parts/Bracket.lpart", "command": {"name": "release", "arguments": {}},
+    }});
+    let read: Question = serde_json::from_value(silent).expect("it is read");
+    assert!(matches!(read, Question::Do { held: None, .. }));
+}
+
+#[test]
+fn a_step_taken_back_is_told_apart_from_another_refusal() {
+    let refusal = || Refusal::TakenBack("sketch 2".to_string());
+    let answer = Answer::from(refusal());
+
+    assert_eq!(answer, Answer::TakenBack(refusal().to_string()));
+    assert_eq!(over_the_wire(&answer), answer);
+    let changed = Refusal::ChangedSince {
+        version: 12,
+        changed: "step 9: circle, sketch 3".to_string(),
+    };
+    let said = changed.to_string();
+    assert_eq!(Answer::from(changed), Answer::Refused(said));
 }

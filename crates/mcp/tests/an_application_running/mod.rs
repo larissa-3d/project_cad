@@ -3,28 +3,40 @@
 //! a chosen moment. It does what the adapter of slice 3 is to do: the commands
 //! it is given go through `carry_out_on_the_screen`, on the part it shows, and
 //! every question and every answer goes through its text, one line of JSON.
+//!
+//! Of the one server it knows it keeps, as the adapter is to, what #1370 asks:
+//! the part as the model last saw it, and what the user took back from it. The
+//! hold itself is on the part shown.
 
 #![allow(dead_code)]
 
+pub mod by_hand;
+pub mod either_place;
 pub mod picked;
+pub mod pictured;
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use chrono::Utc;
 use larissa_mcp::{
-    Answer, Asked, Done, NoAnswer, NoPicture, PartOnScreen, Pictures, Question, Refusal, Report,
-    RunningApplication, Selected, Taken, carry_out_on_the_screen,
+    Answer, Asked, Beside, Command, Done, Held, NoAnswer, NoPicture, PartOnScreen, Pictures,
+    Question, Refusal, Report, RunningApplication, Selected, Taken, carry_out_on_the_screen,
 };
-use larissa_part::{Operation, PartDocument, Picture};
+use larissa_part::{Holder, Operation, PartDocument, Picture};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
 use crate::a_model_at_work::{Disk, FOLDER, Journal, Model};
+use pictured::{Noting, Orders};
 
 /// The build both sides are of, unless a test says otherwise.
 pub const VERSION: &str = "2.4.0";
+
+/// The server beside the application, and one that may be beside it too.
+pub const THE_MODEL: Holder = Holder(1);
+pub const ANOTHER_MODEL: Holder = Holder(2);
 
 pub struct Screen {
     pub path: PathBuf,
@@ -67,6 +79,13 @@ pub struct Window {
     /// Whether this server spoke to it already: what the first question says of
     /// a stop is news to it, and later ones are not.
     knows_the_server: bool,
+    /// The part as the model was last told of it, by an answer or by a refusal
+    /// that says what changed; nothing before the first.
+    seen: Option<PartDocument>,
+    /// What the user took back, until the model was told.
+    taken_back: Option<Held>,
+    /// What was asked of the one who draws, for the part on the screen.
+    pub orders: Orders,
     journal: Journal,
 }
 
@@ -88,6 +107,9 @@ impl AnApplication {
             given: Vec::new(),
             meanwhile: None,
             knows_the_server: false,
+            seen: None,
+            taken_back: None,
+            orders: Orders::default(),
             journal: Journal::default(),
         })))
     }
@@ -106,11 +128,46 @@ impl AnApplication {
     }
 
     pub fn shows(&self, path: &Path, part: PartDocument) {
-        self.window().screen = Some(Screen {
+        let mut window = self.window();
+        window.seen = None;
+        window.screen = Some(Screen {
             path: path.to_path_buf(),
             part,
             mm_per_unit: None,
         });
+    }
+
+    /// The part on the screen, as it is now.
+    pub fn part(&self) -> PartDocument {
+        let window = self.window();
+        window.screen.as_ref().expect("a part").part.clone()
+    }
+
+    /// The user changes the part on the screen, by the way in every gesture
+    /// takes.
+    pub fn by_hand(&self, change: impl FnOnce(&mut PartDocument)) {
+        let mut window = self.window();
+        change(&mut window.screen.as_mut().expect("a part").part);
+    }
+
+    /// « Reprendre »: what the model holds is the user's again at once.
+    pub fn takes_back(&self) {
+        let window = &mut *self.window();
+        let part = &mut window.screen.as_mut().expect("a part").part;
+        let held = Held::of(part, THE_MODEL);
+        part.release(THE_MODEL);
+        window.taken_back = held;
+    }
+
+    /// « Arrêter », which takes back what is held too.
+    pub fn stops_the_model(&self) {
+        let window = &mut *self.window();
+        window.is_stopped = true;
+        if let Some(screen) = &mut window.screen {
+            let held = Held::of(&screen.part, THE_MODEL);
+            screen.part.release(THE_MODEL);
+            window.taken_back = held;
+        }
     }
 
     /// The user opens the part of that file.
@@ -131,6 +188,7 @@ impl AnApplication {
         window.is_running = false;
         window.is_stopped = false;
         window.knows_the_server = false;
+        window.taken_back = None;
     }
 
     /// Another one is started, which knows nothing of what was said to the one
@@ -146,7 +204,9 @@ impl AnApplication {
         let screen = window.screen.as_mut().expect("a part on the screen");
         let mut hand = holding(&screen.part);
         hand.done(name, arguments);
-        screen.part = hand.in_the_file();
+        let mut changed = hand.in_the_file();
+        changed.take_holds_of(&screen.part);
+        screen.part = changed;
     }
 
     /// `what` happens just before the server asks what is open for the
@@ -240,11 +300,18 @@ impl Window {
     fn answer(&mut self, question: Question, called_off: bool) -> Result<Answer, NoAnswer> {
         match question {
             Question::Open { stopped, .. } => self.what_is_open(stopped),
-            Question::Do { path, command } => {
+            Question::Do {
+                path,
+                command,
+                held,
+            } => {
                 if !self.is_running {
                     return Err(NoAnswer::NotRunning);
                 }
                 let is_there = self.screen.as_ref().is_some_and(|open| open.path == path);
+                if is_there {
+                    self.holds_what_the_session_says(held);
+                }
                 match self.next.take() {
                     _ if !is_there => return Ok(Answer::NotOpen),
                     Some(Next::Refused(refusal)) => return Ok(refusal.into()),
@@ -305,21 +372,71 @@ impl Window {
         })
     }
 
-    fn carry_out(&mut self, command: larissa_mcp::Command, called_off: bool) -> Answer {
+    /// A session that held something elsewhere, in the file or on the screen of
+    /// an application gone since, holds it here too.
+    fn holds_what_the_session_says(&mut self, held: Option<Held>) {
+        let part = &mut self.screen.as_mut().expect("the part is there").part;
+        let is_news = self.taken_back.is_none() && Held::of(part, THE_MODEL).is_none();
+        if let Some(held) = held.filter(|_| is_news) {
+            held.laid_on(part, THE_MODEL).expect("nobody else holds it");
+        }
+    }
+
+    fn carry_out(&mut self, command: Command, called_off: bool) -> Answer {
         let screen = self.screen.as_mut().expect("the part is there");
-        let mut drawer = Drawer("the application");
-        let selected = &self.selected;
-        match carry_out_on_the_screen(&screen.part, selected, command, &mut drawer, move || {
-            called_off
-        }) {
-            Ok(Done { report, part, file }) => {
-                if let Some(part) = part {
+        let mut drawer = Noting {
+            drawer: Drawer("the application"),
+            orders: self.orders.clone(),
+        };
+        let beside = Beside {
+            selected: &self.selected,
+            by: THE_MODEL,
+            seen: self.seen.as_ref(),
+            taken_back: self.taken_back.as_ref(),
+        };
+        let done =
+            carry_out_on_the_screen(&screen.part, &beside, command, &mut drawer, move || {
+                called_off
+            });
+        match done {
+            Ok(Done {
+                report,
+                part,
+                file,
+                held,
+            }) => {
+                if let Some(mut part) = part {
+                    part.take_holds_of(&screen.part);
                     screen.part = part;
                 }
-                Answer::Done { report, file }
+                screen.part.release(THE_MODEL);
+                if let Some(held) = &held {
+                    let laid = held.laid_on(&mut screen.part, THE_MODEL);
+                    laid.expect("what it says it holds can be held");
+                }
+                self.seen = Some(screen.part.clone());
+                self.taken_back = None;
+                Answer::Done { report, file, held }
             }
-            Err(refusal) => refusal.into(),
+            Err(refusal) => {
+                match &refusal {
+                    Refusal::ChangedSince { .. } => self.seen = Some(screen.part.clone()),
+                    Refusal::TakenBack(_) => self.taken_back = None,
+                    _ => {}
+                }
+                refusal.into()
+            }
         }
+    }
+}
+
+/// What stands beside a part nothing was said of yet: that selection alone.
+pub fn with_only(selected: &Selected) -> Beside<'_> {
+    Beside {
+        selected,
+        by: THE_MODEL,
+        seen: None,
+        taken_back: None,
     }
 }
 

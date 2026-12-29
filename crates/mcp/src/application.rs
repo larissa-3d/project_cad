@@ -6,6 +6,7 @@ use std::path::Path;
 use larissa_part::Files;
 
 use crate::command::Command;
+use crate::held::Held;
 use crate::messages::{Answer, PartOnScreen, Question};
 use crate::refusal::Refusal;
 use crate::report::Report;
@@ -114,6 +115,16 @@ pub(crate) struct Application {
 pub(crate) struct Made {
     pub report: Report,
     pub file: Option<Vec<u8>>,
+    pub held: Option<Held>,
+}
+
+/// What became of a command given to the application.
+pub(crate) enum Given {
+    Done(Box<Made>),
+    /// Refused, in that sentence: the user took back what the session held.
+    TakenBack(String),
+    /// It was not done, and the file is to be worked on instead.
+    NotDone,
 }
 
 struct NoneBeside;
@@ -215,33 +226,36 @@ impl Application {
         }
     }
 
-    /// Has the command done on the part shown at `path`: its report, with the
-    /// file an export makes. Nothing when it was not done and the file is to be
-    /// worked on instead. A change with no answer may have been made: it is
-    /// neither said done nor done again.
+    /// Has the command done on the part shown at `path` by a session that holds
+    /// `held`. A change with no answer may have been made: it is neither said
+    /// done nor done again.
     pub fn give(
         &mut self,
         path: &Path,
-        command: &Command,
+        (command, held): (&Command, Option<&Held>),
         called_off: &dyn Fn() -> bool,
-    ) -> Result<Option<Made>, Refusal> {
+    ) -> Result<Given, Refusal> {
         let question = Question::Do {
             path: path.to_path_buf(),
             command: command.clone(),
+            held: held.cloned(),
         };
         let may_have_changed = !command.only_looks() && command.exports().is_none();
         match self.way.ask(&question, called_off) {
-            Ok(Answer::Done { report, file }) => Ok(Some(Made { report, file })),
+            Ok(Answer::Done { report, file, held }) => {
+                Ok(Given::Done(Box::new(Made { report, file, held })))
+            }
+            Ok(Answer::TakenBack(said)) => Ok(Given::TakenBack(said)),
             Ok(Answer::Refused(said)) => {
                 // The user may close the application before it is asked again.
                 self.is_stopped |= said == Refusal::Stopped.to_string();
                 Err(Refusal::SaidByTheApplication(said))
             }
-            Ok(Answer::NotOpen) | Err(NoAnswer::NotRunning) => Ok(None),
+            Ok(Answer::NotOpen) | Err(NoAnswer::NotRunning) => Ok(Given::NotDone),
             Ok(Answer::Open { .. }) | Err(_) if may_have_changed => {
                 Err(Unanswered::NotKnownToBeDone.into())
             }
-            Err(NoAnswer::Gone) => Ok(None),
+            Err(NoAnswer::Gone) => Ok(Given::NotDone),
             Err(NoAnswer::Silent) => Err(Unanswered::Silent.into()),
             Err(NoAnswer::CalledOff) => Err(Refusal::CalledOff),
             Ok(Answer::Open { .. }) | Err(NoAnswer::Unreadable) => {

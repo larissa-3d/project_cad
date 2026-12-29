@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use chrono::{DateTime, Utc};
 use larissa_part::{FileError, Files, NotMade, PartDocument, PartFileError, Picture, is_a_step};
 
+use crate::changed_since::{self, Changed, Told};
 use crate::file_words::FileWhy;
 use crate::not_made_editable::NotMadeEditable;
 use crate::refusal::Refusal;
@@ -108,22 +109,23 @@ impl OnDisk {
     /// Refuses when the file is not what was last read or written here, the
     /// application having saved the same part, say. The part is then read
     /// again, so that the next command works on what is there.
-    pub fn as_last_seen(&mut self, files: &impl Files, now: DateTime<Utc>) -> Result<(), Refusal> {
-        match self.brought_up_to_date(files, now)? {
-            true => Err(Refusal::ChangedOnDisk),
-            false => Ok(()),
-        }
+    fn as_last_seen(&mut self, files: &impl Files, now: DateTime<Utc>) -> Result<(), Refusal> {
+        let Some(was) = self.brought_up_to_date(files, now)? else {
+            return Ok(());
+        };
+        let changed = match changed_since::since(&was, &self.document, None) {
+            Changed::Nothing => vec![Told::NoStep.to_string()],
+            Changed::FurtherOn(changed) | Changed::InTheWay(changed) => changed,
+        };
+        Err(Refusal::ChangedSince {
+            version: self.document.version(),
+            changed: changed.join("; "),
+        })
     }
 
-    /// Reads the part again when the file is not what was last seen, for what
-    /// only looks at it: the next report is to say so.
-    pub fn read_again_if_changed(
-        &mut self,
-        files: &impl Files,
-        now: DateTime<Utc>,
-    ) -> Result<(), Refusal> {
-        self.read_again |= self.brought_up_to_date(files, now)?;
-        Ok(())
+    /// The next report is to say so.
+    pub fn was_read_again(&mut self) {
+        self.read_again = true;
     }
 
     /// The note that the part was read again, once.
@@ -131,20 +133,23 @@ impl OnDisk {
         std::mem::take(&mut self.read_again).then_some(Note::ReadAgain)
     }
 
-    fn brought_up_to_date(
+    /// Reads the part again when the file is not what was last seen, and gives
+    /// it back as it was; its version goes on.
+    pub fn brought_up_to_date(
         &mut self,
         files: &impl Files,
         now: DateTime<Utc>,
-    ) -> Result<bool, Refusal> {
+    ) -> Result<Option<PartDocument>, Refusal> {
         let found = files
             .read(&self.path)
             .map_err(|error| Refusal::LostOnDisk(FileWhy::Disk(error)))?;
         if found == self.seen {
-            return Ok(false);
+            return Ok(None);
         }
-        *self = Self::open(files, self.path.clone(), self.mm_per_unit, now)
+        let mut read = Self::open(files, self.path.clone(), self.mm_per_unit, now)
             .map_err(|error| Refusal::LostOnDisk(error.into()))?;
-        Ok(true)
+        read.document.take_holds_of(&self.document);
+        Ok(Some(std::mem::replace(self, read).document))
     }
 
     /// Writes `document` in place of the part, which stays as it was when the
@@ -182,7 +187,7 @@ impl OnDisk {
             let mut document = self.document.clone();
             document.set_picture(picture);
             let written = self.write(files, document, now);
-            self.read_again |= matches!(written, Err(Refusal::ChangedOnDisk));
+            self.read_again |= matches!(written, Err(Refusal::ChangedSince { .. }));
             self.to_picture = matches!(written, Err(Refusal::File(_)));
         }
     }

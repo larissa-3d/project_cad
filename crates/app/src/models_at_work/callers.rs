@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use larissa_mcp::{Answer, Busy, Command, PartOnScreen, Question, Refusal};
+use larissa_mcp::{Answer, Busy, Command, Held, PartOnScreen, Question, Refusal};
 
 use crate::app::this_version;
 use crate::ports::models::{Heard, Reply, Said};
@@ -56,8 +56,11 @@ struct Awaited {
 /// A command given, which the window has not seen yet.
 pub(super) struct Came {
     pub rank: u64,
+    pub server: u64,
     pub path: PathBuf,
     pub command: Command,
+    /// What the server says its session holds.
+    pub held: Option<Held>,
 }
 
 impl Default for Callers {
@@ -93,8 +96,15 @@ impl Callers {
                 drop(known);
                 reply.with(answer);
             }
-            Said::Asked(Question::Do { path, command }, reply) => {
-                self.take(server, (path, command), reply, ctx);
+            Said::Asked(
+                Question::Do {
+                    path,
+                    command,
+                    held,
+                },
+                reply,
+            ) => {
+                self.take(server, (path, command, held), reply, ctx);
                 ctx.request_repaint();
             }
             // Told as `Said::CalledOff`, and answered by nothing.
@@ -116,7 +126,7 @@ impl Callers {
     fn take(
         self: &Arc<Self>,
         server: u64,
-        (path, command): (PathBuf, Command),
+        (path, command, held): (PathBuf, Command, Option<Held>),
         reply: Reply,
         ctx: &egui::Context,
     ) {
@@ -138,8 +148,10 @@ impl Callers {
         known.awaited.insert(rank, given);
         known.came.push(Came {
             rank,
+            server,
             path,
             command,
+            held,
         });
         if !known.is_watched {
             let (callers, ctx) = (self.clone(), ctx.clone());
@@ -224,6 +236,16 @@ impl Callers {
         if let Some(given) = self.known().awaited.get_mut(&rank) {
             given.for_the_window_since = since;
         }
+    }
+
+    pub fn is_there(&self, server: u64) -> bool {
+        self.known().servers.contains_key(&server)
+    }
+
+    /// Whether that server is there, and was not stopped.
+    pub fn is_at_work(&self, server: u64) -> bool {
+        let known = self.known();
+        known.servers.contains_key(&server) && !known.is_stopped(server)
     }
 
     pub fn is_any_there(&self) -> bool {

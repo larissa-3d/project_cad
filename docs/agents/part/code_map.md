@@ -23,6 +23,7 @@ Back to the [crate page](README.md).
 | The part shown with each volume's state: the history replayed apart, an invisible step left out, a see-through addition left out and a see-through cut applied, the raw tool of each see-through step kept as a ghost numbered as the part numbers it | `part/src/showing.rs` | `PartDocument::shown` → `Shown`, `Ghost`, `VolumeState`, `PartState::rebuild_showing` |
 | The volume of the part without one of its steps of matter, which a change of that step is judged against | `part/src/showing.rs` | `PartDocument::volume_without` |
 | The part read through one of its key steps, as the step reader reads it: the design replayed up to the next key step, each step whole as it now stands, the blends standing on that one with it; through the last, the part shown | `part/src/showing.rs`, `part/src/replay.rs` | `PartDocument::shown_through`, `where_reading_stops`, `PartState::stops_at` |
+| The part as it stands at one of its key steps, whole, to read its names and its measures there; which step an operation is of, or would change | `part/src/document/reading.rs` | `PartDocument::read_through`, `comes_later`, `operations_through`, `key_step_under`, `step_of`, `step_changed_by` |
 
 - The ways a curve of a drawing is replaced by other curves — trimmed as a trait, an arc, a circle
   or an ellipse, divided, chamfered or rounded — and the fillets and chamfers laid as cuts on

@@ -4,7 +4,7 @@
 //! ```text
 //! pub fn carry_out_on_the_screen(
 //!     part: &PartDocument,
-//!     selected: &Selected,                 // see `what_the_user_selected.rs`
+//!     beside: &Beside<'_>,                 // `selected`: see `what_the_user_selected.rs`
 //!     command: Command,
 //!     pictures: &mut dyn Pictures,
 //!     called_off: impl Fn() -> bool + Send + 'static,
@@ -14,6 +14,7 @@
 //!     pub report: Report,                  // `done` says "on the screen"
 //!     pub part: Option<PartDocument>,      // the new part; nothing when it only looked
 //!     pub file: Option<Vec<u8>>,           // what an export makes, for the server to write
+//!     pub held: Option<Held>,              // see `a_step_is_held.rs`, and the rest of `Beside`
 //! }
 //! Report::done: Option<Where>              // enum Where { OnTheScreen, InTheFile }
 //! ```
@@ -50,8 +51,10 @@ use a_model_at_work::corners::two_lines_at_a_corner;
 use a_model_at_work::imports::a_step_file_open;
 use a_model_at_work::matter::{a_block, a_block_with_a_pocket, a_rectangle, the_long_top_edges};
 use a_model_at_work::{Model, line};
-use an_application_running::{Drawer, done_where, holding, on_the_screen, says, sentence};
-use larissa_mcp::{Command, Done, Refusal, Selected, View, carry_out_on_the_screen};
+use an_application_running::{
+    Drawer, done_where, holding, on_the_screen, says, sentence, with_only,
+};
+use larissa_mcp::{Command, Done, Refusal, Report, Selected, View, carry_out_on_the_screen};
 use larissa_part::PartDocument;
 use larissa_solid::{step, stl};
 use serde_json::{Value, json};
@@ -59,7 +62,8 @@ use serde_json::{Value, json};
 fn asked(part: &PartDocument, name: &str, arguments: Value) -> Result<Done, Refusal> {
     let command = Command::read(name, arguments).expect("the command is read");
     let mut drawer = Drawer("the application");
-    carry_out_on_the_screen(part, &Selected::default(), command, &mut drawer, || false)
+    let selected = Selected::default();
+    carry_out_on_the_screen(part, &with_only(&selected), command, &mut drawer, || false)
 }
 
 fn done(part: &PartDocument, name: &str, arguments: Value) -> Done {
@@ -138,7 +142,9 @@ fn a_command_makes_the_part_it_would_make_in_a_file() {
         let mut in_a_file = holding(&part);
         let mut expected = in_a_file.done(name, arguments.clone());
 
-        let Done { report, part, file } = done(&part, name, arguments);
+        let Done {
+            report, part, file, ..
+        } = done(&part, name, arguments);
 
         let part = part.unwrap_or_else(|| panic!("{name} hands back no part"));
         let wanted = in_a_file.in_the_file();
@@ -155,9 +161,22 @@ fn a_command_makes_the_part_it_would_make_in_a_file() {
         assert_eq!(done_where(&expected), "in the file", "{name}");
         assert_eq!(done_where(&report), "on the screen", "{name}");
         expected.done = report.done;
+        expected.version = report.version;
         assert_eq!(report, expected, "{name}");
         assert_eq!(file, None, "{name} is no export");
     }
+}
+
+/// The answer without the version `read_part` tells: a part goes through as many
+/// changes as were made to it there, and not to a copy of it.
+fn unversioned(report: &Report) -> Option<Value> {
+    let answer = report.answer.clone()?;
+    let Some(text) = answer.as_str() else {
+        return Some(answer);
+    };
+    let version = format!("version {}", report.version.expect("a version"));
+    assert!(text.contains(&version), "{version} is not told: {text}");
+    Some(json!(text.replacen(&version, "", 1)))
 }
 
 #[test]
@@ -176,7 +195,7 @@ fn a_command_that_looks_hands_back_no_part() {
 
         let told = done(&part, name, arguments);
 
-        assert_eq!(told.report.answer, expected.answer, "{name}");
+        assert_eq!(unversioned(&told.report), unversioned(&expected), "{name}");
         assert_eq!(done_where(&told.report), "on the screen", "{name}");
         assert!(told.part.is_none(), "{name} hands back a part");
     }
@@ -245,9 +264,13 @@ fn a_command_called_off_is_refused() {
         let selected = Selected::default();
         let mut drawer = Drawer("the application");
 
-        let answered = carry_out_on_the_screen(&part, &selected, command, &mut drawer, move || {
-            asked.fetch_add(1, Ordering::SeqCst) >= wanted_for
-        });
+        let answered = carry_out_on_the_screen(
+            &part,
+            &with_only(&selected),
+            command,
+            &mut drawer,
+            move || asked.fetch_add(1, Ordering::SeqCst) >= wanted_for,
+        );
 
         let Err(refusal) = answered else {
             panic!("a command called off after {wanted_for} looks was carried out");

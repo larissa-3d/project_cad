@@ -9,6 +9,7 @@ use serde_json::{Map, Value, json};
 
 use crate::body_names;
 use crate::names;
+use crate::part_read::PartRead;
 use crate::pictures::Thing;
 use crate::refusal::Refusal;
 use crate::steps;
@@ -32,6 +33,8 @@ pub enum NotSelected {
     Nothing,
     #[error("what was selected is no longer there: ask the user to select again")]
     Gone,
+    #[error("what is selected comes after the step you hold: release it first, or name another")]
+    ComesLater,
     #[error("nothing is known to be selected: the part is not open in the application")]
     NotOnTheScreen,
     #[error("{0} are selected, and one thing alone goes there: give its name")]
@@ -101,9 +104,10 @@ fn is_selected(argument: &str, value: &Value) -> bool {
 pub(crate) fn named_in(
     arguments: &Value,
     selected: &Selected,
-    part: &PartDocument,
+    read: &PartRead<'_>,
 ) -> Result<Value, Refusal> {
-    let names = names_of(selected, part)?;
+    let part = &*read.here;
+    let names = names_there(selected, read)?;
     let names = match (what_is_meant(arguments, part)?, selected) {
         (Meant::Sketch(asked), Selected::InASketch { sketch, .. }) if asked != *sketch => {
             return Err(NotSelected::InAnotherSketch {
@@ -203,12 +207,30 @@ fn replaced(argument: &str, value: &Value, names: &[String]) -> Result<Value, No
 }
 
 /// What is selected as `read_selection` answers it.
-pub(crate) fn told(selected: &Selected, part: &PartDocument) -> Result<Value, NotSelected> {
-    let mut told = json!({ "selected": names_of(selected, part)? });
+pub(crate) fn told(selected: &Selected, read: &PartRead<'_>) -> Result<Value, NotSelected> {
+    let mut told = json!({ "selected": names_there(selected, read)? });
     if let Selected::InASketch { sketch, .. } = selected {
-        told["sketch"] = json!(names::sketch_number(part, *sketch));
+        told["sketch"] = json!(names::sketch_number(read.whole, *sketch));
     }
     Ok(told)
+}
+
+/// The names of the part where the model works: what is selected further on has
+/// none there.
+fn names_there(selected: &Selected, read: &PartRead<'_>) -> Result<Vec<String>, NotSelected> {
+    let is_later = |sketch: usize| {
+        let step = read.whole.step_of_sketch(sketch);
+        step.is_some_and(|step| read.is_later(step))
+    };
+    if matches!(selected, Selected::InASketch { sketch, .. } if is_later(*sketch)) {
+        return Err(NotSelected::ComesLater);
+    }
+    match names_of(selected, &read.here) {
+        Err(NotSelected::Gone) if names_of(selected, read.whole).is_ok() => {
+            Err(NotSelected::ComesLater)
+        }
+        names => names,
+    }
 }
 
 /// At least one name, each of something that is still there.

@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::base64;
 use crate::command::Command;
+use crate::held::Held;
 use crate::pictures::Shown;
 use crate::refusal::Refusal;
 use crate::report::Report;
@@ -27,7 +28,14 @@ pub enum Question {
         stopped: bool,
     },
     /// Do that on the part of that path, as the application said it.
-    Do { path: PathBuf, command: Command },
+    Do {
+        path: PathBuf,
+        command: Command,
+        /// What the session holds, which an application it comes back to does
+        /// not know.
+        #[serde(default)]
+        held: Option<Held>,
+    },
     /// The command under way is no longer wanted. It has no answer of its own:
     /// that of `Do` tells whether it came in time.
     CallOff,
@@ -51,16 +59,26 @@ pub enum Answer {
         /// What an export makes, for the server to write.
         #[serde(with = "base64::if_any")]
         file: Option<Vec<u8>>,
+        /// What the session holds from now on.
+        #[serde(default)]
+        held: Option<Held>,
     },
     /// The sentence the model reads.
     Refused(String),
+    /// Refused too, the user having taken back what the session held: it holds
+    /// nothing any more.
+    TakenBack(String),
     /// That part is not on the screen: nothing was done.
     NotOpen,
 }
 
 impl From<Refusal> for Answer {
     fn from(refusal: Refusal) -> Self {
-        Self::Refused(refusal.to_string())
+        let said = refusal.to_string();
+        match refusal {
+            Refusal::TakenBack(_) => Self::TakenBack(said),
+            _ => Self::Refused(said),
+        }
     }
 }
 

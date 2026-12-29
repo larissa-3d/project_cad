@@ -61,7 +61,16 @@ pub(crate) struct Showing {
     states: BTreeMap<u32, VolumeState>,
     planes: Vec<WorkPlane>,
     ghosts: Vec<Ghost>,
-    stops_at: Option<u32>,
+    pub(crate) stops_at: Option<u32>,
+}
+
+impl Showing {
+    pub(crate) fn through(stop: u32) -> Self {
+        Self {
+            stops_at: Some(stop),
+            ..Self::default()
+        }
+    }
 }
 
 impl PartDocument {
@@ -125,7 +134,8 @@ impl PartDocument {
                 states,
                 planes: self.sketches().iter().map(|sketch| sketch.plane).collect(),
                 ghosts: Vec::new(),
-                stops_at,
+                // A part read through a step is shown no further.
+                stops_at: stops_at.or(self.stops_at()),
             },
         );
         Shown {
@@ -145,7 +155,7 @@ fn not_opaque(states: &BTreeMap<u32, VolumeState>) -> BTreeMap<u32, VolumeState>
 
 /// The number of the operation opening the key step in effect that follows the
 /// `key_step`th; nothing when none does, the part then being read whole.
-fn where_reading_stops(history: &History, key_step: usize) -> Option<u32> {
+pub(crate) fn where_reading_stops(history: &History, key_step: usize) -> Option<u32> {
     let next = history.place_of_key_step(key_step + 1)?;
     history.steps()[next].operations().first().copied()
 }
