@@ -1,6 +1,5 @@
 //! A curve drawn to another size about its centre.
 
-use larissa_part::Files;
 use larissa_part::dragging::resize_operation;
 use larissa_sketch::{Curved, Element, Sketch};
 use schemars::JsonSchema;
@@ -13,7 +12,7 @@ use crate::measures::{Size, to_units};
 use crate::names;
 use crate::refusal::Refusal;
 use crate::report::Report;
-use crate::session::Session;
+use crate::workplace::Workplace;
 
 /// How near the reach asked the curve has to come out, as a share of it.
 const AS_ASKED: f64 = 1e-6;
@@ -31,8 +30,8 @@ pub struct ResizeCurve {
 }
 
 impl Carried for ResizeCurve {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let document = attempt.document();
             let sketch = names::sketch(document, self.sketch)?;
             let drawing = &document.sketches()[sketch];

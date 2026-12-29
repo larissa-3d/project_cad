@@ -1992,25 +1992,31 @@ pub fn a_block(test: &str) -> App {
 /// `a_block`, in an application opened on these settings.
 pub fn a_block_with(test: &str, settings: larissa_prefs::Settings) -> App {
     let mut app = open_held_with(test, settings);
-    create_a_part(&mut app, "Bloc");
-    start_a_sketch(&mut app);
-    click(&mut app, "Rectangle (R)");
-    click_at_sketch_point(&mut app, THE_BLOCK_S_CORNERS[0]);
-    click_at_sketch_point(&mut app, THE_BLOCK_S_CORNERS[1]);
-    click_exactly(&mut app, "Extrusion");
-    click_the_button(&mut app, "1");
-    click(&mut app, "Ajout de matière");
-    click_at_sketch_point(&mut app, ON_THE_BLOCK);
-    click(&mut app, "Appliquer");
-    press(&mut app, egui::Key::Escape);
-    finish_the_sketch(&mut app);
-    click_the_button(&mut app, "Esquisse");
-    assert!(
-        !a_sketch_is_open(&app),
-        "the sketch the block was raised from is still being edited, showing {:?}",
-        on_screen(&app),
-    );
+    make_a_block(&mut app);
     app
+}
+
+/// What the hand does for `a_block`, from the home screen of an application
+/// whose canvas is held.
+pub fn make_a_block(app: &mut App) {
+    create_a_part(app, "Bloc");
+    start_a_sketch(app);
+    click(app, "Rectangle (R)");
+    click_at_sketch_point(app, THE_BLOCK_S_CORNERS[0]);
+    click_at_sketch_point(app, THE_BLOCK_S_CORNERS[1]);
+    click_exactly(app, "Extrusion");
+    click_the_button(app, "1");
+    click(app, "Ajout de matière");
+    click_at_sketch_point(app, ON_THE_BLOCK);
+    click(app, "Appliquer");
+    press(app, egui::Key::Escape);
+    finish_the_sketch(app);
+    click_the_button(app, "Esquisse");
+    assert!(
+        !a_sketch_is_open(app),
+        "the sketch the block was raised from is still being edited, showing {:?}",
+        on_screen(app),
+    );
 }
 
 /// The button above the view that reads exactly this: the ribbon's, never a row

@@ -1,7 +1,7 @@
 //! Matter raised from the areas of a sketch, or taken away: straight along its
 //! normal, or turned about an axis.
 
-use larissa_part::{Files, Operation, RevolutionAxis, raises, turns};
+use larissa_part::{Operation, RevolutionAxis, raises, turns};
 use larissa_sketch::{ChosenAxis, Sketch};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -15,7 +15,7 @@ use crate::names;
 use crate::place::Spot;
 use crate::refusal::Refusal;
 use crate::report::Report;
-use crate::session::Session;
+use crate::workplace::Workplace;
 
 /// Raises closed areas of a sketch straight along its normal, into matter added to the part or taken out of it, in one step. Answers the `step` and the `volume` of the whole part in cubic millimetres. Refused when nothing would be added or removed. The step follows its sketch, and its variables, when they change.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -73,8 +73,8 @@ pub(super) fn axis_of(drawing: &Sketch, name: &str) -> Result<RevolutionAxis, Re
 }
 
 impl Carried for Extrude {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let document = attempt.document();
             let sketch = names::sketch(document, self.sketch)?;
             let areas = areas::asked(document, sketch, self.areas.as_deref())?;
@@ -92,8 +92,8 @@ impl Carried for Extrude {
 }
 
 impl Carried for Revolve {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let document = attempt.document();
             let sketch = names::sketch(document, self.sketch)?;
             let areas = areas::asked(document, sketch, self.areas.as_deref())?;

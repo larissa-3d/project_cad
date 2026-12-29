@@ -35,6 +35,11 @@ back. A message too long for the room left is cut short, the whole of it on
 hover. The home screen has no pill: its errors stand in a red bar along the
 bottom.
 
+While a model works on the part, a pill at the top of the view says « Un modèle
+travaille sur cette pièce », with « Arrêter »; stopped, it reads « Modèle
+arrêté », with « Laisser continuer ». It stands beside the pill of an open
+sketch, or under it in a narrow view, and goes when the model does.
+
 At the bottom right of the view, the view bar carries « Recadrer », « Vue en
 coupe », « Matière devant » and the cursor's coordinates; see
 [viewport.md](viewport.md).

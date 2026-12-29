@@ -3,7 +3,7 @@
 
 use std::num::NonZeroUsize;
 
-use larissa_part::{Files, PartDocument};
+use larissa_part::PartDocument;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -12,8 +12,8 @@ use super::Carried;
 use crate::describing;
 use crate::refusal::Refusal;
 use crate::report::Report;
-use crate::session::Session;
 use crate::steps;
+use crate::workplace::Workplace;
 
 /// Takes back the last things done to the part, whoever did them, one command at a time; a section and a change of a circular pattern count, though they take no step number. They can be redone until something else is done. Answers `undone`, what went, the last first, each its `kind` and its `step` when it has one; `steps_in_effect`, the number of the last step left; and `steps_to_redo`, how many times redo can go.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -36,15 +36,15 @@ pub struct GoBackToStep {
     step: usize,
 }
 
-/// Rewrites the history as the steps that still describe the part, which stays as it is: what was moved, erased or changed on the way is no longer told. This cannot be undone, and nothing taken back can be redone (redo) any more. The steps are numbered again, and the points, lines and curves of a sketch may change names: read describe_part and describe_sketch again. A drawing may take more steps than before, a rectangle coming back side by side. Answers `steps_before` and `steps_in_effect`, how many steps were in effect and how many are now.
+/// Rewrites the history as the steps that still describe the part, which stays as it is: what was moved, erased or changed on the way is no longer told. This cannot be undone, and nothing taken back can be redone (redo) any more. The steps are numbered again, and the points, lines and curves of a sketch may change names: read describe_part and describe_sketch again. A drawing may take more steps than before, a rectangle coming back side by side. Answers `steps_before` and `steps_in_effect`, how many steps were in effect and how many are now. Refused on a part open in the application, where the user alone compacts it.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CompactHistory {}
 
 impl Carried for Undo {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
         let asked = self.times.map_or(1, NonZeroUsize::get);
-        session.change(|attempt| {
+        workplace.change(|attempt| {
             let applied = attempt.document().history.applied();
             let left = attempt.go_to(applied.saturating_sub(asked));
             let possible = applied - left;
@@ -58,8 +58,8 @@ impl Carried for Undo {
 }
 
 impl Carried for Redo {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             if !attempt.document().history.can_redo() {
                 return Err(Refusal::NothingToRedo);
             }
@@ -71,8 +71,8 @@ impl Carried for Redo {
 }
 
 impl Carried for GoBackToStep {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let line = steps::line(attempt.document(), self.step)?;
             if line.current {
                 return Err(Refusal::AlreadyAtStep(self.step));
@@ -84,8 +84,9 @@ impl Carried for GoBackToStep {
 }
 
 impl Carried for CompactHistory {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.may_compact()?;
+        workplace.change(|attempt| {
             let document = attempt.document();
             if !document.history.can_compact() {
                 return Err(Refusal::NothingToCompact);

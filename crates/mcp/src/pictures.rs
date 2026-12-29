@@ -6,10 +6,12 @@ use larissa_part::{PartDocument, Picture};
 use larissa_sketch::DimensionTarget;
 use larissa_solid::{EdgeName, VertexName};
 use schemars::JsonSchema;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
+
+use crate::base64;
 
 /// Whence the part is looked at, by the faces of the orientation cube.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum View {
     /// From -y: x runs right and z up.
@@ -123,8 +125,9 @@ impl Pictures for NothingToDrawWith {
 }
 
 /// A picture on its way to the model, beside the report.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Shown {
     pub view: View,
+    #[serde(with = "base64")]
     pub png: Vec<u8>,
 }

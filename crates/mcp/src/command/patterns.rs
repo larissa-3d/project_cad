@@ -1,7 +1,7 @@
 //! Copies laid round a point, or in rows.
 
 use larissa_part::history::RepeatsAsked;
-use larissa_part::{Files, Formula, Operation, PartDocument};
+use larissa_part::{Formula, Operation, PartDocument};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::json;
@@ -14,8 +14,8 @@ use crate::measures::Size;
 use crate::names;
 use crate::refusal::Refusal;
 use crate::report::{Note, Report};
-use crate::session::Session;
 use crate::steps;
+use crate::workplace::Workplace;
 
 /// Repeats things of a sketch round a point, in one step. Give angle_between or total_angle, one of the two. The copies are drawn once and hold no rule to the originals. More copies than a full turn holds are brought down to it, and a note `capped` says so. Answers with the `step` it is, which change_circular_pattern takes.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -36,8 +36,8 @@ pub struct CircularPattern {
 }
 
 impl Carried for CircularPattern {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let document = attempt.document();
             let sketch = names::sketch(document, self.sketch)?;
             let drawing = &document.sketches()[sketch];
@@ -116,8 +116,8 @@ pub struct RectangularPattern {
 }
 
 impl Carried for RectangularPattern {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let document = attempt.document();
             let sketch = names::sketch(document, self.sketch)?;
             let drawing = &document.sketches()[sketch];

@@ -1,8 +1,8 @@
 //! Shapes moved whole, a side pulled across, and shapes turned.
 
 use glam::DVec2;
+use larissa_part::Operation;
 use larissa_part::dragging::{group_operation, reshaped, side_operation, turn_operation};
-use larissa_part::{Files, Operation};
 use larissa_sketch::{LengthOutcome, PointId, Selection, SideDrag, Sketch, Turn};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -15,7 +15,7 @@ use crate::names;
 use crate::place::{FALLS_ON, Place, Spot};
 use crate::refusal::Refusal;
 use crate::report::Report;
-use crate::session::Session;
+use crate::workplace::Workplace;
 
 /// How far off square to a line a move of it may be, as a share of the move: a
 /// model writes rounded numbers.
@@ -34,8 +34,8 @@ pub struct MoveElements {
 }
 
 impl Carried for MoveElements {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let document = attempt.document();
             let sketch = names::sketch(document, self.sketch)?;
             let before = &document.sketches()[sketch];
@@ -75,8 +75,8 @@ pub struct MoveLine {
 }
 
 impl Carried for MoveLine {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let document = attempt.document();
             let sketch = names::sketch(document, self.sketch)?;
             let before = &document.sketches()[sketch];
@@ -137,8 +137,8 @@ pub struct TurnElements {
 }
 
 impl Carried for TurnElements {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let document = attempt.document();
             let sketch = names::sketch(document, self.sketch)?;
             let before = &document.sketches()[sketch];

@@ -10,6 +10,7 @@
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 
 use chrono::{DateTime, Utc};
 use glam::DVec2;
@@ -21,11 +22,17 @@ use serde_json::{Value, json};
 
 pub const FOLDER: &str = "/parts";
 
+/// What happened, in order: `read` and `written`, of any file, and `asked`, an
+/// application being asked what is open.
+pub type Journal = Arc<Mutex<Vec<&'static str>>>;
+
 struct Inner {
+    journal: Journal,
     files: InMemoryFiles,
     refusing_writes: Cell<bool>,
     writes: Cell<usize>,
     once_read: RefCell<Option<(PathBuf, Vec<u8>)>>,
+    links: RefCell<Vec<(PathBuf, PathBuf)>>,
 }
 
 /// One disk, shared by every model at work on it, and by the test.
@@ -35,11 +42,26 @@ pub struct Disk(Rc<Inner>);
 impl Disk {
     pub fn empty() -> Self {
         Self(Rc::new(Inner {
+            journal: Journal::default(),
             files: InMemoryFiles::default(),
             refusing_writes: Cell::new(false),
             writes: Cell::new(0),
             once_read: RefCell::default(),
+            links: RefCell::default(),
         }))
+    }
+
+    /// `link` leads to the file at `path` from now on, as another spelling of
+    /// it, a relative path or a link would.
+    pub fn link(&self, link: &str, path: &Path) {
+        let named = (PathBuf::from(link), path.to_path_buf());
+        self.0.links.borrow_mut().push(named);
+    }
+
+    fn led_to(&self, path: &Path) -> PathBuf {
+        let links = self.0.links.borrow();
+        let found = links.iter().find(|(link, _)| link == path);
+        found.map_or(path, |(_, to)| to).to_path_buf()
     }
 
     pub fn refuse_writes(&self, refusing: bool) {
@@ -51,6 +73,15 @@ impl Disk {
         self.0.writes.get()
     }
 
+    pub fn journal(&self) -> Journal {
+        self.0.journal.clone()
+    }
+
+    fn note(&self, what: &'static str) {
+        let mut journal = self.0.journal.lock().expect("the journal");
+        journal.push(what);
+    }
+
     /// The next read of `path` finds what is there, and something else writes
     /// `bytes` over it right after: a file changed while a command computes.
     pub fn change_once_read(&self, path: &Path, bytes: Vec<u8>) {
@@ -60,6 +91,9 @@ impl Disk {
 
 impl Files for Disk {
     fn read(&self, path: &Path) -> Result<Vec<u8>, FileError> {
+        self.note("read");
+        let led_to = self.led_to(path);
+        let path = led_to.as_path();
         let found = self.0.files.read(path)?;
         let waiting = self.0.once_read.take();
         match waiting {
@@ -73,14 +107,19 @@ impl Files for Disk {
         match self.0.refusing_writes.get() {
             true => Err(FileError::Refused(path.to_path_buf())),
             false => {
+                self.note("written");
                 self.0.writes.set(self.0.writes.get() + 1);
-                self.0.files.write(path, bytes)
+                self.0.files.write(&self.led_to(path), bytes)
             }
         }
     }
 
     fn exists(&self, path: &Path) -> bool {
-        self.0.files.exists(path)
+        self.0.files.exists(&self.led_to(path))
+    }
+
+    fn is_same_file(&self, one: &Path, other: &Path) -> bool {
+        self.led_to(one) == self.led_to(other)
     }
 }
 

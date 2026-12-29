@@ -31,7 +31,7 @@ larissa_app  ──►  larissa_part  ──►  larissa_sketch
 | `larissa_part` | document, history, persistence of a part | both domains |
 | `larissa_prefs` | theme, shortcuts, toolbar, profiles, recents | `serde`, `chrono` |
 | `larissa_migrate` | the chain that brings an older file to the current version | `serde_json` |
-| `larissa_mcp` | the commands a model gives, and the server that hears them | `larissa_part`, both domains, `rmcp` |
+| `larissa_mcp` | the commands a model gives, the server that hears them, and what it asks of the application running beside it | `larissa_part`, both domains, `rmcp` |
 | `larissa_app` | desktop shell, routing between modes | everything |
 
 An arrow to the left is forbidden: `larissa_sketch` will never know `larissa_part`,

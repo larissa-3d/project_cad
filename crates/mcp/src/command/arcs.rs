@@ -1,6 +1,5 @@
 //! Arcs, always from the start round to the end, counter-clockwise.
 
-use larissa_part::Files;
 use larissa_part::shapes;
 use larissa_sketch::construct::circumcentre;
 use larissa_sketch::{ArcMode, ArcSoFar, arc_from};
@@ -12,7 +11,7 @@ use crate::names;
 use crate::place::{Landed, Place, Spot};
 use crate::refusal::Refusal;
 use crate::report::Report;
-use crate::session::Session;
+use crate::workplace::Workplace;
 
 /// Draws an arc of a circle by its centre, the place it starts at and the direction it ends in, running counter-clockwise from its start. The end is brought back onto the circle the start fixes, so only its direction from the centre counts; an end given by `point` or held `on` something has to be where the arc ends, and is refused otherwise. A point already at the centre, the start or the end is joined.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -32,8 +31,8 @@ pub struct DrawArc {
 }
 
 impl Carried for DrawArc {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let sketch = names::sketch(attempt.document(), self.sketch)?;
             let landed = Landed::of(
                 attempt.document(),
@@ -82,8 +81,8 @@ pub struct DrawArcThrough {
 }
 
 impl Carried for DrawArcThrough {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let sketch = names::sketch(attempt.document(), self.sketch)?;
             let landed = Landed::of(
                 attempt.document(),

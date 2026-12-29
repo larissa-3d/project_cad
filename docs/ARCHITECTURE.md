@@ -56,7 +56,9 @@ The dependencies go one way only, and each crate is one context since #26 and
 - `larissa_mcp`: the commands a model gives to build a part, and the server that
   hears them over the Model Context Protocol. Depends on `larissa_part` and the
   two domains, never on the interface. The application's own binary serves it,
-  started with `--mcp`. See [its page](agents/mcp/README.md).
+  started with `--mcp`, and the running application is reached by it through a
+  socket of the machine, never the network. See [its page](agents/mcp/README.md)
+  and [what the two say](agents/mcp/beside_the_application.md).
 - `larissa_app`: the desktop application shell (`eframe`). Holds the state of the
   application and the routing between screens and modes.
 

@@ -9,6 +9,9 @@ Back to the [index](../README.md).
 - [`connecting_claude_code.md`](connecting_claude_code.md): read it to connect
   Claude Code to the application, and to know what a model can do and what is
   left out.
+- [`beside_the_application.md`](beside_the_application.md): read it for a part
+  open on the screen of the application, what the two processes say, and what
+  the user selected.
 
 ## How the crate is cut
 
@@ -22,7 +25,7 @@ Back to the [index](../README.md).
 | Such a step changed in place: an extrusion, a revolution, a blend of edges | `mcp/src/command/` | `changing_matter`; `ChangeEdgeBlend`, over `PartDocument::edges_before`, `step_reopened` and `blend_stands_as` |
 | A step of matter tried, new or changed: refused when it cannot be built or changes nothing, answered with its step and the volume | `mcp/src/matter.rs` | `raised`, `laid`, `raised_again`, `laid_again`, over `larissa_part::same_matter` and `PartDocument::volume_without` |
 | The part made, opened, made from an import, and those there are to open | `mcp/src/command/part.rs`, `mcp/src/session.rs` | `CreatePart`, `OpenPart`, `MakeImportEditable`, `ListParts`, over `PartDocument::imported`, `imported_stl`, `made_editable_in` and `larissa_part::library::read` |
-| The part written out as a STEP or an STL file | `mcp/src/command/exporting.rs` | `ExportStep`, `ExportStl`, `Session::export`, over `larissa_part::Fineness` |
+| The part written out as a STEP or an STL file | `mcp/src/command/exporting.rs` | `ExportStep`, `ExportStl`, `Workplace::export`, over `larissa_part::Fineness` |
 | Why a file is not opened, an import not made editable, a part not exported, a sentence for each case | `mcp/src/file_words.rs`, `mcp/src/not_made_editable.rs`, `mcp/src/not_exported.rs` | `FileWhy`, `StepWhy`, `StlWhy`, `NotMadeEditable`, `NotExported` |
 | The sections kept, changed and deleted, and what they are called | `mcp/src/command/sections.rs`, `mcp/src/section_names.rs` | `SaveSection`, `ChangeSection`, `DeleteSection`, over `larissa_part::middle_of`, `to_the_middle` and `pivot_of` |
 | Undo, redo, going back to a step, compacting | `mcp/src/command/history.rs` | `Undo`, `Redo`, `GoBackToStep`, `CompactHistory` |
@@ -35,17 +38,19 @@ Back to the [index](../README.md).
 | Which cut the values given are of, and their names both ways | `mcp/src/cut_values.rs` | `CutValues::read`, `named`, `CutKind` |
 | What the mirror and the patterns share: the things copied with their ends, a whole count, the angle between copies or in total, the cap at a full turn, the names laid | `mcp/src/copies.rs` | `originals`, `Count`, `Angle`, `within_a_turn`, `laid` |
 | What left a sketch besides what was asked | `mcp/src/gone.rs` | `besides` |
-| The open part, a command tried on a copy then kept and saved, or dropped; one that only looks | `mcp/src/session.rs` | `Session::carry_out`, `Session::change`, `Session::look` |
-| A command called off while it runs: nothing more of it is written | `mcp/src/called_off.rs` | `Session::carry_out_unless`, `WhileWanted` |
+| Where a command is done, on the screen or in the file, from one side to the other when the user opens or closes the part meanwhile | `mcp/src/session.rs` | `Session::carry_out`, `Session::with_application`, `Open` |
+| What a command asks of the part it works on, whichever of the two it is; a copy tried, then kept or dropped | `mcp/src/workplace.rs` | `Workplace::change`, `look`, `export`, `selection`; `tried` |
+| The part in its file: read, tried on, saved; and what is about files, which the application is never given | `mcp/src/session/in_the_file.rs` | `Workplace` for `Session` |
+| A command called off while it runs, or that the application no longer lets write: nothing more of it is written | `mcp/src/called_off.rs` | `Session::carry_out_unless`, `OnceLet` |
 | The most a model may give: a length, the copies of a pattern, and a variable either is written from | `mcp/src/ceilings.rs` | `within_reach`, `few_enough`, `once_changed` |
-| The copy a command works on, its operations folded into one step; the report of a shape, with the rules it laid and the points it joined | `mcp/src/attempt.rs` | `Attempt::apply`, `drawn_in`, `shape_drawn_in`, `go_to` |
+| The copy a command works on, its operations folded into one step signed as a model's; the report of a shape, with the rules it laid and the points it joined | `mcp/src/attempt.rs` | `Attempt::apply`, `drawn_in`, `shape_drawn_in`, `go_to`, `kept` |
 | What a command did besides: a scale defined, a later step broken or not built, a section that lost its face, a blend reduced, a pattern brought to a full turn, a corner cut with no room left, areas a step of matter lost, left out or took for others; and the volume, once what the matter stands on changed | `mcp/src/consequences.rs` | `between` |
 | The variables: made, written again, renamed, deleted, and read back with what uses each | `mcp/src/command/variables.rs`, `describing/variables.rs` | `SetVariable`, `RenameVariable`, `DeleteVariable`, `DescribeVariables`; `Attempt::change_variable` asks `PartDocument::change_variable` |
 | What a use of a variable or a size it would break is called, and why a name does not do | `mcp/src/variable_words.rs` | `used_by`, `broken`, `NameWhy` |
 | The file beside the open part, whether something else changed it, and whether what is to be written reads back | `mcp/src/on_disk.rs` | `OnDisk::as_last_seen`, `read_again_if_changed`, `save` |
 | A sketch read back: points, lines, curves, corner cuts, patterns, mirrors, areas, rules, dimensions, freedom | `mcp/src/describing.rs` | `describing::sketch`, `describing/rules.rs`, `describing/cuts.rs`, `describing/copies.rs` |
 | The whole part in one text, a line for each thing | `mcp/src/command/looking.rs`, `mcp/src/describing/told.rs` | `ReadPart`, `describing::told` |
-| The part looked at in pictures: which views, which names, which sketches, what is lit | `mcp/src/command/looking.rs` | `LookAtPart`, `Session::look_with` |
+| The part looked at in pictures: which views, which names, which sketches, what is lit | `mcp/src/command/looking.rs` | `LookAtPart`, `Workplace::look_with` |
 | What a view is told to show, its long lists cut and counted | `mcp/src/command/looking/listed.rs` | `told` |
 | What draws those pictures and the thumbnail, asked and never known: the port, held by `larissa_app::picture::Photographer` | `mcp/src/pictures.rs` | `Pictures`, `Asked`, `Taken`, `Thing`, `View` |
 | Why nothing is shown, a sentence for each case | `mcp/src/not_shown.rs` | `NotShown` |
@@ -55,7 +60,7 @@ Back to the [index](../README.md).
 | What a command answers: names and named cases | `mcp/src/report.rs` | `Report`, `Note` |
 | A report as the blocks the protocol carries: the text, then each picture after the line that says its view | `mcp/src/content.rs` | `content::of` |
 | What a client is told when it connects: each field of a report and each note, by its `///` | `mcp/src/instructions.rs` | `instructions` |
-| Why it was refused, as a sentence | `mcp/src/refusal.rs` | `Refusal` |
+| Why it was refused, as a sentence | `mcp/src/refusal.rs`, `mcp/src/bad_formula.rs` | `Refusal`, `BadFormula` |
 | The protocol, by the official SDK `rmcp`, and the thread the commands are carried out on | `mcp/src/server.rs` | `serve`, `carry_out_in_turn` |
 
 ## Adding a command
@@ -64,10 +69,15 @@ Back to the [index](../README.md).
    arguments: `Deserialize`, `JsonSchema` and `deny_unknown_fields`. Its `///`
    is the description the model reads, and each field's `///` is the field's.
 2. Implement `Carried` for it. A command that changes the part does it inside
-   `session.change(|attempt| …)`: check every name through `names` first, since
+   `workplace.change(|attempt| …)`: check every name through `names` first, since
    the part does not check an id and may panic on one; then `attempt.apply`,
    read the outcome, and answer with a `Report` or a `Refusal`.
+   One that changes nothing says `ONLY_LOOKS`, one about the files there are
+   `IS_ABOUT_FILES`; one that says neither is taken for a change.
 3. Add its line to `commands!`, in `command.rs`. It is then listed and handled.
+4. An argument that takes the name of a face, an edge, a corner or a thing drawn
+   goes by a word of `OF_A_THING`, in `selection.rs`: without it, `selected` is
+   not read there.
 
 ## What must not break
 
@@ -131,7 +141,7 @@ Back to the [index](../README.md).
   as to a drawing.
 - `describe_part` replays a part opened on its cached geometry, once a call: the
   cache does not hold which steps are broken.
-- A reference is refused every change in `Session::change`, before anything else
+- A reference is refused every change by `workplace::changeable`, before anything else
   is looked at. It is read whole: `describe_body` and `measure` name the faces,
   the edges and the corners of all its bodies, running on from one to the next.
 - An export is no step and changes neither the part nor its file. It is never

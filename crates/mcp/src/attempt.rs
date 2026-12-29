@@ -98,7 +98,7 @@ impl<'a> Attempt<'a> {
     }
 
     /// The part the attempt leaves, everything it recorded folded into one
-    /// step, and what that did beyond the drawing itself.
+    /// step signed as a model's, and what that did beyond the drawing itself.
     pub fn kept(mut self) -> (PartDocument, Consequences) {
         if self.recorded == 0 {
             return (self.document, Consequences::default());
@@ -107,6 +107,7 @@ impl<'a> Attempt<'a> {
         // held what had been undone until the first operation dropped it.
         let opened = self.before.history.applied();
         self.document.history.fold_into_one_gesture(opened);
+        self.document.history.sign_as_a_model(opened);
         let besides = consequences::between(self.before, &self.document);
         (self.document, besides)
     }

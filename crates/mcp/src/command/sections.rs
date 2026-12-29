@@ -5,7 +5,7 @@
 use glam::DVec3;
 use larissa_part::history::{FaceAnchor, SectionAsked, SideDrawing};
 use larissa_part::{
-    Files, Operation, PartDocument, SavedSection, middle_of, pivot_kept_on, pivot_of, to_the_middle,
+    Operation, PartDocument, SavedSection, middle_of, pivot_kept_on, pivot_of, to_the_middle,
 };
 use larissa_sketch::WorkPlane;
 use schemars::JsonSchema;
@@ -20,7 +20,7 @@ use crate::names;
 use crate::refusal::Refusal;
 use crate::report::Report;
 use crate::section_names;
-use crate::session::Session;
+use crate::workplace::Workplace;
 
 /// How the matter on one side of a section is drawn.
 #[derive(Clone, Copy, Debug, Deserialize, JsonSchema)]
@@ -146,8 +146,8 @@ fn lies(document: &PartDocument, section: usize) -> Option<Value> {
 }
 
 impl Carried for SaveSection {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let document = attempt.document();
             let start = started(document, self.plane, self.face.as_deref(), None)?
                 .ok_or(Refusal::PlaneOrFace)?;
@@ -228,8 +228,8 @@ fn as_it_stands(kept: &SavedSection) -> SectionAsked {
 }
 
 impl Carried for ChangeSection {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let document = attempt.document();
             let kept = section_names::section(document, self.section)?;
             if self.gives_nothing() {
@@ -252,8 +252,8 @@ impl Carried for ChangeSection {
 }
 
 impl Carried for DeleteSection {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let document = attempt.document();
             let section = section_names::section(document, self.section)?.id;
             if document.is_stood_on(section) && self.leave_sketches != Some(true) {

@@ -64,6 +64,35 @@ pub(crate) fn thing(bodies: &[Body], name: &str) -> Result<Thing, Refusal> {
     })
 }
 
+/// What a face, an edge or a corner is called, or nothing when it is gone, as
+/// for a dimension, which is not of the matter.
+pub(crate) fn of_thing(bodies: &[Body], thing: &Thing) -> Option<String> {
+    match thing {
+        Thing::Face { body, face } => {
+            rank_of(bodies, *body, Body::faces, |found| found == face).map(of_face)
+        }
+        Thing::Edge { body, edge } => {
+            rank_of(bodies, *body, Body::edge_names, |found| found == edge).map(of_edge)
+        }
+        Thing::Corner { body, corner } => {
+            rank_of(bodies, *body, corners, |found| found.name == *corner).map(of_corner)
+        }
+        Thing::Dimension { .. } => None,
+    }
+}
+
+/// The rank of something of that body among those of all, as [`nth`] counts.
+fn rank_of<T>(
+    bodies: &[Body],
+    body: usize,
+    listed: impl Fn(&Body) -> Vec<T>,
+    is_it: impl Fn(&T) -> bool,
+) -> Option<usize> {
+    let rank = listed(bodies.get(body)?).iter().position(is_it)?;
+    let before = bodies[..body].iter().map(|body| listed(body).len());
+    Some(before.sum::<usize>() + rank)
+}
+
 fn nth<T>(bodies: &[Body], rank: usize, listed: impl Fn(&Body) -> Vec<T>) -> Option<(usize, T)> {
     let mut before = rank;
     for (body, listed) in bodies.iter().map(listed).enumerate() {

@@ -1,6 +1,6 @@
 //! The shapes drawn in a sketch.
 
-use larissa_part::{Files, Operation};
+use larissa_part::Operation;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -9,7 +9,7 @@ use crate::names;
 use crate::place::Place;
 use crate::refusal::Refusal;
 use crate::report::Report;
-use crate::session::Session;
+use crate::workplace::Workplace;
 
 /// Draws a straight line between two places of a sketch. An end laid on a point already there joins it, and one laid on a curve or an axis is held on it.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -25,8 +25,8 @@ pub struct DrawLine {
 }
 
 impl Carried for DrawLine {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let sketch = names::sketch(attempt.document(), self.sketch)?;
             let start = self.from.landing(attempt.document(), sketch)?;
             let end = self.to.landing(attempt.document(), sketch)?;

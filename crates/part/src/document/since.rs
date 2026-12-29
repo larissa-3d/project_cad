@@ -54,6 +54,13 @@ struct Raised<'a> {
 }
 
 impl PartDocument {
+    /// Whether nothing was done to the part since `before`: nothing recorded
+    /// nor undone, no section shown or hidden by hand. What it carries for the
+    /// library, its picture, is not asked.
+    pub fn is_unchanged_since(&self, before: &Self) -> bool {
+        self.history == before.history && self.section_choices == before.section_choices
+    }
+
     /// What the last thing done to this part did besides, `before` being the
     /// same part before it.
     pub fn since(&self, before: &Self) -> Since {

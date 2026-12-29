@@ -1,7 +1,7 @@
 //! Curves cut where the drawing meets them: a stretch taken out, or a point
 //! dropped at a crossing.
 
-use larissa_part::{Files, Operation, Outcome, trim_at};
+use larissa_part::{Operation, Outcome, trim_at};
 use larissa_sketch::{Crossing, Element, PointId, RulePick, Sketch};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -14,7 +14,7 @@ use crate::names;
 use crate::place::{NAMED_AND_NEAR, Spot};
 use crate::refusal::Refusal;
 use crate::report::{Note, Report};
-use crate::session::Session;
+use crate::workplace::Workplace;
 
 /// Takes out of a line, an arc, a circle or an ellipse the stretch a place falls in, between the points sitting on either side of it: ends, and points held on it or drawn on it. A curve with no point on it goes whole. Curves that merely cross it do not stop the stretch: split the crossing or draw a point there first. What is left of a line or an arc has new names, and what is left of a circle is an arc: describe the sketch again before naming them. A note `also_lost` counts the rules and dimensions that nothing left could carry.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -29,8 +29,8 @@ pub struct Trim {
 }
 
 impl Carried for Trim {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let document = attempt.document();
             let sketch = names::sketch(document, self.sketch)?;
             let before = document.sketches()[sketch].clone();
@@ -72,8 +72,8 @@ pub struct Split {
 }
 
 impl Carried for Split {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let document = attempt.document();
             let sketch = names::sketch(document, self.sketch)?;
             let before = document.sketches()[sketch].clone();

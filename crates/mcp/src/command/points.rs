@@ -1,6 +1,6 @@
 //! A point, and a line drawn out from its middle.
 
-use larissa_part::{Files, Operation, PointRef};
+use larissa_part::{Operation, PointRef};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -10,7 +10,7 @@ use crate::place::Landed;
 use crate::place::Place;
 use crate::refusal::Refusal;
 use crate::report::Report;
-use crate::session::Session;
+use crate::workplace::Workplace;
 
 /// Lays a point in a sketch. Laid on a curve or an axis, it is held there; laid on nothing, it is free. It is refused where a point is already.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -23,8 +23,8 @@ pub struct DrawPoint {
 }
 
 impl Carried for DrawPoint {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let sketch = names::sketch(attempt.document(), self.sketch)?;
             let landing = self.at.landing(attempt.document(), sketch)?;
             let (position, on) = match landing.refers_to {
@@ -62,8 +62,8 @@ pub struct DrawSymmetricLine {
 }
 
 impl Carried for DrawSymmetricLine {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let sketch = names::sketch(attempt.document(), self.sketch)?;
             let landed = Landed::of(attempt.document(), sketch, &[&self.middle, &self.end])?;
             if landed.given(0).is_at(landed.given(1)) {

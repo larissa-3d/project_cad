@@ -1,7 +1,7 @@
 //! Looking at the part: as a text that names everything, and as pictures with
 //! the same names written on them. Neither changes anything.
 
-use larissa_part::{Files, PartDocument};
+use larissa_part::PartDocument;
 use larissa_sketch::{Element, Sketch};
 use larissa_solid::Body;
 use schemars::JsonSchema;
@@ -19,7 +19,7 @@ use crate::not_shown::NotShown;
 use crate::pictures::{Asked, Named, Pictures, Shown, Taken, Thing, View};
 use crate::refusal::Refusal;
 use crate::report::Report;
-use crate::session::Session;
+use crate::workplace::Workplace;
 
 /// Tells the whole part in one short text, a line for each thing, and changes nothing: the best way to start on a part, or to look at it again after a change. In order: its steps, with those undone, broken or not built; its variables; its sketches, how each lies and what holds its dimensions; the matter, its volume and size; its faces, each with its kind, a place on it, its normal, its area and the step that made it; its edges, each with its two ends, its length and the faces it lies between. Millimetres and degrees. Every name in it is one the commands take, and those of the faces and edges are of the part as it stands now. Of a part of hundreds of faces it says how many are left out. For more: describe_sketch gives the points, lines and rules of a sketch, describe_body the corners.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -27,8 +27,10 @@ use crate::session::Session;
 pub struct ReadPart {}
 
 impl Carried for ReadPart {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.look(|document| Ok(Report::answering(Value::String(describing::told(document)))))
+    const ONLY_LOOKS: bool = true;
+
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.look(|document| Ok(Report::answering(Value::String(describing::told(document)))))
     }
 }
 
@@ -57,8 +59,10 @@ pub struct LookAtPart {
 }
 
 impl Carried for LookAtPart {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.look_with(|document, pictures| self.shown(document, pictures))
+    const ONLY_LOOKS: bool = true;
+
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.look_with(|document, pictures| self.shown(document, pictures))
     }
 }
 

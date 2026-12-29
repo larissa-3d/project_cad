@@ -1,6 +1,6 @@
 //! Values put on what is drawn, and where they are written.
 
-use larissa_part::{DimensionOutcome, Files, Operation, Outcome, TypedValue};
+use larissa_part::{DimensionOutcome, Operation, Outcome, TypedValue};
 use larissa_sketch::{
     DimensionPick, DimensionTarget, Element, LengthOutcome, RulePick, Sketch, point_and_trait,
     two_traits,
@@ -16,7 +16,7 @@ use crate::names;
 use crate::place::{Spot, hung_on_a_cut};
 use crate::refusal::Refusal;
 use crate::report::{Note, Report};
-use crate::session::Session;
+use crate::workplace::Workplace;
 
 mod which_angle;
 
@@ -72,8 +72,8 @@ pub struct SetDimension {
 }
 
 impl Carried for SetDimension {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let sketch = names::sketch(attempt.document(), self.sketch)?;
             let (picks, hung) = self.picks(attempt, sketch)?;
             let document = attempt.document();
@@ -285,8 +285,8 @@ pub struct MoveDimension {
 }
 
 impl Carried for MoveDimension {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let document = attempt.document();
             let sketch = names::sketch(document, self.sketch)?;
             let drawing = &document.sketches()[sketch];

@@ -1,7 +1,6 @@
 //! Circles, whichever way they are pointed at.
 
 use glam::DVec2;
-use larissa_part::Files;
 use larissa_part::shapes::{self, Drawn};
 use larissa_sketch::construct::circumcentre;
 use larissa_sketch::{CircleMode, Found, SegmentId, Sketch, circle_from};
@@ -14,7 +13,7 @@ use crate::names;
 use crate::place::{Landed, Place};
 use crate::refusal::Refusal;
 use crate::report::Report;
-use crate::session::Session;
+use crate::workplace::Workplace;
 
 /// Draws a circle by its centre and its radius. A point of its rim is kept at the centre's right, so the circle can be grabbed and resized by it. A centre laid on a point already there joins it.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -32,8 +31,8 @@ pub struct DrawCircle {
 }
 
 impl Carried for DrawCircle {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let sketch = names::sketch(attempt.document(), self.sketch)?;
             let document = attempt.document();
             let landed = Landed::of(document, sketch, &[&self.center])?;
@@ -84,8 +83,8 @@ pub struct DrawCircleThrough {
 }
 
 impl Carried for DrawCircleThrough {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let sketch = names::sketch(attempt.document(), self.sketch)?;
             let document = attempt.document();
             if !(2..=3).contains(&self.points.len()) {
@@ -155,8 +154,8 @@ pub struct DrawTangentCircle {
 }
 
 impl Carried for DrawTangentCircle {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let sketch = names::sketch(attempt.document(), self.sketch)?;
             let document = attempt.document();
             if !(2..=3).contains(&self.tangent_to.len()) {

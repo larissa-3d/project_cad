@@ -5,6 +5,7 @@
 //! reaches the part.
 
 use glam::DVec3;
+use larissa_mcp::Thing;
 use larissa_part::{PartDocument, Shown};
 use larissa_prefs::config::UnitDisplay;
 use larissa_solid::{Body, EdgeName, Element, VertexName};
@@ -27,6 +28,9 @@ pub(crate) struct PartMeasure {
     /// The vertex or edge a distance started from, waiting for the second,
     /// with the rank of its body among those [`measured`].
     pub(crate) first: Option<(usize, Element)>,
+    /// What the last measure was picked on, in the order it was: one thing, or
+    /// the two a distance runs between.
+    pub(crate) picked: Vec<Thing>,
     /// What the view writes of the last measure.
     pub(crate) written: Option<Written>,
     /// What the last measure read, which the palette shows.
@@ -66,6 +70,23 @@ pub(crate) enum Under {
         at: DVec3,
         drawn: Vec<[DVec3; 3]>,
     },
+}
+
+impl Under {
+    /// The same as a model is told of it, on the body of that rank.
+    pub(crate) fn named(&self, body: usize) -> Thing {
+        match self {
+            Self::Vertex { name, .. } => Thing::Corner {
+                body,
+                corner: name.clone(),
+            },
+            Self::Edge(edge) => Thing::Edge {
+                body,
+                edge: edge.clone(),
+            },
+            Self::Face { face, .. } => Thing::Face { body, face: *face },
+        }
+    }
 }
 
 /// A pill the view writes: what it says, the point of the world it stands

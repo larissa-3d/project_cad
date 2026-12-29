@@ -1,7 +1,7 @@
 //! Copies laid across an axis.
 
+use larissa_part::Operation;
 use larissa_part::history::MirrorAsked;
-use larissa_part::{Files, Operation};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -10,7 +10,7 @@ use crate::copies::{laid, originals};
 use crate::names;
 use crate::refusal::Refusal;
 use crate::report::Report;
-use crate::session::Session;
+use crate::workplace::Workplace;
 
 /// Copies things of a sketch to the other side of an axis, in one step. Each copy is held symmetric to its original and follows it. Erasing an original erases its copy.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -25,8 +25,8 @@ pub struct Mirror {
 }
 
 impl Carried for Mirror {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let sketch = names::sketch(attempt.document(), self.sketch)?;
             let drawing = &attempt.document().sketches()[sketch];
             let elements = originals(drawing, &self.elements)?;

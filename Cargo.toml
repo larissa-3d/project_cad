@@ -57,6 +57,10 @@ rmcp = { version = "3.17", default-features = false, features = [
     "server",
     "transport-io",
 ] }
+# How that server reaches the running application: a Unix socket, or a named pipe
+# on Windows, which the standard library does not make.
+interprocess = "2"
+widestring = "1"
 schemars = "1"
 tokio = { version = "1", default-features = false, features = ["rt", "sync"] }
 

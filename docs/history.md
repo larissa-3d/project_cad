@@ -77,7 +77,8 @@ list, one numbered line per operation, its detail under its name; a sketch and
 a volume are named as their rows above name them. Undone steps stay listed,
 dimmed, and the current one stands lit. Clicking a line puts the part back in
 the state it was in just after that step; a sketch's line reopens it from its
-menu, and a link at the foot asks before compacting.
+menu, and a link at the foot asks before compacting. A line a command of a model
+made reads « modèle ».
 
 ## Extrusion in the history
 
@@ -117,7 +118,8 @@ A `.lpart` is a **zip archive**, and no longer a single JSON object:
 └── design/
     ├── history.json              the index: what each step is and what it
     │                             stands on, and which kept sections' eyes
-    │                             were opened or shut by hand
+    │                             were opened or shut by hand, and which
+    │                             operations a model made
     ├── import-0/                 only in a part that stands on a STEP file
     │   ├── steps.json            the name that file had
     │   └── source.step           the file itself, byte for byte
@@ -416,6 +418,26 @@ none.
 
 A part written before this carries no such field and opens with no section set
 by hand, so no version was bumped for it.
+
+### What a model made is named by its operations' numbers
+
+`design/history.json` holds `by_a_model`, the numbers of the operations a
+command of a model made, in the order they were made, beside `variables`. The
+field is absent when there are none, so a part made by hand is written as it
+was before it, and no version was bumped: an older application opens the part
+without its marks.
+
+```json
+{ "steps": [{ "kind": "sketch", "operations": [2, 3, 4] }],
+  "variables": [1, 5], "by_a_model": [3, 5], "applied": 5 }
+```
+
+An operation keeps its author while it is undone, and loses it with its number
+when something new drops it. A gesture folded from several operations is a
+model's as soon as one of them was. A compaction lays the steps again from what
+they are, so it speaks of the step: every line of it is a model's when a model
+made one of the operations in effect under it, a change to a volume or a blend
+included, and a variable is a model's when a model added it or changed it.
 
 ### Earlier versions are not converted
 

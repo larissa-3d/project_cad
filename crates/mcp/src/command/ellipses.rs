@@ -1,6 +1,5 @@
 //! Ellipses, whole or half.
 
-use larissa_part::Files;
 use larissa_part::shapes;
 use larissa_sketch::{EllipseMode, ellipse_from};
 use schemars::JsonSchema;
@@ -11,7 +10,7 @@ use crate::names;
 use crate::place::{Landed, Place};
 use crate::refusal::Refusal;
 use crate::report::Report;
-use crate::session::Session;
+use crate::workplace::Workplace;
 
 /// Draws a whole ellipse by its centre, the end of its first axis and how far its second axis reaches. Both axes are laid with it as construction lines, named in the report. A centre or an axis end laid on a point already there joins it.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
@@ -31,8 +30,8 @@ pub struct DrawEllipse {
 }
 
 impl Carried for DrawEllipse {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let sketch = names::sketch(attempt.document(), self.sketch)?;
             let landed = Landed::of(
                 attempt.document(),
@@ -74,8 +73,8 @@ pub struct DrawHalfEllipse {
 }
 
 impl Carried for DrawHalfEllipse {
-    fn carried_out<F: Files>(self, session: &mut Session<F>) -> Result<Report, Refusal> {
-        session.change(|attempt| {
+    fn carried_out(self, workplace: &mut impl Workplace) -> Result<Report, Refusal> {
+        workplace.change(|attempt| {
             let sketch = names::sketch(attempt.document(), self.sketch)?;
             let landed = Landed::of(
                 attempt.document(),

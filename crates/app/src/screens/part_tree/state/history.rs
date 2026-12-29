@@ -38,8 +38,8 @@ pub struct HistoryLine {
     pub blend: Option<(usize, BlendShape)>,
     /// What a pattern laying a full turn short of its count says of itself.
     pub capped: Option<String>,
-    /// What an action opening a step is marked with in a part made from an
-    /// import; nothing on one recorded under the step already open.
+    /// The quiet words on the line: that a model made the action, and that it
+    /// opens a step in a part made from an import. Nothing when neither holds.
     pub mark: Option<String>,
 }
 
@@ -134,7 +134,13 @@ impl History {
                     .number_at(step)
                     .and_then(|number| document.capped_at(number))
                     .map(|capped| wording::pattern::step_capped(lang, capped)),
-                mark: StepKind::opened_by(operation).and_then(|_| experimental.clone()),
+                mark: mark(
+                    document
+                        .history
+                        .is_by_a_model(step)
+                        .then(|| lang.t("part_tree.history.by_a_model")),
+                    StepKind::opened_by(operation).and_then(|_| experimental.clone()),
+                ),
             });
         }
         let actions = counted(lang, lines.len());
@@ -147,6 +153,12 @@ impl History {
         let count = document.history.lines().count();
         (count > 0).then(|| counted(lang, count))
     }
+}
+
+/// « modèle · expérimental »: the words a line is marked with, in one.
+fn mark(by_a_model: Option<String>, experimental: Option<String>) -> Option<String> {
+    let words: Vec<String> = by_a_model.into_iter().chain(experimental).collect();
+    (!words.is_empty()).then(|| words.join(" · "))
 }
 
 fn counted(lang: &Catalogue, count: usize) -> String {

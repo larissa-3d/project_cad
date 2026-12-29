@@ -18,14 +18,20 @@ egui.workspace = true
 egui-wgpu.workspace = true
 egui_extras.workspace = true
 glam.workspace = true
+interprocess.workspace = true
 rfd.workspace = true
 rustls.workspace = true
 semver.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 trash.workspace = true
 ureq.workspace = true
 wgpu.workspace = true
 winit.workspace = true
+
+# How `interprocess` is told who may open a pipe.
+[target.'cfg(windows)'.dependencies]
+widestring.workspace = true
 
 [features]
 # Where the view shows a point of the drawing, for the driver tests that click

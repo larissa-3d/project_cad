@@ -172,7 +172,8 @@ fn busy(editor: &SketchEditor) -> bool {
     editor.editing.is_some() || (editor.tool_state.is_busy() && !selecting)
 }
 
-fn selection_of(document: &PartDocument, row: Points) -> Option<Selection> {
+/// What a row names in its sketch: nothing for an area.
+pub fn selection_of(document: &PartDocument, row: Points) -> Option<Selection> {
     let sketch = document.sketches().get(row.sketch())?;
     match row {
         Points::Element { element, .. } => Some(Selection::Element(element)),

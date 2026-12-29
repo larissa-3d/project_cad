@@ -18,10 +18,13 @@ mod asked;
 mod clamping;
 mod compaction;
 mod framing;
+mod landing;
 pub(crate) use asked::Asked;
 pub(crate) use clamping::clamp_editor_to_document;
 pub(crate) use compaction::compact_history;
 pub(crate) use framing::sketch_framing;
+use landing::follow_the_history;
+pub(crate) use landing::land;
 
 /// Carries out one command, wherever it came from.
 ///
@@ -124,12 +127,7 @@ pub(crate) fn run(
                 clamp_editor_to_document(editor, doc);
                 viewport.history_moved(doc, command, editor.active_sketch());
             }
-            extrusion.history_moved();
-            blend.history_moved();
-            viewport.light_out();
-            if doc.body().is_empty() {
-                viewport.close_section();
-            }
+            follow_the_history(doc, viewport, extrusion, blend);
             changed
         }
         // Compaction itself waits for its warning to be confirmed; this only

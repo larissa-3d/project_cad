@@ -1,0 +1,133 @@
+# Beside the running application
+
+Back to [larissa_mcp](README.md).
+
+A part is worked on where it is open: on the screen of the running application
+when it shows it, in its file otherwise. The crate holds both sides of that
+conversation and the port between them; `larissa_app` holds what carries it, and
+what the window does with it.
+
+| What one is after | File | Way in |
+| --- | --- | --- |
+| The application's side: a command done on the part it shows, lent, the new part handed back | `mcp/src/on_the_screen.rs` | `carry_out_on_the_screen`, `Done` |
+| The port to a running application, what its screen last showed, whether the user stopped the model, and why it does not serve | `mcp/src/application.rs` | `RunningApplication`, `NoAnswer`, `Busy`, `Unanswered` |
+| What the two say to one another, a line of JSON each | `mcp/src/messages.rs`, `mcp/src/base64.rs` | `Question`, `Answer`, `PartOnScreen` |
+| What the user selected, and the name `selected`, replaced by the names of what is before a command is carried out | `mcp/src/selection.rs`, `mcp/src/command/selecting.rs` | `Selected`, `named_in`, `NotSelected`, `ReadSelection` |
+| The same things in the part as it is now, or gone | `mcp/src/selection/since.rs` | `Selected::as_of` |
+| The application asked just before the bytes are written | `mcp/src/called_off.rs` | `OnceLet` |
+
+In the application:
+
+| What one is after | File | Way in |
+| --- | --- | --- |
+| The way between the two processes: a Unix socket in a folder of the user's, a named pipe on Windows | `app/src/adapters/local_socket.rs`, `local_socket/` | `Address`, `listen`, `TheApplication` |
+| What the window hears, and how it answers | `app/src/ports/models.rs` | `Heard`, `Said`, `Reply` |
+| The commands given: tried on a copy, waiting for the hand, put on the screen | `app/src/models_at_work.rs` | `ModelsAtWork::carry_on`, `look_again` |
+| What is answered with no frame of the window: what is open, a command called off, a stop, a window held by a dialog | `app/src/models_at_work/callers.rs` | `Callers::hear`, `watch` |
+| The threads that compute, one for the changes and one for what only looks | `app/src/models_at_work/computing.rs` | `Computing::takes`, `has_room_for` |
+| What was selected as a command came | `app/src/models_at_work/selected_as_it_came.rs` | `SelectedAsItCame` |
+| The same, from the application's frame | `app/src/app/models_beside.rs` | `CaoApp::be_reached_at`, `wait_for_the_hand_at_most`, `wait_for_the_window_at_most` |
+| What the user is in the middle of | `app/src/screens/busy.rs` | `busy` |
+| What the user selected last | `app/src/screens/selected_by_hand.rs` | `SelectedByHand::follow`, `last` |
+| The part a command made put in the place of the one shown | `app/src/commands/landing.rs` | `land`, `follow_the_history`, which Undo calls too |
+| The pill, and its button | `app/src/screens/model_pill/` | `ModelPill`, `show` |
+
+## How a command reaches the screen
+
+- It is heard by the thread of its server and taken at the top of a frame, in
+  `App::logic`, which runs with the window hidden too. It is carried out on a
+  copy of the part, away from the window: the changes one at a time on one
+  thread, what only looks on another.
+- It is answered once, by whoever comes first: the window, the client that calls
+  it off, the user who stops it, the watch on a dialog. The window takes the way
+  to answer before it puts a part on the screen, so nothing lands of a command
+  that was refused.
+- One called off computes to its end, since nothing cuts it short, and its result
+  is thrown away; a new thread takes over at once. Eight are computed at a time
+  at most, those left behind included; what comes past them waits for one to end.
+- One that changes the part waits until the user is in the middle of nothing,
+  20 seconds at most, before it is tried and again before it lands. The wait is
+  on the clock and draws no frame. What only looks, and an export, never waits.
+- When the user changed the part meanwhile, it is tried again on the part as it
+  is now, three times in all, then refused.
+- The file is written before the answer goes. When it cannot be, the change
+  stays on the screen, the report notes `not_saved` with the reason, and the
+  application tries again at its next frames.
+- A dialog of the system's holds the window, and no frame is drawn. What is open
+  is told all the same, as the last frame left it, so that work on another file
+  goes on; a command on the part shown is refused after 20 seconds, `InADialog`.
+  A window at rest draws no frame either: the watch wakes it halfway, and only
+  one that does not come is taken for held.
+- `compact_history` is refused: it cannot be undone, and the user does it.
+- The pill is there from the first command of a server until that server ends.
+  « Arrêter » refuses the command under way and every change after it, until
+  « Laisser continuer ».
+- A stop is of the session, which says it in `Question::Open`. An application
+  started since shows it at once. One that knows the server goes by what the user
+  did there last, since the session learns of « Laisser continuer » only from the
+  answer.
+
+## What `selected` means
+
+The last thing selected by hand: what « Mesurer » was clicked on, the edges
+chosen for a fillet or a chamfer, what is taken in a sketch, the row lit in the
+panel. It outlives its tool, and ends when the part changes. An area lit in the
+panel has no case in `Selection`: a command given `selected` is then refused,
+saying that nothing is selected.
+
+It is taken when the command comes, and kept while it waits or is done again. A
+face or a line goes by a number that another may bear after an undo: what was
+selected is looked for again in the operations that gave the numbers, and is
+`Gone` unless they are all still there with nothing in between.
+
+## A session that opened nothing
+
+With nothing opened or created in the session, a command that needs a part takes
+the one on the screen, as `open_part` with no path would: `read_selection` may be
+the first call. A part the session opened or created stays its own, whatever the
+screen shows later. With the application running and nothing on its screen, the
+command is refused, saying so; with no application, it says that no part is open.
+`list_parts` marks the part on the screen with `on_screen: true`, and lists it
+even when it is in another folder.
+
+## Who may talk to the application
+
+The same user, on the same machine. On Unix the socket is in a folder closed to
+the others. On Windows the pipe is open to its owner alone; its name can still be
+taken first by somebody else, and a server does not check who holds it.
+
+One application listens, the first one started. A second window says nothing of
+it, and a model does not see the part it shows; it does not begin to listen when
+the first is closed.
+
+## What must not break
+
+- With no server connected, no frame is asked for and nothing is followed but
+  what the user selects.
+- What lies on the wire is a line of JSON; one nobody reads ends that
+  conversation, and no other. A line holds 256 MB at most, pictures and exports
+  included. An answer past it becomes a refusal, which does not claim that
+  nothing was done; a question past it is not said.
+- What is open is answered within 5 seconds, and so is a command called off; past
+  them the application is said not to answer, and nothing is written.
+- `Question::Open` is asked before each command, and again before anything is
+  written: a change, an export, a new part, a thumbnail. It is asked last, the
+  bytes built and read back. A part the application opened meanwhile is not
+  written; its command is given to the application.
+- A part is told as open just before its file is read. What is left is the moment
+  between the answer and the write: a part opened right then is read as it was,
+  and the window's next save writes over what the model did. Nothing is computed
+  in that moment, and the two processes hold no lock against it.
+- What the application did not answer to is not done again when it may have
+  changed the part: the refusal says that it is not known. What only looks, and
+  an export, is done on the file.
+- Nothing is kept of a part while it is on the screen. Once it is there no more
+  its file is read again, with neither `ChangedOnDisk` nor a note.
+- Stopped by the user, a session changes and writes nothing more, thumbnails
+  included, and answers what only looks. The application going away does not
+  lift it.
+- `selected` is a name where a thing is named and nowhere else: a variable may be
+  called so. It is read on the side of the screen. `change_edge_blend` finds the same edge in the part before the step,
+  by what it is and not by its rank.
+- `Question::Open` and `Answer::Open` are read by every build and keep their
+  form: they are what tells two builds apart.
