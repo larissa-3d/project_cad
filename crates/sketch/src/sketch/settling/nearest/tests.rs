@@ -23,13 +23,25 @@
 //! brought back by moving a corner nobody typed —
 //! `a_side_already_typed_is_not_stretched_by_the_side_typed_beside_it`. Its
 //! criteria are held in `crates/part/tests/a_corner_held_on_an_axis_stays_on_it.rs`.
+//!
+//! #1434 found a distance from a point to a trait with no far point to put
+//! where the value says, and so refused beside an arc held tangent —
+//! `a_distance_from_a_point_to_a_trait_lands_beside_an_arc_held_tangent`. What
+//! such a value moved before, and must go on moving, is held by
+//! `a_distance_to_a_trait_keeps_whichever_of_the_two_is_nearest`,
+//! `a_distance_to_a_trait_moves_whichever_of_the_two_is_free`,
+//! `a_point_stays_on_its_side_of_the_trait_its_distance_is_typed_to`,
+//! `a_point_on_the_trait_is_given_a_distance_to_it` and
+//! `a_point_held_on_one_trait_slides_along_it_to_its_distance_from_another`.
+//! Its criteria are held in
+//! `crates/part/tests/the_width_of_a_slot_set_from_a_point_to_a_trait_is_changed.rs`.
 
 use glam::DVec2;
 
 use crate::constraints::{Constraint, DimensionTarget};
 use crate::laid_from::LaidFrom;
 use crate::plane::WorkPlane;
-use crate::sketch::{LengthOutcome, PointId, SegmentId, Sketch};
+use crate::sketch::{Element, LengthOutcome, PointId, SegmentId, Sketch};
 
 const SCALE: f64 = 1.0;
 
@@ -309,4 +321,204 @@ fn a_side_already_typed_is_not_stretched_by_the_side_typed_beside_it() {
         DVec2::new(100.0, 110.0),
         "the top right corner",
     );
+}
+
+#[test]
+fn a_distance_from_a_point_to_a_trait_lands_beside_an_arc_held_tangent() {
+    let mut refused = Vec::new();
+    for value in [8.1, 7.9, 7.0, 9.0, 5.0, 12.0] {
+        for from_the_arc in [true, false] {
+            let mut sketch = Sketch::new(WorkPlane::XY);
+            let (_, joined, near) =
+                a_trait(&mut sketch, DVec2::new(-6.0, -4.0), DVec2::new(6.0, -4.0));
+            let (start, end, far) =
+                a_trait(&mut sketch, DVec2::new(6.0, 4.0), DVec2::new(-6.0, 4.0));
+            let centre = sketch.add_point(DVec2::new(6.0, 0.0));
+            let arc = sketch.add_arc(centre, joined, start);
+            sketch.add_constraint(Constraint::ArcTangent {
+                arc,
+                segment: far,
+                at: None,
+                from: LaidFrom::Nowhere,
+            });
+            sketch.set_dimension(DimensionTarget::Length(near), 12.0, false);
+            let point = if from_the_arc { start } else { end };
+            let target = DimensionTarget::PointToSegment {
+                point,
+                segment: near,
+            };
+            sketch.set_dimension(target, 8.0, false);
+            assert_eq!(sketch.resolve(SCALE), LengthOutcome::Exact);
+
+            sketch.set_dimension(target, value, false);
+            let landed = sketch.land_value(target, SCALE);
+
+            let width = sketch.point_to_segment(point, near).expect("a width");
+            if landed != LengthOutcome::Exact || (width - value).abs() > SETTLED {
+                refused.push(format!(
+                    "{value} from the arc's end: {from_the_arc}, {landed:?} at {width}"
+                ));
+            }
+        }
+    }
+    assert!(refused.is_empty(), "{}", refused.join("\n"));
+}
+
+/// A trait from (10, 10) to (50, 10) and a point `off` from its start, with
+/// the distance between them as drawn: the ends, the trait, the point.
+fn a_point_off_a_trait(
+    sketch: &mut Sketch,
+    corner: DVec2,
+    off: DVec2,
+) -> ([PointId; 2], SegmentId, PointId) {
+    let (start, end, segment) = a_trait(sketch, corner, corner + DVec2::new(40.0, 0.0));
+    let point = sketch.add_point(corner + off);
+    let target = DimensionTarget::PointToSegment { point, segment };
+    sketch.set_dimension(target, off.y.abs(), false);
+    ([start, end], segment, point)
+}
+
+#[test]
+fn a_distance_to_a_trait_keeps_whichever_of_the_two_is_nearest() {
+    for value in [30.0, 10.0] {
+        let corner = DVec2::new(10.0, 10.0);
+        let mut sketch = Sketch::new(WorkPlane::XY);
+        let ([start, end], segment, point) =
+            a_point_off_a_trait(&mut sketch, corner, DVec2::new(20.0, 20.0));
+        let target = DimensionTarget::PointToSegment { point, segment };
+        type_value(&mut sketch, target, value);
+        assert_at(&sketch, start, corner, "the near trait's start");
+        assert_at(
+            &sketch,
+            end,
+            corner + DVec2::new(40.0, 0.0),
+            "the near trait's end",
+        );
+
+        let corner = DVec2::new(10.0, 40.0);
+        let mut sketch = Sketch::new(WorkPlane::XY);
+        let (_, segment, point) = a_point_off_a_trait(&mut sketch, corner, DVec2::new(10.0, -20.0));
+        let target = DimensionTarget::PointToSegment { point, segment };
+        type_value(&mut sketch, target, value);
+        assert_at(&sketch, point, DVec2::new(20.0, 20.0), "the near point");
+    }
+}
+
+#[test]
+fn a_distance_to_a_trait_moves_whichever_of_the_two_is_free() {
+    let corner = DVec2::new(10.0, 10.0);
+    let off = DVec2::new(20.0, 20.0);
+    for value in [30.0, 10.0] {
+        let mut sketch = Sketch::new(WorkPlane::XY);
+        let (_, segment, point) = a_point_off_a_trait(&mut sketch, corner, off);
+        sketch.add_constraint(Constraint::Fixed {
+            element: Element::Point(point),
+        });
+        let target = DimensionTarget::PointToSegment { point, segment };
+        type_value(&mut sketch, target, value);
+        assert_at(&sketch, point, corner + off, "the fixed point");
+
+        // Out of the way of the origin, so that the trait is the far one.
+        let corner = DVec2::new(10.0, 40.0);
+        let mut sketch = Sketch::new(WorkPlane::XY);
+        let ([start, end], segment, point) =
+            a_point_off_a_trait(&mut sketch, corner, DVec2::new(10.0, -20.0));
+        sketch.add_constraint(Constraint::Fixed {
+            element: Element::Segment(segment),
+        });
+        let target = DimensionTarget::PointToSegment { point, segment };
+        type_value(&mut sketch, target, value);
+        assert_at(&sketch, start, corner, "the fixed trait's start");
+        assert_at(
+            &sketch,
+            end,
+            corner + DVec2::new(40.0, 0.0),
+            "the fixed trait's end",
+        );
+
+        let mut sketch = Sketch::new(WorkPlane::XY);
+        let (_, _, segment) = a_trait(&mut sketch, DVec2::new(-20.0, 20.0), DVec2::new(20.0, 20.0));
+        let target = DimensionTarget::PointToSegment {
+            point: Sketch::ORIGIN,
+            segment,
+        };
+        sketch.set_dimension(target, 20.0, false);
+        type_value(&mut sketch, target, value);
+        assert_at(&sketch, Sketch::ORIGIN, DVec2::ZERO, "the origin");
+    }
+}
+
+#[test]
+fn a_point_stays_on_its_side_of_the_trait_its_distance_is_typed_to() {
+    let ends = [DVec2::new(10.0, 40.0), DVec2::new(50.0, 40.0)];
+    for [from, to] in [ends, [ends[1], ends[0]]] {
+        for place in [DVec2::new(30.0, 60.0), DVec2::new(30.0, 20.0)] {
+            for value in [30.0, 10.0, 0.5] {
+                let mut sketch = Sketch::new(WorkPlane::XY);
+                let (_, _, segment) = a_trait(&mut sketch, from, to);
+                let point = sketch.add_point(place);
+                let target = DimensionTarget::PointToSegment { point, segment };
+                sketch.set_dimension(target, 20.0, false);
+
+                type_value(&mut sketch, target, value);
+
+                let (start, end) = sketch.endpoints(segment);
+                let side = (end - start)
+                    .normalize()
+                    .perp_dot(sketch.point(point) - start);
+                let drawn = (to - from).normalize().perp_dot(place - from).signum();
+                assert!(
+                    (side - drawn * value).abs() < SETTLED,
+                    "{place} from {from} to {to}: at {side}, for {value} on the side of {drawn}",
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn a_point_on_the_trait_is_given_a_distance_to_it() {
+    for along in [20.0, 70.0] {
+        let corner = DVec2::new(10.0, 10.0);
+        let mut sketch = Sketch::new(WorkPlane::XY);
+        let ([start, _], segment, point) =
+            a_point_off_a_trait(&mut sketch, corner, DVec2::new(along, 0.0));
+        let target = DimensionTarget::PointToSegment { point, segment };
+
+        type_value(&mut sketch, target, 5.0);
+
+        let read = sketch.point_to_segment(point, segment).expect("a distance");
+        assert!((read - 5.0).abs() < SETTLED, "{along} along: at {read}");
+        assert_at(&sketch, start, corner, "the trait's near end");
+    }
+}
+
+#[test]
+fn a_point_held_on_one_trait_slides_along_it_to_its_distance_from_another() {
+    for value in [30.0, 10.0] {
+        let mut sketch = Sketch::new(WorkPlane::XY);
+        let corner = DVec2::new(10.0, 10.0);
+        let ([start, _], segment, point) =
+            a_point_off_a_trait(&mut sketch, corner, DVec2::new(20.0, 20.0));
+        let (_, _, slope) = a_trait(&mut sketch, corner, corner + DVec2::new(60.0, 60.0));
+        for element in [Element::Segment(segment), Element::Segment(slope)] {
+            sketch.add_constraint(Constraint::Fixed { element });
+        }
+        sketch.add_constraint(Constraint::OnSegment {
+            point,
+            segment: slope,
+            from: LaidFrom::Nowhere,
+        });
+        let target = DimensionTarget::PointToSegment { point, segment };
+
+        type_value(&mut sketch, target, value);
+
+        assert_at(&sketch, start, corner, "the fixed trait's start");
+        assert_at(
+            &sketch,
+            point,
+            corner + DVec2::splat(value),
+            "the point held on the slope",
+        );
+    }
 }

@@ -169,7 +169,9 @@ impl Sketch {
 
     /// The point of a value that stays while it lands — the one nearest the
     /// origin, or of two as near, the one drawn first — and where the value
-    /// puts the other, when it names a way to go. None when a point of it
+    /// puts the other, when it names a way to go. Measured to a trait, the
+    /// other is the point, on the side it is drawn on, or the trait's start
+    /// where the point is the one that stays (#1434). None when a point of it
     /// already stays for good, which ranks above.
     fn nearest_of(
         &self,
@@ -194,11 +196,22 @@ impl Sketch {
             return None;
         }
         let near = self.nearest_the_origin(&points)?;
-        if points.len() != 2 {
-            return Some((near, None));
+        let value = self.dimension_of(target)?.value / millimeters_per_unit.max(1e-9);
+        if let DimensionTarget::PointToSegment { point, segment } = target {
+            let reach = self.point(point) - self.foot_on_segment(point, segment)?;
+            // A point on the trait is on neither side of it: the solver chooses.
+            if reach.length() < 1e-9 {
+                return Some((near, None));
+            }
+            let shift = reach.normalize() * value - reach;
+            let start = self.segments()[segment.0].start;
+            let far = match near == point {
+                true => (start, self.point(start) - shift),
+                false => (point, self.point(point) + shift),
+            };
+            return Some((near, Some(far)));
         }
         let other = points.into_iter().find(|point| *point != near)?;
-        let value = self.dimension_of(target)?.value / millimeters_per_unit.max(1e-9);
         let span = self.point(other) - self.point(near);
         let moved = match axis {
             None => self.point(near) + span.try_normalize()? * value,

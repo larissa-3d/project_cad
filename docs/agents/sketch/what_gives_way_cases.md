@@ -35,6 +35,7 @@ own. A case nobody had thought of is a line added here — and a rank added in
 | Type a value | A rectangle, three corners fixed, its width changed | The one fixed corner that can answer alone, its free neighbour following | Same (#453) |
 | Lay a rule | A fixed trait laid along a sketch axis | The trait comes onto the axis and stays fixed there | Same (#453); the rule was kept and left untrue |
 | Lay a rule | Two traits of typed lengths made equal | Nothing: the rule is refused, as a value is | Same (#467); the rule was kept and left untrue |
+| Type a value | A slot, its width set from an end of one side to the other side | The side nearest the origin stays; the other goes square to it, the two still parallel | Same (#1434); most widths were refused, and one taken left the sides off parallel |
 | Type a value | A trait alone, both ends free | The end nearest the origin stays, the other moves | Same (#455); both ends moved by half |
 | Type a value | Four traits made square, only the width typed | The side nearest the origin stays, and the height with it | Same (#455); both sides moved, and the height changed |
 | Type a value | Four traits from a corner held on V, nothing square, the left side typed, then the right one | The far corner of the right side alone: the held corner, the left side and the bottom stay | Same (#530); the left side grew with the right one and was brought back by sliding the corner along V, the bottom leaning and growing — and before #547, by turning the corner off V while the value answered exact |
