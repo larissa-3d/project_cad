@@ -3,7 +3,6 @@
 //! of its two sizes the user typed while dragging it.
 
 use glam::DVec2;
-use larissa_part::Operation;
 use larissa_sketch::{DimensionTarget, SegmentId, ToolState};
 
 use super::super::values::{lay_values, shape_scale};
@@ -36,7 +35,7 @@ pub(crate) fn two_click_shape(
     let corner = point_ref_at(context, index, start, snap);
     let opposite = point_ref_at(context, index, cursor, snap);
     let opened = context.document.history.mark();
-    let laid: Vec<Operation> = larissa_part::shapes::rectangle(
+    let laid = larissa_part::shapes::rectangle(
         &context.document.sketches()[index],
         index,
         corner,

@@ -270,3 +270,5 @@ pub fn texts(list: &Value) -> Vec<&str> {
         .map(|item| item.as_str().expect("a name"))
         .collect()
 }
+
+pub mod a_drawing;

@@ -12,6 +12,12 @@
 //! - arc by its ends: `an_arc_through_a_point_by_command_is_that_of_the_tool`
 //! - half ellipse by its ends:
 //!   `a_half_ellipse_by_command_is_that_of_the_tool`
+//! - a value typed on a line, which gives the part its scale, then on another,
+//!   which moves the drawing: the same value, the same scale and the same
+//!   points, wherever the annotation was put —
+//!   `a_dimension_typed_by_command_is_that_of_the_tool`
+//! - a perpendicular rule on two lines: the same step and the same points —
+//!   `a_perpendicular_by_command_is_that_of_the_tool`
 
 mod driver;
 
@@ -85,6 +91,10 @@ fn the_model_s_steps(session: &Session<InMemoryFiles>) -> Vec<Operation> {
 /// Every number rounded to the hundredth, so that a click and a command that
 /// mean the same place are not told apart by the last bit.
 fn rounded(step: &Operation) -> Value {
+    rounded_value(serde_json::to_value(step).expect("a step is written"))
+}
+
+fn rounded_value(thing: Value) -> Value {
     fn round(value: Value) -> Value {
         match value {
             Value::Number(number) => match number.as_f64() {
@@ -98,7 +108,7 @@ fn rounded(step: &Operation) -> Value {
             other => other,
         }
     }
-    round(serde_json::to_value(step).expect("a step is written"))
+    round(thing)
 }
 
 /// The tool did draw what the test means to compare: a step that is not that
@@ -246,4 +256,168 @@ fn a_half_ellipse_by_command_is_that_of_the_tool() {
     );
 
     same_last_step(&by_hand, &the_model_s_steps(&session));
+}
+
+/// The same step with no place for its annotation, which a click puts
+/// wherever the view has it and a command leaves to the model.
+fn without_placement(step: &Operation) -> Operation {
+    match step {
+        Operation::SetDimension {
+            sketch,
+            target,
+            value,
+            ..
+        } => Operation::SetDimension {
+            sketch: *sketch,
+            target: *target,
+            value: value.clone(),
+            placement: None,
+        },
+        other => other.clone(),
+    }
+}
+
+fn the_model_s_part(session: &Session<InMemoryFiles>) -> &larissa_part::PartDocument {
+    session.document().expect("a part is open")
+}
+
+fn type_a_value_on(app: &mut driver::App, on: DVec2, put_at: DVec2, value: &str) {
+    driver::pick_the_dimension_tool(app);
+    driver::click_at_sketch_point(app, on);
+    driver::click_at_sketch_point(app, put_at);
+    let read = driver::fields(app)
+        .first()
+        .cloned()
+        .expect("the dimension's field, holding what the line measures");
+    driver::type_over(app, &read, value);
+    driver::press(app, egui::Key::Enter);
+    driver::press(app, egui::Key::Escape);
+}
+
+#[test]
+fn a_dimension_typed_by_command_is_that_of_the_tool() {
+    let test = "a_dimension_typed_by_command";
+    let mut app = in_the_application(test);
+    line_by_hand(&mut app, DVec2::new(20.0, 20.0), DVec2::new(80.0, 20.0));
+    line_by_hand(&mut app, DVec2::new(20.0, 70.0), DVec2::new(80.0, 70.0));
+    type_a_value_on(
+        &mut app,
+        DVec2::new(50.0, 20.0),
+        DVec2::new(50.0, 40.0),
+        "30",
+    );
+    type_a_value_on(
+        &mut app,
+        DVec2::new(50.0, 70.0),
+        DVec2::new(50.0, 90.0),
+        "45",
+    );
+    driver::click_exactly(&mut app, "Sélection (S)");
+    let part = driver::the_part_put_away(&mut app, test, "Plaque");
+    let by_hand = part.history.applied_operations().to_vec();
+    assert!(
+        matches!(
+            by_hand.last().map(without_placement),
+            Some(Operation::SetDimension { .. })
+        ),
+        "the tool did not lay a dimension: {by_hand:?}"
+    );
+
+    let mut session = a_model_at_work();
+    for (from, to) in [((20.0, 20.0), (80.0, 20.0)), ((20.0, 70.0), (80.0, 70.0))] {
+        ask(
+            &mut session,
+            "draw_line",
+            json!({"sketch": 1, "from": at(from.0, from.1), "to": at(to.0, to.1)}),
+        );
+    }
+    ask(
+        &mut session,
+        "set_dimension",
+        json!({"sketch": 1, "of": ["line 1"], "value": 30.0}),
+    );
+    ask(
+        &mut session,
+        "set_dimension",
+        json!({"sketch": 1, "of": ["line 2"], "value": 45.0}),
+    );
+
+    let by_command = the_model_s_steps(&session);
+    // On a part that already has a scale, laying a dimension by hand records
+    // it at the measured value and typing then records a second step; a
+    // command is one step. So the hand leaves one more step, and the steps
+    // are held equal where both leave one: the lines and the first dimension,
+    // then the last step, which is the typed value in both.
+    assert_eq!(
+        by_hand.len(),
+        by_command.len() + 1,
+        "{by_hand:?} against {by_command:?}"
+    );
+    let first_dimension = 3;
+    for (hand, command) in by_hand[..first_dimension]
+        .iter()
+        .zip(&by_command[..first_dimension])
+    {
+        assert_eq!(
+            rounded(&without_placement(hand)),
+            rounded(&without_placement(command)),
+            "the command leaves another step than the tool"
+        );
+    }
+    assert_eq!(
+        rounded(&without_placement(by_hand.last().expect("a step"))),
+        rounded(&without_placement(by_command.last().expect("a step"))),
+        "the command does not set the value the tool sets last"
+    );
+    let model = the_model_s_part(&session);
+    assert_eq!(
+        rounded_value(serde_json::to_value(part.scale()).expect("written")),
+        rounded_value(serde_json::to_value(model.scale()).expect("written")),
+        "the two parts are not worth the same millimetres"
+    );
+    assert_eq!(
+        rounded_value(serde_json::to_value(part.sketches()[0].points()).expect("written")),
+        rounded_value(serde_json::to_value(model.sketches()[0].points()).expect("written")),
+        "the drawing is not where the tool left it"
+    );
+}
+
+#[test]
+fn a_perpendicular_by_command_is_that_of_the_tool() {
+    let test = "a_perpendicular_by_command";
+    let mut app = in_the_application(test);
+    line_by_hand(&mut app, DVec2::new(20.0, 20.0), DVec2::new(80.0, 20.0));
+    line_by_hand(&mut app, DVec2::new(40.0, 50.0), DVec2::new(60.0, 90.0));
+    driver::click_exactly(&mut app, "Contraintes \u{2304}");
+    driver::click_exactly(&mut app, "Perpendiculaire");
+    click_all(&mut app, &[DVec2::new(50.0, 20.0), DVec2::new(50.0, 70.0)]);
+    app.run();
+    driver::click_exactly(&mut app, "Sélection (S)");
+    let part = driver::the_part_put_away(&mut app, test, "Plaque");
+    let by_hand = part.history.applied_operations().to_vec();
+    drew(&by_hand, |step| matches!(step, Operation::Constrain { .. }));
+
+    let mut session = a_model_at_work();
+    for (from, to) in [((20.0, 20.0), (80.0, 20.0)), ((40.0, 50.0), (60.0, 90.0))] {
+        ask(
+            &mut session,
+            "draw_line",
+            json!({"sketch": 1, "from": at(from.0, from.1), "to": at(to.0, to.1)}),
+        );
+    }
+    ask(
+        &mut session,
+        "add_rule",
+        json!({"sketch": 1, "rule": "perpendicular", "of": ["line 1", "line 2"]}),
+    );
+
+    same_last_step(&by_hand, &the_model_s_steps(&session));
+    assert_eq!(
+        rounded_value(serde_json::to_value(part.sketches()[0].points()).expect("written")),
+        rounded_value(
+            serde_json::to_value(the_model_s_part(&session).sketches()[0].points())
+                .expect("written")
+        ),
+        "the lines are not where the tool left them"
+    );
 }

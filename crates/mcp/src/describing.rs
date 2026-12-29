@@ -6,9 +6,9 @@ use larissa_part::PartDocument;
 use larissa_sketch::{Element, PointId, SegmentId, Sketch};
 use serde_json::{Value, json};
 
-use crate::names::{of_element, sketch_number};
+use crate::names::{of_dimension, of_element, of_rule, sketch_number};
 
-mod rules;
+pub(crate) mod rules;
 
 pub(crate) fn sketch(document: &PartDocument, rank: usize) -> Value {
     let drawing = &document.sketches()[rank];
@@ -21,7 +21,7 @@ pub(crate) fn sketch(document: &PartDocument, rank: usize) -> Value {
         "arcs": arcs(drawing, scale),
         "ellipses": ellipses(drawing),
         "areas": areas(drawing, scale),
-        "dimensions": dimensions(drawing),
+        "dimensions": dimensions(document, rank),
         "rules": rules(drawing),
         "degrees_of_freedom": drawing.freedom(scale).degrees_of_freedom,
     })
@@ -128,18 +128,34 @@ fn triangle_size([a, b, c]: &[DVec2; 3]) -> f64 {
     (*b - *a).perp_dot(*c - *a).abs()
 }
 
-fn dimensions(drawing: &Sketch) -> Vec<Value> {
+/// The value of a readout is what the drawing measures now, as the application
+/// shows it: the one kept with it is of when it was laid.
+fn dimensions(document: &PartDocument, sketch: usize) -> Vec<Value> {
+    let drawing = &document.sketches()[sketch];
+    let scale = document.scale();
     drawing
         .dimensions()
         .iter()
-        .map(|dimension| {
-            let (kind, of) = rules::target(dimension.target);
-            json!({
+        .enumerate()
+        .map(|(rank, dimension)| {
+            let target = dimension.target;
+            let (kind, of) = rules::target(target);
+            let measured = document.measured(sketch, target);
+            let at = drawing
+                .written_at(target)
+                .map(|at| json!({"x": at.x * scale, "y": at.y * scale}));
+            let mut said = json!({
+                "name": of_dimension(rank),
                 "dimension": kind,
                 "of": of,
-                "value": dimension.value,
+                "value": measured.filter(|_| dimension.driven).unwrap_or(dimension.value),
                 "driven": dimension.driven,
-            })
+                "at": at,
+            });
+            if let Some(formula) = document.formula_of(sketch, target) {
+                said["formula"] = json!(formula);
+            }
+            said
         })
         .collect()
 }
@@ -148,9 +164,10 @@ fn rules(drawing: &Sketch) -> Vec<Value> {
     drawing
         .constraints()
         .iter()
-        .map(|constraint| {
+        .enumerate()
+        .map(|(rank, constraint)| {
             let (rule, of) = rules::rule(*constraint);
-            json!({"rule": rule, "of": of})
+            json!({"name": of_rule(rank), "rule": rule, "of": of})
         })
         .collect()
 }

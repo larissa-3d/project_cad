@@ -31,6 +31,20 @@ pub struct Place {
     on: Option<Vec<String>>,
 }
 
+/// Where a value is written, in millimetres along the sketch's own axes: it holds nothing and joins nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct WrittenAt {
+    x: f64,
+    y: f64,
+}
+
+impl WrittenAt {
+    pub(crate) fn in_units(self, document: &PartDocument) -> DVec2 {
+        DVec2::new(to_units(document, self.x), to_units(document, self.y))
+    }
+}
+
 /// Where a place is, and what the point there refers to.
 pub(crate) struct Landing {
     pub refers_to: PointRef,

@@ -122,10 +122,7 @@ pub fn measure_pick(
             first_point: None,
             ..picks
         };
-        let pick = no_distance_to(sketch, point, segment).unwrap_or(DimensionPick::Target(
-            DimensionTarget::PointToSegment { point, segment },
-        ));
-        return (cleared, pick);
+        return (cleared, point_and_trait(sketch, point, segment));
     }
     if mode == DimensionMode::PointToPoint {
         return (picks, DimensionPick::Unchanged);
@@ -147,26 +144,7 @@ pub fn measure_pick(
                 first_angle_segment: None,
                 ..picks
             };
-            if sketch.angle_between(first, second).is_some() {
-                return (
-                    cleared,
-                    DimensionPick::Target(sketch.corner_angle(first, second)),
-                );
-            }
-            // No shared end: crossing, one ending on the other, or lying apart.
-            // Any two that do not run the same way make an angle, read at first
-            // between the traits as drawn; where the dimension is put down can
-            // turn it to face another side.
-            if let Some(laid) = sketch.angle_already_between(first, second) {
-                return (cleared, DimensionPick::Target(laid));
-            }
-            return match sketch.run_the_same_way(first, second) {
-                true => (cleared, DimensionPick::TraitsAreParallel),
-                false => (
-                    cleared,
-                    DimensionPick::Target(sketch.angle_between_traits(first, second)),
-                ),
-            };
+            return (cleared, two_traits(sketch, first, second));
         }
         // An axis rather than a second segment gives the drawing a fixed
         // direction to lean on — the only way to stop it turning about its
@@ -244,6 +222,32 @@ pub fn measure_pick(
     }
 
     (picks, DimensionPick::Nothing)
+}
+
+/// What two traits taken together measure: the angle at the corner they share,
+/// or, with no shared end — crossing, one ending on the other, or lying apart —
+/// the angle between them, which any two that do not run the same way make. It
+/// is read at first between the traits as drawn; where the dimension is put
+/// down can turn it to face another side.
+pub fn two_traits(sketch: &Sketch, first: SegmentId, second: SegmentId) -> DimensionPick {
+    if sketch.angle_between(first, second).is_some() {
+        return DimensionPick::Target(sketch.corner_angle(first, second));
+    }
+    if let Some(laid) = sketch.angle_already_between(first, second) {
+        return DimensionPick::Target(laid);
+    }
+    match sketch.run_the_same_way(first, second) {
+        true => DimensionPick::TraitsAreParallel,
+        false => DimensionPick::Target(sketch.angle_between_traits(first, second)),
+    }
+}
+
+/// What a point and a trait taken together measure: how far the one stands from
+/// the other's line, or why there is no such distance.
+pub fn point_and_trait(sketch: &Sketch, point: PointId, segment: SegmentId) -> DimensionPick {
+    no_distance_to(sketch, point, segment).unwrap_or(DimensionPick::Target(
+        DimensionTarget::PointToSegment { point, segment },
+    ))
 }
 
 /// Why a point has no distance to a trait, when it has none: it lies on the

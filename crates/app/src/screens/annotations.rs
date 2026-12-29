@@ -3,13 +3,6 @@ use larissa_prefs::theme::Theme;
 use larissa_render::{Vertex, srgb};
 use larissa_sketch::{AnnotationMetrics, DimensionTarget, Sketch};
 
-/// The three drawing norms shared by every style: how far a dimension stands
-/// off on its own, how long an arrow is, and the radius of an angle's arc.
-/// Candidates for `larissa_prefs`, once a profile can say how a drawing looks.
-const OFFSET_PIXELS: f64 = 22.0;
-const ARROW_PIXELS: f64 = 8.0;
-const ARC_PIXELS: f64 = 34.0;
-
 /// Dimensions are drawn, not pasted in from pictures: extension lines,
 /// arrowheads and arcs are a handful of segments, they follow the geometry as
 /// it moves, and they stay crisp at any zoom. An image would have to be
@@ -44,13 +37,7 @@ impl Style {
 ///
 /// No colour, so asking where an annotation is does not need a theme.
 pub fn metrics(pixel: f64, nudge: DVec2) -> AnnotationMetrics {
-    AnnotationMetrics {
-        offset_pixels: OFFSET_PIXELS,
-        arrow_pixels: ARROW_PIXELS,
-        arc_pixels: ARC_PIXELS,
-        pixel,
-        nudge,
-    }
+    AnnotationMetrics::at_pixel(pixel, nudge)
 }
 
 /// Draws one dimension and says where its value belongs.

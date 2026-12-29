@@ -20,7 +20,7 @@ fn with_axis(mut of: Vec<String>, along: SketchAxis) -> Vec<String> {
     of
 }
 
-pub(super) fn rule(constraint: Constraint) -> (&'static str, Vec<String>) {
+pub(crate) fn rule(constraint: Constraint) -> (&'static str, Vec<String>) {
     use Element::{Arc, Circle, Ellipse, Point, Segment};
     match constraint {
         Constraint::Perpendicular { first, second } => {
@@ -99,7 +99,7 @@ pub(super) fn rule(constraint: Constraint) -> (&'static str, Vec<String>) {
     }
 }
 
-pub(super) fn target(target: DimensionTarget) -> (&'static str, Vec<String>) {
+pub(crate) fn target(target: DimensionTarget) -> (&'static str, Vec<String>) {
     use Element::{Arc, Circle, Point, Segment};
     match target {
         DimensionTarget::Length(segment) => ("length", names([Segment(segment)])),

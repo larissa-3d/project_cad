@@ -18,6 +18,7 @@ use crate::sketch::Sketch;
 
 mod angle;
 mod between_traits;
+mod written;
 
 /// The numeric norms an annotation is drawn against — how far it stands off
 /// on its own, how long an arrow or an arc is — together with the pixel scale
@@ -40,12 +41,35 @@ pub struct AnnotationMetrics {
     pub nudge: DVec2,
 }
 
+impl AnnotationMetrics {
+    /// The norms every drawing is dimensioned with, in a view where a pixel
+    /// covers that many units.
+    pub fn at_pixel(pixel: f64, nudge: DVec2) -> Self {
+        Self {
+            offset_pixels: 22.0,
+            arrow_pixels: 8.0,
+            arc_pixels: 34.0,
+            pixel,
+            nudge,
+        }
+    }
+}
+
 /// Where an annotation's value belongs, the offset that would record it
 /// there, and the segments — extension lines, arrows, an arc — that draw it.
 pub struct Placement {
     pub text_at: DVec2,
     pub offset: DVec2,
     pub shape: Vec<(DVec2, DVec2)>,
+}
+
+impl Placement {
+    /// The offset that brings the value to `place`: a linear or angular
+    /// annotation follows its offset exactly, so the gap between where the
+    /// value is and where it is wanted is the movement.
+    pub fn offset_to(&self, place: DVec2) -> DVec2 {
+        self.offset + (place - self.text_at)
+    }
 }
 
 impl Sketch {

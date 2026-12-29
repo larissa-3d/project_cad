@@ -2,7 +2,6 @@
 //! make.
 
 use glam::DVec2;
-use larissa_part::Operation;
 use larissa_sketch::{
     DimensionTarget, EllipseDraft, EllipseId, LockedInput, ToolState, ellipse_aimed,
     ellipse_dimensions, ellipse_from,
@@ -56,7 +55,7 @@ pub(crate) fn draw_ellipse(
 
     context.editor.tool_state = ToolState::None;
     let opened = context.document.history.mark();
-    let laid: Operation = larissa_part::shapes::ellipse(
+    let laid = larissa_part::shapes::ellipse(
         index,
         mode,
         drawn,

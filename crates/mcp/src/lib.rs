@@ -8,6 +8,7 @@ mod attempt;
 mod command;
 mod consequences;
 mod describing;
+mod gone;
 mod measures;
 mod names;
 mod on_disk;
@@ -19,7 +20,7 @@ mod session;
 
 pub use command::{Command, Tool};
 pub use measures::Size;
-pub use place::Place;
+pub use place::{Place, WrittenAt};
 pub use refusal::{BadFormula, Refusal};
 pub use report::{Note, Report};
 pub use server::{ServeError, serve};

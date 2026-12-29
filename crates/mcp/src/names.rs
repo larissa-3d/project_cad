@@ -5,8 +5,8 @@
 
 use larissa_part::PartDocument;
 use larissa_sketch::{
-    ArcId, CircleId, CornerCutId, Element, EllipseId, PointId, SegmentId, Sketch, SketchAxis,
-    Support,
+    ArcId, CircleId, CornerCutId, DimensionTarget, Element, EllipseId, PointId, RulePick,
+    SegmentId, Selection, Sketch, SketchAxis, Support,
 };
 
 use crate::refusal::Refusal;
@@ -112,17 +112,81 @@ pub(crate) fn curve(sketch: &Sketch, name: &str) -> Result<Curve, Refusal> {
         "y axis" => return Ok(Curve::Axis(SketchAxis::V)),
         _ => {}
     }
-    if let Some(("cut", rank)) = kind_and_number(name) {
-        return rank
-            .checked_sub(1)
-            .map(CornerCutId)
-            .filter(|cut| sketch.live_corner_cuts().any(|(id, _)| id == *cut))
-            .map(Curve::Cut)
-            .ok_or_else(|| Refusal::NotDrawn(name.to_string()));
+    if let Some(cut) = cut(sketch, name)? {
+        return Ok(Curve::Cut(cut));
     }
     match element(sketch, name)? {
         Element::Point(_) => Err(Refusal::NotACurve(name.to_string())),
         drawn => Ok(Curve::Drawn(drawn)),
+    }
+}
+
+/// The corner cut of that name, or nothing when the name is of another kind.
+fn cut(sketch: &Sketch, name: &str) -> Result<Option<CornerCutId>, Refusal> {
+    let Some(("cut", number)) = kind_and_number(name) else {
+        return Ok(None);
+    };
+    number
+        .checked_sub(1)
+        .map(CornerCutId)
+        .filter(|cut| sketch.live_corner_cuts().any(|(id, _)| id == *cut))
+        .map(Some)
+        .ok_or_else(|| Refusal::NotDrawn(name.to_string()))
+}
+
+/// What a rule or a dimension is asked of: anything drawn, or an axis.
+pub(crate) fn pick(sketch: &Sketch, name: &str) -> Result<RulePick, Refusal> {
+    match name.trim() {
+        "x axis" => return Ok(RulePick::Axis(SketchAxis::U)),
+        "y axis" => return Ok(RulePick::Axis(SketchAxis::V)),
+        _ => {}
+    }
+    match cut(sketch, name)? {
+        Some(cut) => Ok(RulePick::CutCurve(cut)),
+        None => element(sketch, name).map(RulePick::Element),
+    }
+}
+
+/// Dimensions and rules have no rank of their own: they are numbered as the
+/// sketch lists them now, and the numbers close up when one goes.
+pub(crate) fn of_dimension(rank: usize) -> String {
+    format!("dimension {}", rank + 1)
+}
+
+pub(crate) fn of_rule(rank: usize) -> String {
+    format!("rule {}", rank + 1)
+}
+
+pub(crate) fn dimension(sketch: &Sketch, name: &str) -> Result<DimensionTarget, Refusal> {
+    let Some(("dimension", number)) = kind_and_number(name) else {
+        return Err(Refusal::NotADimension(name.to_string()));
+    };
+    number
+        .checked_sub(1)
+        .and_then(|rank| sketch.dimensions().get(rank))
+        .map(|dimension| dimension.target)
+        .ok_or_else(|| Refusal::NotDrawn(name.to_string()))
+}
+
+/// Anything of a sketch that can be erased.
+pub(crate) fn erasable(sketch: &Sketch, name: &str) -> Result<Selection, Refusal> {
+    match kind_and_number(name) {
+        Some(("dimension", _)) => return dimension(sketch, name).map(Selection::Dimension),
+        Some(("rule", number)) => {
+            return number
+                .checked_sub(1)
+                .and_then(|rank| sketch.constraints().get(rank))
+                .map(|rule| Selection::Rule(*rule))
+                .ok_or_else(|| Refusal::NotDrawn(name.to_string()));
+        }
+        _ => {}
+    }
+    if let Some(cut) = cut(sketch, name)? {
+        return Ok(Selection::Cut(cut));
+    }
+    match element(sketch, name)? {
+        Element::Point(ORIGIN) => Err(Refusal::OriginStays),
+        drawn => Ok(Selection::Element(drawn)),
     }
 }
 
@@ -163,7 +227,7 @@ fn is_drawn(sketch: &Sketch, element: Element) -> bool {
     drawn(sketch).any(|found| found == element)
 }
 
-fn drawn(sketch: &Sketch) -> impl Iterator<Item = Element> + '_ {
+pub(crate) fn drawn(sketch: &Sketch) -> impl Iterator<Item = Element> + '_ {
     let points = sketch.live_points().map(|(id, _)| Element::Point(id));
     let lines = sketch.live_segments().map(|(id, _)| Element::Segment(id));
     let circles = sketch.live_circles().map(|(id, _)| Element::Circle(id));

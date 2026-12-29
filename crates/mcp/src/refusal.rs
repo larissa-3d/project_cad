@@ -65,6 +65,36 @@ pub enum Refusal {
     NothingDrawn,
     #[error("the sketch cannot hold that rule along with the others")]
     RuleRefused,
+    #[error("the sketch already holds that rule")]
+    RuleHeld,
+    #[error("the rule {rule} does not go with {of}: the description of rule says what it takes")]
+    NotRuled { rule: &'static str, of: String },
+    #[error("{0} is not a dimension: say dimension 2, as describe_sketch lists it")]
+    NotADimension(String),
+    #[error("no {kind} is measured between the things given in of: {of}")]
+    NotMeasured { kind: &'static str, of: String },
+    #[error("{0} are parallel: they make no angle")]
+    NoAngleBetween(String),
+    #[error("one is on the line of the other, with no distance between them: {0}")]
+    NoDistance(String),
+    #[error("the value has to be more than zero, not {0}")]
+    NotAboveZero(f64),
+    #[error("that angle cannot be {0} degrees: it has to be more than 0 and less than 180")]
+    NotAnAngle(f64),
+    #[error("{dimension} is already {value}: move_dimension moves where it is written")]
+    AlreadyWorth { dimension: String, value: f64 },
+    #[error("{0} only reads what the rest of the sketch settles: erase it to set another value")]
+    OnlyRead(String),
+    #[error("the sketch cannot hold that value along with the others")]
+    ValueRefused,
+    #[error("{0} is already written there")]
+    AlreadyWritten(String),
+    #[error("{0} cannot be merged with itself")]
+    SamePoint(String),
+    #[error("the origin stays: it cannot be erased, nor dropped in a merge, only kept")]
+    OriginStays,
+    #[error("nothing is named to erase")]
+    NothingNamed,
     #[error("the edge cannot be cut that way: {0:?}")]
     BlendDeclined(larissa_solid::Declined),
     #[error("the part does not take that step")]

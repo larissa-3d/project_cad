@@ -2,8 +2,7 @@
 //! with it.
 
 use glam::DVec2;
-use larissa_part::history::CutChange;
-use larissa_part::{Operation, PartDocument};
+use larissa_part::{Operation, PartDocument, erasure_of};
 use larissa_sketch::{Selection, Snap, ToolState};
 
 use super::marks::Marks;
@@ -171,42 +170,11 @@ pub(super) fn erase(
     index: usize,
     selection: &[Selection],
 ) -> bool {
-    if selection.is_empty() {
+    let erasure: Option<Operation> = erasure_of(index, selection);
+    let Some(erasure) = erasure else {
         return false;
-    }
-    let mut elements = Vec::new();
-    let mut dimensions = Vec::new();
-    let mut constraints = Vec::new();
-    let mut cuts = Vec::new();
-    for held in selection {
-        match held {
-            Selection::Element(element) => elements.push(*element),
-            Selection::Dimension(target) => dimensions.push(*target),
-            Selection::Rule(constraint) => constraints.push(*constraint),
-            Selection::Cut(cut) => cuts.push(*cut),
-        }
-    }
-    // The cuts first: erasing a side would take its cut away with it, and the
-    // step would then break on a cut no longer there to take off.
-    let mut done = Vec::new();
-    if !cuts.is_empty() {
-        done.push(Operation::CutChange(CutChange::TakeOff {
-            sketch: index,
-            cuts,
-        }));
-    }
-    if !elements.is_empty() || !dimensions.is_empty() || !constraints.is_empty() {
-        done.push(Operation::EraseMany {
-            sketch: index,
-            elements,
-            dimensions,
-            constraints,
-        });
-    }
-    context.document.apply(match done.len() {
-        1 => done.remove(0),
-        _ => Operation::Gesture(done),
-    });
+    };
+    context.document.apply(erasure);
     true
 }
 

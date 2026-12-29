@@ -13,24 +13,30 @@ use crate::session::Session;
 
 mod arcs;
 mod circles;
+mod dimensions;
 mod drawing;
 mod ellipses;
+mod erasing;
 mod history;
 mod part;
 mod points;
 mod reading;
 mod rectangle;
+mod rules;
 mod sketch;
 
 use arcs::{DrawArc, DrawArcThrough};
 use circles::{DrawCircle, DrawCircleThrough, DrawTangentCircle};
+use dimensions::{MoveDimension, SetDimension};
 use drawing::DrawLine;
 use ellipses::{DrawEllipse, DrawHalfEllipse};
+use erasing::Erase;
 use history::{Redo, Undo};
 use part::{CreatePart, OpenPart};
 use points::{DrawPoint, DrawSymmetricLine};
 use reading::DescribeSketch;
 use rectangle::DrawRectangle;
+use rules::{AddRule, MergePoints};
 use sketch::StartSketch;
 
 macro_rules! commands {
@@ -83,6 +89,11 @@ commands! {
     draw_arc_through: DrawArcThrough,
     draw_ellipse: DrawEllipse,
     draw_half_ellipse: DrawHalfEllipse,
+    set_dimension: SetDimension,
+    move_dimension: MoveDimension,
+    add_rule: AddRule,
+    merge_points: MergePoints,
+    erase: Erase,
     undo: Undo,
     redo: Redo,
 }

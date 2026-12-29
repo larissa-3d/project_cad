@@ -34,6 +34,7 @@ mod recutting;
 mod replay;
 mod resizing;
 mod revolution;
+mod ruling;
 mod sections;
 pub mod shapes;
 mod showing;
@@ -50,10 +51,11 @@ pub use copying::Capped;
 pub use dimensioning::DimensionOutcome;
 pub use document::{
     Glance, NotEditable, NotMade, PartDocument, PartMetadata, Refused, SCHEMA_VERSION, StepCounts,
-    Use,
+    TypedValue, Use, same_value,
 };
 #[cfg(any(test, feature = "test-support"))]
 pub use drawn_to_order::Recipe;
+pub use erasing::erasure_of;
 pub use errors::PartFileError;
 pub use file_name::{PART_EXTENSION, is_a_step};
 pub use formula::{Formula, Unreadable};
@@ -61,6 +63,7 @@ pub use history::{ExtrusionMode, History, Operation, PointRef, RevolutionAxis};
 pub use outcome::Outcome;
 pub use picture::Picture;
 pub use ports::{Entry, FileError, Files, Folders};
+pub use ruling::{NoRule, rule_asked};
 pub use sections::{SavedSection, pivot_kept_on, pivot_of};
 pub use showing::{Ghost, Shown, VolumeState};
 pub use state::PartState;

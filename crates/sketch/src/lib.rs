@@ -107,7 +107,9 @@ pub use exact_angle::{ExactAngle, InPlace};
 pub use holding::Support;
 pub use laid_from::LaidFrom;
 pub use length::LengthOutcome;
-pub use measuring::{DimensionMode, DimensionPick, DimensionPicks, measure_pick};
+pub use measuring::{
+    DimensionMode, DimensionPick, DimensionPicks, measure_pick, point_and_trait, two_traits,
+};
 pub use naming::{Area, Became, CurveId, Standing, area_under};
 pub use patterning::{LaidPattern, PatternChanged, Repeats, largest_count_around};
 pub use picking::Selection;

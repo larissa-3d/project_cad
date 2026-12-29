@@ -37,6 +37,9 @@ Back to the [crate page](README.md).
 | A circular pattern changed after it was laid, as one step: the operation, its replay, and what the patterns of a drawing hold | `part/src/history/pattern_change.rs`, `part/src/copying.rs`, `part/src/document/patterns.rs` | `PatternChange`, `PartState::change_pattern`, `PartDocument::patterns_of`, `pattern_as_it_stands`, `pattern_that_laid`, `copies_of` |
 | What an operation has to say for itself | `part/src/outcome.rs` | `Outcome` |
 | What a typed value does to a part, and what it measures back | `part/src/dimensioning.rs` | `DimensionOutcome`, `PartState::measured`, `apply_written_dimension` |
+| How a value typed for a dimension is taken before anything is recorded: a rule in its place, refused, unchanged, or set — for the field and for a command | `part/src/document/typed_value.rs`, `part/src/document/rule_in_place.rs` | `PartDocument::typed_value`, `TypedValue`, `same_value`, `lay_in_place_of` |
+| What a rule asked for on picked things is recorded as, or why it lays nothing | `part/src/ruling.rs` | `rule_asked`, `NoRule` |
+| The one step that erases a selection, its cuts taken off first, and what that does | `part/src/erasing.rs` | `erasure_of`, `PartState::erase_many` |
 | A size as the user wrote it: read, worked out, written back | `part/src/formula.rs`, `formula/reading.rs`, `formula/writing.rs` | `Formula::read`, `value`, `whole`, `written`, `stored` |
 | The part's table of variables: names, loops, what a typed size comes to | `part/src/variables.rs` | `Variables`, `VariableChange`, `check_name`, `loop_through`, `size_of` |
 | Where the changes to the variables sit in the history | `part/src/history/table.rs` | `History::variable_changes`, `table_operations` |

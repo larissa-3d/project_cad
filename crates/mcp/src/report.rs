@@ -38,6 +38,11 @@ impl Report {
 pub enum Note {
     /// The part had no scale, and has one from now on.
     ScaleDefined { millimeters_per_unit: f64 },
+    /// The sketch was settled already: the dimension reads what is measured,
+    /// and the value asked was not used.
+    ReadoutOnly { dimension: String, measured: f64 },
+    /// What went besides what was asked, by the names it had before.
+    AlsoErased { names: Vec<String> },
     /// Another part goes by that name in the folder: this one has a number.
     NameTaken { asked: String },
     /// A size of that step no longer comes to anything it can use.

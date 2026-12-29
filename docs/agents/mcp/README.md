@@ -17,7 +17,8 @@ claude mcp add larissa -- <path>/larissa-3d --mcp
 | What one is after | File | Way in |
 | --- | --- | --- |
 | The one table of the commands: name, arguments, what carries each out | `mcp/src/command.rs` | `commands!`, `Command::tools`, `Command::read` |
-| The commands themselves, by subject | `mcp/src/command/` | one struct of arguments and its `Carried` each; the shapes (`points`, `rectangle`, `circles`, `arcs`, `ellipses`) lay what `larissa_part::shapes` lays for the tools |
+| The commands themselves, by subject | `mcp/src/command/` | one struct of arguments and its `Carried` each; the shapes (`points`, `rectangle`, `circles`, `arcs`, `ellipses`) lay what `larissa_part::shapes` lays for the tools; `dimensions`, `rules` and `erasing` ask `PartDocument::typed_value`, `rule_asked` and `erasure_of` |
+| What left a sketch besides what was asked | `mcp/src/gone.rs` | `besides` |
 | The open part, a command tried on a copy then kept and saved, or dropped | `mcp/src/session.rs` | `Session::carry_out`, `Session::change` |
 | The copy a command works on, its operations folded into one step | `mcp/src/attempt.rs` | `Attempt::apply`, `drawn_in`, `go_to` |
 | What a command did besides: a scale defined, a later step broken | `mcp/src/consequences.rs` | `between` |
@@ -48,6 +49,10 @@ claude mcp add larissa -- <path>/larissa-3d --mcp
 - Nothing but the protocol goes to stdout.
 - A drawing rule is the application's own, moved below both when it sat in
   `larissa_app`, and never written a second time here.
+- Where a value is written is said without a view: `Sketch::written_at` gives
+  the place, and the same place handed back means the same dimension.
+- `set_dimension` lays a dimension whatever the angle. The option by which 0, 90
+  or 180 degrees typed lays a rule is the user's; a model has `add_rule`.
 - A sentence is written in a `///` or an `#[error(…)]` and nowhere else.
 
 Read [`code-map.md`, The invariants](../../code-map.md#the-invariants), and the

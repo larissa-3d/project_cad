@@ -252,13 +252,9 @@ pub(super) fn place_dimension(
         sketch: index,
         target,
         value: value.into(),
-        // What the annotation has to be moved by for its value to land on the
-        // cursor: a linear or angular annotation follows its offset exactly,
-        // so the gap between where the value is and where the cursor is *is*
-        // the movement.
         placement: Some(
             annotation_position(context, index, target, pixel)
-                .map(|placement| placement.offset + (cursor - placement.text_at))
+                .map(|placement| placement.offset_to(cursor))
                 .unwrap_or_default(),
         ),
     });

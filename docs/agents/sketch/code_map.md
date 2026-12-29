@@ -68,11 +68,12 @@ Back to the [crate page](README.md).
 | What a click takes hold of, and what a selection carries | `sketch/src/picking.rs` | `Sketch::pick`, `Sketch::points_of`, `Selection` |
 | What a box dragged across the drawing catches | `sketch/src/banding.rs` | `Sketch::inside_band` |
 | Where a dimension's annotation is drawn, and where its value belongs | `sketch/src/annotation.rs` | `Sketch::place`, `AnnotationMetrics`, `Placement` |
+| Where a dimension writes its value, said without a view, and the offset that writes it at a place | `sketch/src/annotation/written.rs` | `Sketch::written_at`, `Sketch::offset_to_write_at` |
 | The arc an angle is drawn as, and the arm it opens from when nothing else draws one | `sketch/src/annotation/angle.rs` | `angular`, `Arm` |
 | Where a trait being drawn ends, and the four-degree square snap | `sketch/src/aim.rs` | `Sketch::aim`, `rectangle_corner`, `LockedInput`, `ChainAnchor` |
 | One click of the line tool | `sketch/src/chain.rs` | `chain_click`, `ChainClick` |
 | Which circle the clicks gathered so far mean | `sketch/src/circling.rs` | `circle_from`, `rim_of`, `Found` |
-| What one click of the smart dimension tool measures | `sketch/src/measuring.rs` | `measure_pick`, `DimensionMode`, `DimensionPick` |
+| What one click of the smart dimension tool measures | `sketch/src/measuring.rs` | `measure_pick`, `two_traits`, `point_and_trait`, `DimensionMode`, `DimensionPick` |
 | What the measure tool reads off a target or off the area under a place, and the run it draws its triangle on | `sketch/src/reading.rs` | `Sketch::read`, `Sketch::read_inside`, `Sketch::run_of`, `Reading` |
 | The dimensions a freshly-drawn rectangle or line earns on its own | `sketch/src/shape_dimensions.rs` | `rectangle_corners`, `rectangle_dimensions`, `line_dimensions` |
 | What each tool remembers between one click and the next | `sketch/src/tool.rs` | `ToolState`, `SelectState` |

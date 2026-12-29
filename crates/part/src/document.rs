@@ -26,6 +26,7 @@ mod reference;
 mod rule_in_place;
 mod sections;
 mod step_counts;
+mod typed_value;
 mod variables;
 
 pub use glance::Glance;
@@ -33,6 +34,7 @@ use reference::Reference;
 pub use reference::{NotEditable, NotMade};
 use sections::SectionChoices;
 pub use step_counts::StepCounts;
+pub use typed_value::{TypedValue, same_value};
 pub use variables::{Refused, Use};
 
 /// The latest layout of a saved part, bumped whenever it changes: that of a part

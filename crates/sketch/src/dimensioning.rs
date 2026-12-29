@@ -8,7 +8,7 @@
 use glam::DVec2;
 
 use crate::constraints::{DimensionTarget, SketchAxis};
-use crate::measuring::no_distance_to;
+use crate::measuring::{DimensionPick, no_distance_to, two_traits};
 use crate::sketch::{PointId, SegmentId, Sketch};
 
 /// How far off an axis a trait has to be before its width and its height are
@@ -159,18 +159,10 @@ impl Sketch {
         if let Some(second) = self.nearest_segment(cursor, snap)
             && second != first
         {
-            if self.angle_between(first, second).is_some() {
-                return Some(self.corner_angle(first, second));
-            }
-            // No shared end: crossing, one ending on the other, or lying
-            // apart. Any two that do not run the same way make an angle, and
-            // which of their angles is meant is left to where the dimension is
+            // Which of their angles is meant is left to where the dimension is
             // put down.
-            if let Some(laid) = self.angle_already_between(first, second) {
-                return Some(laid);
-            }
-            if !self.run_the_same_way(first, second) {
-                return Some(self.angle_between_traits(first, second));
+            if let DimensionPick::Target(angle) = two_traits(self, first, second) {
+                return Some(angle);
             }
         }
         // A point on the trait's own line — one of its ends, one held on it,
