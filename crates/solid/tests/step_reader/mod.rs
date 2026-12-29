@@ -19,6 +19,7 @@ mod measure;
 pub mod off_its_edges;
 pub mod parted_tops;
 pub mod rewritten;
+pub mod rounded_plates;
 pub mod surface_curves;
 mod text;
 pub mod thin_features;

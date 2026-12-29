@@ -167,7 +167,13 @@ Back to the [`larissa_solid` index](README.md).
    against a torus, a cone or a round of another axis off a sphere's
    centre against it, and an elliptic wall are unsupported, and decline
    unless `clear` stands the two faces apart; none of them asks for a
-   conic, so `at_a_slant` answers false.
+   conic, so `at_a_slant` answers false. A face nearer a torus's axis than
+   the torus's own face stands, by more than `clear`'s room, stands apart
+   (`combine/clear/round.rs`, #1402): that face is nearest the axis on an
+   edge, at a pole, or on the inner equator where it holds a point of it,
+   and is never read further out than it stands. So a hole in the flat top
+   a round leaves is built, and one that reaches the round's face, or comes
+   within that room of it, is declined.
    A plane at a slant to a wall (#552) — neither square to a cylinder's
    axis nor along it, neither square to a cone's axis nor holding it — is
    decided by `relation/sliced.rs` alone, once the rows above have passed

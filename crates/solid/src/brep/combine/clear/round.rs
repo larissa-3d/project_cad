@@ -4,8 +4,8 @@
 //! line at most is read off the whole surface, and its reach along a
 //! direction off its edges and off where it bulges ([`Body::bulges`]). A
 //! face stands apart from a round's as from a cone's: beyond a plane
-//! touching the round, or, a ring, inside the hollow its tube leaves about
-//! the axis. A band of a ring only touches a plane along its axis, or a
+//! touching the round, or, a torus, inside the hollow its face leaves about
+//! the axis (#1402). A band of a ring only touches a plane along its axis, or a
 //! cylinder of a parallel axis, where it stands within the cylinder about
 //! its axis that the other surface stands outside of, its circles crossing
 //! the other at no two points the tolerance tells apart (#700).
@@ -13,10 +13,10 @@
 use glam::DVec3;
 
 use super::hollow::corners;
-use super::{farthest, from_the_axis, reach};
+use super::{farthest, from_the_axis, reach, turning};
 use crate::brep::curve::Curve;
 use crate::brep::scale::Scale;
-use crate::brep::surface::Surface;
+use crate::brep::surface::{Surface, Torus};
 use crate::brep::topology::{Body, FaceId};
 
 /// How far a face's sphere or torus stands from the line through `origin`
@@ -68,15 +68,56 @@ pub(super) fn beyond(round: &Surface, face: (&Body, FaceId), room: f64) -> bool 
     })
 }
 
-/// Whether a face stands nearer a ring's axis everywhere than its tube
-/// reaches anywhere: a post standing in a ring's hole.
-pub(super) fn in_the_hollow(round: &Surface, face: (&Body, FaceId), room: f64) -> bool {
+/// Whether a face stands nearer a torus's axis everywhere than the face on
+/// the torus does anywhere: a post standing in a ring's hole, a bore in the
+/// flat top a round leaves (#1402).
+pub(super) fn in_the_hollow(
+    round: &Surface,
+    band: (&Body, FaceId),
+    face: (&Body, FaceId),
+    room: f64,
+) -> bool {
     let Surface::Torus(torus) = round else {
         return false;
     };
-    let inner = torus.center.y.abs() - torus.radius;
-    inner > 0.0
-        && farthest(face, torus.origin, torus.axis).is_some_and(|reached| reached + room < inner)
+    farthest(face, torus.origin, torus.axis)
+        .is_some_and(|reached| reached + room < nearest(torus, band))
+}
+
+/// How near its axis a face on a torus stands, or nearer. Inside the face
+/// the distance is least at a pole or on the inner equator alone, `φ = π`:
+/// a face holding any of that circle holds it whole, a point of it telling,
+/// or has an edge crossing it, read there as near as the circle is. An edge
+/// is read exactly on a circle about the axis; any other as near as it goes
+/// along the direction from the axis to its centre, no further than it
+/// stands from the axis, and exactly that on a meridian; an edge of any
+/// other kind as on the axis. No face stands nearer than the whole tube.
+fn nearest(torus: &Torus, (body, face): (&Body, FaceId)) -> f64 {
+    let (origin, axis) = (torus.origin, torus.axis);
+    let within = (body.poles_held(face).into_iter())
+        .chain(body.bulges(face, torus.u))
+        .map(|point| from_the_axis(point, origin, axis));
+    let edges = body.face(face).loops.iter().flatten().map(|coedge| {
+        let edge = body.edge(coedge.edge);
+        let Curve::Circle(circle) = body.curve(edge.curve) else {
+            return 0.0;
+        };
+        let centre = circle.center - origin;
+        let centre = centre - axis * axis.dot(centre);
+        if circle.axis.cross(axis).length() <= Scale::RELATIVE {
+            return (circle.radius - centre.length()).abs();
+        }
+        let outward = centre.normalize_or_zero();
+        turning(circle, outward, edge.from, edge.to)
+            .into_iter()
+            .chain([edge.from, edge.to].map(|end| circle.point(end)))
+            .map(|point| outward.dot(point - origin))
+            .fold(f64::INFINITY, f64::min)
+    });
+    within
+        .chain(edges)
+        .fold(f64::INFINITY, f64::min)
+        .max(torus.center.y.abs() - torus.radius)
 }
 
 /// Whether a face on a torus stands within the cylinder about the torus's
