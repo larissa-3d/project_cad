@@ -25,6 +25,7 @@ mod sides;
 mod slope;
 mod sphere;
 mod step;
+mod tangent_run;
 mod torus;
 mod triangle;
 
@@ -32,7 +33,7 @@ use std::collections::BTreeSet;
 
 use glam::DVec3;
 
-use super::{Exact, PIECES, lineage, root};
+use super::{Exact, PIECES, lineage};
 use crate::body::caught::caught;
 use crate::brep::{self, Declined, EdgeId, EdgeName, FaceId, Scale};
 use crate::profile::{Contour, Frame};
@@ -45,6 +46,7 @@ pub(super) use pairs::{Together, together};
 pub(super) use section::{Side, least_standoff};
 pub(super) use sphere::{cell, hollowed_across, rounded_across, sphere_across};
 use step::Kind;
+pub(super) use tangent_run::Section;
 pub(super) use triangle::{cut_across, joined_across, polygon_across, tip};
 
 /// A straight edge between two flat faces: a point of it, the way it runs, its
@@ -238,10 +240,7 @@ impl Exact {
         name: &EdgeName,
         read: fn(&brep::Body, EdgeId) -> Result<Wedge, Declined>,
     ) -> Result<(EdgeId, Wedge), Declined> {
-        let edge = self
-            .brep
-            .find_rooted(name, |number| root(&self.roots, number))
-            .map_err(Declined::Lost)?;
+        let edge = self.found(name)?;
         Ok((edge, read(&self.brep, edge)?))
     }
 

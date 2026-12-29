@@ -175,12 +175,15 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// 64: a hole or a post clear of the face of a round about its axis is no
 /// longer declined, so a step refused in a rounded shaft's flat top is built
 /// (#1402).
+/// 65: an edge of a closed run of tangent edges, round a flat face and square to
+/// its walls, is chamfered or rounded with the whole run, so a step refused
+/// there is built (#1403).
 ///
 /// Since #1196 a part may stand on a STEP file, so every change of the STEP
 /// reader that alters what it gives for a file it already read bumps it too.
 /// That replays the part and no more: its drawings and blends name the faces of
 /// that body by number, which such a change has to keep.
-const REBUILT_BY: u32 = 64;
+const REBUILT_BY: u32 = 65;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {

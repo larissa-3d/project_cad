@@ -53,6 +53,14 @@
 //!   rewritten on an edge that is still declined, since a disc's rim now
 //!   builds — on the elliptic rim of an oval 10 by 6 raised 5, by
 //!   `a_chamfer_on_the_elliptic_rim_of_an_oval_disc_is_declined_as_unsupported`
+//!
+//! Closes #1403 — the whole transcription is in
+//! `a_closed_run_of_tangent_edges_is_chamfered_or_rounded_whole.rs`; this is a
+//! decline pin it moved.
+//! - The declines that stay — the front of a block with four rounded corners,
+//!   declined here at 1 until the run it is part of was built, is still
+//!   declined at the corners' own radius and past it —
+//!   `a_chamfer_on_an_edge_running_on_tangentially_into_rounds_no_wider_than_it_is_declined_as_unsupported`
 
 mod step_reader;
 
@@ -1339,7 +1347,8 @@ fn a_d_turned_about_the_vertical_gives_its_chamfer_the_same_distance() {
 }
 
 #[test]
-fn a_chamfer_on_a_straight_edge_running_on_tangentially_into_a_round_is_declined_as_unsupported() {
+fn a_chamfer_on_an_edge_running_on_tangentially_into_rounds_no_wider_than_it_is_declined_as_unsupported()
+ {
     let rounded = raised(
         Contour {
             corners: vec![
@@ -1369,13 +1378,16 @@ fn a_chamfer_on_a_straight_edge_running_on_tangentially_into_a_round_is_declined
     );
     let edge = edge_between(&rounded, TOP, FRONT);
 
-    let declined = rounded.chamfer(&edge, 1.0).err();
+    for distance in [2.0, 3.0] {
+        let declined = rounded.chamfer(&edge, distance).err();
 
-    assert_eq!(
-        declined,
-        Some(Declined::Unsupported),
-        "the front runs on into the corner rounds at both ends: a tangent chain"
-    );
+        assert_eq!(
+            declined,
+            Some(Declined::Unsupported),
+            "{distance} asked: the front runs on into the corner rounds of 2 at both ends, and \
+             the chamfer of the whole run leaves them nothing in the top"
+        );
+    }
 }
 
 #[test]

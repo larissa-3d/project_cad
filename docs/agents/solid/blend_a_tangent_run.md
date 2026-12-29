@@ -1,0 +1,69 @@
+# The exact kernel: chamfering and filleting a closed run of tangent edges
+
+Read this page when the work touches a chamfer or a fillet of a closed run of tangent edges: `body/exact/wedge/tangent_run.rs`, how it is read, laid and guarded, and what it declines.
+
+What is left to other pages: Straight edges are on [`chamfer_a_straight_edge.md`](chamfer_a_straight_edge.md) and [`fillet_a_straight_edge.md`](fillet_a_straight_edge.md), a whole circle on [`chamfer_and_fillet_a_circular_edge.md`](chamfer_and_fillet_a_circular_edge.md).
+
+Back to the [`larissa_solid` index](README.md).
+
+## What it can do
+
+- **take a whole run by the name of one edge** (#1403,
+  `Exact::blended_round`): the loop of a flat face made of lines against flat
+  walls and arcs against cylinders, all square to it and meeting it outwards —
+  the top of a plate with rounded corners, a slot, the rim of a pocket. The
+  loop is a run where, at every corner, three edges end and no more, the third
+  being the straight upright between two walls that face one way there within
+  `TANGENT` (`wedge/chain.rs`). An upright stands there in every raised
+  outline, so that "only the two edges of the run end there" would never hold.
+  Several names on one run give the body one of them gives.
+- **lay it without a boolean** (`tangent_run/laid.rs`): cut piece by piece, a
+  torus would meet a wall it is tangent to about another axis, which the
+  kernel does not hold. Each corner of the run gives way to one set back in the
+  flat face and one down the upright, the value from it, and the section square
+  to the run joins them: a segment for a chamfer, a quarter circle for a
+  fillet. Along each edge a plane or a cylinder, a cone or a torus is bounded
+  by two such sections, a copy of the edge set back and one lowered. The flat
+  face and the walls keep their surface and their number; `Body::relaid`
+  checks that every face touched holds its edges.
+- **answer to one number**: every face laid is numbered where the steps'
+  numbers ended, one face apiece. A step of one edge keeps one number in
+  `larissa_part`, so that the faces after it are found again however many edges
+  the run comes to have. A chamfered run therefore has no one plane: no sketch
+  is laid on a single flat of it.
+
+## What keeps it from a wrong body
+
+The checks on a body laid read its loops, not whether two of its faces cross:
+a tunnel through the matter taken off would be kept, a wrong body with no
+word. Two questions are answered before anything is laid.
+
+- **Does the run leave itself room?** (`tangent_run/outline.rs`) An arc with
+  the matter within it has to be wider than the value, and the outline set back
+  by the value has to stay further than it from every piece of the outline but
+  the one it was set back from and the two next to that one, which cannot come
+  nearer: they are tangent and turn a quarter at most each.
+- **Is the matter taken off matter alone?** (`tangent_run/clear.rs`) It is a
+  ring, each point of which stays in it when raised to the flat face or carried
+  straight out to the walls. A face reaching into it without an edge there
+  would, if upright on the flat face or level with it, run on until it crossed
+  the flat face or a wall, which no body does but along an edge: the edges of
+  such a face are read alone. Any other — a tilted plane, a cone, a ball, a
+  leaning bore — is read by a box round the whole of it. The edges of the run's
+  own faces are read with the other face each bounds, or, between two of them
+  — what is left of an upright under a hole through it — alone.
+
+Each distance to the ring is never more than the true one, so that a doubt
+declines. The box is what declines too often: a leaning bore or pocket breaking
+out of the flat face beside the run, clear of it where its box is not.
+
+## What it declines
+
+`Unsupported`: a value as large as a round corner it takes matter from, or
+that brings two set-backs together, or as large as a wall is high; something
+else of the part in the matter taken off, or nearer than the shortest cut the
+kernel makes. Read as any other edge, and declined as a tangent chain is: a run
+that does not close, one to be filled in, one with a wall that leans or a cone
+in it, one past a corner where a fourth edge ends, edges of two runs, or of a
+run and others, in one step. The value is never reduced to what the run gives.
+What is to come is in #1204.

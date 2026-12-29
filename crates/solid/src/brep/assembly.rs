@@ -6,8 +6,7 @@
 //! and edges at a vertex only they reach, in `merged.rs`.
 
 mod merged;
-
-use std::f64::consts::TAU;
+mod relaid;
 
 use glam::DVec3;
 
@@ -60,19 +59,7 @@ impl Body {
         gone: &[FaceId],
         faces: Vec<(Surface, Face)>,
     ) -> Result<Body, Declined> {
-        let eps = self.scale.eps();
-        let off = faces.iter().any(|(surface, face)| {
-            face.loops.iter().flatten().any(|coedge| {
-                let edge = self.edge(coedge.edge);
-                let corners = edge.ends.into_iter().flatten();
-                let along =
-                    [0.25, 0.5, 0.75].map(|share| edge.from + (edge.to - edge.from) * share);
-                (corners.map(|end| self.vertex(end).point))
-                    .chain(along.map(|at| self.point_on(coedge.edge, at)))
-                    .any(|point| surface.distance(point).abs() > eps)
-            })
-        });
-        if off {
+        if (faces.iter()).any(|(surface, face)| self.strays(surface, face)) {
             return Err(Declined::Unverified);
         }
         let mut body = self.clone();
@@ -103,6 +90,20 @@ impl Body {
         tidied(body, kept, &[]).map(|replaced| replaced.told_as(self))
     }
 
+    /// Whether a corner of the loops of `face`, or a point a quarter, half or
+    /// three quarters along one of its edges, stands further from `surface`
+    /// than the body's tolerance.
+    fn strays(&self, surface: &Surface, face: &Face) -> bool {
+        face.loops.iter().flatten().any(|coedge| {
+            let edge = self.edge(coedge.edge);
+            let corners = edge.ends.into_iter().flatten();
+            let along = [0.25, 0.5, 0.75].map(|share| edge.from + (edge.to - edge.from) * share);
+            (corners.map(|end| self.vertex(end).point))
+                .chain(along.map(|at| self.point_on(coedge.edge, at)))
+                .any(|point| surface.distance(point).abs() > self.scale.eps())
+        })
+    }
+
     /// The body with an edge along `circle` between two of its vertices,
     /// `ends`, running the way that passes `through` a point of the arc, and
     /// whether it runs from the first of `ends` to the second: what a face
@@ -114,26 +115,9 @@ impl Body {
         ends: [VertexId; 2],
         through: DVec3,
     ) -> (Body, EdgeId, bool) {
-        let [first, second] = ends.map(|end| circle.parameter(self.vertex(end).point));
-        let past = |from: f64, to: f64| (to - from).rem_euclid(TAU);
-        let middle = circle.parameter(through);
-        let as_given = past(first, middle) < past(first, second);
-        let (ends, from, turn) = if as_given {
-            (ends, first, past(first, second))
-        } else {
-            ([ends[1], ends[0]], second, past(second, first))
-        };
         let mut body = self.clone();
-        let curve = CurveId(body.curves.len() as u32);
-        body.curves.push(Curve::Circle(circle));
-        let edge = EdgeId(body.edges.len() as u32);
-        body.edges.push(Edge {
-            curve,
-            ends: Some(ends),
-            from,
-            to: from + turn,
-        });
-        (body, edge, as_given)
+        let laid = body.edge_between(Curve::Circle(circle), ends, through);
+        (body, laid.edge, laid.forward)
     }
 }
 

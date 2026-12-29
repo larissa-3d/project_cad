@@ -4,7 +4,7 @@ Read this page when the work touches a chamfer or a fillet on a circular edge: `
 
 It holds one item of "What the kernel can do, and what is left": chamfer and fillet a circular edge.
 
-What is left to other pages: Straight edges are on [`chamfer_a_straight_edge.md`](chamfer_a_straight_edge.md) and [`fillet_a_straight_edge.md`](fillet_a_straight_edge.md); a chamfer and a fillet on a curved edge still left are on [`what_is_left.md`](what_is_left.md).
+What is left to other pages: Straight edges are on [`chamfer_a_straight_edge.md`](chamfer_a_straight_edge.md) and [`fillet_a_straight_edge.md`](fillet_a_straight_edge.md); arcs running on into tangent lines are on [`blend_a_tangent_run.md`](blend_a_tangent_run.md); a chamfer and a fillet on a curved edge still left are on [`what_is_left.md`](what_is_left.md).
 
 Back to the [`larissa_solid` index](README.md).
 
@@ -45,7 +45,7 @@ Back to the [`larissa_solid` index](README.md).
   any more, even within the tolerance, crosses it at two points the
   tolerance tells apart, the band crossing it between them along a curve
   the kernel does not build, and the boolean laid the operands side by side
-  as two shells cutting into each other; such a pair stays declined. An arc of a circle, a circle among other edges of the list,
+  as two shells cutting into each other; such a pair stays declined. An arc of a circle on no closed tangent run, a circle among other edges of the list,
   and a circle between any other two faces are declined `Unsupported`, and so
   is a face bounded by a curve other than a line or a circle, whose nearest
   no closed form says.

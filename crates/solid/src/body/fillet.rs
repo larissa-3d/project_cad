@@ -23,13 +23,18 @@ impl Body {
     /// two faces — a cylinder on a straight edge, a torus on a circular one
     /// (#700) — or of the largest radius they give, filled in by it where they
     /// meet inwards. The round it lays is numbered where the steps' numbers
-    /// ended. A drawing clipped behind a plane names no edge: every name is
+    /// ended. An edge of a closed run of tangent edges — a line or an arc of
+    /// the outline of a flat face whose walls stand square to it, each running
+    /// on smoothly into the next — is rounded off with the whole run, at
+    /// `radius` or not at all, every face laid answering to the one number
+    /// (#1403). A drawing clipped behind a plane names no edge: every name is
     /// gone, as [`Body::lost`] says.
     pub fn fillet(&self, edge: &EdgeName, radius: f64) -> Result<Filleted, Declined> {
         self.fillet_edges(slice::from_ref(edge), radius)
     }
 
-    /// The edge each name finds rounded off as [`Body::fillet`] rounds it, at
+    /// The edge each name finds rounded off as [`Body::fillet`] rounds it —
+    /// several of one closed tangent run as any one of them is — at
     /// `radius` or at the one largest radius every edge gives: alone, and for
     /// any two not meeting at a corner, with their set-backs short of reaching
     /// one point of a straight edge bounding a face of each — two parallel

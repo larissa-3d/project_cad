@@ -90,6 +90,15 @@ Back to the [crate page](README.md).
   File: `solid/tests/a_rounded_shaft_or_plate_is_drilled_anywhere_in_its_flat_top.rs`,
   `solid/tests/step_reader/rounded_plates.rs`
   Way in: `Body::difference`, `Body::union`, `clear::round::in_the_hollow`
+- A chamfer and a fillet of a closed run of tangent lines and arcs round a flat face, its walls
+  square to it — a plate with rounded corners, a pocket's rim — named by any of its edges: laid
+  straight into the body, no boolean, every face under one number, once the run is known to leave
+  itself room and nothing else of the body to stand in the matter taken (#1403,
+  [`blend_a_tangent_run.md`](blend_a_tangent_run.md))
+  File: `solid/src/body/exact/wedge/tangent_run.rs`, its `outline.rs`, `clear.rs` and `laid.rs`;
+  the corners, edges and surfaces added to a body in `solid/src/brep/assembly/relaid.rs`
+  Way in: `Exact::blended_round`, `Section`, `TangentRun::of`, `Outline::has_room`, `Outline::back`,
+  `stands_clear`, `laid`, `Body::relaid`, `Body::edge_beside`, `Body::edge_between`
 
 | What one is after | File | Way in |
 | --- | --- | --- |
@@ -102,6 +111,15 @@ Back to the [crate page](README.md).
   `solid/src/body/tests/fillet.rs`
   File: `solid/tests/a_fillet_rounds_one_straight_edge.rs`
   Way in: `Body::fillet`
+- A closed tangent run chamfered and rounded whole: rounded blocks, pockets, slots, brackets and
+  waisted outlines, tilted, named by each edge or by all, then drilled or blended again; and what
+  stands in its way, a value too large, an open run and one to fill, declined or never built wrong
+  (#1403); replayed by name on a sketched plate in `larissa_part`
+  File: `solid/tests/a_closed_run_of_tangent_edges_is_chamfered_or_rounded_whole.rs`,
+  `solid/tests/a_run_of_tangent_edges_is_declined_rather_than_built_wrong.rs`,
+  `solid/tests/tangent_runs/`,
+  `part/tests/a_run_of_tangent_edges_is_replayed_by_the_name_of_one.rs`
+  Way in: `Body::chamfer_edges`, `Body::fillet_edges`
 
 | What one is after | File | Way in |
 | --- | --- | --- |

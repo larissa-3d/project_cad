@@ -23,14 +23,18 @@ impl Body {
     /// inwards, set back by `distance` along each of its two faces, or by the
     /// most they give: at most one of them taken whole. The face it lays —
     /// flat on a straight edge, a cone on a circular one (#700) — is numbered
-    /// where the steps' numbers ended. A drawing clipped behind a plane names
+    /// where the steps' numbers ended. An edge of a closed run of tangent
+    /// edges — a line or an arc of the outline of a flat face whose walls stand
+    /// square to it, each running on smoothly into the next — is cut off with
+    /// the whole run, at `distance` or not at all, every face laid answering to
+    /// the one number (#1403). A drawing clipped behind a plane names
     /// no edge: every name is gone, as [`Body::lost`] says.
     pub fn chamfer(&self, edge: &EdgeName, distance: f64) -> Result<Chamfered, Declined> {
         self.chamfer_edges(slice::from_ref(edge), distance)
     }
 
     /// The edge each name finds cut off, or filled in, as [`Body::chamfer`]
-    /// cuts it, at `distance` or at the one largest distance every edge gives:
+    /// cuts it — several of one closed tangent run as any one of them is — at `distance` or at the one largest distance every edge gives:
     /// alone, and for any two not meeting at a corner, with their set-backs
     /// short of reaching one point of a straight edge bounding a face of each
     /// — two parallel edges facing each other across a face they share, an
