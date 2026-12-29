@@ -209,7 +209,10 @@ It can:
   how Parasolid holds it — unless another edge ends on it: where a bore touches
   a face, its rim runs from the end of the line they touch along back to it. A
   STEP file gives every closed edge a vertex; it is read with it only where
-  another edge that is no seam ends there (`shared`, `step/read/shell.rs`,
-  #1334).
+  another edge that is no seam ends there (`shared`, `step/read/ends.rs`,
+  #1334). OpenCascade gives such a rim a vertex of its own on the line: a solid
+  declined `Unverified` as the file writes it is built again with two vertices
+  made one where a loop steps from the one to the other with no edge between and
+  they stand within `Scale::eps` (`stepped_over`, #1342).
 - **Non-manifold edges** have four uses, or six: two blocks touching along an
   edge, a hole tangent to a wall.

@@ -7,6 +7,7 @@
 mod analytic;
 mod between;
 mod conic;
+mod ends;
 mod fitted;
 mod geometry;
 mod laid_back;

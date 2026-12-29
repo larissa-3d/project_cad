@@ -5,38 +5,44 @@
 //! the whole of a closed one or one lobe of one crossing itself there, listed
 //! the way the kernel lists a body: a whole closed edge with no vertex, unless
 //! another edge ends on the one the file gives it, where a loop goes on from
-//! the one to the other (#1334). The edges are read once every face is: a
-//! conic is the kernel's own cut of the two surfaces it runs between. Each
-//! edge's stretch is read once every curve is, between its vertices as they
-//! are laid back onto their conic; an edge one of whose vertices stands off a
-//! face it bounds is declined. A torus, a ball, a cylinder or a cone standing
-//! off the edges of its faces is then built again from their circles
-//! (`refitted.rs`).
+//! the one to the other (#1334). Where a loop steps between two vertices at one
+//! place with no edge, the solid is listed a second time with the two made one
+//! (`ends.rs`, #1342). The edges are read once every face is: a conic is the
+//! kernel's own cut of the two surfaces it runs between. Each edge's stretch is
+//! read once every curve is, between its vertices as they are laid back onto
+//! their conic; an edge one of whose vertices stands off a face it bounds is
+//! declined. A torus, a ball, a cylinder or a cone standing off the edges of
+//! its faces is then built again from their circles (`refitted.rs`).
 
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 
 use glam::{DVec2, DVec3};
 
+use super::ends::{Bounds, Ends, shared, stepped_over};
 use super::geometry::{Bounding, Followed, Lying};
 use super::laid_back::{Run, laid_back};
 use super::refitted::refitted;
 use super::{Entity, Exchange, passages};
+use crate::body::caught::quietly;
 use crate::brep::{ListedEdge, ListedFace, Listing, Scale, Surface};
 use crate::step::Unread;
 
-/// A face's loops, each use of an edge by the edge's number in the file and
-/// whether it runs the file's edge's way.
-type Bounds = Vec<Vec<(usize, bool)>>;
+/// The two faces beside each edge listed along a stand-in, and what the file is
+/// declined as unless it is gone.
+type UnlessGone = Vec<([usize; 2], Unread)>;
 
 /// The number in the file of each face and of each edge of a listing, by its
 /// rank there; and the ranks of the two faces on either side of each edge
 /// listed along a curve that only stands in for the file's, with what the file
-/// is declined as unless that edge is gone from the body.
+/// is declined as unless that edge is gone from the body. `stepped` is the same
+/// listing, rank for rank, with the vertices its loops step between made one,
+/// where they step between any: for a solid declined as the file writes it.
 pub struct Numbers {
     pub faces: Vec<usize>,
     pub edges: Vec<usize>,
-    pub unless_gone: Vec<([usize; 2], Unread)>,
+    pub unless_gone: UnlessGone,
+    pub stepped: Option<Listing>,
 }
 
 pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<(Listing, Numbers), Unread> {
@@ -63,92 +69,26 @@ pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<(Listing, Num
         }
     }
     let ends = (sides.keys())
-        .map(|&edge| walk.ends(edge))
-        .collect::<Result<Vec<_>, _>>()?;
-    let shared = shared(&sides, &ends);
+        .map(|&edge| Ok((edge, walk.ends(edge)?)))
+        .collect::<Result<BTreeMap<_, _>, Unread>>()?;
     let reach = (walk.listing.vertices.iter())
         .map(|point| point.abs().max_element())
         .fold(0.0, f64::max);
     let scale = Scale::of(reach);
-    let mut read = Vec::new();
-    let mut runs = Vec::new();
-    let mut unless_gone = Vec::new();
-    for ((&edge, faces), ends) in sides.iter().zip(ends) {
-        let on: Vec<Surface> = (faces.iter())
-            .map(|&face| walk.listing.faces[face].surface)
-            .collect();
-        let followed = walk.curve(&ends, &on, scale)?;
-        if let Some(unread) = &followed.unless_gone {
-            match faces[..] {
-                [one, other] if walk.face_one_way([one, other]) => {
-                    unless_gone.push(([one, other], unread.clone()));
-                }
-                _ => return Err(unread.clone()),
-            }
-        }
-        runs.push(Run {
-            curve: followed.curve,
-            ends: [ends.start.0, ends.end.0],
-            on,
-        });
-        read.push((edge, ends, followed));
-    }
-    let allowance = exchange.allowance(scale);
-    if let Some(uncertainty) = exchange.uncertainty() {
-        laid_back(&mut walk.listing.vertices, &runs, uncertainty, allowance);
-    }
-    for (run, (edge, ..)) in runs.iter().zip(&read) {
-        let ends = run.ends.map(|end| walk.listing.vertices[end]);
-        let mut gaps =
-            (run.on.iter()).flat_map(|surface| ends.map(|end| surface.distance(end).abs()));
-        if gaps.any(|gap| gap.is_nan() || gap > allowance) {
-            return Err(Unread::EdgeOffItsFaces { edge: *edge });
-        }
-    }
-    let mut ranks = BTreeMap::new();
-    let edges = read.iter().map(|&(edge, ..)| edge).collect();
-    for (edge, ends, followed) in read {
-        ranks.insert(edge, walk.edge(&ends, &followed, &shared, scale)?);
-    }
-    for (face, loops) in walk.listing.faces.iter_mut().zip(bounds) {
-        face.loops = (loops.into_iter())
-            .map(|lap| {
-                (lap.into_iter())
-                    .map(|(edge, way)| {
-                        let (rank, along) = ranks[&edge];
-                        (rank, way == along)
-                    })
-                    .collect()
-            })
-            .collect();
-    }
-    if let Some(uncertainty) = exchange.uncertainty() {
-        refitted(&mut walk.listing, uncertainty, scale.eps());
-    }
+    let stepped = stepped_over(&bounds, &ends, &walk.listing.vertices, scale.eps())
+        .map(|ends| (walk.clone(), ends));
+    let (listing, unless_gone) = walk.listed(&bounds, &sides, ends, scale)?;
+    let stepped = stepped.and_then(|(walk, ends)| {
+        let listed = quietly(|| walk.listed(&bounds, &sides, ends, scale))?;
+        Some(listed.ok()?.0)
+    });
     let numbers = Numbers {
         faces,
-        edges,
+        edges: sides.into_keys().collect(),
         unless_gone,
+        stepped,
     };
-    Ok((walk.listing, numbers))
-}
-
-/// The vertices two edges or more reach, a seam — an edge one face alone
-/// uses, both its ways — not counted: a closed edge keeps such a vertex, where
-/// its loops go on to the edges beside it.
-fn shared(sides: &BTreeMap<usize, Vec<usize>>, ends: &[Ends]) -> BTreeSet<usize> {
-    let (mut reached, mut shared) = (BTreeSet::new(), BTreeSet::new());
-    for (faces, ends) in sides.values().zip(ends) {
-        if matches!(faces[..], [one, other] if one == other) {
-            continue;
-        }
-        for vertex in BTreeSet::from([ends.start.0, ends.end.0]) {
-            if !reached.insert(vertex) {
-                shared.insert(vertex);
-            }
-        }
-    }
-    shared
+    Ok((listing, numbers))
 }
 
 /// The solid's closed shells, each with whether its faces keep the sense the
@@ -210,23 +150,81 @@ fn corners(exchange: &Exchange, face: &Entity) -> Vec<DVec3> {
 
 /// The listing as far as it is read, and the rank each vertex met so far
 /// took in it, by its number in the file.
+#[derive(Clone)]
 struct Walk<'a> {
     exchange: &'a Exchange,
     vertices: BTreeMap<usize, usize>,
     listing: Listing,
 }
 
-/// An edge's two vertices, its rank and its point each, its curve and its
-/// sense, as the file gives them.
-struct Ends {
-    edge: usize,
-    start: (usize, DVec3),
-    end: (usize, DVec3),
-    curve: usize,
-    same_sense: bool,
-}
-
 impl Walk<'_> {
+    /// The listing with its edges and its loops, once its faces are read, and
+    /// what [`Numbers`] keeps of the edges listed along a stand-in.
+    fn listed(
+        mut self,
+        bounds: &[Bounds],
+        sides: &BTreeMap<usize, Vec<usize>>,
+        ends: BTreeMap<usize, Ends>,
+        scale: Scale,
+    ) -> Result<(Listing, UnlessGone), Unread> {
+        let shared = shared(sides, &ends);
+        let mut read = Vec::new();
+        let mut runs = Vec::new();
+        let mut unless_gone = Vec::new();
+        for ((&edge, faces), ends) in sides.iter().zip(ends.into_values()) {
+            let on: Vec<Surface> = (faces.iter())
+                .map(|&face| self.listing.faces[face].surface)
+                .collect();
+            let followed = self.curve(&ends, &on, scale)?;
+            if let Some(unread) = &followed.unless_gone {
+                match faces[..] {
+                    [one, other] if self.face_one_way([one, other]) => {
+                        unless_gone.push(([one, other], unread.clone()));
+                    }
+                    _ => return Err(unread.clone()),
+                }
+            }
+            runs.push(Run {
+                curve: followed.curve,
+                ends: [ends.start.0, ends.end.0],
+                on,
+            });
+            read.push((edge, ends, followed));
+        }
+        let allowance = self.exchange.allowance(scale);
+        if let Some(uncertainty) = self.exchange.uncertainty() {
+            laid_back(&mut self.listing.vertices, &runs, uncertainty, allowance);
+        }
+        for (run, (edge, ..)) in runs.iter().zip(&read) {
+            let ends = run.ends.map(|end| self.listing.vertices[end]);
+            let mut gaps =
+                (run.on.iter()).flat_map(|surface| ends.map(|end| surface.distance(end).abs()));
+            if gaps.any(|gap| gap.is_nan() || gap > allowance) {
+                return Err(Unread::EdgeOffItsFaces { edge: *edge });
+            }
+        }
+        let mut ranks = BTreeMap::new();
+        for (edge, ends, followed) in read {
+            ranks.insert(edge, self.edge(&ends, &followed, &shared, scale)?);
+        }
+        for (face, loops) in self.listing.faces.iter_mut().zip(bounds) {
+            face.loops = (loops.iter())
+                .map(|lap| {
+                    (lap.iter())
+                        .map(|&(edge, way)| {
+                            let (rank, along) = ranks[&edge];
+                            (rank, way == along)
+                        })
+                        .collect()
+                })
+                .collect();
+        }
+        if let Some(uncertainty) = self.exchange.uncertainty() {
+            refitted(&mut self.listing, uncertainty, scale.eps());
+        }
+        Ok((self.listing, unless_gone))
+    }
+
     /// The face listed, its matter behind the normal the file gives it — its
     /// surface's, or the opposite where its sense says so — and its loops,
     /// each read the way its bound says it runs, handed back to be listed
