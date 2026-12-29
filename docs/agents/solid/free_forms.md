@@ -63,8 +63,10 @@ refused.
   no longer than a millionth of the second's, the turn is under a millionth all
   along; an end of a part where it is not is a place that turns by more. The
   bound each normal carries is counted against it, so a knot line beside a
-  piece a hundred millionth wide, whose poles are too close to tell a turn that
-  small, may be refused where it is smooth.
+  piece whose poles are too close to tell a turn that small may be refused
+  where it is smooth: a piece a hundred millionth wide, a rational strip
+  thinner than about a hundred thousandth of its length, or a feature of a
+  tenth of a millimetre hundreds of metres out.
 - **The nearest place** (`brep/knots/nearest.rs`). The square of the distance
   less that of the one to beat is a polynomial over a positive one. A box is
   dropped where its poles are above nought, or where its value at the foot

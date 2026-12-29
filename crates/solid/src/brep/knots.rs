@@ -29,7 +29,7 @@ pub enum Broken {
     Malformed,
     /// A curve of no length, or a patch of no area.
     Empty,
-    /// The normal turns at a knot line.
+    /// The normal turns at a knot line, or cannot be told not to.
     Creased,
     /// The two ways of the patch run along each other somewhere.
     Folded,
