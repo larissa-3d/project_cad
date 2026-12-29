@@ -140,8 +140,8 @@ pub(super) fn parted(
                 }
                 Some(ranks)
             }
-            None => match (&cut[..], trace) {
-                ([bottom, top], _) if floor_to_floor(&trace) => {
+            None => match &cut[..] {
+                [bottom, top] if floor_to_floor(&trace) => {
                     let (from, to) = (trace.start(), trace.end());
                     let up = to.y > from.y;
                     let [low, high] = [*bottom, *top].map(|floor| DVec2::new(from.x, floor));
@@ -184,8 +184,8 @@ pub(super) fn parted(
             }
             *slot
         };
-        match (&cut[..], trace, ends) {
-            ([bottom, top], Trace::Segment { from, to }, Some([start, end]))
+        match (&cut[..], &trace, ends) {
+            ([bottom, top], &Trace::Segment { from, to }, Some([start, end]))
                 if from.x == to.x && (to.y > *top || to.y < *bottom) =>
             {
                 let (leaving, arriving, by) = if to.y > *top {

@@ -278,13 +278,13 @@ fn two_stretches_come_nearest_at_the_same_two_points_whichever_is_asked_first() 
         ),
         (
             "an arc and a line past its top",
-            bend,
+            bend.clone(),
             segment([-20.0, 9.0, 0.0], [20.0, 9.0, 0.0]),
             [DVec3::Y * 5.0, DVec3::Y * 9.0],
         ),
         (
             "an arc and a line past where it starts",
-            bend,
+            bend.clone(),
             segment([8.0, -20.0, 0.0], [8.0, 20.0, 0.0]),
             [
                 DVec3::new(bend_starts[0], bend_starts[1], 0.0),
@@ -293,7 +293,7 @@ fn two_stretches_come_nearest_at_the_same_two_points_whichever_is_asked_first() 
         ),
         (
             "an arc and a line past where it ends",
-            bend,
+            bend.clone(),
             segment([-8.0, -20.0, 0.0], [-8.0, 20.0, 0.0]),
             [
                 DVec3::new(bend_ends[0], bend_ends[1], 0.0),
@@ -302,7 +302,7 @@ fn two_stretches_come_nearest_at_the_same_two_points_whichever_is_asked_first() 
         ),
         (
             "an arc and a whole circle",
-            bend,
+            bend.clone(),
             whole_circle([6.0, 8.0, 0.0], 2.0, 0.7),
             [DVec3::new(3.0, 4.0, 0.0), DVec3::new(4.8, 6.4, 0.0)],
         ),
@@ -450,7 +450,7 @@ fn no_close_pass_is_lost_whichever_of_two_edges_is_asked_first() {
             (
                 "a long arc and a short one",
                 arc([0.0; 3], 200.0, start - 1.0, start + 1.0),
-                short,
+                short.clone(),
             ),
             (
                 "an ellipse and a circle of 5",

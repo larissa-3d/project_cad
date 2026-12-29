@@ -336,7 +336,7 @@ impl Body {
                 face: id,
                 outline,
                 triangles: cut,
-                surface: *self.surface(self.face(id).surface),
+                surface: self.surface(self.face(id).surface).clone(),
             });
         }
         folds::cut_alike(&mut drawn, self, &samples, self.scale().eps(), tolerance);

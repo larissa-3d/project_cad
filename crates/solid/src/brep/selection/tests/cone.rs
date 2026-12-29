@@ -203,8 +203,8 @@ fn a_cone_and_a_plane_standing_apart_are_each_read_on_the_side_the_other_stands(
             if plane.normal.y.abs() > 0.5 && (plane.offset().abs() - 1.0).abs() < 1e-9)
     });
     let (Surface::Cone(geometry), Surface::Plane(plane)) = (
-        operands.surfaces.list[cone.0 as usize],
-        operands.surfaces.list[top.0 as usize],
+        &operands.surfaces.list[cone.0 as usize],
+        &operands.surfaces.list[top.0 as usize],
     ) else {
         unreachable!();
     };

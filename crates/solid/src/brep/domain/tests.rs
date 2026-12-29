@@ -898,7 +898,7 @@ fn clearance(body: &Body, face: FaceId, at: DVec2) -> f64 {
         .expect("a raised face is traced")
         .iter()
         .flatten()
-        .map(|trace| distance::distance(trace, at, unrolling))
+        .map(|trace| distance::distance(trace, at, &unrolling))
         .fold(f64::INFINITY, f64::min)
 }
 
@@ -946,7 +946,7 @@ fn the_sampled_cuts_heights_and_distances_agree_with_those_of_a_round() {
     for stretch in crossing::stretches(&round, false) {
         let (start, end) = (stretch.start(), stretch.end());
         let target = start + (end - start) * 0.3;
-        let heights = crossing::heights(&[vec![round]], target, false);
+        let heights = crossing::heights(&[vec![round.clone()]], target, false);
         let bisected = crossing::bisected(&stretch, target);
         assert!(
             heights
@@ -960,7 +960,7 @@ fn the_sampled_cuts_heights_and_distances_agree_with_those_of_a_round() {
         DVec2::new(14.0, -2.0),
         DVec2::new(0.0, 0.0),
     ] {
-        let exact = distance::distance(&round, at, Unrolling::Flat);
+        let exact = distance::distance(&round, at, &Unrolling::Flat);
         let sampled = distance::sampled(&round, at, None);
         assert!((exact - sampled).abs() <= 1e-9, "{exact} against {sampled}");
     }
@@ -988,7 +988,7 @@ fn the_loops_of_a_face_are_traces_that_follow_each_other_modulo_a_turn() {
         let period = body.surface(body.face(face).surface).period();
         for lap in body.traces(face).expect("a raised body is traced") {
             for (index, trace) in lap.iter().enumerate() {
-                let next = lap[(index + 1) % lap.len()];
+                let next = &lap[(index + 1) % lap.len()];
                 let mut gap = next.start() - trace.end();
                 if let Some(period) = period {
                     gap.x -= (gap.x / period).round() * period;

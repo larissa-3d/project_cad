@@ -296,7 +296,7 @@ fn a_bore_raised_along_a_turned_shaft_s_axis_shares_its_cylinder() {
     let raised = bore(5.0, -5.0, 15.0);
     let cylinder = |body: &Body, radius: f64| {
         body.face_ids()
-            .map(|face| *body.surface(body.face(face).surface))
+            .map(|face| body.surface(body.face(face).surface).clone())
             .find(|surface| matches!(surface, Surface::Cylinder(c) if c.radius == radius))
             .expect("a wall of that radius")
     };

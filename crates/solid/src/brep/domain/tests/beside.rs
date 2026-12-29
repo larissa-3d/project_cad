@@ -119,7 +119,7 @@ impl Stretch {
 
     fn backwards(&self) -> Stretch {
         Stretch {
-            curve: self.curve,
+            curve: self.curve.clone(),
             range: [self.range[1], self.range[0]],
             ends: [self.ends[1], self.ends[0]],
             middle: self.middle,

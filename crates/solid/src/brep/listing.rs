@@ -51,7 +51,7 @@ impl Body {
                 .faces
                 .iter()
                 .map(|face| ListedFace {
-                    surface: *self.surface(face.surface),
+                    surface: self.surface(face.surface).clone(),
                     outward: !face.flipped,
                     loops: face
                         .loops
@@ -70,7 +70,7 @@ impl Body {
                 .map(|id| {
                     let edge = self.edge(id);
                     ListedEdge {
-                        curve: *self.curve(edge.curve),
+                        curve: self.curve(edge.curve).clone(),
                         from: edge.from,
                         to: edge.to,
                         ends: edge.ends.map(|ends| ends.map(|end| end.0 as usize)),

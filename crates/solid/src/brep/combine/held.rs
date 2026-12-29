@@ -157,7 +157,7 @@ fn shared(
         .iter()
         .all(|(lying, shared)| list[shared.0 as usize] == **lying)
     {
-        return *own;
+        return own.clone();
     }
     let grown = beside
         .iter()
@@ -180,7 +180,7 @@ fn shared(
         })
         .filter(|shared| within(shared, own, operands.scale, MOVED * operands.eps() + grown))
         .min_by(|one, other| distance(one, middle).total_cmp(&distance(other, middle)))
-        .unwrap_or(*own)
+        .unwrap_or_else(|| own.clone())
 }
 
 /// How far, in tolerances, the curve two surfaces share moves when each is

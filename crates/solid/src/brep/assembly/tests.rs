@@ -235,7 +235,7 @@ fn a_face_laid_again_on_its_own_plane_is_taken() {
     let body = block();
     let top = top_of(&body);
     let face = body.face(top).clone();
-    let plane = *body.surface(face.surface);
+    let plane = body.surface(face.surface).clone();
 
     let replaced = body
         .replaced(&[top], plane, face)
@@ -266,7 +266,7 @@ fn a_face_laid_on_a_surface_its_loop_does_not_lie_on_is_unverified() {
     ]
     .into_iter()
     .filter(|(_, surface)| {
-        body.replaced(&[top], *surface, face.clone()).err() != Some(Declined::Unverified)
+        body.replaced(&[top], surface.clone(), face.clone()).err() != Some(Declined::Unverified)
     })
     .map(|(what, _)| what)
     .collect();

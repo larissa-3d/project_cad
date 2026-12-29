@@ -220,9 +220,10 @@ fn about_a_circle(
     if ruled_by_the_axis {
         return None;
     }
-    let cut = planes().flat_map(|(_, found)| found.curves());
     let about = sphere.about(through.axis);
-    off_the_poles(&about, cut.chain(edged(body, &lying)), eps).then_some(about)
+    let off = planes().all(|(_, found)| off_the_poles(&about, found.curves().iter(), eps))
+        && off_the_poles(&about, edged(body, &lying), eps);
+    off.then_some(about)
 }
 
 /// `sphere`, the surface `rank` of `body`, read about the axis of a surface
@@ -250,14 +251,14 @@ fn about_a_wall(
             *met != Relation::Unsupported && relation(&own, surface, scale) == Relation::Unsupported
         })
         .flat_map(|(_, met)| met.curves())
-        .filter_map(|curve| circled(curve).map(|circle| circle.axis))
+        .filter_map(|curve| circled(&curve).map(|circle| circle.axis))
         .collect();
     if refused.is_empty() {
         return None;
     }
     let circles: Vec<Circle> = (met.iter().flat_map(|(_, met)| met.curves()))
-        .chain(edged(body, &lying))
-        .map(circled)
+        .map(|curve| circled(&curve))
+        .chain(edged(body, &lying).map(circled))
         .collect::<Option<_>>()?;
     let clear = |about: &Sphere| {
         (circles.iter()).all(|circle| about.holds(circle, eps) || !about.near_a_pole(circle, FRONT))
@@ -268,9 +269,9 @@ fn about_a_wall(
     })
 }
 
-fn circled(curve: Curve) -> Option<Circle> {
+fn circled(curve: &Curve) -> Option<Circle> {
     match curve {
-        Curve::Circle(circle) => Some(circle),
+        Curve::Circle(circle) => Some(*circle),
         Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) => None,
     }
 }

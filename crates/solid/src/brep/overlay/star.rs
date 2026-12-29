@@ -141,7 +141,7 @@ fn stars(
 /// touching to a higher order. With them, the arc itself, how long it runs,
 /// and its vertex as it stands beside it, to see where it goes from there.
 #[derive(Clone, Copy)]
-struct Leaving {
+struct Leaving<'a> {
     half: usize,
     angle: f64,
     blur: f64,
@@ -149,7 +149,7 @@ struct Leaving {
     flat: f64,
     off: f64,
     turn: f64,
-    trace: Trace,
+    trace: &'a Trace,
     forward: bool,
     length: f64,
     vertex: DVec2,
@@ -159,7 +159,7 @@ struct Leaving {
 /// How far along an arc its chord is drawn to, as a share of the arc.
 const CHORD: f64 = 0.1;
 
-fn leaving(arcs: &[Arc], half: usize, rounding: f64, vertex: DVec2) -> Leaving {
+fn leaving(arcs: &[Arc], half: usize, rounding: f64, vertex: DVec2) -> Leaving<'_> {
     let (arc, forward) = arc_of(half);
     let trace = &arcs[arc].trace;
     let [start, first, second] = trace.at(if forward { 0.0 } else { 1.0 });
@@ -184,7 +184,7 @@ fn leaving(arcs: &[Arc], half: usize, rounding: f64, vertex: DVec2) -> Leaving {
         },
         off: start.distance(vertex) + rounding,
         turn: (turned + PI).rem_euclid(TAU) - PI,
-        trace: *trace,
+        trace,
         forward,
         length: length(trace),
         vertex,
@@ -256,7 +256,7 @@ fn run(one: &Leaving, other: &Leaving) -> f64 {
 fn seen(leaving: &Leaving, run: f64) -> f64 {
     let share = match leaving.trace {
         Trace::Graph { .. } | Trace::Conic { .. } | Trace::Tilted { .. } => {
-            along(&leaving.trace, leaving.forward, run)
+            along(leaving.trace, leaving.forward, run)
         }
         Trace::Segment { .. } | Trace::Round { .. } => (run / leaving.length).min(1.0),
     };

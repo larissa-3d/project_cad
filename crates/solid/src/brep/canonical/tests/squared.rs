@@ -161,11 +161,12 @@ fn a_plane_a_hair_off_along_a_bore_s_axis_is_laid_along_it() {
 #[test]
 fn a_plane_a_hair_off_square_to_a_cone_s_axis_is_laid_square_to_it() {
     let body = chamfered_shaft();
-    let cone = *body
+    let cone = body
         .surfaces
         .iter()
         .find(|surface| matches!(surface, Surface::Cone(_)))
-        .expect("the chamfer is a cone");
+        .expect("the chamfer is a cone")
+        .clone();
     assert!(matches!(cone, Surface::Cone(Cone { axis, .. }) if axis == DVec3::Y));
     let tool = leaning(
         block([-40.0, 9.0, -40.0], [40.0, 20.0, 40.0]),

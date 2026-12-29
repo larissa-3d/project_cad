@@ -52,7 +52,7 @@ const PARALLEL: f64 = 1e-3;
 /// is moved further than `uncertainty`; left as the file writes it where not.
 pub(super) fn refitted(listing: &mut Listing, uncertainty: f64, eps: f64) {
     for rank in 0..listing.faces.len() {
-        let written = listing.faces[rank].surface;
+        let written = &listing.faces[rank].surface;
         if matches!(written, Surface::Plane(_) | Surface::Elliptic(_)) {
             continue;
         }
@@ -60,23 +60,23 @@ pub(super) fn refitted(listing: &mut Listing, uncertainty: f64, eps: f64) {
             listing,
             faces: vec![rank],
         };
-        if outline.lies_on(&written, eps) {
+        if outline.lies_on(written, eps) {
             continue;
         }
         if !matches!(written, Surface::Torus(_)) {
             outline.faces = (0..listing.faces.len())
-                .filter(|&other| listing.faces[other].surface == written)
+                .filter(|&other| listing.faces[other].surface == *written)
                 .collect();
             if outline.is_cut_by_the_kernel() {
                 continue;
             }
         }
-        if let Some(fitted) = outline.fitted(&written, uncertainty, eps) {
+        if let Some(fitted) = outline.fitted(written, uncertainty, eps) {
             let faces = outline.faces;
-            let turned_over = turned_over(&written, &fitted);
+            let turned_over = turned_over(written, &fitted);
             for face in faces {
                 let face = &mut listing.faces[face];
-                face.surface = fitted;
+                face.surface = fitted.clone();
                 face.outward ^= turned_over;
             }
         }
@@ -211,7 +211,7 @@ impl Outline<'_> {
 /// The points at the ends of `stretches` stretches of one length of `edge`.
 fn sampled(edge: &ListedEdge, stretches: u32) -> impl Iterator<Item = DVec3> {
     let step = (edge.to - edge.from) / f64::from(stretches);
-    let (curve, from) = (edge.curve, edge.from);
+    let (curve, from) = (&edge.curve, edge.from);
     (0..=stretches).map(move |place| {
         let at = from + step * f64::from(place);
         curve.point(at)

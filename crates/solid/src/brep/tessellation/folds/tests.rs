@@ -125,7 +125,7 @@ fn a_triangle_a_hair_high_and_a_wide_one_lying_on_it_across_their_edge_are_folde
                 face: *face,
                 outline,
                 triangles: vec![[0, 1, 2]],
-                surface: *body.surface(body.face(*face).surface),
+                surface: body.surface(body.face(*face).surface).clone(),
             }
         })
         .collect();
@@ -182,7 +182,7 @@ fn two_faces_bent_round_one_edge_seen_from(wing: usize) -> bool {
                 face,
                 outline,
                 triangles: vec![[low, high, near], [high, low, 3]],
-                surface: *body.surface(body.face(face).surface),
+                surface: body.surface(body.face(face).surface).clone(),
             }
         })
         .collect();
@@ -241,7 +241,7 @@ fn a_diagonal_is_turned_though_a_thin_triangle_of_another_face_stands_two_thirds
             outline: Outline::of(&body, &mut samples, *face, tolerance)
                 .expect("a flat face is laid out"),
             triangles: Vec::new(),
-            surface: *body.surface(body.face(*face).surface),
+            surface: body.surface(body.face(*face).surface).clone(),
         })
         .collect();
     let index_of = |drawn: &Drawn, point: DVec3| {
@@ -353,7 +353,7 @@ fn laid(faces: &[ByHand], reach: f64) -> (Vec<Drawn>, Samples, f64, f64) {
             face,
             outline,
             triangles: cut,
-            surface: *body.surface(body.face(face).surface),
+            surface: body.surface(body.face(face).surface).clone(),
         });
     }
     (drawn, samples, eps, tolerance)

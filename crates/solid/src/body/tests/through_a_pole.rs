@@ -501,13 +501,14 @@ fn the_cut_laid_again_on(surface: Surface) -> Result<crate::brep::Body, Declined
 #[test]
 fn a_piece_of_sphere_laid_again_on_a_chart_whose_pole_its_loop_runs_through_is_declined_never_short_of_the_other_pole_s_cap()
  {
-    let about_z = *ball_about(DVec3::Z)
+    let about_z = ball_about(DVec3::Z)
         .brep()
         .expect("an exact ball")
         .surfaces
         .iter()
         .find(|surface| matches!(surface, Surface::Sphere(_)))
-        .expect("the ball lies on a sphere");
+        .expect("the ball lies on a sphere")
+        .clone();
 
     let laid = the_cut_laid_again_on(about_z);
 

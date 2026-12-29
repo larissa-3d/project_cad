@@ -56,7 +56,7 @@ pub enum Wall {
     Plane(Plane),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Curve {
     Line(Line),
     Circle(Circle),

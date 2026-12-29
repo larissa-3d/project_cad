@@ -36,7 +36,7 @@ pub(in crate::brep) struct Domain<'a> {
     body: &'a Body,
     face: FaceId,
     bounded: OnceCell<Result<Bounded, Declined>>,
-    laps: OnceCell<Vec<crossing::Lap>>,
+    closed: OnceCell<(Vec<Vec<Trace>>, Vec<crossing::Lap>)>,
 }
 
 /// What a face's boundary is read off: its loops and its poles.
@@ -66,16 +66,17 @@ impl Domain<'_> {
         let place = surface.point(at);
         let near = loops.iter().flatten().any(|trace| {
             !self.body.far_from(trace, place, eps)
-                && distance::distance(trace, at, unrolling) <= eps
+                && distance::distance(trace, at, &unrolling) <= eps
         }) || poles.iter().any(|pole| pole.distance(place) <= eps);
         if near {
             return Ok(Location::Boundary);
         }
-        let laps = self.laps.get_or_init(|| {
+        let (closed, laps) = self.closed.get_or_init(|| {
             let closed = self.body.closed(self.face, loops.clone());
-            crossing::laps(&closed, unrolling.periodic())
+            let laps = crossing::laps(&closed, unrolling.periodic());
+            (closed, laps)
         });
-        let above = crossing::crossed(laps, at.x, unrolling.periodic())
+        let above = crossing::crossed(closed, laps, at.x, unrolling.periodic())
             .into_iter()
             .filter(|height| *height >= at.y)
             .count();
@@ -166,7 +167,7 @@ impl Body {
             body: self,
             face,
             bounded: OnceCell::new(),
-            laps: OnceCell::new(),
+            closed: OnceCell::new(),
         }
     }
 
@@ -189,7 +190,7 @@ impl Body {
     pub fn point_inside(&self, face: FaceId) -> Result<Option<DVec2>, Declined> {
         Ok(inside::point_inside(
             &self.closed_traces(face)?,
-            self.unrolled_at(face),
+            &self.unrolled_at(face),
             [0.5, 0.5],
             0.0,
         ))
@@ -205,7 +206,7 @@ impl Body {
     ) -> Result<Option<DVec2>, Declined> {
         Ok(inside::point_inside(
             &self.closed_traces(face)?,
-            self.unrolled_at(face),
+            &self.unrolled_at(face),
             shares,
             self.scale.eps(),
         ))

@@ -107,7 +107,7 @@ fn a_ruling_is_seen_at_its_own_angle_all_the_way_down_to_the_apex() {
         assert_eq!(low.x, high.x, "the apex keeps the ruling's angle");
         assert!((high.y - cone.apex_at()).abs() <= CLOSE, "{high}");
         for u in [0.0, 0.3, 1.0] {
-            let seen = cone.point(trace.unwrap().at(u)[0]);
+            let seen = cone.point(trace.as_ref().unwrap().at(u)[0]);
             let point = line.point(from + (to - from) * u);
             assert!(seen.distance(point) <= CLOSE, "{seen} against {point}");
         }
@@ -166,7 +166,7 @@ fn a_loop_through_the_apex_is_closed_along_the_floor() {
                 "{end}"
             );
         }
-        let [before, after] = [floor + lap.len() - 1, floor + 1].map(|rank| lap[rank % lap.len()]);
+        let [before, after] = [floor + lap.len() - 1, floor + 1].map(|rank| &lap[rank % lap.len()]);
         assert_eq!(from, before.end());
         assert!(wrapped(after.start().x - to.x).abs() <= CLOSE);
         assert!(

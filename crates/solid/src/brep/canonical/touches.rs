@@ -115,12 +115,11 @@ impl Surfaces {
             let Some((shifted, surface)) = self.onto(pair, own, scale) else {
                 continue;
             };
-            let partner = self.list[pair[usize::from(pair[0] == shifted)]];
-            let kept = std::iter::once(surface)
-                .chain(along_the_partner(&self.list[shifted], &surface, &partner))
-                .find(|surface| {
-                    self.keeps(shifted, surface, &pair, (meet, pinned(shifted)), scale)
-                });
+            let partner = &self.list[pair[usize::from(pair[0] == shifted)]];
+            let beside = along_the_partner(&self.list[shifted], &surface, partner);
+            let kept = std::iter::once(surface).chain(beside).find(|surface| {
+                self.keeps(shifted, surface, &pair, (meet, pinned(shifted)), scale)
+            });
             if let Some(surface) = kept {
                 self.list[shifted] = surface;
                 moved[shifted] = true;

@@ -69,8 +69,8 @@ fn the_curve_two_walls_meet_along_leaving_a_vertex_as_a_conic_bending_alike_is_o
     };
     for share in [0.0, 0.1, 0.25, 0.5, 0.75, 1.0] {
         for (trace, height) in [
-            (rim, &on_the_rim as &dyn Fn(f64) -> f64),
-            (ellipse, &on_the_ellipse),
+            (&rim, &on_the_rim as &dyn Fn(f64) -> f64),
+            (&ellipse, &on_the_ellipse),
         ] {
             let at = trace.at(share)[0];
             let angle = at.x - START;

@@ -177,8 +177,14 @@ pub(super) fn tidied(
         surfaces.mark(face.surface.0);
     }
     let assembled = Body {
-        surfaces: surfaces.kept().map(|rank| body.surfaces[rank]).collect(),
-        curves: curves.kept().map(|rank| body.curves[rank]).collect(),
+        surfaces: surfaces
+            .kept()
+            .map(|rank| body.surfaces[rank].clone())
+            .collect(),
+        curves: curves
+            .kept()
+            .map(|rank| body.curves[rank].clone())
+            .collect(),
         vertices: vertices
             .kept()
             .map(|rank| {

@@ -8,10 +8,10 @@ use super::conic::{Conic, On};
 use super::curve::{Circle, Meet};
 use super::surface::{Cylinder, Sphere};
 
-// A trace is handed round the overlay by value; boxing the curve two
-// cylinders meet along would cost it `Copy`.
+// A trace is cloned as a loop is closed; boxing the curve two cylinders meet
+// along would allocate at each clone.
 #[allow(clippy::large_enum_variant)]
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Trace {
     /// Straight from `from` to `to`: a line on a plane, a ruling or a circle of
     /// a cylinder on that cylinder.

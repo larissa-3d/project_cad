@@ -206,7 +206,7 @@ impl Reading<'_> {
             Surface::Torus(torus) => DVec2::new(seen.x, torus.windowed(seen.y)),
             _ => seen,
         };
-        let reached = self.trace.map_or(seen, |trace| trace.place(along));
+        let reached = self.trace.as_ref().map_or(seen, |trace| trace.place(along));
         let pace = self.landing(from, reached, vertex, eps) - from;
         gauss(vec![[0.0, 1.0]], |share| {
             let at = from + pace * share;

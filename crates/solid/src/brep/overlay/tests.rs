@@ -1519,7 +1519,13 @@ impl Web {
             start,
             sweep: TURN,
         };
-        let samples = sampled(&Arc { trace, ends: None }, true);
+        let samples = sampled(
+            &Arc {
+                trace: trace.clone(),
+                ends: None,
+            },
+            true,
+        );
         if self.clear(&samples, None, None) {
             self.drawing.arc(trace, None);
             self.rounds.push((samples, None));
@@ -1544,7 +1550,13 @@ impl Web {
         let known = |cell: Cell| self.corners.get(&self.turns(cell).0).copied();
         let ends = [known(from), known(to)];
         let shared = [ends[0].unwrap_or(usize::MAX), ends[1].unwrap_or(usize::MAX)];
-        let samples = sampled(&Arc { trace, ends: None }, true);
+        let samples = sampled(
+            &Arc {
+                trace: trace.clone(),
+                ends: None,
+            },
+            true,
+        );
         if self.clear(&samples, Some(shared), None) {
             let ends = self.link(from, to);
             self.drawing.arc(trace, Some(ends));
@@ -1570,7 +1582,13 @@ impl Web {
             start: (-across).y.atan2(-across.x),
             sweep,
         };
-        let samples = sampled(&Arc { trace, ends: None }, true);
+        let samples = sampled(
+            &Arc {
+                trace: trace.clone(),
+                ends: None,
+            },
+            true,
+        );
         let hang = Hang {
             side: arc,
             corner,

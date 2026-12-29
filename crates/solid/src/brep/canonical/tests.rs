@@ -106,7 +106,7 @@ fn a_chamfered_shaft_slid_onto_a_bore_keeps_its_cone_on_its_rim() {
     })
     .expect("the wall moves");
     let [Surface::Cone(before), Surface::Cone(after)] =
-        [&shaft, &moved].map(|body| body.surfaces[chamfer])
+        [&shaft, &moved].map(|body| &body.surfaces[chamfer])
     else {
         unreachable!()
     };
@@ -1297,10 +1297,10 @@ fn a_cylinder_of_the_second_operand_a_hair_past_touching_a_plane_is_moved_onto_i
         DVec3::X,
         3.0 + scale().eps() / 2.0,
     );
-    let [plane, moved] = snapped_pair(top, Surface::Cylinder(hole), false)[..] else {
+    let [plane, moved] = &snapped_pair(top.clone(), Surface::Cylinder(hole), false)[..] else {
         panic!("two surfaces");
     };
-    assert_eq!(plane, top);
+    assert_eq!(plane, &top);
     let Surface::Cylinder(moved) = moved else {
         panic!("a cylinder");
     };
@@ -1313,11 +1313,11 @@ fn a_cylinder_of_the_second_operand_a_hair_past_touching_a_plane_is_moved_onto_i
 fn a_plane_of_the_second_operand_a_hair_from_touching_a_cylinder_is_moved_onto_it() {
     let post = Cylinder::about(DVec3::new(0.0, 5.0, 7.0), DVec3::X, 3.0);
     let lid = plane_at(10.0 - scale().eps() / 2.0, DVec3::Z);
-    let [kept, moved] = snapped_pair(Surface::Cylinder(post), lid, false)[..] else {
+    let [kept, moved] = &snapped_pair(Surface::Cylinder(post), lid, false)[..] else {
         panic!("two surfaces");
     };
-    assert_eq!(kept, Surface::Cylinder(post));
-    assert_eq!(moved, plane_at(10.0, DVec3::Z));
+    assert_eq!(kept, &Surface::Cylinder(post));
+    assert_eq!(moved, &plane_at(10.0, DVec3::Z));
 }
 
 /// Two parallel cylinders a hair inside touching move the second operand's
@@ -1326,7 +1326,7 @@ fn a_plane_of_the_second_operand_a_hair_from_touching_a_cylinder_is_moved_onto_i
 fn a_bore_a_hair_past_touching_the_stock_inside_is_moved_onto_it_but_not_a_shared_surface() {
     let stock = Cylinder::about(DVec3::ZERO, DVec3::Z, 10.0);
     let bore = Cylinder::about(DVec3::X * 4.0, DVec3::Z, 6.0 + scale().eps() / 2.0);
-    let [_, moved] = snapped_pair(Surface::Cylinder(stock), Surface::Cylinder(bore), false)[..]
+    let [_, moved] = &snapped_pair(Surface::Cylinder(stock), Surface::Cylinder(bore), false)[..]
     else {
         panic!("two surfaces");
     };
@@ -1350,7 +1350,7 @@ fn a_cylinder_touching_two_parallel_planes_on_opposite_sides_is_moved_midway_and
     let ceiling = plane_at(6.0 + eps / 2.0, DVec3::Y);
     let hole = Cylinder::about(DVec3::new(0.0, 3.0, 0.0), DVec3::Z, 3.0);
     let mut surfaces = Surfaces {
-        list: vec![floor, ceiling, Surface::Cylinder(hole)],
+        list: vec![floor.clone(), ceiling.clone(), Surface::Cylinder(hole)],
         mapped: [Vec::new(), Vec::new()],
     };
     let moved = surfaces.snapped(
@@ -1360,10 +1360,10 @@ fn a_cylinder_touching_two_parallel_planes_on_opposite_sides_is_moved_midway_and
         scale(),
     );
     assert_eq!(moved, [false, false, true]);
-    let [first, second, Surface::Cylinder(wall)] = surfaces.list[..] else {
+    let [first, second, Surface::Cylinder(wall)] = &surfaces.list[..] else {
         panic!("the hole stays a cylinder");
     };
-    assert_eq!([first, second], [floor, ceiling]);
+    assert_eq!([first, second], [&floor, &ceiling]);
     assert_eq!(wall.radius, (3.0 + eps / 4.0));
     assert!((wall.origin.y - (3.0 + eps / 4.0)).abs() < 1e-15);
 }
@@ -1384,7 +1384,7 @@ fn hole_under(ceiling: f64) -> Surface {
         |_| false,
         scale(),
     );
-    surfaces.list[2]
+    surfaces.list[2].clone()
 }
 
 /// Seed 8554448 of the profile draw: a hole touching a slot's floor within
@@ -1421,7 +1421,7 @@ fn a_cylinder_a_hair_from_a_plane_whose_faces_stand_far_is_not_moved() {
         3.0 + scale().eps() / 2.0,
     );
     let mut surfaces = Surfaces {
-        list: vec![top, Surface::Cylinder(hole)],
+        list: vec![top.clone(), Surface::Cylinder(hole)],
         mapped: [Vec::new(), Vec::new()],
     };
     surfaces.snapped(
@@ -1485,7 +1485,7 @@ fn a_cylinder_touching_two_parallel_planes_on_one_side_keeps_its_radius() {
     let high = plane_at(1.6 * eps, DVec3::Y);
     let post = Cylinder::about(DVec3::new(0.0, 3.0 + 0.8 * eps, 0.0), DVec3::Z, 3.0);
     let mut surfaces = Surfaces {
-        list: vec![low, high, Surface::Cylinder(post)],
+        list: vec![low.clone(), high.clone(), Surface::Cylinder(post)],
         mapped: [Vec::new(), Vec::new()],
     };
     let moved = surfaces.snapped(
@@ -1516,7 +1516,7 @@ fn a_wall_about_a_cone_s_axis_is_held_on_it_only_where_their_faces_meet_on_their
     ));
     let snapped = |near: &dyn Fn([DVec3; 2]) -> bool| {
         let mut surfaces = Surfaces {
-            list: vec![side, wall, cone],
+            list: vec![side.clone(), wall.clone(), cone.clone()],
             mapped: [Vec::new(), Vec::new()],
         };
         let moved = surfaces.snapped(

@@ -33,11 +33,11 @@ fn two_perpendicular_cylinders_half_the_tolerance_apart_outside_are_moved_onto_t
         DVec3::X,
         5.0,
     );
-    let [kept, moved] = snapped_pair(Surface::Cylinder(shaft), Surface::Cylinder(bar), false)[..]
+    let [kept, moved] = &snapped_pair(Surface::Cylinder(shaft), Surface::Cylinder(bar), false)[..]
     else {
         panic!("two surfaces");
     };
-    assert_eq!(kept, Surface::Cylinder(shaft));
+    assert_eq!(kept, &Surface::Cylinder(shaft));
     let Surface::Cylinder(moved) = moved else {
         panic!("a cylinder");
     };
@@ -65,7 +65,11 @@ fn a_wall_a_hair_from_a_node_is_not_moved_onto_a_plane_that_would_leave_the_node
         "as they stand, the bar crosses the shaft with no node: {meeting:?}"
     );
     let mut surfaces = Surfaces {
-        list: vec![Surface::Cylinder(shaft), floor, Surface::Cylinder(bar)],
+        list: vec![
+            Surface::Cylinder(shaft),
+            floor.clone(),
+            Surface::Cylinder(bar),
+        ],
         mapped: [Vec::new(), Vec::new()],
     };
     let moved = surfaces.snapped(
@@ -89,7 +93,11 @@ fn bar_beside_a_shaft(floor: Surface, [x, z]: [f64; 2], cornered: bool) -> (Cyli
     let shaft = Cylinder::about(DVec3::ZERO, DVec3::Z, 10.0);
     let bar = Cylinder::about(DVec3::new(x, 0.0, z), DVec3::Y, 5.0);
     let mut surfaces = Surfaces {
-        list: vec![Surface::Cylinder(shaft), floor, Surface::Cylinder(bar)],
+        list: vec![
+            Surface::Cylinder(shaft),
+            floor.clone(),
+            Surface::Cylinder(bar),
+        ],
         mapped: [Vec::new(), Vec::new()],
     };
     let moved = surfaces.snapped(

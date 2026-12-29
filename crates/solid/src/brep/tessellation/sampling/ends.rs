@@ -88,8 +88,8 @@ impl Ends {
             body.vertex(vertex)
                 .on
                 .iter()
-                .map(|surface| *body.surface(*surface))
-                .collect::<Vec<Surface>>()
+                .map(|surface| body.surface(*surface))
+                .collect::<Vec<&Surface>>()
         };
         let Some(ends) = edge.ends else {
             return Ends {
@@ -130,11 +130,12 @@ impl Ends {
                 .collect::<Vec<Plane>>()
         };
         Ends {
-            touched: ends.map(|end| surfaces(end).iter().any(touches)),
+            touched: ends.map(|end| surfaces(end).into_iter().any(touches)),
             through: ends.map(|end| {
                 surfaces(end)
                     .into_iter()
                     .filter(|surface| !holds(surface))
+                    .cloned()
                     .collect()
             }),
             meeting: ends.map(meeting),
@@ -197,7 +198,7 @@ pub(super) fn grazed_near<'a, Near>(
 where
     Near: Fn(DVec3, DVec3) -> bool + 'a,
 {
-    let ends: Vec<(DVec3, Vec<Surface>)> = edge
+    let ends: Vec<(DVec3, Vec<&Surface>)> = edge
         .ends
         .into_iter()
         .flatten()
@@ -206,7 +207,7 @@ where
             let surfaces = vertex
                 .on
                 .iter()
-                .map(|id| *body.surface(*id))
+                .map(|id| body.surface(*id))
                 .filter(|surface| !own.contains(surface))
                 .collect();
             (vertex.point, surfaces)

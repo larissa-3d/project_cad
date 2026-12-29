@@ -28,9 +28,9 @@ impl Body {
     /// parameters are then read from the face's first place.
     pub(super) fn read_on(&self, face: FaceId) -> Surface {
         let lying = self.face(face);
-        let surface = *self.surface(lying.surface);
+        let surface = self.surface(lying.surface);
         let Surface::Plane(plane) = surface else {
-            return surface;
+            return surface.clone();
         };
         let places: Vec<DVec3> = lying
             .loops
@@ -43,7 +43,7 @@ impl Body {
             })
             .collect();
         let Some(&first) = places.first() else {
-            return surface;
+            return surface.clone();
         };
         let size = places
             .iter()
@@ -51,11 +51,11 @@ impl Body {
             .fold(0.0, f64::max);
         let from_foot = plane.parameters(first);
         if from_foot.length() <= FAR * size {
-            return surface;
+            return surface.clone();
         }
         Surface::Plane(Plane {
             origin: plane.point(from_foot),
-            ..plane
+            ..*plane
         })
     }
 }
