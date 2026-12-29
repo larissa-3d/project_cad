@@ -41,6 +41,17 @@
 //!   what named a wall is adrift or lost, and never moved, by
 //!   `a_sketch_on_a_wall_is_adrift_while_the_blend_takes_it_whole` and
 //!   `the_foot_of_a_plate_blended_after_its_top_stays_blended_as_the_top_s_blend_is_changed`
+//!
+//! Closes #1431 — the whole transcription is in
+//! `crates/solid/tests/a_key_asked_for_more_than_half_its_width_is_blended_until_its_top_is_gone.rs`;
+//! this is the part's criterion.
+//! - The step replays when the width changes across the limit, both ways; a
+//!   sketch on the top that is gone is told adrift —
+//!   `a_key_s_blend_is_read_again_as_its_width_changes_and_a_sketch_on_its_top_is_adrift_while_it_is_gone`,
+//!   with a block beside whose chamfer and whose sketch keep their edge and
+//!   their face; and on a plate whose corners are rounded until its ends are
+//!   half circles by
+//!   `a_plate_rounded_into_a_key_is_blended_at_half_its_width`
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -463,8 +474,11 @@ fn a_blend_goes_round_a_plate_of_slanted_sides_rounded_in_the_sketch() {
     }
 }
 
-#[test]
-fn a_blend_goes_round_a_slot_of_lines_and_arcs_held_tangent_and_dimensioned() {
+const KEY_LONG: f64 = 13.7;
+
+/// A key of two lines and two arcs held tangent, turned in its sketch, its
+/// lines 13.7 long and drawn 8 apart; with its sketch, not raised yet.
+fn a_key_drawn() -> (PartDocument, usize) {
     let mut part = a_part_with_its_variables();
     let sketch = sketch_on(&mut part, WorkPlane::XY);
     let place = |x: f64, y: f64| {
@@ -505,7 +519,7 @@ fn a_blend_goes_round_a_slot_of_lines_and_arcs_held_tangent_and_dimensioned() {
         });
         assert_eq!(outcome, None, "arc {arc} is held tangent to line {segment}");
     }
-    for length in [12.0, 13.7] {
+    for length in [12.0, KEY_LONG] {
         part.apply(Operation::SetDimension {
             sketch,
             target: DimensionTarget::Length(SegmentId(0)),
@@ -513,10 +527,16 @@ fn a_blend_goes_round_a_slot_of_lines_and_arcs_held_tangent_and_dimensioned() {
             placement: None,
         });
     }
+    (part, sketch)
+}
+
+#[test]
+fn a_blend_goes_round_a_slot_of_lines_and_arcs_held_tangent_and_dimensioned() {
+    let (mut part, sketch) = a_key_drawn();
     let height = read(&part, HEIGHT);
     raise(&mut part, sketch, DVec2::new(1.7, 5.3), height);
 
-    let (radius, long) = (4.0, 13.7);
+    let (radius, long) = (4.0, KEY_LONG);
     let whole = (2.0 * radius * long + PI * radius * radius) * HIGH;
     holds(&part, whole, "the slot before any blend");
     let edges = edges_at(part.body(), DVec3::Z, HIGH);
@@ -883,6 +903,139 @@ fn a_sketch_on_a_wall_is_adrift_while_the_blend_takes_it_whole() {
                 plane.origin,
                 plane.u.cross(plane.v)
             );
+        }
+    }
+}
+
+#[test]
+fn a_key_s_blend_is_read_again_as_its_width_changes_and_a_sketch_on_its_top_is_adrift_while_it_is_gone()
+ {
+    let files = Memory::default();
+    let path = Path::new("/parts/Key.lpart");
+    let key = |width: f64, high: f64| (width * KEY_LONG + PI * width * width / 4.0) * high;
+    let beside = 5.0 * 5.0 * BESIDE_HIGH - 2.5;
+    let gone_at = |shape, width: f64, size: f64, high: f64| {
+        let taken = size.min(width / 2.0).min(high);
+        taken_off(shape, taken, 2.0 * KEY_LONG + PI * width)
+    };
+    for shape in SHAPES {
+        for by_an_arc in [false, true] {
+            let named = format!("{shape:?} named by an arc: {by_an_arc}");
+            let (mut part, sketch) = a_key_drawn();
+            set(&mut part, ROUND, 8.0);
+            let width = read(&part, ROUND);
+            let [near, far] = [0, 1].map(|line| part.sketches()[sketch].segments()[line]);
+            part.apply(Operation::SetDimension {
+                sketch,
+                target: DimensionTarget::Distance {
+                    from: near.end,
+                    to: far.start,
+                },
+                value: width,
+                placement: None,
+            });
+            let height = read(&part, HEIGHT);
+            raise(&mut part, sketch, DVec2::new(1.7, 5.3), height);
+            holds(&part, key(8.0, HIGH), &named);
+            let edge = (edges_at(part.body(), DVec3::Z, HIGH).into_iter())
+                .find(|(_, length)| ((length - KEY_LONG).abs() > NEAR) == by_an_arc)
+                .expect("the key's top has lines and arcs");
+            let run = blended(&mut part, &[edge.0], shape, &named);
+            let top = level_face(part.body(), HIGH, -100.0);
+            part.apply(Operation::CreateSketch {
+                plane: WorkPlane::XY,
+                on: Some(FaceAnchor {
+                    face: top,
+                    up: DVec3::Y,
+                }),
+            });
+            let on_top = part.sketches().len() - 1;
+            let (chamfer, on_the_block) = a_block_beside(&mut part);
+            let end = part.body().faces_end();
+
+            for (width, high, size) in [
+                (8.0, HIGH, 4.0),
+                (8.0, HIGH, 2.5),
+                (5.0, HIGH, 2.5),
+                (4.0, HIGH, 2.5),
+                (5.5, HIGH, 2.5),
+                (4.0, HIGH, 300.0),
+                (8.0, 3.0, 300.0),
+                (8.0, 4.0, 4.0),
+                (6.0, 7.0, 3.1),
+                (7.0, 7.0, 3.1),
+            ] {
+                set(&mut part, ROUND, width);
+                set(&mut part, HEIGHT, high);
+                set(&mut part, BLEND, size);
+                let what = format!("{named}, {width} wide, {high} high, by {size}");
+                let most = (width / 2.0).min(high);
+                says_it_was_reduced(&part, run, [size, most], &what);
+                let left = key(width, high) - gone_at(shape, width, size, high);
+                holds(&part, left + beside, &what);
+                assert_eq!(part.body().faces_end(), end, "{what}: where numbers end");
+                assert_eq!(part.declined_because(chamfer), None, "{what}: the chamfer");
+                let block = part.sketches()[on_the_block].plane;
+                assert!(
+                    !part.is_adrift(on_the_block) && (block.origin.z - BESIDE_HIGH).abs() < NEAR,
+                    "{what}: the sketch on the block stands at {}",
+                    block.origin
+                );
+                let is_there = size.min(high) < width / 2.0;
+                assert_eq!(part.body().has_face(top), is_there, "{what}: the top");
+                assert_eq!(
+                    part.is_adrift(on_top),
+                    !is_there,
+                    "{what}: the sketch on it"
+                );
+                let plane = part.sketches()[on_top].plane;
+                assert!(
+                    plane.u.cross(plane.v).distance(DVec3::Z) < NEAR
+                        && (!is_there || (plane.origin.z - high).abs() < NEAR),
+                    "{what}: the sketch on the top stands at {}",
+                    plane.origin
+                );
+            }
+
+            set(&mut part, BLEND, 5.0);
+            (part.save(&files, path, at_nine()))
+                .unwrap_or_else(|err| panic!("{named}: not written, {err:?}"));
+            let mut opened = PartDocument::load(&files, path)
+                .unwrap_or_else(|err| panic!("{named}: does not open, {err:?}"));
+            for (width, size) in [(7.0, 5.0), (12.0, 5.0)] {
+                set(&mut opened, ROUND, width);
+                let what = format!("{named}, opened again, {width} wide");
+                says_it_was_reduced(&opened, run, [size, width / 2.0], &what);
+                let left = key(width, 7.0) - gone_at(shape, width, size, 7.0);
+                holds(&opened, left + beside, &what);
+                let is_there = size < width / 2.0;
+                assert_eq!(opened.is_adrift(on_top), !is_there, "{what}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_plate_rounded_into_a_key_is_blended_at_half_its_width() {
+    let half = WIDE / 2.0;
+    for shape in SHAPES {
+        let mut part = a_plate(WorkPlane::XY);
+        let edges = the_top_edges(&part, WorkPlane::XY);
+        let run = blended(&mut part, &edges[..1], shape, "the top");
+        for (high, corner, size) in [
+            (11.5, half, SIZE),
+            (11.5, half, half),
+            (11.5, half, 9.0),
+            (half, half, 9.0),
+            (11.5, 5.0, 9.0),
+        ] {
+            set(&mut part, HEIGHT, high);
+            set(&mut part, ROUND, corner);
+            set(&mut part, BLEND, size);
+            let what = format!("{shape:?}, {high} high, corners of {corner}, by {size}");
+            says_it_was_reduced(&part, run, [size, corner], &what);
+            let gone = taken_off(shape, size.min(corner), around(corner));
+            holds(&part, plate(high, corner) - gone, &what);
         }
     }
 }

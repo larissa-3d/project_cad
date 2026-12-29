@@ -1,13 +1,15 @@
 //! What a chamfer or a fillet of a run of tangent edges must not break
 //! (#1403): a run with something else of the part in its way is declined, or
 //! built at the volume the arithmetic leaves, never built wrong; and a value
-//! as wide as half a slot, a run that does not close, one to be filled, and an
+//! as wide as half a waist, a run that does not close, one to be filled, and an
 //! edge ending where a sharp third edge ends or more than three edges do stay
 //! declined `Unsupported`. A value as large as a corner the matter is within,
 //! declined here until #1417, is reduced to it, and held in
 //! `a_run_asked_for_more_than_its_least_corner_is_blended_at_that_corner_s_radius.rs`;
 //! one as large as the walls are high, until #1423, in
-//! `a_run_asked_for_more_than_its_walls_height_is_blended_down_to_its_foot.rs`.
+//! `a_run_asked_for_more_than_its_walls_height_is_blended_down_to_its_foot.rs`;
+//! and one as wide as half a slot, until #1431, in
+//! `a_key_asked_for_more_than_half_its_width_is_blended_until_its_top_is_gone.rs`.
 //! Found in review: a needle of a
 //! void whose spike slipped past the guard, and the volume of a chamfer almost
 //! as wide as the corners it goes round, read wrong far from the origin. The
@@ -274,14 +276,6 @@ fn a_run_with_another_part_of_the_outline_s_own_room_taken_is_declined() {
     let waist = Part::block(ground(), waisted(), HIGH);
     for value in [2.0, 2.5] {
         no_edge_blended(&waist, value, "a block 4 wide at its waist");
-    }
-}
-
-#[test]
-fn a_blend_as_wide_as_half_a_slot_or_wider_is_declined() {
-    let part = Part::block(ground(), slot(), HIGH);
-    for value in [4.0, 5.0] {
-        no_edge_blended(&part, value, "a slot 8 wide");
     }
 }
 
