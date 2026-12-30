@@ -849,23 +849,25 @@ fn a_face_of_the_second_body_of_an_import_is_told_and_measured() {
 #[test]
 fn a_part_worked_on_in_its_file_has_nothing_selected() {
     let made = a_block();
-    let (closed, application) = in_a_file(&made);
-    application.window().is_running = false;
-    let (elsewhere, showing_another) = in_a_file(&made);
-    showing_another.shows("/elsewhere/Other.lpart".as_ref(), made.in_the_file());
-    let top = face_looking(&made.in_the_file(), DVec3::Z);
-    showing_another.window().selected = of_the_part(vec![top]);
-    let alone = holding(&made.in_the_file());
-    for mut model in [closed, elsewhere, alone] {
-        let bytes = model.disk_bytes();
+    // Of a model each, one refused three times in a row being blocked.
+    for (name, arguments) in whatever_takes_a_name() {
+        let (closed, application) = in_a_file(&made);
+        application.window().is_running = false;
+        let (elsewhere, showing_another) = in_a_file(&made);
+        showing_another.shows("/elsewhere/Other.lpart".as_ref(), made.in_the_file());
+        let top = face_looking(&made.in_the_file(), DVec3::Z);
+        showing_another.window().selected = of_the_part(vec![top]);
+        let alone = holding(&made.in_the_file());
+        for mut model in [closed, elsewhere, alone] {
+            let bytes = model.disk_bytes();
 
-        let read = sentence(&mut model, "read_selection", json!({}));
-        says(&read, &["selected", "open", "application"]);
-        for (name, arguments) in whatever_takes_a_name() {
-            assert_eq!(sentence(&mut model, name, arguments), read, "{name}");
+            let read = sentence(&mut model, "read_selection", json!({}));
+            says(&read, &["selected", "open", "application"]);
+            let said = sentence(&mut model, name, arguments.clone());
+
+            assert_eq!(said, read, "{name}");
+            assert_eq!(model.disk_bytes(), bytes);
         }
-
-        assert_eq!(model.disk_bytes(), bytes);
     }
 }
 

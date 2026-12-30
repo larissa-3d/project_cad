@@ -35,11 +35,10 @@ fn whole(trimmed: &[usize]) -> Count {
 }
 
 impl History {
-    pub(crate) fn written_layouts(&self) -> Vec<Written> {
+    pub(crate) fn written_layouts(&self, layouts: &[Layout]) -> Vec<Written> {
         let counted = self.counted_in();
         let (mut out, mut laid) = (BTreeSet::new(), Counts::new());
-        let layouts = self.layouts.iter();
-        let written = layouts.map(|layout| Written {
+        let written = layouts.iter().map(|layout| Written {
             of: layout.recorded.clone(),
             out: &std::mem::replace(&mut out, layout.out.clone()) ^ &layout.out,
             laid: layout.laid.as_ref().map(|now| {

@@ -62,7 +62,7 @@ Back to the [index](../README.md).
 | What a command answers: names and named cases | `mcp/src/report.rs` | `Report`, `Note` |
 | A report as the blocks the protocol carries: the text, then each picture after the line that says its view | `mcp/src/content.rs` | `content::of` |
 | What a client is told when it connects: each field of a report and each note, by its `///` | `mcp/src/instructions.rs` | `instructions` |
-| Why it was refused, as a sentence | `mcp/src/refusal.rs`, `mcp/src/bad_formula.rs` | `Refusal`, `BadFormula` |
+| Why it was refused, said | `mcp/src/refusal.rs`, `mcp/src/bad_formula.rs`, `mcp/src/not_again.rs` | `Refusal`, `BadFormula`, `NotAgain` |
 | The protocol, by the official SDK `rmcp`, and the thread the commands are carried out on | `mcp/src/server.rs` | `serve`, `carry_out_in_turn` |
 
 ## Adding a command

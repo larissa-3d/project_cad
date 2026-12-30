@@ -1,10 +1,11 @@
 //! Which operation laid what another names, in a part replayed then drawn in.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Range;
 
 use larissa_sketch::{Sketch, WorkPlane};
 
-use crate::history::{NamesIn, Operation, face_ranked};
+use crate::history::{Count, NamesIn, Operation, SectionAsked, face_ranked};
 use crate::state::PartState;
 
 /// The first of the operations listed that number was folded in: itself but for
@@ -12,6 +13,10 @@ use crate::state::PartState;
 fn folded_in(listed: &[u32], number: u32) -> Option<u32> {
     let after = listed.partition_point(|one| *one <= number);
     after.checked_sub(1).map(|at| listed[at])
+}
+
+fn counted((number, laid): &(u32, Range<usize>)) -> (u32, usize) {
+    (*number, laid.len())
 }
 
 impl PartState {
@@ -35,6 +40,38 @@ impl PartState {
             });
         }
         laid
+    }
+
+    /// How many things each operation laid there, in the order of the part. What a
+    /// drawing holds that none is known to have laid, all of it in a part opened on
+    /// its cached geometry, is under nought.
+    pub(crate) fn laid_there(&self, names: NamesIn, listed: &[u32]) -> Vec<(u32, Count)> {
+        let NamesIn::Drawing(sketch) = names else {
+            let pieces: BTreeMap<u32, usize> = self.replay.pieces.iter().map(counted).collect();
+            let made = self.made.iter().map(counted);
+            let made = made.map(|(number, faces)| {
+                let pieces = pieces.get(&number).copied().unwrap_or_default();
+                (number, [faces, pieces, 0, 0, 0, 0])
+            });
+            return made.collect();
+        };
+        let mut left = self.sketches.get(sketch).map(Sketch::places);
+        let mut there: BTreeMap<u32, Count> = BTreeMap::new();
+        let laid = self.replay.laid.iter().chain(&self.replay.drawn);
+        for laid in laid.filter(|laid| laid.sketch == sketch) {
+            let Some(number) = folded_in(listed, laid.number) else {
+                continue;
+            };
+            let count = there.entry(number).or_default();
+            for (kind, laid) in laid.places().into_iter().enumerate() {
+                count[kind] += laid;
+                if let Some(left) = &mut left {
+                    left[kind] = left[kind].saturating_sub(laid);
+                }
+            }
+        }
+        there.insert(0, left.unwrap_or_default());
+        there.into_iter().collect()
     }
 
     fn element_laid_by(
@@ -81,6 +118,31 @@ impl Operation {
             faces.extend(ends.flatten().map(|face| *face as usize));
         }
         faces
+    }
+
+    /// The same with each face it names as `say` gives it.
+    pub(crate) fn with_its_faces(mut self, say: &mut dyn FnMut(usize) -> usize) -> Self {
+        match &mut self {
+            Self::EditMatter { to, .. } => {
+                **to = (**to).clone().with_its_faces(say);
+            }
+            Self::CreateSketch { on: Some(on), .. }
+            | Self::SaveSection(SectionAsked { on: Some(on), .. })
+            | Self::EditSection {
+                to: SectionAsked { on: Some(on), .. },
+                ..
+            } => on.face = say(on.face),
+            Self::Blend { edges, .. } => {
+                for edge in edges {
+                    let ends = edge.ends.iter_mut().flatten();
+                    for face in edge.between.iter_mut().chain(ends).flatten() {
+                        *face = say(*face as usize) as u32;
+                    }
+                }
+            }
+            _ => {}
+        }
+        self
     }
 
     /// The faces it names, as they were numbered when it was recorded.

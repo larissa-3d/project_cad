@@ -8,11 +8,12 @@
 //! With no model there, nothing is done and no frame is asked for: one thread
 //! waits for a server, and that is all.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use larissa_mcp::{Answer, Busy, Command, Done, FileWhy, Note, PartOnScreen, PartTold, Refusal};
+use larissa_mcp::{Answer, Busy, Done, FileWhy, Note, PartOnScreen, Refusal};
 use larissa_part::{Holder, PartFileError};
 
 use crate::adapters::files::DiskFiles;
@@ -26,16 +27,19 @@ use crate::wording;
 mod broken_by_a_model;
 mod callers;
 mod computing;
+mod given;
 mod landing;
 mod pills;
+mod refusing;
 mod selected_as_it_came;
 mod taking_back;
 mod what_they_hold;
 
 use broken_by_a_model::BrokenByAModel;
-use callers::{Callers, Came, Session};
-use computing::{BeforeEachTry, Computing, Job, Tried, answer_of};
-use selected_as_it_came::SelectedAsItCame;
+use callers::Callers;
+use computing::{BeforeEachTry, Computing, Job, answer_of};
+use given::{Given, Progress};
+use refusing::is_allowed_since;
 use what_they_hold::WhatTheyHold;
 
 /// Once, then done again twice on the part as the user made it meanwhile.
@@ -52,6 +56,10 @@ pub(crate) struct ModelsAtWork {
     shown: PathBuf,
     holds: WhatTheyHold,
     broken: BrokenByAModel,
+    /// What a model last asked to do again of what the user undid, by its number.
+    wanted_again: Option<u32>,
+    /// Why each that is blocked is, as the user reads it.
+    said_blocked: BTreeMap<Holder, String>,
     waits_at_most: Duration,
     before_each_try: Option<BeforeEachTry>,
 }
@@ -60,26 +68,6 @@ struct Reached {
     ctx: egui::Context,
     computing: Computing,
     _listening: Listening,
-}
-
-struct Given {
-    rank: u64,
-    by: Holder,
-    path: PathBuf,
-    command: Command,
-    /// The part as the model was last told of it.
-    told: Option<PartTold>,
-    selected: SelectedAsItCame,
-    progress: Progress,
-    tries: usize,
-    /// Since when it waits for the hand of the user.
-    waits_since: Option<Instant>,
-}
-
-enum Progress {
-    ToDo,
-    Computing,
-    Computed(Box<Tried>),
 }
 
 /// Where one step further leaves a command.
@@ -100,6 +88,8 @@ impl Default for ModelsAtWork {
             shown: PathBuf::new(),
             holds: WhatTheyHold::default(),
             broken: BrokenByAModel::default(),
+            wanted_again: None,
+            said_blocked: BTreeMap::new(),
             waits_at_most: FOR_THE_HAND_AT_MOST,
             before_each_try: None,
         }
@@ -166,6 +156,8 @@ impl ModelsAtWork {
         if self.shown != path {
             self.shown = path.to_path_buf();
             self.broken = BrokenByAModel::default();
+            self.wanted_again = None;
+            self.callers.leave_the_part();
         }
         self.holds.follow(part.as_deref_mut(), &self.callers);
         for (rank, tried) in reached.computing.done() {
@@ -233,6 +225,9 @@ impl ModelsAtWork {
         {
             reached.computing.rest();
         }
+        if let Some(part) = part.as_deref() {
+            self.say_why_they_are_blocked(&part.doc, lang);
+        }
         self.look_again(part.as_deref());
         failed
     }
@@ -294,8 +289,11 @@ impl ModelsAtWork {
         }
         given.waits_since = None;
         match given.progress {
-            Progress::Computed(tried) if part.doc.is_unchanged_since(&tried.on) => {
-                self.land((given.rank, given.by), *tried, part)
+            Progress::Computed(tried)
+                if part.doc.is_unchanged_since(&tried.on)
+                    && !(tried.made.as_ref()).is_err_and(|no| is_allowed_since(no, &part.doc)) =>
+            {
+                self.land((given.rank, given.by, &given.command), *tried, part)
             }
             Progress::Computed(_) if given.tries >= TIMES_TRIED => {
                 let refusal = Refusal::ChangedMeanwhile;
@@ -347,31 +345,6 @@ impl ModelsAtWork {
         }
         self.callers.answer(given.rank, Refusal::Crashed.into());
         Step::Answered
-    }
-}
-
-impl Given {
-    fn on(part: &OpenPart, came: Came) -> (Self, Session) {
-        let Came {
-            rank,
-            server,
-            path,
-            command,
-            session,
-            told,
-        } = came;
-        let given = Self {
-            rank,
-            by: Holder(server),
-            path,
-            command,
-            told,
-            selected: SelectedAsItCame::on(part),
-            progress: Progress::ToDo,
-            tries: 0,
-            waits_since: None,
-        };
-        (given, session)
     }
 }
 

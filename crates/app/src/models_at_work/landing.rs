@@ -1,10 +1,10 @@
 //! What a command made of the part, put on the screen while the part is still
 //! the one it was tried on.
 
-use larissa_mcp::{Busy, Refusal};
+use larissa_mcp::{Busy, Command, Refusal};
 use larissa_part::Holder;
 
-use super::computing::{Tried, answer_of};
+use super::computing::Tried;
 use super::what_they_hold::open_under;
 use super::{ModelsAtWork, Step};
 use crate::commands;
@@ -14,16 +14,13 @@ use crate::screens::selected_by_hand::SelectedByHand;
 impl ModelsAtWork {
     pub(super) fn land(
         &mut self,
-        (rank, by): (u64, Holder),
+        (rank, by, command): (u64, Holder, &Command),
         Tried { on, made, broke }: Tried,
         part: &mut OpenPart,
     ) -> Step {
         let mut done = match made {
             Ok(done) => done,
-            refused => {
-                self.callers.answer(rank, answer_of(refused, &on, by));
-                return Step::Answered;
-            }
+            Err(refusal) => return self.refuses((rank, by, command), refusal, &on, part),
         };
         let mut made = done.part.take();
         if let Some(made) = &mut made {
@@ -43,13 +40,13 @@ impl ModelsAtWork {
             }
         });
         if let Err(refusal) = held_there {
-            self.callers.answer(rank, refusal.into());
-            return Step::Answered;
+            return self.refuses((rank, by, command), refusal, &on, part);
         }
         // Called off or stopped just now, it does not land.
         let Some(reply) = self.callers.answered_by_me(rank) else {
             return Step::Answered;
         };
+        self.callers.did(by, command);
         if let Some(made) = made {
             commands::land(part, made);
             SelectedByHand::follow(part);

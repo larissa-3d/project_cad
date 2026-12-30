@@ -1,8 +1,10 @@
+use std::sync::Arc;
+
 use egui::text::{LayoutJob, TextFormat};
 use egui::{
-    Align, Align2, Area, AreaState, Color32, Context, FontId, Frame, Id, Label, Layout, Margin,
-    Order, Pos2, Rect, Response, RichText, Sense, Stroke, StrokeKind, TextStyle, TextWrapMode, Ui,
-    WidgetText, pos2, vec2,
+    Align, Align2, Area, AreaState, Color32, Context, FontId, Frame, Galley, Id, Label, Layout,
+    Margin, Order, Pos2, Rect, Response, RichText, Sense, Stroke, StrokeKind, TextStyle,
+    TextWrapMode, Ui, WidgetText, pos2, vec2,
 };
 
 use crate::ui::over_the_view;
@@ -153,13 +155,14 @@ pub fn note(ui: &mut Ui, text: &str, ink: Color32) -> Response {
     ui.label(RichText::new(text).size(TYPOGRAPHY_SIZES_DETAIL).color(ink))
 }
 
-/// The same, no wider than `widest`: cut short, the whole of it on hover and for
-/// whoever reads the screen without seeing it.
-pub fn note_within(ui: &mut Ui, text: &str, ink: Color32, widest: f32) -> Response {
-    let said = RichText::new(text).size(TYPOGRAPHY_SIZES_DETAIL).color(ink);
-    let (cut, widest) = (Some(TextWrapMode::Truncate), widest.max(0.0));
-    let galley = WidgetText::from(said).into_galley(ui, cut, widest, TextStyle::Body);
-    ui.add(Label::new(galley))
+/// The same laid no wider than `widest`, on two lines when one is too short for it.
+/// Past that it is cut short, the whole of it on hover and for whoever reads the
+/// screen without seeing it.
+pub fn note_within(ctx: &Context, text: &str, ink: Color32, widest: f32) -> Arc<Galley> {
+    let font = FontId::proportional(TYPOGRAPHY_SIZES_DETAIL);
+    let mut job = LayoutJob::simple(text.to_string(), font, ink, widest.max(0.0));
+    job.wrap.max_rows = 2;
+    ctx.fonts_mut(|fonts| fonts.layout_job(job))
 }
 
 /// What a message is said as, which colours its dot, its patch and its text.

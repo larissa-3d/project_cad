@@ -1,6 +1,10 @@
 //! Why nothing is held, or why what is held keeps a command from being carried
 //! out, as a model reads it.
 
+use larissa_part::Holder;
+
+use crate::not_again::MOST;
+
 /// What is held and has no name of its own.
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum Called {
@@ -20,6 +24,9 @@ pub enum HoldLost {
     Gone,
     #[error("nothing was done, the user is in what you held: you hold nothing any more")]
     OpenOnTheScreen,
+    /// The model was refused too many times in a row while it held it.
+    #[error("nothing done, blocked after {MOST} refusals in a row: you hold nothing any more")]
+    Blocked,
     /// By the user, or with the application it was on the screen of.
     #[error("nothing was done, the part was closed and opened again: you hold nothing any more")]
     PartClosed,
@@ -40,8 +47,8 @@ pub enum Unheld {
     Undone(usize),
     #[error("nothing is held: hold takes a step first")]
     Nothing,
-    #[error("another model holds {0}, or what it rests on: leave it, and work on something else")]
-    ByAnother(String),
+    #[error("another model holds {held}, or what it rests on: leave it, work on something else")]
+    ByAnother { held: String, by: Holder },
     #[error("{0} comes after the step you hold: release it first")]
     ComesLater(String),
     #[error("{asked} is left alone while you hold {held}: release first, or hold {asked}")]

@@ -34,6 +34,9 @@ pub(crate) struct Index {
     pub out: BTreeMap<u32, Out>,
     #[serde(default)]
     pub layouts: Vec<Written>,
+    /// What some of a model's work the user took out was recorded under.
+    #[serde(default)]
+    pub taken_out: Vec<Written>,
     pub last_operation_number: u32,
     #[serde(default)]
     pub last_sketch_number: u32,
@@ -50,7 +53,8 @@ impl History {
             tasks: self.tasks.clone(),
             applied,
             out: self.out_before(applied),
-            layouts: self.written_layouts(),
+            layouts: self.written_layouts(&self.layouts),
+            taken_out: self.written_layouts(&self.what_was_taken_out_from()),
             last_operation_number: self.last_operation_number,
             last_sketch_number: self.last_sketch_number,
         }
@@ -106,6 +110,7 @@ impl History {
         };
         history.regroup();
         history.layouts = history.layouts_read(index.layouts);
+        history.remember(history.layouts_read(index.taken_out));
         history.keep_marks_of_what_is_listed();
         history.group_into_tasks();
         history.number_the_unnumbered();

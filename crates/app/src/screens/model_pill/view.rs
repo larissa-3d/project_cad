@@ -15,6 +15,7 @@ pub fn show(
     (view, cube): (egui::Rect, egui::Rect),
     pills: &[ModelPill],
 ) -> Option<Asks> {
+    let style = ctx.global_style();
     let mut taken = over_the_view::all(ctx);
     taken.push(cube);
     let (mut above, mut asked) = (None, None);
@@ -25,11 +26,14 @@ pub fn show(
         let Some(room) = room_for(size.unwrap_or_default(), above, view, &taken) else {
             break;
         };
-        let (at, ()) = pill_from(ctx, id, (room.center_top(), view), HEIGHT, |ui| {
-            let labels = pill.buttons.iter();
-            let buttons = labels.map(|(label, _)| SPACING_XXL + secondary_button_width(ui, label));
-            let room = widest_in(view) - FLOATING_SIDES - buttons.sum::<f32>();
-            note_within(ui, &pill.says, TEXT_BUTTON, room);
+        let labels = pill.buttons.iter();
+        let buttons =
+            labels.map(|(label, _)| SPACING_XXL + secondary_button_width(ctx, &style, label));
+        let widest = widest_in(view) - FLOATING_SIDES - buttons.sum::<f32>();
+        let says = note_within(ctx, &pill.says, TEXT_BUTTON, widest);
+        let height = says.size().y.max(HEIGHT);
+        let (at, ()) = pill_from(ctx, id, (room.center_top(), view), height, |ui| {
+            ui.label(says);
             for (button, asks) in &pill.buttons {
                 if secondary_button(ui, true, button).clicked() {
                     asked = Some(*asks);

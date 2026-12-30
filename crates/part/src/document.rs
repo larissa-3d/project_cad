@@ -15,6 +15,7 @@ use crate::ports::Files;
 use crate::state::PartState;
 
 mod design;
+mod doing_again;
 mod geometry_cache;
 mod glance;
 mod guard;

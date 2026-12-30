@@ -96,7 +96,9 @@ fn named(document: &PartDocument, step: u32) -> Named {
             Operation::Extrude { .. } | Operation::Revolve { .. }
         )
     };
-    match document.raised_as(step) {
+    // One that was undone keeps its name.
+    let undone = through.last();
+    match document.raised_as(step).or(undone) {
         Some(Operation::CreateSketch { .. } | Operation::CreateSketchOnSection { .. }) => {
             let is_a_sketch =
                 |operation: &Operation| StepKind::opened_by(operation) == Some(StepKind::Sketch);

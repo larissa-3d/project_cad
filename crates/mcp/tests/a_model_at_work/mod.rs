@@ -177,6 +177,11 @@ pub struct Model {
     session: Session<Disk>,
     pub disk: Disk,
     path: Option<PathBuf>,
+    /// What `open_part` takes to open the part again.
+    opened: Option<Value>,
+    /// Whether the session is one of `session_on` alone, which another can take
+    /// the place of.
+    is_plain: bool,
 }
 
 impl Model {
@@ -186,7 +191,10 @@ impl Model {
     }
 
     pub fn on(disk: Disk) -> Self {
-        Self::served_by(Self::session_on(&disk), disk)
+        Self {
+            is_plain: true,
+            ..Self::served_by(Self::session_on(&disk), disk)
+        }
     }
 
     /// A session at work on that disk, for a test that gives it more.
@@ -199,6 +207,8 @@ impl Model {
             session,
             disk,
             path: None,
+            opened: None,
+            is_plain: false,
         }
     }
 
@@ -222,8 +232,8 @@ impl Model {
     }
 
     pub fn ask(&mut self, name: &str, arguments: Value) -> Result<Report, Refusal> {
-        let report =
-            Command::read(name, arguments).and_then(|command| self.session.carry_out(command))?;
+        let command = Command::read(name, arguments.clone())?;
+        let report = self.session.carry_out(command)?;
         let opens = ["create_part", "open_part", "make_import_editable"].contains(&name);
         if let Some(path) = report
             .answer
@@ -232,6 +242,10 @@ impl Model {
             .and_then(|answer| answer["path"].as_str())
         {
             self.path = Some(PathBuf::from(path));
+            self.opened = Some(match name {
+                "open_part" => arguments,
+                _ => json!({ "path": path }),
+            });
         }
         Ok(report)
     }
@@ -272,7 +286,20 @@ impl Model {
             !said.starts_with("there is no command named") || name == "fly_to_the_moon",
             "{name} is not a command yet: {said}"
         );
+        self.goes_on_as_another();
         said
+    }
+
+    /// A model refused three times in a row is blocked (#1371): what is held
+    /// here of each refusal alone goes on in another session on the same file.
+    fn goes_on_as_another(&mut self) {
+        if !self.is_plain {
+            return;
+        }
+        self.session = Self::session_on(&self.disk);
+        if let Some(arguments) = self.opened.clone() {
+            self.done("open_part", arguments);
+        }
     }
 
     pub fn path(&self) -> &Path {

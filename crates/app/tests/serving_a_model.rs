@@ -170,7 +170,6 @@ fn serving_over_stdio_a_refusal_leaves_the_file_alone() {
     the_whole_part_over(&mut client, folder.path());
     let file = folder.path().join("Platine.lpart");
     let before = std::fs::read(&file).expect("the part is on disk");
-    let told = done(&mut client, "describe_part", json!({}));
 
     let line = |sketch: usize| json!({"sketch": sketch, "from": at(0.0, 0.0), "to": at(9.0, 0.0)});
     for (tool, arguments, why) in [
@@ -198,6 +197,11 @@ fn serving_over_stdio_a_refusal_leaves_the_file_alone() {
             "Nowhere.lpart",
         ),
     ] {
+        // Another server each time, one refused three times in a row being blocked.
+        let mut client = Client::start();
+        client.initialize();
+        done(&mut client, "open_part", json!({"path": file}));
+        let told = done(&mut client, "describe_part", json!({}));
         let refused = client.call(tool, arguments);
         assert!(refused.is_error, "{tool} was accepted: {}", refused.text);
         assert!(

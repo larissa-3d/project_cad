@@ -38,7 +38,8 @@ pub(super) fn settle(
     match models.show_the_pills(ui.ctx(), over, part.document, part.lang) {
         Some(Asks::TakeBack(by)) => take_back(models, by, part),
         Some(Asks::Show(step)) => changed |= show(step, part, &mut around),
-        Some(Asks::Stop | Asks::LetGoOn) | None => {}
+        Some(Asks::Allow(number)) => models.allow_again(number, part.document),
+        Some(Asks::Stop | Asks::LetGoOn | Asks::LetOneGoOn(_) | Asks::PutAside) | None => {}
     }
     if let Some(asked) = around.ribbon.interruption {
         changed |= answer(ui, models, asked, part, &mut around);

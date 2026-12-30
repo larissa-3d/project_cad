@@ -225,30 +225,31 @@ fn what_is_no_step_is_not_held() {
         model.done("undo", json!({}));
         model
     };
-    for mut placed in everywhere(made) {
-        placed.holds("sketch 2");
-        for (asked, words) in [
-            (json!({"step": "sketch 9"}), &["no sketch 9"][..]),
-            (json!({"step": "step 40"}), &["no step 40"][..]),
-            (json!({"step": "section 1"}), &["no section 1"][..]),
-            (json!({"step": "step 9"}), &["step 9"][..]),
-            (json!({"step": "step 10"}), &["step 10", "undone"][..]),
-            (json!({"step": "line 1"}), &["line 1", "sketch", "step"][..]),
-            (
-                json!({"step": "the plate"}),
-                &["the plate", "sketch", "step"][..],
-            ),
-            (json!({}), &["step", "whole_part"][..]),
-            (
-                json!({"step": "sketch 2", "whole_part": true}),
-                &["step", "whole_part"][..],
-            ),
-        ] {
-            let said = placed.refused("hold", asked);
+    // Of a model each, one refused three times in a row being blocked.
+    for (asked, words) in [
+        (json!({"step": "sketch 9"}), &["no sketch 9"][..]),
+        (json!({"step": "step 40"}), &["no step 40"][..]),
+        (json!({"step": "section 1"}), &["no section 1"][..]),
+        (json!({"step": "step 9"}), &["step 9"][..]),
+        (json!({"step": "step 10"}), &["step 10", "undone"][..]),
+        (json!({"step": "line 1"}), &["line 1", "sketch", "step"][..]),
+        (
+            json!({"step": "the plate"}),
+            &["the plate", "sketch", "step"][..],
+        ),
+        (json!({}), &["step", "whole_part"][..]),
+        (
+            json!({"step": "sketch 2", "whole_part": true}),
+            &["step", "whole_part"][..],
+        ),
+    ] {
+        for mut placed in everywhere(made) {
+            placed.holds("sketch 2");
+            let said = placed.refused("hold", asked.clone());
             says(&said, words);
+            let read = placed.done("describe_part", json!({}));
+            assert_eq!(working_at(&read), "sketch 2", "{}", placed.place());
         }
-        let read = placed.done("describe_part", json!({}));
-        assert_eq!(working_at(&read), "sketch 2", "{}", placed.place());
     }
 }
 

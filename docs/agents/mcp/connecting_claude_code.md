@@ -81,6 +81,10 @@ what it holds cannot be changed by hand until then. What was made stays:
 « Annuler » takes back the user's last change, never the model's, and a click on a
 line of the history goes back over both.
 
+What the user undid of its work, a model does not do again: it is refused, the
+window says what it wanted, and « Autoriser » lets it. Refused three times in a row,
+it is stopped until « Laisser continuer ».
+
 A part that is not on the screen is worked on in its file. Only the first
 application started is reached: a part open in a second one is not to be given to
 a model, since that window does not read its file again and its next save writes

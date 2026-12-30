@@ -35,6 +35,9 @@ pub(crate) enum Out {
     Undone(Author),
     /// Out for good as far as undo and redo go: whoever undid it went on.
     ForGood,
+    /// The same of a model's work, undone by the user: it is not done again
+    /// without them (`done_again.rs`).
+    ForGoodByTheUser,
     /// Taken back by the user with the task it is of, and put back with it.
     TakenBack,
     /// Undone by that one before operations of its task were taken back, the first
@@ -46,7 +49,7 @@ impl Out {
     pub(super) fn undone_by(self) -> Option<Author> {
         match self {
             Self::Undone(by) | Self::UndoneBefore { by, .. } => Some(by),
-            Self::ForGood | Self::TakenBack => None,
+            Self::ForGood | Self::ForGoodByTheUser | Self::TakenBack => None,
         }
     }
 }
@@ -184,7 +187,8 @@ impl History {
     /// Whether the operation at that place was undone and can no longer be
     /// redone, by whoever nor by going back to it.
     pub fn is_undone_for_good(&self, position: usize) -> bool {
-        self.out_at(position) == Some(Out::ForGood)
+        let out = self.out_at(position);
+        matches!(out, Some(Out::ForGood | Out::ForGoodByTheUser))
     }
 
     /// Whether the user took the operation at that place back with its task.
@@ -355,7 +359,7 @@ impl History {
         let is_crossed = |position: &usize| match self.out_at(*position) {
             None => !kept[*position],
             Some(Out::Undone(_)) => kept[*position],
-            Some(Out::ForGood | Out::TakenBack | Out::UndoneBefore { .. }) => false,
+            Some(_) => false,
         };
         (0..self.operations.len()).filter(is_crossed).collect()
     }

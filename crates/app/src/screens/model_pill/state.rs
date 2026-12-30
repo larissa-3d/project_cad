@@ -1,9 +1,11 @@
+use std::collections::BTreeMap;
+
 use egui::{Rect, Vec2, pos2, vec2};
 use larissa_part::{Hold, Holder, PartDocument};
 
 use crate::lang::Catalogue;
 use crate::ui::theme::tokens::{SPACING_L, SPACING_M, SPACING_XXL};
-use crate::wording::hold;
+use crate::wording::{hold, refused};
 
 /// How much nearer than its gap a pill may stand by the rounding of a place.
 const TOUCHING: f32 = 0.01;
@@ -15,11 +17,27 @@ pub enum Standing {
     Stopped,
 }
 
+/// What there is to say of the models on the part.
+pub struct AtWork<'a> {
+    pub stands: Option<Standing>,
+    /// Why each is, as it was said on the part it was refused on.
+    pub blocked: &'a BTreeMap<Holder, String>,
+    /// What one asked to do again, by the number of what the user undid.
+    pub wants_again: Option<u32>,
+    pub broken: &'a [u32],
+}
+
 /// What a button of a pill asks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Asks {
     Stop,
     LetGoOn,
+    /// Let one that is blocked go on.
+    LetOneGoOn(Holder),
+    /// Let what the operation of that number did be done again.
+    Allow(u32),
+    /// Say no more what a model wants to do again.
+    PutAside,
     /// Give back to the user what that model holds.
     TakeBack(Holder),
     /// Show the step opened by the operation of that number.
@@ -34,13 +52,17 @@ pub struct ModelPill {
 }
 
 /// The pills from the top down: one for each model that holds something, or one
-/// for all of them, with the way to stop them on the first; then what they left
-/// `broken`, whose button shows the first. None with no model there and nothing
-/// broken.
+/// for all of them, with the way to stop them on the first; then why each blocked
+/// one is, what one wants to do again, and what they left `broken`, whose button
+/// shows the first.
 pub fn pills(
-    stands: Option<Standing>,
+    AtWork {
+        stands,
+        blocked,
+        wants_again,
+        broken,
+    }: &AtWork<'_>,
     part: &PartDocument,
-    broken: &[u32],
     lang: &Catalogue,
 ) -> Vec<ModelPill> {
     let mut pills: Vec<ModelPill> = part
@@ -61,6 +83,17 @@ pub fn pills(
         }
         pills[0].buttons.push((lang.t(button), asks));
     }
+    pills.extend(blocked.iter().map(|(by, why)| ModelPill {
+        says: refused::blocked(lang, why),
+        buttons: vec![(lang.t("model_pill.let_go_on"), Asks::LetOneGoOn(*by))],
+    }));
+    pills.extend(wants_again.map(|number| ModelPill {
+        says: refused::wants_again(lang, part, number),
+        buttons: vec![
+            (lang.t("model_pill.allow"), Asks::Allow(number)),
+            (lang.t("model_pill.put_aside"), Asks::PutAside),
+        ],
+    }));
     pills.extend(broken.first().map(|first| ModelPill {
         says: hold::broke(lang, part, broken),
         buttons: vec![(lang.t("hold.show"), Asks::Show(*first))],

@@ -218,21 +218,21 @@ fn a_step_that_cannot_join_what_is_held_is_refused_and_the_hold_is_kept() {
 
 #[test]
 fn what_is_not_held_is_left_alone() {
-    for mut placed in everywhere(a_plate_a_square_and_a_slab) {
-        placed.holds("sketch 2");
-        for (name, arguments) in [
-            (
-                "draw_circle",
-                json!({"sketch": 3, "center": at(100.0, 100.0), "radius": 5.0}),
-            ),
-            (
-                "draw_circle",
-                json!({"sketch": 1, "center": at(100.0, 100.0), "radius": 5.0}),
-            ),
-            ("change_extrusion", json!({"step": 8, "distance": 6.0})),
-            ("change_extrusion", json!({"step": 3, "distance": 6.0})),
-        ] {
-            let said = placed.refused(name, arguments);
+    for (name, arguments) in [
+        (
+            "draw_circle",
+            json!({"sketch": 3, "center": at(100.0, 100.0), "radius": 5.0}),
+        ),
+        (
+            "draw_circle",
+            json!({"sketch": 1, "center": at(100.0, 100.0), "radius": 5.0}),
+        ),
+        ("change_extrusion", json!({"step": 8, "distance": 6.0})),
+        ("change_extrusion", json!({"step": 3, "distance": 6.0})),
+    ] {
+        for mut placed in everywhere(a_plate_a_square_and_a_slab) {
+            placed.holds("sketch 2");
+            let said = placed.refused(name, arguments.clone());
             says(&said, &["sketch 2", "release"]);
         }
     }

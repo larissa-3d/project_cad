@@ -68,7 +68,7 @@ the part on that screen, and is never laid twice nor taken to the file.
   was on, closed since or in an application closed since.
 
 It ends with `release`, with the step held, with « Reprendre », with « Arrêter »,
-with the part closed and with the server. The model is refused once with the
+with a third refusal in a row, with the part closed and with the server. The model is refused once with the
 reason, a command that only looks too, and may hold again: `TakenBack` when the
 user took it back, `HoldLost` otherwise. After « Reprendre » alone, what only
 looks is done with a note, `taken_back`. `open_part` on the same part is done, and
@@ -140,7 +140,8 @@ change.
   took back with « Tout annuler » or « Annuler le reste » is not done
   again, nor what the model had undone of that task before, until it is put back.
   `go_back_to_step` crosses all that comes after the step, so it is refused,
-  naming the line, over anything the user did or undid: `Attempt::go_to`.
+  naming the line, over anything the user did or undid: `Attempt::go_to`. Nor is it
+  done again by the command that did it ([more](beside_the_application.md#what-the-user-undid-and-three-refusals)).
 - What is done under a hold is one task of the history, one block on the user's
   screen. The hold carries it, so a hold is laid again without being released:
   on the screen in `ModelsAtWork::land`, in the file by `OnDisk::holds`, which lays

@@ -4,6 +4,7 @@
 #![allow(dead_code)]
 
 pub mod acting;
+pub mod again;
 pub mod campaign;
 mod keeping;
 pub mod naming;
@@ -129,6 +130,9 @@ pub struct Tally {
     pub may_wait_and_do: usize,
     pub waiting: usize,
     pub out_of_order: usize,
+    /// What the user took out done again, and what was never done: `again.rs`.
+    pub sent_again: usize,
+    pub never_done: usize,
     pub did: BTreeMap<What, usize>,
 }
 
@@ -139,6 +143,8 @@ impl Tally {
         self.may_wait_and_do += other.may_wait_and_do;
         self.waiting += other.waiting;
         self.out_of_order += other.out_of_order;
+        self.sent_again += other.sent_again;
+        self.never_done += other.never_done;
         for (what, times) in other.did {
             *self.did.entry(what).or_default() += times;
         }
@@ -158,11 +164,20 @@ struct Played {
 
 /// Plays an order, and says the first thing that does not hold.
 pub fn plays(order: &[Asked]) -> Result<Tally, String> {
+    plays_and(order, |_, _| Ok(()))
+}
+
+/// The same, the part `looked` at after each step, which has a rank.
+fn plays_and(
+    order: &[Asked],
+    looked: impl Fn(&mut Played, usize) -> Result<(), String>,
+) -> Result<Tally, String> {
     let mut played = Played::new()?;
     for (rank, (who, what, from)) in order.iter().enumerate() {
         let step = || format!("after step {} ({who:?} {what:?})", rank + 1);
         let goes = catch_unwind(AssertUnwindSafe(|| {
-            played.goes(rank + 1, *who, *what, *from)
+            played.goes(rank + 1, *who, *what, *from)?;
+            looked(&mut played, rank + 1)
         }));
         match goes {
             Err(why) => return Err(format!("{}: it panics: {}", step(), said_by(&*why))),
@@ -359,11 +374,10 @@ impl Played {
     /// The part as whoever records next finds it: what they undid may leave the
     /// list first, and its places with it.
     fn recorded_on_by(&self, who: Who) -> PartDocument {
-        let theirs = match who {
+        recorded_on(match who {
             U => self.part.clone(),
             M => self.part.copy_to_work_on_as(THE_MODEL),
-        };
-        theirs.as_recorded_on().unwrap_or(theirs)
+        })
     }
 
     fn as_asked_by(&mut self, who: Who, asks: impl FnOnce(&mut PartDocument) -> bool) -> bool {
@@ -678,6 +692,10 @@ impl Played {
         }
         Ok(())
     }
+}
+
+fn recorded_on(theirs: PartDocument) -> PartDocument {
+    theirs.as_recorded_on().unwrap_or(theirs)
 }
 
 pub fn as_done_by<T>(
