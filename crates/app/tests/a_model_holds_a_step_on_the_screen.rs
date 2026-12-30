@@ -725,7 +725,9 @@ fn a_step_the_user_is_in_is_not_held() {
         json!({"step": "step 7"}),
         json!({"whole_part": true}),
     ] {
-        let said = model.refused(&mut app, "hold", asked);
+        // Another each time, one refused three times in a row being blocked.
+        let another = AModel::at_work_on_the_screen(&mut app, &at);
+        let said = another.refused(&mut app, "hold", asked);
         assert_eq!(said, Refusal::UserBusy(Busy::ReopeningAStep).to_string());
         assert!(driver::a_sketch_is_open(&app), "it was closed on the user");
     }

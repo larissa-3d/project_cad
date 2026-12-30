@@ -11,6 +11,7 @@ use crate::consequences::{self, Consequences};
 use crate::describing;
 use crate::held::{self, Held};
 use crate::names;
+use crate::not_again;
 use crate::not_held::Unheld;
 use crate::refusal::Refusal;
 use crate::report::Report;
@@ -244,22 +245,24 @@ impl<'a> Attempt<'a> {
 
     /// The part the attempt leaves, everything it recorded folded into one
     /// step signed as a model's, and what that did beyond the drawing itself.
-    pub fn kept(mut self) -> Kept {
+    /// Refused when that step is one the user undid.
+    pub fn kept(mut self) -> Result<Kept, Refusal> {
         if self.recorded == 0 {
-            return Kept {
+            return Ok(Kept {
                 document: self.document,
                 held: self.held,
                 besides: Consequences::default(),
-            };
+            });
         }
         let opened = self.before.history.mark();
         self.document.history.fold_into_one_gesture(opened);
         self.document.history.sign_as_a_model(opened);
+        not_again::is_not_done_again(&self.document, opened)?;
         let besides = consequences::between(self.before, &self.document, || self.document());
-        Kept {
+        Ok(Kept {
             document: self.document,
             held: self.held,
             besides,
-        }
+        })
     }
 }

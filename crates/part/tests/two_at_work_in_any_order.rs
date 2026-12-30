@@ -47,6 +47,12 @@
 //! extrusion put in among the steps. Just opened from what it showed, the part is
 //! the same once one undid and redid while the other's last was out.
 //!
+//! #1371 adds, in orders of its own, what the user took out of the model's work sent
+//! again by the model: known after each step, in the part live or opened, and
+//! nothing the model never did taken for it.
+//! - `what_the_user_took_out_is_known_in_any_order`, in the gate
+//! - `what_the_user_took_out_is_known_in_many_orders`, run by hand
+//!
 //! An order that fails is made as small as it can be and printed as the Rust that
 //! plays it again: it goes in `found`, a test of its own. An order told there by its
 //! number is the one drawn when it was found: a kind of step put in `ODDS`, or taken
@@ -62,6 +68,7 @@ mod two_at_work;
 use std::ops::Range;
 
 use in_any_order::acting::{ODDS, What};
+use in_any_order::again::plays_again;
 use in_any_order::campaign::{asked_for, drawn, keep_every_thing};
 use in_any_order::{Asked, Replayable, Who, order, plays};
 
@@ -100,6 +107,23 @@ fn many_random_orders_keep_every_thing() {
     keep_every_thing(drawn(asked_for()), plays);
 }
 
+/// How many of the orders where what was taken out is sent again the gate plays,
+/// from past those of the others on.
+const SENT_AGAIN_IN_THE_GATE: Range<u64> = 1_000_000..1_000_050;
+
+#[test]
+fn what_the_user_took_out_is_known_in_any_order() {
+    let tally = keep_every_thing(drawn(SENT_AGAIN_IN_THE_GATE), plays_again);
+    let tried = [tally.sent_again, tally.never_done];
+    assert!(tried.iter().all(|times| *times > 100), "{tally:?}");
+}
+
+#[test]
+#[ignore = "a campaign, run by hand: see the head of this file"]
+fn what_the_user_took_out_is_known_in_many_orders() {
+    keep_every_thing(drawn(asked_for()), plays_again);
+}
+
 #[test]
 fn an_order_prints_as_the_rust_that_plays_it() {
     let asked: [Asked; 2] = [(Who::U, What::Line, 7), (Who::M, What::Undo, 12)];
@@ -124,6 +148,33 @@ fn keeps_every_thing(order: &[Asked]) {
     if let Err(wrong) = plays(order) {
         panic!("{wrong}\n{}", Replayable(order));
     }
+}
+
+/// Found by that campaign: something laid before what was taken out went out or
+/// came back once the part had been opened again.
+#[test]
+fn what_was_taken_out_is_known_once_opened_and_what_is_before_it_crossed() {
+    use What::*;
+    use Who::{M, U};
+    let orders: [&[Asked]; 2] = [
+        &[
+            (M, Ellipse, 516),
+            (M, Around, 419),
+            (U, Click, 941),
+            (M, PutAwayAndOpen, 266),
+            (U, Redo, 653),
+        ],
+        &[
+            (M, Line, 52),
+            (U, Click, 480),
+            (M, LineFrom, 397),
+            (M, Size, 42),
+            (M, Ellipse, 833),
+            (U, Click, 149),
+        ],
+    ];
+    let wrong = orders.map(|order| plays_again(order).err());
+    assert!(wrong.iter().all(Option::is_none), "{wrong:#?}");
 }
 
 /// Orders the campaign found going wrong, one of a sort.

@@ -17,6 +17,7 @@ impl PartDocument {
 
     pub(super) fn changed(&mut self) {
         self.version += 1;
+        self.forget_what_came_back();
     }
 
     /// Records an operation and applies it. Recording and applying go together

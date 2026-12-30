@@ -111,8 +111,30 @@ operation. Under a hold, a model's undo and redo stay within the task of that ho
   nothing.
 - What a model holds is not moved: the user is asked first.
 
-What is out is in one place, `out`, with why: undone, and by whom; gone for good; or
-taken back with its task. How many operations are `applied` is worked out of it as
+### What the user undid is not done again by a model
+
+A model that sends again what the user took out of its work is refused (#1371),
+however it went: undone by a click, with its task, line by line, or undone and gone
+on from since. What the model undid itself, or the user put back, is not asked.
+
+- **The same** is judged on what was just recorded (`history/done_again.rs`): the
+  operation, read by the things it names and not by their ranks, equals one of the
+  model's that is out. Sizes are compared as written, a millimetre aside is
+  another. A drawing is the same when it is the same sketch or one laid at the same
+  place; opening a sketch is never refused. Nothing is replayed for it, and nothing
+  is looked at while the user took out nothing of a model's.
+- **A known limit**: a formula is compared as written too, not by what it is worth.
+  An extrusion by `h` undone, then `h` changed, is still refused, and one by what `h`
+  was worth goes through. A wrong refusal costs the user one click on « Autoriser ».
+- **Allowed** by the user, it goes through (`document/doing_again.rs`): the number
+  of what was undone is kept beside the holds, in memory alone, until it is put back
+  or the part closes. Done again then undone again, it is refused again.
+- **Not known**: what the user erased by hand; what stands on a drawing other than
+  the first, by the things it names there; and a drawing opened on its cached
+  geometry is read by its ranks as they are.
+
+What is out is in one place, `out`, with why: undone, and by whom; gone for good, said apart for a
+model's work the user undid; or taken back with its task. How many operations are `applied` is worked out of it as
 the file is written.
 
 A size, a rule or a move set on something erased since is said broken rather than
@@ -337,6 +359,12 @@ file. `applied` leaves out what the user undid at the end, as ever. Once nothing
 marked nor recorded otherwise both fields are gone, and the part is written at 1 or
 2 again. A part with a layout is replayed when it is opened, whatever its cached
 geometry.
+
+What the user undid of a model's work then went on from says so there,
+`for_good_by_the_user`. And `taken_out` holds, as `layouts` does, what such work was
+recorded under, as soon as anything its names are counted among may be otherwise once
+the part is opened: something done since changed an earlier step, or what was out of
+effect before it then is not what is out now. It is what tells it done again. Neither is there in a part where nothing was so undone.
 
 **Version 2 is said only by a part that stands on an import** (#1196). Every
 other part is still written at version 1, which an application older than the

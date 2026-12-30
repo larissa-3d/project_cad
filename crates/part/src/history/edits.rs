@@ -1,7 +1,33 @@
 //! Which sketch an operation edits, which is what files it under a step of
 //! the design.
 
-use super::{EllipseResize, MirrorAsked, Operation};
+use super::{CutChange, EllipseResize, MirrorAsked, Operation, PatternChange};
+
+/// Every operation done in a drawing, with the rank of its sketch.
+macro_rules! in_a_drawing {
+    ($sketch:pat) => {
+        in_a_drawing!(@
+            AddPoint AddSegment AddSymmetricSegment AddRectangle AddCircle AddArc
+            AddEllipse MovePoint ResizeCircle ResizeArc MoveMany MoveSegment
+            TurnShape MoveDimension SetDimension MergePoints Constrain EraseMany
+            Trim TrimArc TrimCircle TrimEllipse Split Chamfer Fillet Mirror
+            CircularPattern RectangularPattern,
+            $sketch
+        )
+    };
+    (@ $($variant:ident)*, $sketch:pat) => {
+        $(Self::$variant { sketch: $sketch, .. })|*
+        | Self::ResizeEllipse(EllipseResize { sketch: $sketch, .. })
+        | Self::HeldMirror(MirrorAsked { sketch: $sketch, .. })
+        | Self::PatternChange(PatternChange { sketch: $sketch, .. })
+        | Self::CutChange(
+            CutChange::Reshape { sketch: $sketch, .. }
+            | CutChange::TakeOff { sketch: $sketch, .. }
+            | CutChange::SwapSides { sketch: $sketch, .. }
+            | CutChange::Construction { sketch: $sketch, .. },
+        )
+    };
+}
 
 impl Operation {
     /// Whether it raises or turns that sketch into matter.
@@ -21,6 +47,11 @@ impl Operation {
     /// The sketch it edits, or raises or turns into matter.
     pub(crate) fn drawing(&self) -> Option<usize> {
         self.raised_from().or_else(|| self.edits())
+    }
+
+    /// The same, or that of the step of matter it changes.
+    pub(super) fn drawing_named(&self) -> Option<usize> {
+        self.as_it_changes().drawing()
     }
 
     /// What a step of matter is changed to, or itself.
@@ -61,38 +92,26 @@ impl Operation {
             | Self::EditMatter { .. }
             | Self::Blend { .. } => None,
             Self::Gesture(done) => done.iter().find_map(Self::edits),
-            Self::AddPoint { sketch, .. }
-            | Self::AddSegment { sketch, .. }
-            | Self::AddSymmetricSegment { sketch, .. }
-            | Self::AddRectangle { sketch, .. }
-            | Self::AddCircle { sketch, .. }
-            | Self::AddArc { sketch, .. }
-            | Self::AddEllipse { sketch, .. }
-            | Self::MovePoint { sketch, .. }
-            | Self::ResizeCircle { sketch, .. }
-            | Self::ResizeArc { sketch, .. }
-            | Self::ResizeEllipse(EllipseResize { sketch, .. })
-            | Self::MoveMany { sketch, .. }
-            | Self::MoveSegment { sketch, .. }
-            | Self::TurnShape { sketch, .. }
-            | Self::MoveDimension { sketch, .. }
-            | Self::SetDimension { sketch, .. }
-            | Self::MergePoints { sketch, .. }
-            | Self::Constrain { sketch, .. }
-            | Self::EraseMany { sketch, .. }
-            | Self::Trim { sketch, .. }
-            | Self::TrimArc { sketch, .. }
-            | Self::TrimCircle { sketch, .. }
-            | Self::TrimEllipse { sketch, .. }
-            | Self::Split { sketch, .. }
-            | Self::Chamfer { sketch, .. }
-            | Self::Fillet { sketch, .. }
-            | Self::Mirror { sketch, .. }
-            | Self::HeldMirror(MirrorAsked { sketch, .. })
-            | Self::CircularPattern { sketch, .. }
-            | Self::RectangularPattern { sketch, .. } => Some(*sketch),
-            Self::CutChange(change) => Some(change.sketch()),
-            Self::PatternChange(change) => Some(change.sketch),
+            in_a_drawing!(sketch) => Some(*sketch),
         }
+    }
+
+    /// The same done in that sketch, raised from it or turned from it.
+    pub(super) fn in_the_sketch(mut self, rank: usize) -> Self {
+        match self {
+            Self::Gesture(done) => {
+                let done = done.into_iter().map(|one| one.in_the_sketch(rank));
+                return Self::Gesture(done.collect());
+            }
+            Self::EditMatter { raised_by, to } => {
+                let to = Box::new(to.in_the_sketch(rank));
+                return Self::EditMatter { raised_by, to };
+            }
+            in_a_drawing!(ref mut sketch)
+            | Self::Extrude { ref mut sketch, .. }
+            | Self::Revolve { ref mut sketch, .. } => *sketch = rank,
+            _ => {}
+        }
+        self
     }
 }

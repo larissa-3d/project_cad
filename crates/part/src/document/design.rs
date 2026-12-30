@@ -165,6 +165,9 @@ struct Contents {
     out: BTreeMap<u32, Out>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     layouts: Vec<WrittenLayout>,
+    /// The same of a model's work the user took out, once it names otherwise.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    taken_out: Vec<WrittenLayout>,
     last_operation_number: u32,
     /// The highest number a sketch was ever given, so that one dropped before
     /// the part was put away is not given again once it is reopened.
@@ -243,6 +246,7 @@ pub(super) fn laid_out(
             applied: index.applied,
             out: index.out,
             layouts: index.layouts,
+            taken_out: index.taken_out,
             last_operation_number: index.last_operation_number,
             last_sketch_number: index.last_sketch_number,
             section_choices: section_choices.clone(),
@@ -328,6 +332,7 @@ pub(super) fn read<R: Read + Seek>(
         applied: contents.applied,
         out: contents.out,
         layouts: contents.layouts,
+        taken_out: contents.taken_out,
         last_operation_number: contents.last_operation_number,
         last_sketch_number: contents.last_sketch_number,
     };
@@ -354,6 +359,7 @@ pub(super) fn index_in<R: Read + Seek>(
         applied: contents.applied,
         out: contents.out,
         layouts: contents.layouts,
+        taken_out: contents.taken_out,
         last_operation_number: contents.last_operation_number,
         last_sketch_number: contents.last_sketch_number,
     })

@@ -189,7 +189,11 @@ pub(crate) fn where_it_works<'a>(
 
 pub(crate) fn by_another(part: &PartDocument, other: Holder) -> Refusal {
     let held = Held::of(part, other);
-    Unheld::ByAnother(held.map_or_else(String::new, |held| held.called(part))).into()
+    Unheld::ByAnother {
+        held: held.map_or_else(String::new, |held| held.called(part)),
+        by: other,
+    }
+    .into()
 }
 
 /// A refusal of what comes later, which says what is held.

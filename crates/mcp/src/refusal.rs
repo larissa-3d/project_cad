@@ -6,6 +6,7 @@ use crate::application::{Busy, Unanswered};
 use crate::bad_formula::BadFormula;
 use crate::cut_values::CutKind;
 use crate::file_words::FileWhy;
+use crate::not_again::NotAgain;
 use crate::not_built::NotBuilt;
 use crate::not_exported::NotExported;
 use crate::not_held::{HoldLost, Unheld};
@@ -47,6 +48,8 @@ pub enum Refusal {
     HoldLost(#[from] HoldLost),
     #[error(transparent)]
     Unheld(#[from] Unheld),
+    #[error(transparent)]
+    NotAgain(#[from] NotAgain),
     #[error("the file can no longer be read, open or create a part: {0}")]
     LostOnDisk(FileWhy),
     #[error("the part would not read back from its file: nothing done, try smaller values")]

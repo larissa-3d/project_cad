@@ -41,7 +41,9 @@ impl<'a> Counting<'a> {
         said: &[Layout],
         stood: Option<&Stood>,
     ) -> Self {
-        let mut of = history.remembered.0.clone();
+        let known = history.remembered.0.iter();
+        let known = known.map(|(number, counted)| (*number, counted.laid.clone()));
+        let mut of: BTreeMap<u32, Arc<Counts>> = known.collect();
         let below = history.next_number();
         if let Some(Stood { laid, out, .. }) = stood {
             // What was in effect was read right among what was there.

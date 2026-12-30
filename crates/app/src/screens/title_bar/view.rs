@@ -44,7 +44,7 @@ pub fn show(
                 let home = panel_button(ui, false, icon::HOME, lang.t("app.home")).clicked();
                 ui.weak("/");
                 let button = match &bar.make_editable {
-                    Some(_) => secondary_button_width(ui, &label),
+                    Some(_) => secondary_button_width(ui.ctx(), ui.style(), &label),
                     None => 0.0,
                 };
                 let spare = |ui: &egui::Ui| ui.available_width() - button - LEFT_TO_THE_MESSAGE;

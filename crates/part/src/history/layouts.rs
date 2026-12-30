@@ -44,7 +44,15 @@ pub(crate) struct Layout {
 /// said now: it stays true for as long as the operation is in the list. No part
 /// of what the history is.
 #[derive(Clone, Debug, Default)]
-pub(super) struct Remembered(pub(super) BTreeMap<u32, Arc<Counts>>);
+pub(super) struct Remembered(pub(super) BTreeMap<u32, Counted>);
+
+/// What the others had laid as an operation was recorded.
+#[derive(Clone, Debug)]
+pub(super) struct Counted {
+    /// What was out of effect then, of what bears on what it names.
+    pub(super) out: BTreeSet<u32>,
+    pub(super) laid: Arc<Counts>,
+}
 
 impl PartialEq for Remembered {
     fn eq(&self, _: &Self) -> bool {
@@ -177,19 +185,22 @@ impl History {
             let gone = self.out.keys().filter(|number| !out.contains(number));
             let gone: Vec<u32> = gone.copied().collect();
             for number in gone {
-                if self.at(number).and_then(Operation::names_in).is_some() {
-                    self.remembers(number, laid);
-                }
+                self.remembers(number, out, laid);
             }
         }
         self.stood = stood;
     }
 
-    fn remember(&mut self, said: Vec<Layout>) {
-        for Layout { recorded, laid, .. } in said {
+    pub(super) fn remember(&mut self, said: Vec<Layout>) {
+        for Layout {
+            recorded,
+            out,
+            laid,
+        } in said
+        {
             if let Some(laid) = laid {
                 for number in recorded {
-                    self.remembers(number, &laid);
+                    self.remembers(number, &out, &laid);
                 }
             }
         }
@@ -206,9 +217,30 @@ impl History {
         }
     }
 
-    pub(super) fn remembers(&mut self, number: u32, laid: &Arc<Counts>) {
-        let known = self.remembered.0.entry(number);
-        known.or_insert_with(|| laid.clone());
+    /// `out` is all that was out of effect as that was laid.
+    pub(super) fn remembers(&mut self, number: u32, out: &BTreeSet<u32>, laid: &Arc<Counts>) {
+        let names = self.at(number).and_then(Operation::names_in);
+        let Some(names) = names.filter(|_| !self.remembered.0.contains_key(&number)) else {
+            return;
+        };
+        let counted = Counted {
+            out: self.bearing_on(number, names, out.iter().copied()),
+            laid: laid.clone(),
+        };
+        self.remembered.0.insert(number, counted);
+    }
+
+    /// Those of them, in their order, that bear on what the operation of that
+    /// number names.
+    pub(super) fn bearing_on(
+        &self,
+        number: u32,
+        names: NamesIn,
+        them: impl Iterator<Item = u32>,
+    ) -> BTreeSet<u32> {
+        let before = them.take_while(|one| *one < number);
+        let bears = |one: &u32| self.at(*one).is_some_and(|one| one.bears_on(names));
+        before.filter(bears).collect()
     }
 
     pub(super) fn keep_layouts_of_what_is_listed(&mut self, listed: &BTreeSet<u32>) {

@@ -22,14 +22,24 @@ pub(super) struct WhatTheyHold {
 
 struct TakenBack {
     held: Held,
-    /// By « Arrêter »: whatever command comes next is refused, one that only
-    /// looks too.
-    by_a_stop: bool,
+    how: How,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum How {
+    /// The user took that alone, which the next command tells the model as it is
+    /// carried out.
+    ByTheUser,
+    /// By « Arrêter »: whatever command comes next is refused, one that only looks
+    /// too.
+    ByAStop,
+    /// The same, blocked by what it was refused: the user took nothing back.
+    Blocked,
 }
 
 impl WhatTheyHold {
     /// At the top of a frame: a server gone holds nothing any more, and one that
-    /// was stopped gives back what it held.
+    /// was stopped or blocked gives back what it held.
     pub fn follow(&mut self, part: Option<&mut OpenPart>, callers: &Callers) {
         self.taken_back
             .retain(|Holder(server), _| callers.is_there(*server));
@@ -41,7 +51,11 @@ impl WhatTheyHold {
             if !callers.is_there(server) {
                 part.doc.release(holder);
             } else if !callers.is_at_work(server) {
-                self.takes(holder, &mut part.doc, true);
+                let how = match callers.is_stopped(server) {
+                    true => How::ByAStop,
+                    false => How::Blocked,
+                };
+                self.takes(holder, &mut part.doc, how);
             }
         }
     }
@@ -49,15 +63,15 @@ impl WhatTheyHold {
     /// Gives the user what that model holds, which its next command tells it.
     /// Hands back what it was.
     pub fn takes_back(&mut self, by: Holder, part: &mut PartDocument) -> Option<Held> {
-        self.takes(by, part, false)
+        self.takes(by, part, How::ByTheUser)
     }
 
-    fn takes(&mut self, by: Holder, part: &mut PartDocument, by_a_stop: bool) -> Option<Held> {
+    fn takes(&mut self, by: Holder, part: &mut PartDocument, how: How) -> Option<Held> {
         let held = Held::of(part, by)?;
         part.release(by);
         let taken = TakenBack {
             held: held.clone(),
-            by_a_stop,
+            how,
         };
         self.taken_back.insert(by, taken);
         Some(held)
@@ -79,8 +93,13 @@ impl WhatTheyHold {
         if held.is_none() || !laid {
             self.taken_back.remove(&by);
         }
-        if let Some(taken) = self.taken_back.get(&by).filter(|taken| taken.by_a_stop) {
-            let refusal = taken.held.taken_back(&part.doc);
+        let taken = self.taken_back.get(&by);
+        let refusal = taken.and_then(|taken| match taken.how {
+            How::ByTheUser => None,
+            How::ByAStop => Some(taken.held.taken_back(&part.doc)),
+            How::Blocked => Some(HoldLost::Blocked.into()),
+        });
+        if let Some(refusal) = refusal {
             return Err(with_what_changed(refusal, told, &part.doc));
         }
         let is_known = self.taken_back.contains_key(&by) || part.doc.held_by(by).is_some();

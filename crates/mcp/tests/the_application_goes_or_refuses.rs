@@ -132,12 +132,12 @@ fn an_application_gone_in_the_middle_of_a_look_leaves_the_file_to_tell() {
 
 #[test]
 fn what_the_user_is_doing_reaches_the_model() {
-    let made = a_short_line();
-    let (mut model, application) = on_the_screen(&made);
-    let (bytes, steps) = (made.disk_bytes(), application.steps());
     let busy = Busy::ALL.into_iter().map(Refusal::UserBusy);
     let mut told = HashSet::new();
     for refusal in busy.chain([Refusal::ChangedMeanwhile]) {
+        let made = a_short_line();
+        let (mut model, application) = on_the_screen(&made);
+        let (bytes, steps) = (made.disk_bytes(), application.steps());
         let expected = refusal.to_string();
         application.window().next = Some(Next::Refused(refusal));
 
@@ -146,11 +146,11 @@ fn what_the_user_is_doing_reaches_the_model() {
         assert_eq!(said, expected);
         says(&said, &["user", "try again"]);
         assert!(told.insert(said.clone()), "said of two things: {said}");
+        assert_eq!(made.disk_bytes(), bytes, "done in the file instead");
+        assert_eq!(application.steps(), steps);
+        model.done("draw_line", a_line());
     }
     assert!(told.len() >= 8, "{told:?}");
-    assert_eq!(made.disk_bytes(), bytes, "done in the file instead");
-    assert_eq!(application.steps(), steps);
-    model.done("draw_line", a_line());
 }
 
 /// Commands that change a part or write a file, exports included.

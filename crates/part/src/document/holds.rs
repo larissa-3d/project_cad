@@ -1,7 +1,7 @@
 //! The steps the models hold while they work on them: taken, given back, and
 //! what stands in the way of the hand. In memory alone, never in the file.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::PartDocument;
 use crate::history::{Author, UnderAHold};
@@ -79,6 +79,8 @@ pub(super) struct Holds {
     pub(super) held_off: Option<HeldOff>,
     /// Whose copy this is.
     copy_of: Option<Holder>,
+    /// What a model did, the user took out and lets be done again.
+    pub(super) allowed: BTreeSet<u32>,
 }
 
 impl PartDocument {

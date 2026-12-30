@@ -118,9 +118,13 @@ impl History {
         let sketches = self.made(StepKind::Sketch).into_iter().enumerate();
         let sketches = sketches.filter(|(_, opened)| crossed.contains(opened));
         let drawings: BTreeSet<usize> = sketches.map(|(sketch, _)| sketch).collect();
-        let mut named = self.numbered_in_effect().filter_map(|(number, operation)| {
+        let read = self.numbers.iter().zip(&self.operations);
+        let read = read.filter(|(number, _)| {
+            !self.out.contains_key(number) || self.is_taken_out_by_the_user(**number)
+        });
+        let mut named = read.filter_map(|(number, operation)| {
             let names = operation.names_in()?;
-            Some((number, names))
+            Some((*number, names))
         });
         named.any(|(number, names)| {
             let mut before = crossed.range(..number);
@@ -200,6 +204,16 @@ impl History {
         for (number, by_default) in self.under_by_default() {
             let names = by_default.names;
             let layout = said_of.get(&number);
+            let was_so = |stood: &Stood| {
+                let out = || self.bearing_on(number, names, stood.out.iter().copied());
+                layout.is_none_or(|said| said.laid.is_none() && said.out.range(..number).eq(&out()))
+            };
+            if let Some(stood) = stood.as_ref().filter(|stood| was_so(stood))
+                && self.is_taken_out_by_the_user(number)
+                && moved.get(&names).is_some_and(|from| *from < number)
+            {
+                self.remembers(number, &stood.out, &stood.laid);
+            }
             let laid = match (layout, &stood) {
                 (Some(layout), _) => layout.laid.clone(),
                 (None, Some(stood))
@@ -209,6 +223,7 @@ impl History {
                         && moved.get(&names).is_some_and(|from| *from < number) =>
                 {
                     let known = self.remembered.0.get(&number);
+                    let known = known.map(|counted| &counted.laid);
                     Some(known.unwrap_or(&stood.laid).clone())
                 }
                 _ => continue,
@@ -221,7 +236,7 @@ impl History {
             if let Some(laid) = laid.as_ref().filter(|_| out == by_default.out)
                 && self.reads_the_same(number, in_order, laid, &now)
             {
-                self.remembers(number, laid);
+                self.remembers(number, &out, laid);
                 continue;
             }
             to_say.push((number, Under { names, out }, laid));

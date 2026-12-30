@@ -137,7 +137,7 @@ pub(crate) fn tried(
         document,
         held,
         besides,
-    } = attempt.kept();
+    } = attempt.kept()?;
     report.notes.extend(besides.notes);
     if let Some(volume) = besides.volume {
         report.answer_also("volume", volume);

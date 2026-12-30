@@ -12,6 +12,7 @@ use crate::application::{Application, Given, Made, RunningApplication, Unanswere
 use crate::called_off::{CalledOff, OnceLet};
 use crate::command::Command;
 use crate::messages::PartOnScreen;
+use crate::not_again::{NotAgain, RefusedInARow};
 use crate::on_disk::OnDisk;
 use crate::pictures::{NothingToDrawWith, Pictures, Watched};
 use crate::refusal::Refusal;
@@ -51,6 +52,8 @@ pub struct Session<F> {
     /// The holds let go of that no window heard the release of, each with where
     /// its part is on the screen.
     owed: Vec<(PathBuf, Known)>,
+    /// In the file alone: a window counts for itself what it refuses.
+    refused: RefusedInARow,
 }
 
 /// The part being worked on. Nothing is kept of one on the screen but where its
@@ -95,6 +98,7 @@ impl<F: Files> Session<F> {
             known: Known::default(),
             left: Vec::new(),
             owed: Vec::new(),
+            refused: RefusedInARow::default(),
         }
     }
 
@@ -198,6 +202,7 @@ impl<F: Files + Folders> Session<F> {
             }
         }
         if command.is_about_files() {
+            self.may_change(&command)?;
             return command.carried_out(self);
         }
         given_back?;
@@ -212,13 +217,41 @@ impl<F: Files + Folders> Session<F> {
             if self.open.is_some() && command.takes_what_is_selected() {
                 return Err(NotSelected::NotOnTheScreen.into());
             }
+            self.may_change(&command)?;
             match command.clone().carried_out(self) {
                 Err(
                     Refusal::Unanswered(Unanswered::OpenedMeanwhile) | Refusal::ChangedMeanwhile,
                 ) if tries < TIMES_TRIED => {}
-                answered => return answered,
+                answered => return self.counts(&command, answered),
             }
         }
+    }
+
+    /// Refuses a change in the file from then on once too many were refused.
+    fn may_change(&self, command: &Command) -> Result<(), Refusal> {
+        match self.refused.is_blocked() && !command.only_looks() {
+            true => Err(NotAgain::Blocked.into()),
+            false => Ok(()),
+        }
+    }
+
+    /// One refused too many lets go of what is held.
+    fn counts(
+        &mut self,
+        command: &Command,
+        answered: Result<Report, Refusal>,
+    ) -> Result<Report, Refusal> {
+        if answered.is_ok() {
+            self.refused.starts_again_after(command);
+        }
+        let answered = answered.map_err(|refusal| self.refused.counts(command, refusal));
+        if self.refused.is_blocked() {
+            self.known.lets_go();
+            if let Some(Open::InItsFile(open)) = &mut self.open {
+                open.holds(ALONE, None);
+            }
+        }
+        answered
     }
 
     /// With nothing opened in the session, the part on the screen is the one

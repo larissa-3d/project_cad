@@ -1,7 +1,6 @@
 //! What leaves the list as something is recorded: what was undone at its end.
 
-use super::marks::Out;
-use super::{History, StepKind};
+use super::{Author, History, Out, StepKind};
 
 impl History {
     /// What recording drops first: what their author undid leaves the list from
@@ -17,9 +16,13 @@ impl History {
         self.operations.truncate(left);
         self.numbers.truncate(left);
         self.forget_what_left_the_list();
-        for out in self.out.values_mut() {
+        for (number, out) in &mut self.out {
             if out.undone_by() == author {
-                *out = Out::ForGood;
+                let is_a_model_s = self.by_a_model.contains(number);
+                *out = match author {
+                    Some(Author::User) if is_a_model_s => Out::ForGoodByTheUser,
+                    _ => Out::ForGood,
+                };
             }
         }
         self.settle_layouts(recorded, None);

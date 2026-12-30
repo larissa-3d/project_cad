@@ -14,6 +14,8 @@ what the window does with it.
 | What the two say to one another, a line of JSON each | `mcp/src/messages.rs`, `mcp/src/base64.rs` | `Question`, `Answer`, `PartOnScreen` |
 | What the user selected, and the name `selected`, replaced by the names of what is before a command is carried out | `mcp/src/selection.rs`, `mcp/src/command/selecting.rs` | `Selected`, `named_in`, `NotSelected`, `ReadSelection` |
 | The same things in the part as it is now, or gone | `mcp/src/selection/since.rs` | `Selected::as_of` |
+| What the user undid, refused when it is done again; the refusals counted in a row, and the block at the third | `mcp/src/not_again.rs` | `NotAgain`, `RefusedInARow`, `is_not_done_again`, over `PartDocument::does_again` |
+| Which refusals are of the model's own doing, every one named | `mcp/src/its_own_doing.rs` | `is_its_own_doing` |
 | The application asked just before the bytes are written | `mcp/src/called_off.rs` | `OnceLet` |
 
 In the application:
@@ -26,6 +28,7 @@ In the application:
 | What is answered with no frame of the window: what is open, a command called off, a stop, a window held by a dialog | `app/src/models_at_work/callers.rs` | `Callers::hear`, `watch` |
 | The threads that compute, one for the changes and one for what only looks | `app/src/models_at_work/computing.rs` | `Computing::takes`, `has_room_for` |
 | What a command made, landing on the part it was tried on | `app/src/models_at_work/landing.rs` | `ModelsAtWork::land` |
+| A change refused on the part shown: counted, and what the user undid kept for them to allow | `app/src/models_at_work/refusing.rs`, `callers/refused.rs` | `ModelsAtWork::refuses`, `allow_again`, `say_why_they_are_blocked`, `Why`, `Callers::counts`, `blocked` |
 | What the user took back from each model, and what is held on the part shown against what its session says as a command comes | `app/src/models_at_work/what_they_hold.rs` | `WhatTheyHold::hears`, `takes_back`, `open_under` |
 | What is held given back to the user | `app/src/models_at_work/taking_back.rs` | `ModelsAtWork::take_back` |
 | The steps of the user's a model broke, until they are looked at, built again or gone | `app/src/models_at_work/broken_by_a_model.rs` | `broken_between`, `BrokenByAModel` |
@@ -38,6 +41,7 @@ In the application:
 | Where what floats over the view stands, for the pills to keep clear of it | `app/src/ui/over_the_view.rs` | `stands`, `all` |
 | The question before a model is interrupted | `app/src/screens/interruption/`, `app/src/screens/ribbon/questions.rs` | `Interruption`, `asks_to_interrupt` |
 | The holds against the gestures of a frame: the pills, the answer, the refusal said | `app/src/app/what_is_held.rs` | `settle` |
+| What a model wants to do again, and why one is blocked, in words | `app/src/wording/refused.rs` | `wants_again`, `blocked`, `undone` |
 | The names of what is held, and the sentences about it | `app/src/wording/hold.rs` | `what`, `refused`, `broke` |
 
 ## How a command reaches the screen
@@ -79,6 +83,47 @@ In the application:
   started since shows it at once. One that knows the server goes by what the user
   did there last, since the session learns of « Laisser continuer » only from the
   answer.
+
+## What the user undid, and three refusals
+
+A command that does again what the user undid of a model's work is refused, the
+refusal carrying the number of what was undone (`NotAgain::Undone`; what is the same
+is told in [`history.md`](../../history.md#what-the-user-undid-is-not-done-again-by-a-model)).
+
+- The window says it, « Le modèle veut refaire 4. Cercle », the last asked taking
+  the place of the one before. « Autoriser » lets any model do it, does nothing by
+  itself and writes nothing: the model sends its command again. « Ignorer » puts the
+  message aside. It goes too once the user puts the thing back or the part closes.
+  Allowed while the same command is being computed, it is computed again with the
+  leave and done: nothing is counted.
+- Known limit: the command is compared as it is written, not by what it comes to. An
+  extrusion by `h` undone is refused still once `h` is changed, and one by what `h`
+  was worth is let through. A wrong refusal costs the user one click on
+  « Autoriser ».
+- In a file with no application nobody can allow it: the sentence says to ask the
+  user, in the application with the part open.
+
+Three refusals in a row block the model (`RefusedInARow`). The second warns of it;
+the third says, after its reason, that the model is blocked and to ask the user.
+
+- A refusal of a command that would change the part counts when it is of the model's
+  own doing (`its_own_doing.rs`, which names every refusal, for a new one to be
+  placed by hand). It is not when the user is busy or in the sketch, the part
+  changed, what was held is taken back or lost, the command is called off, the
+  application does not answer, the disk or the file fails, or on a bug. A change
+  done starts the count again. What only looks, `hold` and `release` do neither.
+- What it did stays, what it held is let go, and it may only look, as after
+  « Arrêter ». The next command that reaches the window tells it that it held
+  something as it was blocked (`HoldLost::Blocked`), not that the user took it back.
+- The pill says why the last was refused: the line undone, the step another holds, or
+  one sentence for the rest. The words are those of that moment, and stay when the
+  part closes or another is opened. A pill too long for the view goes on two lines.
+- « Laisser continuer » lets it go on, the count at nought. So does « Autoriser »
+  when that is what blocked it, which lifts no stop of the user's.
+- The window counts for each server, the session for its files, and neither knows of
+  the other: a session blocked on a file works on the part once the application
+  shows it, and is blocked still once it does not. Nothing lifts that but another
+  session.
 
 ## What `selected` means
 

@@ -7,6 +7,7 @@ mod blend;
 mod counting;
 mod cut_change;
 mod disturbing;
+mod done_again;
 mod dropping;
 mod edits;
 mod ellipse_resize;

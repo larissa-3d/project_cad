@@ -311,8 +311,10 @@ fn a_line_drawn_in_the_place_of_the_one_selected_is_never_taken_for_it() {
 
     let read = answered(&mut app, given);
     assert_eq!(read, Err(NotSelected::Gone.to_string()));
+    // Another model, which was refused nothing: the first would be warned besides.
     let again = json!({"sketch": 2, "of": ["selected"]});
-    let said = model.refused(&mut app, "erase", again);
+    another.done(&mut app, "describe_part", json!({}));
+    let said = another.refused(&mut app, "erase", again);
     assert_eq!(said, NotSelected::Nothing.to_string());
     assert_eq!(what_stands(test, "Bloc"), drawn_again, "it was erased");
 }

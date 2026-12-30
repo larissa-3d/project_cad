@@ -128,15 +128,25 @@ fn more_than_it_did_is_not_undone() {
     }
 }
 
+/// Something done in between: a model refused three times in a row is blocked.
+fn goes_both_ways(placed: &mut Placed) {
+    placed.done("undo", json!({}));
+    placed.done("redo", json!({}));
+}
+
 #[test]
 fn going_back_to_a_step_never_crosses_the_user_s_work() {
     for is_held in [false, true] {
         for mut placed in both_at_work(is_held) {
             let what = what_is(&placed, is_held);
-            for step in [4, 9, 11] {
+            for step in [4, 9] {
                 let said = placed.refused("go_back_to_step", json!({ "step": step }));
                 says(&said, &["the user", "step 12: circle, sketch 3"]);
             }
+            goes_both_ways(&mut placed);
+            let said = placed.refused("go_back_to_step", json!({"step": 11}));
+            says(&said, &["the user", "step 12: circle, sketch 3"]);
+            goes_both_ways(&mut placed);
 
             placed.by_hand(an_undo);
             placed.done("describe_part", json!({}));

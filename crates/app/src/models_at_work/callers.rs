@@ -12,11 +12,17 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use larissa_mcp::{Answer, Busy, Command, Held, PartOnScreen, PartTold, Question, Refusal};
+use larissa_mcp::{
+    Answer, Busy, Command, Held, PartOnScreen, PartTold, Question, Refusal, RefusedInARow,
+};
 
 use crate::app::this_version;
 use crate::ports::models::{Heard, Reply, Said};
 use crate::screens::model_pill::Standing;
+
+mod refused;
+
+use super::refusing::Why;
 
 const FOR_THE_WINDOW_AT_MOST: Duration = Duration::from_secs(20);
 
@@ -43,6 +49,9 @@ struct Known {
 #[derive(Default)]
 struct Server {
     is_stopped: bool,
+    refused: RefusedInARow,
+    /// Why the last refusal counted was.
+    why: Why,
 }
 
 struct Awaited {
@@ -93,7 +102,13 @@ impl Callers {
             Said::Asked(Question::Open { stopped, .. }, reply) => {
                 let mut known = self.known();
                 if stopped && !known.servers.contains_key(&server) {
-                    known.servers.insert(server, Server { is_stopped: true });
+                    known.servers.insert(
+                        server,
+                        Server {
+                            is_stopped: true,
+                            ..Server::default()
+                        },
+                    );
                     ctx.request_repaint();
                 }
                 let answer = Answer::Open {
@@ -146,9 +161,9 @@ impl Callers {
         let mut known = self.known();
         known.servers.entry(server).or_default();
         let only_looks = came.command.only_looks();
-        if known.is_stopped(server) && !only_looks {
+        if let Some(refusal) = known.lets_change(server).err().filter(|_| !only_looks) {
             drop(known);
-            return reply.with(Refusal::Stopped.into());
+            return reply.with(refusal.into());
         }
         known.last_rank += 1;
         let rank = known.last_rank;
@@ -249,40 +264,51 @@ impl Callers {
         self.known().servers.contains_key(&server)
     }
 
-    /// Whether that server is there, and was not stopped.
+    /// Whether that server is there, neither stopped nor blocked.
     pub fn is_at_work(&self, server: u64) -> bool {
         let known = self.known();
-        known.servers.contains_key(&server) && !known.is_stopped(server)
+        known.servers.contains_key(&server) && known.lets_change(server).is_ok()
+    }
+
+    pub fn is_stopped(&self, server: u64) -> bool {
+        self.known().is_stopped(server)
     }
 
     pub fn is_any_there(&self) -> bool {
         !self.known().servers.is_empty()
     }
 
+    /// Of them all, but for those that are blocked.
     pub fn stand(&self) -> Option<Standing> {
         let known = self.known();
-        let mut servers = known.servers.values().peekable();
-        servers.peek()?;
-        Some(match servers.all(|server| server.is_stopped) {
-            true => Standing::Stopped,
-            false => Standing::AtWork,
-        })
+        let mut servers = known.servers.values();
+        if servers.any(Server::is_at_work) {
+            return Some(Standing::AtWork);
+        }
+        let mut servers = known.servers.values();
+        let is_stopped = servers.any(|server| server.is_stopped);
+        is_stopped.then_some(Standing::Stopped)
     }
 
     /// What was made stays; what is under way is called off, and every change
     /// is refused from now on.
     pub fn stop(&self) {
-        self.are_stopped(true);
+        for server in self.known().servers.values_mut() {
+            server.is_stopped = true;
+        }
         self.refuse(|given| !given.only_looks, || Refusal::Stopped);
     }
 
+    /// Those that were stopped.
     pub fn let_go_on(&self) {
-        self.are_stopped(false);
-    }
-
-    fn are_stopped(&self, is_stopped: bool) {
-        for server in self.known().servers.values_mut() {
-            server.is_stopped = is_stopped;
+        let mut known = self.known();
+        for server in known
+            .servers
+            .values_mut()
+            .filter(|server| server.is_stopped)
+        {
+            server.is_stopped = false;
+            server.is_let_go_on();
         }
     }
 
