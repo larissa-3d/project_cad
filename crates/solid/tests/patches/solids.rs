@@ -79,8 +79,9 @@ pub fn the_bulge_in_pieces() -> Patch {
     }
 }
 
-/// A hole along X through both ends of a prism that stands across it: how far
-/// it runs, the middle of its near rim and its radius.
+/// A hole along X into a prism, from the end facing along X it reaches: how far
+/// it runs, the middle of its near rim and its radius. It goes through where
+/// its near rim stands in a side, and ends on the flat 'Bore floor' elsewhere.
 #[derive(Clone, Copy)]
 struct Bore {
     length: f64,
@@ -95,8 +96,7 @@ pub fn prism(unit: Unit, base: &[DVec2], height: f64, ends: [Option<&Patch>; 2])
     bored_prism(unit, base, height, ends, None)
 }
 
-/// The same, bored by the cylinder 'Bore' through its sides 1 and 3, those
-/// facing along X.
+/// The same, bored by the cylinder 'Bore'.
 fn bored_prism(
     unit: Unit,
     base: &[DVec2],
@@ -145,6 +145,10 @@ fn bored_prism(
         let seam = draft.line(near.0, far.0);
         let lap = [(near.1, false), (seam, true), (far.1, true), (seam, false)];
         faces.push(draft.face("Bore", wall, false, &lap));
+        if bore.middle.x > 0.0 {
+            let floor = draft.plane(bore.middle, DVec3::X);
+            faces.push(draft.face("Bore floor", floor, true, &[(near.1, true)]));
+        }
     }
     for side in 0..count {
         let next = (side + 1) % count;
@@ -159,9 +163,14 @@ fn bored_prism(
             (over[side], false),
             (posts[side], false),
         ];
-        let hole = match (side, rims) {
-            (1, Some([_, far])) => Some([(far.1, false)]),
-            (3, Some([near, _])) => Some([(near.1, true)]),
+        let holds = |x: f64| base[side].x == x && base[next].x == x;
+        let hole = match (bore, rims) {
+            (Some(bore), Some([_, far])) if along.y > 0.0 && holds(bore.middle.x + bore.length) => {
+                Some([(far.1, false)])
+            }
+            (Some(bore), Some([near, _])) if along.y < 0.0 && holds(bore.middle.x) => {
+                Some([(near.1, true)])
+            }
             _ => None,
         };
         let laps: Vec<&[(usize, bool)]> = std::iter::once(&lap[..])
@@ -214,11 +223,23 @@ pub fn bored_bulging_box() -> String {
     bored_prism(Unit::Millimetres, &rectangle(size), 10.0, ends, Some(bore))
 }
 
-/// A prism 10 high on an L, 30 by 10 with 15 by 10 beside it, whose flat top
-/// is written as a patch: its side 3, at `x = 15`, faces along X with matter
-/// before it and beyond it.
-pub fn stepped_block() -> String {
-    let outline = [
+/// A flat face at `x = 15`, facing along X, in a solid 10 high, 30 along X and
+/// 20 along Y with matter beyond that plane too.
+#[derive(Clone, Copy, Debug)]
+pub enum Midway {
+    /// The side of a step, from `y = 10` to 20, all of the solid before it.
+    Step,
+    /// The floor of a notch, from `y = 6` to 14, matter beyond on both sides.
+    Notch,
+    /// The step's side, the matter beside it bored through 2 away from it.
+    StepBesideABore,
+    /// The floor of a blind bore of radius 3, in the middle of the end.
+    BoreFloor,
+}
+
+/// That solid, its flat top on a plane, or written as a patch.
+pub fn flat_midway(face: Midway, top_on_a_patch: bool) -> String {
+    let step = [
         (0.0, 0.0),
         (30.0, 0.0),
         (30.0, 10.0),
@@ -226,9 +247,40 @@ pub fn stepped_block() -> String {
         (15.0, 20.0),
         (0.0, 20.0),
     ];
-    let base = outline.map(DVec2::from);
-    let top = the_bulge(DVec2::new(30.0, 20.0), 10.0, 0.0);
-    prism(Unit::Millimetres, &base, 10.0, [None, Some(&top)])
+    let notch = [
+        (0.0, 0.0),
+        (30.0, 0.0),
+        (30.0, 6.0),
+        (15.0, 6.0),
+        (15.0, 14.0),
+        (30.0, 14.0),
+        (30.0, 20.0),
+        (0.0, 20.0),
+    ];
+    let size = DVec2::new(30.0, 20.0);
+    let base: Vec<DVec2> = match face {
+        Midway::Step | Midway::StepBesideABore => step.map(DVec2::from).to_vec(),
+        Midway::Notch => notch.map(DVec2::from).to_vec(),
+        Midway::BoreFloor => rectangle(size).to_vec(),
+    };
+    let bored = |x: f64, y: f64| Bore {
+        length: size.x - x,
+        middle: DVec3::new(x, y, 5.0),
+        radius: 3.0,
+    };
+    let bore = match face {
+        Midway::Step | Midway::Notch => None,
+        Midway::StepBesideABore => Some(bored(0.0, 5.0)),
+        Midway::BoreFloor => Some(bored(15.0, 10.0)),
+    };
+    let top = the_bulge(size, 10.0, 0.0);
+    let ends = [None, top_on_a_patch.then_some(&top)];
+    bored_prism(Unit::Millimetres, &base, 10.0, ends, bore)
+}
+
+/// The solid with a step, its flat top written as a patch.
+pub fn stepped_block() -> String {
+    flat_midway(Midway::Step, true)
 }
 
 /// The matter the cube of side 40 hollowed by a cube of side 10 holds under

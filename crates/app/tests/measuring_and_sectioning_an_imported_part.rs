@@ -230,6 +230,9 @@
 //! - the face that fills the cut is no face of the part: the pointer on it
 //!   lights nothing and a click writes nothing —
 //!   `the_measure_tool_on_the_cut_of_an_imported_bulging_box_lights_and_writes_nothing`
+//! - found in review: a flat face of the part lying in the cutting plane is
+//!   still measured there, with a free form as without —
+//!   `a_flat_face_in_the_plane_of_the_section_is_lit_and_measured_beside_the_cut`
 
 mod driver;
 #[path = "../../solid/tests/patches/mod.rs"]
@@ -2443,4 +2446,34 @@ fn the_measure_tool_on_the_cut_of_an_imported_bulging_box_lights_and_writes_noth
         writes(&written, "Aire 300 mm²\nPérimètre 80 mm", front, None),
         "the front under the cut writes {written:?}"
     );
+}
+
+/// The block of 30 by 20 by 10 with a step, whose side faces along X at 15,
+/// where « Plan YZ » opens the section, imported with its flat top on a plane,
+/// then on a B-spline surface.
+#[test]
+fn a_flat_face_in_the_plane_of_the_section_is_lit_and_measured_beside_the_cut() {
+    for (kind, on_a_patch) in [("flat", false), ("free_form", true)] {
+        let test = format!("a_flat_face_in_the_plane_of_the_section_{kind}");
+        let text = patches::flat_midway(patches::Midway::Step, on_a_patch);
+        let mut app = imported(&test, "step.step", text);
+        driver::click_in_the_bar(&mut app, "Vue en coupe");
+        driver::click(&mut app, "Plan YZ");
+        let distance = driver::field_beside(&app, "Distance");
+        assert_eq!(distance.parse::<f64>().ok(), Some(15.0), "{kind}");
+        driver::click_in_the_ribbon(&mut app, "Mesurer");
+
+        let side = DVec3::new(15.0, 15.0, 5.0);
+        let lit = lit_at(&mut app, side);
+        let written = measured_at(&mut app, side);
+        assert!(
+            matches!(lit, Some(MeasureLit::Face(_)))
+                && writes(&written, "Aire 100 mm²\nPérimètre 40 mm", side, None),
+            "{kind}: the step's side in the plane lights {lit:?} and writes {written:?}"
+        );
+
+        let cut = DVec3::new(15.0, 5.0, 5.0);
+        let lit = lit_at(&mut app, cut);
+        assert!(lit.is_none(), "{kind}: the cut beside it lights {lit:?}");
+    }
 }

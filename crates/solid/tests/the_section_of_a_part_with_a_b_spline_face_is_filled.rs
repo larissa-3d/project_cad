@@ -18,6 +18,15 @@
 //!   `a_plane_through_the_rim_of_a_bulge_parts_the_bulge_from_the_box`; at any
 //!   slant, both ways of keeping make up the body —
 //!   `whatever_the_plane_the_two_sides_are_closed_and_make_up_the_body`
+//! - found in review: a flat face in the plane, with matter beyond it elsewhere,
+//!   stays the part's own — no test: here; held in
+//!   `crates/solid/tests/a_flat_face_in_the_plane_of_a_section_stays_the_part_s_own.rs`
+//!   by `a_flat_face_in_the_plane_keeps_its_number_and_the_rest_of_the_cut_is_filled`
+//! - found in review: a second cut through a corner the drawing has, where a
+//!   side cut twice a few ulps apart would cross the outline —
+//!   `a_second_cut_through_any_corner_of_the_drawing_is_filled`; and a part far
+//!   from the origin —
+//!   `a_section_five_hundred_metres_from_the_origin_is_filled_and_keeps_its_volume`
 //! - In the application the section view of the box is filled, and does not
 //!   change from frame to frame — no test: here; held in
 //!   `crates/app/tests/measuring_and_sectioning_an_imported_part.rs` by
@@ -45,147 +54,20 @@
 //!   `a_cut_of_a_free_form_that_no_face_can_fill_is_left_open`
 
 mod patches;
+mod sectioned;
+mod step_reader;
 
 use std::f64::consts::PI;
 
 use glam::DVec3;
-use larissa_solid::soundness::{Random, closed, uncrossed};
-use larissa_solid::{Body, step};
+use larissa_solid::soundness::Random;
 use patches::draft::Unit;
 use patches::{
     BULGING_BOX_VOLUME, DOMED_CUBE_VOLUME, ROUNDED_BOX_VOLUME, bored_bulging_box, box_with_a_top,
     bulging_box, domed_cube, rounded_box, stepped_block, the_bulge, the_round,
 };
-
-type Triangle = [DVec3; 3];
-
-/// A plane, `normal · p = offset`.
-type Plane = (DVec3, f64);
-
-/// How far the drawn triangles may stand from the true surfaces, as a share of
-/// the reach.
-const DRAWN: f64 = 2e-4;
-
-/// How far apart two sums over one set of triangles may stand, relative to
-/// their size.
-const SUMMED: f64 = 1e-9;
-
-fn opened(text: &str) -> Body {
-    let mut bodies =
-        step::read(text, 1.0).unwrap_or_else(|unread| panic!("it does not open: {unread:?}"));
-    assert_eq!(bodies.len(), 1, "it is read as several solids");
-    bodies.remove(0)
-}
-
-fn reach(body: &Body) -> f64 {
-    let (low, high) = body.bounds().expect("the body holds matter");
-    low.abs().max(high.abs()).max_element()
-}
-
-fn drawn_within(body: &Body) -> f64 {
-    DRAWN * reach(body)
-}
-
-fn area(triangles: &[Triangle]) -> f64 {
-    let doubled = |[a, b, c]: &Triangle| (*b - *a).cross(*c - *a).length();
-    triangles.iter().map(doubled).sum::<f64>() / 2.0
-}
-
-/// The triangles of `body` lying on the plane, those facing along its normal
-/// and those facing back.
-fn on_the_plane(body: &Body, (normal, offset): Plane) -> [Vec<Triangle>; 2] {
-    let near = 1e-9 * reach(body);
-    (body.triangles().into_iter())
-        .filter(|corners| {
-            (corners.iter()).all(|corner| (corner.dot(normal) - offset).abs() <= near)
-        })
-        .partition::<Vec<_>, _>(|[a, b, c]| (*b - *a).cross(*c - *a).dot(normal) > 0.0)
-        .into()
-}
-
-/// What is left of `body` behind the plane, held to a surface with no hole that
-/// passes through itself nowhere, none of it in front, and covering the plane
-/// once if at all, facing out.
-#[track_caller]
-fn left_behind(body: &Body, plane: Plane, what: &str) -> Body {
-    let (normal, offset) = plane;
-    let left = body.behind(normal, offset);
-    let triangles = left.triangles();
-    assert_eq!(closed(&triangles), Ok(()), "{what}: a hole is left");
-    assert!(left.is_closed(), "{what}: it says it is open");
-    assert_eq!(uncrossed(&triangles), Ok(()), "{what}");
-    let near = 1e-9 * reach(body);
-    let in_front = (triangles.iter().flatten()).find(|at| at.dot(normal) - offset > near);
-    assert_eq!(in_front, None, "{what}: this stands in front of the plane");
-    if !left.is_empty() {
-        // Three points in a line, as rounded, may turn either way.
-        let back = area(&on_the_plane(&left, plane)[1]);
-        assert!(
-            back <= SUMMED * area(&triangles),
-            "{what}: {back} mm² on the plane face into the matter"
-        );
-    }
-    left
-}
-
-/// Both sides of a plane no face of `body` lies in: each closed, filled over
-/// one area, and making up together what the whole is drawn with.
-#[track_caller]
-fn parted(body: &Body, (normal, offset): Plane, what: &str) -> [Body; 2] {
-    let sides = [(normal, offset), (-normal, -offset)];
-    let [behind, beyond] = sides.map(|side| left_behind(body, side, what));
-    let filled = [(&behind, sides[0]), (&beyond, sides[1])].map(|(side, plane)| {
-        if side.is_empty() {
-            return 0.0;
-        }
-        area(&on_the_plane(side, plane)[0])
-    });
-    let whole = body.triangles();
-    let (surface, drawn) = (area(&whole), drawn_volume(body));
-    assert!(
-        (filled[0] - filled[1]).abs() <= SUMMED * surface,
-        "{what}: one side is filled over {} mm², the other over {}",
-        filled[0],
-        filled[1]
-    );
-    let both = drawn_volume(&behind) + drawn_volume(&beyond);
-    assert!(
-        (both - drawn).abs() <= SUMMED * drawn,
-        "{what}: the two sides enclose {both} mm³, the whole is drawn round {drawn}"
-    );
-    let skin = area(&behind.triangles()) + area(&beyond.triangles()) - filled[0] - filled[1];
-    assert!(
-        (skin - surface).abs() <= SUMMED * surface,
-        "{what}: the two sides keep {skin} mm² of the {surface} drawn"
-    );
-    [behind, beyond]
-}
-
-/// What the triangles of a body enclose, its volume being its true one.
-fn drawn_volume(body: &Body) -> f64 {
-    (body.triangles().iter())
-        .map(|[a, b, c]| a.dot(b.cross(*c)) / 6.0)
-        .sum()
-}
-
-/// How much is filled on the plane and enclosed behind it, against `cut` and
-/// `volume`, each within what the drawing's tolerance takes off an outline
-/// `round` long and off a surface of `skin`.
-#[track_caller]
-fn measures(left: &Body, plane: Plane, (cut, round): (f64, f64), (volume, skin): (f64, f64)) {
-    let within = drawn_within(left);
-    let [filled, _] = on_the_plane(left, plane);
-    let filled = area(&filled);
-    assert!(
-        (filled - cut).abs() <= within * round + SUMMED * cut,
-        "the cut is filled over {filled} mm², not {cut}"
-    );
-    assert!(
-        (left.volume() - volume).abs() <= within * skin,
-        "{} mm³ are kept, not {volume}",
-        left.volume()
-    );
-}
+use sectioned::{SUMMED, area, drawn_within, left_behind, measures, on_the_plane, opened, parted};
+use step_reader::carried;
 
 #[test]
 fn the_bulging_box_cut_at_mid_depth_is_closed_on_its_cut_and_keeps_half_its_volume() {
@@ -532,4 +414,73 @@ fn the_face_that_fills_a_cut_is_lit_as_one_flat_face() {
     assert!(!lit.is_empty(), "nothing is drawn on the cut");
     let turned = (lit.iter().flatten()).find(|normal| normal.distance(plane.0) > 1e-9);
     assert_eq!(turned, None, "the cut facing {} is lit otherwise", plane.0);
+}
+
+/// The slanted cut of the domed cube leaves needles that a cut along x crosses
+/// at two places a few ulps apart.
+#[test]
+fn a_second_cut_through_any_corner_of_the_drawing_is_filled() {
+    let slanted = DVec3::new(0.0, 0.6, 0.8);
+    for (name, text, first) in [
+        ("the bulging box", bulging_box(), (DVec3::Y, 10.0)),
+        ("the domed cube", domed_cube(), (slanted, 4.933333333333334)),
+    ] {
+        let half = left_behind(&opened(&text), first, name);
+        let mut across: Vec<f64> = (half.triangles().iter().flatten())
+            .map(|corner| corner.x)
+            .collect();
+        across.sort_by(f64::total_cmp);
+        across.dedup();
+        let open: Vec<f64> = (across.iter().copied())
+            .filter(|&x| {
+                [(DVec3::X, x), (DVec3::NEG_X, -x)]
+                    .iter()
+                    .any(|&(normal, offset)| !half.behind(normal, offset).is_closed())
+            })
+            .collect();
+        assert!(
+            across.len() > 20 && open.is_empty(),
+            "{name}, cut along x through {} corners, is left open at {open:?}",
+            across.len()
+        );
+    }
+}
+
+/// The box drawn there is held to half of its own matter, summed about its
+/// middle: about the origin, the sum would keep few of its figures.
+#[test]
+fn a_section_five_hundred_metres_from_the_origin_is_filled_and_keeps_its_volume() {
+    for far in [
+        DVec3::new(500_000.0, 0.0, 0.0),
+        DVec3::new(-300_000.0, 400_000.0, 1_000.0),
+    ] {
+        let body = opened(&carried(&bulging_box(), far));
+        for (normal, cut) in [(DVec3::Y, 350.0), (DVec3::X, 200.0 + 200.0 / 6.0)] {
+            let middle = far + DVec3::new(15.0, 10.0, 5.0);
+            for normal in [normal, -normal] {
+                let plane = (normal, middle.dot(normal));
+                let what = format!("{far}, cut across {normal}");
+                let half = left_behind(&body, plane, &what);
+                let filled = area(&on_the_plane(&half, plane)[0]);
+                let kept: f64 = (half.triangles().iter())
+                    .map(|corners| {
+                        let [a, b, c] = corners.map(|corner| corner - middle);
+                        a.dot(b.cross(c)) / 6.0
+                    })
+                    .sum();
+                let within = 0.01;
+                assert!(
+                    (filled - cut).abs() <= within * 80.0
+                        && (kept - BULGING_BOX_VOLUME / 2.0).abs() <= within * 1800.0,
+                    "{what}: {filled} mm² are filled and {kept} mm³ kept, not {cut} and {}",
+                    BULGING_BOX_VOLUME / 2.0
+                );
+                assert!(
+                    (half.volume() - kept).abs() <= 1e-3 * kept,
+                    "{what}: it says it encloses {}",
+                    half.volume()
+                );
+            }
+        }
+    }
 }
