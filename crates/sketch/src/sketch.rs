@@ -79,7 +79,7 @@ pub struct Sketch {
     redundant: RefCell<Option<(u64, DimensionTarget, bool)>>,
     /// The last walk of the areas, against a print of its own.
     #[serde(skip)]
-    walked: walked::Walked,
+    walked: walked::KeptWalks,
 }
 
 mod dimensions;
@@ -118,7 +118,7 @@ impl Sketch {
             held: settling::Held::default(),
             settled: settled_cache::Settled::default(),
             redundant: RefCell::default(),
-            walked: walked::Walked::default(),
+            walked: walked::KeptWalks::default(),
         }
     }
 

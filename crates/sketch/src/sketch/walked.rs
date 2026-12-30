@@ -22,7 +22,7 @@ type Kept<T> = RefCell<Option<(u64, Arc<[T]>)>>;
 
 /// The last walk of each.
 #[derive(Clone, Debug, Default)]
-pub(super) struct Walked {
+pub(super) struct KeptWalks {
     areas: Kept<Region>,
     crossings: Kept<DVec2>,
 }
