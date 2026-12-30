@@ -6,8 +6,23 @@ use glam::{DVec2, DVec3, Vec4Swizzles};
 use super::quotient::Quotient;
 use super::{HAIR, Piece, Pieces};
 
-/// How many boxes a search looks at before it gives up.
+/// How many boxes a search looks at before it gives up, up to degree seven
+/// each way.
 pub const BOXES: usize = 1 << 14;
+
+/// The poles of a piece of degree seven each way.
+const LIGHT: usize = 64;
+
+/// How many boxes of `poles` poles a search looks at that takes as much for
+/// each as they have, and no longer in all than one of [`LIGHT`] ones.
+pub fn boxes_by_poles(poles: usize) -> usize {
+    BOXES.min(BOXES * LIGHT / poles)
+}
+
+/// The same of a search that multiplies the poles of each box two by two.
+pub fn boxes_by_products(poles: usize) -> usize {
+    BOXES.min(BOXES * LIGHT * LIGHT / (poles * poles))
+}
 
 /// Where a free form comes nearest a point.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -30,7 +45,8 @@ impl Pieces {
 
     /// The parameters of the nearest foot found, proven or not.
     pub fn parameters(&self, point: DVec3) -> DVec2 {
-        (self.nearest(point, f64::INFINITY, &mut { BOXES }).0).map_or(DVec2::ZERO, |foot| foot.at)
+        (self.nearest(point, f64::INFINITY, &mut self.boxes()).0)
+            .map_or(DVec2::ZERO, |foot| foot.at)
     }
 }
 

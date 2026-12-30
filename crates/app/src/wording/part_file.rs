@@ -1,5 +1,5 @@
 use larissa_part::{FileError, PartFileError};
-use larissa_solid::step::Unread;
+use larissa_solid::step::{PatchFlaw, Unread};
 use larissa_solid::stl;
 
 use crate::lang::Catalogue;
@@ -90,22 +90,37 @@ fn step(lang: &Catalogue, unread: &Unread) -> String {
             face,
             name,
             keyword,
-        } if name.is_empty() => lang.t_with(
-            "part_file.step_unheld_surface",
-            &[("face", &number(face)), ("keyword", keyword)],
-        ),
-        Unread::UnheldSurface {
-            face,
-            name,
-            keyword,
-        } => lang.t_with(
-            "part_file.step_unheld_surface_named",
-            &[
-                ("face", &number(face)),
+        } => {
+            // One of a kind that is read, but for what this one lacks.
+            let key = match (keyword.starts_with("B_SPLINE_SURFACE"), name.is_empty()) {
+                (false, true) => "part_file.step_unheld_surface",
+                (false, false) => "part_file.step_unheld_surface_named",
+                (true, true) => "part_file.step_unheld_b_spline",
+                (true, false) => "part_file.step_unheld_b_spline_named",
+            };
+            let told = [
+                ("face", &*number(face)),
                 ("name", name),
                 ("keyword", keyword),
-            ],
-        ),
+            ];
+            lang.t_with(key, &told)
+        }
+        Unread::UnheldPatch { face, name, why } => {
+            let why = lang.t(match why {
+                PatchFlaw::Closed => "part_file.step_patch_closed",
+                PatchFlaw::Creased => "part_file.step_patch_creased",
+                PatchFlaw::Folded => "part_file.step_patch_folded",
+                PatchFlaw::Pointed => "part_file.step_patch_pointed",
+                PatchFlaw::Costly => "part_file.step_patch_costly",
+            });
+            let key = if name.is_empty() {
+                "part_file.step_unheld_patch"
+            } else {
+                "part_file.step_unheld_patch_named"
+            };
+            let told = [("face", &*number(face)), ("name", name), ("why", &why)];
+            lang.t_with(key, &told)
+        }
         Unread::Unheld { entity, keyword } => lang.t_with(
             "part_file.step_unheld",
             &[("entity", &number(entity)), ("keyword", keyword)],
@@ -128,7 +143,7 @@ fn step(lang: &Catalogue, unread: &Unread) -> String {
         Unread::FaceInsideOut { face } => {
             lang.t_with("part_file.step_face_inside_out", &[("face", &number(face))])
         }
-        Unread::UnheldPatch { .. } | Unread::Declined(_) => lang.t("part_file.step_declined"),
+        Unread::Declined(_) => lang.t("part_file.step_declined"),
     }
 }
 

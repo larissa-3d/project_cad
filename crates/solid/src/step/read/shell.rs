@@ -11,7 +11,8 @@
 //! kernel's own cut of the two surfaces it runs between. Each edge's stretch is
 //! read once every curve is, between its vertices as they are laid back onto
 //! their conic; an edge one of whose vertices stands off a face it bounds is
-//! declined. A torus, a ball, a cylinder or a cone standing off the edges of
+//! declined, and so is an edge that leaves a patch it bounds anywhere along it
+//! (`patch.rs`, #1457). A torus, a ball, a cylinder or a cone standing off the edges of
 //! its faces is then built again from their circles (`refitted.rs`).
 
 use std::cmp::Ordering;
@@ -25,7 +26,7 @@ use super::laid_back::{Run, laid_back};
 use super::refitted::refitted;
 use super::{Entity, Exchange, passages};
 use crate::body::caught::quietly;
-use crate::brep::{ListedEdge, ListedFace, Listing, Scale, Surface};
+use crate::brep::{Declined, ListedEdge, ListedFace, Listing, Scale, Surface};
 use crate::step::Unread;
 
 /// The two faces beside each edge listed along a stand-in, and what the file is
@@ -75,6 +76,9 @@ pub(super) fn listing(exchange: &Exchange, solid: usize) -> Result<(Listing, Num
         .map(|point| point.abs().max_element())
         .fold(0.0, f64::max);
     let scale = Scale::of(reach);
+    for (listed, &face) in walk.listing.faces.iter().zip(&faces) {
+        exchange.is_open(&listed.surface, face, scale)?;
+    }
     let stepped = stepped_over(&bounds, &ends, &walk.listing.vertices, scale.eps())
         .map(|ends| (walk.clone(), ends));
     let (listing, unless_gone) = walk.listed(&bounds, &sides, ends, scale)?;
@@ -197,8 +201,8 @@ impl Walk<'_> {
         }
         for (run, (edge, ..)) in runs.iter().zip(&read) {
             let ends = run.ends.map(|end| self.listing.vertices[end]);
-            let mut gaps =
-                (run.on.iter()).flat_map(|surface| ends.map(|end| surface.distance(end).abs()));
+            let analytic = (run.on.iter()).filter(|on| !matches!(on, Surface::Spline(_)));
+            let mut gaps = analytic.flat_map(|surface| ends.map(|end| surface.distance(end).abs()));
             if gaps.any(|gap| gap.is_nan() || gap > allowance) {
                 return Err(Unread::EdgeOffItsFaces { edge: *edge });
             }
@@ -206,6 +210,13 @@ impl Walk<'_> {
         let mut ranks = BTreeMap::new();
         for (edge, ends, followed) in read {
             ranks.insert(edge, self.edge(&ends, followed, &shared, scale)?);
+        }
+        for (&edge, faces) in sides {
+            self.borders(&self.listing.edges[ranks[&edge].0], faces, scale)
+                .map_err(|declined| match declined {
+                    Declined::Unsupported => Unread::EdgeOffItsFaces { edge },
+                    declined => Unread::Declined(declined),
+                })?;
         }
         for (face, loops) in self.listing.faces.iter_mut().zip(bounds) {
             face.loops = (loops.iter())
@@ -238,7 +249,11 @@ impl Walk<'_> {
             corners: &corners(self.exchange, &face),
             same_sense: face.flag(3).unwrap_or(true),
         };
-        let (surface, agrees) = match self.exchange.surface(on, &lying) {
+        let read = match self.exchange.patch(on, &face).transpose() {
+            Some(patch) => patch.map(|patch| (patch, true)),
+            None => self.exchange.surface(on, &lying),
+        };
+        let (surface, agrees) = match read {
             Err(Unread::Unheld { entity, keyword }) if entity == on => {
                 return Err(Unread::UnheldSurface {
                     face: number,
@@ -304,6 +319,15 @@ impl Walk<'_> {
             edge: ends.edge,
         };
         self.exchange.curve(ends.curve, &bounding)
+    }
+
+    /// Whether an edge stands all along on the patches among the faces it
+    /// parts, within the kernel's own tolerance.
+    fn borders(&self, edge: &ListedEdge, faces: &[usize], scale: Scale) -> Result<(), Declined> {
+        (faces.iter())
+            .map(|&face| &self.listing.faces[face].surface)
+            .filter(|surface| matches!(surface, Surface::Spline(_)))
+            .try_for_each(|patch| edge.stands_on(patch, scale.eps()))
     }
 
     /// Whether two faces lying on one plane face the same way, as two that are

@@ -45,8 +45,8 @@ pub fn checked(pieces: &Pieces, slack: &Slack) -> Result<(), Broken> {
     if area <= hair * pieces.extent() {
         return Err(Broken::Empty);
     }
-    let sides = [0, 1].map(|way| [false, true].map(|last| side(pieces, way, last)));
-    if sides.iter().flatten().any(|side| extent(side) <= hair) {
+    let sides = sides(pieces);
+    if is_pointed(&sides, hair) {
         return Err(Broken::Pointed);
     }
     if folded {
@@ -55,11 +55,38 @@ pub fn checked(pieces: &Pieces, slack: &Slack) -> Result<(), Broken> {
     if creased {
         return Err(Broken::Creased);
     }
-    let along = |one: &[Piece], other: &[Piece]| is_along(one, other, hair);
-    if (sides.iter()).any(|[first, last]| along(first, last) || along(last, first)) {
+    if is_closed(&sides, hair) {
         return Err(Broken::Closed);
     }
     Ok(())
+}
+
+/// What [`checked`] says of the sides, two places being one within `hair`.
+pub fn open(pieces: &Pieces, hair: f64) -> Result<(), Broken> {
+    let sides = sides(pieces);
+    if is_pointed(&sides, hair) {
+        Err(Broken::Pointed)
+    } else if is_closed(&sides, hair) {
+        Err(Broken::Closed)
+    } else {
+        Ok(())
+    }
+}
+
+/// The first side and the last of each way.
+type Sides = [[Vec<Piece>; 2]; 2];
+
+fn sides(pieces: &Pieces) -> Sides {
+    [0, 1].map(|way| [false, true].map(|last| side(pieces, way, last)))
+}
+
+fn is_pointed(sides: &Sides, hair: f64) -> bool {
+    sides.iter().flatten().any(|side| extent(side) <= hair)
+}
+
+fn is_closed(sides: &Sides, hair: f64) -> bool {
+    let along = |one: &[Piece], other: &[Piece]| is_along(one, other, hair);
+    (sides.iter()).any(|[first, last]| along(first, last) || along(last, first))
 }
 
 /// `Su x Sv` on a piece, times the cube of its weight, which leaves a

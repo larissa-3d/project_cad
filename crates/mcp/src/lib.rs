@@ -51,7 +51,7 @@ pub use application::{Busy, NoAnswer, RunningApplication, Unanswered};
 pub use bad_formula::BadFormula;
 pub use command::{Command, Tool};
 pub use cut_values::CutKind;
-pub use file_words::{FileWhy, StepWhy, StlWhy};
+pub use file_words::{FileWhy, PatchWhy, StepWhy, StlWhy};
 pub use held::Held;
 pub use measures::Size;
 pub use messages::{Answer, PartOnScreen, Question};

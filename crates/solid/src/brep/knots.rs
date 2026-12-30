@@ -17,7 +17,7 @@ use glam::{DVec2, DVec3, DVec4, Vec4Swizzles};
 
 pub use furthest::{Bounded, Whole, furthest};
 pub use near::solved;
-pub use nearest::{BOXES, Foot, halves, nearest, placed};
+pub use nearest::{BOXES, Foot, boxes_by_products, halves, nearest, placed};
 use net::shares_and_under;
 pub use net::{Net, Pole, binomials};
 
@@ -25,7 +25,7 @@ pub use net::{Net, Pole, binomials};
 pub const HAIR: f64 = 1e-9;
 
 /// The highest degree read, a file's own limit in most programs that write one.
-const HIGHEST: usize = 25;
+pub const HIGHEST: usize = 25;
 
 /// Why a free form is not held.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -232,6 +232,11 @@ impl Pieces {
                 - 1
         });
         row * (self.ends[1].len() - 1) + column
+    }
+
+    /// How many boxes a search of them looks at.
+    pub fn boxes(&self) -> usize {
+        boxes_by_products(self.held[0].net.poles.len())
     }
 
     /// How near two places are one: a [`HAIR`], or what rounding may part them

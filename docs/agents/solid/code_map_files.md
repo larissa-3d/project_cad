@@ -81,6 +81,14 @@ Where a body is written to and read from STL and STEP live. The tests that hold 
   `Entity`, `instances`, `Value`, `Record`, `shells`, `corners`, `Lying`, `Spline`, `rational`,
   `own`, `parting`, `touched`, `allowance`, `Followed`, `laid_back`, `Run`, `run`, `passages`, `refitted`, `Outline`, `Analytic`,
   `analytic`, `parameter`, `Stretch`, `holds`, `reach`
+- A face on a B-spline surface, written as one record or weighed as a complex instance, read as it
+  is written; one the kernel does not hold declined by its face for being closed, creased, folded,
+  pointed or too long to read, told before it is cut; its edges held to it all along within the
+  solid's tolerance (#1457, [`free_forms.md`](free_forms.md))
+  File: `solid/src/step/read/patch.rs`, `solid/src/step/read/knots.rs`,
+  `solid/src/step/read/shell.rs`, `solid/src/brep/listing.rs`
+  Way in: `Exchange::patch`, `cost`, `is_open`, `open_within`, `knots`, `counts`, `borders`,
+  `ListedEdge::stands_on`, `Unread::UnheldPatch`, `PatchFlaw`
 - The analytic surfaces and curves a STEP file writes swept, trimmed or offset, read onto the
   kernel's own: a surface of revolution of a line or a circle as the cylinder, cone, plane, sphere
   or torus it sweeps, and a surface of linear extrusion of a line or a circle as the plane, cylinder

@@ -77,12 +77,15 @@ pub fn of_bodies(bodies: &[Body], millimetres_per_unit: f64) -> Result<String, U
 /// it, its outer one or a void's, lists no face, by the shell's number,
 /// answered before any face of the solid is read; a face of it stands on a
 /// surface of a kind the reader does not take — the first the shell lists, by
-/// its number, its name and its surface's keyword; another instance the solid
+/// its number, its name and its surface's keyword; a face of it lies on a
+/// B-spline surface the kernel does not hold, by the same and what is wrong with
+/// it; another instance the solid
 /// is made of is of a kind the reader does not take where it stands, by its
 /// number and its keyword; its length unit, or the plane angle unit a cone of
 /// it is written in, is none the reader makes sense of, by its number; an edge
 /// it reads as the curve two surfaces meet along, or a vertex of a face, stands
-/// off them further than the file's uncertainty allows, by the edge's number;
+/// off them further than the file's uncertainty allows, or off a B-spline surface
+/// further than the kernel's own tolerance, by the edge's number;
 /// an end the file trims an edge's curve at, or a polyline's end, misses the
 /// edge's vertex there, by the edge's number; a corner stands so far off the
 /// edges that end there that no step could be taken on the solid, or so far

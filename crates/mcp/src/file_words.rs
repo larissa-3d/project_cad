@@ -2,7 +2,8 @@
 //! for each case the part, its STEP reader and its STL reader name.
 
 use larissa_part::{FileError, PartFileError};
-use larissa_solid::{step, stl};
+use larissa_solid::step::{self, PatchFlaw};
+use larissa_solid::stl;
 
 #[derive(Debug, thiserror::Error)]
 pub enum FileWhy {
@@ -57,6 +58,8 @@ pub enum StepWhy {
     ShellWithNoFace(usize),
     #[error("its face #{face} lies on a surface that is not handled, {keyword}")]
     OtherSurface { face: usize, keyword: String },
+    #[error("its face #{face} lies on a B-spline surface that is not handled: {why}")]
+    OtherPatch { face: usize, why: PatchWhy },
     #[error("its entity #{entity} is of a kind that is not handled, {keyword}")]
     OtherEntity { entity: usize, keyword: String },
     #[error("the unit its entity #{0} declares is not known")]
@@ -73,6 +76,32 @@ pub enum StepWhy {
     CannotBeBuilt,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, thiserror::Error)]
+pub enum PatchWhy {
+    #[error("two opposite sides of it are one")]
+    SidesInOne,
+    #[error("a crease runs through it")]
+    Crease,
+    #[error("it folds back on itself")]
+    Fold,
+    #[error("a side of it is a single point")]
+    SideAtAPoint,
+    #[error("reading it would take too much work")]
+    TooMuchWork,
+}
+
+impl From<PatchFlaw> for PatchWhy {
+    fn from(flaw: PatchFlaw) -> Self {
+        match flaw {
+            PatchFlaw::Closed => Self::SidesInOne,
+            PatchFlaw::Creased => Self::Crease,
+            PatchFlaw::Folded => Self::Fold,
+            PatchFlaw::Pointed => Self::SideAtAPoint,
+            PatchFlaw::Costly => Self::TooMuchWork,
+        }
+    }
+}
+
 impl From<step::Unread> for StepWhy {
     fn from(unread: step::Unread) -> Self {
         use step::Unread;
@@ -85,13 +114,17 @@ impl From<step::Unread> for StepWhy {
             Unread::PlacedSolids => Self::PlacedOtherwise,
             Unread::EmptyShell { shell } => Self::ShellWithNoFace(shell),
             Unread::UnheldSurface { face, keyword, .. } => Self::OtherSurface { face, keyword },
+            Unread::UnheldPatch { face, why, .. } => Self::OtherPatch {
+                face,
+                why: why.into(),
+            },
             Unread::Unheld { entity, keyword } => Self::OtherEntity { entity, keyword },
             Unread::UnheldUnit { entity } => Self::OtherUnit(entity),
             Unread::EdgeOffItsFaces { edge } => Self::EdgeOff(edge),
             Unread::TrimOffItsVertex { edge } => Self::EndOff(edge),
             Unread::CornerOffItsEdges { edge } => Self::CornerOff(edge),
             Unread::FaceInsideOut { face } => Self::FaceTurnedIn(face),
-            Unread::UnheldPatch { .. } | Unread::Declined(_) => Self::CannotBeBuilt,
+            Unread::Declined(_) => Self::CannotBeBuilt,
         }
     }
 }
