@@ -149,7 +149,11 @@ fn a_command_makes_the_part_it_would_make_in_a_file() {
             wanted.history.operations(),
             "{name}"
         );
-        assert_eq!(part.history.applied(), wanted.history.applied(), "{name}");
+        assert_eq!(
+            part.history.in_effect().count(),
+            wanted.history.in_effect().count(),
+            "{name}"
+        );
         assert!(
             (part.body().volume() - wanted.body().volume()).abs() < 1e-6,
             "{name}: the matter is not that of the file"
@@ -220,7 +224,13 @@ fn its_line_is_a_model_s_and_one_undo_takes_it_back() {
     assert_eq!(marks, [false, false, true]);
     assert!((part.body().volume() - 12000.0).abs() < 1e-6);
     assert!(part.undo(), "there is something to undo");
-    assert_eq!(part.history.applied_operations(), drawn_by_hand);
+    assert_eq!(
+        part.history
+            .in_effect()
+            .map(|(_, operation)| operation)
+            .collect::<Vec<_>>(),
+        drawn_by_hand.iter().collect::<Vec<_>>()
+    );
 }
 
 #[test]

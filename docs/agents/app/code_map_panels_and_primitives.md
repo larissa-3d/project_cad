@@ -18,6 +18,7 @@ Back to the [crate page](README.md).
 | The eye beside a row: the `eye` icon while what the row names is shown, `eye-off` while it is not, called what a click on it does; the same button wearing a volume's `body-opaque`, `body-see-through` or `body-hidden` | `app/src/ui/eye.rs` | `eye`, `visibility` |
 | A secondary button (C15): transparent within a border, greyed while it would do nothing | `app/src/ui/secondary_button.rs` | `secondary_button`, `secondary_button_width` |
 | A line of a history: its number in monospace, its name, and its detail beneath, quieter while undone; a quiet mark at the end of the name's line, or in the place of a detail it has not | `app/src/ui/history_line.rs` | `history_line`, `HistoryLine` |
+| The box at the head of a line, to keep it; what an unfolded row of the tree holds, set in under its name with a rule down its side | `app/src/ui/keep_box.rs`, `app/src/ui/tree_row.rs` | `keep_box`; `held_in_the_row` |
 
 - The step reader's card: ◀ and ▶ at the ends of a row of boxes that scrolls sideways under a thin
   quiet bar of its own, brought to the box read to whenever it changes, a box solid while played and
@@ -43,7 +44,7 @@ Back to the [crate page](README.md).
 
 | What one is after | File | Way in |
 | --- | --- | --- |
-| A question asked in a modal, answered by one of two buttons, the backdrop or Escape answering no; with a row of choices between what it says and its answers when it has one, the one chosen standing chosen (#1186) | `app/src/ui/question.rs` | `Question`, `ask`, `ask_choosing` |
+| A question asked in a modal, answered by one of two buttons, or of several, the backdrop or Escape answering no, or the last; with a row of choices between what it says and its answers when it has one, the one chosen standing chosen (#1186) | `app/src/ui/question.rs` | `Question`, `ask`, `ask_among`, `ask_choosing` |
 | A segmented selector (C6): choices side by side in one frame, the one chosen standing out, one still to come greyed with a word after its name; a word beside it stands on its middle in a row `OUTER_HEIGHT` tall | `app/src/ui/segmented.rs`, `app/src/screens/settings/mod.rs` | `segmented`, `Segment`, `OUTER_HEIGHT`; `labelled_choice` |
 | A switch (C7): a round knob on a track, left on the neutral fill while off, right on the amber while on, its label beside it, turned over by a click on either | `app/src/ui/switch.rs` | `switch` |
 | A row of a measure's palette: a thin bar in the row's colour, its label and its value in the monospace face, one height whatever it says, a blank row as tall | `app/src/ui/measure_row.rs` | `measure_row`, `blank_row`, `Row` |

@@ -27,7 +27,7 @@ pub(crate) fn of(document: &PartDocument, number: u32) -> usize {
 
 /// The last step in effect, 0 when there is none.
 pub(crate) fn in_effect(document: &PartDocument) -> usize {
-    document.history.line_after(document.history.applied())
+    document.history.current_line()
 }
 
 /// The line of that step, undone or not.

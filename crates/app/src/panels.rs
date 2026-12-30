@@ -37,31 +37,24 @@ pub(crate) fn beside_the_part(
     }: Beside<'_>,
     alerted: TreeAction,
 ) -> bool {
-    let (doc, editor, extrusion, lang) = (
-        &mut *context.document,
-        &mut *context.editor,
-        &mut *context.extrusion,
-        context.lang,
-    );
-    let mut changed = carry_out(alerted, doc, editor, extrusion, blend, viewport, ribbon);
+    let mut changed = answer_the_tree(alerted, context, blend, viewport, ribbon);
     let mut least = 0.0;
+    changed |= commands::ask_what_rests_on_a_task(ui, context, ribbon, viewport, blend);
+    viewport.blocks.keep_up_with(context.document);
     if ribbon.part_tree_open {
         let unfolded = ribbon.history_unfolded;
+        let (doc, editor, lang) = (&*context.document, &mut *context.editor, context.lang);
         let (action, hovered, needed) =
             screens::part_tree::panel(ui, doc, editor, viewport, unfolded, lang);
         least = needed;
         screens::part_tree::state::hover(doc, editor, viewport, hovered);
-        changed |= carry_out(action, doc, editor, extrusion, blend, viewport, ribbon);
+        changed |= answer_the_tree(action, context, blend, viewport, ribbon);
         if let TreeAction::EditPattern { number, .. } = action {
-            let mut context = SketchContext {
-                document: &mut *doc,
-                editor: &mut *editor,
-                extrusion: &mut *extrusion,
-                lang,
-            };
-            reopen_pattern(&mut context, number);
+            reopen_pattern(context, number);
         }
-    } else {
+    }
+    let (doc, editor, lang) = (&mut *context.document, &mut *context.editor, context.lang);
+    if !ribbon.part_tree_open {
         screens::part_tree::state::hover(doc, editor, viewport, None);
         viewport.light_out();
     }
@@ -96,6 +89,9 @@ pub(crate) fn beside_the_part(
             variables.blink(named.variables, now);
         }
     }
+    if !(ribbon.part_tree_open && ribbon.history_unfolded) {
+        viewport.blocks.out_of_sight();
+    }
     if !ribbon.part_tree_open {
         least = screens::part_tree::view::closed(ui, beside_ends);
     }
@@ -111,8 +107,32 @@ pub(crate) fn beside_the_part(
 }
 
 /// Carries out what was asked of the tree, from its panel or from an alert's
-/// buttons. Returns true when the part was changed. What a model holds is not
-/// opened.
+/// buttons. Returns true when the part was changed.
+pub(crate) fn answer_the_tree(
+    action: TreeAction,
+    part: &mut SketchContext<'_>,
+    blend: &mut BlendState,
+    viewport: &mut ViewportState,
+    ribbon: &mut Ribbon,
+) -> bool {
+    let going = match action {
+        TreeAction::TakeBack(task) => GoingBack::TakeBack(task),
+        TreeAction::PutBack(task) => GoingBack::PutBack(task),
+        _ => {
+            let SketchContext {
+                document,
+                editor,
+                extrusion,
+                ..
+            } = part;
+            return carry_out(action, document, editor, extrusion, blend, viewport, ribbon);
+        }
+    };
+    commands::move_a_task(going, part, ribbon, viewport, blend)
+}
+
+/// The same but for a model's task, whose refusal has to be said. What a model
+/// holds is not opened.
 pub(crate) fn carry_out(
     action: TreeAction,
     doc: &mut PartDocument,
@@ -188,7 +208,8 @@ pub(crate) fn carry_out(
             ribbon.history_unfolded = !ribbon.history_unfolded;
         }
         TreeAction::RewindTo(step) => {
-            doc.rewind_to(step);
+            viewport.blocks.let_go();
+            doc.stand_after(step);
             if ribbon.asks_to_interrupt(doc, GoingBack::RewindTo(step)) {
                 return false;
             }
@@ -198,10 +219,12 @@ pub(crate) fn carry_out(
             blend.history_moved();
             changed = true;
         }
+        TreeAction::ClickBlock(task) => viewport.blocks.click(doc, task),
+        TreeAction::Keep { task, line } => viewport.blocks.tick(doc, task, line),
         TreeAction::ReadTo(rank, boxes) => viewport.read_to(rank, boxes),
         TreeAction::ReadPrevious(boxes) => viewport.read_previous(boxes),
         TreeAction::ReadNext(boxes) => viewport.read_next(boxes),
-        TreeAction::None => {}
+        TreeAction::TakeBack(_) | TreeAction::PutBack(_) | TreeAction::None => {}
     }
     changed
 }

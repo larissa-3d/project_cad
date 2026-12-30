@@ -516,7 +516,7 @@ fn a_drawing_of_every_kind_comes_back_from_the_cache_as_the_replay_leaves_it() {
 
     let cached = PartDocument::load(&files, path).expect("reads");
     let mut replayed = cached.clone();
-    replayed.rewind_to(replayed.history.applied());
+    replayed.rewind_to(replayed.history.in_effect().count());
 
     for (index, (read, rebuilt)) in cached
         .sketches()
@@ -685,7 +685,7 @@ fn an_exact_body_comes_back_from_the_cache_as_the_replay_leaves_it() {
 
     let mut cached = PartDocument::load(&files, path).expect("reads");
     let mut replayed = cached.clone();
-    replayed.rewind_to(replayed.history.applied());
+    replayed.rewind_to(replayed.history.in_effect().count());
 
     assert!(
         cached.is_declined(99) && !replayed.is_declined(99),
@@ -805,7 +805,7 @@ fn an_exact_body_s_edge_and_vertex_names_come_back_from_the_cache_as_the_replay_
 
     let mut cached = PartDocument::load(&files, path).expect("reads");
     let mut replayed = cached.clone();
-    replayed.rewind_to(replayed.history.applied());
+    replayed.rewind_to(replayed.history.in_effect().count());
 
     assert!(
         cached.is_declined(99) && !replayed.is_declined(99),

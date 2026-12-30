@@ -41,8 +41,9 @@ fn a_variable_by_command_is_that_of_the_panel() {
     driver::click_exactly(&mut app, "Retirer");
     let by_hand = driver::the_part_put_away(&mut app, test, "Platine")
         .history
-        .applied_operations()
-        .to_vec();
+        .in_effect()
+        .map(|(_, operation)| operation.clone())
+        .collect::<Vec<_>>();
     assert!(
         matches!(
             by_hand.as_slice(),
@@ -79,7 +80,8 @@ fn a_variable_by_command_is_that_of_the_panel() {
         .document()
         .expect("a part is open")
         .history
-        .applied_operations()
-        .to_vec();
+        .in_effect()
+        .map(|(_, operation)| operation.clone())
+        .collect::<Vec<_>>();
     assert_eq!(by_hand, by_command);
 }

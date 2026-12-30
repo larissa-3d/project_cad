@@ -13,9 +13,9 @@ mechanisms that would end up contradicting each other:
 
 | What the user does | What happens |
 | --- | --- |
-| Undo | The cursor steps back one notch |
-| Redo | The cursor steps forward one notch |
-| Click a step of the history | The cursor goes to that position |
+| Undo | The last thing they did is marked out of effect |
+| Redo | The first thing they undid is in effect again |
+| Click a step of the history | Everything shown after it is out, everything before it in effect |
 
 In all three cases the part is then rebuilt from the beginning. There is
 therefore no way for the display and the history to diverge.
@@ -41,15 +41,127 @@ stayed where it had been dropped, the drawing read closed and was not, and its
 area was gone until a second undo. Joining two corners by clicking them is
 still a step of its own — that gesture has no drag in it.
 
-## The cursor and the abandoned branch
+## What is out of effect, and the abandoned branch
 
-The history keeps every operation and one position: what is before is applied,
-what is after waits to be redone. That tail is **saved in the file**, so the
-redo survives closing the program.
+The history keeps every operation, and which are out of effect. With one hand at
+work these are always the last ones: they wait to be redone. They are **saved in
+the file**, so the redo survives closing the program.
 
 Drawing something new after an undo erases that tail: the part has taken
 another direction, and keeping the old branch would leave a redo that no longer
 follows from what is on screen.
+
+## Each undoes their own
+
+A user and a model work on one list, and each undoes and redoes what they did
+themselves, wherever it stands (#1436). `History` marks each operation out of
+effect with who undid it (`history/marks.rs`); whose copy it is, `Author`, is a
+model's from `copy_to_work_on_as` to `take_holds_of`, and is no part of the file.
+
+- **Undo** takes out the author's last operation in effect, **redo** brings back
+  the first that author undid. An import is never undone.
+- **A click on a line** crosses both. All that is shown after it is out, undone by
+  who clicked; all that was undone before is in effect again. One on the line the
+  part stands at changes nothing.
+- **Recording** drops the author's own undone operations from the end of the
+  list. One that cannot leave, since something stands after it, stays out for
+  good, and so does a model's that the user undid: neither is redone nor brought
+  back by a click. The user's then has no line, the model's keeps its own. What
+  the other undid can still be redone.
+
+A variable whose name another took since is not brought back, and « Rétablir »
+says so once hovered. What redo does next is worked out once for each thing done,
+not at every frame. In the panel a line undone for good is struck through: a click
+on it does not bring it back.
+
+### A model's task is one block
+
+What a model does from the moment it holds a step to its release is one *task*
+(`history/tasks.rs`), and so is what it does in a row under no hold, until the user
+does something or takes that task back. Taking the same hold again without letting
+go of it goes on with the same task. A task is named by the number of its first
+operation. Under a hold, a model's undo and redo stay within the task of that hold.
+
+- **The list** shows a task as one block (`history/listed.rs`), right after the
+  lines of the step held, or where it was begun when none was. The numbers stay
+  those of the order things were done in. With no task the list is `lines` itself.
+- **A click on a line** leaves in effect what is *shown* down to it
+  (`PartDocument::stand_after`), blocks included.
+- **« Tout annuler »** takes the whole task out (`document/taking_back.rs`), and only
+  « Remettre » brings it back, whole: not the user's redo, nor a click, nor the
+  model. Nor does what had been undone of the task before that, marked so
+  (`Out::UndoneBefore`): put back, the task is as it was, and that can be redone again.
+  Some of the task kept, the model undoes and redoes that as ever. Putting back is
+  refused while another variable has the name of one of the task's.
+- **A line kept** stays with all it cannot hold without (`needed_by` in
+  `document/standing_on.rs`): what laid or made what it names, all the way down,
+  through the user's work too; and for matter, all that was done in the drawing it
+  is raised from. What has no line, a section say, goes with the line before it
+  (`document/keeping.rs`).
+- **What rests on something** (`resting_on`) names a thing it laid
+  (`replay/laid_by.rs`), or would no longer hold without it. The second is only seen
+  by rebuilding the part without it: a corner cut on the user's own line names
+  nothing of the model's line that makes it. What is done to the rest of what it
+  names, an erase or a move of several, rests on none of it. What keeps a step so
+  broken is what the task did in its drawing, then the task's steps of matter, then
+  all of the task.
+- **With something resting on what would go**, `take_back` refuses and names it, and
+  the application asks: keep what that needs too, take back all the same
+  (`take_back_all_the_same`: it is said broken until the task is put back), or do
+  nothing.
+- What a model holds is not moved: the user is asked first.
+
+What is out is in one place, `out`, with why: undone, and by whom; gone for good; or
+taken back with its task. How many operations are `applied` is worked out of it as
+the file is written.
+
+A size, a rule or a move set on something erased since is said broken rather than
+done to nothing (`broken.rs`): so reads what a redone erase leaves.
+
+### What a name was recorded under
+
+An operation names what others laid by a rank: a point, a line, a face, an edge by
+its faces. That rank is kept as it was recorded, in memory and in the file. It
+counts what the operations then in effect had laid, so it is only good among them;
+undoing out of order changes which they are.
+
+So a name is read as a thing: **the operation that laid it, and the how-manieth it
+laid**. The replay finds the rank that thing has now (`replay/reading.rs`). To do
+so it needs the *layout* the name was recorded under: what was out of effect, and
+how many things each other operation had laid (`history/layouts.rs`). A layout is
+said only where it is not what the history gives of itself, that is, where what was
+out of effect then is not what is out before the operation now. Operations
+recorded under one layout share it. With nothing ever out of order none is said,
+nothing is translated, and a rank moved by a later change of an earlier step reads
+as it always did.
+
+How many things each had laid is read on the part as it stands before the undo or
+the redo, so each rebuilds the part once (`history/counting.rs`). What that part
+cannot tell is replayed as far as the operation, the drawings alone where it names
+elements: a part just opened on its cached geometry, or an operation redone after
+what it was recorded with went out.
+
+What is out lays nothing. Sketches, sections and variables are ranked among all
+that were made rather than among what is laid, so their ranks never move: one out
+of effect keeps its own, with nothing there (`PartDocument::has_sketch`).
+
+A thing not there names nothing, and **never another thing instead**:
+
+- what lays nothing — an erase, a move of several, a cut taken off — is done to
+  what is left, and does nothing once none is, its drawing gone included: it is not
+  said broken;
+- what lays something — a mirror, a pattern, a fillet, a split, a blend — or needs
+  the one thing it names waits whole, is said broken, and is done again once the
+  thing is back. A gesture waits as one;
+- a drawing on a face or a section that is gone stays on its plane, adrift;
+- a change of a step of matter that cannot be read is said broken, and the step
+  stands as the change before it had it.
+
+An operation that lays another number of things than it did is taken at its word:
+the third is the third it lays now, and is not there if it lays two.
+
+A model and the panel are told of an operation under the ranks things have now
+(`PartDocument::read_as`, `raised_as`).
 
 ## A step put in among the others
 
@@ -123,6 +235,24 @@ the hand off « réservé ».
 « Compacter l'historique », which rewrote the list as the steps that still
 describe the part, was taken out by #1445; it would come back as a new feature.
 
+What a model did in one task is folded under one title, « Modèle · 3 actions ». A
+click unfolds it and selects it, another folds it. Folded, it reads « réservé » while
+a model holds one of its steps, or the step it follows. Unfolded it offers « Tout
+annuler » and « Remettre », and what it holds is set in from its title. While it is
+selected, undo takes it back and redo puts it back; once nothing of it is left to
+move, they are the user's own again. Escape, a click on the drawing, on a line or on
+another block lets go of it, as does the history folded away or its panel shut; so
+does anything the user records, by whatever door, an undo or a redo of their own, and
+the rest of it taken back while some is kept. Nothing a model does lets go of it. With nothing of it in effect it is
+dimmed.
+
+Each of its lines in effect has a box. A line ticked is kept, and « Tout annuler » is
+then « Annuler le reste », greyed once all of it is kept. What a ticked line needs is
+ticked with it, its box not moving, and reads « nécessaire à l'étape 6 »; it is worked
+out at the click, and again once the part changed, for all of them at once: that takes
+a rebuild of the part, and another only while something kept is found broken without
+what it does not name. Folding the block, the history or its panel forgets the ticks.
+
 ## Extrusion in the history
 
 An extrusion is an operation like any other: it opens its own line in the tree,
@@ -180,6 +310,17 @@ other extension, or written by a later version than the one reading it, is
 refused by name; the files of the development phase, under another extension,
 are not read. `.lassem` is reserved for the assembly, which does not exist yet:
 no code reads or writes it.
+
+**Version 3 is said only while something is out before something else, was
+undone by a model, or is named as it was then** (#1436): `out` in the index, by operation number, with who
+undid it, and `layouts`, what some operations were recorded under: `recorded`, their
+numbers; `out`, what was out of effect then; `laid`, how many things of each kind
+every other had laid, left out while those recorded are out themselves. An older
+application would show what is out, or read the names wrong, so it refuses the
+file. `applied` leaves out what the user undid at the end, as ever. Once nothing is
+marked nor recorded otherwise both fields are gone, and the part is written at 1 or
+2 again. A part with a layout is replayed when it is opened, whatever its cached
+geometry.
 
 **Version 2 is said only by a part that stands on an import** (#1196). Every
 other part is still written at version 1, which an application older than the
@@ -475,7 +616,13 @@ without its marks.
 
 An operation keeps its author while it is undone, and loses it with its number
 when something new drops it. A gesture folded from several operations is a
-model's as soon as one of them was.
+model's as soon as one of them was; « Cote » folds in the points it hung on a cut,
+never one a model laid there.
+
+Beside it, `tasks` says what was done in one go: the `number` of each task, its
+`operations`, and the step it stands `after` when one was held. It is absent when
+there are none. A part written before it has what its model made gathered anew, each
+run between two things of the user's being one task.
 
 ### Earlier versions are not converted
 
@@ -486,7 +633,7 @@ that `design/history.json` used to hold is one of those, as was the flat layout
 before `design/` existed: no reader is kept for either, and the schema version
 went up each time so that a part written under one of them says so rather than
 opening with no history at all. Those are the versions of the development phase;
-version 1 is not among them, and is read beside version 2.
+version 1 is not among them, and is read beside versions 2 and 3.
 
 ## What is missing
 
@@ -500,7 +647,7 @@ version 1 is not among them, and is read beside version 2.
   about can leave that point outside every area — in which case the extrusion
   goes silently. Naming an area by the curves that bound it is the next piece
   of work.
-- No branches: one single line of history, with one single redo tail.
-- A very long part is rebuilt entirely at every move of the cursor. That is
+- No branches: one single line of history.
+- A very long part is rebuilt entirely at every undo and redo. That is
   instantaneous at the current sizes; it will want cached intermediate states
   the day it is not.

@@ -21,10 +21,12 @@ impl PartState {
     /// the part's ended. Noted even when the step made nothing, so that every
     /// step of matter has its note.
     pub(crate) fn raising(&mut self, raise: impl FnOnce(&mut Self)) {
-        let from = self.body.faces_end();
+        let (from, pieces) = (self.body.faces_end(), self.body.pieces_end());
         raise(self);
         self.made
             .push((self.replaying, from..self.body.faces_end()));
+        let pieces = pieces..self.body.pieces_end();
+        self.replay.pieces.push((self.replaying, pieces));
     }
 
     /// The faces the part still holds of those the step of matter of that
@@ -88,10 +90,10 @@ impl PartState {
         let Some(distance) = self.size(distance, raises) else {
             return;
         };
-        self.fix_a_unit_at_a_millimetre();
         let Some(prism) = self.prism(index, areas, distance) else {
-            return;
+            return self.broke(Broken::Operation(self.replaying));
         };
+        self.fix_a_unit_at_a_millimetre();
         let profiles = prism.profiles();
         let tool = match prism.tool(&self.body, &profiles) {
             Ok(tool) => tool,

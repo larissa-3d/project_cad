@@ -1280,11 +1280,12 @@ pub fn draw_a_segment(app: &mut App) {
 /// default since #735, when none of its lines is shown yet. H is the way to it,
 /// as it was to the panel it replaced.
 pub fn open_the_history(app: &mut App) {
-    if steps(app).is_empty() {
+    let shows_none = |app: &App| steps(app).is_empty() && blocks(app).is_empty();
+    if shows_none(app) {
         press(app, egui::Key::H);
     }
     assert!(
-        !steps(app).is_empty(),
+        !shows_none(app),
         "H did not unfold the history, the keyboard held by a field perhaps: {:?}",
         on_screen(app),
     );
@@ -1956,6 +1957,150 @@ pub fn steps(app: &App) -> Vec<String> {
                 .is_some_and(|(rank, _)| rank.parse::<usize>().is_ok())
         })
         .collect()
+}
+
+/// The titles of the blocks of the history, « Modèle · 2 actions », in order.
+pub fn blocks(app: &App) -> Vec<String> {
+    let titles = on_screen(app).into_iter();
+    titles.filter(|label| is_a_block(label)).collect()
+}
+
+fn is_a_block(label: &str) -> bool {
+    label.starts_with("Modèle · ")
+}
+
+/// The lines and the titles of the blocks, in the order they are listed.
+pub fn steps_and_blocks(app: &App) -> Vec<String> {
+    let lines = steps(app);
+    let shown = on_screen(app).into_iter();
+    shown
+        .filter(|label| is_a_block(label) || lines.contains(label))
+        .collect()
+}
+
+/// Clicks the title of the block of that rank, the list rolled to it.
+pub fn click_the_block(app: &mut App, rank: usize) {
+    let title = |app: &App| {
+        let buttons = app.query_all_by_role(egui::accesskit::Role::Button);
+        let mut titles = buttons.filter(|node| {
+            let label = node.accesskit_node().label();
+            label.is_some_and(|label| is_a_block(&label))
+        });
+        let title = titles.nth(rank);
+        title
+            .unwrap_or_else(|| panic!("no block of rank {rank}: {:?}", on_screen(app)))
+            .rect()
+    };
+    click_rolled_to(app, title);
+}
+
+/// The boxes on the lines of the unfolded blocks, in order: the line each keeps,
+/// whether it is ticked, and whether a click moves it.
+pub fn boxes(app: &App) -> Vec<(String, bool, bool)> {
+    let boxes = app.query_all_by_role(egui::accesskit::Role::CheckBox);
+    boxes
+        .filter_map(|node| {
+            let node = node.accesskit_node();
+            let line = node.label()?.strip_prefix(KEEP)?.to_string();
+            let ticked = node.toggled() == Some(egui::accesskit::Toggled::True);
+            Some((line, ticked, !node.is_disabled()))
+        })
+        .collect()
+}
+
+/// Said by the box of a line, before what the line reads.
+const KEEP: &str = "Garder ";
+
+/// Clicks the box of that line, the list rolled to it.
+pub fn tick(app: &mut App, line: &str) {
+    click_rolled_to(app, |app| {
+        let mut boxes = app.query_all_by_role(egui::accesskit::Role::CheckBox);
+        let found = boxes.find(|node| {
+            let label = node.accesskit_node().label();
+            label.is_some_and(|label| label.strip_prefix(KEEP) == Some(line))
+        });
+        found
+            .unwrap_or_else(|| panic!("no box for « {line} »: {:?}", on_screen(app)))
+            .rect()
+    });
+}
+
+/// Clicks what reads `label` in the history, the list rolled to it.
+pub fn click_in_the_history(app: &mut App, label: &str) {
+    click_rolled_to(app, |app| {
+        let button = app
+            .query_all_by_role(egui::accesskit::Role::Button)
+            .find(|node| node.accesskit_node().label().as_deref() == Some(label));
+        button
+            .unwrap_or_else(|| panic!("no « {label} »: {:?}", on_screen(app)))
+            .rect()
+    });
+}
+
+/// The list shows a few lines at a time, and one rolled out of it takes no
+/// click: it is rolled back to its top, then down.
+fn click_rolled_to(app: &mut App, place: impl Fn(&App) -> egui::Rect) {
+    roll_the_history(app, TO_ITS_TOP);
+    for _ in 0..200 {
+        let at = place(app);
+        let list = the_history_s_list(app);
+        if list.min <= at.top() && at.bottom() <= list.max {
+            click_at(app, at.center());
+            hold_the_canvas(app);
+            return;
+        }
+        roll_the_history(app, -20.0);
+    }
+    panic!(
+        "the history does not roll to it: {:?}",
+        steps_and_blocks(app)
+    );
+}
+
+const TO_ITS_TOP: f32 = 10_000.0;
+
+/// Room the panel keeps under the list of the history, what the list runs into it
+/// left out.
+const UNDER_THE_HISTORY: f32 = 6.0;
+
+/// How far down the window the list of the history goes.
+fn the_history_s_list(app: &App) -> egui::Rangef {
+    let header = where_it_reads(app, "Historique");
+    let header = header.unwrap_or_else(|| panic!("no « Historique »: {:?}", on_screen(app)));
+    egui::Rangef::new(
+        header.bottom(),
+        app.ctx.content_rect().bottom() - UNDER_THE_HISTORY,
+    )
+}
+
+fn roll_the_history(app: &mut App, by: f32) {
+    let across = where_it_reads(app, "Historique").expect("its header");
+    let list = the_history_s_list(app);
+    app.hover_at(egui::pos2(across.center().x, list.center()));
+    app.event(egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: egui::vec2(0.0, by),
+        phase: egui::TouchPhase::Move,
+        modifiers: egui::Modifiers::NONE,
+    });
+    app.run();
+}
+
+/// Unfolds every block, those a click folds being clicked twice, and leaves
+/// none selected and the list at its top.
+pub fn unfold_the_blocks(app: &mut App) {
+    let count = blocks(app).len();
+    for rank in 0..count {
+        let shown = steps(app).len();
+        click_the_block(app, rank);
+        if steps(app).len() < shown {
+            click_the_block(app, rank);
+        }
+    }
+    if count > 0 {
+        press(app, egui::Key::Escape);
+        roll_the_history(app, TO_ITS_TOP);
+    }
 }
 
 /// Where the application opened for `test` keeps the part of that name: the

@@ -65,6 +65,7 @@ fn a_step_has_the_number_of_its_line_in_the_history_panel() {
     });
     driver::hold_the_canvas(&mut app);
     driver::open_the_history(&mut app);
+    driver::unfold_the_blocks(&mut app);
 
     let of_the_model: Vec<(u64, &str)> = told
         .as_array()

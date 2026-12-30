@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 
 use super::{body, part, sketch, variables};
 use crate::held::Held;
+use crate::names;
 use crate::part_read::PartRead;
 use crate::steps;
 use crate::variable_words::DIMENSION;
@@ -31,7 +32,7 @@ pub(crate) fn told(read: &PartRead<'_>) -> String {
     lines.extend(steps.iter().map(step));
     lines.extend(each(&variables(document), "variables").iter().map(variable));
     lines.extend(each(&part, "sections").iter().map(section));
-    for rank in 0..document.sketches().len() {
+    for rank in names::standing_sketches(document) {
         let sketch = sketch(document, rank);
         lines.push(drawing(&sketch, steps));
         let dimensions = each(&sketch, "dimensions").iter();

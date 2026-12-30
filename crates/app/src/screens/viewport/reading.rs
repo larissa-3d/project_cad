@@ -69,6 +69,7 @@ impl ViewportState {
     /// whatever lies past the box read to.
     pub(crate) fn sketches_read(&self, document: &PartDocument) -> Vec<usize> {
         (0..document.sketches().len())
+            .filter(|sketch| document.has_sketch(*sketch))
             .filter(|sketch| self.reads_through_sketch(document, *sketch))
             .collect()
     }

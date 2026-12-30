@@ -58,8 +58,20 @@ pub enum TreeAction {
     DeleteSection(usize),
     /// Unfold the history, or fold it away.
     ToggleHistory,
-    /// Put the part back to this many applied operations.
+    /// Put the part back to what is shown down to the operation before this
+    /// place of the list.
     RewindTo(usize),
+    /// Unfold the block of this task and select it, or fold it.
+    ClickBlock(u32),
+    /// Keep this line of the task when the rest is taken back, or no more.
+    Keep {
+        task: u32,
+        line: u32,
+    },
+    /// Take out of the part what is in effect of this task and not kept.
+    TakeBack(u32),
+    /// Put back what was taken back of it.
+    PutBack(u32),
     /// Read the part through this box of the step reader, among this many.
     ReadTo(usize, usize),
     /// Read the part one box back, or one box on, among this many boxes.

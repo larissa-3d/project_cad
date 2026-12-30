@@ -382,7 +382,7 @@ fn a_group_retyped_from_a_variable_follows_it() {
         name: "arrondi".to_string(),
         formula: Formula::Number(3.0),
     }));
-    for operation in a_rounded_plate().applied_operations() {
+    for (_, operation) in a_rounded_plate().in_effect() {
         document.apply(operation.clone());
     }
     let radius = document

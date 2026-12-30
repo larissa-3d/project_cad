@@ -43,6 +43,8 @@ once worked out.
   and with `read_again` in a file.
 - A release is never refused and tells nothing: it hands back the list it came
   with, and the next command is held against it.
+- What the user took back is told `undone:`, and when some of that task was kept,
+  each step left of it `kept:`, once, after the rest.
 - A drawing made then undone is a change. A file written again with the same
   steps is none. A change of the model's own whose answer was lost is told once.
 - What was told is kept for each part for as long as the session lasts, by its
@@ -133,7 +135,16 @@ change.
 - What changes a step that is not held is refused under a hold, in
   `Attempt::apply`, and so is a variable written again, renamed or deleted;
   adding one is not.
-- Undo and redo under a hold never cross what the user did elsewhere.
+- `undo` and `redo` go over the model's own work, wherever it stands, and under a
+  hold over what it did since alone (#1436): `Attempt::undo`, `redo`. What the user
+  took back with « Tout annuler » or « Annuler le reste » is not done
+  again, nor what the model had undone of that task before, until it is put back.
+  `go_back_to_step` crosses all that comes after the step, so it is refused,
+  naming the line, over anything the user did or undid: `Attempt::go_to`.
+- What is done under a hold is one task of the history, one block on the user's
+  screen. The hold carries it, so a hold is laid again without being released:
+  on the screen in `ModelsAtWork::land`, in the file by `OnDisk::holds`, which lays
+  what the session holds before each change.
 - A command done never loses a hold, and one refused never changes one. A step
   that would join what is held and rests on what another model holds is refused
   before it lands, by `Held::may_be_held`, asked as it is tried and as it lands.

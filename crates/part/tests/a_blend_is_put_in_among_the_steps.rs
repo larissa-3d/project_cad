@@ -232,7 +232,7 @@ fn kinds(part: &PartDocument) -> Vec<StepKind> {
         .iter()
         .filter(|step| {
             let opening = history.position_of(step.operations()[0]);
-            opening.is_some_and(|at| at < history.applied())
+            opening.is_some_and(|at| at < history.in_effect().count())
         })
         .map(|step| step.kind())
         .collect()

@@ -25,6 +25,9 @@ use crate::turning::{Straight, Turn};
 /// many pieces an earlier one left (#682).
 const PIECES: u32 = 1 << 31;
 
+/// The number the first piece ever parted answers to.
+pub const FIRST_PIECE: usize = PIECES as usize;
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub(super) struct Exact {
     brep: brep::Body,
@@ -203,6 +206,10 @@ impl Exact {
 
     pub fn faces_end(&self) -> usize {
         self.next as usize
+    }
+
+    pub fn pieces_end(&self) -> usize {
+        (PIECES + self.pieces) as usize
     }
 
     pub fn parted_from(&self, face: usize) -> Option<usize> {

@@ -42,7 +42,8 @@ pub(crate) fn part(read: &PartRead<'_>) -> Value {
 }
 
 /// What was done to the part, undone or not, each with its place in the list:
-/// the lines of the history, and between them what takes none.
+/// the lines of the history, and between them what takes none. What the user
+/// undid and can no longer redo is not told.
 pub(super) fn steps(document: &PartDocument) -> Vec<(usize, Value)> {
     let broken = document.broken_steps();
     let mut started = 0;
@@ -55,8 +56,8 @@ pub(super) fn steps(document: &PartDocument) -> Vec<(usize, Value)> {
         };
         started += usize::from(opens_a_sketch);
         let number = document.history.number_at(position);
-        if let Some(number) = number {
-            let undone = position >= document.history.applied();
+        if let Some(number) = number.filter(|_| !document.history.is_forgotten(position)) {
+            let undone = document.history.is_undone(position);
             let line = Line {
                 document,
                 number,

@@ -37,6 +37,9 @@ pub struct StepTold(pub u32, pub String, pub u64, pub bool);
 enum Told {
     #[error("undone: {0}")]
     Undone(String),
+    /// Left of a task the user took some of.
+    #[error("kept: {0}")]
+    Kept(String),
     #[error("{0} more")]
     More(usize),
     /// Of the file of another program, which has no step.
@@ -84,11 +87,16 @@ impl PartTold {
         };
         let undone = self.steps.iter().rev();
         let undone = undone.filter(|step| !step.3 && !in_effect(step, &is));
-        let done = now.steps.iter();
-        let done = done.filter(|step| !was.contains(&step.entry()) && !in_effect(step, &was));
+        let undone: Vec<&StepTold> = undone.collect();
+        let is_done = |step: &&StepTold| !was.contains(&step.entry()) && !in_effect(step, &was);
+        let left_of_some = beside_what_was_taken_back(part, undone.iter().map(|step| step.0));
+        let steps = now.steps.iter();
+        let kept = steps.filter(|step| left_of_some.contains(&step.0) && !is_done(step));
         let mut lines: Vec<String> = undone
+            .iter()
             .map(|step| Told::Undone(step.1.clone()).to_string())
-            .chain(done.map(|step| step.1.clone()))
+            .chain(now.steps.iter().filter(is_done).map(|step| step.1.clone()))
+            .chain(kept.map(|step| Told::Kept(step.1.clone()).to_string()))
             .collect();
         if lines.is_empty() {
             lines.push(Told::NoStep.to_string());
@@ -111,12 +119,30 @@ impl StepTold {
     }
 }
 
+/// What is in effect of the tasks those of `gone` were taken back from.
+fn beside_what_was_taken_back(
+    part: &PartDocument,
+    gone: impl Iterator<Item = u32>,
+) -> BTreeSet<u32> {
+    let history = &part.history;
+    let is =
+        |number: &u32, says: &dyn Fn(usize) -> bool| history.position_of(*number).is_some_and(says);
+    let taken_back = |number: &u32| is(number, &|at| history.is_taken_back(at));
+    let taken_back: BTreeSet<u32> = gone.filter(taken_back).collect();
+    let tasks = history.tasks().iter().map(|task| &task.operations);
+    let some_gone = tasks.filter(|task| task.iter().any(|one| taken_back.contains(one)));
+    let left = some_gone.flatten().copied();
+    left.filter(|number| is(number, &|at| !history.is_undone(at)))
+        .collect()
+}
+
 fn entries(part: &PartDocument) -> Vec<Entry> {
     let history = &part.history;
     let numbered = history.operations().iter().enumerate();
     numbered
+        .filter(|(position, _)| !history.is_forgotten(*position))
         .filter_map(|(position, operation)| {
-            let undone = position >= history.applied();
+            let undone = history.is_undone(position);
             Some((history.number_at(position)?, digest(operation), undone))
         })
         .collect()
@@ -150,7 +176,7 @@ fn digest_through(part: &PartDocument, key_step: Option<usize>) -> u64 {
     for (number, operation) in built {
         (number, digest(operation)).hash(&mut here);
     }
-    for operation in part.history.applied_operations() {
+    for (_, operation) in part.history.in_effect() {
         if let Operation::Variable(VariableChange::Edited { .. } | VariableChange::Erased { .. }) =
             operation
         {

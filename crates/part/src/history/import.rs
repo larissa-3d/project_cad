@@ -133,24 +133,25 @@ impl History {
         }
     }
 
-    /// How few operations undo and rewinding leave in effect: the import, when
+    /// How many operations undo and rewinding leave in effect: the import, when
     /// there is one. Undone, it would be dropped by the next thing drawn, and
     /// the part would have lost the file it stands on.
-    pub(super) fn floor(&self) -> usize {
+    pub(crate) fn floor(&self) -> usize {
         usize::from(self.import().is_some())
     }
 
-    /// Where rewinding to `applied` operations stops: no further than the last,
+    /// Where rewinding to that place stops: no further than the last operation,
     /// nor than the import.
-    pub(crate) fn nearest_to(&self, applied: usize) -> usize {
-        applied.min(self.operations.len()).max(self.floor())
+    pub(super) fn nearest_to(&self, place: usize) -> usize {
+        place.min(self.operations.len()).max(self.floor())
     }
 
     /// Whether an import listed first is the first thing done, and in effect:
     /// a file altered by hand may say otherwise.
     pub(super) fn stands_on_what_it_lists(&self) -> bool {
         let listed = self.steps.first().map(Step::kind) == Some(StepKind::Import);
-        listed == self.import().is_some() && self.floor() <= self.applied
+        listed == self.import().is_some()
+            && (0..self.floor()).all(|position| !self.is_undone(position))
     }
 }
 

@@ -16,7 +16,7 @@ use chrono::{DateTime, Utc};
 use glam::DVec2;
 use larissa_mcp::{Command, Refusal, Report, Session};
 use larissa_part::{
-    Entry, FileError, Files, Folders, InMemoryFiles, Operation, PartDocument, PointRef,
+    Entry, FileError, Files, Folders, Holder, InMemoryFiles, Operation, PartDocument, PointRef,
 };
 use serde_json::{Value, json};
 
@@ -163,7 +163,8 @@ fn long_ago() -> DateTime<Utc> {
     DateTime::from_timestamp(1_700_000_000, 0).expect("a date that exists")
 }
 
-/// What a part is, in memory and in its file, to tell it from what it was.
+/// What a part is, in memory and in its file, to tell it from what it was;
+/// what can be redone is of the model's.
 #[derive(Debug, PartialEq)]
 pub struct Standing {
     pub operations: Vec<Operation>,
@@ -286,8 +287,8 @@ impl Model {
         let history = &self.session.document()?.history;
         Some(Standing {
             operations: history.operations().to_vec(),
-            in_effect: history.applied(),
-            can_redo: history.can_redo(),
+            in_effect: history.in_effect().count(),
+            can_redo: a_model_can_redo(self.session.document()?),
             bytes: self.disk_bytes(),
         })
     }
@@ -299,8 +300,17 @@ impl Model {
 
     /// The operations in effect in the file.
     pub fn steps_in_the_file(&self) -> Vec<Operation> {
-        self.in_the_file().history.applied_operations().to_vec()
+        self.in_the_file()
+            .history
+            .in_effect()
+            .map(|(_, operation)| operation.clone())
+            .collect::<Vec<_>>()
     }
+}
+
+fn a_model_can_redo(part: &PartDocument) -> bool {
+    let copy = part.copy_to_work_on_as(Holder(1));
+    copy.history.can_redo()
 }
 
 pub fn line(from: (f64, f64), to: (f64, f64)) -> Value {

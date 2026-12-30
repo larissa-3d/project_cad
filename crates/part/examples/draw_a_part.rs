@@ -101,7 +101,7 @@ fn main() {
     println!("{}", path.display());
     println!(
         "  {} steps, {} sketches, {} triangles, {} KB",
-        document.history.applied(),
+        document.history.in_effect().count(),
         document.sketches().len(),
         replayed.body.triangles().len(),
         size / 1024,

@@ -106,10 +106,7 @@ impl PartState {
     /// Plays the table of variables out of the history, and works out what
     /// each comes to.
     pub(crate) fn read_variables(&mut self, history: &History) {
-        let mut variables = Variables::default();
-        for change in history.variable_changes() {
-            variables.change(change);
-        }
+        let variables = history.table();
         self.values = variables.values();
         self.variables = variables;
     }
@@ -129,6 +126,10 @@ impl PartState {
     /// Runs one operation. This is the only place geometry is produced, so a
     /// replay and a live edit can never disagree.
     pub fn apply(&mut self, operation: &Operation) -> Option<Outcome> {
+        if self.is_left_on_nothing(operation) {
+            self.broke(Broken::Operation(self.replaying));
+            return None;
+        }
         match operation {
             // The last word wins: a gesture whose parts each have something to
             // say says the one the user acted on last.

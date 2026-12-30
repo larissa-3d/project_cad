@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use larissa_sketch::DimensionTarget;
 
 use crate::formula::Formula;
+use crate::history::Operation;
 use crate::state::PartState;
 use crate::variables::VariableId;
 
@@ -40,6 +41,27 @@ impl PartState {
             self.broke(Broken::Operation(self.replaying));
         }
         value
+    }
+
+    /// Whether a size, a rule or a move is on something no longer drawn: an erase
+    /// done before it was redone since.
+    pub(crate) fn is_left_on_nothing(&self, operation: &Operation) -> bool {
+        use Operation::{Constrain, MovePoint, MoveSegment, SetDimension};
+        let (SetDimension { sketch, .. }
+        | Constrain { sketch, .. }
+        | MovePoint { sketch, .. }
+        | MoveSegment { sketch, .. }) = operation
+        else {
+            return false;
+        };
+        let Some(drawing) = self.sketches.get(*sketch) else {
+            return false;
+        };
+        let still_there = |kind, rank| (!drawing.is_erased(kind, rank)).then_some(rank);
+        operation
+            .clone()
+            .renamed(&mut |kind, rank| still_there(kind, rank))
+            .is_none()
     }
 
     pub(crate) fn broke(&mut self, broken: Broken) {

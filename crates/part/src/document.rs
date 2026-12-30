@@ -9,7 +9,7 @@ use uuid::Uuid;
 
 use crate::errors::PartFileError;
 use crate::file_name;
-use crate::history::{History, Import};
+use crate::history::{History, Import, StepKind};
 use crate::picture::Picture;
 use crate::ports::Files;
 use crate::state::PartState;
@@ -20,6 +20,7 @@ mod glance;
 mod guard;
 mod holds;
 mod insertion;
+mod keeping;
 mod kept_off;
 mod matter;
 mod patterns;
@@ -31,7 +32,9 @@ mod resting;
 mod rule_in_place;
 mod sections;
 mod since;
+mod standing_on;
 mod step_counts;
+mod taking_back;
 mod typed_value;
 mod variables;
 
@@ -45,14 +48,17 @@ pub use resting::RestsOn;
 use sections::SectionChoices;
 pub use since::{AreasSince, Since};
 pub use step_counts::StepCounts;
+pub use taking_back::NotMoved;
 pub use typed_value::{TypedValue, same_value};
 pub use variables::{Refused, Use};
 
 /// The latest layout of a saved part, bumped whenever it changes: that of a part
-/// standing on an import, the only one an application before it cannot read.
-pub const SCHEMA_VERSION: u32 = 2;
+/// with something out of effect that an application before it would show.
+pub const SCHEMA_VERSION: u32 = 3;
 
-/// The layout every other part is still written in.
+/// The layout of a part standing on an import, and the one every other part is
+/// still written in.
+const VERSION_WITH_AN_IMPORT: u32 = 2;
 const VERSION_WITH_NO_IMPORT: u32 = 1;
 
 const METADATA_ENTRY: &str = "part.json";
@@ -138,6 +144,12 @@ impl PartDocument {
 
     pub fn sketches(&self) -> &[Sketch] {
         &self.state.sketches
+    }
+
+    /// Whether there is a sketch of that rank: one out of effect keeps its rank
+    /// with nothing there.
+    pub fn has_sketch(&self, sketch: usize) -> bool {
+        sketch < self.state.sketches.len() && !self.history.is_out(StepKind::Sketch, sketch)
     }
 
     /// The number a sketch bears, the « n » it is named by.
@@ -251,10 +263,13 @@ impl PartDocument {
         if !file_name::is_a_part(path) {
             return Err(PartFileError::UnsupportedExtension(path.to_path_buf()));
         }
-        let metadata = PartMetadata {
+        let mut metadata = PartMetadata {
             modified_at: now,
             ..self.metadata.clone()
         };
+        if self.history.has_marks() {
+            metadata.schema_version = SCHEMA_VERSION;
+        }
         let mut archive = zip::ZipWriter::new(Cursor::new(Vec::new()));
         let options: zip::write::SimpleFileOptions = zip::write::SimpleFileOptions::default()
             .compression_method(zip::CompressionMethod::Deflated);
@@ -287,20 +302,34 @@ impl PartDocument {
         }
         let bytes = files.read(path)?;
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes))?;
-        let metadata: PartMetadata =
+        let mut metadata: PartMetadata =
             serde_json::from_str(&read_entry(&mut archive, METADATA_ENTRY)?)?;
-        if ![VERSION_WITH_NO_IMPORT, SCHEMA_VERSION].contains(&metadata.schema_version) {
+        if !(VERSION_WITH_NO_IMPORT..=SCHEMA_VERSION).contains(&metadata.schema_version) {
             return Err(PartFileError::UnsupportedVersion(metadata.schema_version));
         }
 
         let (history, design, section_choices) = design::read(&mut archive)?;
         let import = history.import();
-        if import.is_some() && metadata.schema_version == VERSION_WITH_NO_IMPORT {
+        let least = match import {
+            _ if history.has_marks() => SCHEMA_VERSION,
+            Some(_) => VERSION_WITH_AN_IMPORT,
+            None => VERSION_WITH_NO_IMPORT,
+        };
+        if metadata.schema_version < least {
             return Err(PartFileError::BrokenDesign);
+        }
+        // The marks may all be gone by the next save.
+        if metadata.schema_version == SCHEMA_VERSION {
+            metadata.schema_version = match import {
+                Some(_) => VERSION_WITH_AN_IMPORT,
+                None => VERSION_WITH_NO_IMPORT,
+            };
         }
         let texts = design.iter().map(String::as_bytes);
         let print: Vec<&[u8]> = texts.chain(import.map(Import::bytes)).collect();
-        let state = match geometry_cache::read(&mut archive, &print) {
+        // What is read otherwise than it was recorded is known by replaying.
+        let cached = geometry_cache::read(&mut archive, &print);
+        let state = match cached.filter(|_| history.is_read_as_recorded()) {
             Some(mut cached) => {
                 cached.read_variables(&history);
                 cached

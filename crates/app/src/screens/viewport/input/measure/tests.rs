@@ -244,8 +244,8 @@ fn ends_of_the_trait(document: &PartDocument) -> [DVec2; 2] {
 fn dimension_steps(document: &PartDocument) -> usize {
     document
         .history
-        .applied_operations()
-        .iter()
+        .in_effect()
+        .map(|(_, operation)| operation)
         .filter(|operation| matches!(operation, Operation::SetDimension { .. }))
         .count()
 }
@@ -684,7 +684,7 @@ fn a_rounded_corner() -> PartDocument {
 fn a_dimension_from_a_cut_s_point_is_one_step_with_the_point_it_hangs() {
     for mode in [DimensionMode::Auto, DimensionMode::PointToPoint] {
         let mut document = a_rounded_corner();
-        let steps = document.history.applied_operations().len();
+        let steps = document.history.in_effect().count();
         let points = document.sketches()[0].points().len();
         let mut editor = SketchEditor {
             dimension_mode: mode,
@@ -726,7 +726,7 @@ fn a_dimension_from_a_cut_s_point_is_one_step_with_the_point_it_hangs() {
             laid.value
         );
         assert_eq!(
-            document.history.applied_operations().len(),
+            document.history.in_effect().count(),
             steps + 1,
             "{mode:?}: one step"
         );

@@ -5,6 +5,7 @@ use crate::lang::Catalogue;
 use crate::screens::blend::BlendState;
 use crate::screens::blend_row::blend_row;
 use crate::screens::extrusion::ExtrusionState;
+use crate::screens::part_tree::state::Selected;
 use crate::screens::sketch::SketchEditor;
 use crate::ui::icon;
 use crate::ui::logo::logo;
@@ -16,8 +17,9 @@ use crate::ui::tool_button::{
 };
 use crate::wording::{command as wording, shortcuts, toolbar::group};
 
+use super::answering::Answering;
 use super::icons;
-use super::state::{Context, Ribbon, active, enabled, icon, label};
+use super::state::{Context, Ribbon, active, icon, label};
 
 mod groups;
 mod split;
@@ -42,8 +44,9 @@ impl Drawn<'_> {
         settings: &'a Settings,
         lang: &'a Catalogue,
         (section_on, read_whole): (bool, bool),
-    ) -> Context<'a> {
-        Context {
+        block: Option<Selected>,
+    ) -> Answering<'a> {
+        let context = Context {
             settings,
             document: self.document,
             editor: self.editor,
@@ -52,7 +55,8 @@ impl Drawn<'_> {
             section_on,
             blend: self.blend,
             read_whole,
-        }
+        };
+        Answering { context, block }
     }
 }
 
@@ -171,7 +175,12 @@ impl Ribbon {
         let header_width = self.header(ui, layout, &mut asked, side, lang);
         ui.separator();
 
-        let state = drawn.context(settings, lang, (self.section_on, self.reads_matter));
+        let state = drawn.context(
+            settings,
+            lang,
+            (self.section_on, self.reads_matter),
+            self.block_selected,
+        );
 
         // The open tab, then whatever sits at the top level outside any group. A
         // button's own label must never wrap: a row that no longer fits the widest
@@ -285,7 +294,7 @@ fn menu(
     ui: &mut egui::Ui,
     name: &str,
     items: &[Item],
-    state: &Context<'_>,
+    state: &Answering<'_>,
     asked: &mut Vec<Command>,
 ) {
     sub_menu(ui, &group(state.lang, name), |ui| {
@@ -312,7 +321,7 @@ enum Shown {
 fn button(
     ui: &mut egui::Ui,
     command: Command,
-    state: &Context<'_>,
+    state: &Answering<'_>,
     asked: &mut Vec<Command>,
     shown: Shown,
 ) {
@@ -321,7 +330,7 @@ fn button(
     named_button(ui, command, &name, key.as_deref(), state, asked, shown);
 }
 
-fn key_of(command: Command, state: &Context<'_>) -> Option<String> {
+fn key_of(command: Command, state: &Answering<'_>) -> Option<String> {
     state
         .settings
         .shortcuts
@@ -335,7 +344,7 @@ fn named_button(
     command: Command,
     name: &str,
     key: Option<&str>,
-    state: &Context<'_>,
+    state: &Answering<'_>,
     asked: &mut Vec<Command>,
     shown: Shown,
 ) -> egui::Response {
@@ -344,7 +353,7 @@ fn named_button(
         Some(_) => None,
     }
     .unwrap_or_else(|| wording::hint(state.lang, command));
-    let pressable = enabled(command, state);
+    let pressable = state.is_enabled(command);
     let on = active(command, state);
     let worn = icon(command, state);
 
@@ -370,7 +379,10 @@ fn named_button(
     if response.clicked() {
         asked.push(command);
     }
-    response
+    match wording::why_not(state.lang, command, &state.document.history) {
+        Some(why) => response.on_disabled_hover_text(why),
+        None => response,
+    }
 }
 
 #[cfg(test)]

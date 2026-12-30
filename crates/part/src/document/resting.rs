@@ -27,7 +27,7 @@ impl PartDocument {
     pub fn rests_on(&self, step: u32) -> RestsOn {
         let mut rests = RestsOn::default();
         let opened = self.history.place_opened_by(step);
-        if opened.is_none() || !self.history.in_effect(step) {
+        if opened.is_none() || !self.history.is_in_effect(step) {
             return rests;
         }
         let mut left = vec![step];
@@ -90,7 +90,7 @@ impl PartDocument {
             .iter()
             .filter(|step| step.kind().is_matter())
             .filter_map(|step| step.operations().first().copied())
-            .filter(|number| self.history.in_effect(*number))
+            .filter(|number| self.history.is_in_effect(*number))
     }
 
     /// What the section opened by that number was last changed to, when it was.
@@ -106,14 +106,15 @@ impl PartDocument {
 
     /// The operations in effect under the step of that number.
     fn operations_under(&self, step: u32) -> Vec<&Operation> {
-        let applied = self.history.applied_operations();
         let Some(place) = self.history.place_opened_by(step) else {
             return Vec::new();
         };
         self.history.steps()[place]
             .operations()
             .iter()
-            .filter_map(|number| applied.get(self.history.position_of(*number)?))
+            .filter_map(|number| self.history.position_of(*number))
+            .filter(|position| !self.history.is_undone(*position))
+            .map(|position| &self.history.operations()[position])
             .collect()
     }
 

@@ -8,13 +8,19 @@
 //! undone ones included; any other action keeps the name the history has
 //! always given it.
 
-use larissa_part::history::{BlendShape, Operation, PointRef, StepKind};
-use larissa_part::{Formula, PartDocument, Variables};
+use std::collections::HashMap;
+
+use larissa_part::history::{BlendShape, Line, Listed, Operation, PointRef, StepKind};
+use larissa_part::{Formula, KeptOff, PartDocument, Variables};
 
 use super::volumes::{mode_key, volume_name};
 use super::{experimental, held, mark, numbered};
 use crate::lang::Catalogue;
 use crate::wording::{self, dimension, formula};
+
+mod blocks;
+mod ticks;
+pub use blocks::{Block, BlockLine, Blocks, Selected, moved_by};
 
 /// One action of the history.
 #[derive(Clone, Debug, PartialEq)]
@@ -22,13 +28,16 @@ pub struct HistoryLine {
     pub number: usize,
     pub name: String,
     pub detail: String,
-    /// Taken back by an undo or a rewind, and still there to be redone.
+    /// Taken back by an undo or a rewind.
     pub undone: bool,
+    /// Undone for good: no click brings it back.
+    pub gone: bool,
     /// The part stands just after this action, the sections kept right after
     /// it included.
     pub current: bool,
-    /// How many operations stand applied once the part is put back to just
-    /// after this action, the sections kept right after it still in effect.
+    /// Where the part is put back to stand just after this action, the sections
+    /// kept right after it still in effect: what `PartDocument::stand_after`
+    /// takes.
     pub back_to: usize,
     /// The sketch this action started, which a sketch's line offers to reopen;
     /// none once undone, when there is no sketch left to reopen.
@@ -48,7 +57,17 @@ pub struct HistoryLine {
 pub struct History {
     /// How many actions the list holds, undone ones included.
     pub actions: String,
+    /// In the order they were done.
     pub lines: Vec<HistoryLine>,
+    /// The list as it is shown.
+    pub entries: Vec<Entry>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Entry {
+    /// By its place in `lines`.
+    Line(usize),
+    Block(Block),
 }
 
 impl History {
@@ -56,11 +75,20 @@ impl History {
         let variables = document.variables();
         let experimental = experimental(document, lang);
         let kept = document.kept_off();
-        let (mut sketches, mut volumes) = (0, 0);
+        let ranks = ranks(document);
         let mut lines = Vec::new();
-        for line in document.history.lines() {
+        let (listed, entries) = listed(document, &kept, lang);
+        for line in listed {
             let step = line.position;
             let operation = &document.history.operations()[step];
+            // What is drawn is told as it stands, under the ranks things have.
+            let number = document.history.number_at(step);
+            let read = number.and_then(|number| document.read_as(number));
+            let operation = match read.filter(|read| read.edits().is_some()) {
+                Some(read) => read,
+                None => operation,
+            };
+            let rank = ranks.get(&step).copied().unwrap_or_default();
             let started = matches!(
                 operation,
                 Operation::CreateSketch { .. } | Operation::CreateSketchOnSection { .. }
@@ -68,18 +96,15 @@ impl History {
             let mut blend = None;
             let (name, detail) = match operation {
                 Operation::CreateSketch { plane, on } => {
-                    sketches += 1;
                     let laid = wording::history::laid_on(lang, plane, on);
-                    (wording::sketch::name(lang, document, sketches - 1), laid)
+                    (wording::sketch::name(lang, document, rank), laid)
                 }
                 Operation::CreateSketchOnSection { section, .. } => {
-                    sketches += 1;
                     let cut = numbered(lang, "part_tree.section", section + 1);
-                    (wording::sketch::name(lang, document, sketches - 1), cut)
+                    (wording::sketch::name(lang, document, rank), cut)
                 }
                 Operation::Extrude { .. } | Operation::Revolve { .. } => {
-                    volumes += 1;
-                    let name = volume_name(lang, operation, volumes).unwrap_or_default();
+                    let name = volume_name(lang, operation, rank + 1).unwrap_or_default();
                     (name, matter(lang, variables, operation))
                 }
                 Operation::Blend { size, .. } => {
@@ -127,9 +152,10 @@ impl History {
                 name,
                 detail,
                 undone: line.undone,
+                gone: document.history.is_undone_for_good(step),
                 current: line.current,
                 back_to: line.back_to,
-                sketch: (started && !line.undone).then(|| sketches - 1),
+                sketch: (started && !line.undone).then_some(rank),
                 blend,
                 capped: document
                     .history
@@ -147,7 +173,11 @@ impl History {
             });
         }
         let actions = counted(lang, lines.len());
-        Self { actions, lines }
+        Self {
+            actions,
+            lines,
+            entries,
+        }
     }
 
     /// What the folded header reads, « N actions », worked out without
@@ -156,6 +186,49 @@ impl History {
         let count = document.history.lines().count();
         (count > 0).then(|| counted(lang, count))
     }
+}
+
+/// The lines in the order they were done, and how the list shows them.
+fn listed(document: &PartDocument, kept: &KeptOff, lang: &Catalogue) -> (Vec<Line>, Vec<Entry>) {
+    let done = &document.history;
+    if done.tasks().is_empty() {
+        let lines: Vec<Line> = done.lines().collect();
+        let entries = (0..lines.len()).map(Entry::Line).collect();
+        return (lines, entries);
+    }
+    let mut lines = Vec::new();
+    let entries = done.listed().into_iter().map(|one| match one {
+        Listed::Line(line) => {
+            let entry = Entry::Line(line.number - 1);
+            lines.push(line);
+            entry
+        }
+        Listed::Block(block) => {
+            let entry = Entry::Block(Block::of(document, &block, kept, lang));
+            lines.extend(block.lines);
+            entry
+        }
+    });
+    let entries = entries.collect();
+    lines.sort_by_key(|line| line.number);
+    (lines, entries)
+}
+
+/// The rank of each sketch among the sketches and of each volume among the
+/// volumes, by its place in the list, undone ones and those with no line
+/// included.
+pub(super) fn ranks(document: &PartDocument) -> HashMap<usize, usize> {
+    let (mut sketches, mut volumes) = (0.., 0..);
+    let operations = document.history.operations().iter().enumerate();
+    let ranked = operations.filter_map(|(step, operation)| {
+        let rank = match StepKind::opened_by(operation)? {
+            StepKind::Sketch => sketches.next(),
+            StepKind::Extrusion | StepKind::Revolution => volumes.next(),
+            _ => None,
+        };
+        Some((step, rank?))
+    });
+    ranked.collect()
 }
 
 fn counted(lang: &Catalogue, count: usize) -> String {

@@ -62,6 +62,8 @@ Back to the [crate page](README.md).
 | An area cut along a line into its sides, arcs cut as arcs, for a turn about an axis running through it | `sketch/src/regions/across.rs` | `Sketch::pieces_across` |
 | How finely the drawing holds its rules: the distance below which it cannot tell two places apart | `sketch/src/resolution.rs` | `Sketch::resolution` |
 | Which side of a line a corner lies on, read exactly, for cutting an area into triangles | `sketch/src/regions/side.rs` | `side`, `Side` |
+| What a rule, a value or an area names of a drawing, each name said another way in one walk | `sketch/src/named.rs` | `Named::renamed`, `RankOf` |
+| How many places a drawing took, and whether what has one was erased | `sketch/src/places.rs` | `Sketch::places`, `is_erased` |
 | Naming an area by the curves that bound it, and finding it again | `sketch/src/naming.rs` | `CurveId`, `Area`, `Standing`, `Became`, `area_under` |
 | Whether an area lies on the same side of its curves as another did, which tells the two areas across a curve apart | `sketch/src/regions/beside.rs` | `Region::lies_beside_as` |
 | Which of the four angles of two lines, or of a line and an axis, measures a value | `sketch/src/quarters.rs` | `Sketch::angle_drawn_at` |

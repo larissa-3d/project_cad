@@ -68,7 +68,7 @@ pub fn what(lang: &Catalogue, document: &PartDocument, held: Hold) -> String {
 }
 
 /// The name on the step's row, or on its line when it has no row.
-fn in_the_tree(lang: &Catalogue, document: &PartDocument, step: u32) -> String {
+pub(super) fn in_the_tree(lang: &Catalogue, document: &PartDocument, step: u32) -> String {
     match named(document, step) {
         Named::Sketch(number) => sketch::numbered(lang, number),
         Named::Extrusion(rank) => ranked(lang, "part_tree.extrusion", rank),

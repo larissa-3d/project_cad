@@ -93,7 +93,7 @@ fn number_of(document: &PartDocument, step: usize) -> u32 {
     let number = document.history.number_at(step).expect("a step there");
     assert!(
         matches!(
-            document.history.applied_operations().get(step),
+            document.history.operations().get(step),
             Some(Operation::Extrude { .. })
         ),
         "the fixture wants a volume at step {step}",
@@ -400,7 +400,7 @@ fn a_bored_turn() -> (PartDocument, u32, u32) {
     let turned = |step: usize| {
         assert!(
             matches!(
-                document.history.applied_operations().get(step),
+                document.history.operations().get(step),
                 Some(Operation::Revolve { .. })
             ),
             "the fixture wants a revolution at step {step}",

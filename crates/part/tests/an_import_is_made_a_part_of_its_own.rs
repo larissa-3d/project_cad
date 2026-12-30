@@ -52,6 +52,7 @@
 //!   dropped by what is drawn after an undo, it would leave a part that has
 //!   lost its STEP file —
 //!   `an_import_is_neither_undone_nor_rewound_past`,
+//!   `an_import_a_model_made_is_not_taken_back_with_its_block` (#1436),
 //!   `a_step_undone_then_another_drawn_leaves_the_import_first`,
 //!   `a_part_undone_to_its_import_then_saved_still_holds_its_step_file`;
 //!   put in further down, it would leave a file that does not open again, over
@@ -103,7 +104,7 @@
 //!   memory
 
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::f64::consts::PI;
 use std::io::{Cursor, Read, Write};
 use std::path::{Path, PathBuf};
@@ -114,7 +115,7 @@ use larissa_part::history::{
     BlendShape, ExtrusionMode, FaceAnchor, Operation, PointRef, Step, StepKind,
 };
 use larissa_part::{
-    DimensionOutcome, Entry, FileError, Files, Folders, Formula, NotEditable, Outcome,
+    DimensionOutcome, Entry, FileError, Files, Folders, Formula, NotEditable, NotMoved, Outcome,
     PartDocument, PartFileError, PartState, VariableChange, VariableId, library,
 };
 use larissa_sketch::{DimensionTarget, LengthOutcome, SegmentId, WorkPlane};
@@ -384,6 +385,35 @@ fn an_import_is_neither_undone_nor_rewound_past() {
         "the sketch undone cannot be redone"
     );
 }
+
+#[test]
+fn an_import_a_model_made_is_not_taken_back_with_its_block() {
+    let mut part = on_the_box_with_a_hole();
+    draw_a_rectangle(&mut part);
+    part.history.sign_as_a_model(0);
+    let task: BTreeSet<u32> = part.history.tasks()[0].operations.iter().copied().collect();
+    assert_eq!(task.len(), 3, "the import is of the block: {task:?}");
+
+    for (way, takes) in [
+        ("taken back", PartDocument::take_back as TakesBack),
+        ("all the same", PartDocument::take_back_all_the_same),
+    ] {
+        let mut part = part.clone();
+        assert_eq!(takes(&mut part, &task), Ok(()), "{way}");
+        assert_eq!(part.history.in_effect().count(), 1, "{way}: the import");
+        assert_is_the_box_with_a_hole(part.body(), way);
+        assert!(!part.history.can_undo(), "{way}: undo is offered on it");
+        assert_eq!(
+            takes(&mut part, &task),
+            Err(NotMoved::Nothing),
+            "{way} twice"
+        );
+        assert_eq!(part.put_back(&task), Ok(()), "{way}, put back");
+        assert_eq!(part.history.in_effect().count(), 3, "{way}, put back");
+    }
+}
+
+type TakesBack = fn(&mut PartDocument, &BTreeSet<u32>) -> Result<(), NotMoved>;
 
 #[test]
 fn a_step_undone_then_another_drawn_leaves_the_import_first() {
@@ -658,7 +688,7 @@ fn a_part_with_an_import_says_version_2_and_one_without_says_version_1() {
             );
         }
 
-        for unknown in [0, 3] {
+        for unknown in [0, 4] {
             let files = written(&part, SAVED);
             altered(&files, |entries| {
                 alter_json(entries, METADATA_ENTRY, |metadata| {

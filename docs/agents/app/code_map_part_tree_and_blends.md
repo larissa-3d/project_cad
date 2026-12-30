@@ -67,8 +67,25 @@ Back to the [crate page](README.md).
   between frames in `part_tree/view.rs`)
   File: `app/src/screens/part_tree/state/history.rs`, `app/src/screens/part_tree/view/history.rs`,
   `app/src/panels.rs`
-  Way in: `History::of`, over `larissa_part`'s `History::lines`, `HistoryLine`; `history`;
+  Way in: `History::of`, over `larissa_part`'s `History::lines` and `listed`, `HistoryLine`, `Entry`; `history`;
   `TreeAction::ToggleHistory`, `RewindTo`, `EditBlend`
+- What a model did in one task, one block of that list: its title unfolded and selected by a click,
+  « Tout annuler » and « Remettre » under it, dimmed once nothing of it is in effect; selected, undo
+  and redo are its own first, until the user records or undoes something of their own; « réservé »
+  on it folded; a refusal said in the title bar (#1436)
+  File: `app/src/screens/part_tree/state/history/blocks.rs`,
+  `app/src/screens/part_tree/view/history/blocks.rs`, `app/src/commands/going_back.rs`,
+  `app/src/screens/ribbon/answering.rs`, `app/src/wording/block.rs`
+  Way in: `Block`, `Blocks` (`ViewportState::blocks`), `selected`, `out_of_sight`, `moved_by`;
+  `go_back`, `move_a_task`; `Answering::is_enabled`; `TreeAction::ClickBlock`, `TakeBack`, `PutBack`;
+  `app/tests/a_model_s_block_in_the_history.rs`
+- The lines of a block ticked to be kept, with what they need; and the question asked when something
+  rests on what would go, worked out again when the part changes under it (#1436)
+  File: `app/src/screens/part_tree/state/history/ticks.rs`, `app/src/ui/keep_box.rs`,
+  `app/src/screens/rested_on/`, `app/src/commands/going_back.rs`, `app/src/wording/block.rs`
+  Way in: `Ticks`, `Blocks::tick`, `box_of`, `keeps_all`; `keep_box`; `RestedOn::of`, `followed`,
+  `Answer`; `ask_what_rests_on_a_task`; `TreeAction::Keep`;
+  `app/tests/keeping_a_part_of_a_model_s_task.rs`, `app/tests/what_the_ticks_of_a_block_cost.rs`
 - The step reader of the Part panel: one box per key step of the history, those applied, in the
   part's order — the import a part is made from, each sketch, each volume, each section kept —, the
   rank of a box being the rank of its key step, named as their rows are, each wearing the level of

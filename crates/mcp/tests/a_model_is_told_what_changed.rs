@@ -41,8 +41,11 @@
 //!   unheard: what changed is told once, and neither side holds anything —
 //!   `a_step_taken_back_while_its_release_is_unheard_is_held_by_nobody`
 //! - `what_no_answer_told_is_told_by_the_next`: lost, given up or called off
-//! - what the model would redo is no more what it undid —
-//!   `what_can_be_redone_is_of_what_the_model_knows`
+//! - what the user did since the model undid something is told before it redoes
+//!   it, and leaves it to be redone —
+//!   `a_redo_waits_for_what_the_user_did_to_be_told`, which was
+//!   `what_can_be_redone_is_of_what_the_model_knows` before #1436, when what the
+//!   user did took the place of it
 //! - `a_file_written_again_as_it_was_refuses_nothing`
 //! - in every report, and up at every change alone —
 //!   `every_report_says_the_version`
@@ -58,7 +61,8 @@
 //!   `what_only_looks_says_what_the_user_changed`
 //! - a step taken back, then the part changed, is one refusal that says both —
 //!   `taken_back_then_changed_is_told_by_one_refusal`
-//! - `the_model_s_own_changes_are_never_refused`
+//! - `the_model_s_own_changes_are_never_refused`, on a part all of its own: it
+//!   goes back over nothing of the user's (#1436)
 //! - with a step held, a change further down is a note and no refusal —
 //!   `under_a_hold_a_change_further_down_goes_through_with_a_note`; one before
 //!   what is held, which may move what the names are of, is refused —
@@ -77,7 +81,7 @@ use an_application_running::by_hand::{
     a_circle_at, a_circle_in, a_move_of_a_corner, a_variable, an_extrusion_raised_to, an_undo,
 };
 use an_application_running::either_place::{
-    Placed, a_plate_a_square_and_a_slab, answer_of, everywhere, working_at,
+    Placed, a_plate_a_square_and_a_slab, a_plate_and_a_square, answer_of, everywhere, working_at,
 };
 use an_application_running::{AnApplication, Next, in_a_file, on_the_screen, says, sentence};
 use larissa_mcp::{Busy, Refusal, Report};
@@ -304,12 +308,12 @@ fn taken_back_then_changed_is_told_by_one_refusal() {
 
 #[test]
 fn the_model_s_own_changes_are_never_refused() {
-    for mut placed in everywhere(a_plate_a_square_and_a_slab) {
+    for mut placed in everywhere(a_plate_and_a_square) {
         for (name, arguments) in [
             ("draw_circle", a_circle(2)),
             ("undo", json!({"times": 2})),
             ("redo", json!({})),
-            ("go_back_to_step", json!({"step": 5})),
+            ("go_back_to_step", json!({"step": 4})),
             ("hold", json!({"step": "sketch 2"})),
             ("draw_circle", a_circle(2)),
             ("save_section", json!({"plane": "xy", "distance": 5.0})),
@@ -545,7 +549,7 @@ impl Order {
             true => self.application.part(),
             false => self.made.in_the_file(),
         };
-        part.history.applied()
+        part.history.in_effect().count()
     }
 
     fn sketches(&mut self) -> Result<Report, Refusal> {
@@ -898,8 +902,9 @@ fn what_no_answer_told_is_told_by_the_next() {
 }
 
 #[test]
-fn what_can_be_redone_is_of_what_the_model_knows() {
+fn a_redo_waits_for_what_the_user_did_to_be_told() {
     for mut placed in everywhere(a_plate_a_square_and_a_slab) {
+        placed.done("draw_circle", a_circle(2));
         placed.done("undo", json!({}));
         placed.by_hand(a_circle_in(2));
         placed.by_hand(an_undo);
@@ -907,7 +912,11 @@ fn what_can_be_redone_is_of_what_the_model_knows() {
         let said = placed.refused("redo", json!({}));
 
         says(&said, &["circle, sketch 3"]);
-        assert_eq!(placed.part().history.applied(), 7, "{}", placed.place());
+        let redone = placed.done("redo", json!({}));
+        let expected = json!([{"kind": "circle", "step": 9}]);
+        assert_eq!(answer_of(&redone)["redone"], expected, "{}", placed.place());
+        let circles = placed.part().sketches()[1].live_circles().count();
+        assert_eq!(circles, 1, "{}: the model's own", placed.place());
     }
 }
 

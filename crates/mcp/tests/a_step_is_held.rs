@@ -293,9 +293,10 @@ fn a_hold_ends_with_its_step() {
     for mut placed in everywhere(a_plate_and_a_square) {
         placed.holds("sketch 2");
 
-        let undone = placed.done("undo", json!({"times": 2}));
+        // An undo stays in the task of the hold, where nothing was done yet.
+        let gone_back = placed.done("go_back_to_step", json!({"step": 3}));
 
-        assert_eq!(working_at(&undone), Value::Null, "{}", placed.place());
+        assert_eq!(working_at(&gone_back), Value::Null, "{}", placed.place());
         placed.done("start_sketch", json!({"plane": "xz"}));
         assert_eq!(placed.order(), [0, 2, 3], "{}", placed.place());
         let said = placed.refused("release", json!({}));
@@ -348,7 +349,7 @@ fn a_hold_laid_on_a_screen_ends_with_the_part_on_it() {
                 true => application.part(),
                 false => made.in_the_file(),
             };
-            assert_eq!(part().history.applied(), 8, "refused, and done");
+            assert_eq!(part().history.in_effect().count(), 8, "refused, and done");
             assert!(part().holders().is_empty(), "laid again");
             let after = model.done("start_sketch", json!({"plane": "xz"}));
             assert_eq!(working_at(&after), Value::Null);
@@ -449,7 +450,7 @@ fn a_hold_is_written_in_no_file() {
                 application.closes_the_part(&placed.model.disk);
             }
             let read = placed.model.in_the_file();
-            assert_eq!(read.history.applied(), 9, "{}", placed.place());
+            assert_eq!(read.history.in_effect().count(), 9, "{}", placed.place());
             assert!(read.holders().is_empty(), "{held} is read back");
         }
     }
@@ -681,7 +682,7 @@ fn a_release_unheard_refuses_nothing_once_the_part_is_closed() {
                 true => application.part(),
                 false => made.in_the_file(),
             };
-            assert_eq!(part.history.applied(), 9, "back: {comes_back}");
+            assert_eq!(part.history.in_effect().count(), 9, "back: {comes_back}");
             assert!(part.holders().is_empty(), "back: {comes_back}");
         }
     }

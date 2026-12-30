@@ -21,7 +21,10 @@ impl PartDocument {
     /// The values the circular pattern of that number has now: those of its
     /// latest change in effect, or the ones it was laid with.
     pub fn pattern_as_it_stands(&self, number: u32) -> Option<PatternChange> {
-        self.history.pattern_as_it_stands(number)
+        let given = self.history.given_to_the_pattern(number).into_iter();
+        let mut done = given.filter(|(by, _)| !self.state.replay.waiting.contains(by));
+        let (by, operation) = done.next()?;
+        PatternChange::of(number, self.read_as(by).unwrap_or(operation))
     }
 
     /// The circular pattern an element still drawn is a copy of, a point one

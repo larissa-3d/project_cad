@@ -135,8 +135,8 @@ Back to the [index](../README.md).
   part without that step.
 - A step number is the line of the history panel, always read off `steps::of`,
   never off the count of operations: a section and a change of a circular
-  pattern take no line and shift none. `undo` and `redo` still go one operation
-  at a time, those included.
+  pattern take no line and shift none. `undo` and `redo` go over its own
+  operations ([more](holding_a_step.md)).
 - A section is no step. Its number is its rank among the sections ever made,
   and one a sketch lies on is deleted only with `leave_sketches`.
 - `measure` answers in millimetres, the scale of the part applied to the matter

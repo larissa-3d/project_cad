@@ -4,7 +4,7 @@
 
 use std::cell::OnceCell;
 
-use larissa_part::history::StepKind;
+use larissa_part::history::{Line, StepKind};
 use larissa_part::{Holder, Operation, Outcome, PartDocument, Refused, VariableChange};
 
 use crate::consequences::{self, Consequences};
@@ -121,22 +121,78 @@ impl<'a> Attempt<'a> {
         Ok(())
     }
 
-    /// Goes back, or forward again, to the part after that many steps, and
-    /// says how many it stands at: a part never goes back past its import. With
-    /// a step held, never over what the user did elsewhere.
-    pub fn go_to(&mut self, applied: usize) -> Result<usize, Refusal> {
-        let from = self.document.history.applied();
-        self.crosses_nothing_of_the_user_s(from, applied)?;
-        self.document.rewind_to(applied);
+    /// Takes back the last things models did, that many, and says where each
+    /// stands; the user's work stays, wherever it is.
+    pub fn undo(&mut self, times: usize) -> Result<Vec<usize>, Refusal> {
+        let history = &self.document.history;
+        let going: Vec<usize> = history.left_to_undo().take(times).collect();
+        if going.len() < times {
+            return Err(Refusal::NotSoFarBack {
+                asked: times,
+                possible: going.len(),
+            });
+        }
+        self.document.undo_the_last(times);
+        self.moved_over(&[])?;
+        Ok(going)
+    }
+
+    /// Does again the first thing a model undid, and says where it stands.
+    pub fn redo(&mut self) -> Result<usize, Refusal> {
+        let history = &self.document.history;
+        let Some(next) = history.next_to_redo() else {
+            let mut listed = 0..history.operations().len();
+            return Err(
+                match listed.rfind(|place| {
+                    history.is_undone_by_the_user(*place) || history.is_taken_back(*place)
+                }) {
+                    Some(place) => Unheld::UndoneByTheUser(self.line(place)).into(),
+                    None => Refusal::NothingToRedo,
+                },
+            );
+        };
+        self.document.redo();
+        self.moved_over(&[next])?;
+        Ok(next)
+    }
+
+    /// Goes back, or forward again, to the part as it stood just after that line,
+    /// and never over what the user did or undid.
+    pub fn go_to(&mut self, line: Line) -> Result<(), Refusal> {
+        let (history, place) = (&self.document.history, line.back_to);
+        if history.is_out_with_its_task(line.position) {
+            return Err(Unheld::UndoneByTheUser(self.line(line.position)).into());
+        }
+        let crossed = history.crossed_going_to(place);
+        let (back, brought): (Vec<usize>, Vec<usize>) =
+            crossed.iter().partition(|crossed| **crossed >= place);
+        let is_the_user_s = |place: &&usize| !history.is_by_a_model(**place);
+        if let Some(done) = back.iter().rfind(is_the_user_s) {
+            return Err(Unheld::DoneByTheUser(self.line(*done)).into());
+        }
+        let undone = |place: &&usize| history.is_undone_by_the_user(**place);
+        if let Some(undone) = brought.iter().find(undone) {
+            return Err(Unheld::UndoneByTheUser(self.line(*undone)).into());
+        }
+        self.document.rewind_to(place);
+        self.moved_over(&brought)
+    }
+
+    /// What is held once the part went back or forward, which `brought` back
+    /// what stands at those places.
+    fn moved_over(&mut self, brought: &[usize]) -> Result<(), Refusal> {
         self.nobody_holds_it()?;
         self.here.take();
-        let now = self.document.history.applied();
         let held = self.held.take();
         self.held = held.and_then(|held| held.still_in(&self.document));
-        for position in from..now {
-            self.holds_again(position);
+        for position in brought {
+            self.holds_again(*position);
         }
-        Ok(now)
+        Ok(())
+    }
+
+    fn line(&self, position: usize) -> String {
+        describing::lines_between(&self.document, position..position + 1, None).join(", ")
     }
 
     /// A step done again right where the work goes on is held again.
@@ -154,34 +210,6 @@ impl<'a> Attempt<'a> {
         let held = self.held.as_mut();
         if let Some(held) = held.filter(|held| !held.holds(step) && is_next(held)) {
             held.joined_by(step);
-        }
-    }
-
-    fn crosses_nothing_of_the_user_s(&self, from: usize, to: usize) -> Result<(), Refusal> {
-        let Some(held @ Held::Steps(_)) = &self.held else {
-            return Ok(());
-        };
-        let history = &self.document.history;
-        let is_elsewhere = |position: &usize| {
-            let number = history.number_at(*position);
-            let step = number.and_then(|number| self.document.step_of(number));
-            !history.is_by_a_model(*position) && !step.is_some_and(|step| held.holds(step))
-        };
-        let line = |position: usize| {
-            let lines = describing::lines_between(&self.document, position..position + 1, None);
-            lines.join(", ")
-        };
-        let end = to.min(history.operations().len());
-        if let Some(position) = (to..from).rev().find(is_elsewhere) {
-            return Err(Unheld::DoneByTheUser {
-                line: line(position),
-                possible: from - 1 - position,
-            }
-            .into());
-        }
-        match (from..end).find(is_elsewhere) {
-            Some(position) => Err(Unheld::UndoneByTheUser(line(position)).into()),
-            None => Ok(()),
         }
     }
 
@@ -224,9 +252,7 @@ impl<'a> Attempt<'a> {
                 besides: Consequences::default(),
             };
         }
-        // From what is in effect rather than from the end of the list, which
-        // held what had been undone until the first operation dropped it.
-        let opened = self.before.history.applied();
+        let opened = self.before.history.mark();
         self.document.history.fold_into_one_gesture(opened);
         self.document.history.sign_as_a_model(opened);
         let besides = consequences::between(self.before, &self.document, || self.document());

@@ -2,11 +2,12 @@
 //! worked out against the part's variables every time the part is rebuilt —
 //! which is what lets a chamfer or a pattern follow a variable.
 
-use larissa_sketch::{Chamfer, Repeats};
+use larissa_sketch::{Chamfer, DimensionTarget, Repeats};
 use serde::{Deserialize, Serialize};
 
 use super::Operation;
 use crate::formula::Formula;
+use crate::variables::{VariableChange, VariableId};
 
 impl Operation {
     /// Every size a step or a tool was written with, gestures opened up.
@@ -31,6 +32,39 @@ impl Operation {
                 vec![&along.step, &along.count, &across.step, &across.count]
             }
             _ => Vec::new(),
+        }
+    }
+
+    /// Every variable it names: in a size, a value set on a drawing included, or
+    /// to change it.
+    pub(crate) fn variables_named(&self) -> Vec<VariableId> {
+        match self {
+            Self::Gesture(done) => done.iter().flat_map(Self::variables_named).collect(),
+            Self::EditMatter { to, .. } => to.variables_named(),
+            Self::SetDimension { value, .. } => value.variables(),
+            Self::Variable(VariableChange::Added { formula, .. }) => formula.variables(),
+            Self::Variable(VariableChange::Edited {
+                variable, formula, ..
+            }) => {
+                let mut named = formula.variables();
+                named.push(*variable);
+                named
+            }
+            Self::Variable(VariableChange::Erased { variable }) => vec![*variable],
+            _ => self
+                .sizes()
+                .into_iter()
+                .flat_map(Formula::variables)
+                .collect(),
+        }
+    }
+
+    /// Whether it sets that value of that drawing.
+    pub(crate) fn sets_the_size(&self, of: usize, asked: DimensionTarget) -> bool {
+        match self {
+            Self::Gesture(done) => done.iter().any(|one| one.sets_the_size(of, asked)),
+            Self::SetDimension { sketch, target, .. } => (*sketch, *target) == (of, asked),
+            _ => false,
         }
     }
 

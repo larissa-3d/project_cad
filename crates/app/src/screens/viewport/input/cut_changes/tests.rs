@@ -116,7 +116,12 @@ fn retyping_the_values_of_a_whole_group_changes_it_in_place() {
 
     assert!(
         matches!(
-            context.document.history.applied_operations().last(),
+            context
+                .document
+                .history
+                .in_effect()
+                .map(|(_, operation)| operation)
+                .last(),
             Some(Operation::CutChange(CutChange::Reshape { .. }))
         ),
         "one step that changes the group, not four corners cut again"
@@ -413,7 +418,12 @@ fn a_chamfer_group_clicked_in_the_other_order_is_cut_again_rather_than_retyped()
 
     assert!(
         matches!(
-            context.document.history.applied_operations().last(),
+            context
+                .document
+                .history
+                .in_effect()
+                .map(|(_, operation)| operation)
+                .last(),
             Some(Operation::Chamfer { .. })
         ),
         "the sides named the other way are the ones the new chamfer measures from"
@@ -516,7 +526,12 @@ fn the_second_pair_of_a_point_given_a_fillet_is_laid_beside_the_first_rather_tha
 
     assert!(
         matches!(
-            context.document.history.applied_operations().last(),
+            context
+                .document
+                .history
+                .in_effect()
+                .map(|(_, operation)| operation)
+                .last(),
             Some(Operation::Fillet { .. })
         ),
         "another pair of the point is another corner, not the first one's group"
@@ -596,12 +611,22 @@ fn retyping_a_fillet_on_a_d_whose_end_a_trait_was_drawn_from_reshapes_it() {
 
     assert!(
         matches!(
-            context.document.history.applied_operations().last(),
+            context
+                .document
+                .history
+                .in_effect()
+                .map(|(_, operation)| operation)
+                .last(),
             Some(Operation::CutChange(CutChange::Reshape { .. }))
         ),
         "the value retyped reshapes the fillet in place, rather than laying a new one its \
          crowded corner refuses: {:?}",
-        context.document.history.applied_operations().last()
+        context
+            .document
+            .history
+            .in_effect()
+            .map(|(_, operation)| operation)
+            .last()
     );
     assert_eq!(
         shapes(context.document),
@@ -734,7 +759,7 @@ fn the_swap_sides_panel_s_button_swaps_the_sides() {
     let mut document = a_plate_cut_four_ways();
     let mut editor = holding(vec![Selection::Cut(CornerCutId(0))]);
     let (mut extrusion, lang) = (ExtrusionState::default(), Catalogue::french());
-    let laid_before = document.history.applied_operations().len();
+    let laid_before = document.history.in_effect().count();
     let mut context = SketchContext {
         document: &mut document,
         editor: &mut editor,
@@ -756,7 +781,7 @@ fn the_swap_sides_panel_s_button_swaps_the_sides() {
         "the side the chamfer was measured from first is now the second"
     );
     assert_eq!(
-        document.history.applied_operations().len(),
+        document.history.in_effect().count(),
         laid_before + 1,
         "swapped as one step, undone in one"
     );

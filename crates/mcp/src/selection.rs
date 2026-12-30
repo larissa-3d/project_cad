@@ -150,7 +150,9 @@ fn what_is_meant(arguments: &Value, part: &PartDocument) -> Result<Meant, Refusa
     }
     Ok(match part.raised_as(number) {
         Some(Operation::Blend { .. }) => Meant::PartBefore { step, number },
-        Some(Operation::Extrude { sketch, .. } | Operation::Revolve { sketch, .. }) => {
+        Some(Operation::Extrude { sketch, .. } | Operation::Revolve { sketch, .. })
+            if part.has_sketch(*sketch) =>
+        {
             Meant::Sketch(*sketch)
         }
         _ => Meant::PartAsItStands,

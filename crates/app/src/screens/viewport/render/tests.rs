@@ -3205,7 +3205,7 @@ fn a_block_with_a_hole() -> PartDocument {
         distance: 4.0.into(),
         mode: ExtrusionMode::Cut,
     });
-    let steps = document.history.applied_operations();
+    let steps = document.history.operations();
     assert!(
         matches!(
             steps.get(THE_BLOCK),
@@ -3393,7 +3393,7 @@ fn two_overlapping_blocks() -> PartDocument {
             mode: ExtrusionMode::Add,
         });
     }
-    let steps = document.history.applied_operations();
+    let steps = document.history.operations();
     assert!(
         matches!(steps.get(3), Some(Operation::Extrude { .. }))
             && matches!(steps.get(4), Some(Operation::Extrude { .. })),
@@ -3497,7 +3497,7 @@ fn a_block_and_a_u_beside_it() -> PartDocument {
     });
     assert!(
         matches!(
-            document.history.applied_operations().get(THE_U),
+            document.history.operations().get(THE_U),
             Some(Operation::Extrude { .. })
         ),
         "the fixture wants the U raised at step {THE_U}",

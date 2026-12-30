@@ -29,9 +29,11 @@ const CHEVRON_BOX: f32 = 18.0;
 /// Room for C11's eye, 22 points wide, on every row whether it has one or not,
 /// so that every row of a depth starts on one edge.
 const EYE_COLUMN: f32 = 22.0 + SPACING_S;
+/// How far in the name of a row of no depth starts, and what is set in under it.
+const NAMED_FROM: f32 = EYE_COLUMN + CHEVRON_BOX;
 /// How much taller a row is for its mark, and how far below the row's top the
 /// mark starts, close under the name.
-const MARK: f32 = 10.0;
+pub const MARK: f32 = 10.0;
 const MARK_BELOW: f32 = 21.0;
 
 /// What a row shows. A row folds when it has `unfolded`, and is drawn open or
@@ -154,6 +156,20 @@ pub fn tree_row(ui: &mut Ui, row: TreeRow<'_>) -> Touched {
     }
 }
 
+/// A strip of what an unfolded row of no depth holds: set in under its name, a rule
+/// down from its chevron, for the end of it all to be seen.
+pub fn held_in_the_row(ui: &mut Ui, id: Id, height: f32, add: impl FnOnce(&mut Ui)) {
+    let (whole, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
+    let x = whole.left() + EYE_COLUMN + CHEVRON_BOX / 2.0;
+    let rule = Stroke::new(1.0, BORDER_GROUP);
+    ui.painter().vline(x, whole.y_range(), rule);
+    let inside = UiBuilder::new()
+        .id_salt(id)
+        .max_rect(whole.with_min_x(whole.left() + NAMED_FROM))
+        .layout(Layout::left_to_right(Align::Center));
+    add(&mut ui.new_child(inside));
+}
+
 /// A quiet line at a row's depth, standing for no element.
 pub fn tree_note(ui: &mut Ui, depth: usize, said: &str) {
     ui.horizontal(|ui| {
@@ -216,7 +232,7 @@ fn paint(ui: &Ui, row: &TreeRow<'_>, area: Rect, middle: f32, response: &Respons
         painter.rect_filled(area, RADIUS_BUTTON, fill);
     }
     let ink = match (row.selected, row.dimmed) {
-        (true, _) => ACCENT_AMBER_TEXT,
+        (true, _) => row.ink.unwrap_or(ACCENT_AMBER_TEXT),
         (false, true) => TEXT_QUIET,
         (false, false) => row.ink.unwrap_or(TEXT_PRIMARY),
     };

@@ -15,10 +15,11 @@ use crate::steps;
 fn laid(document: &PartDocument) -> impl Iterator<Item = (usize, &Operation)> {
     document
         .history
-        .applied_operations()
-        .iter()
-        .enumerate()
+        .in_effect()
         .flat_map(|(position, operation)| {
+            let number = document.history.number_at(position);
+            let read = number.and_then(|number| document.read_as(number));
+            let operation = read.unwrap_or(operation);
             let parts = match operation {
                 Operation::Gesture(parts) => parts.as_slice(),
                 alone => std::slice::from_ref(alone),

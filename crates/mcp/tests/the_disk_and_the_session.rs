@@ -130,7 +130,7 @@ fn what_is_no_step_is_kept_when_it_is_written_as_a_command_computes() {
             let what = format!("{what}, a step held: {is_held}");
             let mut model = written_as_it_computes(is_held, does);
             let mut expected = a_block_with_two_sections().in_the_file();
-            let steps = expected.history.applied();
+            let steps = expected.history.in_effect().count();
             does(&mut expected);
 
             let report = model.done("start_sketch", json!({"plane": "xz"}));
@@ -138,7 +138,7 @@ fn what_is_no_step_is_kept_when_it_is_written_as_a_command_computes() {
             assert_eq!(report.made, ["sketch 2"], "{what}");
             assert!(report.notes.is_empty(), "{what}: {report:?}");
             let left = model.in_the_file();
-            assert_eq!(left.history.applied(), steps + 1, "{what}");
+            assert_eq!(left.history.in_effect().count(), steps + 1, "{what}");
             if eyes(&left) != eyes(&expected) {
                 let (left, expected) = (eyes(&left), eyes(&expected));
                 wrong.push(format!("{what}: {left:?}, not {expected:?}"));
@@ -149,7 +149,9 @@ fn what_is_no_step_is_kept_when_it_is_written_as_a_command_computes() {
 
     let mut model = written_as_it_computes(false, |part| {
         part.open_section_by_hand(1);
-        assert!(part.undo(), "the window undoes a step");
+        let steps = part.history.in_effect().count();
+        part.rewind_to(steps - 1);
+        assert_eq!(part.history.in_effect().count(), steps - 1, "a click");
     });
     let said = model.ask("start_sketch", json!({"plane": "xz"}));
     let said = said.expect_err("a step differs").to_string();
@@ -166,7 +168,7 @@ fn a_file_that_changes_at_each_try_is_left_as_the_other_wrote_it() {
         if is_held {
             model.done("hold", json!({"step": "sketch 1"}));
         }
-        let steps = model.in_the_file().history.applied();
+        let steps = model.in_the_file().history.in_effect().count();
         let written = [Some(false), None].map(|eye| {
             is_written_by_the_window(&made, |part| {
                 part.set_section_choice(0, eye);
@@ -194,7 +196,11 @@ fn a_file_that_changes_at_each_try_is_left_as_the_other_wrote_it() {
         let told = serde_json::to_value(&report).expect("a report is written");
         assert_eq!(!told["working_at"].is_null(), is_held, "{told}");
         let after = model.in_the_file();
-        assert_eq!(after.history.applied(), steps + 1, "held: {is_held}");
+        assert_eq!(
+            after.history.in_effect().count(),
+            steps + 1,
+            "held: {is_held}"
+        );
         assert_eq!(eyes(&after), as_the_other_left_it, "held: {is_held}");
     }
 }

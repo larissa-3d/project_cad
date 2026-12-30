@@ -77,8 +77,9 @@ While a model works a pill says so,
 and its « Arrêter » button stops it, until « Laisser continuer » or a new
 conversation, even when the application is closed meanwhile. While it holds a step
 the pill names it, and « Reprendre » gives it back without stopping the model;
-what it holds cannot be changed by hand until then. What was made stays,
-and « Annuler » takes back the last step, whoever made it.
+what it holds cannot be changed by hand until then. What was made stays:
+« Annuler » takes back the user's last change, never the model's, and a click on a
+line of the history goes back over both.
 
 A part that is not on the screen is worked on in its file. Only the first
 application started is reached: a part open in a second one is not to be given to

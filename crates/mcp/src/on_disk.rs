@@ -4,9 +4,12 @@ use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Utc};
-use larissa_part::{FileError, Files, NotMade, PartDocument, PartFileError, Picture, is_a_step};
+use larissa_part::{
+    FileError, Files, Holder, NotMade, PartDocument, PartFileError, Picture, is_a_step,
+};
 
 use crate::file_words::FileWhy;
+use crate::held::Held;
 use crate::not_made_editable::NotMadeEditable;
 use crate::refusal::Refusal;
 
@@ -100,6 +103,15 @@ impl OnDisk {
 
     pub fn mm_per_unit(&self) -> Option<f64> {
         self.mm_per_unit
+    }
+
+    /// Has `by` hold that on the part, or nothing any more. The same again is the
+    /// same hold, and what is done under it one task.
+    pub fn holds(&mut self, by: Holder, held: Option<&Held>) {
+        let laid = held.is_some_and(|held| held.laid_on(&mut self.document, by).is_ok());
+        if !laid {
+            self.document.release(by);
+        }
     }
 
     /// Reads the part again when the file is not what was last seen, and says

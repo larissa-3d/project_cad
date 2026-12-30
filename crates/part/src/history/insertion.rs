@@ -22,8 +22,10 @@ impl History {
         self.drop_what_was_undone();
         let at = self.place_after(key_step);
         let mut step = self.open(kind);
+        let recorded = self.recorded();
         step.record(self.number(operation));
         self.steps.insert(at, step);
+        self.settle_layouts(recorded, None);
     }
 
     /// The numbers of the operations that opened the steps of that kind, in

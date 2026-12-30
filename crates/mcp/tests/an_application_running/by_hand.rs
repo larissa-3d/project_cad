@@ -77,6 +77,20 @@ pub fn an_undo(part: &mut PartDocument) {
     assert!(part.undo(), "the user could not undo");
 }
 
+/// What was done in `later`, a copy of the part worked on since, done to the
+/// part by the user instead.
+pub fn what_was_done_in(later: &PartDocument) -> impl FnOnce(&mut PartDocument) {
+    move |part| {
+        let since = part.history.next_number();
+        let history = &later.history;
+        for (place, operation) in history.operations().iter().enumerate() {
+            if history.number_at(place) >= Some(since) {
+                records(part, operation.clone());
+            }
+        }
+    }
+}
+
 /// What a gesture records; one the part refused would leave the test with
 /// nothing done by hand.
 fn records(part: &mut PartDocument, operation: Operation) {

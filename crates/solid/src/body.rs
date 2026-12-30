@@ -20,6 +20,7 @@ use crate::turning::{Lie, Straight, Turn};
 use caught::quietly;
 use drawn::Drawn;
 use exact::Exact;
+pub use exact::FIRST_PIECE;
 use section::Clipped;
 use turned::{numbers_turned, numbers_turned_whole};
 
@@ -191,6 +192,12 @@ impl Body {
     /// made since it was read.
     pub fn faces_end(&self) -> usize {
         self.whole().map_or(0, Exact::faces_end)
+    }
+
+    /// Where the numbers of the parted pieces end, as [`Body::faces_end`]: the
+    /// next piece a cut parts from a face is given it.
+    pub fn pieces_end(&self) -> usize {
+        self.whole().map_or(FIRST_PIECE, Exact::pieces_end)
     }
 
     /// Moves the faces' count past the numbers a raise of `profile` would

@@ -1,5 +1,5 @@
-//! A question asked in a modal, answered by one of two buttons, a choice to
-//! make before answering when it has one.
+//! A question asked in a modal, answered by one of its buttons, a choice
+//! to make before answering when it has one.
 
 use crate::ui::segmented::{Segment, segmented};
 
@@ -15,6 +15,18 @@ pub struct Question {
 /// of — the backdrop or Escape — and `None` while nothing is decided.
 pub fn ask(ui: &egui::Ui, id: &str, question: &Question) -> Option<bool> {
     asked(ui, id, question, |_| {})
+}
+
+/// The same with as many answers as there are, the last being to back out: which
+/// one was given, and `None` while nothing is decided.
+pub fn ask_among(
+    ui: &egui::Ui,
+    id: &str,
+    title: &str,
+    body: &str,
+    answers: &[&str],
+) -> Option<usize> {
+    modal(ui, id, [title, body], |_| {}, answers)
 }
 
 /// [`ask`], with `choices` side by side between what it says and its
@@ -48,23 +60,34 @@ fn asked(
     question: &Question,
     before_the_answers: impl FnOnce(&mut egui::Ui),
 ) -> Option<bool> {
-    let mut decision = None;
+    let said = [question.title.as_str(), &question.body];
+    let answers = [question.yes.as_str(), &question.no];
+    modal(ui, id, said, before_the_answers, &answers).map(|answer| answer == 0)
+}
+
+fn modal(
+    ui: &egui::Ui,
+    id: &str,
+    [title, body]: [&str; 2],
+    before_the_answers: impl FnOnce(&mut egui::Ui),
+    answers: &[&str],
+) -> Option<usize> {
+    let mut given = None;
     let modal = egui::Modal::new(egui::Id::new(id)).show(ui.ctx(), |ui| {
-        ui.heading(&question.title);
-        ui.label(&question.body);
+        ui.heading(title);
+        ui.label(body);
         ui.add_space(8.0);
         before_the_answers(ui);
         ui.horizontal(|ui| {
-            if ui.button(&question.yes).clicked() {
-                decision = Some(true);
-            }
-            if ui.button(&question.no).clicked() {
-                decision = Some(false);
+            for (rank, answer) in answers.iter().enumerate() {
+                if ui.button(*answer).clicked() {
+                    given = Some(rank);
+                }
             }
         });
     });
-    if decision.is_none() && modal.should_close() {
-        decision = Some(false);
+    if given.is_none() && modal.should_close() {
+        given = answers.len().checked_sub(1);
     }
-    decision
+    given
 }

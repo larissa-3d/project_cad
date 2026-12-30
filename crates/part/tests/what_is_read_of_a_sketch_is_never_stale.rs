@@ -568,7 +568,7 @@ fn after_each_of_many_random_gestures_what_is_read_is_what_a_fresh_walk_gives() 
         let steps = part.history.operations().len();
         let mut last = read(&part.sketches()[0]);
         for rank in 0..GESTURES {
-            let laid = part.history.applied_operations().len() > steps;
+            let laid = part.history.in_effect().count() > steps;
             let what = match random.below(8) {
                 0 if laid => format!("undone {}", part.undo()),
                 1 => format!("redone {}", part.redo()),

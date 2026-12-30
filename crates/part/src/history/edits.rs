@@ -10,6 +10,27 @@ impl Operation {
             if *from == sketch)
     }
 
+    /// The sketch it raises or turns into matter.
+    pub(crate) fn raised_from(&self) -> Option<usize> {
+        match self {
+            Self::Extrude { sketch, .. } | Self::Revolve { sketch, .. } => Some(*sketch),
+            _ => None,
+        }
+    }
+
+    /// The sketch it edits, or raises or turns into matter.
+    pub(crate) fn drawing(&self) -> Option<usize> {
+        self.raised_from().or_else(|| self.edits())
+    }
+
+    /// What a step of matter is changed to, or itself.
+    pub(crate) fn as_it_changes(&self) -> &Self {
+        match self {
+            Self::EditMatter { to, .. } => to,
+            _ => self,
+        }
+    }
+
     /// The sketch this operation edits, when it edits one.
     ///
     /// It is what says which step the operation belongs to, and so when it is

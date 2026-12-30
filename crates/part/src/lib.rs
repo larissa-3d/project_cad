@@ -54,7 +54,7 @@ pub use copying::Capped;
 pub use corners::{NoFit, cut_fits, cut_laid};
 pub use dimensioning::DimensionOutcome;
 pub use document::{
-    AreasSince, Glance, HeldOff, Hold, Holder, KeptOff, NotEditable, NotHeld, NotMade,
+    AreasSince, Glance, HeldOff, Hold, Holder, KeptOff, NotEditable, NotHeld, NotMade, NotMoved,
     PartDocument, PartMetadata, Refused, RestsOn, SCHEMA_VERSION, Since, StepCounts, TypedValue,
     Use, same_value,
 };

@@ -28,8 +28,8 @@ pub struct SelectedByHand {
 type Held = Option<Selected>;
 
 /// What moves whenever something is done to the part: the number of its next
-/// operation, how many there are, and how many are not undone.
-type Stamp = (u32, usize, usize);
+/// operation, how many there are, and its version, which an undo raises.
+type Stamp = (u32, usize, u64);
 
 impl SelectedByHand {
     pub fn last(&self) -> &Selected {
@@ -63,7 +63,7 @@ fn stamp(part: &PartDocument) -> Stamp {
     (
         history.next_number(),
         history.operations().len(),
-        history.applied(),
+        part.version(),
     )
 }
 

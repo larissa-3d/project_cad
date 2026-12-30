@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 
 use super::PartDocument;
+use crate::history::{Author, UnderAHold};
 
 /// Which model holds something. Whoever hands them out says what they mean.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -40,6 +41,8 @@ pub enum NotHeld {
 pub(super) struct Taken {
     pub(super) hold: Hold,
     joined: Vec<u32>,
+    /// The task of what it did there, by its number, once something was done.
+    task: Option<u32>,
 }
 
 impl Taken {
@@ -50,6 +53,17 @@ impl Taken {
             Hold::WholePart => None,
         };
         first.into_iter().chain(self.joined.iter().copied())
+    }
+
+    fn worked_under(&self) -> UnderAHold {
+        let after = match self.hold {
+            Hold::Step(step) => Some(step),
+            Hold::WholePart => None,
+        };
+        UnderAHold {
+            after,
+            task: self.task,
+        }
     }
 
     pub(super) fn is_of_the_whole_part(&self) -> bool {
@@ -63,12 +77,15 @@ pub(super) struct Holds {
     pub(super) taken: BTreeMap<Holder, Taken>,
     /// Why the last gesture refused was, until it is asked.
     pub(super) held_off: Option<HeldOff>,
+    /// Whose copy this is.
+    copy_of: Option<Holder>,
 }
 
 impl PartDocument {
     /// Takes a hold in place of the one that model had, if any, or says why not
     /// and leaves that one. Two steps that only rest on the same one can be held
-    /// side by side.
+    /// side by side. Taken again without a release, it is one hold, and what is
+    /// done under it one task.
     pub fn hold(&mut self, by: Holder, held: Hold) -> Result<(), NotHeld> {
         self.hold_with(by, held, &[])
     }
@@ -79,7 +96,13 @@ impl PartDocument {
         self.may_hold(by, held, joined)?;
         let mut joined = joined.to_vec();
         joined.retain(|step| self.history.has_step(*step));
-        self.holds.taken.insert(by, Taken { hold: held, joined });
+        let task = self.task_under(by, held);
+        let taken = Taken {
+            hold: held,
+            joined,
+            task,
+        };
+        self.holds.taken.insert(by, taken);
         Ok(())
     }
 
@@ -93,6 +116,7 @@ impl PartDocument {
         let asked = Taken {
             hold: held,
             joined: joined.to_vec(),
+            task: None,
         };
         let mut others = self.holds.taken.iter().filter(|(other, _)| **other != by);
         match others.find(|(_, taken)| self.overlap(taken, &asked)) {
@@ -158,20 +182,46 @@ impl PartDocument {
     }
 
     /// The same for that model, which others may be beside: what they hold holds
-    /// it off there as it does the hand.
+    /// it off there as it does the hand. What is recorded there is its own, and
+    /// it undoes and redoes there what models did.
     pub fn copy_to_work_on_as(&self, by: Holder) -> Self {
         let mut copy = self.clone();
+        let hold = self.holds.taken.get(&by).map(Taken::worked_under);
         copy.release(by);
         copy.holds.held_off = None;
+        copy.holds.copy_of = Some(by);
+        copy.history.worked_by(Author::Model, hold);
         copy
     }
 
     /// Takes over the holds of `before`, the part this one takes the place of,
-    /// but for those whose step is gone. The version goes on from that part's,
-    /// past it when this one is another, however far it was undone and redone
-    /// since the copy was made.
+    /// as [`Self::keep_holds_of`] does, and goes back into the user's hands.
     pub fn take_holds_of(&mut self, before: &Self) {
-        self.holds = before.holds.clone();
+        self.keep_holds_of(before);
+        self.holds.copy_of = None;
+        self.history.worked_by(Author::User, None);
+    }
+
+    /// The task done here under that hold of that model, if anything was.
+    fn task_under(&self, by: Holder, held: Hold) -> Option<u32> {
+        if self.holds.copy_of == Some(by) {
+            return self.history.task_at_work();
+        }
+        let taken = self.holds.taken.get(&by);
+        taken.filter(|taken| taken.hold == held)?.task
+    }
+
+    /// Holds what is held on `before`, but for what is on a step gone, and with
+    /// the task begun here if it is not there yet. The
+    /// version goes on from that part's, past it when this one is another,
+    /// however far it was undone and redone since the copy was made.
+    pub fn keep_holds_of(&mut self, before: &Self) {
+        let mut holds = before.holds.clone();
+        for (by, taken) in &mut holds.taken {
+            taken.task = taken.task.or_else(|| self.task_under(*by, taken.hold));
+        }
+        holds.copy_of = self.holds.copy_of;
+        self.holds = holds;
         let history = &self.history;
         self.holds.taken.retain(|_, taken| {
             taken.joined.retain(|step| history.has_step(*step));

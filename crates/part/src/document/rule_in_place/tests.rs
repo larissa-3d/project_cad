@@ -46,14 +46,14 @@ fn square() -> InPlace {
 #[test]
 fn the_rule_takes_the_dimensions_place_in_one_step_and_one_undo_gives_it_back() {
     let (mut document, target) = a_corner();
-    let steps = document.history.applied();
+    let steps = document.history.in_effect().count();
 
     assert!(document.lay_in_place_of(0, target, square()));
 
     let sketch = &document.sketches()[0];
     assert!(sketch.dimension_of(target).is_none(), "the dimension goes");
     assert!(sketch.constraints().contains(&square().rule));
-    assert_eq!(document.history.applied(), steps + 1, "one step");
+    assert_eq!(document.history.in_effect().count(), steps + 1, "one step");
 
     document.undo();
     let sketch = &document.sketches()[0];
@@ -96,7 +96,7 @@ fn a_rule_that_cannot_hold_is_refused_and_the_dimension_stays() {
         value: 10.0.into(),
         placement: None,
     });
-    let steps = document.history.applied();
+    let steps = document.history.in_effect().count();
     let parallel = InPlace {
         rule: Constraint::Parallel {
             first: SegmentId(0),
@@ -107,7 +107,11 @@ fn a_rule_that_cannot_hold_is_refused_and_the_dimension_stays() {
 
     assert!(!document.lay_in_place_of(0, target, parallel));
 
-    assert_eq!(document.history.applied(), steps, "nothing is recorded");
+    assert_eq!(
+        document.history.in_effect().count(),
+        steps,
+        "nothing is recorded"
+    );
     assert!(!document.history.can_redo(), "not even an erase taken back");
     assert!(document.sketches()[0].dimension_of(target).is_some());
 }

@@ -130,11 +130,15 @@ impl Bench {
     }
 
     pub(crate) fn laid(&self) -> usize {
-        self.document.history.applied_operations().len()
+        self.document.history.in_effect().count()
     }
 
     pub(crate) fn last_laid(&self) -> Option<&Operation> {
-        self.document.history.applied_operations().last()
+        self.document
+            .history
+            .in_effect()
+            .map(|(_, operation)| operation)
+            .last()
     }
 
     /// What a click on this trait leaves in the panel: the trait, then the

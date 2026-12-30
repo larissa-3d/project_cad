@@ -7,12 +7,28 @@
 //! line, `HistoryLine::mark`, said by `part_tree.history.by_a_model` in
 //! `lang/fr.json`.
 //!
+//! The lines of a model stand in a block, which is unfolded to read them (#1436,
+//! `a_model_s_block_in_the_history.rs`).
+//!
 //! - a line a model made reads « modèle », one made by hand does not —
 //!   `a_line_a_model_made_reads_so_and_one_by_hand_does_not`
 //! - a part made from an import keeps « expérimental » on each line that opens
 //!   a step, whoever made it; a line of a model there reads « modèle » too, the
 //!   two words in the one mark —
 //!   `on_an_import_a_model_s_line_reads_both_words`
+//!
+//! #1436: an extrusion of the user's from a drawing the model took back keeps its
+//! line and its alert —
+//! `an_extrusion_of_what_is_gone_keeps_its_line_and_is_said_broken`.
+//!
+//! « Rétablir » is greyed when what it would bring back is a variable whose name
+//! was taken since. Hovered, it reads why in place of what the button does, and
+//! only then —
+//! `redoing_says_which_name_was_taken`:
+//! ```text
+//! command.hint.redo_name_taken
+//!     Impossible de rétablir : une autre variable s'appelle « {name} » maintenant
+//! ```
 
 mod driver;
 
@@ -22,7 +38,9 @@ use driver::step_files;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use glam::DVec2;
 use larissa_part::history::{Operation, PointRef};
-use larissa_part::{Files as _, InMemoryFiles, PartDocument};
+use larissa_part::{
+    ExtrusionMode, Files as _, Holder, InMemoryFiles, PartDocument, VariableChange,
+};
 use larissa_sketch::WorkPlane;
 
 const BY_A_MODEL: &str = "modèle";
@@ -71,6 +89,7 @@ fn opened(test: &str, part: PartDocument) -> driver::App {
     driver::open_the_history(&mut app);
     app.set_size(egui::vec2(1280.0, 1600.0));
     app.run();
+    driver::unfold_the_blocks(&mut app);
     app
 }
 
@@ -167,4 +186,102 @@ fn on_an_import_a_model_s_line_reads_both_words() {
         ]),
         "as (the line, whether it reads « {BY_A_MODEL} », whether « {EXPERIMENTAL} »)",
     );
+}
+
+fn hover(app: &mut driver::App, what: egui::Rect) {
+    app.hover_at(what.center());
+    for _ in 0..8 {
+        app.step();
+    }
+}
+
+/// The part as the model leaves it once it undid that many of its own.
+fn the_model_undid(part: &PartDocument, times: usize) -> PartDocument {
+    let mut copy = part.copy_to_work_on_as(Holder(1));
+    for _ in 0..times {
+        assert!(copy.undo(), "the model undoes its own");
+    }
+    copy.take_holds_of(part);
+    copy
+}
+
+#[test]
+fn an_extrusion_of_what_is_gone_keeps_its_line_and_is_said_broken() {
+    let test = "an_extrusion_of_what_is_gone";
+    let mut part = step_files::a_block_from(DVec2::ZERO, DVec2::new(30.0, 20.0), 10.0);
+    by_a_model(&mut part, sketch);
+    by_a_model(&mut part, |part| {
+        part.apply(Operation::AddRectangle {
+            sketch: 1,
+            corner: PointRef::New(DVec2::new(50.0, 0.0)),
+            opposite: PointRef::New(DVec2::new(70.0, 10.0)),
+            construction: false,
+        });
+    });
+    let areas = part.areas_at(1, &[DVec2::new(60.0, 5.0)]);
+    part.apply(Operation::Extrude {
+        sketch: 1,
+        areas,
+        distance: 10.0.into(),
+        mode: ExtrusionMode::Add,
+    });
+    let part = the_model_undid(&part, 2);
+    assert_eq!(part.broken_steps().len(), 1, "the fixture");
+    let name = part.name().to_string();
+    let mut app = opened(test, part);
+
+    let shown = driver::steps(&app);
+    let last = shown.last().expect("a line");
+    assert!(last.ends_with("Extrusion 2"), "{shown:?}");
+    let kept = driver::the_part_put_away(&mut app, test, &name);
+    assert_eq!(
+        kept.broken_steps().len(),
+        1,
+        "it is no longer said broken once put away"
+    );
+}
+
+const REDO: &str = "Rétablir";
+
+const WHAT_REDO_DOES: &str = "Avancer d'une étape dans l'historique";
+
+const NAME_TAKEN: &str =
+    "Impossible de rétablir : une autre variable s'appelle « largeur » maintenant";
+
+fn add_a_width(part: &mut PartDocument) {
+    part.apply(Operation::Variable(VariableChange::Added {
+        name: "largeur".to_string(),
+        formula: 40.0.into(),
+    }));
+}
+
+#[test]
+fn redoing_says_which_name_was_taken() {
+    let nothing_undone = step_files::a_block_from(DVec2::ZERO, DVec2::new(30.0, 20.0), 10.0);
+    let mut undone = nothing_undone.clone();
+    add_a_width(&mut undone);
+    assert!(undone.undo(), "the user undoes their variable");
+    let mut taken = undone.copy_to_work_on_as(Holder(1));
+    by_a_model(&mut taken, add_a_width);
+    taken.take_holds_of(&undone);
+    assert!(!taken.history.can_redo(), "the name is the model's now");
+
+    for (test, part, offered, reason) in [
+        ("redoing_nothing", nothing_undone, false, false),
+        ("redoing_a_variable", undone, true, false),
+        ("redoing_a_name_taken", taken, false, true),
+    ] {
+        let mut app = opened(test, part);
+        let button = app.get_by_label_contains(REDO).rect();
+        assert_eq!(driver::is_enabled(&app, REDO), offered, "{test}: offered");
+
+        hover(&mut app, button);
+
+        assert_eq!(driver::reads(&app, NAME_TAKEN), reason, "{test}: why");
+        assert_eq!(
+            driver::reads(&app, WHAT_REDO_DOES),
+            offered,
+            "{test}: what it does",
+        );
+    }
 }

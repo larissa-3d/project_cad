@@ -509,7 +509,7 @@ fn half_an_ellipse_whose_end_is_made_one_with_its_own_centre_goes() {
 fn an_arc_end_made_one_with_its_own_centre_is_refused_while_its_radius_is_typed() {
     let (mut document, [centre, _, end]) = an_arc_alone();
     type_its_radius(&mut document);
-    let steps = document.history.applied_operations().len();
+    let steps = document.history.in_effect().count();
 
     let (_, outcome) = made_to_coincide(&mut document, centre, end);
 
@@ -524,7 +524,7 @@ fn an_arc_end_made_one_with_its_own_centre_is_refused_while_its_radius_is_typed(
         "the end was merged all the same"
     );
     assert_eq!(
-        document.history.applied_operations().len(),
+        document.history.in_effect().count(),
         steps,
         "the history took a step"
     );

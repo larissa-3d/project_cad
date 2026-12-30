@@ -14,44 +14,22 @@
 //!   stays the user's —
 //!   `a_pattern_of_the_user_changed_by_a_model_stays_the_user_s`
 //! - a command that records nothing signs nothing: undo, redo, going back to a
-//!   step —
-//!   `going_back_over_the_user_s_lines_marks_none`
-//! - what the user had undone is dropped by a command, and its line is the
-//!   model's — `a_command_given_after_an_undo_marks_its_line_alone`
+//!   step — `going_back_over_its_own_lines_marks_none` (#1436: a model goes back
+//!   over its own lines alone, and no longer over the user's)
+//! - what the user had undone stays to be redone, and the line of a command is
+//!   the model's — `a_command_given_after_an_undo_marks_its_line_alone` (#1436:
+//!   it was dropped)
 
 mod a_model_at_work;
-
-use std::path::{Path, PathBuf};
 
 use a_model_at_work::a_drawing::a_rich_sketch;
 use a_model_at_work::copies::a_line_and_a_wall;
 use a_model_at_work::corners::two_lines_at_a_corner;
 use a_model_at_work::imports::an_import_made_editable;
 use a_model_at_work::matter::{a_block, a_rectangle, the_long_top_edges};
-use a_model_at_work::steps::a_pattern_changed;
-use a_model_at_work::{Disk, FOLDER, Model, at, line};
-use larissa_part::PartDocument;
+use a_model_at_work::steps::{a_pattern_changed, by_the_user};
+use a_model_at_work::{Model, at, line};
 use serde_json::{Value, json};
-
-/// The same part made by hand: each operation of `made` recorded as a tool
-/// records it, then the file opened by a model that has done nothing yet.
-fn by_the_user(made: Model) -> Model {
-    let mut part = PartDocument::new("Bracket", chrono::Utc::now());
-    for operation in made.in_the_file().history.operations() {
-        part.apply(operation.clone());
-    }
-    let disk = Disk::empty();
-    let path = PathBuf::from(FOLDER).join("Bracket.lpart");
-    laid(&part, &disk, &path);
-    let mut model = Model::on(disk);
-    model.done("open_part", json!({"path": path}));
-    model
-}
-
-fn laid(part: &PartDocument, disk: &Disk, path: &Path) {
-    part.save(disk, path, chrono::Utc::now())
-        .expect("the part is laid");
-}
 
 /// Of each line of the file's history, whether it is a model's.
 fn marks(model: &Model) -> Vec<bool> {
@@ -231,25 +209,32 @@ fn a_pattern_of_the_user_changed_by_a_model_stays_the_user_s() {
 }
 
 #[test]
-fn going_back_over_the_user_s_lines_marks_none() {
+fn going_back_over_its_own_lines_marks_none() {
     let mut model = by_the_user(two_lines_at_a_corner());
 
+    model.done("draw_line", line((0.0, 60.0), (30.0, 60.0)));
+    let one_of_its_own = [false, false, false, true];
+    assert_eq!(marks(&model), one_of_its_own);
     model.done("undo", json!({}));
     model.done("redo", json!({}));
-    model.done("go_back_to_step", json!({"step": 1}));
     model.done("go_back_to_step", json!({"step": 3}));
-    assert_eq!(marks(&model), [false; 3], "gone back over");
-
-    model.done("draw_line", line((0.0, 60.0), (30.0, 60.0)));
-    assert_eq!(marks(&model), [false, false, false, true]);
+    model.done("go_back_to_step", json!({"step": 4}));
+    assert_eq!(marks(&model), one_of_its_own, "gone back over");
 }
 
 #[test]
 fn a_command_given_after_an_undo_marks_its_line_alone() {
     let mut model = by_the_user(two_lines_at_a_corner());
-    model.done("undo", json!({}));
+    let mut part = model.in_the_file();
+    assert!(part.undo(), "the user undoes a line");
+    let saved = part.save(&model.disk, model.path(), chrono::Utc::now());
+    saved.expect("the part is saved");
+    model.done("open_part", json!({"path": model.path()}));
 
     model.done("draw_line", line((0.0, 60.0), (30.0, 60.0)));
 
-    assert_eq!(marks(&model), [false, false, true]);
+    assert_eq!(marks(&model), [false, false, false, true]);
+    let mut part = model.in_the_file();
+    assert!(part.redo(), "the line the user undid was dropped");
+    assert_eq!(part.history.in_effect().count(), 4);
 }

@@ -83,8 +83,16 @@ fn rounded(step: &Operation) -> Value {
 fn same_last_step(by_hand: &PartDocument, session: &Session<InMemoryFiles>) {
     let by_command = session.document().expect("a part is open");
     let (hand, command) = (
-        by_hand.history.applied_operations(),
-        by_command.history.applied_operations(),
+        by_hand
+            .history
+            .in_effect()
+            .map(|(_, operation)| operation)
+            .collect::<Vec<_>>(),
+        by_command
+            .history
+            .in_effect()
+            .map(|(_, operation)| operation)
+            .collect::<Vec<_>>(),
     );
     assert_eq!(
         hand.len(),
@@ -122,7 +130,11 @@ fn an_extrusion_by_command_is_that_of_the_tool() {
     let by_hand = driver::the_part_put_away(&mut app, test, "Bloc");
     assert!(
         matches!(
-            by_hand.history.applied_operations().last(),
+            by_hand
+                .history
+                .in_effect()
+                .map(|(_, operation)| operation)
+                .last(),
             Some(Operation::Extrude { .. })
         ),
         "the tool did not raise the block"
@@ -147,7 +159,11 @@ fn a_fillet_of_an_edge_by_command_is_that_of_the_tool() {
     let by_hand = driver::the_part_put_away(&mut app, test, "Bloc");
     assert!(
         matches!(
-            by_hand.history.applied_operations().last(),
+            by_hand
+                .history
+                .in_effect()
+                .map(|(_, operation)| operation)
+                .last(),
             Some(Operation::Blend { .. })
         ),
         "the tool did not round the edge"
@@ -185,7 +201,11 @@ fn a_sketch_on_a_face_by_command_lies_as_by_hand() {
     let by_hand = driver::the_part_put_away(&mut app, test, "Bloc");
     assert!(
         matches!(
-            by_hand.history.applied_operations().last(),
+            by_hand
+                .history
+                .in_effect()
+                .map(|(_, operation)| operation)
+                .last(),
             Some(Operation::CreateSketch { on: Some(_), .. })
         ),
         "the click did not start a sketch on the face"

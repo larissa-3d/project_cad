@@ -10,6 +10,7 @@ pub mod model_pill;
 pub mod new_card;
 pub mod origin_view;
 pub mod part_tree;
+pub mod rested_on;
 pub mod ribbon;
 pub mod selected_by_hand;
 pub mod settings;

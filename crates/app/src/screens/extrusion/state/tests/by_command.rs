@@ -51,7 +51,11 @@ fn a_distance_changed_by_command_is_that_of_the_panel_reopened() {
     assert!(applied, "the panel changed nothing");
     assert!(
         matches!(
-            by_hand.history.applied_operations().last(),
+            by_hand
+                .history
+                .in_effect()
+                .map(|(_, operation)| operation)
+                .last(),
             Some(Operation::EditMatter { .. })
         ),
         "the panel left no change of the step"
@@ -65,8 +69,16 @@ fn a_distance_changed_by_command_is_that_of_the_panel_reopened() {
 
     let by_command = session.document().expect("a part is open");
     assert_eq!(
-        by_hand.history.applied_operations(),
-        by_command.history.applied_operations()
+        by_hand
+            .history
+            .in_effect()
+            .map(|(_, operation)| operation)
+            .collect::<Vec<_>>(),
+        by_command
+            .history
+            .in_effect()
+            .map(|(_, operation)| operation)
+            .collect::<Vec<_>>()
     );
     assert!((by_command.body().volume() - 30000.0).abs() < 1e-6);
     assert_eq!(by_hand.body().volume(), by_command.body().volume());

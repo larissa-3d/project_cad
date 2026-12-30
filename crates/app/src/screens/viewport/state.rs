@@ -12,6 +12,7 @@ use larissa_sketch::{SnapSettings, WorkPlane};
 use larissa_solid::EdgeName;
 
 use crate::screens::SketchContext;
+use crate::screens::part_tree::state::Blocks;
 use crate::ui::floating_bar::TOP_ABOVE_THE_EDGE as BAR_TOP;
 
 use super::boxed::Boxed;
@@ -96,6 +97,9 @@ pub struct ViewportState {
     /// What « Mesurer » holds of an imported body: kept out of the sketch,
     /// and dropped by any command.
     pub(crate) part_measure: PartMeasure,
+    /// The blocks of the history unfolded and selected: a click on the drawing
+    /// lets go of the one selected.
+    pub(crate) blocks: Blocks,
 }
 
 impl Default for ViewportState {
@@ -127,6 +131,7 @@ impl Default for ViewportState {
             reopened: None,
             edges: DrawnEdges::default(),
             part_measure: PartMeasure::default(),
+            blocks: Blocks::default(),
         }
     }
 }

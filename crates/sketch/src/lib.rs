@@ -52,9 +52,11 @@ mod laid_from;
 mod length;
 mod measuring;
 mod mirroring;
+mod named;
 mod naming;
 mod patterning;
 mod picking;
+mod places;
 mod plane;
 pub mod precision;
 mod preview;
@@ -114,6 +116,7 @@ pub use length::LengthOutcome;
 pub use measuring::{
     DimensionMode, DimensionPick, DimensionPicks, measure_pick, point_and_trait, two_traits,
 };
+pub use named::{Named, RankOf, Say};
 pub use naming::{Area, Became, CurveId, Standing, area_under};
 pub use patterning::{LaidPattern, PatternChanged, Repeats, largest_count_around};
 pub use picking::Selection;

@@ -7,9 +7,9 @@ Back to the [crate page](README.md).
 | --- | --- | --- |
 | Changing the variables, and what is refused | `part/src/document/variables.rs` | `PartDocument::change_variable`, `Refused`, `Use`, `uses_of`, `formula_of` |
 | What later steps lost to what was done last, what became of the areas they stand on, and whether it is under the matter | `part/src/document/since.rs` | `PartDocument::since`, `Since`, `AreasSince` |
-| Recording an operation, undo, redo, going back, and the part's version | `part/src/document/recording.rs` | `PartDocument::apply`, `undo`, `redo`, `rewind_to`, `version` |
+| Recording an operation, undo, redo, going back, and the part's version | `part/src/document/recording.rs` | `PartDocument::apply`, `undo`, `redo`, `rewind_to`, `stand_after`, `as_recorded_on`, `version` |
 | What a step rests on: the steps and the variables whose change could change it | `part/src/document/resting.rs` | `PartDocument::rests_on` → `RestsOn`, `is_laid_on_matter` |
-| What the models hold: one hold each, of the whole part or of a step and those that joined it, in memory alone, taken over by the part that lands | `part/src/document/holds.rs` | `PartDocument::hold`, `hold_with`, `may_hold`, `release`, `held_by`, `steps_held_by`, `holders`, `who_holds`, `take_held_off`, `was_held_off`, `copy_to_work_on`, `copy_to_work_on_as`, `take_holds_of` |
+| What the models hold: one hold each, of the whole part or of a step and those that joined it, with the task done under it, in memory alone, taken over by the part that lands | `part/src/document/holds.rs` | `PartDocument::hold`, `hold_with`, `may_hold`, `release`, `held_by`, `steps_held_by`, `holders`, `who_holds`, `take_held_off`, `was_held_off`, `copy_to_work_on`, `copy_to_work_on_as`, `take_holds_of` |
 | All the models keep the hand off, read once for the lines and the rows that say it | `part/src/document/kept_off.rs` | `PartDocument::kept_off` → `KeptOff` |
 | What a gesture would change, held against the holds before it is done; a new way to change a part has to ask it | `part/src/document/guard.rs` | `held_off_by`, `may_be_opened`, `Touched`, `touched_by`, `touched_putting_in`, `touched_crossing` |
 | The `.lpart` file (zip) | `part/src/document.rs` | `PartDocument`, `SCHEMA_VERSION = 2` |

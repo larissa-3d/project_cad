@@ -256,9 +256,9 @@ fn undoes_on(mut part: impl Undoable, gestures: &[Move]) -> Result<(), Flaw> {
         let Some(operation) = operation(part.document(), gesture) else {
             continue;
         };
-        let applied = part.document().history.applied();
+        let applied = part.document().history.in_effect().count();
         part.apply(operation);
-        if part.document().history.applied() == applied {
+        if part.document().history.in_effect().count() == applied {
             continue;
         }
         let after = triangles(part.document());
@@ -278,8 +278,8 @@ fn undoes_on(mut part: impl Undoable, gestures: &[Move]) -> Result<(), Flaw> {
     let (mut first, mut second) = (fresh(), fresh());
     first.history = history.clone();
     second.history = history.clone();
-    first.rewind_to(history.applied());
-    second.rewind_to(history.applied());
+    first.rewind_to(history.in_effect().count());
+    second.rewind_to(history.in_effect().count());
     repeatable(&triangles(&first), &triangles(&second))
 }
 

@@ -58,9 +58,16 @@ impl PartDocument {
     }
 
     /// The operation the step of matter of that number is replayed as now:
-    /// its latest change, or the operation that raised it.
+    /// its latest change, or the operation that raised it, its names said as the
+    /// part numbers its things.
     pub fn raised_as(&self, step: u32) -> Option<&Operation> {
-        self.history.raised_as(step)
+        self.read_as(step).or_else(|| self.history.raised_as(step))
+    }
+
+    /// The same for any operation in effect, but only where the part reads it
+    /// otherwise than it was recorded: under other ranks, or a change left out.
+    pub fn read_as(&self, number: u32) -> Option<&Operation> {
+        self.state.replay.read.get(&number)
     }
 
     /// Whether the kernel declined the step of matter of that number: the

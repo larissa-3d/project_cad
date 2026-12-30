@@ -21,7 +21,7 @@
 //! and its mode behind. Only this module knows about the cut; above it a
 //! history is one list of whole operations.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Read, Seek, Write};
 
 use glam::DVec3;
@@ -33,8 +33,8 @@ use super::sections::SectionChoices;
 use crate::errors::PartFileError;
 use crate::formula::Formula;
 use crate::history::{
-    BlendShape, ExtrusionMode, FaceAnchor, History, Import, Index, Operation, RevolutionAxis,
-    SideDrawing, Step, StepKind,
+    BlendShape, ExtrusionMode, FaceAnchor, History, Import, Index, Layout, Operation, Out,
+    RevolutionAxis, SideDrawing, Step, StepKind, Task,
 };
 use crate::variables::VariableChange;
 use opening::{kind_of, put_together, taken_apart};
@@ -154,7 +154,17 @@ struct Contents {
     /// The numbers of the operations a command of a model made.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     by_a_model: BTreeSet<u32>,
+    /// What a model did in one go.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    tasks: Vec<Task>,
+    /// How many operations there are but for those the user undid at the end.
     applied: usize,
+    /// What is out among them, by number, and why; and what operations were
+    /// recorded under, where that is something else.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    out: BTreeMap<u32, Out>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    layouts: Vec<Layout>,
     last_operation_number: u32,
     /// The highest number a sketch was ever given, so that one dropped before
     /// the part was put away is not given again once it is reopened.
@@ -229,7 +239,10 @@ pub(super) fn laid_out(
             steps: listed,
             variables: index.variables,
             by_a_model: index.by_a_model,
+            tasks: index.tasks,
             applied: index.applied,
+            out: index.out,
+            layouts: index.layouts,
             last_operation_number: index.last_operation_number,
             last_sketch_number: index.last_sketch_number,
             section_choices: section_choices.clone(),
@@ -311,7 +324,10 @@ pub(super) fn read<R: Read + Seek>(
         steps,
         variables: contents.variables,
         by_a_model: contents.by_a_model,
+        tasks: contents.tasks,
         applied: contents.applied,
+        out: contents.out,
+        layouts: contents.layouts,
         last_operation_number: contents.last_operation_number,
         last_sketch_number: contents.last_sketch_number,
     };
@@ -334,7 +350,10 @@ pub(super) fn index_in<R: Read + Seek>(
             .collect(),
         variables: contents.variables,
         by_a_model: contents.by_a_model,
+        tasks: contents.tasks,
         applied: contents.applied,
+        out: contents.out,
+        layouts: contents.layouts,
         last_operation_number: contents.last_operation_number,
         last_sketch_number: contents.last_sketch_number,
     })

@@ -209,7 +209,7 @@ fn what_changed_nothing_leaves_the_version() {
     assert!(!part.redo(), "the fixture has nothing to redo");
     assert_eq!(part.version(), before, "a redo with nothing to redo");
 
-    part.rewind_to(part.history.applied());
+    part.rewind_to(part.history.in_effect().count());
     assert_eq!(
         part.version(),
         before,

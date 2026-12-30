@@ -178,7 +178,8 @@ fn hang_on_a_cut_point(context: &mut SketchContext<'_>, index: usize, cursor: DV
 
 /// Takes into the step of the dimension just placed the points the tool hung
 /// on a cut for it: the steps right before it that laid a point it measures
-/// from, so one undo takes the whole of it back.
+/// from, so one undo takes the whole of it back. One a model laid there stays its
+/// own.
 fn take_in_the_points_it_hung(
     context: &mut SketchContext<'_>,
     index: usize,
@@ -192,25 +193,28 @@ fn take_in_the_points_it_hung(
         _ => return,
     };
     let laid = context.document.sketches()[index].points().len();
-    let operations = context.document.history.applied_operations();
-    let Some(placed) = operations.len().checked_sub(1) else {
+    let history = &context.document.history;
+    let mut done = history.last_in_effect();
+    let Some((placed, _)) = done.next() else {
         return;
     };
     let hung = (1..=named.len())
-        .take_while(|back| {
+        .zip(done)
+        .take_while(|(back, (at, operation))| {
             let hangs = matches!(
-                operations.get(placed.wrapping_sub(*back)),
-                Some(Operation::AddPoint { on, .. })
+                operation,
+                Operation::AddPoint { on, .. }
                     if matches!(on.as_slice(), [Support::CutPoint(..)])
             );
-            hangs && named.contains(&larissa_sketch::PointId(laid - back))
+            let is_the_user_s = !history.is_by_a_model(*at);
+            hangs
+                && is_the_user_s
+                && at + back == placed
+                && named.contains(&larissa_sketch::PointId(laid - back))
         })
-        .count();
-    if hung > 0 {
-        context
-            .document
-            .history
-            .fold_into_one_gesture(placed - hung);
+        .last();
+    if let Some(first) = hung.and_then(|(_, (at, _))| history.number_at(at)) {
+        context.document.history.fold_into_one_gesture(first);
     }
 }
 

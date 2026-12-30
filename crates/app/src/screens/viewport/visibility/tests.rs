@@ -67,7 +67,7 @@ fn a_block_with_a_hole() -> PartDocument {
         mode: ExtrusionMode::Add,
     });
     document.apply(a_cut_through_the_middle(&document, 4.0));
-    let steps = document.history.applied_operations();
+    let steps = document.history.operations();
     assert!(
         matches!(
             steps.get(THE_BLOCK),
@@ -146,7 +146,7 @@ fn a_volume_s_visibility_belongs_to_its_operation_not_to_its_place_in_the_histor
 
     assert!(
         matches!(
-            document.history.applied_operations().get(THE_HOLE),
+            document.history.operations().get(THE_HOLE),
             Some(Operation::Extrude {
                 mode: ExtrusionMode::Cut,
                 ..

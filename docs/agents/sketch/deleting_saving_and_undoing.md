@@ -49,7 +49,8 @@ it is rebuilt by replaying those operations.
 
 ## Undoing
 
-`Ctrl+Z` undoes, `Ctrl+Y` (or `Ctrl+Shift+Z`) redoes. A click on a line of the
+`Ctrl+Z` undoes, `Ctrl+Y` (or `Ctrl+Shift+Z`) redoes, the user's own work alone
+when a model works on the part too. A click on a line of the
 history also goes straight back to any step. See [history.md](../../history.md).
 
 ## What is still missing

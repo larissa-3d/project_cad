@@ -124,22 +124,39 @@ impl PartState {
     }
 
     /// The edge the operation of number `recorded_by` named, its faces found
-    /// again as the part now numbers them, as a drawing's face is.
+    /// again as the part now numbers them, as a drawing's face is. A side is
+    /// every number of its face, and is the same for as long as one is there;
+    /// what meets the edge at its ends may go without it.
     fn edge_named_by(&self, edge: &EdgeName, recorded_by: u32) -> EdgeName {
         let side = |numbers: &Vec<u32>| -> Vec<u32> {
-            numbers
-                .iter()
-                .map(|&number| self.face_named_by(number as usize, recorded_by) as u32)
-                .collect()
+            let named = numbers.iter();
+            let named =
+                named.filter_map(|&number| self.face_named_by(number as usize, recorded_by));
+            named.map(|number| number as u32).collect()
         };
-        EdgeName {
+        let mut named = EdgeName {
             between: edge.between.each_ref().map(side),
             ends: edge
                 .ends
                 .each_ref()
                 .map(|faces| faces.iter().map(side).collect()),
             ..edge.clone()
+        };
+        if named != *edge {
+            // As the kernel writes them.
+            let ends = named.ends.iter_mut();
+            ends.for_each(|end| end.retain(|side| !side.is_empty()));
+            for sides in named.ends.iter_mut() {
+                sides.iter_mut().for_each(|side| side.sort_unstable());
+                sides.sort();
+            }
+            named
+                .between
+                .iter_mut()
+                .for_each(|side| side.sort_unstable());
+            named.between.sort();
         }
+        named
     }
 }
 

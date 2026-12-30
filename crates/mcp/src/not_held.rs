@@ -46,8 +46,8 @@ pub enum Unheld {
     ComesLater(String),
     #[error("{asked} is left alone while you hold {held}: release first, or hold {asked}")]
     LeftAlone { asked: String, held: String },
-    #[error("the user did this elsewhere, leave it: {line}; {possible} can be undone before it")]
-    DoneByTheUser { line: String, possible: usize },
-    #[error("the user undid this elsewhere, which you leave so: {0}; release first to redo it")]
+    #[error("the user did this, leave it: {0}; undo takes back your own work alone")]
+    DoneByTheUser(String),
+    #[error("the user undid this, leave it so: {0}; redo brings back your own work alone")]
     UndoneByTheUser(String),
 }

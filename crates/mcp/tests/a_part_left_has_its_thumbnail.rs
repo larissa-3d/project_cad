@@ -71,7 +71,7 @@ impl Pictures for Counting {
 
     fn thumbnail(&mut self, part: &PartDocument) -> Option<Picture> {
         self.taken.fetch_add(1, Ordering::SeqCst);
-        let steps = u8::try_from(part.history.applied()).expect("few steps");
+        let steps = u8::try_from(part.history.in_effect().count()).expect("few steps");
         let picture = Picture::new(1, 1, vec![steps, 0, 0, 255]);
         picture.filter(|_| !self.is_blind)
     }
@@ -115,7 +115,11 @@ fn a_part_left_holds_the_picture_of_what_it_became() {
     );
     let part = PartDocument::load(&disk, &path).expect("the part opens");
     assert_eq!(part.history.operations().len(), 3);
-    assert_eq!(part.history.applied(), 2, "the line undone can be redone");
+    assert_eq!(
+        part.history.in_effect().count(),
+        2,
+        "the line undone can be redone"
+    );
 }
 
 #[test]
@@ -166,7 +170,7 @@ fn a_part_opened_again_is_pictured_and_goes_on() {
     assert_eq!(steps_pictured(&disk, &path), Some(2));
     assert_eq!(pictures.taken(), 1, "one picture is enough for one leaving");
     model.done("draw_line", line((5.0, 5.0), (30.0, 5.0)));
-    assert_eq!(model.in_the_file().history.applied(), 3);
+    assert_eq!(model.in_the_file().history.in_effect().count(), 3);
 }
 
 #[test]
@@ -179,7 +183,10 @@ fn a_part_nobody_could_picture_is_saved_all_the_same() {
     let [without, with] =
         [&blind, &pictured].map(|disk| PartDocument::load(disk, &path).expect("the part opens"));
     assert_eq!(without.history.operations(), with.history.operations());
-    assert_eq!(without.history.applied(), with.history.applied());
+    assert_eq!(
+        without.history.in_effect().count(),
+        with.history.in_effect().count()
+    );
 }
 
 #[test]

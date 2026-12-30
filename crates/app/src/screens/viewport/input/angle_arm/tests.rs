@@ -623,7 +623,7 @@ fn zero_typed_against_the_arm_of_a_trait_lays_the_rule_to_the_axis_and_the_arm_g
         .map(|value| value.target)
         .find(|target| target.is_angle())
         .expect("the trait is read against its arm");
-    let steps = document.history.applied();
+    let steps = document.history.in_effect().count();
     let mut editor = SketchEditor {
         editing: Some(crate::screens::sketch::DimensionEdit {
             target,
@@ -652,7 +652,11 @@ fn zero_typed_against_the_arm_of_a_trait_lays_the_rule_to_the_axis_and_the_arm_g
     );
     assert_eq!(sketch.live_segments().count(), 1, "the arm goes");
     assert!(sketch.dimensions().is_empty(), "{:?}", sketch.dimensions());
-    assert_eq!(document.history.applied(), steps + 1, "in the same step");
+    assert_eq!(
+        document.history.in_effect().count(),
+        steps + 1,
+        "in the same step"
+    );
     let (from, to) = sketch.endpoints(SegmentId(0));
     assert!((from.y - to.y).abs() < 1e-6, "level: {from} to {to}");
 }

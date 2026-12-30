@@ -214,9 +214,7 @@ impl AnApplication {
         let screen = window.screen.as_mut().expect("a part on the screen");
         let mut hand = holding(&screen.part);
         hand.done(name, arguments);
-        let mut changed = hand.in_the_file();
-        changed.take_holds_of(&screen.part);
-        screen.part = changed;
+        by_hand::what_was_done_in(&hand.in_the_file())(&mut screen.part);
     }
 
     /// `what` happens just before the server asks what is open for the
@@ -228,7 +226,12 @@ impl AnApplication {
     pub fn steps(&self) -> Vec<Operation> {
         let window = self.window();
         let screen = window.screen.as_ref().expect("a part on the screen");
-        screen.part.history.applied_operations().to_vec()
+        screen
+            .part
+            .history
+            .in_effect()
+            .map(|(_, operation)| operation.clone())
+            .collect::<Vec<_>>()
     }
 
     pub fn given(&self) -> Vec<String> {
@@ -452,10 +455,13 @@ impl Window {
                     part.take_holds_of(&screen.part);
                     screen.part = part;
                 }
-                screen.part.release(THE_MODEL);
-                if let Some(held) = &held {
-                    let laid = held.laid_on(&mut screen.part, THE_MODEL);
-                    laid.expect("what it says it holds can be held");
+                // Not let go of in between: it is one hold, and one task.
+                match &held {
+                    Some(held) => {
+                        let laid = held.laid_on(&mut screen.part, THE_MODEL);
+                        laid.expect("what it says it holds can be held");
+                    }
+                    None => screen.part.release(THE_MODEL),
                 }
                 Answer::Done {
                     report,
@@ -484,7 +490,7 @@ pub struct Drawer(pub &'static str);
 
 impl Drawer {
     pub fn drawn(&self, part: &PartDocument) -> Vec<u8> {
-        format!("{} at {}", self.0, part.history.applied()).into_bytes()
+        format!("{} at {}", self.0, part.history.in_effect().count()).into_bytes()
     }
 }
 

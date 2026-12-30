@@ -3,7 +3,6 @@
 //! part, what can be redone and the eyes of its sections as they were.
 
 use std::collections::BTreeSet;
-use std::ops::Range;
 
 use super::PartDocument;
 use super::holds::{HeldOff, Taken};
@@ -92,9 +91,9 @@ impl PartDocument {
 
     /// What undoing or redoing the operations at those places of the list
     /// touches: what each did, and the step it opened, gone or back.
-    pub(super) fn touched_crossing(&self, crossed: Range<usize>) -> Touched {
+    pub(super) fn touched_crossing(&self, crossed: &[usize]) -> Touched {
         let mut touched = Touched::default();
-        for position in crossed {
+        for &position in crossed {
             self.gather(&self.history.operations()[position], &mut touched);
             let opened = self.history.number_at(position).and_then(|number| {
                 let place = self.history.place_opened_by(number)?;
