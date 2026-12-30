@@ -148,7 +148,7 @@ impl PartState {
     /// millimetre when the part has none yet.
     fn prism(&self, index: usize, areas: &[Area], distance: f64) -> Option<Prism> {
         let sketch = self.sketches.get(index)?;
-        let regions = sketch.regions();
+        let regions = sketch.shared_regions();
         let (standing, lost) = self.all_standing_on(index, areas, &regions);
         let standing: Vec<Region> = standing.into_iter().cloned().collect();
         Some(Prism {
@@ -180,7 +180,7 @@ impl PartState {
         let Some(drawing) = self.sketches.get(sketch) else {
             return Vec::new();
         };
-        let regions = drawing.regions();
+        let regions = drawing.shared_regions();
         places
             .iter()
             .filter_map(|place| {

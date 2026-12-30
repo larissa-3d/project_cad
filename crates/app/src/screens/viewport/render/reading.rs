@@ -95,7 +95,7 @@ pub(crate) fn what_is_measured(context: &SketchContext<'_>) -> Option<Measuring>
             lit: Vec::new(),
         }),
         Measured::Inside(place) => {
-            let regions = sketch.regions();
+            let regions = sketch.shared_regions();
             let area = &regions[larissa_sketch::area_under(&regions, place)?];
             Some(Measuring {
                 reading: area.read(),

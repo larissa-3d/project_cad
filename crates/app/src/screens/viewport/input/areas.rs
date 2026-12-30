@@ -48,7 +48,7 @@ pub(crate) fn pick_areas(
         return;
     }
 
-    let regions = sketch.regions();
+    let regions = sketch.shared_regions();
     let Some(under) = larissa_sketch::area_under(&regions, cursor) else {
         return;
     };

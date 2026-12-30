@@ -116,7 +116,7 @@ pub(crate) fn push_chosen_areas(
         push_revolution_axis(lines, sketch, theme, context);
     }
 
-    for (index, region) in sketch.regions().iter().enumerate() {
+    for (index, region) in sketch.shared_regions().iter().enumerate() {
         let picked = context
             .extrusion
             .picks

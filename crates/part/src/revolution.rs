@@ -86,7 +86,7 @@ impl PartState {
     ) -> Option<Turning> {
         let sketch = self.sketches.get(index)?;
         let axis = axis_in_sketch(sketch, axis)?;
-        let regions = sketch.regions();
+        let regions = sketch.shared_regions();
         let (standing, lost) = self.all_standing_on(index, areas, &regions);
         Some(Turning {
             sides: sides_of(sketch, &standing, axis, degrees.to_radians()),

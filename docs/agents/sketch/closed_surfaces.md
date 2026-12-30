@@ -46,6 +46,15 @@ without being one point are one vertex of the walk (#494): a rectangle's two
 generated corners are always new points, and one landing on a point already
 drawn joins it there. The drawing keeps both points; only the walk welds them.
 
+The walk is made **once per state of the drawing**: a sketch keeps its areas and
+its crossings against a print of everything the walk reads. A field the walk
+starts to read has to enter that print, `print_of_what_is_walked`
+(`crates/sketch/src/sketch/walked.rs`), or the areas of the drawing as it was
+are shown. It is not the print the settled points are kept against: that one
+leaves out construction and corner cuts, and this one the rules and the values.
+What reads the areas at every frame asks for `shared_regions`, which copies
+nothing.
+
 ### The matter in front stops hiding the drawing
 
 The part is drawn whole in the 3D view, and the solid is the only geometry that

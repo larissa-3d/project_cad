@@ -237,12 +237,9 @@ fn cut_through(
 }
 
 impl Sketch {
-    /// Every place two curves of the drawing run through without a point of
-    /// the drawing's own standing there.
-    ///
-    /// These are the vertices `crossed` invents, and nothing else: a crossing
-    /// a point already occupies is that point, and is not reported twice.
-    pub fn crossings(&self) -> Vec<DVec2> {
+    /// The vertices `crossed` invents, and nothing else, which is what
+    /// [`Sketch::crossings`] gives.
+    pub(crate) fn walk_crossings(&self) -> Vec<DVec2> {
         let drawn = self.live_points().count();
         self.cut().places.split_off(drawn)
     }
