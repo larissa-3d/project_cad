@@ -1,7 +1,8 @@
 //! Whether a straight edge runs on tangentially into the next edge of one
 //! of its faces: a tangent chain, which a chamfer or a fillet of the edge
 //! alone does not take (#1204), read on the body a step is given. A chain
-//! closed round a flat face is taken whole before that, by `tangent_run.rs`.
+//! closed round a flat face, or ending both ways at one sharp corner of it, is
+//! taken whole before that, by `tangent_run.rs`.
 
 use glam::DVec3;
 

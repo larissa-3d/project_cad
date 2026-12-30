@@ -77,7 +77,7 @@ Back to the [`larissa_solid` index](README.md).
   `Declined::Unsupported` is an edge that
   is not straight between two flat faces, one running on
   tangentially into the next edge of either face's loop — a tangent chain,
-  taken only where it closes round a flat face
+  taken only where it closes round a flat face, one sharp corner at most (#1467)
   ([`blend_a_tangent_run.md`](blend_a_tangent_run.md)), read within a sine of a
   millionth, well above what a solved sketch leaves between a round and
   the run drawn tangent to it and well below any corner a hand draws — or

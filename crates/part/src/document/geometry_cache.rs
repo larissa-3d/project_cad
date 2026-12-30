@@ -194,12 +194,15 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// rounding away (#1419).
 /// 72: a distance from a point to a trait changes fewer sizes nobody typed, so a
 /// drawing replayed may stand elsewhere (#1439).
+/// 74: a run of tangent edges whose two ends meet at a sharp corner is chamfered
+/// or rounded whole, so a step refused there is built, and one that took an edge
+/// of it alone goes round it (#1467).
 ///
 /// Since #1196 a part may stand on a STEP file, so every change of the STEP
 /// reader that alters what it gives for a file it already read bumps it too.
 /// That replays the part and no more: its drawings and blends name the faces of
 /// that body by number, which such a change has to keep.
-const REBUILT_BY: u32 = 72;
+const REBUILT_BY: u32 = 74;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {
