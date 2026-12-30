@@ -6,6 +6,7 @@ use super::*;
 use crate::profile::{Contour, Frame};
 
 mod conic;
+mod cuts;
 mod fitting;
 mod free_form;
 mod free_form_untold;
