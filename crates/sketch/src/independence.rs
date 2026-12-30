@@ -27,7 +27,7 @@ impl<'a> Reading<'a> {
         }
     }
 
-    /// What [`turns_nothing`] says of the two, to the bit.
+    /// What [`turns_nothing`] says of the two, to the bit while every slope is finite.
     pub(crate) fn turns_nothing(&self, gauge: &Reading) -> bool {
         #[cfg(test)]
         counting::read(self.touched.len());
