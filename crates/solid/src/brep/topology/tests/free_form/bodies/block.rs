@@ -162,3 +162,62 @@ pub(crate) fn drawn(bent: Bent, seed: u64) -> Option<Listing> {
     let tops = [80.0; 4];
     Some(standing(patch, true, [60.0, 40.0], tops, DVec3::ZERO))
 }
+
+/// The same body, its first face a patch over knots standing elsewhere: the
+/// pieces each way run, in turn, at so many times their speed. The pieces met
+/// where the knots count in full, and so draw what they drew.
+pub(crate) fn paced(mut listing: Listing, paces: [&[f64]; 2]) -> Listing {
+    let Surface::Spline(patch) = &listing.faces[0].surface else {
+        panic!("the first face is the patch");
+    };
+    let mut written = patch.written().clone();
+    for (way, paces) in paces
+        .into_iter()
+        .enumerate()
+        .filter(|way| !way.1.is_empty())
+    {
+        let degree = written.degrees[way];
+        let knots = &mut written.knots[way];
+        let last = knots.len() - 1;
+        assert!(knots[1..last].iter().all(|knot| knot.1 == degree));
+        let even: Vec<f64> = knots.iter().map(|knot| knot.0).collect();
+        for piece in 1..=last {
+            let pace = paces[(piece - 1) % paces.len()];
+            knots[piece].0 = knots[piece - 1].0 + (even[piece] - even[piece - 1]) / pace;
+        }
+    }
+    let patch = SplineSurface::try_from(written).expect("the patch is held");
+    listing.faces[0].surface = Surface::Spline(patch);
+    listing
+}
+
+/// The same body, the inner poles of its first face weighed from `1 / most` to
+/// `most`, drawn from `seed`.
+pub(crate) fn weighed(mut listing: Listing, most: f64, seed: u64) -> Listing {
+    let Surface::Spline(patch) = &listing.faces[0].surface else {
+        panic!("the first face is the patch");
+    };
+    let mut written = patch.written().clone();
+    let mut random = Random::seeded(seed);
+    let [rows, columns] = written.counts;
+    let weights = (0..rows * columns).map(|rank| {
+        let [row, column] = [rank / columns, rank % columns];
+        let inside = row > 0 && row + 1 < rows && column > 0 && column + 1 < columns;
+        if inside {
+            most.powf(random.between(-1.0, 1.0))
+        } else {
+            1.0
+        }
+    });
+    written.weights = Some(weights.collect());
+    let patch = SplineSurface::try_from(written).expect("the patch is held");
+    listing.faces[0].surface = Surface::Spline(patch);
+    listing
+}
+
+/// Knots parting `[0, 1]` in `pieces` even ones, each counting `times`.
+pub(crate) fn evenly(pieces: usize, times: usize) -> Vec<(f64, usize)> {
+    (1..pieces)
+        .map(|knot| (knot as f64 / pieces as f64, times))
+        .collect()
+}

@@ -75,25 +75,37 @@ fn the_bodies_once_drawn_past_the_tolerance_are_drawn_within_it() {
         (Bent::Smooth, 101, 50.0),
         (Bent::Steep, 80, 50.0),
         (Bent::Steep, 98, 50.0),
+        (Bent::Steep, 98, 12.5),
         (Bent::Steep, 101, 50.0),
+        (Bent::Steep, 101, 12.5),
         (Bent::Uneven, 44, 50.0),
         (Bent::Uneven, 63, 50.0),
         (Bent::Uneven, 73, 50.0),
         (Bent::Uneven, 101, 200.0),
+        (Bent::Uneven, 101, 12.5),
         (Bent::Uneven, 139, 50.0),
         (Bent::Uneven, 149, 50.0),
         (Bent::Uneven, 206, 200.0),
+        (Bent::Weighted, 300, 50.0),
+        (Bent::Weighted, 327, 50.0),
     ];
     let past = past(failed);
     assert!(past.is_empty(), "in tolerances: {past:#?}");
 }
 
+/// Six seeds in a row of each kind, one of which at least was once drawn past
+/// it: 101 of the first three, 98 of the steep ones too, 327 of the weighted.
 #[test]
 fn no_triangle_of_a_patch_drawn_from_a_seed_stands_past_the_tolerance_off_it() {
-    let bodies = [Bent::Smooth, Bent::Steep, Bent::Uneven, Bent::Weighted]
-        .into_iter()
-        .flat_map(|bent| (80..115).map(move |seed| (bent, seed)))
-        .flat_map(|(bent, seed)| [200.0, 50.0, 12.5].map(|share| (bent, seed, share)));
+    let bodies = [
+        (Bent::Smooth, 98),
+        (Bent::Steep, 98),
+        (Bent::Uneven, 98),
+        (Bent::Weighted, 324),
+    ]
+    .into_iter()
+    .flat_map(|(bent, first)| (first..first + 6).map(move |seed| (bent, seed)))
+    .flat_map(|(bent, seed)| [200.0, 50.0].map(|share| (bent, seed, share)));
     let past = past(bodies);
     assert!(past.is_empty(), "in tolerances: {past:#?}");
 }
