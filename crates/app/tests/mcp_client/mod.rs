@@ -18,7 +18,8 @@ use std::time::{Duration, Instant};
 use serde_json::{Value, json};
 
 const ANSWER_WITHIN: Duration = Duration::from_secs(30);
-const EXIT_WITHIN: Duration = Duration::from_secs(10);
+/// Longer than the longest a server may stay for its last picture.
+const EXIT_WITHIN: Duration = Duration::from_secs(20);
 
 pub struct Client {
     child: Child,
@@ -48,12 +49,12 @@ impl Client {
         for said_elsewhere in ["XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_DOCUMENTS_DIR"] {
             command.env_remove(said_elsewhere);
         }
-        Self::run(&mut command)
+        Self::run(command.arg("--mcp"))
     }
 
-    fn run(command: &mut Command) -> Self {
+    /// The same for a server of the test's own.
+    pub fn run(command: &mut Command) -> Self {
         let mut child = command
-            .arg("--mcp")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())

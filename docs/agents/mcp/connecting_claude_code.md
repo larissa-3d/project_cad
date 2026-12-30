@@ -46,6 +46,15 @@ shows when the model leaves the part, for another or at the end of the session.
 The commands are listed by the server with what each takes; the table is in
 `mcp/src/command.rs`.
 
+## How the server ends
+
+Once the client has closed the conversation, the command under way has 2 seconds
+to finish, then is left there. When something is being drawn by then, whichever
+command asked for it, the server waits up to 8 seconds more: the graphics library
+crashes when the process ends under it (`wait_for_the_end`, in
+`mcp/src/server.rs`). Past them it ends all the same, and the part goes without
+its picture.
+
 ## What is left out
 
 - What only shows: turning the camera freely, the views kept, what is hidden or
