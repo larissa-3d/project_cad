@@ -50,10 +50,11 @@ const AGREED: f64 = 1e-12;
 const ROUNDED: f64 = 16.0 * f64::EPSILON;
 
 /// The panels a stretch is first cut in, and how many may be cut in two in all:
-/// some twenty times what the worst curve known asks for, which
-/// `volume/tests/cuts.rs` holds (#1419).
+/// four times and more what the worst curve known asks for, that of a hole
+/// whose rim passes 1e-8 mm from a cone's point. An ordinary one asks for some
+/// two hundred at most, which `volume/tests/cuts.rs` holds (#1419).
 const FIRST: u32 = 16;
-const CUTS: u32 = 1 << 12;
+const CUTS: u32 = 1 << 14;
 
 /// `∫ f` from `from` to `to`, each panel halved until it settles; no number
 /// where that takes more than [`CUTS`], as for a free-form face not told.
