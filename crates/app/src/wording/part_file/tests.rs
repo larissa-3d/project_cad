@@ -57,11 +57,22 @@
 //!   `a_step_of_a_solid_with_no_face_is_told_which_shell_is_empty`; told apart
 //!   from every other —
 //!   `every_other_way_a_step_file_is_declined_is_told_apart_naming_what_it_stops_at`
+//!
+//! Closes #1457 — the whole transcription is in
+//! `crates/solid/tests/a_b_spline_face_read_from_step.rs`; these are the
+//! sentences the interface says.
+//! - What the application says of the surfaces it reads is true again: where it
+//!   lists them, the B-spline surfaces are among them —
+//!   `the_surfaces_the_kernel_is_said_to_read_hold_the_b_splines`
+//! - A patch the kernel cannot hold is declined by name, with the face and the
+//!   reason — each of the five reasons is a sentence of its own, naming the
+//!   face by its number and its name, or by its number alone —
+//!   `a_step_declined_for_a_patch_is_told_which_face_and_what_is_wrong_with_it`
 
 use std::collections::BTreeSet;
 
 use larissa_solid::Declined;
-use larissa_solid::step::Unread;
+use larissa_solid::step::{PatchFlaw, Unread};
 use larissa_solid::stl;
 
 use super::*;
@@ -230,6 +241,76 @@ fn a_step_declined_at_a_face_of_no_name_is_told_by_its_number_and_surface() {
     assert!(
         !said.contains("« »") && !said.contains("«»"),
         "the reader is shown an empty name: {said}"
+    );
+}
+
+#[test]
+fn the_surfaces_the_kernel_is_said_to_read_hold_the_b_splines() {
+    for name in ["Top", ""] {
+        let said = declined(Unread::UnheldSurface {
+            face: 88,
+            name: name.into(),
+            keyword: "OFFSET_SURFACE".into(),
+        });
+
+        for held in [
+            "plans",
+            "cylindres",
+            "cônes",
+            "sphères",
+            "tores",
+            "B-spline",
+        ] {
+            assert!(
+                said.contains(held),
+                "the reader is not told the kernel holds {held}: {said}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_step_declined_for_a_patch_is_told_which_face_and_what_is_wrong_with_it() {
+    let flaws = [
+        PatchFlaw::Closed,
+        PatchFlaw::Creased,
+        PatchFlaw::Folded,
+        PatchFlaw::Pointed,
+        PatchFlaw::Costly,
+    ];
+    let mut told = BTreeSet::from([declined(Unread::Declined(Declined::Unsupported))]);
+    for name in ["Top", ""] {
+        for why in flaws {
+            let said = declined(Unread::UnheldPatch {
+                face: 88,
+                name: name.into(),
+                why,
+            });
+            assert!(
+                !said.contains("part_file.") && !said.contains(&format!("{why:?}")),
+                "{why:?} is told by a key or by a word of the code: {said}"
+            );
+            assert!(
+                said.contains("#88"),
+                "{why:?} does not name the face by its number: {said}"
+            );
+            assert_eq!(
+                said.contains("« Top »"),
+                !name.is_empty(),
+                "{why:?} on a face named {name:?}: {said}"
+            );
+            assert!(
+                !said.contains("« »") && !said.contains("«»"),
+                "the reader is shown an empty name: {said}"
+            );
+            told.insert(said);
+        }
+    }
+
+    assert_eq!(
+        told.len(),
+        11,
+        "two flaws of a patch read the same, or as a solid not built: {told:?}"
     );
 }
 

@@ -67,10 +67,12 @@
 //!   holding two solids reads as both rather than as its first —
 //!   `a_file_holding_two_solids_reads_as_both_of_them`
 //! - A STEP with a B-spline face is declined, and the message names the face —
-//!   the decline names the first such face the file lists, by its number in
-//!   the file, its name and its surface's keyword, rather than the surface's
-//!   own number —
-//!   `a_face_on_a_b_spline_surface_is_declined_by_its_number_its_name_and_its_surface`;
+//!   lifted by #1457 (#1266): such a face is read, and the file that was
+//!   declined here opens —
+//!   `a_box_whose_top_and_bottom_lie_on_b_spline_surfaces_opens_exact`; a face
+//!   on a surface still not read is declined by its number in the file, its
+//!   name and its surface's keyword, rather than the surface's own number —
+//!   `a_name_holding_a_semicolon_the_marks_of_a_comment_and_a_doubled_quote_is_read_whole`;
 //!   the message is the interface's
 //! - An imported body cannot be edited and the interface says so — no test:
 //!   the kernel has no editing to refuse; the criterion is the interface's
@@ -946,20 +948,28 @@ fn box_bulging_on_two_b_spline_faces() -> (String, usize) {
     (draft.file(&[&faces]), top)
 }
 
+/// Each bulge holds a ninth of its box, its middle pole raised by 5, over the
+/// 6000 mm³ between them, and tops out a quarter of that rise off the box.
 #[test]
-fn a_face_on_a_b_spline_surface_is_declined_by_its_number_its_name_and_its_surface() {
-    let (text, top) = box_bulging_on_two_b_spline_faces();
+fn a_box_whose_top_and_bottom_lie_on_b_spline_surfaces_opens_exact() {
+    let (text, _) = box_bulging_on_two_b_spline_faces();
+    let volume = 6000.0 + 2.0 * 5.0 * 600.0 / 9.0;
 
-    let declined = step::read(&text, 1.0).err();
+    let read = read_solid(&text, 1.0)
+        .unwrap_or_else(|unread| panic!("the bulging box is not read: {unread:?}"));
 
-    assert_eq!(
-        declined,
-        Some(step::Unread::UnheldSurface {
-            face: top,
-            name: "Top".to_owned(),
-            keyword: "B_SPLINE_SURFACE_WITH_KNOTS".to_owned(),
-        }),
-        "the file is declined at its first face on a B-spline, 'Top', numbered #{top}"
+    assert!(read.is_exact(), "the bulging box is on the flats");
+    assert_eq!(faces(&read), 6, "the faces of the bulging box");
+    assert!(
+        (read.volume() - volume).abs() <= 1e-9 * volume,
+        "the bulging box encloses {} mm³, not {volume}",
+        read.volume()
+    );
+    let (low, high) = read.bounds().expect("the bulging box holds matter");
+    assert!(
+        low.distance(DVec3::new(0.0, 0.0, -1.25)) <= 1e-6
+            && high.distance(DVec3::new(30.0, 20.0, 11.25)) <= 1e-6,
+        "the bulging box spans {low} to {high}"
     );
 }
 
@@ -2268,9 +2278,15 @@ fn a_length_converted_by_a_measure_of_angle_is_declined_by_its_unit() {
 #[test]
 fn a_name_holding_a_semicolon_the_marks_of_a_comment_and_a_doubled_quote_is_read_whole() {
     let (text, top) = box_bulging_on_two_b_spline_faces();
+    let line = (text.lines())
+        .find(|line| line.contains("ADVANCED_FACE('Top',"))
+        .expect("the face 'Top'");
+    let (bounds, surface) = line.split_once("),#").expect("its surface");
+    let (surface, sense) = surface.split_once(',').expect("its sense");
+    let renamed = bounds.replace("'Top'", "'Top; it''s /* not a comment */'");
     let named = text.replace(
-        "ADVANCED_FACE('Top',",
-        "ADVANCED_FACE('Top; it''s /* not a comment */',",
+        line,
+        &format!("{renamed}),#900,{sense}\n#900=OFFSET_SURFACE('',#{surface},1.,.F.);"),
     );
     assert_ne!(named, text, "the face 'Top' is not renamed");
 
@@ -2281,7 +2297,7 @@ fn a_name_holding_a_semicolon_the_marks_of_a_comment_and_a_doubled_quote_is_read
         Some(step::Unread::UnheldSurface {
             face: top,
             name: "Top; it's /* not a comment */".to_owned(),
-            keyword: "B_SPLINE_SURFACE_WITH_KNOTS".to_owned(),
+            keyword: "OFFSET_SURFACE".to_owned(),
         }),
         "the face's name is not read whole"
     );

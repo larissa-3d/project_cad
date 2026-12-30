@@ -91,7 +91,7 @@ impl From<step::Unread> for StepWhy {
             Unread::TrimOffItsVertex { edge } => Self::EndOff(edge),
             Unread::CornerOffItsEdges { edge } => Self::CornerOff(edge),
             Unread::FaceInsideOut { face } => Self::FaceTurnedIn(face),
-            Unread::Declined(_) => Self::CannotBeBuilt,
+            Unread::UnheldPatch { .. } | Unread::Declined(_) => Self::CannotBeBuilt,
         }
     }
 }

@@ -106,6 +106,11 @@ pub enum Unread {
         name: String,
         keyword: String,
     },
+    UnheldPatch {
+        face: usize,
+        name: String,
+        why: PatchFlaw,
+    },
     Unheld {
         entity: usize,
         keyword: String,
@@ -126,6 +131,17 @@ pub enum Unread {
         face: usize,
     },
     Declined(Declined),
+}
+
+/// What keeps the B-spline surface a face lies on from being held.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PatchFlaw {
+    Closed,
+    Creased,
+    Folded,
+    Pointed,
+    /// Reading it asks for more work than a surface is given.
+    Costly,
 }
 
 /// Each instance of each manifold solid of the file as an exact body where the

@@ -128,7 +128,7 @@ fn step(lang: &Catalogue, unread: &Unread) -> String {
         Unread::FaceInsideOut { face } => {
             lang.t_with("part_file.step_face_inside_out", &[("face", &number(face))])
         }
-        Unread::Declined(_) => lang.t("part_file.step_declined"),
+        Unread::UnheldPatch { .. } | Unread::Declined(_) => lang.t("part_file.step_declined"),
     }
 }
 
