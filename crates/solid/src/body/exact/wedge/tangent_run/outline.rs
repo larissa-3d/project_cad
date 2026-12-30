@@ -25,6 +25,9 @@ pub(super) struct Piece {
     from: DVec2,
     to: DVec2,
     pub round: Option<Round>,
+    /// What a tip takes of a line at each end, set back by one: nought where
+    /// the outline runs on smoothly.
+    tips: [f64; 2],
 }
 
 pub(super) struct Round {
@@ -51,8 +54,12 @@ impl Outline {
                 .map(|end| outline.flat(body.vertex(end).point));
             let edge = body.edge(side.edge);
             let Curve::Circle(circle) = body.curve(edge.curve) else {
-                let round = None;
-                outline.pieces.push(Piece { from, to, round });
+                outline.pieces.push(Piece {
+                    from,
+                    to,
+                    round: None,
+                    tips: [run.corners[rank].tip, next.tip],
+                });
                 continue;
             };
             let way = if side.forward { 1.0 } else { -1.0 };
@@ -69,6 +76,7 @@ impl Outline {
                     radius: circle.radius,
                     turn,
                 }),
+                tips: [0.0; 2],
             }));
         }
         outline
@@ -121,7 +129,20 @@ impl Piece {
         })
     }
 
-    /// How long the piece set back by `value` is.
+    /// The shares of the piece between which it stays, set back by `value`:
+    /// all of it but what a tip at an end takes. None where that leaves it no
+    /// length the kernel holds.
+    pub fn kept(&self, value: f64, scale: Scale) -> Option<[f64; 2]> {
+        if self.tips == [0.0; 2] {
+            return Some([0.0, 1.0]);
+        }
+        let length = self.from.distance(self.to);
+        let [before, after] = self.tips.map(|tip| tip * value);
+        (!too_short(length - before - after, scale))
+            .then_some([before / length, 1.0 - after / length])
+    }
+
+    /// How long the piece set back by `value` is, a tip taking nothing of it.
     pub fn length_set_back(&self, value: f64) -> f64 {
         match &self.round {
             None => self.from.distance(self.to),
@@ -129,7 +150,9 @@ impl Piece {
         }
     }
 
-    /// How far a point stands from the piece, and whether on its left.
+    /// How far a point stands from the piece, and whether on its left. One
+    /// nearest to a tip is out of the matter, though it may stand left of one
+    /// of the two lines carried on.
     fn off(&self, at: DVec2) -> (f64, bool) {
         let ends = at.distance(self.from).min(at.distance(self.to));
         match &self.round {
@@ -137,7 +160,10 @@ impl Piece {
                 let way = self.to - self.from;
                 let share = (at - self.from).dot(way) / way.length_squared();
                 let nearest = self.from + way * share.clamp(0.0, 1.0);
-                (at.distance(nearest), way.perp_dot(at - self.from) > 0.0)
+                let past_a_tip =
+                    self.tips[0] > 0.0 && share <= 0.0 || self.tips[1] > 0.0 && share >= 1.0;
+                let inside = !past_a_tip && way.perp_dot(at - self.from) > 0.0;
+                (at.distance(nearest), inside)
             }
             Some(round) => {
                 let [from, to, at] = [self.from, self.to, at].map(|end| end - round.centre);

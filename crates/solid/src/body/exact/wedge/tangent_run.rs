@@ -2,6 +2,9 @@
 //! is bounded by, each running on smoothly into the next, between that face
 //! and walls square to it — the top of a plate with rounded corners, the rim
 //! of a pocket. A blend named by any of its edges goes round the whole of it.
+//! At one corner of it at most, two lines may meet sharply round the matter
+//! (#1467), the tip of a teardrop: the blend's two ends meet there on the plane
+//! halving the corner.
 //!
 //! Cut edge by edge, or with one tool, the blend's faces would meet walls they
 //! are tangent to about another axis, pairs the kernel does not hold; so they
@@ -50,11 +53,23 @@ struct Side {
 }
 
 /// Where the side of the same rank starts and the one before it ends: the
-/// corner, the edge between their two walls, and the way both face there.
+/// corner, the edge between their two walls, and the way both face there, or
+/// halfway between the two at a tip.
 struct Corner {
     vertex: VertexId,
     upright: EdgeId,
     outward: DVec3,
+    /// The tangent of half of what the run turns there, nought where it is
+    /// smooth: what a tip takes of each of its two lines, set back by one.
+    tip: f64,
+}
+
+impl Corner {
+    /// How far along `outward` the corner stands back in the flat face, set
+    /// back by `value` from both its walls.
+    fn set_back(&self, value: f64) -> f64 {
+        value * 1.0_f64.hypot(self.tip)
+    }
 }
 
 /// A run read on a body, its sides in the order the loop of the flat face
@@ -148,7 +163,8 @@ impl TangentRun {
     /// `top` and the matter in the angle they make, and at every corner of it
     /// three edges end and no more: two of the loop and the one between their
     /// walls, straight, across which the walls face one way within
-    /// [`TANGENT`]. None for any other.
+    /// [`TANGENT`], but at one corner at most, a tip between two lines, the
+    /// matter in the angle under a half turn they make. None for any other.
     fn round(body: &brep::Body, top: FaceId, edge: EdgeId) -> Option<TangentRun> {
         let held = body.face(top);
         let Surface::Plane(plane) = body.surface(held.surface) else {
@@ -218,17 +234,29 @@ impl TangentRun {
                 let upright = *(ending[&vertex].iter()).find(|edge| !around.contains(edge))?;
                 let walls: BTreeSet<FaceId> =
                     (body.uses(upright).iter()).map(|&(face, _)| face).collect();
-                let smooth = matches!(body.curve(body.edge(upright).curve), Curve::Line(_))
-                    && walls == BTreeSet::from([sides[before].wall, sides[rank].wall])
-                    && outward.distance(other) <= TANGENT;
-                smooth.then(|| Corner {
+                let straight = |edge| matches!(body.curve(body.edge(edge).curve), Curve::Line(_));
+                if !straight(upright)
+                    || walls != BTreeSet::from([sides[before].wall, sides[rank].wall])
+                {
+                    return None;
+                }
+                let tip = if outward.distance(other) <= TANGENT {
+                    0.0
+                } else if around.into_iter().all(straight) && other.cross(outward).dot(up) > 0.0 {
+                    outward.distance(other) / (outward + other).length()
+                } else {
+                    return None;
+                };
+                Some(Corner {
                     vertex,
                     upright,
                     outward: (outward + other).normalize(),
+                    tip,
                 })
             })
             .collect::<Option<Vec<Corner>>>()?;
-        Some(TangentRun {
+        let tips = corners.iter().filter(|corner| corner.tip > 0.0).count();
+        (tips <= 1).then_some(TangentRun {
             top,
             up,
             sides,

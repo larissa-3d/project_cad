@@ -17,6 +17,16 @@ Back to the [`larissa_solid` index](README.md).
   `TANGENT` (`wedge/chain.rs`). An upright stands there in every raised
   outline, so that "only the two edges of the run end there" would never hold.
   Several names on one run give the body one of them gives.
+- **go up to one sharp corner** (#1467, `Corner::tip`): at one corner of the loop,
+  and one at most, two lines may meet sharply round the matter, as at the tip of
+  a teardrop or of a plate with one corner left sharp. The blend's two ends meet
+  there on the plane halving the corner. For an inside angle θ and a value `v`,
+  the corner set back in the flat face stands `v / sin(θ/2)` from the tip, each of the two
+  lines set back loses `v·cot(θ/2)` of its length, and one edge joins that corner
+  to the one down the upright: a segment for a chamfer, a quarter of an ellipse
+  for a fillet, read off `relation` of one of the two cylinders and that plane.
+  Two sharp corners are no run: each edge is read alone, as a box's are. A run
+  that ends on a wall at each end is #1479.
 - **lay it without a boolean** (`tangent_run/laid.rs`): cut piece by piece, a
   torus would meet a wall it is tangent to about another axis, which the
   kernel does not hold. Each corner of the run gives way to one set back in the
@@ -72,7 +82,9 @@ word. Two questions are answered before anything is laid.
   the matter within it has to come to a point or keep a radius, and the outline set back
   by the value has to stay further than it from every piece of the outline but
   the one it was set back from and the two next to that one, which cannot come
-  nearer: they are tangent and turn a quarter at most each. Two pieces set back
+  nearer: they are tangent and turn a quarter at most each. Beside a tip a line is
+  read over what the tip leaves of it (`Piece::kept`), and has to be left some:
+  a value past that is declined, not reduced. Two pieces set back
   to one point part from each other there as the sine of what the outline turns
   between them, and are read so beside it (`Outline::parts_from`).
 - **Is the matter taken off matter alone?** (`tangent_run/clear.rs`) It is a
@@ -105,16 +117,22 @@ edges: a hole through the plate, or a pit in its bottom, is held off the ring
 as anywhere, and what stands on the other side of the foot's edges, a pit beside
 a boss, is out of it.
 
+Outside a tip, the nearest point of the outline is the tip itself, on both lines:
+`Piece::off` reads such a point as out of the matter, though it may stand on the
+matter's side of one of them carried on.
+
 ## What it declines
 
 `Unsupported`, all read at the value taken: one that brings two set-backs
-together — a neck, two sides that face each other on anything
+together — a line shorter than what a tip takes of it, a teardrop asked for the
+radius of its round, a neck, two sides that face each other on anything
 but a key, a key whose ends are a hair apart —; one as large as a wall is high
 where the walls are of uneven height, or bored, or stand on a foot that leans, is
 blended already or is flush with another wall; an arc left a sliver; something
 else of the part in the matter taken off, or nearer than the shortest cut the
 kernel makes. Read as any other edge, and declined as a tangent chain is: a run
-that does not close, one to be filled in, one with a wall that leans or a cone
+that does not close, one whose sharp corner is between a line and an arc or
+hollow in the matter, one to be filled in, one with a wall that leans or a cone
 in it, one past a corner where a fourth edge ends, edges of two runs, or of a
 run and others, in one step. The value is reduced to a round
 corner and to the height of the walls, and to no other limit; what is to come is

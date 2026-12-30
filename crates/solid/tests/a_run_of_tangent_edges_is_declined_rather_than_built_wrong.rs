@@ -1,7 +1,8 @@
 //! What a chamfer or a fillet of a run of tangent edges must not break
 //! (#1403): a run with something else of the part in its way is declined, or
 //! built at the volume the arithmetic leaves, never built wrong; and a value
-//! as wide as half a waist, a run that does not close, one to be filled, and an
+//! as wide as half a waist, a run that does not close (but at one sharp corner
+//! between two lines, #1467), one to be filled, and an
 //! edge ending where a sharp third edge ends or more than three edges do stay
 //! declined `Unsupported`. A value as large as a corner the matter is within,
 //! declined here until #1417, is reduced to it, and held in

@@ -46,8 +46,9 @@ Left, in the order #497 set:
   round corners where it is asked more (#1417), or down to the flat foot of
   its walls (#1423); a key at half its width, its flat top
   gone (#1431); a run whose uneven walls, neck or a hole in the flat face gives
-  less, one that does not close and one to fill
-  in are left (#1204). On straight edges both are done
+  less, and one to fill in are left (#1204). A run may end at one sharp corner
+  between two of its lines (#1467); one that ends on a wall at each end is left
+  (#1479). On straight edges both are done
   — one edge (#696, #697), one ending alone at a convex corner of four or
   more edges (#943), and some of those ending there (#942), several at once
   (#698), edges meeting at a convex corner (#699), stopping at the wall of a

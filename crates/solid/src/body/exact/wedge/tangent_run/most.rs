@@ -73,7 +73,12 @@ impl Outline {
     /// nowhere, since a point of two of them would bring the end of the longer
     /// nearer the foot of the other than the value.
     ///
-    /// Two pieces next to each other keep that far by themselves: they are
+    /// A line that ends at a tip stops where the other one set back does, and
+    /// has to be left some length: what is past there is no part of it, and what
+    /// is left stands that far from the other line, the tip being round the
+    /// matter.
+    ///
+    /// Two other pieces next to each other keep that far by themselves: they are
     /// tangent, turn a quarter at most each, and no arc the matter is within
     /// is narrower than the value, so that a disc of that radius touching one
     /// of them from the matter's side does not reach into the other. So does a
@@ -103,6 +108,12 @@ impl Outline {
                     .sum::<f64>()
             })
         };
+        let kept: Option<Vec<[f64; 2]>> = (self.pieces.iter())
+            .map(|piece| piece.kept(value, scale))
+            .collect();
+        let Some(kept) = kept else {
+            return false;
+        };
         !points.iter().all(|point| *point)
             && self.pieces.iter().all(left)
             && (0..count).all(|rank| {
@@ -113,20 +124,21 @@ impl Outline {
                         return self.pieces[rank].keeps_off(
                             &self.pieces[far],
                             value,
-                            [0.0, 1.0],
+                            kept[rank],
                             scale,
                         );
                     }
                     points[rank]
                         || points[far]
-                        || self.parts_from([rank, far], across, value, scale)
+                        || self.parts_from([rank, far], across, (value, kept[rank]), scale)
                 })
             })
     }
 
     /// Whether one piece set back by `value` leaves another as it leaves the
     /// point both are set back to, before it, after it or both, the outline
-    /// turning by `across` between them there.
+    /// turning by `across` between them there: over the shares `from` and `to`
+    /// of it that stay.
     ///
     /// `s` away from the point it stands off the other by the value and
     /// `s·sin(turn)`, less no more than `s²/2ρ` for each of the two that is an
@@ -137,7 +149,7 @@ impl Outline {
         &self,
         [rank, far]: [usize; 2],
         across: [Option<f64>; 2],
-        value: f64,
+        (value, [from, to]): (f64, [f64; 2]),
         scale: Scale,
     ) -> bool {
         let [piece, other] = [rank, far].map(|rank| &self.pieces[rank]);
@@ -152,6 +164,7 @@ impl Outline {
         let [Some(before), Some(after)] = near else {
             return false;
         };
-        before + after >= 1.0 || piece.keeps_off(other, value, [before, 1.0 - after], scale)
+        let [from, to] = [from.max(before), to.min(1.0 - after)];
+        from >= to || piece.keeps_off(other, value, [from, to], scale)
     }
 }

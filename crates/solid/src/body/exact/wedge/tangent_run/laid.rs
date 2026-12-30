@@ -1,6 +1,7 @@
 //! The faces of a blended run laid straight into the body: a plane or a
 //! cylinder along each line, a cone or a torus along each arc, each meeting
-//! the next along the section square to the run between them. The flat face
+//! the next along the section square to the run between them, or, at a tip, on
+//! the plane halving it. The flat face
 //! and the walls are drawn back to where they start, and the uprights with
 //! them; no other face is touched. A blend down to the foot of the walls takes
 //! them whole, and ends on the edges they stood on.
@@ -15,7 +16,7 @@ use super::{Corner, Section, TangentRun};
 use crate::body::exact::wedge::chain::ways;
 use crate::brep::{
     self, Circle, Coedge, Cone, Curve, Cylinder, Declined, EdgeId, Face, FaceId, Line, Plane,
-    Sphere, Surface, Torus, VertexId,
+    Relation, Sphere, Surface, Torus, VertexId, relation,
 };
 
 /// What a blend changes of the faces that stay: the edges it draws back.
@@ -86,7 +87,8 @@ impl Trimmed {
 
 /// The body with the run blended at `value`, every face laid numbered
 /// `number`: each corner of the run gone for one on the flat face and one down
-/// the upright, the value from it both ways. An arc that comes to a point on
+/// the upright, the value from it both ways, or at a tip from both its walls.
+/// An arc that comes to a point on
 /// the flat face ([`TangentRun::points`]) has that one corner there for both of
 /// its own, and a cone up to its apex or a piece of a ball. Where the value
 /// reaches the `foot`, its corners and its edges stand for those down the
@@ -102,6 +104,22 @@ pub(super) fn laid(
 ) -> Result<brep::Body, Declined> {
     let down = -run.up * value;
     let points = run.points(body, value);
+    let bounds = (run.sides.iter().enumerate())
+        .map(|(rank, side)| {
+            let along = Coedge {
+                edge: side.edge,
+                forward: side.forward,
+            };
+            let outward = ways(body, along)[0].cross(run.up);
+            let start = body.vertex(run.corners[rank].vertex).point;
+            let curve = body.curve(body.edge(side.edge).curve);
+            let point = points.contains_key(&rank);
+            let (curves, surface) =
+                set_back(curve, outward, start, run.up, (value, point), section)?;
+            Some((outward, curves, surface))
+        })
+        .collect::<Option<Vec<_>>>()
+        .ok_or(Declined::Unsupported)?;
     let mut laid = body.clone();
     let mut trimmed = Trimmed::default();
     let mut ends: Vec<[VertexId; 2]> = Vec::new();
@@ -113,7 +131,7 @@ pub(super) fn laid(
         let point = [rank, (rank + count - 1) % count]
             .into_iter()
             .find_map(|side| points.get(&side).copied());
-        let back = point.map_or(-corner.outward * value, |point| point - at);
+        let back = point.map_or(-corner.outward * corner.set_back(value), |point| point - at);
         let top = point.unwrap_or(at + back);
         let set_back = match shared.iter().find(|(held, _)| Some(*held) == point) {
             Some(&(_, held)) => held,
@@ -127,6 +145,14 @@ pub(super) fn laid(
         let centre = at + back + down;
         let curve = match section {
             Section::Flat => Curve::Line(Line::through(top, down - back)),
+            Section::Round if corner.tip > 0.0 => {
+                let (_, _, round) = &bounds[rank];
+                let (halving, _) = Plane::through(centre, corner.outward.cross(run.up));
+                match relation(round, &Surface::Plane(halving), body.scale()) {
+                    Relation::Conic(conics) if conics.len() == 1 => Curve::Conic(conics[0]),
+                    _ => return Err(Declined::Unsupported),
+                }
+            }
             Section::Round => {
                 Curve::Circle(Circle::about(centre, corner.outward.cross(run.up), value))
             }
@@ -137,19 +163,15 @@ pub(super) fn laid(
     }
 
     let mut faces = Vec::new();
-    for (rank, side) in run.sides.iter().enumerate() {
+    for ((rank, side), (outward, [back, lowered], surface)) in
+        run.sides.iter().enumerate().zip(bounds)
+    {
         let next = (rank + 1) % run.sides.len();
         let along = Coedge {
             edge: side.edge,
             forward: side.forward,
         };
-        let outward = ways(body, along)[0].cross(run.up);
-        let start = body.vertex(run.corners[rank].vertex).point;
-        let along_it = body.curve(body.edge(side.edge).curve);
         let point = points.contains_key(&rank);
-        let ([back, lowered], surface) =
-            set_back(along_it, outward, start, run.up, (value, point), section)
-                .ok_or(Declined::Unsupported)?;
         let mut drawn = |curve: Curve, place: usize| {
             let [from, to] = [rank, next].map(|corner| ends[corner][place]);
             let ends = if side.forward { [from, to] } else { [to, from] };

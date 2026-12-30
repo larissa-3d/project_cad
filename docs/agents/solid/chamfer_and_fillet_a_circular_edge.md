@@ -45,7 +45,7 @@ Back to the [`larissa_solid` index](README.md).
   any more, even within the tolerance, crosses it at two points the
   tolerance tells apart, the band crossing it between them along a curve
   the kernel does not build, and the boolean laid the operands side by side
-  as two shells cutting into each other; such a pair stays declined. An arc of a circle on no closed tangent run, a circle among other edges of the list,
+  as two shells cutting into each other; such a pair stays declined. An arc of a circle on no closed tangent run (one sharp corner at most, #1467), a circle among other edges of the list,
   and a circle between any other two faces are declined `Unsupported`, and so
   is a face bounded by a curve other than a line or a circle, whose nearest
   no closed form says.

@@ -14,6 +14,7 @@ pub mod in_the_way;
 pub mod key;
 pub mod needles;
 pub mod shut_in;
+pub mod tip;
 
 use std::collections::BTreeSet;
 use std::f64::consts::{PI, SQRT_2, TAU};
@@ -282,12 +283,13 @@ fn off_the_run(outline: &Contour, run: usize, at: DVec2) -> (f64, bool) {
 
 /// How far a point of the plan stands from the outline, and whether inside
 /// it: read off the run nearest to it, which tangent runs leave no doubt
-/// about.
+/// about, or off both where a tip is nearest, inside neither or both.
 pub fn off_the_outline(outline: &Contour, at: DVec2) -> (f64, bool) {
-    (0..outline.runs.len())
-        .map(|run| off_the_run(outline, run, at))
-        .min_by(|one, other| one.0.total_cmp(&other.0))
-        .expect("the outline has runs")
+    let runs = 0..outline.runs.len();
+    let each: Vec<(f64, bool)> = runs.map(|run| off_the_run(outline, run, at)).collect();
+    let nearest = (each.iter()).fold(f64::INFINITY, |least, (off, _)| least.min(*off));
+    let mut as_near = each.iter().filter(|(off, _)| off - nearest <= 1e-12);
+    (nearest, as_near.all(|(_, inside)| *inside))
 }
 
 /// A part with a flat face bounded by `outline`, drawn anticlockwise on
@@ -442,11 +444,12 @@ impl Part {
     }
 
     /// The length of the run carried `back` from the wall into the flat face:
-    /// shorter on an arc the matter stands inside of, longer on a hollow one.
+    /// shorter on an arc the matter stands inside of or up to a tip, longer on a
+    /// hollow one.
     fn length_back(&self, run: usize, back: f64) -> f64 {
         let around = self.arc(run).map_or(0.0, |(_, _, turn)| turn);
-        let turning = if self.inside { around } else { -around };
-        self.length(run) - turning * back
+        let shorter = around * back + tip::shorter_by(&self.outline, run, back);
+        self.length(run) - if self.inside { shorter } else { -shorter }
     }
 
     /// The matter a blend of the whole run takes off, summed run by run: a
@@ -589,6 +592,7 @@ impl Part {
         self.leaves_its_faces(&after.body, (blend, value), what);
         after.has_its_circles(&solid, value, what);
         let top = self.faces().0;
+        self.has_its_tips(&after.body, (blend, value), what);
         self.comes_to_its_points([&before, &solid], (&after.body, top), (blend, value), what);
         after
     }

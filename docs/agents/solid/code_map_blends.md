@@ -93,7 +93,8 @@ Back to the [crate page](README.md).
 - A chamfer and a fillet of a closed run of tangent lines and arcs round a flat face, its walls
   square to it — a plate with rounded corners, a pocket's rim — named by any of its edges: laid
   straight into the body, no boolean, every face under one number, once the run is known to leave
-  itself room and nothing else of the body to stand in the matter taken (#1403,
+  itself room and nothing else of the body to stand in the matter taken; one corner of it may be
+  sharp, between two lines, a teardrop's tip (#1467) (#1403,
   [`blend_a_tangent_run.md`](blend_a_tangent_run.md))
   File: `solid/src/body/exact/wedge/tangent_run.rs`, its `outline.rs`, `most.rs` (the value it is
   reduced to, #1417), `foot.rs` (what its walls stand on, #1423),
@@ -117,6 +118,12 @@ Back to the [crate page](README.md).
   `solid/src/body/tests/fillet.rs`
   File: `solid/tests/a_fillet_rounds_one_straight_edge.rs`
   Way in: `Body::fillet`
+- A tangent run whose two ends meet at one sharp corner, a teardrop or a plate with one corner left
+  sharp, chamfered and rounded whole; and the corners that are no such tip (#1467)
+  File: `solid/tests/a_tangent_run_ending_at_a_sharp_corner_is_chamfered_or_rounded_whole.rs`,
+  `solid/tests/tangent_runs/tip.rs`,
+  `part/tests/a_tangent_run_ending_at_a_sharp_corner_is_replayed_by_name.rs`
+  Way in: `Body::chamfer_edges`, `Body::fillet_edges`
 - A closed tangent run chamfered and rounded whole: rounded blocks, pockets, slots, brackets and
   waisted outlines, tilted, named by each edge or by all, then drilled or blended again; and what
   stands in its way, a value too large, an open run and one to fill, declined or never built wrong
