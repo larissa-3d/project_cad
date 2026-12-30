@@ -1,5 +1,5 @@
 //! A distance to a side retyped over drawings at random, held to what it did
-//! before #1439: what landed cleanly lands the same to the bit, nothing taken
+//! before #1439: what landed cleanly lands in the same places, nothing taken
 //! is refused, and over the whole of them no more size nobody typed changes,
 //! and no more turns, than did.
 //!
@@ -9,9 +9,9 @@
 //! goes from the hole to a side, or from an end of the top to the bottom.
 //!
 //! - what went whole, square to the side, goes to the same places —
-//!   `what_a_distance_to_a_side_landed_cleanly_lands_the_same_to_the_bit`
+//!   `what_a_distance_to_a_side_landed_cleanly_lands_in_the_same_places`
 //! - and so does what a distance between two points moved —
-//!   `what_a_distance_between_two_points_landed_lands_the_same_to_the_bit`
+//!   `what_a_distance_between_two_points_landed_lands_in_the_same_places`
 //! - the sizes changed, the traits turned and the values refused —
 //!   `a_distance_to_a_side_drifts_no_more_than_it_did`
 
@@ -28,17 +28,22 @@ use larissa_sketch::{
 };
 use larissa_solid::soundness::Random;
 
-/// What `main` did before #1439, a line a drawing. Of the first 600 seeds, how
-/// the value is measured, the seed and a digest of the bits of every point:
-/// all that landed between two points, and to a side all that landed cleanly,
-/// what moved going by one and the same shift. Of the first `DRAWN`, those a
-/// distance to a side was refused in.
+/// What `main` did before #1439, a line a drawing: how the value is measured,
+/// the seed, and which points went and by how much, `1,2:3.5:-4` where points 1
+/// and 2 went by (3.5, -4). Of the first 600 seeds, all that a distance to a
+/// side landed cleanly, what moved going by one and the same shift; and the
+/// first 200 that a distance between two points landed. The last line holds the
+/// seeds, of the first `DRAWN`, in which a distance to a side was refused.
 const BEFORE: &str = include_str!("fixtures/distances_landed_before_1439.txt");
 const DRAWN: u64 = 6000;
+/// A nanometre. The sines of two machines differ by their last bit, and what the
+/// solver lands by a ten thousandth of this: no digest of a landing holds from
+/// one to the other. The shifts are written to a tenth of it.
+const SAME_PLACE: f64 = 1e-6;
 /// What the sizes nobody typed changed by over the same drawings, in shares of
 /// each one's reach, and what their traits turned by, in radians.
 const DRIFTED: [f64; 2] = [771.844, 464.742];
-/// What another machine's last bits may add to it.
+/// What another machine's last bits may add to it, and far more.
 const ROUNDED: f64 = 1.001;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -55,8 +60,8 @@ struct Drawing {
     lengths: Vec<DimensionTarget>,
 }
 
-/// The ways a drawing may lean: exact, so that no sine of the machine's stands
-/// between a seed and its bits.
+/// The ways a drawing may lean, their sine and cosine written out: a seed draws
+/// the same on every machine.
 const LEANS: [DVec2; 5] = [
     DVec2::new(1.0, 0.0),
     DVec2::new(1.0, 0.0),
@@ -259,47 +264,57 @@ fn retyped(drawing: &Drawing) -> Option<PartDocument> {
     (typed(&mut document, drawing.target, drawing.values[1]) == LANDED).then_some(document)
 }
 
-fn digest(sketch: &Sketch) -> u64 {
-    (sketch.points().iter().flat_map(|point| point.to_array()))
-        .fold(0xcbf2_9ce4_8422_2325, |digest, place| {
-            (digest ^ place.to_bits()).wrapping_mul(0x0100_0000_01b3)
-        })
+/// Where a line of `BEFORE` says the points of a drawing went, from where they
+/// were drawn.
+fn landed_before(drawing: &Drawing, shifts: &str) -> Vec<DVec2> {
+    let mut places = sketch(&drawing.document).points().to_vec();
+    for shift in shifts.split(' ') {
+        let [points, x, y] = shift.split(':').collect::<Vec<_>>()[..] else {
+            panic!("{shift} is points and how far they went");
+        };
+        let far = DVec2::from([x, y].map(|far| far.parse::<f64>().expect("a length")));
+        for point in points.split(',') {
+            places[point.parse::<usize>().expect("a point")] += far;
+        }
+    }
+    places
 }
 
 /// The lines of `BEFORE` measured so whose drawing no longer lands there.
 fn landed_otherwise(measured: Measured) -> (Vec<String>, usize) {
-    let name = format!("{measured:?}");
+    let name = format!("{measured:?} ");
     let mut otherwise = Vec::new();
     let mut read = 0;
-    for line in BEFORE.lines() {
-        let [way, seed, expected] = line.split(' ').collect::<Vec<_>>()[..] else {
-            panic!("{line} is a way, a seed and a digest");
-        };
-        if way != name {
-            continue;
-        }
+    for line in BEFORE.lines().filter_map(|line| line.strip_prefix(&name)) {
         read += 1;
-        let seed: u64 = seed.parse().expect("a seed");
-        let drawing = drawn(seed, measured).expect("it was drawn");
-        let landed = retyped(&drawing).map(|after| format!("{:016x}", digest(sketch(&after))));
-        if landed.as_deref() != Some(expected) {
-            otherwise.push(format!("seed {seed}: {landed:?} for {expected}"));
+        let (seed, shifts) = line.split_once(' ').expect("a seed, then shifts");
+        let drawing = drawn(seed.parse().expect("a seed"), measured).expect("it was drawn");
+        let Some(after) = retyped(&drawing) else {
+            otherwise.push(format!("seed {seed}: refused"));
+            continue;
+        };
+        let far = (sketch(&after).points().iter())
+            .zip(landed_before(&drawing, shifts))
+            .map(|(is, was)| is.distance(was))
+            .fold(0.0, f64::max);
+        if far > SAME_PLACE {
+            otherwise.push(format!("seed {seed}: a point stands {far:.3e} off"));
         }
     }
     (otherwise, read)
 }
 
 #[test]
-fn what_a_distance_to_a_side_landed_cleanly_lands_the_same_to_the_bit() {
+fn what_a_distance_to_a_side_landed_cleanly_lands_in_the_same_places() {
     let (otherwise, read) = landed_otherwise(Measured::ToASide);
-    assert!(read > 200, "{read} drawings are held");
+    assert!(read > 300, "{read} drawings are held");
     assert!(otherwise.is_empty(), "of {read}:\n{}", otherwise.join("\n"));
 }
 
 #[test]
-fn what_a_distance_between_two_points_landed_lands_the_same_to_the_bit() {
+fn what_a_distance_between_two_points_landed_lands_in_the_same_places() {
     let (otherwise, read) = landed_otherwise(Measured::BetweenPoints);
-    assert!(read > 200, "{read} drawings are held");
+    assert!(read == 200, "{read} drawings are held");
     assert!(otherwise.is_empty(), "of {read}:\n{}", otherwise.join("\n"));
 }
 
@@ -322,9 +337,11 @@ fn a_distance_to_a_side_drifts_no_more_than_it_did() {
     }
     let refused_before: Vec<u64> = BEFORE
         .lines()
-        .filter_map(|line| line.strip_prefix("Refused ")?.strip_suffix(" -"))
+        .filter_map(|line| line.strip_prefix("Refused "))
+        .flat_map(|seeds| seeds.split(' '))
         .map(|seed| seed.parse().expect("a seed"))
         .collect();
+    assert!(!refused_before.is_empty(), "the seeds refused are read");
     refused.retain(|seed| !refused_before.contains(seed));
     assert!(refused.is_empty(), "taken before, refused: {refused:?}");
     assert!(
