@@ -18,14 +18,13 @@
 mod distances_to_a_side;
 
 use distances_to_a_side::{
-    LANDED, a_circle, a_fixed_point, a_trait, an_outline, blank, held_on, moved, sketch, to_the,
-    typed,
+    LANDED, a_circle, a_fixed_point, a_trait, an_outline, blank, moved, sketch, to_the, typed,
 };
 use glam::DVec2;
 use larissa_part::PartDocument;
 use larissa_part::history::{Operation, PointRef};
 use larissa_sketch::{
-    CircleId, Constraint, DimensionTarget, EllipseId, LaidFrom, SegmentId, Sketch,
+    CircleId, Constraint, DimensionTarget, EllipseId, LaidFrom, SegmentId, Sketch, Support,
 };
 use larissa_solid::soundness::Random;
 
@@ -163,6 +162,13 @@ fn drawn(seed: u64, measured: Measured) -> Option<Drawing> {
         values: [stands, stands * factor],
         lengths,
     })
+}
+
+fn held_on(at: DVec2, side: SegmentId) -> PointRef {
+    PointRef::Held {
+        at,
+        on: vec![Support::Segment(side)],
+    }
 }
 
 /// A tab, a trait, a circle or an ellipse on the top, `along` it.

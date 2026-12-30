@@ -5,8 +5,7 @@ use glam::DVec2;
 use larissa_part::history::{Operation, PointRef};
 use larissa_part::{DimensionOutcome, Outcome, PartDocument};
 use larissa_sketch::{
-    Constraint, DimensionTarget, Element, LengthOutcome, PointId, SegmentId, Sketch, Support,
-    WorkPlane,
+    Constraint, DimensionTarget, Element, LengthOutcome, PointId, SegmentId, Sketch, WorkPlane,
 };
 
 pub const LANDED: Option<Outcome> = Some(Outcome::Dimension(DimensionOutcome::Geometry(
@@ -107,13 +106,6 @@ pub fn a_circle(document: &mut PartDocument, center: DVec2, radius: f64) -> Poin
         construction: false,
     });
     sketch(document).circles().last().expect("a circle").center
-}
-
-pub fn held_on(at: DVec2, side: SegmentId) -> PointRef {
-    PointRef::Held {
-        at,
-        on: vec![Support::Segment(side)],
-    }
 }
 
 pub fn to_the(segment: SegmentId, point: PointId) -> DimensionTarget {

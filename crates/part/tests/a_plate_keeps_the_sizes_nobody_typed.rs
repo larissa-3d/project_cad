@@ -17,8 +17,9 @@
 //! `what_stands_on_the_side_that_goes_goes_with_it`,
 //! `a_circle_resting_on_the_side_that_goes_keeps_its_size` —, the side that
 //! stays, which slid along itself and stretched —
-//! `the_side_that_stays_neither_slides_nor_stretches` —, and a trait the solver
-//! held by one end alone — `a_free_trait_stays_where_a_point_on_an_arm_can_go`.
+//! `the_side_that_stays_neither_slides_nor_stretches`. A free trait nearest the
+//! origin still goes, straight, rather than have the point swing an arm it
+//! hangs on — `a_free_trait_goes_straight_where_the_point_hangs_on_an_arm`.
 //!
 //! Which of the two goes is what `docs/agents/sketch/what_gives_way_first.md`
 //! says: the one with the point nearest the origin stays. Once a far side has
@@ -28,14 +29,13 @@
 mod distances_to_a_side;
 
 use distances_to_a_side::{
-    LANDED, a_circle, a_fixed_point, a_trait, an_outline, blank, held_on, moved, rule, sketch,
-    to_the, typed,
+    LANDED, a_circle, a_fixed_point, a_trait, an_outline, blank, moved, rule, sketch, to_the, typed,
 };
 use glam::DVec2;
 use larissa_part::PartDocument;
 use larissa_part::history::{Operation, PointRef};
 use larissa_sketch::{
-    CircleId, Constraint, DimensionTarget, EllipseId, LaidFrom, PointId, SegmentId, Sketch,
+    CircleId, Constraint, DimensionTarget, EllipseId, LaidFrom, PointId, SegmentId, Sketch, Support,
 };
 
 /// A micrometre: the solver stops at a thousandth of a percent of the
@@ -246,6 +246,13 @@ fn a_plate_whose_hole_is_placed_between_two_sides_keeps_its_other_size() {
     assert_none(&complaints, asked);
 }
 
+fn held_on(at: DVec2, side: SegmentId) -> PointRef {
+    PointRef::Held {
+        at,
+        on: vec![Support::Segment(side)],
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Standing {
     Tab,
@@ -441,21 +448,24 @@ fn the_side_that_stays_neither_slides_nor_stretches() {
     assert_none(&complaints, asked);
 }
 
-/// A point at the end of an arm 44.72 long about a fixed point, nearer whose
-/// free trait is: the point swings to its distance, the trait stays.
+/// A point at the end of an arm 44.72 long about a fixed point, a free trait
+/// nearer the origin: the point could swing to its distance, but that turns the
+/// arm, where the trait turns nothing by going.
 #[test]
-fn a_free_trait_stays_where_a_point_on_an_arm_can_go() {
-    const PIVOT: DVec2 = DVec2::splat(60.0);
+fn a_free_trait_goes_straight_where_the_point_hangs_on_an_arm() {
     let mut document = blank();
-    let ends = [DVec2::new(5.0, 5.0), DVec2::new(45.0, 5.0)];
     let near = a_trait(
         &mut document,
-        PointRef::New(ends[0]),
-        PointRef::New(ends[1]),
+        PointRef::New(DVec2::new(5.0, 5.0)),
+        PointRef::New(DVec2::new(45.0, 5.0)),
     );
-    let pivot = a_fixed_point(&mut document, PIVOT);
-    let hand = PointRef::New(DVec2::new(20.0, 40.0));
-    let arm = a_trait(&mut document, hand, PointRef::Existing(pivot));
+    let pivot = a_fixed_point(&mut document, DVec2::splat(60.0));
+    let hand = DVec2::new(20.0, 40.0);
+    let arm = a_trait(
+        &mut document,
+        PointRef::New(hand),
+        PointRef::Existing(pivot),
+    );
     let long = sketch(&document).segment_length(arm);
     typed(&mut document, DimensionTarget::Length(arm), long);
     let point = sketch(&document).segments()[arm.0].start;
@@ -465,17 +475,14 @@ fn a_free_trait_stays_where_a_point_on_an_arm_can_go() {
     for value in [30.0, 35.0, 45.0, 35.0] {
         let answer = typed(&mut document, to_the(near, point), value);
         let sketch = sketch(&document);
-        let high = 5.0 + value;
-        let across = (long.powi(2) - (PIVOT.y - high).powi(2)).sqrt();
-        let swung = DVec2::new(PIVOT.x - across, high);
         let (start, end) = sketch.endpoints(near);
         let stand = [start, end, sketch.point(point)];
-        let off = (stand.iter().zip([ends[0], ends[1], swung]))
-            .any(|(is, expected)| is.distance(expected) > SETTLED);
+        let low = hand.y - value;
+        let expected = [DVec2::new(5.0, low), DVec2::new(45.0, low), hand];
+        let off = (stand.iter().zip(expected)).any(|(is, at)| is.distance(at) > SETTLED);
         if answer != LANDED || off {
             complaints.push(format!(
-                "at {value}: {answer:?}, the trait and the point at {stand:.3?}, for the point at \
-                 {swung:.3}"
+                "at {value}: {answer:?}, the trait and the point at {stand:.3?} for {expected:.3?}"
             ));
         }
     }
