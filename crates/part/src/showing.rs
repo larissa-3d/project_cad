@@ -29,6 +29,9 @@ use crate::document::PartDocument;
 use crate::history::{ExtrusionMode, History};
 use crate::state::PartState;
 
+#[cfg(test)]
+mod tests;
+
 /// How one volume of the part is shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VolumeState {
@@ -173,6 +176,13 @@ impl PartState {
     /// Nothing for the part itself.
     pub(crate) fn plane_in_the_part(&self, sketch: usize) -> Option<WorkPlane> {
         self.showing.planes.get(sketch).copied()
+    }
+
+    /// Forgets the ghost of the step being replayed, which is tried again on
+    /// another drawing.
+    pub(crate) fn forget_the_ghost(&mut self) {
+        let step = self.replaying;
+        self.showing.ghosts.retain(|ghost| ghost.step != step);
     }
 
     /// Whether the step of matter being replayed is to be applied, with its

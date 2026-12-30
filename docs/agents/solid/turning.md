@@ -81,7 +81,10 @@ code: one surface per piece of the profile, one circle per corner.
   a corner turns along is one circle for the arc and the run beside it. A
   ball end a hair larger or smaller than its shaft, whose end stands within
   the tolerance of tangent to the level its next run keeps, is laid tangent,
-  the pole slid along the axis onto the circle. An arc joins no level, and
+  the pole slid along the axis onto the circle. An end whose level is tangent
+  to the circle within what the kernel tells two places apart by lands at the
+  point of tangency when it is nearer to it than to a crossing, which a
+  rounding sends its square root away (#1407). An arc joins no level, and
   the rules that re-read a laid profile column by column are not taught
   arcs: one that crosses a run, that a corner comes within the tolerance of,
   or that reaches the axis anywhere but at its ends — a pinch — is not laid,

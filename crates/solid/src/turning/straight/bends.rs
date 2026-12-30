@@ -36,10 +36,6 @@ pub(super) struct Drawn {
 /// A run, by the corners it goes between.
 type Run = (usize, usize);
 
-/// How many roundings of a radius a corner may stand off its circle and
-/// still be on it.
-const ROUNDINGS: f64 = 16.0;
-
 /// Each run's bend, the arcs' end corners moved onto their circles; `None`
 /// where an arc cannot be laid. `raw` holds the corners as drawn, `arcs`
 /// the drawn arc of each run, by the corner it leaves; `band` is how close
@@ -51,7 +47,8 @@ const ROUNDINGS: f64 = 16.0;
 /// since the shaft's level is shared and the pole's height is nobody
 /// else's. A corner laid onto one of the arc's ends is no corner within the
 /// tolerance of it. A half circle ending tangent to the run leaving it has
-/// its centre laid at the middle of its ends ([`diameter`]).
+/// its centre laid at the middle of its ends ([`diameter`]). `eps` is how
+/// near two places are one to the kernel.
 pub(super) fn laid(
     laid: &mut [DVec2],
     raw: &[DVec2],
@@ -59,6 +56,7 @@ pub(super) fn laid(
     runs: &[Run],
     band: f64,
     tolerance: f64,
+    eps: f64,
 ) -> Option<Vec<Option<Bend>>> {
     let heights: Vec<f64> = laid.iter().map(|corner| corner.x).collect();
     let radii: Vec<f64> = laid.iter().map(|corner| corner.y).collect();
@@ -96,9 +94,13 @@ pub(super) fn laid(
         {
             radius = tangent;
             let start = laid[from];
-            slid(laid, start, landed(start, center, radius, Free::Height)?);
+            slid(
+                laid,
+                start,
+                landed(start, center, radius, Free::Height, eps)?,
+            );
         }
-        slid(laid, end, landed(end, center, radius, free)?);
+        slid(laid, end, landed(end, center, radius, free, eps)?);
         let (start, end) = (laid[from] - center, laid[to] - center);
         let turned = start.perp_dot(end).atan2(start.dot(end));
         let turn = turned + TAU * ((drawn.turn - turned) / TAU).round();
@@ -206,25 +208,30 @@ fn tangent(end: DVec2, center: DVec2, free: &Free) -> Option<f64> {
     }
 }
 
-/// The corner moved onto the circle along what it leaves free: the nearer
-/// of the two places along a line, the foot of the radius otherwise; none
-/// where the line misses the circle. A corner laid on the centre's level,
-/// within roundings of the radius from the centre, stays: its line is
-/// tangent to the circle there, a groove's wall or a shoulder's shaft, and
-/// whether it misses or crosses by an ulp is the rounding of a lean, which
-/// moved the corner by the root of it (#633).
-fn landed(corner: DVec2, center: DVec2, radius: f64, free: Free) -> Option<DVec2> {
+/// The corner moved onto the circle along what it leaves free: the nearest
+/// place of a line on it, the foot of the radius otherwise; none where the
+/// line misses the circle.
+///
+/// A line within `eps` of tangent has one place more, the point of tangency —
+/// a groove's wall or a shoulder's shaft, which misses the circle or crosses it
+/// twice by a rounding, and the crossings stand the root of that rounding away
+/// (#633, #1407). `eps` is what the kernel tells two places apart by, so a
+/// corner laid there is on the circle for all that reads it after; and it is
+/// laid there only when nearer to it than to a crossing, so no corner is moved
+/// further than onto the circle.
+fn landed(corner: DVec2, center: DVec2, radius: f64, free: Free, eps: f64) -> Option<DVec2> {
     let from = corner - center;
     let nearer = |fixed: f64, moving: f64| {
-        if moving == 0.0 && (radius - fixed.abs()).abs() <= ROUNDINGS * f64::EPSILON * radius {
-            return Some(0.0);
-        }
         let reach = (radius - fixed) * (radius + fixed);
-        if reach < 0.0 {
-            return None;
+        let crossing = (reach >= 0.0).then(|| match moving >= 0.0 {
+            true => reach.sqrt(),
+            false => -reach.sqrt(),
+        });
+        let tangent = (radius - fixed.abs()).abs() <= eps;
+        match crossing {
+            Some(crossing) if !tangent || moving.abs() > crossing.abs() / 2.0 => Some(crossing),
+            _ => tangent.then_some(0.0),
         }
-        let half = reach.sqrt();
-        Some(if moving >= 0.0 { half } else { -half })
     };
     match free {
         Free::Height => Some(DVec2::new(center.x + nearer(from.y, from.x)?, corner.y)),

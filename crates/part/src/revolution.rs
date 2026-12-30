@@ -7,9 +7,9 @@ use larissa_solid::profile::{Frame, Profile};
 use larissa_solid::turning::{Axis, Lie, Turn};
 use larissa_solid::{Body, Declined};
 
-use crate::broken::Broken;
 use crate::extrusion::frame_of;
 use crate::formula::Formula;
+use crate::handing_over::{Handed, Tool};
 use crate::history::{ExtrusionMode, RevolutionAxis};
 use crate::nothing_raised::turns;
 use crate::profile::profile;
@@ -35,31 +35,11 @@ impl PartState {
         let Some(degrees) = self.size(degrees, turns) else {
             return;
         };
-        let Some(turning) = self.turning(index, areas, axis, degrees) else {
-            return;
-        };
-        let profiles = turning.profiles();
-        let past_turns = |body: &mut Body| {
-            for (profile, turn) in &profiles {
-                body.count_past_turned(profile, turning.frame, turn);
-            }
-        };
-        let tool = match turning.tool(&self.body, &profiles) {
-            Ok(tool) => tool,
-            Err(reason) => return self.declined_with(reason, past_turns),
-        };
-
-        // An area the drawing no longer encloses raises nothing, which is a
-        // size that no longer holds.
-        if turning.lost {
-            self.broke(Broken::Operation(self.replaying));
-        }
-        if !self.shows(&tool, mode) {
-            return past_turns(&mut self.body);
-        }
-        if let Err(reason) = self.combine(tool, mode) {
-            self.declined_with(reason, past_turns);
-        }
+        let handed = self.handed_over(index, areas, axis.drawn());
+        let turnings = handed
+            .iter()
+            .filter_map(|handed| Turning::of(handed, axis, degrees));
+        self.make(turnings, mode);
     }
 
     /// The matter a revolution would turn, alone, with nothing noted.
@@ -71,28 +51,9 @@ impl PartState {
         degrees: &Formula,
     ) -> Option<Body> {
         let degrees = degrees.value(&self.values).filter(|turn| turns(*turn))?;
-        let turning = self.turning(index, areas, axis, degrees)?;
-        turning.tool(&self.body, &turning.profiles()).ok()
-    }
-
-    /// The areas of a sketch a turn of that many degrees about that axis
-    /// stands on, each as the turn takes it.
-    fn turning(
-        &self,
-        index: usize,
-        areas: &[Area],
-        axis: RevolutionAxis,
-        degrees: f64,
-    ) -> Option<Turning> {
-        let sketch = self.sketches.get(index)?;
-        let axis = axis_in_sketch(sketch, axis)?;
-        let regions = sketch.shared_regions();
-        let (standing, lost) = self.all_standing_on(index, areas, &regions);
-        Some(Turning {
-            sides: sides_of(sketch, &standing, axis, degrees.to_radians()),
-            lost,
-            frame: frame_of(sketch),
-        })
+        (self.handed_over(index, areas, axis.drawn()).iter())
+            .filter_map(|handed| Turning::of(handed, axis, degrees))
+            .find_map(|turning| turning.tool(&self.body).ok())
     }
 }
 
@@ -106,20 +67,39 @@ struct Turning {
 }
 
 impl Turning {
-    fn profiles(&self) -> Vec<(Profile<'_>, Turn)> {
-        self.sides
-            .iter()
-            .map(|(region, triangles, turn)| (profile(region, triangles), *turn))
-            .collect()
+    /// The areas handed over as a turn of that many degrees about that axis
+    /// takes them, or nothing when the axis is none.
+    fn of(handed: &Handed, axis: RevolutionAxis, degrees: f64) -> Option<Self> {
+        let drawing = &handed.drawing;
+        let axis = axis_in_sketch(drawing, axis)?;
+        Some(Self {
+            sides: sides_of(drawing, &handed.areas, axis, degrees.to_radians()),
+            lost: handed.lost,
+            frame: frame_of(drawing),
+        })
+    }
+
+    fn profiles(&self) -> impl Iterator<Item = (Profile<'_>, &Turn)> {
+        (self.sides.iter()).map(|(region, triangles, turn)| (profile(region, triangles), turn))
+    }
+}
+
+impl Tool for Turning {
+    fn lost(&self) -> bool {
+        self.lost
     }
 
     /// Every side turned against the part's matter and joined into one tool.
-    fn tool(&self, part: &Body, profiles: &[(Profile, Turn)]) -> Result<Body, Declined> {
-        profiles
-            .iter()
-            .try_fold(Body::default(), |tool, (profile, turn)| {
-                tool.union(&part.tool_turned(profile, self.frame, turn)?)
-            })
+    fn tool(&self, part: &Body) -> Result<Body, Declined> {
+        (self.profiles()).try_fold(Body::default(), |tool, (profile, turn)| {
+            tool.union(&part.tool_turned(&profile, self.frame, turn)?)
+        })
+    }
+
+    fn count_past(&self, body: &mut Body) {
+        for (profile, turn) in self.profiles() {
+            body.count_past_turned(&profile, self.frame, turn);
+        }
     }
 }
 
@@ -151,13 +131,13 @@ fn axis_in_sketch(sketch: &Sketch, axis: RevolutionAxis) -> Option<Axis> {
 /// is left out.
 fn sides_of(
     sketch: &Sketch,
-    standing: &[&Region],
+    standing: &[Region],
     axis: Axis,
     angle: f64,
 ) -> Vec<(Region, Vec<[DVec2; 3]>, Turn)> {
     let resolution = sketch.resolution();
     let mut sides = Vec::new();
-    for &region in standing {
+    for region in standing {
         let triangles = region.face_triangles();
         let whole = profile(region, &triangles);
         let turn = Turn::of(axis, angle, resolution, &whole);

@@ -10,11 +10,14 @@ mod angle_solver;
 mod arc_solver;
 mod axis_solver;
 mod distance_solver;
+#[cfg(test)]
+mod effort;
 mod ellipse_solver;
 mod hold_solver;
 mod kept_solver;
 mod orientation;
 mod polish;
+mod squaring;
 mod stall;
 mod symmetry_solver;
 mod tangent_solver;
@@ -166,6 +169,8 @@ impl Sketch {
         let mut stall = stall::Stall::new();
         let mut worst: f64 = f64::INFINITY;
         for iteration in 1..=MAX_ITERATIONS {
+            #[cfg(test)]
+            effort::a_sweep();
             worst = 0.0;
             for index in 0..self.equation_count() {
                 let held_alone = self.held_alone(index, &pinned, &pulled);

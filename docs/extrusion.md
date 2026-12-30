@@ -126,6 +126,25 @@ When several areas are extruded together, they are first joined into one single
 tool, then applied at once: two areas extruded together must behave as one
 shape.
 
+### From a copy set square
+
+An outline held tangent is left by the solver a hair off tangent, which no eye
+sees and which the kernel reads as a corner. So the areas of a step, and the
+trait it turns about, are read on **a copy of the drawing** whose arcs stand
+truly tangent to the traits they share an end with; the drawing itself does not
+move (#1407). The matter may stand a few thousandths of a millimetre off the
+drawing on a part of a hundred, never more than a twenty-thousandth of it.
+
+- The copy is used only where it encloses the same areas, in the same order, as
+  the drawing. Where the kernel declines it, alone or against the part, the
+  drawing as it stands is tried, and a refusal is of that one.
+- Two steps on one drawing share their walls exactly: everything reached from an
+  area through shared borders is squared with it, and always the same way. Two
+  steps may stand that hair apart in one case only: the kernel, or the areas
+  enclosed, took the copy for one and the drawing for the other.
+- The panel shows the matter alone. Where only the part makes the kernel decline
+  the copy, the step is made from the drawing, a hair from what was shown.
+
 ## The direction
 
 The matter goes along the **normal of the plane** of the sketch. The *Sens

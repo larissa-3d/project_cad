@@ -114,27 +114,28 @@ impl Sketch {
     /// a solve that reaches it is treated as having failed rather than as
     /// having quietly moved the touch somewhere the segment does not go.
     pub(crate) fn has_a_flipped_tangent(&self) -> bool {
-        self.constraints().iter().any(|constraint| {
-            let (Some(segment), Some(at)) = (segment_of(*constraint), contact_of(*constraint))
-            else {
-                return false;
-            };
-            let Some(at) = self.live_point(Some(at)) else {
-                return false;
-            };
-            let Some(line) = self.segments().get(segment.0).copied() else {
-                return false;
-            };
-            let (a, b) = (self.point(line.start), self.point(line.end));
-            let span = b - a;
-            let length_squared = span.length_squared();
-            if length_squared < 1e-12 {
-                return false;
-            }
-            let t = (self.point(at) - a).dot(span) / length_squared;
-            const SPAN_MARGIN: f64 = 1e-6;
-            !(-SPAN_MARGIN..=1.0 + SPAN_MARGIN).contains(&t)
-        })
+        (self.constraints().iter()).any(|constraint| self.is_a_flipped_tangent(*constraint))
+    }
+
+    pub(crate) fn is_a_flipped_tangent(&self, constraint: Constraint) -> bool {
+        let (Some(segment), Some(at)) = (segment_of(constraint), contact_of(constraint)) else {
+            return false;
+        };
+        let Some(at) = self.live_point(Some(at)) else {
+            return false;
+        };
+        let Some(line) = self.segments().get(segment.0).copied() else {
+            return false;
+        };
+        let (a, b) = (self.point(line.start), self.point(line.end));
+        let span = b - a;
+        let length_squared = span.length_squared();
+        if length_squared < 1e-12 {
+            return false;
+        }
+        let t = (self.point(at) - a).dot(span) / length_squared;
+        const SPAN_MARGIN: f64 = 1e-6;
+        !(-SPAN_MARGIN..=1.0 + SPAN_MARGIN).contains(&t)
     }
 }
 
