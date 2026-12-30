@@ -32,9 +32,9 @@ use super::surface::{Cylinder, Plane, Surface};
 use super::topology::{Body, Coedge, FaceId};
 use super::trace::Trace;
 use closing::Reading;
+pub(super) use quadrature::{GAUSS_LEGENDRE, gauss, integrated};
 #[cfg(test)]
-use quadrature::{GAUSS_LEGENDRE, panels, panels_on};
-pub(super) use quadrature::{gauss, integrated};
+use quadrature::{panels, panels_on};
 use round::Meridian;
 
 /// What a face's loops are integrated for: the flux of the position out

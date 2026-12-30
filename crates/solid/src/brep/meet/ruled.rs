@@ -22,6 +22,7 @@ mod base;
 mod configured;
 mod local;
 mod met;
+mod node;
 mod quadric;
 mod seen;
 #[cfg(test)]
@@ -35,6 +36,7 @@ use super::pair::Configuration;
 use crate::brep::curve::Wall;
 use crate::brep::surface::Cone;
 pub(super) use met::{meeting, nodes as ruled_nodes, snapped};
+use node::Touch;
 pub(super) use quadric::Quadric;
 
 /// Below this, relative to the size of the terms, `D` is rounding.
@@ -53,11 +55,8 @@ const STEADY: f64 = 1e-6;
 /// zero's first Taylor term rather than off `D`, whose cancellation leaves
 /// the square root of the rounding there: where the two errors cross.
 pub(super) const NEAR: f64 = 1e-8;
-/// The same about a double zero, read off its second term; and how far
-/// from one the speed is taken across rather than off `f_θ / √D`, both
-/// nought there.
+/// How near two double zeros are one.
 const NEAR_A_NODE: f64 = 1e-6;
-pub(super) const ACROSS_A_NODE: f64 = 1e-4;
 /// Under this share of the greatest size of `D`'s terms, `(B + √D)²` puts a
 /// root by the ruling's foot, where `B`, `C` and `√D` are all nought and
 /// `2C / (−B − √D)` is one rounding over another. The root is
@@ -65,6 +64,7 @@ pub(super) const ACROSS_A_NODE: f64 = 1e-4;
 /// wider share would take it along the rulings nearly parallel to the other
 /// wall too, where `A` all but vanishes and that rounding shows.
 const AT_THE_FOOT: f64 = 1e-10;
+
 /// One closed component: a span of `θ` its two roots run over and join at
 /// the ends of, or a whole turn round the cone on one root.
 #[derive(Clone, Debug, PartialEq)]
@@ -90,9 +90,8 @@ pub(super) struct Ruled {
     /// The simple zeros of `D`, where two roots join, and the double ones.
     pub zeros: Vec<f64>,
     pub doubles: Vec<f64>,
-    /// The double zeros `D` does not quite come to nought at, each with what it
-    /// reads there: how far off a touch the walls were laid.
-    residues: Vec<[f64; 2]>,
+    /// The double zeros again, each with what is read about it.
+    touches: Vec<Touch>,
     /// Every angle where `D` turns, a touch within reach or not.
     pub turning: Vec<f64>,
     /// The length along the ruling `A`, `B` and `C` are counted from, as
@@ -146,7 +145,7 @@ impl Ruled {
             contact: None,
             zeros: Vec::new(),
             doubles: Vec::new(),
-            residues: Vec::new(),
+            touches: Vec::new(),
             turning: Vec::new(),
             base: 0.0,
             size: 0.0,
@@ -255,12 +254,8 @@ impl Ruled {
         doubles.sort_by(f64::total_cmp);
         doubles.dedup_by(|one, other| angle_between(*one, *other) <= NEAR_A_NODE);
         self.zeros = zeros;
-        if self.base != 0.0 {
-            self.residues = (doubles.iter())
-                .map(|&double| [double, self.discriminant(double)[0]])
-                .collect();
-        }
         self.doubles = doubles;
+        self.touches = self.touched();
         self.turning = turning;
         self.configured();
         let around: Vec<Vec<[f64; 2]>> = self.laps.iter().map(|lap| self.around(lap)).collect();
@@ -303,12 +298,8 @@ impl Ruled {
                 return sign * (slope * off).max(0.0).sqrt();
             }
         }
-        for double in &self.doubles {
-            let off = theta - (double + TAU * ((theta - double) / TAU).round());
-            if off.abs() < NEAR_A_NODE {
-                let curve = derivative_at(|theta| self.discriminant(theta)[1], *double);
-                return sign * off.abs() * (curve / 2.0).max(0.0).sqrt();
-            }
+        if let Some((touch, off)) = self.touch_by(theta) {
+            return sign * self.straight_through(touch, off)[0].abs();
         }
         sign * self.discriminant(theta)[0].max(0.0).sqrt()
     }
@@ -386,12 +377,6 @@ pub(super) fn halved(f: impl Fn(f64) -> f64, mut from: f64, mut to: f64) -> f64 
         }
     }
     (from + to) / 2.0
-}
-
-/// The derivative of `f` at `x`, centred.
-pub(super) fn derivative_at(f: impl Fn(f64) -> f64, x: f64) -> f64 {
-    let step = 1e-4;
-    (f(x + step) - f(x - step)) / (2.0 * step)
 }
 
 /// How far apart two angles stand round the turn.

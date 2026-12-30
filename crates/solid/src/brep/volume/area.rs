@@ -42,10 +42,10 @@ impl Body {
         })
     }
 
-    /// Whether the area of a face cannot be told: only a free form has one no
-    /// closed form or quadrature gives.
+    /// Whether a figure of the body cannot be told: one no closed form gives, and
+    /// whose quadrature did not settle.
     pub(crate) fn untold(&self) -> bool {
-        self.analytic().is_err() && self.face_ids().any(|face| self.area(face).is_nan())
+        self.volume().is_nan() || self.face_ids().any(|face| self.area(face).is_nan())
     }
 
     /// What rounding may take off the area of a face, its places read off by no

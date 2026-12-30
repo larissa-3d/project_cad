@@ -3,7 +3,7 @@
 
 use std::f64::consts::TAU;
 
-use super::{NEAR_A_NODE, ROUNDING, Ruled, Terms};
+use super::{ROUNDING, Ruled, Terms};
 
 /// How many times larger `D`'s terms may be from the ruling's foot than from a
 /// place by the two walls and still be counted from it: under that, the rounding
@@ -12,8 +12,8 @@ const FAR: f64 = 16.0;
 
 /// [`ROUNDING`] where `D` is counted from another place than the rulings' feet:
 /// there the terms keep their digits, and what is left is how far off the walls
-/// themselves were laid, some thousands of roundings of the distance they stand at, by what a
-/// unit of it is worth in `D`.
+/// themselves were laid, some thousands of roundings of the distance they stand
+/// at, by what a unit of it is worth in `D`.
 const LAID: f64 = 16.0 * ROUNDING;
 
 impl Ruled {
@@ -68,8 +68,8 @@ impl Ruled {
         };
         let [d, d1] = self.ruling(theta);
         let mut terms = self.other.along([from, turned * radius], [d, d1]);
-        for [double, residue] in &self.residues {
-            terms.touched(theta - double, *residue);
+        for touch in &self.touches {
+            touch.taken_off(&mut terms, theta);
         }
         terms
     }
@@ -81,24 +81,5 @@ impl Ruled {
         } else {
             LAID * (self.size * self.size_from(0.0)).sqrt()
         }
-    }
-}
-
-impl Terms {
-    /// The terms of walls that touch where these leave `D` a `residue`, `off` the
-    /// ruling there: all of it is taken off `C` at the touch, and nothing past
-    /// where no other zero may stand. Laid a hair off, the curve would jump from
-    /// one root to the other as it goes through, or stop short of it.
-    pub(super) fn touched(&mut self, off: f64, residue: f64) {
-        let reach = NEAR_A_NODE.sqrt();
-        let share = (off - TAU * (off / TAU).round()) / reach;
-        let left = 1.0 - share * share;
-        if left <= 0.0 {
-            return;
-        }
-        let [a, a1] = self.a;
-        let taken = residue * left * left / (4.0 * a);
-        self.c[0] += taken;
-        self.c[1] -= residue * left * share / (a * reach) + taken * a1 / a;
     }
 }

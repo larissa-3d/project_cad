@@ -3,7 +3,7 @@
 
 use glam::{DVec2, DVec3};
 
-use super::{ACROSS_A_NODE, Lap, NEAR, Ruled, angle_between};
+use super::{Lap, NEAR, Ruled};
 
 impl Ruled {
     /// The angle at `t` on lap `lap`, its derivative, whether `t` runs the
@@ -54,20 +54,13 @@ impl Ruled {
         let from = self.solved(&terms, root);
         let l = self.base + from;
         let pull = terms.a[1] * from * from + terms.b[1] * from + terms.c[1];
-        let by_a_node = self
-            .doubles
-            .iter()
-            .any(|double| angle_between(theta, *double) < ACROSS_A_NODE);
-        let l1 = match ratio {
-            Some(ratio) => -pull * ratio,
-            None if root != 0.0 && !by_a_node => -pull * theta1 / root,
-            None => {
-                let step = 1e-5;
-                let around = |t: f64| {
-                    let (theta, _, root, _) = self.root_at(lap, t);
-                    self.solved(&self.terms(theta), root)
-                };
-                (around(t + step) - around(t - step)) / (2.0 * step)
+        let l1 = match (ratio, self.touch_by(theta)) {
+            (Some(ratio), _) => -pull * ratio,
+            (None, None) => -pull * theta1 / root,
+            (None, Some(by)) => {
+                let (_, _, positive, _) = self.angle(lap, t);
+                let slope = self.slope_by(lap, theta, by, positive);
+                theta1 * (slope - terms.b[1] - 2.0 * terms.a[1] * from) / (2.0 * terms.a[0])
             }
         };
         [DVec2::new(theta, l), DVec2::new(theta1, l1)]

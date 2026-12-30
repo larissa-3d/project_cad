@@ -249,12 +249,13 @@ impl Exact {
     }
 
     /// The exact area of every face answering to the number, or none when
-    /// none does or reading it stops on a bug.
+    /// none does, one's is not told or reading it stops on a bug.
     pub fn area_of(&self, face: usize) -> Option<f64> {
         quietly(|| {
             let mut named = self.named(face).peekable();
             named.peek()?;
-            Some(named.map(|id| self.brep.area(id)).sum())
+            let area: f64 = named.map(|id| self.brep.area(id)).sum();
+            (!area.is_nan()).then_some(area)
         })
         .flatten()
     }

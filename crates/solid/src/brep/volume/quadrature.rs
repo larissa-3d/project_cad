@@ -50,10 +50,10 @@ const AGREED: f64 = 1e-12;
 const ROUNDED: f64 = 16.0 * f64::EPSILON;
 
 /// The panels a stretch is first cut in, and how many may be cut in two in all:
-/// some ten times what the worst curve known asks for, a rounding's edge 3 m
-/// away that passes through a cone's node (#1419).
+/// some twenty times what the worst curve known asks for, which
+/// `volume/tests/cuts.rs` holds (#1419).
 const FIRST: u32 = 16;
-const CUTS: u32 = 1 << 15;
+const CUTS: u32 = 1 << 12;
 
 /// `∫ f` from `from` to `to`, each panel halved until it settles; no number
 /// where that takes more than [`CUTS`], as for a free-form face not told.
@@ -221,7 +221,7 @@ fn halved(from: f64, to: f64, inner: Vec<f64>) -> Vec<[f64; 2]> {
 }
 
 /// The positive nodes of the eight-point rule on `[-1, 1]`, with their weights.
-pub(super) const GAUSS_LEGENDRE: [(f64, f64); 4] = [
+pub(in crate::brep) const GAUSS_LEGENDRE: [(f64, f64); 4] = [
     (0.183_434_642_495_649_8, 0.362_683_783_378_362),
     (0.525_532_409_916_329, 0.313_706_645_877_887_3),
     (0.796_666_477_413_626_7, 0.222_381_034_453_374_5),

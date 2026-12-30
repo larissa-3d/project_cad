@@ -53,12 +53,20 @@ Back to the [`larissa_solid` index](README.md).
   in two until the rule on it and on its halves agree, to 1e-12 of what the whole
   stretch adds without its sign, or to a few roundings of the distance to the
   origin where that is more. The flux, the area, the shares and a length all go
-  through `integrated`, and past `CUTS` they are no number, never a wrong one.
+  through `integrated`; a stretch still not settled after `CUTS` gives no
+  number, and a listing with one is declined `Unproven`. That the panels agree
+  says the reading settled, not that the curve is read right: its speed is held
+  to its own places by `meet/tests/speeds.rs`.
   The places of that curve are read far from the origin too: the terms of its
   equation are counted from the apex or from beside the other wall, not from the
   ruling's foot, from which they are the square of the distance and cancel
   (`brep/meet/ruled/base.rs`). Two walls that touch, laid a hair off by the
-  rounding of that distance, are read as touching.
+  rounding of that distance, are read as touching. Where they touch, the curve
+  passes a node, or comes to a corner there and turns back: its root is one
+  rounding over another, so it is read off the slope of the equation's
+  discriminant summed from the node, and its speed in closed form from that, on
+  the side it is asked on (`brep/meet/ruled/node.rs`). A difference taken across
+  the corner gave neither side's speed, and volumes wrong in silence.
 - **A face or an edge of a free form is read by its shadow** (#1415,
   `brep/volume/spline.rs`), the trace of [`free_forms.md`](free_forms.md). A patch
   has no closed form, so its 1-form is `−(∫ g dv) du`, `g` what a unit of its
