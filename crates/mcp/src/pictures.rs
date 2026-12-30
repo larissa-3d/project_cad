@@ -2,6 +2,8 @@
 //! the words both sides share. Nothing here draws, and no picture travels in
 //! the text of a report.
 
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
 use larissa_part::{PartDocument, Picture};
 use larissa_sketch::DimensionTarget;
 use larissa_solid::{EdgeName, VertexName};
@@ -121,6 +123,43 @@ impl Pictures for NothingToDrawWith {
 
     fn thumbnail(&mut self, _: &PartDocument) -> Option<Picture> {
         None
+    }
+}
+
+/// What draws, `at_work` being locked for as long as it does, and while it is
+/// let go of: a process that ends meanwhile crashes in the graphics library.
+pub(crate) struct Watched {
+    pictures: Box<dyn Pictures + Send>,
+    at_work: Arc<Mutex<()>>,
+}
+
+impl Watched {
+    pub(crate) fn new(pictures: Box<dyn Pictures + Send>, at_work: Arc<Mutex<()>>) -> Self {
+        Self { pictures, at_work }
+    }
+}
+
+/// A drawing that panicked is over.
+fn locked(at_work: &Mutex<()>) -> MutexGuard<'_, ()> {
+    at_work.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+impl Pictures for Watched {
+    fn take(&mut self, asked: &Asked<'_>) -> Result<Vec<Taken>, NoPicture> {
+        let _at_work = locked(&self.at_work);
+        self.pictures.take(asked)
+    }
+
+    fn thumbnail(&mut self, part: &PartDocument) -> Option<Picture> {
+        let _at_work = locked(&self.at_work);
+        self.pictures.thumbnail(part)
+    }
+}
+
+impl Drop for Watched {
+    fn drop(&mut self) {
+        let _at_work = locked(&self.at_work);
+        self.pictures = Box::new(NothingToDrawWith);
     }
 }
 

@@ -3,6 +3,7 @@
 //! command is tried apart, then kept and saved, or dropped whole.
 
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 use chrono::{DateTime, Utc};
 use larissa_part::{Files, Folders, Holder, PartDocument, Picture};
@@ -12,7 +13,7 @@ use crate::called_off::{CalledOff, OnceLet};
 use crate::command::Command;
 use crate::messages::PartOnScreen;
 use crate::on_disk::OnDisk;
-use crate::pictures::{NothingToDrawWith, Pictures};
+use crate::pictures::{NothingToDrawWith, Pictures, Watched};
 use crate::refusal::Refusal;
 use crate::report::Report;
 use crate::selection::NotSelected;
@@ -102,6 +103,14 @@ impl<F: Files> Session<F> {
     pub fn with_pictures(self, pictures: impl Pictures + Send + 'static) -> Self {
         Self {
             pictures: Box::new(pictures),
+            ..self
+        }
+    }
+
+    /// The same, `at_work` being locked whenever what draws is at work.
+    pub(crate) fn drawing_under(self, at_work: Arc<Mutex<()>>) -> Self {
+        Self {
+            pictures: Box::new(Watched::new(self.pictures, at_work)),
             ..self
         }
     }
