@@ -34,14 +34,75 @@ pub fn the_bulge(size: DVec2, height: f64, rise: f64) -> Patch {
     Patch::bezier((0..3).map(row).collect())
 }
 
+/// The bulge over the box of 30 by 20 by 10 cut at knots of its own each way, twelve pieces by nine,
+/// the pole of a quadratic between two knots being its blossom there.
+pub fn the_bulge_in_pieces() -> Patch {
+    let inner = [
+        vec![
+            0.02, 0.11, 0.17, 0.3, 0.31, 0.45, 0.58, 0.66, 0.8, 0.93, 0.99,
+        ],
+        vec![0.1, 0.25, 0.26, 0.5, 0.61, 0.7, 0.9, 0.95],
+    ];
+    let knots = inner.map(|inner| {
+        let once = inner.into_iter().map(|knot| (knot, 1));
+        std::iter::once((0.0, 3))
+            .chain(once)
+            .chain([(1.0, 3)])
+            .collect::<Vec<(f64, usize)>>()
+    });
+    let between = |knots: &[(f64, usize)]| -> Vec<(f64, f64)> {
+        let each: Vec<f64> = (knots.iter())
+            .flat_map(|&(knot, count)| vec![knot; count])
+            .collect();
+        (1..each.len() - 2)
+            .map(|at| (each[at], each[at + 1]))
+            .collect()
+    };
+    let place = |(s, t): (f64, f64)| (s + t) / 2.0;
+    let lift = |(s, t): (f64, f64)| s * (1.0 - t) + t * (1.0 - s);
+    let [first, second] = [0, 1].map(|way| between(&knots[way]));
+    let poles = (first.iter())
+        .map(|&u| {
+            (second.iter())
+                .map(|&v| {
+                    let across = DVec2::new(30.0 * place(u), 20.0 * place(v));
+                    across.extend(10.0 + 5.0 * lift(u) * lift(v))
+                })
+                .collect()
+        })
+        .collect();
+    Patch {
+        degrees: [2, 2],
+        poles,
+        weights: None,
+        knots,
+    }
+}
+
+/// A hole along X into a prism, from the end facing along X it reaches: how far
+/// it runs, the middle of its near rim and its radius. It goes through where
+/// its near rim stands in a side, and ends on the flat 'Bore floor' elsewhere.
+#[derive(Clone, Copy)]
+struct Bore {
+    length: f64,
+    middle: DVec3,
+    radius: f64,
+}
+
 /// The solid between `base`, a polygon run anticlockwise on the ground, and
 /// the same one `height` up, its ends on the planes there or on patches: the
 /// faces 'Bottom', 'Top', and 'Side 0' on from the polygon's first side.
-pub fn prism(
+pub fn prism(unit: Unit, base: &[DVec2], height: f64, ends: [Option<&Patch>; 2]) -> String {
+    bored_prism(unit, base, height, ends, None)
+}
+
+/// The same, bored by the cylinder 'Bore'.
+fn bored_prism(
     unit: Unit,
     base: &[DVec2],
     height: f64,
     [bottom, top]: [Option<&Patch>; 2],
+    bore: Option<Bore>,
 ) -> String {
     let mut draft = Draft::new(unit);
     let count = base.len();
@@ -72,6 +133,23 @@ pub fn prism(
         };
         faces.push(draft.face(name, surface, agrees, &lap));
     }
+    let rims = bore.map(|bore| {
+        [0.0, bore.length].map(|x| {
+            let middle = bore.middle + DVec3::X * x;
+            let start = draft.vertex(middle + DVec3::Z * bore.radius);
+            (start, draft.arc(middle, DVec3::X, start, start))
+        })
+    });
+    if let (Some(bore), Some([near, far])) = (bore, rims) {
+        let wall = draft.cylinder(bore.middle, DVec3::X, bore.radius);
+        let seam = draft.line(near.0, far.0);
+        let lap = [(near.1, false), (seam, true), (far.1, true), (seam, false)];
+        faces.push(draft.face("Bore", wall, false, &lap));
+        if bore.middle.x > 0.0 {
+            let floor = draft.plane(bore.middle, DVec3::X);
+            faces.push(draft.face("Bore floor", floor, true, &[(near.1, true)]));
+        }
+    }
     for side in 0..count {
         let next = (side + 1) % count;
         let along = base[next] - base[side];
@@ -85,7 +163,20 @@ pub fn prism(
             (over[side], false),
             (posts[side], false),
         ];
-        faces.push(draft.face(&format!("Side {side}"), plane, true, &lap));
+        let holds = |x: f64| base[side].x == x && base[next].x == x;
+        let hole = match (bore, rims) {
+            (Some(bore), Some([_, far])) if along.y > 0.0 && holds(bore.middle.x + bore.length) => {
+                Some([(far.1, false)])
+            }
+            (Some(bore), Some([near, _])) if along.y < 0.0 && holds(bore.middle.x) => {
+                Some([(near.1, true)])
+            }
+            _ => None,
+        };
+        let laps: Vec<&[(usize, bool)]> = std::iter::once(&lap[..])
+            .chain(hole.as_ref().map(|hole| &hole[..]))
+            .collect();
+        faces.push(draft.face_with_holes(&format!("Side {side}"), plane, true, &laps));
     }
     draft.file(&faces)
 }
@@ -117,6 +208,119 @@ pub fn scaled(scale: f64, off: f64) -> String {
 
 pub fn bulging_box() -> String {
     scaled(1.0, 0.0)
+}
+
+/// The bulging box bored along X by a radius of 3, halfway up and across.
+pub fn bored_bulging_box() -> String {
+    let size = DVec2::new(30.0, 20.0);
+    let (bottom, top) = (the_bulge(size, 0.0, -5.0), the_bulge(size, 10.0, 5.0));
+    let bore = Bore {
+        length: size.x,
+        middle: DVec3::new(0.0, 10.0, 5.0),
+        radius: 3.0,
+    };
+    let ends = [Some(&bottom), Some(&top)];
+    bored_prism(Unit::Millimetres, &rectangle(size), 10.0, ends, Some(bore))
+}
+
+/// A flat face at `x = 15`, facing along X, in a solid 10 high, 30 along X and
+/// 20 along Y with matter beyond that plane too.
+#[derive(Clone, Copy, Debug)]
+pub enum Midway {
+    /// The side of a step, from `y = 10` to 20, all of the solid before it.
+    Step,
+    /// The floor of a notch, from `y = 6` to 14, matter beyond on both sides.
+    Notch,
+    /// The step's side, the matter beside it bored through 2 away from it.
+    StepBesideABore,
+    /// The floor of a blind bore of radius 3, in the middle of the end.
+    BoreFloor,
+}
+
+/// That solid, its flat top on a plane, or written as a patch.
+pub fn flat_midway(face: Midway, top_on_a_patch: bool) -> String {
+    let step = [
+        (0.0, 0.0),
+        (30.0, 0.0),
+        (30.0, 10.0),
+        (15.0, 10.0),
+        (15.0, 20.0),
+        (0.0, 20.0),
+    ];
+    let notch = [
+        (0.0, 0.0),
+        (30.0, 0.0),
+        (30.0, 6.0),
+        (15.0, 6.0),
+        (15.0, 14.0),
+        (30.0, 14.0),
+        (30.0, 20.0),
+        (0.0, 20.0),
+    ];
+    let size = DVec2::new(30.0, 20.0);
+    let base: Vec<DVec2> = match face {
+        Midway::Step | Midway::StepBesideABore => step.map(DVec2::from).to_vec(),
+        Midway::Notch => notch.map(DVec2::from).to_vec(),
+        Midway::BoreFloor => rectangle(size).to_vec(),
+    };
+    let bored = |x: f64, y: f64| Bore {
+        length: size.x - x,
+        middle: DVec3::new(x, y, 5.0),
+        radius: 3.0,
+    };
+    let bore = match face {
+        Midway::Step | Midway::Notch => None,
+        Midway::StepBesideABore => Some(bored(0.0, 5.0)),
+        Midway::BoreFloor => Some(bored(15.0, 10.0)),
+    };
+    let top = the_bulge(size, 10.0, 0.0);
+    let ends = [None, top_on_a_patch.then_some(&top)];
+    bored_prism(Unit::Millimetres, &base, 10.0, ends, bore)
+}
+
+/// The solid with a step, its flat top written as a patch.
+pub fn stepped_block() -> String {
+    flat_midway(Midway::Step, true)
+}
+
+/// The matter the cube of side 40 hollowed by a cube of side 10 holds under
+/// its dome, by quadrature.
+pub const DOMED_CUBE_VOLUME: f64 = 65_686.108_472_885;
+
+/// FreeCAD's cube of side 40 hollowed by a cube of side 10, its top laid on
+/// the face 'Dome': a rational biquadratic whose middle pole is raised 10 and
+/// weighs 2, the others 1.
+pub fn domed_cube() -> String {
+    let hollow = include_str!("../fixtures/a_box_with_a_cubic_void_exported_by_freecad.step");
+    let poles: Vec<String> = (0..9)
+        .map(|rank| {
+            let (x, y) = (20.0 * f64::from(rank / 3), 20.0 * f64::from(rank % 3));
+            let z = if rank == 4 { 50.0 } else { 40.0 };
+            format!(
+                "#{} = CARTESIAN_POINT('',({x:?},{y:?},{z:?}));\n",
+                1001 + rank
+            )
+        })
+        .collect();
+    let dome = "#107 = ( BOUNDED_SURFACE() B_SPLINE_SURFACE(2,2,((#1001,#1002,#1003),\n  \
+        (#1004,#1005,#1006),(#1007,#1008,#1009)),.UNSPECIFIED.,.F.,.F.,.F.)\n  \
+        B_SPLINE_SURFACE_WITH_KNOTS((3,3),(3,3),(0.,1.),(0.,1.),.UNSPECIFIED.)\n  \
+        GEOMETRIC_REPRESENTATION_ITEM() RATIONAL_B_SPLINE_SURFACE(((1.,1.,1.),\n  \
+        (1.,2.,1.),(1.,1.,1.))) REPRESENTATION_ITEM('') SURFACE() );";
+    let mut text = hollow.to_owned();
+    for (was, is) in [
+        (
+            "#88 = ADVANCED_FACE('',(#89),#107,.T.);",
+            "#88 = ADVANCED_FACE('Dome',(#89),#107,.T.);",
+        ),
+        ("#107 = PLANE('',#108);", dome),
+    ] {
+        assert!(text.contains(was), "the hollow cube no longer writes {was}");
+        text = text.replace(was, is);
+    }
+    let end = text.rfind("ENDSEC;").expect("the data section closes");
+    text.insert_str(end, &poles.concat());
+    text
 }
 
 /// A quarter turn of radius 4 about the line along X through `(0, 4, 6)`,

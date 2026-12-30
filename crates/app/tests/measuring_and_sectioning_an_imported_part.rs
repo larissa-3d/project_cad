@@ -220,8 +220,23 @@
 //! - the part is not refused what one body is offered, the open-mesh notice
 //!   and the STEP export — no test: a body read from a STEP is exact, so it is
 //!   always closed and never empty, and the first body answers as both would
+//!
+//! Closes #1469 — the whole transcription is in
+//! `crates/solid/tests/the_section_of_a_part_with_a_b_spline_face_is_filled.rs`;
+//! this is the section view's half.
+//! - In the application the section view of the box is filled, and does not
+//!   change from frame to frame —
+//!   `the_section_view_of_an_imported_bulging_box_is_filled_and_stays_as_it_is`
+//! - the face that fills the cut is no face of the part: the pointer on it
+//!   lights nothing and a click writes nothing —
+//!   `the_measure_tool_on_the_cut_of_an_imported_bulging_box_lights_and_writes_nothing`
+//! - found in review: a flat face of the part lying in the cutting plane is
+//!   still measured there, with a free form as without —
+//!   `a_flat_face_in_the_plane_of_the_section_is_lit_and_measured_beside_the_cut`
 
 mod driver;
+#[path = "../../solid/tests/patches/mod.rs"]
+mod patches;
 
 use std::path::PathBuf;
 
@@ -2355,4 +2370,110 @@ fn an_imported_step_of_one_body_opens_on_the_camera_it_opened_on_before_and_reca
          {near_camera:?}, with these of its corners out of the view {on_opening:?}, and after \
          « Recadrer » {reframed:?}"
     );
+}
+
+/// The box of 30 by 20 by 10 whose top and bottom bulge 1.25 on B-spline
+/// surfaces, imported for `test`, the section view opened on « Plan XY »,
+/// halfway up it.
+fn the_bulging_box_cut_level(test: &str) -> driver::App {
+    let mut app = imported(test, "bulge.step", patches::bulging_box());
+    driver::click_in_the_bar(&mut app, "Vue en coupe");
+    driver::click(&mut app, "Plan XY");
+    let distance = driver::field_beside(&app, "Distance");
+    assert_eq!(
+        distance.parse::<f64>().ok(),
+        Some(5.0),
+        "the section panel on « Plan XY » reads its distance as « {distance} », not the middle \
+         of the box's height"
+    );
+    app
+}
+
+/// Three places of the cut through the bulging box, well apart: with the cut
+/// open, the pointer there goes on to the wall or the floor inside the box.
+const ON_THE_CUT: [DVec3; 3] = [
+    DVec3::new(15.0, 10.0, 5.0),
+    DVec3::new(6.0, 15.0, 5.0),
+    DVec3::new(24.0, 4.0, 5.0),
+];
+
+#[test]
+fn the_section_view_of_an_imported_bulging_box_is_filled_and_stays_as_it_is() {
+    let test = "the_section_view_of_an_imported_bulging_box_is_filled";
+    let mut app = the_bulging_box_cut_level(test);
+
+    let met = ON_THE_CUT.map(|point| pointed_at(&mut app, point));
+    assert!(
+        (met.iter().zip(ON_THE_CUT)).all(|(met, point)| is_near(*met, point)),
+        "the pointer on the cut at {ON_THE_CUT:?} meets {met:?}: the cut is open"
+    );
+    for frame in 0..5 {
+        app.run();
+        let again = ON_THE_CUT.map(|point| pointed_at(&mut app, point));
+        assert_eq!(again, met, "frame {frame} shows another cut");
+    }
+
+    the_side_drawn(&mut app, "Derrière", "cachée");
+    the_side_drawn(&mut app, "Devant", "opaque");
+    let over = DVec3::new(15.0, 10.0, 11.25);
+    let top = pointed_at(&mut app, over);
+    assert!(
+        is_near(top, over),
+        "with what stands in front of the plane kept alone, the pointer on the bulge meets {top:?}"
+    );
+}
+
+#[test]
+fn the_measure_tool_on_the_cut_of_an_imported_bulging_box_lights_and_writes_nothing() {
+    let test = "the_measure_tool_on_the_cut_of_an_imported_bulging_box";
+    let mut app = the_bulging_box_cut_level(test);
+    driver::click_in_the_ribbon(&mut app, "Mesurer");
+
+    for point in ON_THE_CUT {
+        let lit = lit_at(&mut app, point);
+        let written = measured_at(&mut app, point);
+
+        assert!(
+            lit.is_none() && written.is_empty(),
+            "the cut at {point} lights {lit:?} and writes {written:?}"
+        );
+    }
+
+    // The front of the box under the cut is still its own.
+    let front = DVec3::new(12.0, 0.0, 3.6);
+    let written = measured_at(&mut app, front);
+    assert!(
+        writes(&written, "Aire 300 mm²\nPérimètre 80 mm", front, None),
+        "the front under the cut writes {written:?}"
+    );
+}
+
+/// The block of 30 by 20 by 10 with a step, whose side faces along X at 15,
+/// where « Plan YZ » opens the section, imported with its flat top on a plane,
+/// then on a B-spline surface.
+#[test]
+fn a_flat_face_in_the_plane_of_the_section_is_lit_and_measured_beside_the_cut() {
+    for (kind, on_a_patch) in [("flat", false), ("free_form", true)] {
+        let test = format!("a_flat_face_in_the_plane_of_the_section_{kind}");
+        let text = patches::flat_midway(patches::Midway::Step, on_a_patch);
+        let mut app = imported(&test, "step.step", text);
+        driver::click_in_the_bar(&mut app, "Vue en coupe");
+        driver::click(&mut app, "Plan YZ");
+        let distance = driver::field_beside(&app, "Distance");
+        assert_eq!(distance.parse::<f64>().ok(), Some(15.0), "{kind}");
+        driver::click_in_the_ribbon(&mut app, "Mesurer");
+
+        let side = DVec3::new(15.0, 15.0, 5.0);
+        let lit = lit_at(&mut app, side);
+        let written = measured_at(&mut app, side);
+        assert!(
+            matches!(lit, Some(MeasureLit::Face(_)))
+                && writes(&written, "Aire 100 mm²\nPérimètre 40 mm", side, None),
+            "{kind}: the step's side in the plane lights {lit:?} and writes {written:?}"
+        );
+
+        let cut = DVec3::new(15.0, 5.0, 5.0);
+        let lit = lit_at(&mut app, cut);
+        assert!(lit.is_none(), "{kind}: the cut beside it lights {lit:?}");
+    }
 }

@@ -87,7 +87,7 @@ fn advanced_face(
         let bound = instances.add(format!("FACE_BOUND('',#{edge_loop},.T.)"));
         bounds.push(format!("#{bound}"));
     }
-    let (surface, agrees) = geometry::surface(instances, &face.surface)?;
+    let (surface, agrees) = geometry::surface(instances, &face.surface);
     Ok(instances.add(format!(
         "ADVANCED_FACE('',({}),#{surface},{})",
         bounds.join(","),

@@ -26,8 +26,14 @@
 //! `crates/solid/tests/a_b_spline_face_read_from_step.rs`; this is the sentence
 //! the interface says for the export of a part with a free-form face.
 //! - found in review: it is a surface of the part that is not written yet, and
-//!   no curve that is not fitted —
-//!   `a_part_with_a_free_form_face_is_told_it_is_a_surface_that_is_not_written`
+//!   no curve that is not fitted — no test: #1469 writes the surface
+//!
+//! Closes #1469 — the whole transcription is in
+//! `crates/solid/tests/the_section_of_a_part_with_a_b_spline_face_is_filled.rs`;
+//! this is the sentence the interface keeps for a free form.
+//! - It is exported to STEP: a B-spline surface is written, so that only an
+//!   edge along a B-spline is still told of —
+//!   `a_part_with_a_free_form_edge_is_told_it_is_an_edge_that_is_not_written`
 
 use larissa_prefs::Command;
 
@@ -117,14 +123,14 @@ fn a_part_holding_no_matter_is_told_no_step_is_written_because_it_holds_none() {
 }
 
 #[test]
-fn a_part_with_a_free_form_face_is_told_it_is_a_surface_that_is_not_written() {
+fn a_part_with_a_free_form_edge_is_told_it_is_an_edge_that_is_not_written() {
     let said = unwritten(&Catalogue::french(), Unwritten::FreeForm);
 
-    for told in ["STEP", "n'a pas été écrit", "surface"] {
+    for told in ["STEP", "n'a pas été écrit", "arête", "STL"] {
         assert!(said.contains(told), "the reader is not told {told}: {said}");
     }
     assert!(
-        !said.contains("courbe") && !said.contains("export."),
-        "the reader is told of a curve, or shown a key: {said}"
+        !said.contains("surface") && !said.contains("export."),
+        "the reader is told of a surface, which is written, or shown a key: {said}"
     );
 }

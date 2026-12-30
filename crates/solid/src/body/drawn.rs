@@ -3,12 +3,14 @@
 //! body behind a plane where the kernel declines to cut it there; or the
 //! triangles a mesh file holds, with no exact body behind them.
 
+mod caps;
 pub(super) mod corner_normals;
 
 use glam::DVec3;
 
 use super::FaceHit;
 use crate::brep::{self, Cutting, FaceId};
+use caps::Cap;
 use corner_normals::CornerNormals;
 
 /// How far the triangles may stand from the exact surfaces, as a share of the
@@ -36,6 +38,7 @@ pub(super) struct Drawn {
     whole: bool,
     /// How the triangles were cut; none where no exact body was cut.
     pub cutting: Option<Cutting>,
+    caps: Vec<Cap>,
     normals: CornerNormals,
 }
 
@@ -48,6 +51,7 @@ impl Drawn {
             faces: cut.faces,
             whole: cut.uncut.is_empty(),
             cutting: Some(cut.cutting),
+            caps: Vec::new(),
             normals: CornerNormals::default(),
         }
     }
@@ -59,6 +63,7 @@ impl Drawn {
             triangles,
             whole: false,
             cutting: None,
+            caps: Vec::new(),
             normals: CornerNormals::default(),
         }
     }
@@ -78,6 +83,13 @@ impl Drawn {
             .zip(&self.faces)
             .filter_map(|(triangle, id)| Some((ray_triangle(origin, direction, *triangle)?, *id)))
             .min_by(|(near, _), (far, _)| near.total_cmp(far))?;
+        if let Some(cap) = self.cap(id) {
+            return Some(FaceHit {
+                distance,
+                face: cap.number,
+                normal: cap.normal,
+            });
+        }
         let face = body.face(id);
         let surface = body.surface(face.surface);
         let normal = surface.normal(surface.parameters(origin + direction * distance));
@@ -90,7 +102,10 @@ impl Drawn {
 
     /// Every triangle, beside the number [`Drawn::ray_hit`] answers with there.
     pub fn numbered(&self, body: &brep::Body) -> Vec<(Option<usize>, [DVec3; 3])> {
-        let number = |id: &FaceId| body.numbers(*id).first().map(|number| *number as usize);
+        let number = |id: &FaceId| match self.cap(*id) {
+            Some(cap) => Some(cap.number),
+            None => body.numbers(*id).first().map(|number| *number as usize),
+        };
         let faces = self.faces.iter().map(number);
         faces.zip(self.triangles.iter().copied()).collect()
     }
@@ -103,6 +118,7 @@ impl Drawn {
         self.triangles
             .iter()
             .zip(&self.faces)
+            .filter(|(_, id)| self.cap(**id).is_none())
             .filter(move |(_, id)| body.numbers(**id).iter().any(|&n| n as usize == number))
             .map(|(triangle, _)| *triangle)
     }
@@ -125,6 +141,7 @@ impl Drawn {
             faces,
             whole: false,
             cutting: self.cutting,
+            caps: Vec::new(),
             normals: CornerNormals::default(),
         }
     }

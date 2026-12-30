@@ -29,7 +29,7 @@ use band::{Band, Chain, Cutter};
 /// two of `points` with the region on its left. Counterclockwise, by the index
 /// of their corners. None when the segments bound no region the sweep can
 /// follow: crossing, left open, or two points at one place.
-pub(super) fn triangles(points: &[DVec2], segments: &[[usize; 2]]) -> Option<Vec<[usize; 3]>> {
+pub(crate) fn triangles(points: &[DVec2], segments: &[[usize; 2]]) -> Option<Vec<[usize; 3]>> {
     let mut order: Vec<usize> = (0..points.len()).collect();
     order.sort_by(|&one, &other| before(points[one], points[other]));
     if order

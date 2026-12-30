@@ -38,7 +38,13 @@ impl Body {
                 return flat(&drawn.triangles);
             }
             let faces = drawn.faces.iter().map(|face| face.0 as usize);
-            smoothed(drawn.triangles.iter().copied().zip(faces).collect())
+            let mut lit = smoothed(drawn.triangles.iter().copied().zip(faces).collect());
+            for ((_, normals), &face) in lit.iter_mut().zip(&drawn.faces) {
+                if let Some(cap) = drawn.cap(face) {
+                    *normals = [cap.normal; 3];
+                }
+            }
+            lit
         });
         lit.clone()
     }
@@ -86,14 +92,14 @@ fn smoothed(faced: Vec<([DVec3; 3], usize)>) -> Vec<Lit> {
 
 /// The points of the faces met so far, in cells as wide as `eps`: a point
 /// within `eps` of another lies in its cell or in one of the 26 around it.
-struct Points {
+pub(super) struct Points {
     eps: f64,
-    at: Vec<DVec3>,
+    pub(super) at: Vec<DVec3>,
     cells: HashMap<(usize, [i64; 3]), Vec<usize>>,
 }
 
 impl Points {
-    fn new(eps: f64) -> Points {
+    pub(super) fn new(eps: f64) -> Points {
         Points {
             eps,
             at: Vec::new(),
@@ -102,7 +108,7 @@ impl Points {
     }
 
     /// The point of `face` a corner is, met before within `eps` or new.
-    fn one(&mut self, face: usize, corner: DVec3) -> usize {
+    pub(super) fn one(&mut self, face: usize, corner: DVec3) -> usize {
         let cell = (corner / self.eps).floor();
         let cell = [cell.x as i64, cell.y as i64, cell.z as i64];
         let around = std::iter::once(13)

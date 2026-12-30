@@ -5,6 +5,7 @@ use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 use glam::DVec3;
 
+use super::patch::Patch;
 use super::text::{Exchange, Record, Value};
 
 impl Exchange {
@@ -186,6 +187,9 @@ impl Exchange {
     }
 
     pub fn surface(&self, number: usize, radians: f64) -> Result<Surface, String> {
+        if self.part(number, "B_SPLINE_SURFACE_WITH_KNOTS").is_some() {
+            return Ok(Surface::Patch(self.patch(number)?));
+        }
         let record = self.simple(
             number,
             &[
@@ -532,6 +536,7 @@ pub enum Surface {
         minor: f64,
         outer: Option<bool>,
     },
+    Patch(Patch),
 }
 
 /// A point of a surface and its two partial derivatives, `u` then `v`.
@@ -599,6 +604,7 @@ impl Surface {
                 along_u: placement.across(u) * (major + minor * v.cos()),
                 along_v: (placement.z * v.cos() - placement.around(u) * v.sin()) * *minor,
             },
+            Surface::Patch(patch) => patch.at(u, v),
         }
     }
 
@@ -668,6 +674,7 @@ impl Surface {
                 let across = local.truncate().length();
                 (local.y.atan2(local.x), local.z.atan2(across - major))
             }
+            Surface::Patch(patch) => patch.nearest(point),
         }
     }
 
@@ -711,12 +718,17 @@ impl Surface {
                 let off = |center: f64| ((across - center).hypot(local.z) - minor).abs();
                 off(*major).min(off(-major))
             }
+            Surface::Patch(patch) => {
+                let (u, v) = patch.nearest(point);
+                patch.at(u, v).point.distance(point)
+            }
         }
     }
 
-    /// Whether `u` turns: every surface but the plane.
+    /// Whether `u` turns: every surface but the plane and the patch, which
+    /// this reader takes for open.
     pub fn turns(&self) -> bool {
-        !matches!(self, Surface::Plane(_))
+        !matches!(self, Surface::Plane(_) | Surface::Patch(_))
     }
 
     /// Where the surface folds to a point, as the parameter `v` there, the

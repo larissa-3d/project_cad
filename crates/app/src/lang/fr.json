@@ -947,7 +947,7 @@
   "export.empty": "Le fichier STEP n'a pas été écrit : la pièce ne contient pas de matière.",
   "export.faceted": "Le fichier STEP n'a pas été écrit : la pièce est faite de facettes, et non de ses surfaces exactes.",
   "export.unfitted": "Le fichier STEP n'a pas été écrit : une courbe de la pièce ne se laisse pas approcher dans la tolérance.",
-  "export.free_form": "Le fichier STEP n'a pas été écrit : une surface ou une arête de la pièce est une B-spline, ce qui ne s'écrit pas encore en STEP. L'export en STL reste possible.",
+  "export.free_form": "Le fichier STEP n'a pas été écrit : une arête de la pièce est une B-spline, ce qui ne s'écrit pas encore en STEP. L'export en STL reste possible.",
   "blend.unsupported_chamfer": "Ce chanfrein n'est pas encore possible sur cette arête : la pièce reste comme elle était.",
   "blend.unsupported_fillet": "Ce congé n'est pas encore possible sur cette arête : la pièce reste comme elle était.",
   "blend.edge_lost": "Cette arête n'est plus dans la pièce : choisissez-en une autre.",

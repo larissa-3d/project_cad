@@ -106,12 +106,13 @@ use super::VIEWED;
 use super::crossing::whole::first_crossing;
 use super::surface::Surface;
 use super::topology::{Body, FaceId};
-pub(crate) use closing::closed;
+pub(crate) use closing::{closed, place, unmet};
 use folds::Drawn;
 pub(in crate::brep) use outline::FRONT;
 use outline::Outline;
 use sampling::Samples;
 pub(in crate::brep) use sampling::divisions_in;
+pub(crate) use sweep::triangles as region;
 
 /// A way of cutting a body into triangles: how far they may stand from its
 /// surfaces, and what becomes of its relays and of the places its edges touch
