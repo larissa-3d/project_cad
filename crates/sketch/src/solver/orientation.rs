@@ -5,7 +5,7 @@ use glam::DVec2;
 
 use crate::constraints::Constraint;
 use crate::equation::Equation;
-use crate::independence::turns_nothing;
+use crate::independence::Reading;
 use crate::sketch::{PointId, Segment, Sketch};
 
 /// The way round a group was sitting before a settle, and what it is turned
@@ -37,6 +37,7 @@ impl Sketch {
     /// corner, and a spin nobody was looking for is a spin nobody undoes.
     pub(super) fn orientations(&self, millimeters_per_unit: f64) -> Vec<WayRound> {
         let equations = self.equations(millimeters_per_unit);
+        let equations: Vec<Reading> = equations.iter().map(Reading::of).collect();
         let pinned = self.pinned_points();
         let joined = self.groups_joined(false);
         let groups =
@@ -46,9 +47,8 @@ impl Sketch {
         self.rotation_gauges(&groups, &pinned, &turning)
             .into_iter()
             .filter(|(_, gauge)| {
-                equations
-                    .iter()
-                    .all(|equation| turns_nothing(equation, gauge))
+                let gauge = Reading::of(gauge);
+                (equations.iter()).all(|equation| equation.turns_nothing(&gauge))
             })
             .filter_map(|(owner, _)| {
                 let (from, to) = self.orientation_pair(owner, &groups)?;
@@ -82,9 +82,10 @@ impl Sketch {
         equations: &[Equation],
         anchored: &[bool],
     ) -> Vec<Equation> {
+        let equations: Vec<Reading> = equations.iter().map(Reading::of).collect();
         let about_the_origin = vec![DVec2::ZERO; self.points().len()];
         let joined = self.groups_joined(false);
-        let groups = self.turning_groups(equations, anchored, &about_the_origin, &joined);
+        let groups = self.turning_groups(&equations, anchored, &about_the_origin, &joined);
         let square = self.traits_lying_square(&joined);
         let drawn_from_the_origin: Vec<usize> = self
             .live_segments()
@@ -96,9 +97,8 @@ impl Sketch {
             // A group already measured against an axis says which way up it
             // is; granting it on top would take that freedom twice.
             .filter(|(_, gauge)| {
-                equations
-                    .iter()
-                    .all(|equation| turns_nothing(equation, gauge))
+                let gauge = Reading::of(gauge);
+                (equations.iter()).all(|equation| equation.turns_nothing(&gauge))
             })
             .filter_map(|(owner, gauge)| {
                 let mut members = (0..joined.len())
@@ -135,12 +135,13 @@ impl Sketch {
     /// `about` is indexed as `joined` names the groups.
     fn turning_groups(
         &self,
-        equations: &[Equation],
+        equations: &[Reading],
         pinned: &[bool],
         about: &[DVec2],
         joined: &[usize],
     ) -> Vec<usize> {
         let gauges = self.rotation_gauges(joined, pinned, about);
+        let gauges: Vec<Reading> = gauges.iter().map(|(_, gauge)| Reading::of(gauge)).collect();
         let mut parent: Vec<usize> = (0..joined.len()).collect();
         fn root(parent: &mut [usize], mut group: usize) -> usize {
             while parent[group] != group {
@@ -150,22 +151,17 @@ impl Sketch {
             group
         }
         for equation in equations {
-            if gauges
-                .iter()
-                .all(|(_, gauge)| turns_nothing(equation, gauge))
-            {
+            if (gauges.iter()).all(|gauge| equation.turns_nothing(gauge)) {
                 continue;
             }
             // Every group the equation speaks of, not only those it turns: an
             // arc's centre standing on the point its group turns about turns
             // nothing, and still has to go round with the arc's ends.
             #[cfg(test)]
-            crate::independence::counting::read(joined.len() * 2);
-            let mut spoken = (0..joined.len())
-                .filter(|index| !pinned[*index])
-                .filter(|index| {
-                    equation.gradient[index * 2] != 0.0 || equation.gradient[index * 2 + 1] != 0.0
-                })
+            crate::independence::counting::read(equation.touched.len());
+            let mut spoken = (equation.touched.iter())
+                .map(|(column, _)| column / 2)
+                .filter(|&index| index < joined.len() && !pinned[index])
                 .map(|index| joined[index]);
             let Some(first) = spoken.next() else {
                 continue;

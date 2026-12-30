@@ -6,6 +6,46 @@
 
 use crate::equation::Equation;
 
+/// The columns of a row that are not nought and what they hold, in ascending
+/// order: sums over them come to the same as over the whole row, to the bit.
+type Touched = Vec<(usize, f64)>;
+
+/// An equation, or a gauge, read once to be held against many: its columns that
+/// are not nought, and its length.
+pub(crate) struct Reading<'a> {
+    gradient: &'a [f64],
+    pub(crate) touched: Touched,
+    norm: f64,
+}
+
+impl<'a> Reading<'a> {
+    pub(crate) fn of(equation: &'a Equation) -> Self {
+        Self {
+            gradient: &equation.gradient,
+            touched: touched(&equation.gradient),
+            norm: norm(&equation.gradient),
+        }
+    }
+
+    /// What [`turns_nothing`] says of the two, to the bit.
+    pub(crate) fn turns_nothing(&self, gauge: &Reading) -> bool {
+        #[cfg(test)]
+        counting::read(self.touched.len());
+        let projection: f64 = (self.touched.iter())
+            .map(|&(column, value)| value * gauge.gradient[column])
+            .sum();
+        is_square_to(projection, self.norm * gauge.norm)
+    }
+}
+
+fn touched(row: &[f64]) -> Touched {
+    #[cfg(test)]
+    counting::read(row.len());
+    (row.iter().copied().enumerate())
+        .filter(|(_, value)| *value != 0.0)
+        .collect()
+}
+
 /// How many of a set of equations are genuinely independent.
 ///
 /// Gram–Schmidt: each row is stripped of whatever the earlier rows already
@@ -28,7 +68,7 @@ pub(crate) fn null_space(
     pinned: &[bool],
     variables: usize,
 ) -> Vec<Vec<f64>> {
-    let mut basis: Vec<Vec<f64>> = Vec::new();
+    let mut basis: Vec<Touched> = Vec::new();
     for equation in equations {
         if let Some(row) = reduce(&equation.gradient, &basis) {
             basis.push(row);
@@ -51,7 +91,15 @@ pub(crate) fn null_space(
             basis.push(direction);
         }
     }
-    basis.split_off(held)
+    (basis[held..].iter())
+        .map(|touched| {
+            let mut direction = vec![0.0; variables];
+            for &(column, value) in touched {
+                direction[column] = value;
+            }
+            direction
+        })
+        .collect()
 }
 
 /// True when `candidate` says nothing the others do not already say.
@@ -73,12 +121,15 @@ pub(crate) fn turns_nothing(equation: &Equation, gauge: &Equation) -> bool {
         .zip(&gauge.gradient)
         .map(|(a, b)| a * b)
         .sum();
-    let sizes = norm(&equation.gradient) * norm(&gauge.gradient);
+    is_square_to(projection, norm(&equation.gradient) * norm(&gauge.gradient))
+}
+
+fn is_square_to(projection: f64, sizes: f64) -> bool {
     sizes < 1e-12 || (projection / sizes).abs() < 1e-3
 }
 
 fn independent_rows(equations: &[Equation], candidate: Option<&Equation>) -> (usize, bool) {
-    let mut basis: Vec<Vec<f64>> = Vec::new();
+    let mut basis: Vec<Touched> = Vec::new();
 
     for equation in equations {
         if let Some(row) = reduce(&equation.gradient, &basis) {
@@ -95,7 +146,7 @@ fn independent_rows(equations: &[Equation], candidate: Option<&Equation>) -> (us
 
 /// Removes from `row` everything the basis already covers, returning what is
 /// left once normalised, or `None` when nothing is.
-fn reduce(row: &[f64], basis: &[Vec<f64>]) -> Option<Vec<f64>> {
+fn reduce(row: &[f64], basis: &[Touched]) -> Option<Touched> {
     let mut residual = row.to_vec();
     let original = norm(&residual);
     if original < 1e-9 {
@@ -104,16 +155,17 @@ fn reduce(row: &[f64], basis: &[Vec<f64>]) -> Option<Vec<f64>> {
 
     for existing in basis {
         #[cfg(test)]
-        counting::read(residual.len());
-        let projection: f64 = residual
-            .iter()
-            .zip(existing)
-            .map(|(value, base)| value * base)
+        counting::read(existing.len());
+        let projection: f64 = (existing.iter())
+            .map(|&(column, base)| residual[column] * base)
             .sum();
+        if projection == 0.0 {
+            continue;
+        }
         #[cfg(test)]
-        counting::read(residual.len());
-        for (value, base) in residual.iter_mut().zip(existing) {
-            *value -= projection * base;
+        counting::read(existing.len());
+        for &(column, base) in existing {
+            residual[column] -= projection * base;
         }
     }
 
@@ -128,7 +180,7 @@ fn reduce(row: &[f64], basis: &[Vec<f64>]) -> Option<Vec<f64>> {
     for value in &mut residual {
         *value /= length;
     }
-    Some(residual)
+    Some(touched(&residual))
 }
 
 pub(crate) fn norm(row: &[f64]) -> f64 {
