@@ -187,12 +187,14 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// 69: a distance from a point to a trait is landed by carrying one of the two
 /// square to the other, so a drawing replayed may stand elsewhere, and a value
 /// refused there is taken (#1434).
+/// 70: a lean the kernel reads as none is no longer noted unstable, so a step
+/// saved with that alert is read again (#1422).
 ///
 /// Since #1196 a part may stand on a STEP file, so every change of the STEP
 /// reader that alters what it gives for a file it already read bumps it too.
 /// That replays the part and no more: its drawings and blends name the faces of
 /// that body by number, which such a change has to keep.
-const REBUILT_BY: u32 = 69;
+const REBUILT_BY: u32 = 70;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {

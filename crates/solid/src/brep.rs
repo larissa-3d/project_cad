@@ -145,8 +145,9 @@ pub enum Declined {
 /// A step the kernel built though it reads it unstably (#552): a plane of one
 /// operand leans off square to, or along, the axis of a cylinder, a cone or an
 /// elliptic wall (#571) of the other — or a wall's axis off square or
-/// parallel to another's (#577) — their faces near enough to meet, by more than decision 11 lays
-/// exactly and less than the kernel reads without magnifying its rounding.
+/// parallel to another's (#577) — their faces near enough to meet, by more
+/// than the relations read as none (#1422) and less than the kernel reads
+/// without magnifying its rounding.
 /// The conic such a plane cuts divides by the lean, so a change too small to
 /// see may change what is built. Said, never declined.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]

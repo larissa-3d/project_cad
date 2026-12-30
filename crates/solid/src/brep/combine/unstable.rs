@@ -2,7 +2,7 @@
 //! leaning off square to, or along, the axis of a cylinder, a cone or an
 //! elliptic wall (#571) of the other, or two such walls off square or
 //! parallel to each other (#577), their faces near enough to meet, by
-//! more than decision 11 lays exactly and less than `UNSTABLE`. The conic
+//! more than the relations read as none and less than `UNSTABLE`. The conic
 //! such a plane cuts divides by the lean, so the rounding of a step is
 //! magnified by about one over it: the step is built, and said to the
 //! user, who is never blocked.
@@ -10,11 +10,19 @@
 //! Read after decision 11, on the operands as the boolean lays them, so a
 //! lean it turned exact is not noted, and only pairs across the two
 //! operands are: a later step never notes an earlier one's lean again.
+//!
+//! A lean the relations read as none (`reads_as_none`, #1422) is not noted
+//! either, though decision 11 left it: the pair is cut along a circle or
+//! lines, or along a curve that never divides by the lean, that of a cone cut
+//! off its axis or two walls crossed. A sketch settled leaves such leans, on
+//! one face of a part whose opposite face stands exact, which no one turn
+//! lays.
 
 use super::clear::clear;
 use super::operands::Operands;
 use super::related::facing;
 use crate::brep::canonical::{Off, laid_exactly, leaning};
+use crate::brep::relation::reads_as_none;
 use crate::brep::surface::Surface;
 use crate::brep::topology::SurfaceId;
 use crate::brep::{Lean, Unstable};
@@ -41,6 +49,9 @@ pub(super) fn unstable(operands: &Operands) -> Option<Unstable> {
                 continue;
             }
             let pair = [SurfaceId(one as u32), SurfaceId(other as u32)];
+            if reads_as_none(sine, operands.scale_of(pair)) {
+                continue;
+            }
             if facing(operands, pair) && !clear(operands, pair) {
                 least = Some((lean, sine));
             }

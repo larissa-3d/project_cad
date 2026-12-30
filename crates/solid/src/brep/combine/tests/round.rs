@@ -75,7 +75,7 @@ fn turned_part(corners: &[[f64; 2]], degrees: f64) -> Body {
 }
 
 /// A ball of `radius` about the point of the Y axis at `h`.
-fn ball_of(h: f64, radius: f64) -> Body {
+pub(super) fn ball_of(h: f64, radius: f64) -> Body {
     turned(
         &bent(&[&[
             ([h - radius, 0.0], Some(([h, 0.0], -PI))),
@@ -87,7 +87,7 @@ fn ball_of(h: f64, radius: f64) -> Body {
 
 /// A ring torus of tube radius `tube` about the circle of radius `big` at
 /// `h`.
-fn ring_of(h: f64, big: f64, tube: f64) -> Body {
+pub(super) fn ring_of(h: f64, big: f64, tube: f64) -> Body {
     turned(
         &bent(&[&[
             ([h, big + tube], Some(([h, big], -PI))),

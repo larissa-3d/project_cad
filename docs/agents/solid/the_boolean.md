@@ -149,7 +149,7 @@ covered once from each side.
     cone, an elliptic wall (#571), a sphere or a torus (#576) of the other,
     their faces near enough to meet and not standing
     clear, may still lean off square to the wall's axis, or off along it,
-    by more than decision 11 lays exactly and by a sine under a thousandth.
+    by more than the relations read as none and by a sine under a thousandth.
     So may two walls, one of each operand, off square or off parallel to
     each other (#577): the `Lean` is then `Across` or `Abreast`, and the
     panel names the two axes nearly square, or nearly parallel
@@ -163,6 +163,25 @@ covered once from each side.
     across the two operands are read, so a later step never notes an
     earlier one's lean, and a body handed back whole, where nothing was
     combined, carries no note.
+
+    A lean the relations read as none is not noted (#1422): `parallel` and
+    `square` (`relation.rs`) take two directions for exactly so while twice
+    the sine times the reach is within the tolerance, a sine of 5e-10 or some
+    3e-8°. The pair is then cut along a circle or lines, and nothing divides
+    by the lean; nor does the hyperbola of a plane along a cone's axis and off
+    it, nor the curve of two walls crossed (`meet/pair.rs`), which divides by
+    the sine of the angle between them, close to one. A sketch settled leaves
+    leans of 1e-12, on one face while the opposite one stands exact, so that
+    no one turn of decision 11 lays both. The bound is read by
+    `reads_as_none`, at the scale the pair is related at.
+
+    Two limits. On a body read from a file with a slack, and on all that is
+    made from it, the bound widens to the slack over twice the reach: with the
+    widest slack taken, 5e-3 mm, 0.003° at a reach of 50 mm. A lean drawn
+    under it is silent too; the volume follows it all the same. And a surface
+    a hair from touching another, or a plane a hair off a ring's axis, may be
+    built otherwise for a lean under the bound: the offset is what is
+    delicate there, and it is as silent on a square part.
 
     Why a thousandth of a radian, some 0.057°: it is where the kernel already
     stops trusting a near-parallel pair — two planes stop fixing the line
