@@ -21,7 +21,7 @@ pub struct SegmentId(pub usize);
 /// A straight line between two points. Points are shared: chaining a polyline
 /// reuses the previous end, which is what makes a dimension able to drag the
 /// rest of the chain along.
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Hash, Serialize, Deserialize)]
 pub struct Segment {
     pub start: PointId,
     pub end: PointId,
@@ -68,18 +68,18 @@ pub struct Sketch {
     /// squirming away from it. Nothing to save — they live only as long as the gesture.
     #[serde(skip)]
     held: settling::Held,
-    /// The last reading of which points can no longer move, against a print of
-    /// the drawing it was read from. Worked out from everything else, so it is
-    /// never saved and never read back.
+    /// The last reading of what is settled, against a print of the drawing it
+    /// was read from. Worked out from everything else, so it is never saved
+    /// and never read back.
     #[serde(skip)]
-    settled: RefCell<Option<(u64, Vec<bool>)>>,
+    settled: settled_cache::Settled,
     /// The last answer to whether a value would say anything new, against the
     /// same print and the target it was asked for.
     #[serde(skip)]
     redundant: RefCell<Option<(u64, DimensionTarget, bool)>>,
-    /// The last count of the drawing's degrees of freedom, against the same print.
+    /// The last walk of the areas, against a print of its own.
     #[serde(skip)]
-    freedom: RefCell<Option<(u64, crate::settled::Freedom)>>,
+    walked: walked::KeptWalks,
 }
 
 mod dimensions;
@@ -90,6 +90,7 @@ mod redundancy;
 mod settled_cache;
 pub(crate) mod settling;
 mod tangency;
+mod walked;
 
 pub use crate::element::Element;
 
@@ -115,9 +116,9 @@ impl Sketch {
             cuts_written: Vec::new(),
             erased: Erased::default(),
             held: settling::Held::default(),
-            settled: RefCell::default(),
+            settled: settled_cache::Settled::default(),
             redundant: RefCell::default(),
-            freedom: RefCell::default(),
+            walked: walked::KeptWalks::default(),
         }
     }
 

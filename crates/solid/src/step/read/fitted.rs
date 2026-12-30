@@ -8,6 +8,7 @@
 use glam::{DVec3, DVec4};
 
 use super::geometry::{Bounding, Followed};
+use super::knots::{counts, knots};
 use super::text::Value;
 use super::{Entity, Exchange};
 use crate::step::Unread;
@@ -94,20 +95,11 @@ impl Exchange {
             .map(|(pole, weight)| pole.extend(1.0) * weight)
             .collect();
         let order = spline.degree as usize + 1;
-        let (multiplicities, values) = (spline.multiplicities, spline.knots);
-        let mut knots = Vec::new();
-        for (multiplicity, knot) in multiplicities.iter().zip(values) {
-            let (Value::Number(multiplicity), Value::Number(knot)) = (multiplicity, knot) else {
-                return Err(malformed());
-            };
-            if !counts(*multiplicity, 1, poles.len() + order - knots.len()) {
-                return Err(malformed());
-            }
-            knots.extend(std::iter::repeat_n(*knot, *multiplicity as usize));
-        }
-        if multiplicities.len() != values.len() || knots.len() != poles.len() + order {
-            return Err(malformed());
-        }
+        let knots: Vec<f64> = knots(spline.multiplicities, spline.knots, poles.len() + order)
+            .ok_or_else(malformed)?
+            .into_iter()
+            .flat_map(|(knot, times)| std::iter::repeat_n(knot, times))
+            .collect();
         Ok((order - 1..poles.len())
             .filter(|&span| knots[span] < knots[span + 1])
             .flat_map(|span| {
@@ -120,13 +112,6 @@ impl Exchange {
             })
             .collect())
     }
-}
-
-/// Whether a number read is a whole count from `least` to `most`: checked
-/// before it is cast, which would saturate a number past any count and
-/// overflow what is added to it.
-fn counts(number: f64, least: usize, most: usize) -> bool {
-    number.fract() == 0.0 && number >= least as f64 && number <= most as f64
 }
 
 /// The point of a B-spline of `degree` at `u`, within the knot span

@@ -54,16 +54,30 @@ From what never gives to what gives first:
    that stretch breaks something already decided — a side typed beside the
    one it stretches — and the other point going alone breaks nothing, it goes
    alone: mending the stretch would move a corner nobody asked to move
-   (#530). A distance from a point to a trait goes square to the trait, and
-   is tried in this order (#1434): the point goes, on the side it is drawn
-   on, where an end of the trait is the nearest, or the whole trait by both
-   its ends where the point is; then the solver lands the value alone, kept
-   where what was to stay has neither moved nor turned; then the other of the
-   two goes; and last, whatever the solver gave stands. A point or a trait
-   goes only if that is clean: nothing left to mend, no trait reversed, no
-   point across the trait it is measured to. So a point hung on what stays
-   does not go where that turns a shape its rules keep square. Of two
-   points as near the origin, the one drawn first stays. Construction
+   (#530). A distance from a point to a trait goes square to the trait
+   (#1434): the point goes, on the side it is drawn on, where an end of the
+   trait is the nearest, or the whole trait by both its ends where the point
+   is; where only one of the two is held for good, the other goes. It is
+   tried in this order (#1439):
+   - it goes alone, if that is clean: nothing left to mend, no trait
+     reversed, no point across the trait it is measured to;
+   - where the solver alone leaves on its line what stays, the better of two
+     landings, the one that turns least, then changes the fewest sizes: the
+     solver's, if what stays has not slid nor stretched either, and the one
+     where the other goes with the rest. The rest is all a rule or a value
+     ties to it — a circle resting on the side, the side across typed to the
+     same hole — or, where that is not clean, what the solver mends;
+   - what was to stay goes, if that is clean;
+   - the other goes with the rest, if that is better than the solver alone;
+     and last, whatever the solver gave.
+
+   Turning nothing comes before staying: where what was landed turns a trait
+   and what was to stay turns less by going itself, cleanly, it goes. A free
+   trait nearest the origin goes straight rather than have the point swing the
+   arm it hangs on. A point held for good is never carried, and a value the
+   solver refuses alone is taken only by a landing that is clean.
+
+   Of two points as near the origin, the one drawn first stays. Construction
    geometry is ordinary here: it settles like the profile, and gives neither
    first nor last (#452 tried otherwise, and was turned down in use).
 7. **The way round the drawing was drawn.** It is not a rule, and gives to

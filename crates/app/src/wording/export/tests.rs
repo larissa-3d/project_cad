@@ -21,6 +21,13 @@
 //! - Writing: exporting a body with no face is refused with its own reason: no
 //!   STEP was written, the part holding no matter —
 //!   `a_part_holding_no_matter_is_told_no_step_is_written_because_it_holds_none`
+//!
+//! Closes #1457 — the whole transcription is in
+//! `crates/solid/tests/a_b_spline_face_read_from_step.rs`; this is the sentence
+//! the interface says for the export of a part with a free-form face.
+//! - found in review: it is a surface of the part that is not written yet, and
+//!   no curve that is not fitted —
+//!   `a_part_with_a_free_form_face_is_told_it_is_a_surface_that_is_not_written`
 
 use larissa_prefs::Command;
 
@@ -106,5 +113,18 @@ fn a_part_holding_no_matter_is_told_no_step_is_written_because_it_holds_none() {
     assert_eq!(
         said,
         "Le fichier STEP n'a pas été écrit : la pièce ne contient pas de matière."
+    );
+}
+
+#[test]
+fn a_part_with_a_free_form_face_is_told_it_is_a_surface_that_is_not_written() {
+    let said = unwritten(&Catalogue::french(), Unwritten::FreeForm);
+
+    for told in ["STEP", "n'a pas été écrit", "surface"] {
+        assert!(said.contains(told), "the reader is not told {told}: {said}");
+    }
+    assert!(
+        !said.contains("courbe") && !said.contains("export."),
+        "the reader is told of a curve, or shown a key: {said}"
     );
 }

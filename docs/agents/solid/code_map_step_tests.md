@@ -7,7 +7,7 @@ Which parts and which forms of a STEP file are held, and by which test. The code
   a spindle, a rugby ball, an elliptic post, a cone cut along a ruling, a shaft cut at a slant,
   mitred pipes, a box with a hole as OpenCascade writes it, the same in inches, in metres or in
   grams — held exact with its volume and the faces it answers to, and the files the reader declines
-  by what it stops at: a B-spline face, a B-spline edge off its faces, a conic edge off its cut or a
+  by what it stops at: an offset of a B-spline surface, a B-spline edge off its faces, a conic edge off its cut or a
   few uncertainties within it, a length or a plane angle unit it cannot read, two solids, none
   (#1185)
   File: `solid/tests/a_part_read_from_step.rs`, `solid/tests/fixtures/*.step`
@@ -107,6 +107,18 @@ Which parts and which forms of a STEP file are held, and by which test. The code
   File: `solid/tests/a_face_touched_at_its_middle_or_far_from_the_origin_is_told_to_face_out_or_in.rs`,
   `solid/tests/step_reader/half_balls.rs`, `solid/tests/step_reader/rewritten.rs`
   Way in: `step::read`, `Unread::FaceInsideOut`
+- Solids with a face on a B-spline surface: a bulging box, one of a single piece or of many uneven
+  ones, a box with a rounded edge on a rational patch, written transposed, run back, with unclamped
+  knots or in inches, each held to its volume, its areas and its lengths, picked and placed twice;
+  a patch closed, creased, folded, pointed, of no area or too long to read declined by its face, one
+  written badly by its surface, and an edge off it by its number, at the tolerance of the part; and
+  every fixture held to the body it opened as before (#1457)
+  File: `solid/tests/a_b_spline_face_read_from_step.rs`,
+  `solid/tests/a_step_face_on_a_b_spline_surface_not_held_is_declined_by_its_name.rs`,
+  `solid/tests/a_b_spline_surface_written_badly_in_a_step_file_is_malformed_and_never_panics.rs`,
+  `solid/tests/an_edge_standing_off_its_b_spline_face_declines_the_step_solid.rs`,
+  `solid/tests/every_step_fixture_opens_as_the_body_it_was.rs`, `solid/tests/patches/*.rs`
+  Way in: `step::read`, `Unread::UnheldPatch`
 - A STEP file that bites back — a surface curve naming itself, two naming each other, a B-spline of
   an absurd degree or multiplicity, a rational B-spline weighing a pole by nought, by less than
   nought or past any number the machine holds, or one weight short of its poles, a trimmed curve

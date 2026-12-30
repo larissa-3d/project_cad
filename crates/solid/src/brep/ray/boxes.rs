@@ -16,7 +16,8 @@
 //! an arc
 //! of a circle that of its ends and of the places each coordinate turns,
 //! both exact to rounding; the curve two cylinders meet along is boxed by
-//! what its height across both axes leaves each root.
+//! what its height across both axes leaves each root, and a free form by the
+//! places it goes furthest at.
 
 use std::cell::OnceCell;
 use std::f64::consts::{PI, TAU};
@@ -120,7 +121,13 @@ fn boxed(body: &Body, edge: &Edge) -> [DVec3; 2] {
         Curve::Circle(circle) => arc(circle, edge.from, edge.to),
         Curve::Meet(meet) => meet.bounds(edge.from, edge.to),
         Curve::Conic(conic) => conic.bounds(edge.from, edge.to),
-        Curve::Spline(_) => [DVec3::NEG_INFINITY, DVec3::INFINITY],
+        Curve::Spline(spline) => {
+            let ends = [edge.from, edge.to].map(|at| spline.point(at));
+            (spline.furthest(edge.from, edge.to).into_iter()).fold(
+                [ends[0].min(ends[1]), ends[0].max(ends[1])],
+                |[low, high], point| [low.min(point), high.max(point)],
+            )
+        }
     }
 }
 

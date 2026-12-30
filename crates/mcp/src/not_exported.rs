@@ -20,6 +20,8 @@ pub enum NotExported {
     OfTriangles,
     #[error("a curve of the part cannot be written closely enough in a STEP file: use export_stl")]
     CurveNotHeld,
+    #[error("a B-spline surface or edge is not written in a STEP file yet: use export_stl")]
+    OfFreeForm,
     #[error("the triangles do not cover the part at fineness {asked}: fineness {fits} does")]
     NotCovered {
         asked: &'static str,
@@ -35,6 +37,7 @@ impl From<Unwritten> for NotExported {
             Unwritten::Empty => Self::NoMatter,
             Unwritten::Faceted => Self::OfTriangles,
             Unwritten::Unfitted => Self::CurveNotHeld,
+            Unwritten::FreeForm => Self::OfFreeForm,
         }
     }
 }

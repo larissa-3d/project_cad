@@ -6,8 +6,23 @@ use glam::{DVec2, DVec3, Vec4Swizzles};
 use super::quotient::Quotient;
 use super::{HAIR, Piece, Pieces};
 
-/// How many boxes a search looks at before it gives up.
+/// How many boxes a search looks at before it gives up, up to degree seven
+/// each way.
 pub const BOXES: usize = 1 << 14;
+
+/// The poles of a piece of degree seven each way.
+const LIGHT: usize = 64;
+
+/// How many boxes of `poles` poles a search looks at that takes as much for
+/// each as they have, and no longer in all than one of [`LIGHT`] ones.
+pub fn boxes_by_poles(poles: usize) -> usize {
+    BOXES.min(BOXES * LIGHT / poles)
+}
+
+/// The same of a search that multiplies the poles of each box two by two.
+pub fn boxes_by_products(poles: usize) -> usize {
+    BOXES.min(BOXES * LIGHT * LIGHT / (poles * poles))
+}
 
 /// Where a free form comes nearest a point.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -30,7 +45,8 @@ impl Pieces {
 
     /// The parameters of the nearest foot found, proven or not.
     pub fn parameters(&self, point: DVec3) -> DVec2 {
-        (self.nearest(point, f64::INFINITY, &mut { BOXES }).0).map_or(DVec2::ZERO, |foot| foot.at)
+        (self.nearest(point, f64::INFINITY, &mut self.boxes()).0)
+            .map_or(DVec2::ZERO, |foot| foot.at)
     }
 }
 
@@ -116,12 +132,12 @@ fn squared(length: f64) -> f64 {
 }
 
 /// The parameters `low` of the way across `spans`.
-pub(super) fn placed(spans: [[f64; 2]; 2], low: [f64; 2]) -> [f64; 2] {
+pub fn placed(spans: [[f64; 2]; 2], low: [f64; 2]) -> [f64; 2] {
     [0, 1].map(|way| spans[way][0] * (1.0 - low[way]) + spans[way][1] * low[way])
 }
 
 /// The two halves of `spans` along `way`.
-pub(super) fn halves(spans: [[f64; 2]; 2], way: usize) -> [[[f64; 2]; 2]; 2] {
+pub fn halves(spans: [[f64; 2]; 2], way: usize) -> [[[f64; 2]; 2]; 2] {
     let middle = (spans[way][0] + spans[way][1]) / 2.0;
     let mut halves = [spans; 2];
     halves[0][way][1] = middle;

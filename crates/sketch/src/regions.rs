@@ -130,6 +130,10 @@ impl Sketch {
     /// around exactly one area. Counting segments could not do this — the same
     /// segment belongs to two areas when two shapes share a side.
     pub fn regions(&self) -> Vec<Region> {
+        self.shared_regions().to_vec()
+    }
+
+    pub(crate) fn walk_regions(&self) -> Vec<Region> {
         let Walked { areas, outsides } = self.closed_outlines();
         let mut regions: Vec<Region> = areas
             .into_iter()

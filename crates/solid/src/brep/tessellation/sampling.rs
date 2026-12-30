@@ -41,7 +41,8 @@
 //! faces of the round are cut in strips — and, where a face beyond it is laid
 //! out along it too, at the places that one asks for as well: a straight pipe, a
 //! cone, a ball or a second bend after a bend ([`rim`]); the lattice points those
-//! strips add inside a face are numbered on past every edge's samples.
+//! strips add inside a face are numbered on past every edge's samples. An edge beside
+//! a free form, or along one, is halved between the samples it has ([`spline`]).
 
 mod abreast;
 mod axis;
@@ -60,6 +61,7 @@ mod rim;
 mod round;
 mod rulings;
 mod slit;
+mod spline;
 mod steps;
 mod touches;
 mod wedge;
@@ -121,6 +123,9 @@ const TOUCHING: f64 = 2.0;
 /// beside the edge pinches there, or runs out to it and back as a hair. A
 /// place a hair from a vertex off the edge stays: on the ray through the end
 /// of a curve beside it, it keeps the two in order.
+///
+/// An edge beside a free form that takes too many has none at all, not even its
+/// vertices ([`spline`]).
 ///
 /// Points are numbered: the vertices first, by rank, then the rest.
 #[derive(Clone)]
@@ -312,6 +317,7 @@ impl Samples {
                 samples.edges[id.0 as usize].splice(1..1, on);
             }
         }
+        spline::halved_beside_patches(body, &mut samples, tolerance);
         slit::closed(body, &mut samples, eps);
         let lines = std::mem::take(&mut samples.lines);
         wedge::cleared(body, &mut samples, &lines, eps);

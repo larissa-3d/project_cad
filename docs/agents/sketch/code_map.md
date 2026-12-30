@@ -55,7 +55,7 @@ Back to the [crate page](README.md).
 | What a set of equations holds, and what it leaves free | `sketch/src/independence.rs` | `rank`, `null_space`, `is_dependent` |
 | How much of a drawing is already decided, each answer read once per state of the drawing | `sketch/src/settled.rs`, `sketch/src/sketch/settled_cache.rs` | `Freedom`, `freedom`, `grips_left_free`, `holds_a_drawing`, `is_fully_constrained`, `settled_points`; `print_of_what_is_read` |
 | Work plane, going 2D ↔ 3D | `sketch/src/plane.rs` | `WorkPlane::to_world`, `to_local`, `ray_intersection`, `kind`, `near_side`, `from_face`, `up_facing` |
-| Closed areas, to extrude | `sketch/src/regions.rs` | `Sketch::regions()` |
+| Closed areas, to extrude, and the crossings, walked once per state of the drawing | `sketch/src/regions.rs`, `sketch/src/sketch/walked.rs` | `Sketch::regions()`, `shared_regions`, `crossings`; `print_of_what_is_walked` |
 | How deep an area lies and what it is hollow of: the areas directly inside it, or the outside several of them make where they touch (#540) | `sketch/src/regions/hollow.rs`, `sketch/src/arc_regions.rs` | `nest`, `Walked::outsides`, `apart_at_bridges` |
 | How much surface an area holds and how far it is round, the curve honoured rather than the steps it was sampled into | `sketch/src/regions/measure.rs` | `Region::area`, `Region::perimeter`, `Outline::area`, `Outline::perimeter` |
 | An area's outline and holes as runs — straight, round about a centre with how far it turns, or along an ellipse — which is how the exact kernel is handed an area | `sketch/src/regions/runs.rs` | `Outline::runs`, `Leg` |

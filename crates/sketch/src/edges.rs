@@ -237,12 +237,9 @@ fn cut_through(
 }
 
 impl Sketch {
-    /// Every place two curves of the drawing run through without a point of
-    /// the drawing's own standing there.
-    ///
-    /// These are the vertices `crossed` invents, and nothing else: a crossing
-    /// a point already occupies is that point, and is not reported twice.
-    pub fn crossings(&self) -> Vec<DVec2> {
+    /// The vertices `crossed` invents, and nothing else, which is what
+    /// [`Sketch::crossings`] gives.
+    pub(crate) fn walk_crossings(&self) -> Vec<DVec2> {
         let drawn = self.live_points().count();
         self.cut().places.split_off(drawn)
     }
@@ -251,6 +248,8 @@ impl Sketch {
     /// points first, then one for each crossing — and where each of them has
     /// to be cut apart.
     fn cut(&self) -> Cut {
+        #[cfg(any(test, feature = "test-support"))]
+        crate::walks::curves_cut();
         let touch = crate::precision::SAME * crate::precision::drawing_size(self);
         let live: Vec<PointId> = self.live_points().map(|(point, _)| point).collect();
         let mut places: Vec<DVec2> = live.iter().map(|point| self.point(*point)).collect();

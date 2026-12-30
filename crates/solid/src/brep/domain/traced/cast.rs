@@ -20,7 +20,7 @@ use glam::{DVec2, DVec3, DVec4, Vec4Swizzles};
 
 use crate::brep::Declined;
 use crate::brep::curve::Curve;
-use crate::brep::knots::{BOXES, Net};
+use crate::brep::knots::Net;
 use crate::brep::surface::{SplineSurface, Surface};
 use crate::brep::trace::{Cast, PLACES, Run, Trace};
 
@@ -213,7 +213,7 @@ impl Caster<'_> {
                 if let Some(foot) = beside.filter(|foot| self.is_on(*foot, point)) {
                     return Ok(foot);
                 }
-                let allowed = BOXES.min(self.work / self.read);
+                let allowed = patch.pieces().boxes().min(self.work / self.read);
                 let mut left = allowed;
                 let foot = patch.nearest_in(point, self.eps, &mut left)?;
                 self.took((allowed - left) * self.read);

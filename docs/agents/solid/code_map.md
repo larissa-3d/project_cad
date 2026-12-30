@@ -109,6 +109,7 @@ Back to the [crate page](README.md).
 | How two surfaces of the exact kernel meet, decided once | `solid/src/brep/relation.rs`, `brep/meet.rs`, `brep/canonical/` | `relation`, `crossings`, `Meeting` |
 | A B-spline surface or curve, its pieces, its nearest place, and the body no step is taken on | `solid/src/brep/knots.rs`, `brep/surface/spline.rs`, `brep/curve/spline.rs`, `brep/analytic.rs` | `SplineSurface`, `SplineCurve`, `Broken`, `Analytic` |
 | An edge on a free-form face, how far one reaches, what it weighs | `solid/src/brep/domain/traced/cast.rs`, `brep/trace/cast.rs`, `brep/knots/furthest.rs`, `brep/volume/spline.rs` | `Cast`, `furthest`, `settled` |
+| A line met with a free form; its triangles | `brep/ray/hits/spline.rs`; `brep/tessellation/bends.rs`, `outline/spline.rs` | `on_spline`, `Bends` |
 | Join and cut on the exact kernel | `solid/src/brep/combine.rs` and `combine/` | `Body::joined`, `Body::cut_by` |
 | The exact kernel's triangles, every edge sampled once | `solid/src/brep/tessellation.rs` and `tessellation/` | `Body::triangles(tolerance)` |
 

@@ -26,14 +26,16 @@ const WIDEST_SLACK: f64 = 5e-3;
 
 /// Why a body is not written: it holds no matter, and a solid of no face says
 /// nothing to the program that opens it; it is a drawing clipped behind a plane,
-/// or a mesh an STL file held, made of facets rather than of exact surfaces; or
+/// or a mesh an STL file held, made of facets rather than of exact surfaces;
 /// one of its curves no STEP entity holds would take a B-spline of more pieces
-/// than the cap to stand within the tolerance.
+/// than the cap to stand within the tolerance; or one of its faces or edges is a
+/// free form, which is not written yet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Unwritten {
     Empty,
     Faceted,
     Unfitted,
+    FreeForm,
 }
 
 pub use Unwritten::{Empty, Faceted, Unfitted};
@@ -77,12 +79,15 @@ pub fn of_bodies(bodies: &[Body], millimetres_per_unit: f64) -> Result<String, U
 /// it, its outer one or a void's, lists no face, by the shell's number,
 /// answered before any face of the solid is read; a face of it stands on a
 /// surface of a kind the reader does not take — the first the shell lists, by
-/// its number, its name and its surface's keyword; another instance the solid
+/// its number, its name and its surface's keyword; a face of it lies on a
+/// B-spline surface the kernel does not hold, by the same and what is wrong with
+/// it; another instance the solid
 /// is made of is of a kind the reader does not take where it stands, by its
 /// number and its keyword; its length unit, or the plane angle unit a cone of
 /// it is written in, is none the reader makes sense of, by its number; an edge
 /// it reads as the curve two surfaces meet along, or a vertex of a face, stands
-/// off them further than the file's uncertainty allows, by the edge's number;
+/// off them further than the file's uncertainty allows, or off a B-spline surface
+/// further than the kernel's own tolerance, by the edge's number;
 /// an end the file trims an edge's curve at, or a polyline's end, misses the
 /// edge's vertex there, by the edge's number; a corner stands so far off the
 /// edges that end there that no step could be taken on the solid, or so far
@@ -106,6 +111,11 @@ pub enum Unread {
         name: String,
         keyword: String,
     },
+    UnheldPatch {
+        face: usize,
+        name: String,
+        why: PatchFlaw,
+    },
     Unheld {
         entity: usize,
         keyword: String,
@@ -126,6 +136,17 @@ pub enum Unread {
         face: usize,
     },
     Declined(Declined),
+}
+
+/// What keeps the B-spline surface a face lies on from being held.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PatchFlaw {
+    Closed,
+    Creased,
+    Folded,
+    Pointed,
+    /// Reading it asks for more work than a surface is given.
+    Costly,
 }
 
 /// Each instance of each manifold solid of the file as an exact body where the

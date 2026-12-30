@@ -48,6 +48,12 @@ impl Exchange {
         let [one, other] = along.on else {
             return Err(curve.unheld());
         };
+        if [one, other]
+            .iter()
+            .any(|on| matches!(on, Surface::Spline(_)))
+        {
+            return Err(curve.unheld());
+        }
         let allowed = self.allowance(along.scale);
         let points: Vec<DVec3> = along.through.iter().chain(&samples).copied().collect();
         let off = |point: &DVec3| one.distance(*point).abs().max(other.distance(*point).abs());
