@@ -39,6 +39,7 @@ pub fn unwritten(lang: &Catalogue, refused: Unwritten) -> String {
         Unwritten::Empty => lang.t("export.empty"),
         Unwritten::Faceted => faceted(lang),
         Unwritten::Unfitted => lang.t("export.unfitted"),
+        Unwritten::FreeForm => lang.t("export.free_form"),
     }
 }
 

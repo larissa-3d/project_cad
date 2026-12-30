@@ -14,8 +14,9 @@
 
 use glam::{DVec2, DVec3};
 
+use super::Integrand;
 use super::closing::{Reading, Run, across};
-use super::{GAUSS_LEGENDRE, Integrand};
+use super::quadrature::GAUSS_LEGENDRE;
 use crate::brep::surface::{SplineSurface, Surface};
 use crate::brep::trace::Cast;
 
@@ -69,14 +70,10 @@ pub(super) fn form(patch: &SplineSurface, integrand: Integrand, at: DVec2, pace:
         return DVec2::ZERO;
     }
     let unit = |up: f64| {
-        let here = DVec2::new(at.x, up);
-        let [first, second] = patch.tangents(here);
+        let [point, first, second] = patch.pieces().at([at.x, up]);
         let turned = first.cross(second);
         match integrand {
-            Integrand::Flux => {
-                let point = patch.point(here);
-                DVec2::new(point.dot(turned), point.length() * turned.length())
-            }
+            Integrand::Flux => DVec2::new(point.dot(turned), point.length() * turned.length()),
             Integrand::Area => DVec2::splat(turned.length()),
         }
     };

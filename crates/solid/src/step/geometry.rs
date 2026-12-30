@@ -43,7 +43,7 @@ pub fn surface(instances: &mut Instances, surface: &Surface) -> Result<(usize, b
             (instances.add(surface), true)
         }
         Surface::Torus(torus) => self::torus(instances, torus),
-        Surface::Spline(_) => return Err(Unwritten::Unfitted),
+        Surface::Spline(_) => return Err(Unwritten::FreeForm),
     })
 }
 
@@ -104,7 +104,7 @@ pub fn curve(
         Curve::Circle(circle) => self::circle(instances, circle),
         Curve::Conic(conic) => return conic::written(instances, conic, curve, from, to),
         Curve::Meet(_) => return spline::written(instances, curve, from, to),
-        Curve::Spline(_) => return Err(Unwritten::Unfitted),
+        Curve::Spline(_) => return Err(Unwritten::FreeForm),
     })
 }
 

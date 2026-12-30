@@ -2,13 +2,14 @@
 
 mod sound;
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use glam::{DVec2, DVec3};
 use serde::{Deserialize, Serialize};
 
 use crate::brep::Declined;
-use crate::brep::knots::{BOXES, Broken, Foot, Pieces, Written, solved};
+use crate::brep::knots::bent::Bent;
+use crate::brep::knots::{Broken, Foot, Pieces, Written, solved};
 
 /// A B-spline patch: `counts[0]` rows of `counts[1]` poles, row by row, each
 /// knot with how many times it counts, and weights where it is rational.
@@ -31,6 +32,8 @@ pub struct SplineSurface(Arc<Patch>);
 struct Patch {
     written: WrittenSurface,
     pieces: Pieces,
+    /// Found by the first drawing.
+    bent: OnceLock<Bent>,
 }
 
 impl TryFrom<WrittenSurface> for SplineSurface {
@@ -48,7 +51,11 @@ impl TryFrom<WrittenSurface> for SplineSurface {
             knots: written.knots.each_ref().map(Vec::as_slice),
         })?;
         sound::checked(&pieces, &slack)?;
-        Ok(SplineSurface(Arc::new(Patch { written, pieces })))
+        Ok(SplineSurface(Arc::new(Patch {
+            written,
+            pieces,
+            bent: OnceLock::new(),
+        })))
     }
 }
 
@@ -88,7 +95,7 @@ impl SplineSurface {
     /// to be the nearest to a billionth of a millimetre; [`Declined::Unproven`]
     /// where the proof runs out.
     pub fn nearest(&self, point: DVec3, within: f64) -> Result<Option<Foot>, Declined> {
-        self.nearest_in(point, within, &mut { BOXES })
+        self.nearest_in(point, within, &mut self.pieces().boxes())
     }
 
     /// The same, the boxes looked at taken off those left.
@@ -104,6 +111,12 @@ impl SplineSurface {
         }
     }
 
+    /// Whether no side of the patch is a single point and no two opposite ones
+    /// are one, where two places are one within `eps`.
+    pub fn open_within(&self, eps: f64) -> Result<(), Broken> {
+        sound::open(self.pieces(), eps.max(self.pieces().hair()))
+    }
+
     /// The place the patch comes nearest `point` by from `at`, Newton's method
     /// going down to it: the nearest of all only where `at` is near it.
     pub fn near(&self, point: DVec3, at: DVec2) -> DVec2 {
@@ -113,6 +126,10 @@ impl SplineSurface {
     /// The polynomial pieces the patch is made of.
     pub fn pieces(&self) -> &Pieces {
         &self.0.pieces
+    }
+
+    pub fn bent(&self) -> &Bent {
+        self.0.bent.get_or_init(|| Bent::of(&self.0.pieces))
     }
 
     /// How fast the parameters of the foot run while the point `at` is the foot

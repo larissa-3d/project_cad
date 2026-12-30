@@ -26,6 +26,8 @@
 //! its own `(θ, φ)` and refined there as on the central chart. Any other
 //! face reaching some 87° or more from every direction, or behind the plane
 //! of its chart, is left open, as is a face of a torus its chart refuses.
+//! A face of a free form is cut in the parameters of its patch and refined
+//! there (#1432), and a round one a free-form curve bounds is left open.
 //! A point added inside a face of a sphere within the tolerance of a plane
 //! touching the sphere at a point is laid on the plane, where the kernel
 //! decided the two touch (#939), rather than a hair through its face.
@@ -87,6 +89,7 @@
 //! every way at the coarser share, going through them all at both having taken
 //! thirty times as long ([`Body::triangles_by_face`]).
 
+mod bends;
 mod closing;
 mod contact;
 mod folds;

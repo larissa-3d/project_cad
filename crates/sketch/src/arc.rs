@@ -25,7 +25,7 @@ pub struct ArcId(pub usize);
 /// order of the two ends rather than a fourth field free to disagree with them:
 /// the other arc between the same ends is this one with `start` and `end`
 /// swapped.
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Hash, Serialize, Deserialize)]
 pub struct Arc {
     pub center: PointId,
     pub start: PointId,

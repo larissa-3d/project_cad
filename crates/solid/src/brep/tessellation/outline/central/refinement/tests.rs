@@ -63,10 +63,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use std::cell::Cell;
+
 use glam::{DVec2, DVec3};
 
 use super::super::Chart;
-use super::{Mesh, refined};
+use super::{Lifted, Measured, Mesh, refined};
 
 /// The chart of the unit sphere about the origin, ahead along Z.
 fn chart() -> Chart {
@@ -360,4 +362,71 @@ fn four_points_a_hair_off_one_circle_of_a_large_sphere_keep_the_side_they_are_ha
         "x stands inside the circle through a, y and b by a billionth of its distance from \
          the middle, a tie however large the sphere: a–b is kept, {triangles:?}"
     );
+}
+
+/// A chart whose every triangle asks to be cut for ever, and which counts the
+/// places it is asked for.
+struct Endless {
+    most: f64,
+    lifted: Cell<usize>,
+}
+
+impl Lifted for Endless {
+    fn radius(&self) -> f64 {
+        f64::INFINITY
+    }
+
+    fn lift(&self, at: DVec2) -> DVec3 {
+        self.lifted.set(self.lifted.get() + 1);
+        at.extend(0.0)
+    }
+
+    fn most(&self, _: f64, _: f64) -> f64 {
+        self.most
+    }
+
+    fn measured(&self) -> Option<&dyn Measured> {
+        Some(self)
+    }
+}
+
+impl Measured for Endless {
+    fn sags(&self, _: [usize; 3], _: &[[usize; 2]], _: (&[DVec2], &[DVec3]), _: f64) -> bool {
+        true
+    }
+
+    fn beyond(&self, _: [usize; 3], _: usize, _: &[DVec2]) -> bool {
+        false
+    }
+
+    fn area(&self, _: [usize; 3], _: &[DVec2]) -> f64 {
+        1.0
+    }
+}
+
+/// The points are counted between two rounds, and one round at most cuts each
+/// triangle once.
+#[test]
+fn a_refinement_that_never_ends_is_given_up_within_four_times_the_points_it_may_make() {
+    let corners = [DVec2::ZERO, DVec2::X, DVec2::ONE, DVec2::Y];
+    let places = corners.map(|at| at.extend(0.0));
+    for most in [0.0, 1_000.0, 20_000.0] {
+        let chart = Endless {
+            most,
+            lifted: Cell::new(0),
+        };
+        let made = refined(
+            &chart,
+            (&corners, &places),
+            &[[0, 1], [1, 2], [2, 3], [3, 0]],
+            vec![[0, 1, 2], [0, 2, 3]],
+            1.0,
+        );
+        let lifted = chart.lifted.get();
+        assert!(made.is_none(), "{most}: it ends");
+        assert!(
+            lifted as f64 <= 4.0 * (most + 68.0),
+            "{lifted} places for {most} at most"
+        );
+    }
 }

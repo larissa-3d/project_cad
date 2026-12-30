@@ -47,6 +47,11 @@ pub(in crate::brep::tessellation::outline) trait Lifted {
     fn radius(&self) -> f64;
     fn lift(&self, at: DVec2) -> DVec3;
 
+    /// How many points an `area` of triangles may be refined into.
+    fn most(&self, area: f64, tolerance: f64) -> f64 {
+        BUDGET * area / (self.radius() * tolerance)
+    }
+
     /// How a chart of another surface reads its triangles (#624); none on a
     /// sphere's, read exactly from its centre.
     fn measured(&self) -> Option<&dyn Measured> {
@@ -84,7 +89,7 @@ pub(in crate::brep::tessellation::outline) const TIE: f64 = 1e-9;
 /// its radius by the tolerance: far over the fifth of a point even triangles
 /// standing the tolerance off the sphere take. A refinement that does not
 /// end within it gives the face up.
-const BUDGET: f64 = 16.0;
+pub(in crate::brep::tessellation::outline) const BUDGET: f64 = 16.0;
 
 /// The triangles of the region `swept` cuts on the chart of `chart` out of
 /// `points`, which stand for `places` seen from the centre, `segments`
@@ -227,7 +232,7 @@ impl<C: Lifted> Mesh<'_, C> {
                 }
             })
             .sum();
-        let room = (BUDGET * area / (self.chart.radius() * tolerance)).ceil();
+        let room = self.chart.most(area, tolerance).ceil();
         self.points.len() + 64 + room.min(u32::MAX as f64) as usize
     }
 
@@ -236,7 +241,10 @@ impl<C: Lifted> Mesh<'_, C> {
     /// triangle in three about its middle. Whether it was cut.
     fn refine(&mut self, at: usize) -> bool {
         let corners = self.triangles[at];
-        let length = |[one, other]: [usize; 2]| self.places[one].distance(self.places[other]);
+        let length = |[one, other]: [usize; 2]| match self.chart.measured() {
+            Some(measured) => measured.length([one, other], (&self.points, &self.places)),
+            None => self.places[one].distance(self.places[other]),
+        };
         let inner = (0..3)
             .map(|side| [corners[side], corners[(side + 1) % 3]])
             .filter(|&side| !self.bounds.contains(&sorted(side)))

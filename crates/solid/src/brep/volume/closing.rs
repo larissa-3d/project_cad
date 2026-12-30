@@ -31,7 +31,7 @@ use std::f64::consts::{FRAC_PI_2, TAU};
 use glam::{DVec2, DVec3};
 
 use super::round::Meridian;
-use super::{Integrand, cone, gauss, panels_on, spline};
+use super::{Integrand, cone, gauss, integrated, spline};
 use crate::brep::curve::Curve;
 use crate::brep::domain::floor;
 use crate::brep::surface::Surface;
@@ -154,7 +154,7 @@ impl Reading<'_> {
         if self.closed && self.integrand == Integrand::Area {
             return 0.0;
         }
-        gauss(self.panels(), |t| {
+        let read = |t: f64| {
             let edge = [self.curve.point(t), self.curve.derivative(t)];
             let foot = self.foot(t, edge);
             let own = if self.closed {
@@ -164,7 +164,11 @@ impl Reading<'_> {
                     .density(self.surface, self.anchor, foot[0], foot[1])
             };
             own + self.strip(edge, foot)
-        })
+        };
+        match self.panels() {
+            Some(panels) => gauss(panels, read),
+            None => integrated(self.curve, self.from, self.to, Some(self.surface), read),
+        }
     }
 
     /// What the strip from an `edge` across to its `foot` adds: its flux, and
@@ -194,19 +198,19 @@ impl Reading<'_> {
     }
 
     /// One panel along a line whose foot is a line or a sliver of an arc,
-    /// one a quarter turn along a circle whose foot is one, and what the
-    /// 1-form itself is read over along any other.
-    fn panels(&self) -> Vec<[f64; 2]> {
+    /// one a quarter turn along a circle whose foot is one; none along any
+    /// other, read as the 1-form itself is.
+    fn panels(&self) -> Option<Vec<[f64; 2]>> {
         let equal = match (self.curve, self.closed) {
             (Curve::Line(_), true) => 1,
             (Curve::Circle(_), true) => {
                 ((self.to - self.from).abs() / FRAC_PI_2).ceil().max(1.0) as u32
             }
-            _ => return panels_on(self.curve, self.from, self.to, self.surface),
+            _ => return None,
         };
-        (0..equal)
-            .map(|panel| [panel, panel + 1].map(|end| self.at(f64::from(end) / f64::from(equal))))
-            .collect()
+        let panels = (0..equal)
+            .map(|panel| [panel, panel + 1].map(|end| self.at(f64::from(end) / f64::from(equal))));
+        Some(panels.collect())
     }
 
     /// What running the edge on to `vertex` from `end`, its point `along` it,

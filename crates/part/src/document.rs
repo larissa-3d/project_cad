@@ -161,7 +161,7 @@ impl PartDocument {
         let Some(drawing) = self.state.sketches.get(sketch) else {
             return Vec::new();
         };
-        let regions = drawing.regions();
+        let regions = drawing.shared_regions();
         areas
             .iter()
             .filter_map(|area| self.state.area_rank(sketch, area, &regions))

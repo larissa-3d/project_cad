@@ -83,7 +83,10 @@ impl Ends {
                     || sphere.carries(circle, own)
             }
             Surface::Torus(torus) => torus.holds(circle, own) || torus.meridian(circle, own),
-            Surface::Elliptic(_) | Surface::Spline(_) => false,
+            Surface::Elliptic(_) => false,
+            // Taken to: a place dropped beside an end would leave a chord
+            // twice as long there.
+            Surface::Spline(_) => true,
         };
         let surfaces = |vertex: VertexId| {
             body.vertex(vertex)

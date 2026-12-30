@@ -26,7 +26,7 @@ fn asked_of_cylinders(seeds: u64, ask: impl Fn(&Turned, &mut Random, f64) -> Ask
                 let surface = Surface::Cylinder(Cylinder::about(point, axis, radius));
                 match hits(&surface, start, along, EPS, Scale::of(point.length())) {
                     Hits::At(met) => met.into_iter().flatten().map(|(at, _)| at).collect(),
-                    Hits::Along => panic!("{along} runs along the cylinder about {axis}"),
+                    _ => panic!("{along} runs along the cylinder about {axis}"),
                 }
             },
         };

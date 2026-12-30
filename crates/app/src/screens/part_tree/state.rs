@@ -369,7 +369,7 @@ fn drawn(
         open: false,
         dimmed: false,
         selected: false,
-        areas: (0..sketch.regions().len())
+        areas: (0..sketch.shared_regions().len())
             .map(|rank| Row {
                 name: numbered(lang, "part_tree.area", rank + 1),
                 value: None,

@@ -25,4 +25,9 @@ pub(in crate::brep::tessellation::outline) trait Measured {
 
     /// The area the triangle covers, never less than on the surface.
     fn area(&self, corners: [usize; 3], points: &[DVec2]) -> f64;
+
+    /// How long a side is, the longest of a triangle being cut: across space.
+    fn length(&self, [one, other]: [usize; 2], (_, places): (&[DVec2], &[DVec3])) -> f64 {
+        places[one].distance(places[other])
+    }
 }

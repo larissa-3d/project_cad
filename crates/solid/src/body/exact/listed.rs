@@ -40,16 +40,17 @@ impl Body {
     /// declined, as a step's result is, and one whose corners stand off its
     /// edges by more than the `widest` slack it may be given is refused, as is
     /// one with a face turned over in its loops, before it is drawn: what
-    /// comes of drawing it names no face.
+    /// comes of drawing it names no face. One with a figure not told is declined
+    /// first, since nothing says which of its faces is wrong, if any.
     pub(crate) fn listed(listing: &Listing, widest: f64) -> Result<Body, Unlaid> {
         let exact = quietly(|| {
             let brep = brep::Body::listed(listing, widest)?;
+            if brep.untold() {
+                return Err(Unlaid::Declined(Declined::Unproven));
+            }
             if let Some(face) = brep.turned_over() {
                 let faces = brep.face(face).numbers.clone();
                 return Err(Unlaid::TurnedOver { faces });
-            }
-            if brep.untold() {
-                return Err(Unlaid::Declined(Declined::Unproven));
             }
             let drawn = Drawn::of(&brep);
             if !drawn.is_whole() {

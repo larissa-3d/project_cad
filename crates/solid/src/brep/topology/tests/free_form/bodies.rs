@@ -14,11 +14,15 @@ pub(crate) use humps::{humped, humps};
 pub(crate) use ridge::{CREST, LONG, ridged};
 pub(crate) use rule::integral;
 
+pub(crate) mod block;
 mod chart;
+pub(crate) mod comb;
 mod draft;
 mod humps;
+pub(crate) mod post;
 mod ridge;
 mod rule;
+pub(crate) mod told;
 
 /// What covers a slab, 30 by 20 and 10 high.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

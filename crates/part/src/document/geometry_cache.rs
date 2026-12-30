@@ -189,12 +189,17 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// refused there is taken (#1434).
 /// 70: a lean the kernel reads as none is no longer noted unstable, so a step
 /// saved with that alert is read again (#1422).
+/// 71: a cone met metres from the origin, or a hair from its point, is measured
+/// right, so a step refused there is built and a curve of it may be laid a
+/// rounding away (#1419).
+/// 72: a distance from a point to a trait changes fewer sizes nobody typed, so a
+/// drawing replayed may stand elsewhere (#1439).
 ///
 /// Since #1196 a part may stand on a STEP file, so every change of the STEP
 /// reader that alters what it gives for a file it already read bumps it too.
 /// That replays the part and no more: its drawings and blends name the faces of
 /// that body by number, which such a change has to keep.
-const REBUILT_BY: u32 = 70;
+const REBUILT_BY: u32 = 72;
 
 #[derive(Serialize, Deserialize)]
 struct Cached<S> {

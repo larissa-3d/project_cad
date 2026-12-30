@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 /// The ranks that no longer count.
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Hash, Serialize, Deserialize)]
 pub(crate) struct Erased {
     #[serde(default)]
     pub(crate) points: Vec<bool>,

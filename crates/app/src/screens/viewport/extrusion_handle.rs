@@ -101,7 +101,7 @@ impl ExtrusionHandle {
             _ => return None,
         };
         let drawing = document.sketches().get(sketch)?;
-        let regions = drawing.regions();
+        let regions = drawing.shared_regions();
         let (low, high) = document
             .areas_standing(sketch, &areas)
             .into_iter()

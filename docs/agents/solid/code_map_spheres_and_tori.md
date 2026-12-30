@@ -121,7 +121,7 @@ Back to the [crate page](README.md).
   the strip from the edge to its foot on the face, along which such an edge is read; nothing where
   both stand within the rounding of the reach (#1317). It reads how fast a place moves on a surface
   as its parameters do, and how fast the parameters move as the place does
-  File: `solid/src/brep/volume/closing.rs`, `brep/surface/speeds.rs`
+  File: `solid/src/brep/volume/closing.rs`, `solid/src/brep/volume/quadrature.rs`, `brep/surface/speeds.rs`
   Way in: `Body::closing`, `Reading`, `ROUNDINGS`, `Surface::tangents`, `Surface::pace`
 - The surface a face is integrated on: its own, but for a plane whose face stands far from the
   origin of the plane's parameters against its own size, read from the face, so that what gap the

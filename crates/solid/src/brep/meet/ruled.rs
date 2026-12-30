@@ -18,9 +18,11 @@
 //! loop passes twice, going straight through; one standing alone is a
 //! contact.
 
+mod base;
 mod configured;
 mod local;
 mod met;
+mod node;
 mod quadric;
 mod seen;
 #[cfg(test)]
@@ -34,6 +36,7 @@ use super::pair::Configuration;
 use crate::brep::curve::Wall;
 use crate::brep::surface::Cone;
 pub(super) use met::{meeting, nodes as ruled_nodes, snapped};
+use node::Touch;
 pub(super) use quadric::Quadric;
 
 /// Below this, relative to the size of the terms, `D` is rounding.
@@ -52,11 +55,8 @@ const STEADY: f64 = 1e-6;
 /// zero's first Taylor term rather than off `D`, whose cancellation leaves
 /// the square root of the rounding there: where the two errors cross.
 pub(super) const NEAR: f64 = 1e-8;
-/// The same about a double zero, read off its second term; and how far
-/// from one the speed is taken across rather than off `f_θ / √D`, both
-/// nought there.
+/// How near two double zeros are one.
 const NEAR_A_NODE: f64 = 1e-6;
-pub(super) const ACROSS_A_NODE: f64 = 1e-4;
 /// Under this share of the greatest size of `D`'s terms, `(B + √D)²` puts a
 /// root by the ruling's foot, where `B`, `C` and `√D` are all nought and
 /// `2C / (−B − √D)` is one rounding over another. The root is
@@ -90,8 +90,13 @@ pub(super) struct Ruled {
     /// The simple zeros of `D`, where two roots join, and the double ones.
     pub zeros: Vec<f64>,
     pub doubles: Vec<f64>,
+    /// The double zeros again, each with what is read about it.
+    touches: Vec<Touch>,
     /// Every angle where `D` turns, a touch within reach or not.
     pub turning: Vec<f64>,
+    /// The length along the ruling `A`, `B` and `C` are counted from, as
+    /// [`Ruled::local_base`] says.
+    base: f64,
     /// The greatest size of `D`'s terms round the cone.
     size: f64,
 }
@@ -140,7 +145,9 @@ impl Ruled {
             contact: None,
             zeros: Vec::new(),
             doubles: Vec::new(),
+            touches: Vec::new(),
             turning: Vec::new(),
+            base: 0.0,
             size: 0.0,
         }
     }
@@ -185,6 +192,7 @@ impl Ruled {
             return None;
         }
         let mut ruled = Ruled::unread(cone, other)?;
+        ruled.base = ruled.local_base();
         ruled.laid();
         Some(ruled)
     }
@@ -201,16 +209,6 @@ impl Ruled {
         ]
     }
 
-    pub fn terms(&self, theta: f64) -> Terms {
-        let (sin, cos) = theta.sin_cos();
-        let cone = &self.cone;
-        let radial = cone.u * cos + cone.v * sin;
-        let turned = cone.v * cos - cone.u * sin;
-        let foot = cone.origin + cone.axis * cone.foot.x + radial * cone.foot.y;
-        let [d, d1] = self.ruling(theta);
-        self.other.along([foot, turned * cone.foot.y], [d, d1])
-    }
-
     pub(super) fn discriminant(&self, theta: f64) -> [f64; 2] {
         self.terms(theta).discriminant()
     }
@@ -224,7 +222,7 @@ impl Ruled {
             })
             .collect();
         self.size = samples.iter().map(|s| s.2).fold(0.0, f64::max);
-        let rounding = ROUNDING * self.size;
+        let rounding = self.rounding();
         let mut doubles = Vec::new();
         let mut zeros = Vec::new();
         let mut turning = Vec::new();
@@ -257,6 +255,7 @@ impl Ruled {
         doubles.dedup_by(|one, other| angle_between(*one, *other) <= NEAR_A_NODE);
         self.zeros = zeros;
         self.doubles = doubles;
+        self.touches = self.touched();
         self.turning = turning;
         self.configured();
         let around: Vec<Vec<[f64; 2]>> = self.laps.iter().map(|lap| self.around(lap)).collect();
@@ -274,10 +273,10 @@ impl Ruled {
     fn root(&self, theta: f64, sign: f64) -> f64 {
         let terms = self.terms(theta);
         let [discriminant, _] = terms.discriminant();
-        self.solved(&terms, sign * discriminant.max(0.0).sqrt())
+        self.base + self.solved(&terms, sign * discriminant.max(0.0).sqrt())
     }
 
-    /// The root `l` of `A l² + B l + C` given `√D` signed, the form free of
+    /// The root of `A l² + B l + C`, from `base`, given `√D` signed, the form free of
     /// cancellation, or by the ruling's foot the one free of `C`.
     fn solved(&self, terms: &Terms, root: f64) -> f64 {
         let (a, b, c) = (terms.a[0], terms.b[0], terms.c[0]);
@@ -299,12 +298,8 @@ impl Ruled {
                 return sign * (slope * off).max(0.0).sqrt();
             }
         }
-        for double in &self.doubles {
-            let off = theta - (double + TAU * ((theta - double) / TAU).round());
-            if off.abs() < NEAR_A_NODE {
-                let curve = derivative_at(|theta| self.discriminant(theta)[1], *double);
-                return sign * off.abs() * (curve / 2.0).max(0.0).sqrt();
-            }
+        if let Some((touch, off)) = self.touch_by(theta) {
+            return sign * self.straight_through(touch, off)[0].abs();
         }
         sign * self.discriminant(theta)[0].max(0.0).sqrt()
     }
@@ -336,8 +331,10 @@ impl Ruled {
     /// root.
     pub fn touching(&self, theta: f64) -> DVec3 {
         let terms = self.terms(theta);
-        self.cone
-            .point(DVec2::new(theta, -terms.b[0] / (2.0 * terms.a[0])))
+        self.cone.point(DVec2::new(
+            theta,
+            self.base - terms.b[0] / (2.0 * terms.a[0]),
+        ))
     }
 
     /// The double roots at the angles where `D` turns, those on the nappe.
@@ -346,7 +343,7 @@ impl Ruled {
             .iter()
             .filter_map(|&theta| {
                 let terms = self.terms(theta);
-                let l = -terms.b[0] / (2.0 * terms.a[0]);
+                let l = self.base - terms.b[0] / (2.0 * terms.a[0]);
                 (l >= self.cone.apex_at()).then(|| self.cone.point(DVec2::new(theta, l)))
             })
             .collect()
@@ -380,12 +377,6 @@ pub(super) fn halved(f: impl Fn(f64) -> f64, mut from: f64, mut to: f64) -> f64 
         }
     }
     (from + to) / 2.0
-}
-
-/// The derivative of `f` at `x`, centred.
-pub(super) fn derivative_at(f: impl Fn(f64) -> f64, x: f64) -> f64 {
-    let step = 1e-4;
-    (f(x + step) - f(x - step)) / (2.0 * step)
 }
 
 /// How far apart two angles stand round the turn.
