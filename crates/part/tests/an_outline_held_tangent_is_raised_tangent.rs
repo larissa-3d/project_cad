@@ -475,6 +475,71 @@ fn an_outline_turned_or_cut_out_is_tangent_too() {
     told(&coarse);
 }
 
+/// A slot lying across, closed off by a trait where its cap begins, and a
+/// rectangle beside it: the slot's own ends say which way the trait goes.
+fn a_rectangle_beside_a_slot([low, high]: [DVec2; 2]) -> (PartDocument, SegmentId) {
+    let level = [along(0, SketchAxis::U), along(1, SketchAxis::U)];
+    let mut part = a_slot(0.0, DVec2::new(20.0, 10.0), DVec2::ZERO, &level);
+    part.apply(length(0, 12.0));
+    let cap = drawing(&part).arcs()[0];
+    let across = SegmentId(drawing(&part).segments().len());
+    part.apply(Operation::AddSegment {
+        sketch: 0,
+        start: PointRef::Existing(cap.start),
+        end: PointRef::Existing(cap.end),
+        construction: false,
+    });
+    part.apply(Operation::AddRectangle {
+        sketch: 0,
+        corner: PointRef::New(low),
+        opposite: PointRef::New(high),
+        construction: false,
+    });
+    (part, across)
+}
+
+/// The rectangle turned whole about the trait across the slot, once the slot is
+/// dragged: as drawn, the trait leans by a hair on the rectangle's sides, whose
+/// walls would come out as cones; squared with the slot, it stands along them,
+/// and each wall has two rims as long as each other.
+#[test]
+fn a_shape_is_turned_about_a_trait_of_an_outline_beside_it() {
+    let sides = [DVec2::new(40.0, 3.0), DVec2::new(52.0, 11.0)];
+    let (drawn, across) = a_rectangle_beside_a_slot(sides);
+    let case = Case {
+        what: "a slot beside a rectangle",
+        drawn,
+        lands: 18,
+    };
+    let (middle, size) = ((sides[0] + sides[1]) / 2.0, sides[1] - sides[0]);
+    let mut wrong = Vec::new();
+    each_drag(&case, |what, part, _| {
+        let (start, end) = drawing(part).endpoints(across);
+        part.apply(Operation::Revolve {
+            sketch: 0,
+            areas: part.areas_at(0, &[middle]),
+            axis: RevolutionAxis::Segment(across),
+            angle: 360.0.into(),
+            mode: ExtrusionMode::Add,
+        });
+        let from_the_trait = middle.x - (start.x + end.x) / 2.0;
+        let expected = size.x * size.y * TAU * from_the_trait;
+        let volume = part.body().volume();
+        let mut rims: Vec<f64> = (part.body().edges().iter()).map(|rim| rim.length).collect();
+        rims.sort_by(f64::total_cmp);
+        let even = rims.len() == 4
+            && rims
+                .chunks(2)
+                .all(|two| two[1] - two[0] <= TANGENT * two[0]);
+        if !part.body().is_exact() || !even || (volume - expected).abs() > 1e-6 * expected {
+            wrong.push(format!(
+                "{what}: rims of {rims:?}, holds {volume}, for {expected}"
+            ));
+        }
+    });
+    told(&wrong);
+}
+
 /// Raises the outline and hands back the edges of its top.
 fn raised(part: &mut PartDocument) -> Vec<EdgeName> {
     let step = a_raise(part, HIGH, ExtrusionMode::Add);

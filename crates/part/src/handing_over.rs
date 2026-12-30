@@ -81,6 +81,7 @@ impl PartState {
     pub(crate) fn make<T: Tool>(&mut self, tried: impl Iterator<Item = T>, mode: ExtrusionMode) {
         let mut declined = None;
         for step in tried {
+            self.forget_the_ghost();
             let made = step.tool(&self.body).and_then(|tool| {
                 if !self.shows(&tool, mode) {
                     step.count_past(&mut self.body);
