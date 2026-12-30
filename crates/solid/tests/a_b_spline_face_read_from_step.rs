@@ -35,6 +35,12 @@
 //!   saved and reopened, in
 //!   `crates/part/tests/a_reference_with_a_b_spline_face_reopens.rs`; picked in
 //!   the view, in `crates/app/tests/an_imported_b_spline_face_is_measured.rs`
+//! - found in review: a surface written as a complex instance with its knots and
+//!   no weights is not rational, and opens as the simple form does —
+//!   `a_bulge_written_as_a_complex_instance_without_weights_opens_as_the_same_body`
+//! - found in review: a part with a face on such a surface is not written to
+//!   STEP yet, and is refused for that by a name of its own —
+//!   `a_body_with_a_b_spline_face_is_not_written_to_step_and_says_it_is_a_free_form`
 //! - What the application says of the surfaces it reads is true again — no
 //!   test: here; held in `crates/app/src/wording/part_file/tests.rs`
 //!
@@ -48,7 +54,8 @@ mod patches;
 use std::f64::consts::{PI, TAU};
 
 use glam::{DVec2, DVec3};
-use larissa_solid::{Body, Element, step};
+use larissa_solid::step::{self, Unwritten};
+use larissa_solid::{Body, Element};
 
 use measuring::{edge_through, reads, vertex_at};
 use patches::draft::Unit;
@@ -371,6 +378,60 @@ fn a_bulging_box_an_assembly_places_twice_opens_twice_where_it_is_placed() {
             "a box placed encloses {} mm³ in {} faces",
             body.volume(),
             areas(body).len()
+        );
+    }
+}
+
+/// The box's two patches each written record by record, as a rational one is,
+/// with no record of weights.
+fn the_bulging_box_in_records() -> String {
+    let simple = "=B_SPLINE_SURFACE_WITH_KNOTS('',";
+    let form = ",.UNSPECIFIED.,.F.,.F.,.F.,";
+    let mut rewritten = 0;
+    let lines: Vec<String> = (bulging_box().lines())
+        .map(|line| {
+            let Some((number, held)) = line.split_once(simple) else {
+                return line.to_owned();
+            };
+            rewritten += 1;
+            let (poles, knots) = held.split_once(form).expect("the form, then the knots");
+            let knots = knots.trim_end_matches(");");
+            format!(
+                "{number}=(BOUNDED_SURFACE()B_SPLINE_SURFACE({poles},.UNSPECIFIED.,.F.,.F.,.F.)\
+                 B_SPLINE_SURFACE_WITH_KNOTS({knots})GEOMETRIC_REPRESENTATION_ITEM()\
+                 REPRESENTATION_ITEM('')SURFACE());"
+            )
+        })
+        .collect();
+    assert_eq!(rewritten, 2, "the box has two patches");
+    lines.join("\n") + "\n"
+}
+
+#[test]
+fn a_bulge_written_as_a_complex_instance_without_weights_opens_as_the_same_body() {
+    let what = "the bulging box, its patches in records with no weights";
+    is_the_body(
+        &opened(&the_bulging_box_in_records(), what),
+        what,
+        BULGING_BOX_VOLUME,
+        &[200.0, 200.0, 300.0, 300.0, BULGE_AREA, BULGE_AREA],
+        (DVec3::new(0.0, 0.0, -1.25), DVec3::new(30.0, 20.0, 11.25)),
+    );
+}
+
+#[test]
+fn a_body_with_a_b_spline_face_is_not_written_to_step_and_says_it_is_a_free_form() {
+    for (what, text) in [
+        ("the bulging box", bulging_box()),
+        (
+            "the rounded box",
+            rounded_box(Unit::Millimetres, &the_round()),
+        ),
+    ] {
+        assert_eq!(
+            step::of(&opened(&text, what), 1.0).err(),
+            Some(Unwritten::FreeForm),
+            "{what}"
         );
     }
 }

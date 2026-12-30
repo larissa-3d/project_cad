@@ -34,7 +34,7 @@ impl From<Unwritten> for NotExported {
         match refused {
             Unwritten::Empty => Self::NoMatter,
             Unwritten::Faceted => Self::OfTriangles,
-            Unwritten::Unfitted => Self::CurveNotHeld,
+            Unwritten::Unfitted | Unwritten::FreeForm => Self::CurveNotHeld,
         }
     }
 }

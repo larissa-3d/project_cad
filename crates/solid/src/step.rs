@@ -34,6 +34,7 @@ pub enum Unwritten {
     Empty,
     Faceted,
     Unfitted,
+    FreeForm,
 }
 
 pub use Unwritten::{Empty, Faceted, Unfitted};

@@ -17,25 +17,33 @@
 //!   of three tenths of a millimetre open, and are told apart by what is a
 //!   rounding at their own size —
 //!   `a_box_of_metres_or_of_tenths_of_a_millimetre_is_held_to_its_own_rounding`
+//! - found in review: a corner standing off the patch it borders, its edges'
+//!   curves in place, is declined as one off a plane is —
+//!   `a_corner_off_a_bulge_is_declined_as_one_off_a_plane_is`; one a rounding
+//!   off opens — `a_corner_a_rounding_off_a_bulge_opens`
 
 mod patches;
 
+use glam::DVec2;
 use larissa_solid::Body;
 use larissa_solid::step::{self, Unread};
 
-use patches::{BULGING_BOX_VOLUME, box_with_a_top, face_named, line_of, scaled, the_bulge};
+use patches::draft::Unit;
+use patches::{BULGING_BOX_VOLUME, box_with_a_top, face_named, line_of, prism, scaled, the_bulge};
+
+/// The instances a line names.
+fn references(line: &str) -> Vec<usize> {
+    let (_, held) = line.split_once('=').expect("an instance line");
+    (held.split('#').skip(1))
+        .map(|rest| {
+            let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+            digits.parse().expect("an instance number")
+        })
+        .collect()
+}
 
 /// The numbers of the edges round the face named `name`.
 fn edges_round(text: &str, name: &str) -> Vec<usize> {
-    let references = |line: &str| -> Vec<usize> {
-        let (_, held) = line.split_once('=').expect("an instance line");
-        (held.split('#').skip(1))
-            .map(|rest| {
-                let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
-                digits.parse().expect("an instance number")
-            })
-            .collect()
-    };
     let bound = references(line_of(text, face_named(text, name)))[0];
     let lap = references(line_of(text, bound))[0];
     (references(line_of(text, lap)).into_iter())
@@ -121,6 +129,71 @@ fn a_box_of_metres_or_of_tenths_of_a_millimetre_is_held_to_its_own_rounding() {
         is_declined_by_an_edge_of_a_bulge(
             &scaled(scale, off),
             &format!("a box of {size} whose bulges stand {off} mm off their edges"),
+        );
+    }
+}
+
+/// The three sizes a box of 30 by 20 by 10 is written at, and a rounding there.
+const SIZES: [(f64, f64); 3] = [(0.01, 1e-10), (1.0, 5e-9), (100.0, 5e-7)];
+
+/// The corner above the origin, where the first edge round the face 'Top'
+/// starts, raised by `off` along Z: its point alone, its edges' curves left
+/// where they are. Handed back with the numbers of the two edges of the top
+/// that end there.
+fn with_its_corner_raised(text: &str, off: f64) -> (String, [usize; 2]) {
+    let round = edges_round(text, "Top");
+    let corner = references(line_of(text, round[0]))[0];
+    let point = references(line_of(text, corner))[0];
+    let line = line_of(text, point);
+    let (rest, height) = line.rsplit_once(',').expect("three coordinates");
+    let height: f64 = (height.trim_end_matches("));").parse()).expect("a height");
+    assert!(rest.ends_with("(0.0,0.0") && height > 0.0, "{line}");
+    let raised = text.replace(line, &format!("{rest},{:?}));", height + off));
+    assert_ne!(raised, text, "the corner is not raised by {off}");
+    (raised, [round[0], round[3]])
+}
+
+#[test]
+fn a_corner_off_a_bulge_is_declined_as_one_off_a_plane_is() {
+    let mut otherwise = Vec::new();
+    for (scale, _) in SIZES {
+        let size = DVec2::new(30.0, 20.0) * scale;
+        let base = [
+            DVec2::ZERO,
+            DVec2::new(size.x, 0.0),
+            size,
+            DVec2::new(0.0, size.y),
+        ];
+        let flat = prism(Unit::Millimetres, &base, 10.0 * scale, [None, None]);
+        for (top, text) in [("plane", flat), ("bulging", scaled(scale, 0.0))] {
+            let (raised, ending) = with_its_corner_raised(&text, 1e-3);
+            let read = step::read(&raised, 1.0);
+            let declined =
+                matches!(&read, Err(Unread::EdgeOffItsFaces { edge }) if ending.contains(edge));
+            if !declined {
+                let read = read.map(|bodies| bodies.len());
+                otherwise.push(format!("{} mm long, its top {top}: {read:?}", size.x));
+            }
+        }
+    }
+    assert!(
+        otherwise.is_empty(),
+        "a corner raised by 1e-3 mm is not declined by an edge ending there, on a box\n{}",
+        otherwise.join("\n")
+    );
+}
+
+#[test]
+fn a_corner_a_rounding_off_a_bulge_opens() {
+    for (scale, rounding) in SIZES {
+        let (raised, _) = with_its_corner_raised(&scaled(scale, 0.0), rounding);
+        opens_as_a_bulging_box(
+            &raised,
+            scale,
+            &format!(
+                "a box {} mm long, a corner raised by {rounding} mm",
+                30.0 * scale
+            ),
         );
     }
 }
