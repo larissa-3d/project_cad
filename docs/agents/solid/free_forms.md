@@ -8,7 +8,7 @@ Back to the [`larissa_solid` index](README.md).
 
 A face may lie on a `Surface::Spline`, an edge run along a `Curve::Spline`
 (#1406, the second step of #1266). No step makes either. A face on a patch is
-read from a STEP file (#1457), and not written to one (`Unwritten::Unfitted`);
+read from a STEP file (#1457), and not written to one (`Unwritten::FreeForm`);
 an edge along a free-form curve is neither. A face on one is bounded, and its body
 boxed and weighed (#1415); a line meets it, and it is drawn (#1432). What is not
 there yet:
@@ -50,7 +50,7 @@ there yet:
 ## Read from a STEP file
 
 `step/read/patch.rs` (#1457) reads a `B_SPLINE_SURFACE_WITH_KNOTS`, or a complex
-instance of it with its weights, for the face that lies on it.
+instance of it, with its weights where it has any, for the face that lies on it.
 
 - **What it costs is told first** (`cost`), from its degrees and its count of
   pieces, before a pole is cut: past `MOST` it is `PatchFlaw::Costly`. The bound
@@ -66,8 +66,9 @@ instance of it with its weights, for the face that lies on it.
   same shadow the body reads, at the solid's own tolerance: past it the file is
   declined by that edge, `Unread::EdgeOffItsFaces`. It is not given the thousand
   uncertainties an edge between two analytic surfaces is, which the kernel cuts
-  itself. An edge written as anything but a line or a circle is `Unread::Unheld`:
-  no curve of a patch and another surface is cut.
+  itself. A corner off it is held to what one off a plane is. An edge written as
+  anything but a line or a circle is `Unread::Unheld`: no curve of a patch and
+  another surface is cut.
 
 ## Proven, not sampled
 

@@ -201,8 +201,8 @@ impl Walk<'_> {
         }
         for (run, (edge, ..)) in runs.iter().zip(&read) {
             let ends = run.ends.map(|end| self.listing.vertices[end]);
-            let analytic = (run.on.iter()).filter(|on| !matches!(on, Surface::Spline(_)));
-            let mut gaps = analytic.flat_map(|surface| ends.map(|end| surface.distance(end).abs()));
+            let mut gaps =
+                (run.on.iter()).flat_map(|surface| ends.map(|end| surface.distance(end).abs()));
             if gaps.any(|gap| gap.is_nan() || gap > allowance) {
                 return Err(Unread::EdgeOffItsFaces { edge: *edge });
             }

@@ -1,7 +1,8 @@
 //! A face's surface where it is a B-spline patch, read as the file writes it:
-//! one record that holds every attribute, or, where its poles are weighed, a
-//! complex instance of several. One the kernel does not hold is declined by its
-//! face, and what reading it would take is told before it is read (#1457).
+//! one record that holds every attribute, or a complex instance of several, one
+//! of them its weights where its poles are weighed. One the kernel does not hold
+//! is declined by its face, and what reading it would take is told before it is
+//! read (#1457).
 
 use glam::DVec3;
 
@@ -84,17 +85,16 @@ impl Exchange {
                 named: surface,
             }));
         }
-        let (Some(surface), Some(rational)) =
-            (part("B_SPLINE_SURFACE"), part("RATIONAL_B_SPLINE_SURFACE"))
-        else {
+        let Some(surface) = part("B_SPLINE_SURFACE") else {
             return Ok(None);
         };
+        let rational = part("RATIONAL_B_SPLINE_SURFACE");
         Ok(Some(Patch {
             degrees: [surface.number(0)?, surface.number(1)?],
             poles: surface.list(2)?,
             multiplicities: [knotted.list(0)?, knotted.list(1)?],
             knots: [knotted.list(2)?, knotted.list(3)?],
-            weights: Some(rational.list(0)?),
+            weights: (rational.map(|rational| rational.list(0))).transpose()?,
             named: surface,
         }))
     }
