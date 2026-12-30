@@ -5,9 +5,8 @@
 //!
 //! In closed form where there is one: a line's and a circle's length and
 //! point nearest a point, and how near two lines come. Any other length is
-//! read by the quadrature the volume reads a flux by, in the panels it lays
-//! along a curve two walls meet along. Any other nearness is searched: a
-//! stretch sampled, then closed in on about its nearest sample by golden
+//! read by the quadrature the volume reads a flux by. Any other nearness is
+//! searched: a stretch sampled, then closed in on about its nearest sample by golden
 //! sections, down to the rounding of the parameter; for two stretches, the
 //! one searched along is the one whose nearest point to a point costs most,
 //! the other read at each of its samples. Every place it comes near, rather
@@ -22,7 +21,7 @@ use glam::DVec3;
 
 use super::curve::{Circle, Curve, Line};
 use super::topology::{Body, EdgeId, FaceId};
-use super::volume::{gauss, panels};
+use super::volume::integrated;
 
 /// How many equal pieces a stretch is sampled in before what is searched
 /// along it is closed in on: enough that no bulge of the kernel's curves
@@ -111,7 +110,7 @@ impl Stretch {
             Curve::Line(_) => self.to - self.from,
             Curve::Circle(circle) => circle.radius * (self.to - self.from),
             Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_) => {
-                gauss(panels(&self.curve, self.from, self.to), |t| {
+                integrated(&self.curve, self.from, self.to, None, |t| {
                     self.curve.derivative(t).length()
                 })
             }

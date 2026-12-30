@@ -18,7 +18,7 @@ use std::f64::consts::FRAC_PI_2;
 
 use glam::DVec3;
 
-use super::{gauss, panels};
+use super::{gauss, integrated};
 use crate::brep::curve::Curve;
 use crate::brep::topology::{Body, Edge};
 
@@ -69,22 +69,18 @@ impl Body {
             Curve::Circle(_) => Some(((to - from).abs() / FRAC_PI_2).ceil().max(1.0) as u32),
             _ => None,
         };
-        let panels = even.map_or_else(
-            || panels(curve, from, to),
-            |even| {
+        let read = |f: &dyn Fn(f64) -> f64| match even {
+            None => integrated(curve, from, to, None, f),
+            Some(even) => {
                 let width = (to - from) / f64::from(even);
-                (0..even)
-                    .map(|panel| [panel, panel + 1].map(|end| from + width * f64::from(end)))
-                    .collect()
-            },
-        );
+                let panels = (0..even)
+                    .map(|panel| [panel, panel + 1].map(|end| from + width * f64::from(end)));
+                gauss(panels.collect(), f)
+            }
+        };
         let swept = |at: DVec3, along: DVec3| middle.dot((at - middle).cross(along)) / 2.0;
-        let along = gauss(panels.clone(), |t| {
-            swept(curve.point(t), curve.derivative(t))
-        });
-        let swung = gauss(panels, |t| {
-            curve.point(t).distance(middle) * curve.derivative(t).length()
-        });
+        let along = read(&|t| swept(curve.point(t), curve.derivative(t)));
+        let swung = read(&|t| curve.point(t).distance(middle) * curve.derivative(t).length());
         let run_on = edge.ends.map_or(0.0, |ends| {
             let [start, end] = ends.map(|end| self.vertex(end).point);
             let [first, last] = [from, to].map(|t| curve.point(t));

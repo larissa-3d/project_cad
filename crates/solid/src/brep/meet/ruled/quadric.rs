@@ -58,9 +58,8 @@ impl Quadric {
     }
 
     /// `A`, `B`, `C` of the line `F + l·d` against the quadric, with their
-    /// derivatives, from `F`, `d` and their derivatives.
-    pub fn along(&self, [foot, foot1]: [DVec3; 2], [d, d1]: [DVec3; 2]) -> Terms {
-        let g = foot - self.origin;
+    /// derivatives, from `F` counted from its origin, `d` and their derivatives.
+    pub fn along(&self, [g, foot1]: [DVec3; 2], [d, d1]: [DVec3; 2]) -> Terms {
         match self.cone {
             None => {
                 let q = |x: DVec3, y: DVec3| self.form(x, y);

@@ -18,11 +18,10 @@ mod closing;
 mod cone;
 mod elliptic;
 mod plane;
+mod quadrature;
 mod round;
 mod shares;
 mod spline;
-
-use std::f64::consts::{PI, TAU};
 
 use glam::DVec3;
 
@@ -33,6 +32,9 @@ use super::surface::{Cylinder, Plane, Surface};
 use super::topology::{Body, Coedge, FaceId};
 use super::trace::Trace;
 use closing::Reading;
+pub(super) use quadrature::{GAUSS_LEGENDRE, gauss, integrated};
+#[cfg(test)]
+use quadrature::{panels, panels_on};
 use round::Meridian;
 
 /// What a face's loops are integrated for: the flux of the position out
@@ -227,8 +229,8 @@ fn wall(cylinder: &Cylinder, from: f64, to: f64, low: f64, high: f64) -> Option<
 /// Gauss–Legendre over the curve's own parameter: on a cone, from its
 /// 1-form anchored at the length `anchor` along the ruling.
 fn along(curve: &Curve, from: f64, to: f64, surface: &Surface, anchor: f64) -> f64 {
-    integrated(curve, from, to, surface, |point, speed| {
-        density(surface, anchor, point, speed)
+    integrated(curve, from, to, Some(surface), |t| {
+        density(surface, anchor, curve.point(t), curve.derivative(t))
     })
 }
 
@@ -247,146 +249,6 @@ fn density(surface: &Surface, anchor: f64, point: DVec3, speed: DVec3) -> f64 {
     }
 }
 
-/// A 1-form read along a stretch of a curve on `surface`, by composite
-/// Gauss–Legendre over the curve's own parameter, in the panels
-/// [`panels_on`] lays: `density` is what it adds per unit of the parameter
-/// where the curve passes through a point at a speed.
-fn integrated(
-    curve: &Curve,
-    from: f64,
-    to: f64,
-    surface: &Surface,
-    density: impl Fn(DVec3, DVec3) -> f64,
-) -> f64 {
-    gauss(panels_on(curve, from, to, surface), |t| {
-        density(curve.point(t), curve.derivative(t))
-    })
-}
-
-/// `∫ f` over `panels`, by the eight-point Gauss–Legendre rule on each.
-pub(super) fn gauss(panels: Vec<[f64; 2]>, f: impl Fn(f64) -> f64) -> f64 {
-    let mut total = 0.0;
-    for [start, end] in panels {
-        let (middle, width) = ((start + end) / 2.0, end - start);
-        for (node, weight) in GAUSS_LEGENDRE {
-            for side in [-1.0, 1.0] {
-                total += weight * f(middle + side * node * width / 2.0) * width / 2.0;
-            }
-        }
-    }
-    total
-}
-
-/// The panels a stretch is integrated over, from `from` to `to`.
-///
-/// Equal ones in general. The curve two perpendicular cylinders meet along
-/// reaches an end of its span at every multiple of π, where one of its roots
-/// vanishes, or nearly: a bore a hair from touching a wall leaves a waist
-/// there, which the curve turns through within the square root of that hair
-/// of its parameter, much narrower than any equal panel. Its stretch is cut
-/// at those places, and each piece in panels halving towards both of its
-/// ends, down to far below any waist the kernel keeps apart from a touch.
-/// An oval a plane cuts a ring along (#624) is cut too where it runs most
-/// steeply: leaning a hair past the planes that cut the ring along two
-/// circles, it swings about the axis within a sliver of its parameter, and
-/// a ring cut so was two hundredths off half its volume. A free-form curve is
-/// never asked for here: it is read by its shadow, between its knots
-/// (`spline.rs`).
-pub(super) fn panels(curve: &Curve, from: f64, to: f64) -> Vec<[f64; 2]> {
-    const EQUAL: usize = 64;
-    let meet = match curve {
-        Curve::Meet(meet) => meet,
-        Curve::Line(_) | Curve::Circle(_) | Curve::Conic(_) | Curve::Spline(_) => {
-            let width = (to - from) / EQUAL as f64;
-            return (0..EQUAL)
-                .map(|panel| [panel, panel + 1].map(|end| from + width * end as f64))
-                .collect();
-        }
-    };
-    let (low, high) = (from.min(to), from.max(to));
-    let mut inner = every(PI, 0.0, low, high);
-    inner.extend(
-        meet.steep()
-            .into_iter()
-            .flat_map(|t| every(TAU, t, low, high)),
-    );
-    inner.sort_by(f64::total_cmp);
-    inner.dedup();
-    halved(from, to, inner)
-}
-
-/// The panels a stretch of `curve` on `surface` is integrated over: on a
-/// sphere, a circle of another axis is cut where it comes nearest each
-/// pole, and each piece halved towards both of its ends as the curve two
-/// walls meet along is (#805). The angle about the axis turns fastest
-/// there, by half a turn within as much of the circle's own parameter as the
-/// circle passes from the pole, and over equal panels a ball cut at a slant
-/// a twentieth of a unit from its pole was two hundred-thousandths off its
-/// volume.
-fn panels_on(curve: &Curve, from: f64, to: f64, surface: &Surface) -> Vec<[f64; 2]> {
-    let (circle, sphere) = match (curve, surface) {
-        (Curve::Circle(circle), Surface::Sphere(sphere)) => (circle, sphere),
-        (Curve::Line(_) | Curve::Meet(_) | Curve::Conic(_) | Curve::Spline(_), _)
-        | (
-            _,
-            Surface::Plane(_)
-            | Surface::Cylinder(_)
-            | Surface::Cone(_)
-            | Surface::Elliptic(_)
-            | Surface::Torus(_)
-            | Surface::Spline(_),
-        ) => return panels(curve, from, to),
-    };
-    let (low, high) = (from.min(to), from.max(to));
-    let mut inner: Vec<f64> = [-1.0, 1.0]
-        .into_iter()
-        .flat_map(|side| {
-            let pole = sphere.middle() + sphere.axis * (side * sphere.radius) - circle.center;
-            let nearest = pole.dot(circle.v).atan2(pole.dot(circle.u));
-            every(TAU, nearest, low, high)
-        })
-        .collect();
-    inner.sort_by(f64::total_cmp);
-    inner.dedup();
-    halved(from, to, inner)
-}
-
-/// Every place `at` plus a whole number of `period`s strictly between `low`
-/// and `high`, in order.
-fn every(period: f64, at: f64, low: f64, high: f64) -> Vec<f64> {
-    let first = ((low - at) / period).floor() as i64 + 1;
-    (first..)
-        .map(|turns| at + period * turns as f64)
-        .take_while(|place| *place < high)
-        .collect()
-}
-
-/// Panels from `from` to `to`, cut at `inner`, in order between them, and
-/// halving towards both ends of each piece.
-fn halved(from: f64, to: f64, inner: Vec<f64>) -> Vec<[f64; 2]> {
-    const HALVINGS: i32 = 40;
-    let mut cuts = vec![from];
-    cuts.extend(inner);
-    cuts.push(to);
-    let last = cuts.len() - 1;
-    if to < from {
-        cuts[1..last].reverse();
-    }
-    let mut panels = Vec::new();
-    for piece in cuts.windows(2) {
-        let (start, half) = (piece[0], (piece[1] - piece[0]) / 2.0);
-        let mut places: Vec<f64> = (0..=HALVINGS)
-            .rev()
-            .map(|halving| start + half * 0.5f64.powi(halving))
-            .collect();
-        places.extend((1..=HALVINGS).map(|halving| piece[1] - half * 0.5f64.powi(halving)));
-        places.insert(0, start);
-        places.push(piece[1]);
-        panels.extend(places.windows(2).map(|pair| [pair[0], pair[1]]));
-    }
-    panels
-}
-
 fn planar(plane: &Plane, point: DVec3, speed: DVec3) -> f64 {
     let at = plane.parameters(point);
     let pace = glam::DVec2::new(speed.dot(plane.u), speed.dot(plane.v));
@@ -400,14 +262,6 @@ fn radial(cylinder: &Cylinder, point: DVec3, speed: DVec3) -> f64 {
     let turning = speed.dot(cylinder.axis.cross(outward));
     -height * (cylinder.radius + cylinder.origin.dot(outward)) * turning
 }
-
-/// The positive nodes of the eight-point rule on `[-1, 1]`, with their weights.
-const GAUSS_LEGENDRE: [(f64, f64); 4] = [
-    (0.183_434_642_495_649_8, 0.362_683_783_378_362),
-    (0.525_532_409_916_329, 0.313_706_645_877_887_3),
-    (0.796_666_477_413_626_7, 0.222_381_034_453_374_5),
-    (0.960_289_856_497_536_3, 0.101_228_536_290_376_3),
-];
 
 #[cfg(test)]
 mod tests;

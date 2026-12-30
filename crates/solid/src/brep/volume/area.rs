@@ -42,10 +42,10 @@ impl Body {
         })
     }
 
-    /// Whether the area of a face cannot be told: only a free form has one no
-    /// closed form or quadrature gives.
+    /// Whether a figure of the body cannot be told: one no closed form gives, and
+    /// whose quadrature did not settle.
     pub(crate) fn untold(&self) -> bool {
-        self.analytic().is_err() && self.face_ids().any(|face| self.area(face).is_nan())
+        self.volume().is_nan() || self.face_ids().any(|face| self.area(face).is_nan())
     }
 
     /// What rounding may take off the area of a face, its places read off by no
@@ -55,11 +55,12 @@ impl Body {
     ///
     /// A wall counts each angle turned for the height it is turned at times the
     /// speed of its section, and that height, counted from the point of the axis
-    /// nearest the origin, is as much as the reach. On a round wall an angle is
-    /// off by what its place is over the radius and counts for the radius: the
-    /// radius cancels, however small. On an elliptic one it is off by as much as
-    /// that over the small half axis, and counts for as much as the great one:
-    /// their ratio stays. The speed, read at that angle, is off by no more.
+    /// nearest the origin or from beside the face, is no more than the reach. On a
+    /// round wall an angle is off by what its place is over the radius and counts
+    /// for the radius: the radius cancels, however small. On an elliptic one it is
+    /// off by as much as that over the small half axis, and counts for as much as
+    /// the great one: their ratio stays. The speed, read at that angle, is off by
+    /// no more.
     ///
     /// No other surface has such a ratio. A cone's `Q` over the radius there
     /// would be one, did it count from as far as the origin; anchored on the
@@ -123,8 +124,8 @@ fn level(from: DVec2, to: DVec2, primitive: impl Fn(f64) -> f64) -> Option<f64> 
 /// What a stretch of any curve adds to the area, by the quadrature the flux
 /// is read by.
 pub(super) fn along(curve: &Curve, from: f64, to: f64, surface: &Surface, anchor: f64) -> f64 {
-    integrated(curve, from, to, surface, |point, speed| {
-        density(surface, anchor, point, speed)
+    integrated(curve, from, to, Some(surface), |t| {
+        density(surface, anchor, curve.point(t), curve.derivative(t))
     })
 }
 

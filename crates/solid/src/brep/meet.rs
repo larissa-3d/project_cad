@@ -98,6 +98,14 @@ impl Meet {
         }))
     }
 
+    /// Whether the curve is read along a cone's rulings.
+    pub(in crate::brep) fn is_along_rulings(&self) -> bool {
+        self.reading().is_none()
+            && [&self.first, &self.second]
+                .iter()
+                .any(|wall| matches!(wall, Wall::Cone(_)))
+    }
+
     /// The lap this component runs on the curve `read`, none where the
     /// pair has no such component.
     fn lap<'a>(&self, read: &'a Ruled) -> Option<&'a Lap> {
