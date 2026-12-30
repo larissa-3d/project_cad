@@ -15,20 +15,15 @@
 //! its thing has there: nothing is ever out in it, and no rank moves. The two
 //! have to be the same.
 //!
-//! **What is not of this slice.** With no model at work and nothing undone, a
-//! rank may move already: a corner rounded in the drawing a block was raised
-//! from gives the block one more face, and what stands on the next block moves
-//! on. So the part is also made anew by one hand doing the same in the order it
-//! was done, and never undoing. Where the part under test is that one, it does
-//! what is done today: the order is left there, and counted as `older`. Where it
-//! is neither, and the two differ, nothing says which was meant, and the order is
-//! counted as `undecided`. A fault is a part that is neither where the two agree.
-//! The same hand tells whether a part opened again differs from the live one with
-//! no undo at all.
+//! It was not asked of one hand before #1435: a corner rounded in the drawing a
+//! block was raised from gives the block one more face, and what stood on the next
+//! block moved on. An order that came to that was left there. Now it is a fault, of
+//! one hand as of two, and no order is left aside. What is not asked is that the
+//! third thing an operation lays stays the same one when it lays another number:
+//! that is #1443, and the third is the third it lays now, or is said lost.
 //!
-//! That none of what is of today is called a fault is held by the same orders
-//! done by the user alone, undo and redo among them:
-//! `one_hand_at_work_is_never_at_fault`, which holds with no slice of #1436.
+//! The same orders done by the user alone, undo and redo among them, are held to it
+//! too: `one_hand_at_work_is_never_at_fault`.
 //!
 //! - `random_orders_keep_every_thing`, in the gate
 //! - `many_random_orders_keep_every_thing`, run by hand:
@@ -48,6 +43,10 @@
 //! is held against the things noted as each operation was recorded, whatever
 //! their kind; what breaks is of what was said.
 //!
+//! #1435 adds a part saved, or put away, then opened and gone on with, and an
+//! extrusion put in among the steps. Just opened from what it showed, the part is
+//! the same once one undid and redid while the other's last was out.
+//!
 //! An order that fails is made as small as it can be and printed as the Rust that
 //! plays it again: it goes in `found`, a test of its own. An order told there by its
 //! number is the one drawn when it was found: a kind of step put in `ODDS`, or taken
@@ -56,84 +55,18 @@
 //! - `every_kind_of_step_is_drawn`: the gate would tell nothing of one that never
 //!   comes
 
+mod a_change_beneath;
 mod in_any_order;
 mod two_at_work;
 
-use std::cell::Cell;
 use std::ops::Range;
-use std::sync::Once;
 
 use in_any_order::acting::{ODDS, What};
-use in_any_order::{Asked, Replayable, Tally, Who, order, plays, smallest};
+use in_any_order::campaign::{asked_for, drawn, keep_every_thing};
+use in_any_order::{Asked, Replayable, Who, order, plays};
 
 /// How many the gate plays.
 const IN_THE_GATE: u64 = 150;
-
-fn from_the_environment(name: &str) -> Option<u64> {
-    std::env::var(name).ok()?.parse().ok()
-}
-
-fn asked_for() -> Range<u64> {
-    let first = from_the_environment("CAO_FIRST_ORDER").unwrap_or(0);
-    let count = from_the_environment("CAO_ORDERS").unwrap_or(2000);
-    first..first + count
-}
-
-/// How many orders that fail are made small and printed.
-const PRINTED: usize = 5;
-
-thread_local! {
-    static PLAYING: Cell<bool> = const { Cell::new(false) };
-}
-
-/// Keeps what panics as orders are played from being printed: it is told with
-/// the order. The other tests run beside these, and say theirs.
-fn in_silence<T>(work: impl FnOnce() -> T) -> T {
-    static ONCE: Once = Once::new();
-    ONCE.call_once(|| {
-        let told = std::panic::take_hook();
-        std::panic::set_hook(Box::new(move |panic| {
-            if !PLAYING.get() {
-                told(panic);
-            }
-        }));
-    });
-    PLAYING.set(true);
-    let done = work();
-    PLAYING.set(false);
-    done
-}
-
-fn keep_every_thing(orders: impl Iterator<Item = (u64, Vec<Asked>)>) -> Tally {
-    let (mut tally, mut failing) = (Tally::default(), Vec::new());
-    let told: Vec<String> = in_silence(|| {
-        let mut told = Vec::new();
-        for (seed, order) in orders {
-            if let Ok(played) = plays(&order) {
-                tally.add(played);
-                continue;
-            }
-            failing.push(seed);
-            if told.len() < PRINTED {
-                let (order, wrong) = smallest(&order);
-                told.push(format!("seed {seed}, {wrong}\n{}\n", Replayable(&order)));
-            }
-        }
-        told
-    });
-    println!("{tally:?}");
-    assert!(
-        failing.is_empty(),
-        "{} orders go wrong: {failing:?}\n\n{}",
-        failing.len(),
-        told.join("\n"),
-    );
-    tally
-}
-
-fn drawn(seeds: Range<u64>) -> impl Iterator<Item = (u64, Vec<Asked>)> {
-    seeds.map(|seed| (seed, order(seed)))
-}
 
 /// The same orders by the user alone.
 fn by_one_hand(seeds: Range<u64>) -> impl Iterator<Item = (u64, Vec<Asked>)> {
@@ -145,28 +78,26 @@ fn by_one_hand(seeds: Range<u64>) -> impl Iterator<Item = (u64, Vec<Asked>)> {
 
 #[test]
 fn one_hand_at_work_is_never_at_fault() {
-    let tally = keep_every_thing(by_one_hand(0..IN_THE_GATE));
+    let tally = keep_every_thing(by_one_hand(0..IN_THE_GATE), plays);
     assert_eq!(tally.out_of_order, 0, "{tally:?}");
 }
 
 #[test]
 #[ignore = "a campaign, run by hand: see the head of this file"]
 fn one_hand_at_work_is_never_at_fault_in_many_orders() {
-    keep_every_thing(by_one_hand(asked_for()));
+    keep_every_thing(by_one_hand(asked_for()), plays);
 }
 
 #[test]
 fn random_orders_keep_every_thing() {
-    let tally = keep_every_thing(drawn(0..IN_THE_GATE));
+    let tally = keep_every_thing(drawn(0..IN_THE_GATE), plays);
     assert!(tally.out_of_order > 100, "it tries little: {tally:?}");
-    let left = tally.older + tally.undecided;
-    assert!(left * 50 < tally.same, "too much is left aside: {tally:?}");
 }
 
 #[test]
 #[ignore = "a campaign, run by hand: see the head of this file"]
 fn many_random_orders_keep_every_thing() {
-    keep_every_thing(drawn(asked_for()));
+    keep_every_thing(drawn(asked_for()), plays);
 }
 
 #[test]
@@ -324,6 +255,98 @@ mod found {
             (M, Split, 890),
             (M, Mirror, 490),
             (U, KeepSome, 663),
+        ]);
+    }
+
+    /// Order 15086 of #1436: the side erased leaves the first block one less.
+    #[test]
+    fn a_drawing_stays_on_the_second_block_when_a_side_of_the_first_goes() {
+        for who in [U, M] {
+            keeps_every_thing(&[
+                (U, Rectangle, 162),
+                (U, Raise, 526),
+                (U, Sketch, 600),
+                (U, Rectangle, 585),
+                (U, Raise, 497),
+                (U, SketchOnFace, 414),
+                (who, Erase, 6),
+            ]);
+        }
+    }
+
+    /// Order 15748 of slice 2 of #1436, as it was drawn then.
+    #[test]
+    fn a_drawing_stays_on_its_face_when_one_after_it_is_undone_and_a_side_goes() {
+        keeps_every_thing(&[
+            (U, Rectangle, 17),
+            (U, Raise, 283),
+            (U, Sketch, 448),
+            (U, Rectangle, 776),
+            (U, Raise, 343),
+            (U, SketchOnFace, 895),
+            (U, Rectangle, 548),
+            (M, SketchOnFace, 692),
+            (U, Undo, 833),
+            (U, Erase, 735),
+        ]);
+    }
+
+    /// Order 20526 of slice 1 of #1436, as it was drawn then.
+    #[test]
+    fn a_blend_stays_on_its_edge_once_the_part_is_built_again() {
+        keeps_every_thing(&[
+            (U, Rectangle, 364),
+            (U, Raise, 314),
+            (U, Sketch, 53),
+            (U, Rectangle, 795),
+            (U, Raise, 684),
+            (U, Blend, 572),
+            (U, Blend, 45),
+            (U, Undo, 994),
+            (U, Raise, 765),
+            (M, Round, 298),
+            (U, Blend, 486),
+            (U, PointOn, 224),
+        ]);
+    }
+
+    /// The model's names are counted while the drawing they are in is out, on a
+    /// part opened from what it showed.
+    #[test]
+    fn what_a_model_drew_comes_back_with_the_sketch_once_put_away_and_opened() {
+        keeps_every_thing(&[
+            (U, Sketch, 834),
+            (U, PutAwayAndOpen, 746),
+            (M, Rectangle, 304),
+            (M, MoveMany, 25),
+            (U, Undo, 45),
+        ]);
+    }
+
+    #[test]
+    fn a_held_copy_comes_back_with_the_sketch_once_put_away_and_opened() {
+        keeps_every_thing(&[
+            (U, Sketch, 817),
+            (U, PutAwayAndOpen, 618),
+            (M, Circle, 503),
+            (M, HeldMirror, 743),
+            (U, Undo, 944),
+        ]);
+    }
+
+    #[test]
+    fn a_rectangle_comes_back_with_the_sketch_whoever_put_the_part_away() {
+        keeps_every_thing(&[
+            (U, Sketch, 106),
+            (M, Rectangle, 912),
+            (M, PointOn, 572),
+            (M, PutAwayAndOpen, 628),
+        ]);
+        keeps_every_thing(&[
+            (M, Sketch, 973),
+            (U, Rectangle, 569),
+            (U, MoveSide, 868),
+            (M, PutAwayAndOpen, 215),
         ]);
     }
 }

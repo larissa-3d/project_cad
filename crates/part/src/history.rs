@@ -6,6 +6,7 @@ mod authorship;
 mod blend;
 mod counting;
 mod cut_change;
+mod disturbing;
 mod dropping;
 mod edits;
 mod ellipse_resize;
@@ -27,6 +28,7 @@ mod pattern_change;
 mod point_ref;
 mod raising;
 mod section;
+mod settling;
 mod sizes;
 mod sketch_numbers;
 mod step;
@@ -38,8 +40,8 @@ pub use ellipse_resize::EllipseResize;
 pub(crate) use import::NoBody;
 pub use import::{Import, LONGEST_IMPORT};
 pub(crate) use index::Index;
-use layouts::Remembered;
-pub(crate) use layouts::{Count, Counts, Layout};
+pub(crate) use layouts::{Count, Counts, Written};
+use layouts::{Layout, Remembered};
 pub use lines::Line;
 pub use listed::{Block, Listed};
 pub use marks::Author;
@@ -52,6 +54,8 @@ pub use pattern_change::PatternChange;
 pub use point_ref::PointRef;
 pub use raising::{ExtrusionMode, FaceAnchor, RevolutionAxis};
 pub use section::{SectionAsked, SideDrawing};
+use settling::Stood;
+pub(crate) use settling::{face_ranked, thing_at};
 pub(crate) use sizes::FirstValue;
 pub use sizes::{ChamferAsked, RepeatsAsked};
 pub use step::{Step, StepKind};
@@ -88,6 +92,8 @@ pub struct History {
     out: BTreeMap<u32, Out>,
     /// What operations were recorded under, where that is not what is out now.
     layouts: Vec<Layout>,
+    /// How the part stood before the change it is about to be rebuilt with.
+    stood: Option<Stood>,
     remembered: Remembered,
     author: WorkedBy,
     to_redo: NextRedo,
@@ -120,7 +126,7 @@ impl History {
     }
 
     pub(crate) fn at(&self, number: u32) -> Option<&Operation> {
-        let at = self.numbers.iter().position(|given| *given == number)?;
+        let at = self.position_of(number)?;
         self.operations.get(at)
     }
 
@@ -176,7 +182,7 @@ impl History {
     /// Where the operation of that number stands in the list, which is the
     /// place the history shows it at.
     pub fn position_of(&self, number: u32) -> Option<usize> {
-        self.numbers.iter().position(|given| *given == number)
+        self.numbers.binary_search(&number).ok()
     }
 
     /// Whether the first size this part was ever given is one with nothing

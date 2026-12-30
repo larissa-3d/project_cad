@@ -91,6 +91,7 @@ impl PartDocument {
         // it stands on, so the part is built again rather than patched. Drawing
         // in the step already open lands at the end and costs nothing.
         if !self.history.last_is_at_the_end() {
+            self.history.notes_how_it_stood(&self.state);
             self.rebuild();
         }
         outcome
@@ -170,7 +171,7 @@ impl PartDocument {
     /// scale was read with its bodies, and which no history gives back.
     pub(super) fn rebuild(&mut self) -> bool {
         if !self.is_reference() {
-            self.state = PartState::rebuild(&self.history);
+            self.state = self.history.rebuilt();
         }
         true
     }

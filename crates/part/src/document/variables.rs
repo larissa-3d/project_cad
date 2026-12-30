@@ -92,7 +92,8 @@ impl PartDocument {
         let mut trial = self.history.clone();
         trial.push(operation);
         let before = PartState::rebuild(&self.history);
-        let after = PartState::rebuild(&trial);
+        trial.notes_how_it_stood(&before);
+        let after = trial.rebuilt();
         let breaks = after.broken_since(&before);
         if !breaks.is_empty() {
             return Err(Refused::Breaks(breaks));

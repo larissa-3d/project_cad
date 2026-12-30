@@ -2,19 +2,25 @@
 //! the history gives of itself.
 //!
 //! An operation names what another laid by its rank, and keeps the rank it was
-//! recorded with. That rank counts what was laid by the operations then in
-//! effect. Those out of effect when it was recorded are mostly those out before
-//! it now, and nothing is said. Where they are not, someone having undone or
-//! redone out of order, they are said here, with how many things each of the
-//! others had laid: the replay reads a name through that, as the nth thing of an
-//! operation, and finds the rank that thing has now.
+//! recorded with. That rank counts what the operations then in effect had laid.
+//! Mostly they are those in effect before it now, laying as many things, and
+//! nothing is said. Two things make it otherwise: someone undid or redid out of
+//! order, or an earlier step was changed and lays another number of things
+//! (`settling.rs`). It is then said here how many things each of the others had
+//! laid: the replay reads a name through that, as the nth thing of an operation,
+//! and finds the rank that thing has now.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
-use serde::{Deserialize, Serialize};
-
-use super::counting::{Counting, Replayed};
+use super::counting::Counting;
+use super::settling::Stood;
 use super::{History, NamesIn, Operation};
+
+mod written;
+
+pub(crate) use written::Written;
+pub(super) use written::is_told;
 
 /// How many things of each kind an operation laid: elements of its drawing as
 /// `Sketch::places` counts them, or faces, then pieces parted from faces.
@@ -24,22 +30,21 @@ pub(crate) type Count = [usize; 6];
 pub(crate) type Counts = BTreeMap<u32, Count>;
 
 /// What some operations were recorded under, each as far as itself.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Layout {
     pub(crate) recorded: BTreeSet<u32>,
     /// What was out of effect then.
-    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub(super) out: BTreeSet<u32>,
     /// What the others had laid; nothing while the operations recorded are out
     /// of effect themselves, for nothing reads their names.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) laid: Option<Counts>,
+    pub(crate) laid: Option<Arc<Counts>>,
 }
 
-/// The layouts said before and not now: what one of them counts stays true for
-/// as long as the operation is in the list. No part of what the history is.
+/// What some operations had been recorded under, by their numbers, that is not
+/// said now: it stays true for as long as the operation is in the list. No part
+/// of what the history is.
 #[derive(Clone, Debug, Default)]
-pub(super) struct Remembered(Vec<Layout>);
+pub(super) struct Remembered(pub(super) BTreeMap<u32, Arc<Counts>>);
 
 impl PartialEq for Remembered {
     fn eq(&self, _: &Self) -> bool {
@@ -133,11 +138,13 @@ impl History {
     }
 
     /// Says what each operation was recorded under where the history no longer
-    /// gives it of itself, and no more where it does. `standing` is the history
-    /// before what was just done to it, and the part it came to, when there is
-    /// one: it is not replayed to be counted.
-    pub(super) fn settle_layouts(&mut self, recorded: Recorded, standing: Option<Replayed>) {
-        if recorded.under.is_none() && self.is_read_as_recorded() {
+    /// gives it of itself, and no more where it does. `stood` is how the part
+    /// stood before what was just done to the history, when it is known: it is
+    /// not replayed to be counted.
+    pub(super) fn settle_layouts(&mut self, recorded: Recorded, stood: Option<Stood>) {
+        let back = self.back_among_what_was_changed(stood.as_ref());
+        if recorded.under.is_none() && self.is_read_as_recorded() && back.is_empty() {
+            self.keeps_how_it_stood(stood);
             return;
         }
         let mut under = self.under_by_default();
@@ -148,32 +155,68 @@ impl History {
             }
         }
         let said = std::mem::take(&mut self.layouts);
-        let mut counting = Counting::new(self, &under, said.iter().chain(&self.remembered.0));
-        if let Some(standing) = standing {
-            counting.knows(standing);
-        }
-        let layouts = counting.layouts_of(self, |_| true);
-        self.layouts = layouts;
+        let disturbers = self.disturbers();
+        let may_be_needed = |number: &u32| {
+            let names = under[number].names;
+            self.may_count_otherwise(&disturbers, *number, names)
+        };
+        let recorded = said.iter().filter(|layout| layout.laid.is_some());
+        let recorded = recorded.flat_map(|layout| layout.recorded.iter().copied());
+        let mut to_be_said = back;
+        to_be_said.extend(recorded.filter(may_be_needed));
+        let mut counting = Counting::new(self, &under, &said, stood.as_ref());
+        self.layouts = counting.layouts_of(self, |_| true, &to_be_said);
         self.remember(said);
+        self.keeps_how_it_stood(stood);
+    }
+
+    /// Keeps how the part stood, and for what just went out how it was counted.
+    fn keeps_how_it_stood(&mut self, stood: Option<Stood>) {
+        self.forget_what_reads_as_recorded();
+        if let Some(Stood { laid, out, .. }) = &stood {
+            let gone = self.out.keys().filter(|number| !out.contains(number));
+            let gone: Vec<u32> = gone.copied().collect();
+            for number in gone {
+                if self.at(number).and_then(Operation::names_in).is_some() {
+                    self.remembers(number, laid);
+                }
+            }
+        }
+        self.stood = stood;
     }
 
     fn remember(&mut self, said: Vec<Layout>) {
-        for mut layout in said {
-            let known = self.remembered.0.iter();
-            let known: BTreeSet<u32> = known.flat_map(|one| &one.recorded).copied().collect();
-            layout.recorded.retain(|number| !known.contains(number));
-            if layout.laid.is_some() && !layout.recorded.is_empty() {
-                self.remembered.0.push(layout);
+        for Layout { recorded, laid, .. } in said {
+            if let Some(laid) = laid {
+                for number in recorded {
+                    self.remembers(number, &laid);
+                }
             }
         }
     }
 
-    pub(super) fn keep_layouts_of_what_is_listed(&mut self, listed: &BTreeSet<u32>) {
-        for layouts in [&mut self.layouts, &mut self.remembered.0] {
-            layouts.retain_mut(|layout| {
-                layout.recorded.retain(|number| listed.contains(number));
-                !layout.recorded.is_empty()
-            });
+    /// Forgets the counts of what nothing done since moves any more: it is counted
+    /// again on the part as it stands. Those of a part saved with its names moved
+    /// would have them moved for good.
+    fn forget_what_reads_as_recorded(&mut self) {
+        let said = self.layouts.iter().flat_map(|layout| &layout.recorded);
+        let said: BTreeSet<u32> = said.copied().collect();
+        for number in self.undisturbed().difference(&said) {
+            self.remembered.0.remove(number);
         }
+    }
+
+    pub(super) fn remembers(&mut self, number: u32, laid: &Arc<Counts>) {
+        let known = self.remembered.0.entry(number);
+        known.or_insert_with(|| laid.clone());
+    }
+
+    pub(super) fn keep_layouts_of_what_is_listed(&mut self, listed: &BTreeSet<u32>) {
+        self.layouts.retain_mut(|layout| {
+            layout.recorded.retain(|number| listed.contains(number));
+            !layout.recorded.is_empty()
+        });
+        let remembered = &mut self.remembered.0;
+        remembered.retain(|number, _| listed.contains(number));
     }
 }

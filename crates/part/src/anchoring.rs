@@ -6,9 +6,8 @@
 //! then stands.
 
 use larissa_sketch::WorkPlane;
-use larissa_solid::FIRST_PIECE;
 
-use crate::history::FaceAnchor;
+use crate::history::{FaceAnchor, face_ranked, thing_at};
 use crate::state::PartState;
 
 impl PartState {
@@ -43,27 +42,22 @@ impl PartState {
     /// named against the steps made before the operation naming it, in the
     /// order of the part: found again among those, it is the face standing at
     /// the same place of the same step now. With no step put in, that is the
-    /// number as it was named. Nothing when it was named among faces of which it
-    /// is not there any more.
+    /// number as it was named. Where one of those steps makes another number of
+    /// faces than it did, they are counted as they were (`history/settling.rs`).
+    /// Nothing when it is not there any more.
     pub(crate) fn face_named_by(&self, face: usize, recorded_by: u32) -> Option<usize> {
-        let mut then = self.made.first().map_or(0, |(_, range)| range.start);
-        let (kind, rank) = match face.checked_sub(FIRST_PIECE) {
-            Some(piece) => (1, piece),
-            None => (0, face.saturating_sub(then)),
-        };
+        let (kind, rank) = face_ranked(face);
         if let Some(read) = self.face_read_as(recorded_by, kind, rank) {
             return read;
         }
-        for (number, now) in &self.made {
-            if *number >= recorded_by {
-                continue;
-            }
-            if face < then + now.len() {
-                return Some(now.start + face.saturating_sub(then));
-            }
-            then += now.len();
+        if kind == 1 || self.made.is_empty() {
+            return Some(face);
         }
-        Some(face)
+        let before = self.made.iter().filter(|(by, _)| *by < recorded_by);
+        let laid = before.map(|(by, faces)| (*by, [faces.len(), 0, 0, 0, 0, 0]));
+        let (step, nth) = thing_at(laid, kind, rank).ok()?;
+        let (_, now) = self.made.iter().find(|(by, _)| *by == step)?;
+        Some(now.start + nth)
     }
 
     /// The plane the anchored face offers as the part stands now, the face

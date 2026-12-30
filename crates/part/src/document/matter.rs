@@ -25,6 +25,7 @@ impl PartDocument {
             .then(|| (self.history.clone(), self.state.clone()));
         let made = self.sections_made_if_undone();
         self.history.push(change);
+        self.history.notes_how_it_stood(&self.state);
         self.rebuild();
         match (self.declined_because(raised_by), before) {
             (Some(reason), Some((history, state))) => {

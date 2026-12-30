@@ -185,14 +185,14 @@ impl PartState {
                 Some(reading) => state.read_now(history, reading, (operation, in_effect)),
                 None => Some(Cow::Borrowed(operation)),
             };
-            let Some(operation) = read else {
-                continue;
-            };
-            let before = operation
-                .edits()
-                .and_then(|sketch| Some((sketch, state.held_by(sketch)?)));
-            state.replay_one(&operation);
-            state.note(number, &operation, before);
+            if let Some(operation) = read {
+                let before = operation
+                    .edits()
+                    .and_then(|sketch| Some((sketch, state.held_by(sketch)?)));
+                state.replay_one(&operation);
+                state.note(number, &operation, before);
+            }
+            state.notes_what_moved(number);
         }
         // What is applied from here on is applied live, not replayed.
         state.replaying = 0;

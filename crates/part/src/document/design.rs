@@ -33,8 +33,8 @@ use super::sections::SectionChoices;
 use crate::errors::PartFileError;
 use crate::formula::Formula;
 use crate::history::{
-    BlendShape, ExtrusionMode, FaceAnchor, History, Import, Index, Layout, Operation, Out,
-    RevolutionAxis, SideDrawing, Step, StepKind, Task,
+    BlendShape, ExtrusionMode, FaceAnchor, History, Import, Index, Operation, Out, RevolutionAxis,
+    SideDrawing, Step, StepKind, Task, Written as WrittenLayout,
 };
 use crate::variables::VariableChange;
 use opening::{kind_of, put_together, taken_apart};
@@ -164,7 +164,7 @@ struct Contents {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     out: BTreeMap<u32, Out>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    layouts: Vec<Layout>,
+    layouts: Vec<WrittenLayout>,
     last_operation_number: u32,
     /// The highest number a sketch was ever given, so that one dropped before
     /// the part was put away is not given again once it is reopened.
