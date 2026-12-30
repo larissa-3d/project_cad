@@ -39,8 +39,9 @@
 //!   no weights is not rational, and opens as the simple form does —
 //!   `a_bulge_written_as_a_complex_instance_without_weights_opens_as_the_same_body`
 //! - found in review: a part with a face on such a surface is not written to
-//!   STEP yet, and is refused for that by a name of its own —
-//!   `a_body_with_a_b_spline_face_is_not_written_to_step_and_says_it_is_a_free_form`
+//!   STEP yet, and is refused for that by a name of its own — no test: #1469
+//!   writes it, which
+//!   `crates/solid/tests/a_b_spline_face_written_to_step.rs` holds
 //! - What the application says of the surfaces it reads is true again — no
 //!   test: here; held in `crates/app/src/wording/part_file/tests.rs`
 //!
@@ -53,15 +54,14 @@ mod patches;
 
 use std::f64::consts::{PI, TAU};
 
-use glam::{DVec2, DVec3};
-use larissa_solid::step::{self, Unwritten};
-use larissa_solid::{Body, Element};
+use glam::DVec3;
+use larissa_solid::{Body, Element, step};
 
 use measuring::{edge_through, reads, vertex_at};
 use patches::draft::Unit;
 use patches::{
-    BULGE_AREA, BULGING_BOX_VOLUME, Patch, ROUND_AREA, ROUNDED_BOX_VOLUME, box_with_a_top,
-    bulging_box, rounded_box, the_round,
+    BULGE_AREA, BULGING_BOX_VOLUME, ROUND_AREA, ROUNDED_BOX_VOLUME, box_with_a_top, bulging_box,
+    rounded_box, the_bulge_in_pieces, the_round,
 };
 
 /// How far apart two measures of one body may stand, relative to their size.
@@ -124,51 +124,6 @@ fn a_box_whose_top_and_bottom_bulge_opens_exact() {
         &[200.0, 200.0, 300.0, 300.0, BULGE_AREA, BULGE_AREA],
         (DVec3::new(0.0, 0.0, -1.25), DVec3::new(30.0, 20.0, 11.25)),
     );
-}
-
-/// The top's bulge cut at knots of its own each way, twelve pieces by nine,
-/// the pole of a quadratic between two knots being its blossom there.
-fn the_bulge_in_pieces() -> Patch {
-    let inner = [
-        vec![
-            0.02, 0.11, 0.17, 0.3, 0.31, 0.45, 0.58, 0.66, 0.8, 0.93, 0.99,
-        ],
-        vec![0.1, 0.25, 0.26, 0.5, 0.61, 0.7, 0.9, 0.95],
-    ];
-    let knots = inner.map(|inner| {
-        let once = inner.into_iter().map(|knot| (knot, 1));
-        std::iter::once((0.0, 3))
-            .chain(once)
-            .chain([(1.0, 3)])
-            .collect::<Vec<(f64, usize)>>()
-    });
-    let between = |knots: &[(f64, usize)]| -> Vec<(f64, f64)> {
-        let each: Vec<f64> = (knots.iter())
-            .flat_map(|&(knot, count)| vec![knot; count])
-            .collect();
-        (1..each.len() - 2)
-            .map(|at| (each[at], each[at + 1]))
-            .collect()
-    };
-    let place = |(s, t): (f64, f64)| (s + t) / 2.0;
-    let lift = |(s, t): (f64, f64)| s * (1.0 - t) + t * (1.0 - s);
-    let [first, second] = [0, 1].map(|way| between(&knots[way]));
-    let poles = (first.iter())
-        .map(|&u| {
-            (second.iter())
-                .map(|&v| {
-                    let across = DVec2::new(30.0 * place(u), 20.0 * place(v));
-                    across.extend(10.0 + 5.0 * lift(u) * lift(v))
-                })
-                .collect()
-        })
-        .collect();
-    Patch {
-        degrees: [2, 2],
-        poles,
-        weights: None,
-        knots,
-    }
 }
 
 #[test]
@@ -417,21 +372,4 @@ fn a_bulge_written_as_a_complex_instance_without_weights_opens_as_the_same_body(
         &[200.0, 200.0, 300.0, 300.0, BULGE_AREA, BULGE_AREA],
         (DVec3::new(0.0, 0.0, -1.25), DVec3::new(30.0, 20.0, 11.25)),
     );
-}
-
-#[test]
-fn a_body_with_a_b_spline_face_is_not_written_to_step_and_says_it_is_a_free_form() {
-    for (what, text) in [
-        ("the bulging box", bulging_box()),
-        (
-            "the rounded box",
-            rounded_box(Unit::Millimetres, &the_round()),
-        ),
-    ] {
-        assert_eq!(
-            step::of(&opened(&text, what), 1.0).err(),
-            Some(Unwritten::FreeForm),
-            "{what}"
-        );
-    }
 }

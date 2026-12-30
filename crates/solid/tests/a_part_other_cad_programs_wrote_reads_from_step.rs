@@ -354,6 +354,8 @@
 //!   the top of a box raised a millimetre off its edges is declined by one of
 //!   them — `a_face_whose_surface_stands_a_millimetre_off_its_edges_is_declined_by_one_of_them`
 
+mod patches;
+
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 use glam::{DVec2, DVec3};
@@ -1156,42 +1158,10 @@ fn a_b_spline_edge_used_by_more_than_two_faces_is_declined_by_name() {
 /// worked out apart, by Gauss's rule at 24 places each way.
 #[test]
 fn a_cube_whose_top_is_a_rational_dome_opens_exact() {
-    let (face, plane) = (
-        "#88 = ADVANCED_FACE('',(#89),#107,.T.);",
-        "#107 = PLANE('',#108);",
-    );
-    assert!(
-        BOX_WITH_A_CUBIC_VOID.contains(face) && BOX_WITH_A_CUBIC_VOID.contains(plane),
-        "the box with a cubic void no longer sets its top, #88, on the plane #107"
-    );
-    let poles: Vec<String> = [0.0, 20.0, 40.0]
-        .iter()
-        .flat_map(|&x| [0.0, 20.0, 40.0].map(|y| (x, y)))
-        .enumerate()
-        .map(|(rank, (x, y))| {
-            let z = if x == 20.0 && y == 20.0 { 50.0 } else { 40.0 };
-            format!(
-                "#{} = CARTESIAN_POINT('',({x:?},{y:?},{z:?}));",
-                1001 + rank
-            )
-        })
-        .collect();
-    let dome = "#107 = ( BOUNDED_SURFACE() B_SPLINE_SURFACE(2,2,((#1001,#1002,#1003),\n  \
-        (#1004,#1005,#1006),(#1007,#1008,#1009)),.UNSPECIFIED.,.F.,.F.,.F.)\n  \
-        B_SPLINE_SURFACE_WITH_KNOTS((3,3),(3,3),(0.,1.),(0.,1.),.UNSPECIFIED.)\n  \
-        GEOMETRIC_REPRESENTATION_ITEM() RATIONAL_B_SPLINE_SURFACE(((1.,1.,1.),\n  \
-        (1.,2.,1.),(1.,1.,1.))) REPRESENTATION_ITEM('') SURFACE() );";
-    let text = with_instances_added(
-        &BOX_WITH_A_CUBIC_VOID
-            .replace(face, "#88 = ADVANCED_FACE('Dome',(#89),#107,.T.);")
-            .replace(plane, dome),
-        &poles,
-    );
-
-    let read = read_solid(&text, 1.0)
+    let read = read_solid(&patches::domed_cube(), 1.0)
         .unwrap_or_else(|unread| panic!("the cube under its dome is not read: {unread:?}"));
 
-    let (volume, dome) = (65_686.108_472_885, 1_640.520_470_744_667);
+    let (volume, dome) = (patches::DOMED_CUBE_VOLUME, 1_640.520_470_744_667);
     assert!(read.is_exact(), "the cube under its dome is on the flats");
     assert_eq!(faces(&read), 12, "the cube's six faces and its void's six");
     assert!(

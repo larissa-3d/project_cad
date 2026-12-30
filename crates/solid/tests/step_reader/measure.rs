@@ -80,6 +80,7 @@ fn bases(face: &Face, edges: &BTreeMap<usize, Edge>) -> Vec<Base> {
     };
     match &face.surface {
         Surface::Cone { radius, angle, .. } => vec![at(-radius / angle.tan())],
+        Surface::Patch(patch) => vec![at(patch.low_v())],
         Surface::Sphere { .. } | Surface::Torus { outer: Some(_), .. } => {
             face.surface.poles().into_iter().map(at).collect()
         }
@@ -169,11 +170,8 @@ fn integrate(
         }
     };
     let inner = |u: f64, v: f64| {
-        let pieces = ((v - base.v0).abs() / surface.span()).ceil().max(1.0);
-        let half = (v - base.v0) / pieces / 2.0;
         let mut sums = (0.0, 0.0);
-        for piece in 0..pieces as usize {
-            let middle = base.v0 + half * (2 * piece + 1) as f64;
+        for (middle, half) in steps(surface, base.v0, v) {
             for (node, weight) in GAUSS {
                 let local = surface.at(u, middle + half * node);
                 let normal = local.along_u.cross(local.along_v);
@@ -302,6 +300,21 @@ fn integrate(
         }
     }
     (flux, area)
+}
+
+/// The middle and half the width of each piece one quadrature takes on the way
+/// from `from` to `to`, a patch's ending on its knots.
+fn steps(surface: &Surface, from: f64, to: f64) -> Vec<(f64, f64)> {
+    if let Surface::Patch(patch) = surface {
+        return (patch.cuts_of_v(from, to).windows(2))
+            .map(|pair| ((pair[0] + pair[1]) / 2.0, (pair[1] - pair[0]) / 2.0))
+            .collect();
+    }
+    let pieces = ((to - from).abs() / surface.span()).ceil().max(1.0);
+    let half = (to - from) / pieces / 2.0;
+    (0..pieces as usize)
+        .map(|piece| (from + half * (2 * piece + 1) as f64, half))
+        .collect()
 }
 
 /// Where a run of `curve` over `pieces` crosses the circle `v = cut` of a

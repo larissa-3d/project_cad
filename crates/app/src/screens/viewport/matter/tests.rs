@@ -142,6 +142,16 @@
 //!   found in review: of more bodies than are kept beside a body asked for
 //!   alone, lighting an edge of one of them drops none of the others' —
 //!   `lighting_an_edge_of_one_of_seventy_bodies_works_none_of_them_out_again`
+//!
+//! Closes #1469 — the whole transcription is in
+//! `crates/solid/tests/the_section_of_a_part_with_a_b_spline_face_is_filled.rs`;
+//! this is what a frame draws.
+//! - the section view of the box is filled, and does not change from frame to
+//!   frame —
+//!   `a_section_over_an_imported_free_form_is_cut_once_and_drawn_the_same_every_frame`
+
+#[path = "../../../../../solid/tests/patches/mod.rs"]
+mod patches;
 
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -1396,6 +1406,35 @@ fn a_section_over_many_imported_bodies_cuts_each_once_not_every_frame() {
         "two frames of {MANY} blocks cut halfway draw {first:?} and {second:?}, not \
          {half_of_them_all} each, and the second makes {cut_again} cuts again"
     );
+}
+
+/// The box whose top and bottom bulge on B-spline surfaces, imported, cut
+/// halfway up: the kernel declines the cut, and what is drawn is filled there.
+#[test]
+fn a_section_over_an_imported_free_form_is_cut_once_and_drawn_the_same_every_frame() {
+    let files = InMemoryFiles::default();
+    let path = std::path::Path::new("/imports/bulge.step");
+    files
+        .write(path, patches::bulging_box().as_bytes())
+        .expect("the file is laid down");
+    let document = PartDocument::imported(&files, path, chrono::Utc::now()).expect("the box opens");
+    let mut viewport = ViewportState::default();
+    let mut halfway = Section::new(WorkPlane::XY);
+    halfway.offset = 5.0;
+    viewport.section = Some(halfway);
+    let frame = || -> Vec<Body> {
+        let drawn = seen(&viewport, &SketchEditor::default(), &document).expect("it is drawn");
+        drawn.pieces().cloned().collect()
+    };
+
+    let first = frame();
+    let cut_once = cuts(&viewport);
+    let second = frame();
+
+    let closed = |pieces: &[Body]| pieces.iter().all(Body::is_closed);
+    assert!(closed(&first), "the section is drawn open");
+    assert!(first == second, "the second frame draws another section");
+    assert_eq!(cuts(&viewport), cut_once, "the second frame cuts it again");
 }
 
 /// How many bodies of `first` have edges or vertices `second` does not hand

@@ -75,6 +75,13 @@ impl Draft {
         self.add(format!("PLANE('',#{placement})"))
     }
 
+    /// The cylinder of `radius` about the line along `axis` through `origin`.
+    pub fn cylinder(&mut self, origin: DVec3, axis: DVec3, radius: f64) -> usize {
+        let placement = self.placement(origin, axis, axis.any_orthonormal_vector());
+        let radius = self.length(radius);
+        self.add(format!("CYLINDRICAL_SURFACE('',#{placement},{radius:?})"))
+    }
+
     pub fn patch(&mut self, patch: &Patch) -> usize {
         let poles = listed(&patch.poles, |&pole| format!("#{}", self.point(pole)));
         let [first, second] = &patch.knots;
@@ -136,15 +143,35 @@ impl Draft {
         same_sense: bool,
         lap: &[(usize, bool)],
     ) -> usize {
-        let used: Vec<usize> = (lap.iter())
-            .map(|&(edge, along)| {
-                self.add(format!("ORIENTED_EDGE('',*,*,#{edge},{})", flag(along)))
-            })
-            .collect();
-        let edges = self.add(format!("EDGE_LOOP('',{})", numbers(&used)));
-        let bound = self.add(format!("FACE_OUTER_BOUND('',#{edges},.T.)"));
+        self.face_with_holes(name, surface, same_sense, &[lap])
+    }
+
+    /// The same, bounded by several loops, the outer one first.
+    pub fn face_with_holes(
+        &mut self,
+        name: &str,
+        surface: usize,
+        same_sense: bool,
+        laps: &[&[(usize, bool)]],
+    ) -> usize {
+        let mut bounds = Vec::new();
+        for (rank, lap) in laps.iter().enumerate() {
+            let used: Vec<usize> = (lap.iter())
+                .map(|&(edge, along)| {
+                    self.add(format!("ORIENTED_EDGE('',*,*,#{edge},{})", flag(along)))
+                })
+                .collect();
+            let edges = self.add(format!("EDGE_LOOP('',{})", numbers(&used)));
+            let bound = if rank == 0 {
+                "FACE_OUTER_BOUND"
+            } else {
+                "FACE_BOUND"
+            };
+            bounds.push(self.add(format!("{bound}('',#{edges},.T.)")));
+        }
         self.add(format!(
-            "ADVANCED_FACE('{name}',(#{bound}),#{surface},{})",
+            "ADVANCED_FACE('{name}',{},#{surface},{})",
+            numbers(&bounds),
             flag(same_sense)
         ))
     }

@@ -18,6 +18,7 @@ pub mod loose_walls;
 mod measure;
 pub mod off_its_edges;
 pub mod parted_tops;
+pub mod patch;
 pub mod rewritten;
 pub mod rounded_plates;
 pub mod surface_curves;
@@ -39,6 +40,7 @@ use glam::{DQuat, DVec3};
 use larissa_solid::soundness::Random;
 
 use geometry::{Curve, Surface, at, boolean, list, number_of, reference};
+use patch::Patch;
 use text::{Exchange, Value, references};
 
 /// What the file holds, in its own length unit.
@@ -56,6 +58,8 @@ pub struct Solid {
     pub cylinders: Vec<(DVec3, DVec3, f64)>,
     /// The sphere of each spherical face, as its centre and its radius.
     pub spheres: Vec<(DVec3, f64)>,
+    /// The B-spline surface of each free-form face, as it is written.
+    pub patches: Vec<Patch>,
     /// The circle of each edge written as one, as its centre, the way its
     /// axis runs, and its radius.
     pub circles: Vec<(DVec3, DVec3, f64)>,
@@ -221,6 +225,13 @@ pub fn read(text: &str) -> Result<Solid, String> {
             _ => None,
         })
         .collect();
+    let patches = faces
+        .iter()
+        .filter_map(|face| match &face.surface {
+            Surface::Patch(patch) => Some(patch.clone()),
+            _ => None,
+        })
+        .collect();
     let circles = edges
         .values()
         .filter_map(|edge| match &edge.curve {
@@ -239,6 +250,7 @@ pub fn read(text: &str) -> Result<Solid, String> {
         planes,
         cylinders,
         spheres,
+        patches,
         circles,
         worst,
         uncertainty,

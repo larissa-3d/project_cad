@@ -15,8 +15,9 @@ pub mod solids;
 
 pub use patch::Patch;
 pub use solids::{
-    BULGE_AREA, BULGING_BOX_VOLUME, ROUND_AREA, ROUNDED_BOX_VOLUME, box_with_a_top, bulging_box,
-    prism, rounded_box, scaled, shaft_walled_by, the_bulge, the_ring, the_round,
+    BULGE_AREA, BULGING_BOX_VOLUME, DOMED_CUBE_VOLUME, ROUND_AREA, ROUNDED_BOX_VOLUME,
+    bored_bulging_box, box_with_a_top, bulging_box, domed_cube, prism, rounded_box, scaled,
+    shaft_walled_by, stepped_block, the_bulge, the_bulge_in_pieces, the_ring, the_round,
 };
 
 /// The number of the face named `name`.

@@ -10,6 +10,13 @@
 //!   chamfer and a fillet of one edge or several each answer `FreeForm` —
 //!   `a_box_with_bulging_top_and_bottom_is_joined_and_cut_neither_way` and
 //!   `no_edge_of_a_box_with_bulging_top_and_bottom_is_chamfered_or_rounded`
+//!
+//! Closes #1469 — the whole transcription is in
+//! `crates/solid/tests/the_section_of_a_part_with_a_b_spline_face_is_filled.rs`;
+//! this is what no file makes.
+//! - It is exported to STEP: a free-form face is, a free-form edge is still
+//!   refused by its name —
+//!   `a_free_form_face_is_written_to_step_and_a_free_form_edge_is_not`
 
 use std::collections::BTreeMap;
 use std::f64::consts::TAU;
@@ -24,6 +31,7 @@ use crate::brep::{
     WrittenSurface,
 };
 use crate::profile::{Contour, Frame, Run};
+use crate::step::{self, Unwritten};
 
 const SIZE: DVec3 = DVec3::new(30.0, 20.0, 10.0);
 
@@ -251,4 +259,23 @@ fn a_box_every_face_and_edge_of_which_is_flat_and_straight_is_no_free_form() {
         assert_eq!(part.edge_names(), plain().edge_names(), "{which}");
         assert_eq!(part.clone(), part, "{which}");
     }
+}
+
+#[test]
+fn a_free_form_face_is_written_to_step_and_a_free_form_edge_is_not() {
+    for (which, part) in [("top and bottom", bulging()), ("on top", bulging_on_top())] {
+        let written = step::of(&part, 1.0);
+        let text = written.unwrap_or_else(|refused| panic!("bulging {which}: {refused:?}"));
+        let read = step::read(&text, 1.0).expect("the file is read again");
+        assert_eq!(read.len(), 1, "bulging {which}");
+        let (was, is) = (part.volume(), read[0].volume());
+        assert!(
+            (was - is).abs() <= 1e-9 * was,
+            "bulging {which}: {was} mm³ written as {is}"
+        );
+    }
+    assert_eq!(
+        step::of(&with_a_free_form_edge(), 1.0),
+        Err(Unwritten::FreeForm)
+    );
 }
