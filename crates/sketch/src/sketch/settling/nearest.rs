@@ -5,8 +5,10 @@ use glam::DVec2;
 
 use super::{LengthOutcome, PointId, Sketch};
 use crate::constraints::DimensionTarget;
-use crate::precision::{SOLVED, USE};
-use crate::sketch::{Element, SegmentId};
+use crate::precision::SOLVED;
+use crate::sketch::Element;
+
+mod square_to;
 
 /// A value landed as a movement: the far points and where each goes, held
 /// there, and the near one left where it is. No far point leaves the whole of
@@ -14,6 +16,9 @@ use crate::sketch::{Element, SegmentId};
 struct Carry {
     near: PointId,
     far: Vec<(PointId, DVec2)>,
+    /// Whether the far points are all that goes, or the shape they belong to
+    /// is stretched with them.
+    alone: bool,
 }
 
 impl Sketch {
@@ -46,86 +51,6 @@ impl Sketch {
         self.land_from_the_nearest(target, millimeters_per_unit)
     }
 
-    /// The same for a distance to a trait, which either the point or the whole
-    /// trait may answer by going square to it (#1434): the one further from
-    /// the origin goes; failing that the solver lands the value alone, where
-    /// that leaves the other lying as it did; failing that the other goes; and
-    /// failing all three, what the solver gave stands.
-    fn land_square_to(
-        &mut self,
-        point: PointId,
-        segment: SegmentId,
-        millimeters_per_unit: f64,
-    ) -> LengthOutcome {
-        let target = DimensionTarget::PointToSegment { point, segment };
-        let line = self.segments()[segment.0];
-        let ends = [line.start, line.end];
-        let point_stays = self.nearest_the_origin(&[point, line.start, line.end]) == Some(point);
-        let carries = self.carries_square_to(point, segment, millimeters_per_unit);
-        let [first, second] = match (carries, point_stays) {
-            (Some([the_point, the_trait]), true) => [Some(the_trait), Some(the_point)],
-            (Some([the_point, the_trait]), false) => [Some(the_point), Some(the_trait)],
-            (None, _) => [None, None],
-        };
-        let goes = |sketch: &mut Self, carry: Option<Carry>| {
-            carry.is_some_and(|carry| sketch.land_carried(&carry, true, millimeters_per_unit))
-        };
-        if goes(self, first) {
-            return LengthOutcome::Exact;
-        }
-        let drawn = self.shapes_now();
-        let outcome = self.land_from_the_nearest(Some(target), millimeters_per_unit);
-        let near = USE * self.drawing_size();
-        let across = (drawn.0[line.end.0] - drawn.0[line.start.0]).normalize_or_zero();
-        let [start, end] = ends.map(|end| across.perp_dot(self.point(end) - drawn.0[end.0]));
-        let lies_as_it_did = match point_stays {
-            true => {
-                self.point(point).distance(drawn.0[point.0]) < near && (start - end).abs() < near
-            }
-            false => start.abs() < near && end.abs() < near,
-        };
-        if outcome == LengthOutcome::Exact && lies_as_it_did {
-            return outcome;
-        }
-        let landed = self.shapes_now();
-        self.give_back(drawn);
-        if goes(self, second) {
-            return LengthOutcome::Exact;
-        }
-        self.give_back(landed);
-        outcome
-    }
-
-    /// The two ways a distance to a trait may land square to it: the point
-    /// goes, on the side it is drawn on, or both ends of the trait do. None
-    /// for a point on the trait, which is on neither side of it.
-    fn carries_square_to(
-        &self,
-        point: PointId,
-        segment: SegmentId,
-        millimeters_per_unit: f64,
-    ) -> Option<[Carry; 2]> {
-        let target = DimensionTarget::PointToSegment { point, segment };
-        let line = self.segments()[segment.0];
-        let ends = [line.start, line.end];
-        let value = self.dimension_of(target)?.value / millimeters_per_unit.max(1e-9);
-        let reach = self.point(point) - self.foot_on_segment(point, segment)?;
-        if reach.length() < 1e-9 {
-            return None;
-        }
-        let shift = reach.normalize() * value - reach;
-        Some([
-            Carry {
-                near: self.nearest_the_origin(&ends)?,
-                far: vec![(point, self.point(point) + shift)],
-            },
-            Carry {
-                near: point,
-                far: ends.map(|end| (end, self.point(end) - shift)).to_vec(),
-            },
-        ])
-    }
-
     fn land_from_the_nearest(
         &mut self,
         target: Option<DimensionTarget>,
@@ -139,10 +64,12 @@ impl Sketch {
         let alone = Carry {
             near,
             far: Vec::new(),
+            alone: true,
         };
         let carried = far.map(|far| Carry {
             near,
             far: vec![far],
+            alone: false,
         });
         for carry in carried.iter().chain([&alone]) {
             if self.land_carried(carry, false, millimeters_per_unit) {
@@ -159,7 +86,7 @@ impl Sketch {
     fn land_carried(&mut self, carry: &Carry, clean: bool, millimeters_per_unit: f64) -> bool {
         let held: Vec<PointId> = carry.far.iter().map(|(point, _)| *point).collect();
         let stays = self.points_that_stay();
-        if clean && held.iter().any(|point| stays[point.0]) {
+        if held.iter().any(|point| stays[point.0]) {
             return false;
         }
         let kept = self.shapes_now();
@@ -167,8 +94,9 @@ impl Sketch {
         // Read on the drawing as it was: a point held on a trait keeps its
         // place along the trait before the value, not after it (#446).
         let shares = self.shares(&still, millimeters_per_unit);
-        if !carry.far.is_empty() {
-            self.stretch_to_the_value(carry, millimeters_per_unit);
+        match carry.alone {
+            true => self.move_all(&carry.far),
+            false => self.stretch_to_the_value(carry, millimeters_per_unit),
         }
         if !clean
             || (!self.is_turned_over_since(&kept.0)
@@ -184,23 +112,6 @@ impl Sketch {
         }
         self.give_back(kept);
         false
-    }
-
-    /// Whether a trait has been reversed since the points stood at `drawn`, or
-    /// a point sent across the trait it is measured to.
-    fn is_turned_over_since(&self, drawn: &[DVec2]) -> bool {
-        let across = |points: &[DVec2], point: PointId, segment: SegmentId| {
-            let line = self.segments()[segment.0];
-            let start = points[line.start.0];
-            (points[line.end.0] - start).perp_dot(points[point.0] - start) > 0.0
-        };
-        self.live_segments().any(|(_, line)| {
-            let way = |points: &[DVec2]| points[line.end.0] - points[line.start.0];
-            way(drawn).dot(way(self.points())) < 0.0
-        }) || self.dimensions().iter().any(|dimension| {
-            matches!(dimension.target, DimensionTarget::PointToSegment { point, segment }
-                if across(drawn, point, segment) != across(self.points(), point, segment))
-        })
     }
 
     /// Takes the far points where the value says, the shape they belong to
