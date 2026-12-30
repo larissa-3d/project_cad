@@ -17,6 +17,7 @@ mod hold_solver;
 mod kept_solver;
 mod orientation;
 mod polish;
+mod squaring;
 mod stall;
 mod symmetry_solver;
 mod tangent_solver;

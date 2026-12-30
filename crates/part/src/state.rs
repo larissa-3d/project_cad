@@ -129,10 +129,23 @@ impl PartState {
     /// Runs one operation. This is the only place geometry is produced, so a
     /// replay and a live edit can never disagree.
     pub fn apply(&mut self, operation: &Operation) -> Option<Outcome> {
+        let outcome = self.carry_out(operation);
+        // A refusal is not recorded, so a replay would not see what it moved.
+        if outcome != Some(Outcome::RuleRefused)
+            && let scale = self.scale()
+            && let Some(at) = operation.edits()
+            && let Some(sketch) = self.sketches.get_mut(at)
+        {
+            sketch.square_tangent_ends(scale);
+        }
+        outcome
+    }
+
+    fn carry_out(&mut self, operation: &Operation) -> Option<Outcome> {
         match operation {
             // The last word wins: a gesture whose parts each have something to
             // say says the one the user acted on last.
-            Operation::Gesture(done) => done.iter().filter_map(|one| self.apply(one)).last(),
+            Operation::Gesture(done) => done.iter().filter_map(|one| self.carry_out(one)).last(),
             Operation::Variable(change) => {
                 self.variables.change(change);
                 self.values = self.variables.values();

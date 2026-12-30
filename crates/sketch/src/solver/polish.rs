@@ -53,8 +53,7 @@ impl Sketch {
             if worst < SOLVED || worst >= POLISHABLE {
                 return worst;
             }
-            let before: Vec<DVec2> = self.points().to_vec();
-            let sizes: Vec<f64> = self.circles().iter().map(|circle| circle.radius).collect();
+            let before = self.places();
             if !self.newton_step(millimeters_per_unit, scale) {
                 return worst;
             }
@@ -63,17 +62,27 @@ impl Sketch {
             // NaN as an improvement, and a poisoned step must be the first
             // thing this net catches.
             if polished.partial_cmp(&worst) != Some(std::cmp::Ordering::Less) {
-                for (index, place) in before.iter().enumerate() {
-                    self.place_point(PointId(index), *place);
-                }
-                for (index, radius) in sizes.iter().enumerate() {
-                    self.set_circle_radius(crate::sketch::CircleId(index), *radius);
-                }
+                self.restore(&before);
                 return worst;
             }
             worst = polished;
         }
         worst
+    }
+
+    /// Where every point stands, and the size of every circle.
+    pub(super) fn places(&self) -> (Vec<DVec2>, Vec<f64>) {
+        let sizes = self.circles().iter().map(|circle| circle.radius);
+        (self.points().to_vec(), sizes.collect())
+    }
+
+    pub(super) fn restore(&mut self, (places, sizes): &(Vec<DVec2>, Vec<f64>)) {
+        for (index, place) in places.iter().enumerate() {
+            self.place_point(PointId(index), *place);
+        }
+        for (index, radius) in sizes.iter().enumerate() {
+            self.set_circle_radius(crate::sketch::CircleId(index), *radius);
+        }
     }
 
     /// One Newton step over every equation at once: the smallest movement of
@@ -99,10 +108,16 @@ impl Sketch {
                 self.hold_sizes(equation);
             }
         }
+        self.stepped_along(&equations, scale)
+    }
+
+    /// The smallest movement of the unknowns that cancels these rows together,
+    /// taken unless it is a leap.
+    pub(super) fn stepped_along(&mut self, equations: &[Equation], scale: f64) -> bool {
         if equations.is_empty() {
             return false;
         }
-        let normal = normal_matrix(&equations);
+        let normal = normal_matrix(equations);
         let errors: Vec<f64> = equations.iter().map(|equation| -equation.error).collect();
         let Some(weights) = solved_by_elimination(normal, errors) else {
             return false;
@@ -143,13 +158,13 @@ fn normal_matrix(equations: &[Equation]) -> Vec<Vec<f64>> {
     let count = equations.len();
     let mut normal = vec![vec![0.0; count]; count];
     for row in 0..count {
+        // A row speaks of a few unknowns out of hundreds.
+        let spoken: Vec<(usize, f64)> = (equations[row].gradient.iter().copied().enumerate())
+            .filter(|(_, slope)| *slope != 0.0)
+            .collect();
         for column in row..count {
-            let shared: f64 = equations[row]
-                .gradient
-                .iter()
-                .zip(&equations[column].gradient)
-                .map(|(one, other)| one * other)
-                .sum();
+            let other = &equations[column].gradient;
+            let shared: f64 = spoken.iter().map(|(at, slope)| slope * other[*at]).sum();
             normal[row][column] = shared;
             normal[column][row] = shared;
         }

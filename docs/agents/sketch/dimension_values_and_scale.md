@@ -202,6 +202,25 @@ turned four hundred times came out measurably larger than it went in. The arm
 is now turned rather than nudged sideways, and the block keeps its size however
 often it is swung.
 
+### An outline held tangent is set square last
+
+An arc held tangent to a trait it shares an end with is held by the distance
+from its centre to the trait. There, the least gap the solver stops at leaves an
+angle thousands of times coarser: nothing the eye sees, but enough for the
+matter to decline to round the edge raised from it. So once an operation has
+settled, a last pass sets each such end square under the centre of its arc
+(#1407).
+
+- It runs once an operation is applied, live or replayed, and never in the
+  frames of a drag: a drop may land a hair from its last frame.
+- A drawing whose shared ends are tangent already is not touched, to the bit;
+  nor is a figure nothing ties to an end that is off.
+- A figure is left as it settled when setting it square would break a rule or a
+  value, or move a point by more than about a twenty-thousandth of the drawing,
+  which is all the solver can have left. A fixed point does not move.
+- Only an arc and a trait that **share an end** are concerned: a circle, an
+  ellipse or an arc touching a trait along its way is left to the solver.
+
 ### What it is not
 
 The solver is of the projection kind, not Newton: it converges well on drawings
