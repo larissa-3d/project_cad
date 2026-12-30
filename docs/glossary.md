@@ -74,7 +74,7 @@ wording. Where a term carries a rule, the rule is on the line under it.
 
 | Code | Interface | What it names |
 | --- | --- | --- |
-| block, `rigidify` | bloc rigide | A part of the drawing a correction has no reason to reshape, carried and turned whole rather than bent. |
+| block, `carry` | bloc rigide | A part of the drawing a correction has no reason to reshape, carried and turned whole rather than bent. |
 | `SolveOutcome` | — | `Solved`, `Residual` (constraints contradict each other), `Nothing`. |
 | `LengthOutcome` | — | `Exact`, `BestEffort` (the far end could not move freely), `Degenerate`. |
 | world unit | unité | What coordinates are stored in. |

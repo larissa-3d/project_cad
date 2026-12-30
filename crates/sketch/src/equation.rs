@@ -133,9 +133,9 @@ impl Iterator for Points<'_> {
 }
 
 thread_local! {
-    /// Rows the sweep has finished with, cleared, and the lists of what they
-    /// columns. One correction wants a buffer exactly as long as the last one
-    /// did, four hundred times over, and the allocator has nothing to add to
+    /// Rows the sweep has finished with, cleared, and the lists of the columns
+    /// they touched. One correction wants a buffer exactly as long as the last
+    /// one did, four hundred times over, and the allocator has nothing to add to
     /// that. Only what writes every row of the drawing in turn gives one back:
     /// everywhere else an equation is short-lived and freeing it is right.
     static SPARE: RefCell<Vec<(Vec<f64>, Vec<usize>)>> = const { RefCell::new(Vec::new()) };

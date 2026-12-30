@@ -336,7 +336,7 @@ const LINE_BUDGET: usize = 400;
 const FILES_OVER_THE_LINE_BUDGET: [(&str, usize); 3] = [
     ("crates/app/src/screens/viewport/input/mod.rs", 440),
     ("crates/sketch/src/sketch.rs", 570),
-    ("crates/sketch/src/solver.rs", 842),
+    ("crates/sketch/src/solver.rs", 783),
 ];
 
 /// Sweeps of the whole drawing, each with the test that walks the exhaustive

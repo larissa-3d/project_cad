@@ -21,7 +21,8 @@ mod random_sketches;
 
 use glam::DVec2;
 use larissa_sketch::{
-    CircleId, Constraint, DimensionTarget, LaidFrom, PointId, SegmentId, Sketch, WorkPlane,
+    CircleId, Constraint, DimensionTarget, Element, LaidFrom, PointId, SegmentId, Sketch,
+    SolveOutcome, WorkPlane,
 };
 use random_sketches::Random;
 
@@ -250,13 +251,17 @@ impl Hand {
     }
 }
 
-fn drawn(seed: u64) -> Hand {
+/// The drawing of that seed, laid after so many points nothing speaks of.
+fn drawn(seed: u64, loose: usize) -> Hand {
     let mut hand = Hand {
         random: Random::seeded(seed),
         sketch: Sketch::new(WorkPlane::XY),
         retyped: Vec::new(),
         dragged: Sketch::ORIGIN,
     };
+    for rank in 0..loose {
+        hand.point(11.0 + 2.0 * rank as f64, -7.0);
+    }
     match seed % 6 {
         0 => hand.steps(),
         1 => hand.slot(),
@@ -269,8 +274,12 @@ fn drawn(seed: u64) -> Hand {
 }
 
 /// What a drawing gives: the words of its line in `BEFORE`, then its places.
-fn given(seed: u64) -> (Vec<String>, Vec<f64>) {
-    let mut hand = drawn(seed);
+fn given(hand: Hand) -> (Vec<String>, Vec<f64>) {
+    given_past(hand, 0)
+}
+
+/// The same, the points laid before the drawing left out of what is said.
+fn given_past(mut hand: Hand, loose: usize) -> (Vec<String>, Vec<f64>) {
     let mut landings = Vec::new();
     let factor = hand.between(0.8, 1.35);
     for target in hand.retyped.clone() {
@@ -294,11 +303,12 @@ fn given(seed: u64) -> (Vec<String>, Vec<f64>) {
     let landings: String = (landings.iter())
         .map(|landing| format!("{landing:?}").remove(0))
         .collect();
-    let settled: String = (sketch.settled_points(SCALE).iter())
-        .map(|settled| if *settled { 's' } else { '-' })
+    let settled: String = (sketch.settled_points(SCALE).iter().enumerate())
+        .filter(|(rank, _)| *rank == 0 || *rank > loose)
+        .map(|(_, settled)| if *settled { 's' } else { '-' })
         .collect();
-    let left = sketch.freedom(SCALE).degrees_of_freedom;
-    let places = (sketch.points()[1..].iter())
+    let left = sketch.freedom(SCALE).degrees_of_freedom - 2 * loose;
+    let places = (sketch.points()[1 + loose..].iter())
         .flat_map(|point| point.to_array())
         .chain(sketch.circles().iter().map(|circle| circle.radius))
         .collect();
@@ -313,7 +323,7 @@ fn creeping_and_carrying_corrections_land_where_they_did() {
         let words: Vec<&str> = line.split(' ').collect();
         let seed: u64 = words[0].parse().expect("a seed");
         kinds[(seed % 6) as usize] += 1;
-        let (said, places) = given(seed);
+        let (said, places) = given(drawn(seed, 0));
         if said != words[1..3] {
             otherwise.push(format!("seed {seed}: {said:?} for {:?}", &words[1..3]));
             continue;
@@ -336,3 +346,118 @@ fn creeping_and_carrying_corrections_land_where_they_did() {
     );
     assert!(otherwise.is_empty(), "{}", otherwise.join("\n"));
 }
+
+/// A row keeps its first 64 points one way and those past them another. How many
+/// points are laid before a drawing, which nothing speaks of: a few less than
+/// 64, so that its shapes lie across; as many; and twice as many, for the
+/// seats to come round again.
+const LOOSE: [usize; 4] = [54, 60, 64, 128];
+
+/// How far a drawing with loose points before it lands from the same without.
+fn told_apart(seed: u64, prepare: impl Fn(&mut Hand)) -> Vec<String> {
+    let past = |loose: usize| {
+        let mut hand = drawn(seed, loose);
+        prepare(&mut hand);
+        given_past(hand, loose)
+    };
+    let (said, places) = past(0);
+    let mut otherwise = Vec::new();
+    for loose in LOOSE {
+        let (said_past, places_past) = past(loose);
+        let far = (places.iter().zip(&places_past))
+            .map(|(was, is)| (was - is).abs())
+            .fold(0.0, f64::max);
+        if said != said_past || far > SAME_PLACE {
+            otherwise.push(format!(
+                "seed {seed} past {loose} points: {said_past:?} for {said:?}, a place {far:.3e} off"
+            ));
+        }
+    }
+    otherwise
+}
+
+fn seeds() -> impl Iterator<Item = u64> {
+    (BEFORE.lines()).map(|line| {
+        line.split(' ')
+            .next()
+            .unwrap_or_default()
+            .parse()
+            .expect("a seed")
+    })
+}
+
+/// Circles are among them, whose sizes come after every point.
+#[test]
+fn a_drawing_lands_the_same_whatever_the_rank_of_its_points() {
+    let otherwise: Vec<String> = seeds().flat_map(|seed| told_apart(seed, |_| {})).collect();
+    assert!(otherwise.is_empty(), "{}", otherwise.join("\n"));
+}
+
+/// With one point of the drawing fixed, which its rows speak of and may not
+/// move.
+#[test]
+fn a_fixed_point_is_left_alone_whatever_its_rank() {
+    let mut otherwise = Vec::new();
+    for seed in seeds() {
+        otherwise.extend(told_apart(seed, |hand| {
+            let last = hand.sketch.points().len() - 1;
+            let fixed = (0..=last)
+                .rev()
+                .map(PointId)
+                .find(|point| *point != hand.dragged);
+            hand.sketch.add_constraint(Constraint::Fixed {
+                element: Element::Point(fixed.expect("another point")),
+            });
+        }));
+    }
+    assert!(otherwise.is_empty(), "{}", otherwise.join("\n"));
+}
+
+/// Three elbows run end to end, both corners between them opened at once. The
+/// first corner's row speaks of the first two elbows, and the third goes along
+/// because it hinges on the second. Left behind, it holds its values as well,
+/// and lies elsewhere: the places are the ones it had before #1473.
+#[test]
+fn an_elbow_hinged_on_a_carried_one_goes_along() {
+    let mut sketch = Sketch::new(WorkPlane::XY);
+    let mut points = vec![Sketch::ORIGIN];
+    points.extend(ELBOWS.map(|place| sketch.add_point(DVec2::from(place))));
+    let sides: Vec<SegmentId> = (points.windows(2))
+        .map(|ends| sketch.add_segment(ends[0], ends[1]))
+        .collect();
+    for (corner, opened) in [(2, 1.2), (5, 0.8)] {
+        let [before, at, after] = [corner - 1, corner, corner + 1].map(|r| sketch.point(points[r]));
+        let angle = (before - at).angle_to(after - at).abs().to_degrees();
+        let target = DimensionTarget::corner(sides[corner - 1], sides[corner]);
+        sketch.set_dimension(target, angle * opened, false);
+    }
+    assert_eq!(sketch.solve(SCALE), SolveOutcome::Solved);
+    let far = (sketch.points()[1..].iter().zip(OPENED))
+        .map(|(is, was)| is.distance(DVec2::from(was)))
+        .fold(0.0, f64::max);
+    assert!(
+        far <= SAME_PLACE,
+        "{far:.3e} off: {:?}",
+        &sketch.points()[1..]
+    );
+}
+
+const ELBOWS: [[f64; 2]; 7] = [
+    [15.0, 2.0],
+    [25.0, 14.0],
+    [40.0, 9.0],
+    [54.0, 16.0],
+    [58.0, 31.0],
+    [73.0, 34.0],
+    [85.0, 25.0],
+];
+
+const OPENED: [[f64; 2]; 7] = [
+    [15.000000000, 2.000000000],
+    [25.000000000, 14.000000000],
+    [40.775906292, 15.058669297],
+    [51.077972187, 26.842872210],
+    [49.093921899, 42.239740217],
+    [64.142757610, 44.984288221],
+    [75.988012192, 35.781574280],
+];
