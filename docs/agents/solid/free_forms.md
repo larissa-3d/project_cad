@@ -192,7 +192,8 @@ fan.
   plane. A triangle neither bound holds is parted in four, twice at most, before
   it is cut. A chord on the boundary may be held so too, within four fifths of the
   tolerance: the triangles along it need the rest.
-- **The work is bounded.** A patch that asks for more than some tens of thousands
+- **The work is capped**, save for how the pieces bend, found before any cap and
+  long at a high degree (#1454). A patch that asks for more than some tens of thousands
   of cells is not drawn, asks nothing of its edges, and leaves the faces beside it
   drawn; one refined into more points than half as many again is given up. An edge
   looked at in more than some tens of thousands of stretches has no sample at all,
