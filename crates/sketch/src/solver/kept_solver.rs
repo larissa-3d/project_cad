@@ -5,7 +5,7 @@
 //! the plane. That is what lets the sweep lay them exactly, in one step each,
 //! before any rule reads the shape they give it.
 
-use crate::equation::Equation;
+use crate::equation::{Equation, write};
 use crate::sketch::Sketch;
 use crate::sketch::settling::Kept;
 
@@ -19,7 +19,7 @@ impl Sketch {
 
     pub(super) fn kept_equation(&self, at: usize, pinned: &[bool], into: &mut Vec<Equation>) {
         if let Some(line) = self.kept_lines().get(at) {
-            into.extend(self.kept_row(line, pinned));
+            write(self.kept_row(line, pinned), into);
         }
     }
 
@@ -37,14 +37,7 @@ impl Sketch {
         if let Some(from) = line.from {
             equation.add(from, -line.normal);
         }
-        #[cfg(test)]
-        super::visits::reading(pinned.len());
-        for (point, pinned) in pinned.iter().enumerate() {
-            if *pinned {
-                equation.gradient[point * 2] = 0.0;
-                equation.gradient[point * 2 + 1] = 0.0;
-            }
-        }
+        equation.pin(pinned);
         Some(equation)
     }
 }

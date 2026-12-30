@@ -67,14 +67,14 @@ impl Sketch {
         arc: ArcId,
         segment: SegmentId,
         at: Option<PointId>,
-    ) -> Vec<Equation> {
-        let mut equations = Vec::new();
+        into: &mut Vec<Equation>,
+    ) {
         let Some(drawn) = self.arcs().get(arc.0).copied() else {
-            return equations;
+            return;
         };
         let radius = self.arc_radius(arc);
         let Some(mut equation) = self.on_line_equation(drawn.center, segment, radius) else {
-            return equations;
+            return;
         };
         // Growing the arc — moving its start out from the centre — closes
         // the gap just as surely as moving the centre does. An arc whose size
@@ -93,12 +93,11 @@ impl Sketch {
             equation.add(drawn.start, unit * sign);
             equation.add(drawn.center, -unit * sign);
         }
-        equations.push(equation);
+        into.push(equation);
         if let Some(contact) = self.live_point(at) {
-            equations.extend(self.on_line_equation(contact, segment, 0.0));
-            equations.extend(self.foot_equation(contact, drawn.center, segment));
+            into.extend(self.on_line_equation(contact, segment, 0.0));
+            into.extend(self.foot_equation(contact, drawn.center, segment));
         }
-        equations
     }
 
     /// Two arcs held to the same reach from their own centres.

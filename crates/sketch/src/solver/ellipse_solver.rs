@@ -56,14 +56,7 @@ impl Sketch {
             }
         }
         for equation in &mut into[written..] {
-            #[cfg(test)]
-            super::visits::reading(pinned.len());
-            for (point, pinned) in pinned.iter().enumerate() {
-                if *pinned {
-                    equation.gradient[point * 2] = 0.0;
-                    equation.gradient[point * 2 + 1] = 0.0;
-                }
-            }
+            equation.pin(pinned);
         }
     }
 }
