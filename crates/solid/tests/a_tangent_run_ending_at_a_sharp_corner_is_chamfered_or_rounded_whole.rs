@@ -24,6 +24,7 @@
 //!   outline with two sharp corners answer as before —
 //!   `a_run_with_something_in_the_matter_its_tip_gives_is_declined`,
 //!   `a_run_with_something_clear_of_its_tip_is_blended`,
+//!   `a_run_with_a_post_standing_just_past_its_tip_is_blended`,
 //!   `a_hollow_a_chamfer_of_the_tip_reaches_and_a_fillet_does_not_declines_the_chamfer_alone`,
 //!   `an_outline_with_no_run_or_with_two_sharp_corners_answers_as_before`; and
 //!   the corners that are no such tip by
@@ -36,6 +37,8 @@
 //!   too short for what the tip takes of it by
 //!   `a_line_shorter_than_what_its_tip_takes_of_it_is_never_blended_crossed`
 //!   and `a_line_in_two_pieces_the_one_at_the_tip_too_short_is_never_blended_crossed`;
+//!   what the tip takes of a line is not read against the rest by
+//!   `a_run_whose_back_is_near_only_what_its_tip_takes_of_a_line_is_blended`;
 //!   an arc all but gone is held by
 //!   `a_run_with_a_tip_is_blended_though_an_arc_all_but_as_tight_as_the_least_is_left`
 
@@ -652,6 +655,95 @@ fn a_run_with_something_clear_of_its_tip_is_blended() {
         for blend in BOTH {
             for run in [0, 1] {
                 part.blended(&[part.edge(run)], blend, 0.5, &format!("{what}, run {run}"));
+            }
+        }
+    }
+}
+
+/// A post apart from the part, 0.3 past the tip and nearest to it, yet on the
+/// matter's side of one of its two lines carried on.
+#[test]
+fn a_run_with_a_post_standing_just_past_its_tip_is_blended() {
+    let sharper = Part::block(ground(), with_a_tip_of(40.0, 24.0, [3.0; 3]), HIGH);
+    for (what, part, tip, ways) in [
+        (
+            "a teardrop",
+            a_teardrop(),
+            DVec2::new(35.0, 20.0),
+            [45.0, -45.0],
+        ),
+        ("a tip of 40", sharper, DVec2::ZERO, [160.0, 240.0]),
+    ] {
+        for way in ways {
+            let at = tip + DVec2::from_angle(f64::to_radians(way)) * 0.3;
+            let part = joined(
+                Part::block(ground(), part.outline.clone(), HIGH),
+                square(at, 0.01),
+                [-1.0, HIGH + 1.0],
+            );
+            for blend in BOTH {
+                for run in [0, 1, part.runs() - 1] {
+                    let what = format!("{what}, a post towards {way}, run {run}, {blend:?}");
+                    built_right(&part, &part.edge(run), (blend, 0.5), 0.0, &what);
+                }
+            }
+        }
+    }
+}
+
+/// A plate square at the origin, its front a line, its back one arc of 80
+/// degrees from a round of `value` at the front's far end to another at the top
+/// of a side 1.06 times the value long. At that value the rounds come to points,
+/// and the back stands nearer than that to the front set back whole, but only
+/// where the tip takes it.
+fn a_low_arch(value: f64) -> Contour {
+    let turn = 80f64.to_radians();
+    let [far, near] = [DVec2::new(11.0, 1.0), DVec2::new(1.0, 1.06)].map(|at| at * value);
+    let chord = near - far;
+    let radius = chord.length() / (2.0 * (turn / 2.0).sin());
+    let starts = chord.to_angle() - turn / 2.0;
+    let out = |heading: f64| -DVec2::from_angle(heading).perp();
+    let center = far - out(starts) * radius;
+    let ends = starts + turn;
+    Contour {
+        corners: vec![
+            DVec2::ZERO,
+            DVec2::X * far.x,
+            far + out(starts) * value,
+            near + out(ends) * value,
+            DVec2::Y * near.y,
+        ],
+        runs: vec![
+            Run::Straight,
+            Run::Round {
+                center: far,
+                turn: starts,
+            },
+            Run::Round { center, turn },
+            Run::Round {
+                center: near,
+                turn: 1.5 * PI - ends,
+            },
+            Run::Straight,
+        ],
+    }
+}
+
+#[test]
+fn a_run_whose_back_is_near_only_what_its_tip_takes_of_a_line_is_blended() {
+    let part = Part::block(ground(), a_low_arch(2.0), HIGH);
+    assert!(set_back(&part.outline, 2.0).is_some(), "it has the room");
+    let ends = part.outline.corners[3];
+    let [lost, kept] = [0.0, 2.0].map(|along| ends.distance(DVec2::new(along, 2.0)));
+    assert!(
+        lost < 1.9 && kept > 2.05,
+        "the back ends {lost} from where the front set back whole would, {kept} from where it does"
+    );
+    for blend in BOTH {
+        for run in 0..5 {
+            for asked in [2.0, 3.0] {
+                let what = format!("a low arch, run {run}");
+                part.reduced(&[part.edge(run)], blend, [asked, 2.0], &what);
             }
         }
     }
