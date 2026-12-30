@@ -54,13 +54,19 @@ impl Outline {
     /// or not at all. A face of a ring its chart cannot lay out is laid out
     /// as [`tunnelled`] lays a ring with holes in its tube, and one of a free
     /// form as [`spline`] does. None when the face can be neither laid out nor
-    /// cut, or is a round one a free form bounds.
+    /// cut, is a round one a free form bounds, or has an edge given up.
     pub(super) fn cut_of(
         body: &Body,
         samples: &mut Samples,
         id: FaceId,
         tolerance: f64,
     ) -> Option<(Outline, Vec<[usize; 3]>)> {
+        let mut edges = body.face(id).loops.iter().flatten();
+        if edges.any(|coedge| {
+            body.edge(coedge.edge).ends.is_some() && samples.edge(coedge.edge).is_empty()
+        }) {
+            return None;
+        }
         let surface = body.surface(body.face(id).surface);
         if let Surface::Spline(patch) = surface {
             return Outline::patched(body, samples, id, patch, tolerance);

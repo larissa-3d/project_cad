@@ -18,15 +18,10 @@ use glam::{DVec2, DVec3};
 use super::super::bends::Bends;
 use super::super::sampling::Samples;
 use super::super::sweep;
-use super::central::refinement::{Lifted, Measured, TIE, refined};
+use super::central::refinement::{BUDGET, Lifted, Measured, TIE, refined, sorted};
 use super::{Outline, laps};
 use crate::brep::surface::SplineSurface;
 use crate::brep::topology::{Body, FaceId};
-
-/// Under what cosine between a triangle and the patch it is read by the places
-/// of its sides rather than along its normal, which then tells nothing: three
-/// samples of one arc lie flat in its plane, across the patch.
-const LEANING: f64 = 0.5;
 
 /// By how much more than its side on the boundary a triangle may leave the
 /// patch, as a share, and be held by it: over the rounding of the two bounds.
@@ -47,8 +42,8 @@ struct Chart<'a> {
 impl Outline {
     /// The face `id` of `patch` laid out, cut and refined within `tolerance`:
     /// the outline, its points inside added to `samples`, and its triangles.
-    /// None where the place of a sample is not proven, or the sweep or the
-    /// refinement cannot cut it.
+    /// None where the patch asks for too many ([`Bends::of`]), the place of a
+    /// sample is not proven, or the sweep or the refinement cannot cut it.
     pub(super) fn patched(
         body: &Body,
         samples: &mut Samples,
@@ -56,7 +51,7 @@ impl Outline {
         patch: &SplineSurface,
         tolerance: f64,
     ) -> Option<(Outline, Vec<[usize; 3]>)> {
-        let bends = Bends::of(patch, tolerance);
+        let bends = Bends::of(patch, tolerance)?;
         let ends = patch.pieces().ends.each_ref();
         let start = DVec2::from(ends.map(|ends| ends[0]));
         let end = DVec2::from(ends.map(|ends| ends[ends.len() - 1]));
@@ -117,8 +112,9 @@ impl Chart<'_> {
     }
 
     /// Whether a triangle faces the inside of the patch where none of its sides
-    /// is on the boundary, or leaves the patch by more than the tolerance and
-    /// than each of those that are.
+    /// is on the boundary, or is not proven to stand within the tolerance of the
+    /// patch. A side on the boundary is held by the sampling, and holds the
+    /// triangle where it leaves the patch no less along the normal.
     fn leaves(
         &self,
         corners: [usize; 3],
@@ -127,33 +123,62 @@ impl Chart<'_> {
         tolerance: f64,
     ) -> bool {
         let [a, b, c] = corners.map(|id| places[id]);
-        let middle = corners.map(|id| points[id]).iter().sum::<DVec2>() / 3.0;
-        let normal = self.bends.patch.normal(self.read(middle));
         let (along, across) = (b - a, c - a);
         let square = along.cross(across);
-        if bounded.is_empty() && square.dot(normal) < -TIE * along.length() * across.length() {
-            return true;
-        }
-        let facing = (square.try_normalize()).filter(|square| square.dot(normal) >= LEANING);
-        let off = |ids: &[usize]| {
-            if let Some(facing) = facing {
-                let read = || ids.iter().map(|&id| self.read(points[id]));
-                let low = read().fold(DVec2::INFINITY, DVec2::min);
-                let high = read().fold(DVec2::NEG_INFINITY, DVec2::max);
-                return self.bends.off(facing, a, [low, high]);
+        let flat = TIE * along.length() * across.length();
+        if bounded.is_empty() {
+            let middle = corners.map(|id| points[id]).iter().sum::<DVec2>() / 3.0;
+            if square.dot(self.bends.patch.normal(self.read(middle))) < -flat {
+                return true;
             }
-            let over = ids.len() as f64;
-            let flat = ids.iter().map(|&id| places[id]).sum::<DVec3>() / over;
-            flat.distance(self.lift(ids.iter().map(|&id| points[id]).sum::<DVec2>() / over))
+        }
+        let read = corners.map(|id| self.read(points[id]));
+        let around = |ids: &[DVec2]| {
+            let every = || ids.iter().copied();
+            [
+                every().fold(DVec2::INFINITY, DVec2::min),
+                every().fold(DVec2::NEG_INFINITY, DVec2::max),
+            ]
         };
-        let [first, second, third] = corners;
-        let sides = [[first, second], [second, third], [third, first]];
-        let off_all = match facing {
-            Some(_) => off(&corners),
-            None => (sides.iter()).fold(off(&corners), |most, side| most.max(off(side))),
+        let is_bounded = |side: usize| {
+            let ends = [corners[side], corners[(side + 1) % 3]];
+            bounded.iter().any(|bound| sorted(*bound) == sorted(ends))
         };
-        off_all > tolerance
-            && (bounded.iter()).all(|side| off_all > off(side) * (1.0 + AS_ITS_SIDE))
+        let sides = [0, 1, 2].map(|side| {
+            let [from, to] = [side, (side + 1) % 3];
+            let along = [a, b, c][to] - [a, b, c][from];
+            (side, [read[from], read[to]], along)
+        });
+        let slack = |ends: [DVec2; 2], along: DVec3, normal: DVec3| {
+            let along = along.try_normalize().unwrap_or(DVec3::X);
+            self.bends.beside(ends, normal, normal.cross(along))
+        };
+        // A triangle of no area is its longest side, whichever way is square.
+        if square.length() <= flat {
+            let longest = (sides.into_iter())
+                .max_by(|one, other| one.2.length().total_cmp(&other.2.length()));
+            return longest.is_some_and(|(side, ends, along)| {
+                !is_bounded(side)
+                    && slack(
+                        ends,
+                        along,
+                        along.any_orthogonal_vector().normalize_or(DVec3::X),
+                    ) > tolerance
+            });
+        }
+        let normal = square.normalize();
+        let [off] = self.bends.off([normal], a, around(&read));
+        if off > tolerance {
+            let held = sides.iter().filter(|side| is_bounded(side.0)).any(|side| {
+                let [bound] = self.bends.off([normal], a, around(&side.1));
+                off <= bound * (1.0 + AS_ITS_SIDE)
+            });
+            if !held {
+                return true;
+            }
+        }
+        (sides.into_iter())
+            .any(|(side, ends, along)| !is_bounded(side) && slack(ends, along, normal) > tolerance)
     }
 }
 
@@ -163,9 +188,8 @@ impl Lifted for Chart<'_> {
         f64::INFINITY
     }
 
-    /// One cell.
-    fn even(&self, _: f64) -> f64 {
-        1.0
+    fn most(&self, area: f64, _: f64) -> f64 {
+        BUDGET * area.min(self.bends.asked)
     }
 
     fn lift(&self, at: DVec2) -> DVec3 {

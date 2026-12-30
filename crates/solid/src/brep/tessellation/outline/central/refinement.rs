@@ -47,9 +47,9 @@ pub(in crate::brep::tessellation::outline) trait Lifted {
     fn radius(&self) -> f64;
     fn lift(&self, at: DVec2) -> DVec3;
 
-    /// The area [`BUDGET`] is given for: the radius by the tolerance.
-    fn even(&self, tolerance: f64) -> f64 {
-        self.radius() * tolerance
+    /// How many points an `area` of triangles may be refined into.
+    fn most(&self, area: f64, tolerance: f64) -> f64 {
+        BUDGET * area / (self.radius() * tolerance)
     }
 
     /// How a chart of another surface reads its triangles (#624); none on a
@@ -89,7 +89,7 @@ pub(in crate::brep::tessellation::outline) const TIE: f64 = 1e-9;
 /// its radius by the tolerance: far over the fifth of a point even triangles
 /// standing the tolerance off the sphere take. A refinement that does not
 /// end within it gives the face up.
-const BUDGET: f64 = 16.0;
+pub(in crate::brep::tessellation::outline) const BUDGET: f64 = 16.0;
 
 /// The triangles of the region `swept` cuts on the chart of `chart` out of
 /// `points`, which stand for `places` seen from the centre, `segments`
@@ -232,7 +232,7 @@ impl<C: Lifted> Mesh<'_, C> {
                 }
             })
             .sum();
-        let room = (BUDGET * area / self.chart.even(tolerance)).ceil();
+        let room = self.chart.most(area, tolerance).ceil();
         self.points.len() + 64 + room.min(u32::MAX as f64) as usize
     }
 

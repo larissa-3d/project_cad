@@ -79,7 +79,7 @@ fn crossed(body: &Body, [origin, direction]: [DVec3; 2], expected: &[f64], what:
     }
 }
 
-fn bulging(chart: &Chart, origin: DVec3) -> crate::brep::listing::Listing {
+pub(super) fn bulging(chart: &Chart, origin: DVec3) -> crate::brep::listing::Listing {
     slab(Cover::Bulging, Part::Whole, chart, origin)
 }
 
@@ -267,7 +267,7 @@ fn a_line_along_a_wavy_ruled_face_crosses_it_nine_times_where_chebyshev_says() {
 
 /// Where the line `off` beside the middle of the wave of `parabolas` crosses
 /// it, and the sides before it and past it.
-fn crossed_by_parabolas(pieces: usize, off: f64) -> Vec<f64> {
+pub(super) fn crossed_by_parabolas(pieces: usize, off: f64) -> Vec<f64> {
     let width = 20.0 / pieces as f64;
     let mut places = Vec::new();
     // The wall starts 2 past its middle, so the line starts in the matter.

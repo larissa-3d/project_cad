@@ -167,20 +167,32 @@ And its longer way lies along the chart, or the sweep cuts a long strip in one
 fan.
 
 - **A cell** (`tessellation/bends.rs`) is the box of parameters of greatest area
-  the bend allows, `Muu du² + 2 Muv du dv + Mvv dv²` within eight tolerances.
-  It is read at places of each piece and proves nothing.
-- **What a triangle is held to is proven.** Along its own normal, the patch less
-  the plane through the places under its corners is a polynomial over a positive
-  one, nought at the three corners: no more than an eighth of that sum, each `M`
-  bounded by the poles of what its box holds of each piece. A knot the patch runs
-  through at two speeds adds its kink. A triangle standing across the patch, as
-  three samples of one arc do, has a normal that tells nothing: it is measured at
-  the middles of its sides and at its own, and that is not proven.
+  the bend allows, `Muu du² + 2 Muv du dv + Mvv dv²` within eight tolerances. The
+  bend is bounded by the poles of each part of a piece, as many parts as it has
+  poles: read at places, a wave level at all of them would pass for flat. The cell
+  is found across space, and no longer one way than it takes to come near that
+  area: on a twisted strip every box of one area does as well, down to a thread.
+  A cell says where to sample and proves nothing.
+- **What a triangle is held to is proven**, however it leans and however unevenly
+  the parameters run, from the places of the patch under its corners. Along its
+  own normal, the patch less its plane is a polynomial over a positive one, nought
+  at the three corners: no more than an eighth of that sum, each `M` bounded by the
+  poles of what its box holds of each piece. A knot the patch runs through at two
+  speeds adds its kink. That holds each place of the triangle the patch is seen at
+  along the normal. A place it is not seen at is left out by the image of a side,
+  bowed past it: the same bound square to that side says by how much, and the place
+  is within the hypotenuse of the two. The header of `bends.rs` has the argument.
+  Rounding is not counted.
+- **The work is bounded.** A patch that asks for more than some hundreds of
+  thousands of cells is not drawn, asks nothing of its edges, and leaves the faces
+  beside it drawn. An edge looked at in more than some tens of thousands of
+  stretches has no sample at all, and no face along it is drawn.
 - **What a corner stands off the patch is not charged to the triangle**, or no
   cut would end. A drawing is within the tolerance of the surface, and what the
   body's own corner stands off it more.
-- **Its edges** are halved until their chords hold and each stretch is no longer
-  than a cell, a line too (`sampling/spline.rs`): the triangles inside would
+- **Its edges** are halved until their chords hold, measured at places of each
+  stretch, and each stretch is no longer than a cell and proven near the patch, a
+  line too (`sampling/spline.rs`): the triangles inside would
   otherwise all reach its two ends. This comes after the corners standing on a
   line are placed, so that all of them are in order, and it adds to the samples a
   circle has on its grid.

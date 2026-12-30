@@ -124,6 +124,9 @@ const TOUCHING: f64 = 2.0;
 /// place a hair from a vertex off the edge stays: on the ray through the end
 /// of a curve beside it, it keeps the two in order.
 ///
+/// An edge beside a free form that takes too many has none at all, not even its
+/// vertices ([`spline`]).
+///
 /// Points are numbered: the vertices first, by rank, then the rest.
 #[derive(Clone)]
 pub(super) struct Samples {

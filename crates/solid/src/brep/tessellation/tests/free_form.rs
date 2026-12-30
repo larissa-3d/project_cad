@@ -100,13 +100,13 @@ fn drawings() -> [Drawing; 3] {
 }
 
 /// The tolerance the view draws a body at.
-fn viewed(body: &Body) -> f64 {
+pub(super) fn viewed(body: &Body) -> f64 {
     VIEWED * body.reach_of_its_own()
 }
 
 /// The triangles of a body as it is first cut, held to what any drawing is:
 /// no face left open, closed, uncrossed.
-fn first_cut(body: &Body, tolerance: f64, what: &str) -> Cut {
+pub(super) fn first_cut(body: &Body, tolerance: f64, what: &str) -> Cut {
     let cut = body.cut_at(tolerance);
     assert!(cut.uncut.is_empty(), "{what}: left open {:?}", cut.uncut);
     closed(&cut.triangles).unwrap_or_else(|flaw| panic!("{what}: not closed, {flaw:?}"));
@@ -115,7 +115,7 @@ fn first_cut(body: &Body, tolerance: f64, what: &str) -> Cut {
 }
 
 /// The triangles cut from the face of that rank.
-fn on(body: &Body, cut: &Cut, rank: usize) -> Vec<[DVec3; 3]> {
+pub(super) fn on(body: &Body, cut: &Cut, rank: usize) -> Vec<[DVec3; 3]> {
     let face = face_of(body, rank);
     (cut.triangles.iter().zip(&cut.faces))
         .filter(|(_, owner)| **owner == face)
@@ -208,12 +208,13 @@ fn the_volume_drawn_nears_the_exact_one_as_fast_as_the_tolerance_shrinks() {
 /// `tolerance`, read at places spread over the patch `at` draws over the unit
 /// square: the cell `du` by `dv` of greatest area the bend
 /// `(Muu du² + 2 Muv du dv + Mvv dv²) / 8` holds within it has the area
-/// `4 tolerance / (√(Muu Mvv) + Muv)`, each `M` along the normal.
-fn cells(at: impl Fn(DVec2) -> DVec3, tolerance: f64) -> f64 {
+/// `4 tolerance / (√(Muu Mvv) + Muv)`, each `M` along the normal. Then how many,
+/// were all of it bent as where it bends most.
+pub(super) fn cells(at: impl Fn(DVec2) -> DVec3, tolerance: f64) -> [f64; 2] {
     const SPREAD: usize = 40;
     let h = 1e-3;
     let share = |rank: usize| (rank as f64 + 0.5) / SPREAD as f64;
-    let mut asked = 0.0;
+    let (mut asked, mut most) = (0.0, 0.0f64);
     for one in 0..SPREAD {
         for other in 0..SPREAD {
             let middle = DVec2::new(share(one), share(other));
@@ -228,14 +229,16 @@ fn cells(at: impl Fn(DVec2) -> DVec3, tolerance: f64) -> f64 {
             let vv = near(0.0, 1.0) + near(0.0, -1.0) - twice;
             let uv = (near(1.0, 1.0) + near(-1.0, -1.0) - near(1.0, -1.0) - near(-1.0, 1.0)) / 4.0;
             let [uu, uv, vv] = [uu, uv, vv].map(|bend| bend.dot(normal).abs() / (h * h));
-            asked += ((uu * vv).sqrt() + uv) / (4.0 * tolerance);
+            let cells = ((uu * vv).sqrt() + uv) / (4.0 * tolerance);
+            asked += cells;
+            most = most.max(cells);
         }
     }
-    asked / (SPREAD * SPREAD) as f64
+    [asked / (SPREAD * SPREAD) as f64, most]
 }
 
 /// How many points stand round the face of that rank.
-fn border(body: &Body, cut: &Cut, rank: usize) -> usize {
+pub(super) fn border(body: &Body, cut: &Cut, rank: usize) -> usize {
     let lines = body.edge_lines(cut.cutting);
     (body.face(face_of(body, rank)).loops.iter().flatten())
         .map(|coedge| lines[coedge.edge.0 as usize].len() - 1)
@@ -268,7 +271,7 @@ fn a_free_form_takes_no_more_triangles_than_one_and_a_half_times_what_its_bend_a
                 let body = laid(&what, &(drawing.listing)(&chart, DVec3::ZERO));
                 let tolerance = share * viewed(&body);
                 let cut = first_cut(&body, tolerance, &what);
-                let cells = cells(at, tolerance);
+                let [cells, _] = cells(at, tolerance);
                 let border = border(&body, &cut, 0);
                 let triangles = on(&body, &cut, 0).len();
                 assert!(

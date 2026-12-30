@@ -7,6 +7,7 @@ use crate::profile::{Contour, Frame, Run};
 mod clear;
 mod far;
 mod free_form;
+mod free_form_clear;
 mod free_form_work;
 mod round;
 mod unmoved;

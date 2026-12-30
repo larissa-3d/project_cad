@@ -2,13 +2,18 @@
 //! between the samples they have already (#1432).
 //!
 //! A stretch is halved until its chord stands within the tolerance of the curve
-//! and it is no longer than a cell of each patch beside it ([`Bends`]): a
+//! and each patch beside it holds it ([`Bends::holds`]), no longer than a cell: a
 //! straight border left with its two ends alone would have every triangle
 //! inside the face reach one of them. It comes after the corners standing on a
 //! line are placed, and never moves a sample, so that what it adds falls in
-//! order between two of them.
+//! order between two of them. What a patch makes of an edge is bounded twice: one
+//! that asks for too many cells asks nothing of its edges ([`Bends::of`]), and an
+//! edge that takes more than [`STRETCHES`] is left with no point, the faces along it
+//! undrawn.
 
+use std::cell::Cell;
 use std::collections::BTreeMap;
+use std::collections::btree_map::Entry;
 
 use glam::DVec3;
 
@@ -19,12 +24,17 @@ use crate::brep::surface::Surface;
 use crate::brep::tessellation::bends::Bends;
 use crate::brep::topology::{Body, EdgeId, SurfaceId};
 
+/// How many stretches of one edge are looked at before it is given up.
+const STRETCHES: usize = 1 << 15;
+
 pub(super) fn halved_beside_patches(body: &Body, samples: &mut Samples, tolerance: f64) {
-    let mut patches: BTreeMap<SurfaceId, Bends> = BTreeMap::new();
+    let mut patches: BTreeMap<SurfaceId, Option<Bends>> = BTreeMap::new();
     let mut beside: BTreeMap<EdgeId, Vec<SurfaceId>> = BTreeMap::new();
     for face in body.face_ids().map(|id| body.face(id)) {
         if let Surface::Spline(patch) = body.surface(face.surface) {
-            (patches.entry(face.surface)).or_insert_with(|| Bends::of(patch, tolerance));
+            if let Entry::Vacant(entry) = patches.entry(face.surface) {
+                entry.insert(Bends::of(patch, tolerance));
+            }
             for coedge in face.loops.iter().flatten() {
                 beside.entry(coedge.edge).or_default().push(face.surface);
             }
@@ -36,7 +46,9 @@ pub(super) fn halved_beside_patches(body: &Body, samples: &mut Samples, toleranc
         }
     }
     for (id, surfaces) in beside {
-        let patches: Vec<&Bends> = surfaces.iter().map(|surface| &patches[surface]).collect();
+        let patches: Vec<&Bends> = (surfaces.iter())
+            .filter_map(|surface| patches[surface].as_ref())
+            .collect();
         halve(body, samples, id, &patches, tolerance);
     }
 }
@@ -59,6 +71,8 @@ fn halve(body: &Body, samples: &mut Samples, id: EdgeId, patches: &[&Bends], tol
         marks.push(first + way);
         run.push(run[0]);
     }
+    let left = Cell::new(STRETCHES);
+    let first = samples.count();
     let mut halved = Vec::new();
     for (pair, marks) in run.windows(2).zip(marks.windows(2)) {
         halved.push(pair[0]);
@@ -69,24 +83,27 @@ fn halve(body: &Body, samples: &mut Samples, id: EdgeId, patches: &[&Bends], tol
             Curve::Line(_) => ends[0].lerp(ends[1], (at - from) / (to - from)),
             _ => curve.point(at),
         };
-        for at in within(curve, [from, to], &point, patches, tolerance) {
+        for at in within(curve, [from, to], &point, patches, (tolerance, &left)) {
             halved.push(samples.added(point(at)));
         }
     }
-    if edge.ends.is_some() {
+    if left.get() == 0 {
+        samples.points.truncate(first);
+        halved.clear();
+    } else if edge.ends.is_some() {
         halved.extend(run.last());
     }
     samples.edges[id.0 as usize] = halved;
 }
 
 /// The places a stretch is cut at, in order: the knots of a free-form curve,
-/// then as many halves as it takes.
+/// then as many halves as it takes, each looked at taken off those `left`.
 fn within(
     curve: &Curve,
     [from, to]: [f64; 2],
     point: &dyn Fn(f64) -> DVec3,
     patches: &[&Bends],
-    tolerance: f64,
+    (tolerance, left): (f64, &Cell<usize>),
 ) -> Vec<f64> {
     let mut cuts = vec![from];
     if let Curve::Spline(spline) = curve {
@@ -98,11 +115,15 @@ fn within(
     }
     cuts.push(to);
     let done = |from: f64, to: f64| {
+        left.set(left.get().saturating_sub(1));
+        if left.get() == 0 {
+            return true;
+        }
         let ends = [from, to].map(point);
         straight(point, from, to, tolerance)
             && patches.iter().all(|bends| {
                 let [from, to] = ends.map(|end| bends.patch.parameters(end));
-                bends.cells(from, to) <= 1.0
+                bends.holds(from, to)
             })
     };
     let mut places = Vec::new();
