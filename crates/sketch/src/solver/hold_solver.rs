@@ -116,9 +116,8 @@ impl Sketch {
                 &mut entry,
             );
             for equation in entry.drain(..) {
-                for (point, pulled) in pulled.iter_mut().enumerate() {
-                    *pulled |= equation.gradient[point * 2].abs() > 1e-12
-                        || equation.gradient[point * 2 + 1].abs() > 1e-12;
+                for point in equation.columns.points() {
+                    pulled[point] |= equation.pushes(point);
                 }
                 equation.recycle();
             }

@@ -2,9 +2,9 @@ use glam::DVec2;
 
 use crate::arc::ArcId;
 use crate::constraints::{Constraint, DimensionTarget};
-use crate::equation::{Equation, Row, row_at};
+use crate::equation::{Equation, Row, row_at, write};
 use crate::precision::{self, SOLVED};
-use crate::rigid::{Block, ownership, rigidify};
+use crate::rigid::{Block, Movement};
 use crate::sketch::{PointId, SegmentId, Sketch};
 mod angle_solver;
 mod arc_solver;
@@ -18,6 +18,8 @@ mod polish;
 mod stall;
 mod symmetry_solver;
 mod tangent_solver;
+#[cfg(test)]
+pub(crate) mod visits;
 
 /// How the solve went.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -66,11 +68,16 @@ impl Sketch {
     /// same order, same number of steps — which is what lets a part be rebuilt
     /// identically by replaying its history.
     pub fn solve(&mut self, millimeters_per_unit: f64) -> SolveOutcome {
-        if self.equations(millimeters_per_unit).is_empty() {
+        let scale = self.drawing_size();
+        let (pinned, mut entry) = (self.pinned_points(), Vec::new());
+        let asks_nothing = (0..self.equation_count()).all(|index| {
+            self.any_equation(index, millimeters_per_unit, scale, &pinned, &mut entry);
+            entry.is_empty()
+        });
+        if asks_nothing {
             return SolveOutcome::Nothing;
         }
 
-        let scale = self.drawing_size();
         let small_already = precision::collapsed_reaches(self, scale);
         let mut outcome = SolveOutcome::Residual;
         let mut before = f64::INFINITY;
@@ -154,12 +161,11 @@ impl Sketch {
     /// is what lets a part be rebuilt identically by replaying its history.
     fn sweeps(&mut self, millimeters_per_unit: f64, scale: f64, blocks: &[Block]) -> SolveOutcome {
         let pinned = self.pinned_points();
-        let owner = ownership(blocks, self.points().len());
 
-        // Both buffers have the same size on every turn, so the sweep owns them
+        // The buffers have the same size on every turn, so the sweep owns them
         // rather than asking for them again on each correction. The gradients
         // are handed back to the same end, one equation at a time.
-        let mut moves = vec![DVec2::ZERO; self.points().len()];
+        let mut movement = Movement::new(blocks, self.points().len());
         let mut entry: Vec<Equation> = Vec::new();
         let pulled = self.pulled_elsewhere(millimeters_per_unit, scale, &pinned);
 
@@ -167,6 +173,8 @@ impl Sketch {
         let mut worst: f64 = f64::INFINITY;
         for iteration in 1..=MAX_ITERATIONS {
             worst = 0.0;
+            #[cfg(test)]
+            let _sweep = visits::a_sweep();
             for index in 0..self.equation_count() {
                 let held_alone = self.held_alone(index, &pinned, &pulled);
                 self.any_equation(index, millimeters_per_unit, scale, &pinned, &mut entry);
@@ -189,29 +197,7 @@ impl Sketch {
                     }
                     // Move along the gradient just far enough to cancel the error.
                     let step = -equation.error / norm;
-                    for (point, delta) in moves.iter_mut().enumerate() {
-                        *delta = match pinned[point] {
-                            true => DVec2::ZERO,
-                            false => DVec2::new(
-                                equation.gradient[point * 2] * step,
-                                equation.gradient[point * 2 + 1] * step,
-                            ),
-                        };
-                    }
-                    rigidify(self.points(), &mut moves, blocks, &owner, &pinned, scale);
-
-                    for (point, delta) in moves.iter().copied().enumerate() {
-                        self.translate_point(PointId(point), delta);
-                    }
-                    // And the sizes of the circles, which are unknowns of the
-                    // same system.
-                    for circle in 0..self.circles().len() {
-                        let column = self.points().len() * 2 + circle;
-                        let delta = equation.gradient[column] * step;
-                        if delta != 0.0 {
-                            self.grow_circle(crate::sketch::CircleId(circle), delta);
-                        }
-                    }
+                    movement.make(self, equation, step, &pinned, scale);
                 }
                 for equation in entry.drain(..) {
                     equation.recycle();
@@ -252,18 +238,17 @@ impl Sketch {
             self.any_equation(index, millimeters_per_unit, scale, &pinned, &mut entry);
             for equation in entry.drain(..) {
                 if equation.off_by(scale) < SOLVED {
+                    equation.recycle();
                     continue;
                 }
                 off = true;
                 hot.push(
-                    (0..self.points().len())
-                        .filter(|point| {
-                            equation.gradient[point * 2].abs() > 1e-12
-                                || equation.gradient[point * 2 + 1].abs() > 1e-12
-                        })
+                    (equation.columns.points())
+                        .filter(|point| equation.pushes(*point))
                         .map(PointId)
                         .collect(),
                 );
+                equation.recycle();
             }
             if !off {
                 continue;
@@ -362,10 +347,23 @@ impl Sketch {
 
     /// How far off the drawing is, as a fraction of its own size.
     pub(crate) fn worst_error(&self, millimeters_per_unit: f64, scale: f64) -> f64 {
-        self.equations(millimeters_per_unit)
-            .iter()
-            .map(|equation| equation.off_by(scale))
-            .fold(0.0, f64::max)
+        let (pinned, drawing_size) = (self.pinned_points(), self.drawing_size());
+        let mut entry: Vec<Equation> = Vec::new();
+        let mut worst: f64 = 0.0;
+        for index in 0..self.equation_count() {
+            self.any_equation(
+                index,
+                millimeters_per_unit,
+                drawing_size,
+                &pinned,
+                &mut entry,
+            );
+            for equation in entry.drain(..) {
+                worst = worst.max(equation.off_by(scale));
+                equation.recycle();
+            }
+        }
+        worst
     }
 
     /// How many unknowns the drawing has: two per point, plus the size of each
@@ -485,9 +483,10 @@ impl Sketch {
             Row::Arc(at) => self.arc_equation(ArcId(at), pinned, into),
             Row::Ellipse(at) => self.ellipse_equation(crate::ellipse::EllipseId(at), pinned, into),
             Row::Kept(at) => self.kept_equation(at, pinned, into),
-            Row::Dimension(at) => {
-                into.extend(self.equation(at, millimeters_per_unit, drawing_size, pinned))
-            }
+            Row::Dimension(at) => write(
+                self.equation(at, millimeters_per_unit, drawing_size, pinned),
+                into,
+            ),
         }
     }
 
@@ -502,10 +501,10 @@ impl Sketch {
 
         match constraint {
             Constraint::Perpendicular { first, second } => {
-                into.extend(self.direction_equation(first, second, true))
+                write(self.direction_equation(first, second, true), into)
             }
             Constraint::Parallel { first, second } => {
-                into.extend(self.direction_equation(first, second, false))
+                write(self.direction_equation(first, second, false), into)
             }
             Constraint::Equal { first, second } => {
                 into.extend(self.equal_length_equation(first, second))
@@ -546,12 +545,7 @@ impl Sketch {
         }
 
         for equation in &mut into[written..] {
-            for (point, pinned) in pinned.iter().enumerate() {
-                if *pinned {
-                    equation.gradient[point * 2] = 0.0;
-                    equation.gradient[point * 2 + 1] = 0.0;
-                }
-            }
+            equation.pin(pinned);
         }
     }
 
@@ -774,12 +768,7 @@ impl Sketch {
         };
 
         // A pinned coordinate cannot absorb any correction.
-        for (point, pinned) in pinned.iter().enumerate() {
-            if *pinned {
-                equation.gradient[point * 2] = 0.0;
-                equation.gradient[point * 2 + 1] = 0.0;
-            }
-        }
+        equation.pin(pinned);
         Some(equation)
     }
 
@@ -789,48 +778,6 @@ impl Sketch {
         let mut equation = Equation::new(self.variables());
         equation.error = self.circles().get(circle.0)?.radius - target;
         equation.add_radius(column, 1.0);
-        Some(equation)
-    }
-
-    fn length_equation(&self, a: PointId, b: PointId, target: f64) -> Option<Equation> {
-        let span = self.point(b) - self.point(a);
-        let length = span.length();
-        if length < 1e-9 {
-            return None;
-        }
-        let direction = span / length;
-
-        let mut equation = Equation::new(self.variables());
-        equation.error = length - target;
-        equation.add(b, direction);
-        equation.add(a, -direction);
-        Some(equation)
-    }
-
-    /// The gap between two points along one axis, which is what a horizontal or
-    /// vertical dimension on a slanted trait holds.
-    ///
-    /// Only the movement along that axis matters: the points stay free to slide
-    /// across it, which is exactly what makes such a dimension weaker than a
-    /// length — and the reason both can sit on the same trait.
-    fn projected_equation(
-        &self,
-        from: PointId,
-        to: PointId,
-        axis: crate::constraints::SketchAxis,
-        target: f64,
-    ) -> Option<Equation> {
-        if from.0 >= self.points().len() || to.0 >= self.points().len() {
-            return None;
-        }
-        let direction = axis.direction();
-        let gap = (self.point(to) - self.point(from)).dot(direction);
-        let sign = if gap < 0.0 { -1.0 } else { 1.0 };
-
-        let mut equation = Equation::new(self.variables());
-        equation.error = gap.abs() - target;
-        equation.add(to, direction * sign);
-        equation.add(from, -direction * sign);
         Some(equation)
     }
 }

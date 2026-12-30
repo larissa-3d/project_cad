@@ -190,14 +190,11 @@ impl Sketch {
         let held = self
             .held_arc_size(id)
             .and_then(|radius| self.arc_radius_equation(id, radius));
-        for mut equation in std::iter::once(equation).chain(held) {
-            for (point, pinned) in pinned.iter().enumerate() {
-                if *pinned {
-                    equation.gradient[point * 2] = 0.0;
-                    equation.gradient[point * 2 + 1] = 0.0;
-                }
-            }
-            into.push(equation);
+        let written = into.len();
+        into.push(equation);
+        into.extend(held);
+        for equation in &mut into[written..] {
+            equation.pin(pinned);
         }
     }
 

@@ -40,6 +40,8 @@ impl Sketch {
     /// Takes the correction away from the sizes of the circles held while a
     /// rule lands: a pin speaks of a point, and a circle's size is not one.
     pub(crate) fn hold_sizes(&self, equation: &mut Equation) {
+        #[cfg(test)]
+        crate::solver::visits::correcting(self.held.sizes.len());
         for circle in &self.held.sizes {
             if let Some(column) = self.radius_column(*circle) {
                 equation.gradient[column] = 0.0;

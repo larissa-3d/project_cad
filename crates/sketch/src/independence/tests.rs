@@ -36,11 +36,11 @@ const POINTS: usize = 2;
 const UNKNOWNS: usize = POINTS * 2;
 
 fn saying(gradient: [f64; UNKNOWNS]) -> Equation {
-    Equation {
-        error: 0.0,
-        angular: false,
-        gradient: gradient.to_vec(),
+    let mut equation = Equation::new(UNKNOWNS);
+    for (point, slopes) in gradient.chunks(2).enumerate() {
+        equation.add(PointId(point), DVec2::from_slice(slopes));
     }
+    equation
 }
 
 fn dot(a: &[f64], b: &[f64]) -> f64 {

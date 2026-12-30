@@ -21,7 +21,7 @@ impl Sketch {
             } => self.circle_tangent_equations(circle, segment, at, into),
             Constraint::ArcTangent {
                 arc, segment, at, ..
-            } => into.extend(self.arc_tangent_equations(arc, segment, at)),
+            } => self.arc_tangent_equations(arc, segment, at, into),
             Constraint::EllipseTangent {
                 ellipse,
                 segment,

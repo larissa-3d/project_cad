@@ -1,7 +1,9 @@
-//! How far a point stands from the line of a trait.
+//! How far a point stands from another, along an axis or not, and from the line
+//! of a trait.
 
 use glam::DVec2;
 
+use crate::constraints::SketchAxis;
 use crate::equation::Equation;
 use crate::sketch::{PointId, SegmentId, Sketch};
 
@@ -41,6 +43,48 @@ impl Sketch {
         equation.add(point, gradient(d_cross_point, DVec2::ZERO) * sign);
         equation.add(segment.start, gradient(d_cross_start, -unit) * sign);
         equation.add(segment.end, gradient(d_cross_end, unit) * sign);
+        Some(equation)
+    }
+
+    pub(super) fn length_equation(&self, a: PointId, b: PointId, target: f64) -> Option<Equation> {
+        let span = self.point(b) - self.point(a);
+        let length = span.length();
+        if length < 1e-9 {
+            return None;
+        }
+        let direction = span / length;
+
+        let mut equation = Equation::new(self.variables());
+        equation.error = length - target;
+        equation.add(b, direction);
+        equation.add(a, -direction);
+        Some(equation)
+    }
+
+    /// The gap between two points along one axis, which is what a horizontal or
+    /// vertical dimension on a slanted trait holds.
+    ///
+    /// Only the movement along that axis matters: the points stay free to slide
+    /// across it, which is exactly what makes such a dimension weaker than a
+    /// length — and the reason both can sit on the same trait.
+    pub(super) fn projected_equation(
+        &self,
+        from: PointId,
+        to: PointId,
+        axis: SketchAxis,
+        target: f64,
+    ) -> Option<Equation> {
+        if from.0 >= self.points().len() || to.0 >= self.points().len() {
+            return None;
+        }
+        let direction = axis.direction();
+        let gap = (self.point(to) - self.point(from)).dot(direction);
+        let sign = if gap < 0.0 { -1.0 } else { 1.0 };
+
+        let mut equation = Equation::new(self.variables());
+        equation.error = gap.abs() - target;
+        equation.add(to, direction * sign);
+        equation.add(from, -direction * sign);
         Some(equation)
     }
 }

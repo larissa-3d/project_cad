@@ -50,8 +50,9 @@ Back to the [crate page](README.md).
 | The solver | `sketch/src/solver.rs` | `solve(millimeters_per_unit)` → `SolveOutcome` |
 | Laying a tangency with the point where the two touch, and taking both away | `sketch/src/sketch/tangency.rs` | `add_tangency`, `add_ellipse_tangency`, `laid_as_a_tangency`, `erased_as_a_tangency` |
 | Whether a tangency's contact has slid off its segment | `sketch/src/sketch/tangency.rs` | `Sketch::has_a_flipped_tangent` |
-| One equation of the system, linearised around the drawing's current shape | `sketch/src/equation.rs` | `Equation` |
-| The blocks that keep their shape while the rest of the drawing settles | `sketch/src/rigid.rs` | `Block`, `rigidify`, `ownership` |
+| One equation of the system, linearised around the drawing's current shape, and the points and sizes it touches | `sketch/src/equation.rs` | `Equation`, `Columns` |
+| The blocks that keep their shape while the rest of the drawing settles | `sketch/src/rigid.rs` | `Block`, `ownership`, `weld` |
+| What one correction moves: the points its equation touches, and the blocks they reach | `sketch/src/rigid.rs` | `Movement`, `carry` |
 | What a set of equations holds, and what it leaves free | `sketch/src/independence.rs` | `rank`, `null_space`, `is_dependent` |
 | How much of a drawing is already decided, each answer read once per state of the drawing | `sketch/src/settled.rs`, `sketch/src/sketch/settled_cache.rs` | `Freedom`, `freedom`, `grips_left_free`, `holds_a_drawing`, `is_fully_constrained`, `settled_points`; `print_of_what_is_read` |
 | Work plane, going 2D ↔ 3D | `sketch/src/plane.rs` | `WorkPlane::to_world`, `to_local`, `ray_intersection`, `kind`, `near_side`, `from_face`, `up_facing` |

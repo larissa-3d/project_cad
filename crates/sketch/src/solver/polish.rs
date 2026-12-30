@@ -85,6 +85,8 @@ impl Sketch {
     fn newton_step(&mut self, millimeters_per_unit: f64, scale: f64) -> bool {
         let pinned = self.pinned_points();
         let pulled = self.pulled_elsewhere(millimeters_per_unit, scale, &pinned);
+        #[cfg(test)]
+        super::visits::a_newton_step();
         let mut equations: Vec<Equation> = Vec::new();
         for index in 0..self.equation_count() {
             let written = equations.len();

@@ -130,6 +130,14 @@ nothing moves any more. Points laid on the origin never move. The process is
 deterministic — same drawing, same order, same number of iterations — which is
 what allows rebuilding a part identically by replaying its history.
 
+A correction goes through only what its equation touches: its points, the
+circles whose size it changes, and the blocks those points reach (*What the
+change need not deform*, below). What stands apart costs it nothing, however
+large the drawing (#1473). So an equation is written through `add` and
+`add_radius`, which note what they touch: a column written straight into
+`gradient` would be neither corrected nor cleared. Every equation is still read
+at every sweep, and the error is still the worst of the whole drawing.
+
 If the values contradict one another, the solver stops at the end of its
 iteration quota and says so, instead of stopping silently on one of them.
 
