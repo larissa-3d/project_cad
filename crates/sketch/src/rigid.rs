@@ -7,6 +7,8 @@
 use glam::DVec2;
 
 use crate::sketch::{PointId, Sketch};
+#[cfg(test)]
+use crate::solver::visits;
 
 /// Which block answers for each point: the first one holding it. A point two
 /// blocks share is the hinge between them, and only its own block moves it.
@@ -50,8 +52,12 @@ pub(crate) fn rigidify(
     pinned: &[bool],
     scale: f64,
 ) {
+    #[cfg(test)]
+    visits::correcting(blocks.len());
     for (index, block) in blocks.iter().enumerate() {
         let held = |point: &PointId| pinned[point.0] || owner[point.0] != Some(index);
+        #[cfg(test)]
+        visits::correcting(block.points.len());
         let hinges = block.points.iter().filter(|point| held(point)).count();
 
         let followed = |point: &PointId| hinges == 0 || held(point);
@@ -61,6 +67,8 @@ pub(crate) fn rigidify(
         } as f64;
         let mut center = DVec2::ZERO;
         let mut carried = DVec2::ZERO;
+        #[cfg(test)]
+        visits::correcting(block.points.len());
         for point in block.points.iter().filter(|point| followed(point)) {
             center += positions[point.0];
             carried += moves[point.0];
@@ -68,6 +76,8 @@ pub(crate) fn rigidify(
         let (center, carried) = (center / share, carried / share);
 
         let (mut torque, mut spread) = (0.0, 0.0);
+        #[cfg(test)]
+        visits::correcting(block.points.len());
         for point in &block.points {
             if hinges > 1 && !held(point) {
                 continue;
@@ -82,6 +92,8 @@ pub(crate) fn rigidify(
         let turn = if spread > flat { torque / spread } else { 0.0 };
         // A tangent, not an angle: laid on the perpendicular it stretches every arm.
         let spin = DVec2::from_angle(turn.atan());
+        #[cfg(test)]
+        visits::correcting(block.points.len());
         for point in &block.points {
             if held(point) {
                 continue;

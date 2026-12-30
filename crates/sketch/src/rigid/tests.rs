@@ -23,6 +23,13 @@ fn block_of(points: usize) -> Block {
     }
 }
 
+/// One block of every point, none of them pinned.
+fn carried(positions: &[DVec2], moves: &mut [DVec2], owner: &[Option<usize>], scale: f64) {
+    let blocks = [block_of(positions.len())];
+    let pinned = vec![false; positions.len()];
+    rigidify(positions, moves, &blocks, owner, &pinned, scale);
+}
+
 #[test]
 fn a_block_held_by_two_hinges_turns_as_far_as_both_of_them_ask() {
     let positions = square();
@@ -35,14 +42,7 @@ fn a_block_held_by_two_hinges_turns_as_far_as_both_of_them_ask() {
     moves[1] = turned(positions[1]) - positions[1];
     let owner = vec![Some(1), Some(1), Some(0), Some(0)];
 
-    rigidify(
-        &positions,
-        &mut moves,
-        &[block_of(4)],
-        &owner,
-        &[false; 4],
-        10.0,
-    );
+    carried(&positions, &mut moves, &owner, 10.0);
 
     for rank in [2, 3] {
         let landed = positions[rank] + moves[rank];
@@ -65,14 +65,7 @@ fn a_block_held_by_one_hinge_follows_it_and_keeps_its_shape() {
     moves[0] = DVec2::new(3.0, 0.0);
     let owner = vec![Some(1), Some(0), Some(0), Some(0)];
 
-    rigidify(
-        &positions,
-        &mut moves,
-        &[block_of(4)],
-        &owner,
-        &[false; 4],
-        10.0,
-    );
+    carried(&positions, &mut moves, &owner, 10.0);
 
     assert_eq!(
         moves[0],
@@ -100,14 +93,7 @@ fn a_block_turns_whatever_the_units_of_the_drawing_are() {
     moves[1] = turned(positions[1]) - positions[1];
     let owner = vec![Some(1), Some(1), Some(0), Some(0)];
 
-    rigidify(
-        &positions,
-        &mut moves,
-        &[block_of(4)],
-        &owner,
-        &[false; 4],
-        side,
-    );
+    carried(&positions, &mut moves, &owner, side);
 
     for rank in [2, 3] {
         let landed = positions[rank] + moves[rank];

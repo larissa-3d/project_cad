@@ -6,6 +6,8 @@ use std::cell::RefCell;
 use glam::DVec2;
 
 use crate::sketch::PointId;
+#[cfg(test)]
+use crate::solver::visits;
 
 /// Which family a row of the system belongs to.
 ///
@@ -81,6 +83,8 @@ impl Equation {
             .with(|spare| spare.borrow_mut().pop())
             .unwrap_or_default();
         gradient.clear();
+        #[cfg(test)]
+        visits::reading(variables - gradient.len());
         gradient.resize(variables, 0.0);
         Self {
             error: 0.0,
@@ -122,6 +126,8 @@ impl Equation {
     /// What a rule holding a point on a curve asks: the point follows the
     /// curve, and never the other way round.
     pub(crate) fn hold_to(&mut self, point: PointId) {
+        #[cfg(test)]
+        visits::correcting(self.gradient.len());
         for (column, gradient) in self.gradient.iter_mut().enumerate() {
             if column != point.0 * 2 && column != point.0 * 2 + 1 {
                 *gradient = 0.0;
@@ -151,6 +157,8 @@ impl Equation {
     }
 
     pub(crate) fn norm_squared(&self) -> f64 {
+        #[cfg(test)]
+        visits::correcting(self.gradient.len());
         self.gradient.iter().map(|value| value * value).sum()
     }
 }

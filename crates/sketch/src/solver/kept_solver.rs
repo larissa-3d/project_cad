@@ -37,6 +37,8 @@ impl Sketch {
         if let Some(from) = line.from {
             equation.add(from, -line.normal);
         }
+        #[cfg(test)]
+        super::visits::reading(pinned.len());
         for (point, pinned) in pinned.iter().enumerate() {
             if *pinned {
                 equation.gradient[point * 2] = 0.0;

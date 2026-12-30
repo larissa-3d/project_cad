@@ -18,6 +18,8 @@ mod polish;
 mod stall;
 mod symmetry_solver;
 mod tangent_solver;
+#[cfg(test)]
+pub(crate) mod visits;
 
 /// How the solve went.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -167,6 +169,8 @@ impl Sketch {
         let mut worst: f64 = f64::INFINITY;
         for iteration in 1..=MAX_ITERATIONS {
             worst = 0.0;
+            #[cfg(test)]
+            let _sweep = visits::a_sweep();
             for index in 0..self.equation_count() {
                 let held_alone = self.held_alone(index, &pinned, &pulled);
                 self.any_equation(index, millimeters_per_unit, scale, &pinned, &mut entry);
@@ -189,6 +193,8 @@ impl Sketch {
                     }
                     // Move along the gradient just far enough to cancel the error.
                     let step = -equation.error / norm;
+                    #[cfg(test)]
+                    visits::correcting(moves.len());
                     for (point, delta) in moves.iter_mut().enumerate() {
                         *delta = match pinned[point] {
                             true => DVec2::ZERO,
@@ -200,11 +206,15 @@ impl Sketch {
                     }
                     rigidify(self.points(), &mut moves, blocks, &owner, &pinned, scale);
 
+                    #[cfg(test)]
+                    visits::correcting(moves.len());
                     for (point, delta) in moves.iter().copied().enumerate() {
                         self.translate_point(PointId(point), delta);
                     }
                     // And the sizes of the circles, which are unknowns of the
                     // same system.
+                    #[cfg(test)]
+                    visits::correcting(self.circles().len());
                     for circle in 0..self.circles().len() {
                         let column = self.points().len() * 2 + circle;
                         let delta = equation.gradient[column] * step;
@@ -546,6 +556,8 @@ impl Sketch {
         }
 
         for equation in &mut into[written..] {
+            #[cfg(test)]
+            visits::reading(pinned.len());
             for (point, pinned) in pinned.iter().enumerate() {
                 if *pinned {
                     equation.gradient[point * 2] = 0.0;
@@ -774,6 +786,8 @@ impl Sketch {
         };
 
         // A pinned coordinate cannot absorb any correction.
+        #[cfg(test)]
+        visits::reading(pinned.len());
         for (point, pinned) in pinned.iter().enumerate() {
             if *pinned {
                 equation.gradient[point * 2] = 0.0;
