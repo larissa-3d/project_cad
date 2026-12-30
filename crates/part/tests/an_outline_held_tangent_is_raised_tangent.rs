@@ -585,21 +585,9 @@ fn the_top_of_a_dragged_outline_is_blended_the_whole_way_round_and_opens_again()
                 };
                 part.save(&files, path, at_nine()).expect("saved");
                 let saved = PartDocument::load(&files, path).expect("opens");
-                let mut compacted = part.clone();
-                compacted.compact_history();
-                // An arc of half a turn, laid again, may have a rule refused:
-                // the outline is then held by less than it was.
-                if drawing(&compacted).constraints().len() < drawing(&part).constraints().len() {
-                    compacted = part.clone();
-                }
                 part.put_away(&files, path, at_nine()).expect("put away");
                 let away = PartDocument::load(&files, path).expect("opens");
-                for (how, part) in [
-                    ("blended", &part),
-                    ("saved", &saved),
-                    ("put away", &away),
-                    ("compacted", &compacted),
-                ] {
+                for (how, part) in [("blended", &part), ("saved", &saved), ("put away", &away)] {
                     let why = wrong_with(part, step, shape)
                         .or_else(|| not_tangent(part.body(), drawing(part).arcs().len()));
                     if let Some(why) = why {

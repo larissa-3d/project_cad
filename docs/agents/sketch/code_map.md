@@ -39,7 +39,7 @@ Back to the [crate page](README.md).
 | Where a dragged point can go without its shape turning | `sketch/src/sketch/settling/give.rs` | `Give`, `give_of` |
 | The kept lines as rows of the solver | `sketch/src/solver/kept_solver.rs` | `kept_equations`, `kept_row` |
 | The way-up guard of a drawing that settles, and the turn back that breaks nothing the settle made true | `sketch/src/solver/orientation.rs`, `orientation/turning_back.rs` | `orientations`, `rotation_gauges`, `hold_orientations` |
-| An arc and a trait held tangent at a shared end, set truly tangent once an operation has settled | `sketch/src/solver/squaring.rs` | `Sketch::square_tangent_ends` |
+| A copy of a drawing whose arcs and traits held tangent meet truly tangent at the ends they share | `sketch/src/solver/squaring.rs` | `Sketch::squared_along` |
 | When a sweep of the solver has stopped getting anywhere | `sketch/src/solver/stall.rs` | `Stall::stalled` |
 | A point held keeping its place along what holds it through a gesture | `sketch/src/sketch/settling/share.rs` | `Sketch::shares`, `keep_shares` |
 | A side or a curve pulled: across or along, what a press takes hold of | `sketch/src/pulling.rs` | `Sketch::pulled_at`, `side_drag`, `curve_drag`, `SideDrag`, `CurveDrag` |

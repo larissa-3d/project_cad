@@ -187,6 +187,8 @@ impl PartState {
             Some(VolumeState::SeeThrough) => {
                 if !tool.is_empty() {
                     let body = tool.clone();
+                    // A step tried again on another drawing has one ghost.
+                    self.showing.ghosts.retain(|ghost| ghost.step != step);
                     self.showing.ghosts.push(Ghost { step, body });
                 }
                 mode == ExtrusionMode::Cut

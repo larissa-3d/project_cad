@@ -194,8 +194,8 @@ pub(super) const GEOMETRY_ENTRY: &str = "geometry.json";
 /// rounding away (#1419).
 /// 72: a distance from a point to a trait changes fewer sizes nobody typed, so a
 /// drawing replayed may stand elsewhere (#1439).
-/// 73: an outline held tangent is set square at its shared ends after each
-/// operation, so a drawing replayed stands a hair elsewhere (#1407).
+/// 73: an outline held tangent is raised and turned from a copy of its drawing
+/// set square at its shared ends, so its matter stands a hair elsewhere (#1407).
 ///
 /// Since #1196 a part may stand on a STEP file, so every change of the STEP
 /// reader that alters what it gives for a file it already read bumps it too.

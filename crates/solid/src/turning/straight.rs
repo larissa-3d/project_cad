@@ -107,7 +107,15 @@ impl Straight {
         let tolerance = turn.resolution.max(scale.hair());
         let mut laid = levels::laid(&read, &straight_runs, tolerance)?;
         slivers::cut_short(&mut laid, &rings, tolerance, &bent);
-        let bends = bends::laid(&mut laid, &raw, &arcs, &runs, turn.on_the_axis, tolerance)?;
+        let bends = bends::laid(
+            &mut laid,
+            &raw,
+            &arcs,
+            &runs,
+            turn.on_the_axis,
+            tolerance,
+            scale.eps(),
+        )?;
 
         let mut kept: Vec<Vec<usize>> = rings
             .iter()

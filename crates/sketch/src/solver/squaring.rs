@@ -1,4 +1,5 @@
-//! An outline held tangent, set truly tangent once an operation has settled.
+//! An outline held tangent, set truly tangent on a copy of its drawing, for the
+//! matter to be made from.
 //!
 //! An arc brushes a line when its centre stands one radius away. Where the
 //! arc's end is also the line's, that is a double root: a gap `g` left by the
@@ -7,11 +8,18 @@
 //! way — the shared end stands square under the centre — the same tangency is
 //! a single root, and a few Newton steps close it.
 //!
-//! It is a pass of its own rather than the solver's row: put in every solve,
-//! that row lands other drawings elsewhere (#1407).
+//! The drawing itself stays as the solver leaves it: once the end stands square,
+//! the solver's own row has no slope left, so the drawing would read as freer
+//! than it is and take a value too many (#1407).
 
 use crate::constraints::Constraint;
 use crate::equation::{Equation, Row};
+use std::collections::BTreeSet;
+
+use super::SETTLED_ALREADY;
+use crate::corner_cut::CutSide;
+use crate::element::Element;
+use crate::naming::CurveId;
 use crate::precision::SOLVED;
 use crate::sketch::{PointId, SegmentId, Sketch};
 
@@ -46,13 +54,51 @@ struct Reading {
     pulled: Vec<bool>,
 }
 
+/// The figures of a drawing: which one each entry of the system belongs to,
+/// and which one each unknown does, when an entry speaks of it.
+struct Figures {
+    of_row: Vec<usize>,
+    of_unknown: Vec<Option<usize>>,
+}
+
 impl Sketch {
-    /// Sets each end an arc shares with a line it is held tangent to square
-    /// under the arc's centre. A drawing whose ends all are is not touched, nor
-    /// is what nothing ties to one that is not; and a figure is left as it
-    /// stood when squaring it would break a rule or a value, or move a point
-    /// further than the solve can have left it.
-    pub fn square_tangent_ends(&mut self, millimeters_per_unit: f64) {
+    /// A copy of the drawing where each end an arc shares with a line it is
+    /// held tangent to stands square under the arc's centre, in the figures
+    /// the curves named belong to. Nothing when no such end is off square, or
+    /// when none of those figures could be squared: one is left as it stands
+    /// when squaring it would break a rule or a value, or move a point further
+    /// than the solve can have left it.
+    ///
+    /// A figure is squared alone, so it comes out the same to the bit whatever
+    /// other curves are named with its own.
+    pub fn squared_along(
+        &self,
+        curves: &BTreeSet<CurveId>,
+        millimeters_per_unit: f64,
+    ) -> Option<Self> {
+        let mut squared = self.clone();
+        let unknowns = self.unknowns_of(curves);
+        squared
+            .square_figures(millimeters_per_unit, |figures| {
+                let figure = |unknown: &usize| figures.of_unknown[*unknown];
+                unknowns.iter().filter_map(figure).collect()
+            })
+            .then_some(squared)
+    }
+
+    #[cfg(test)]
+    fn square_tangent_ends(&mut self, millimeters_per_unit: f64) {
+        self.square_figures(millimeters_per_unit, |figures| {
+            figures.of_row.iter().copied().collect()
+        });
+    }
+
+    /// Squares the figures `asked` for, and says whether one was.
+    fn square_figures(
+        &mut self,
+        millimeters_per_unit: f64,
+        asked: impl Fn(&Figures) -> BTreeSet<usize>,
+    ) -> bool {
         let ends = self.shared_ends();
         let scale = self.drawing_size();
         let off: Vec<&SharedEnd> = ends
@@ -61,7 +107,7 @@ impl Sketch {
             .filter(|end| self.gap(end) <= scale * FURTHEST)
             .collect();
         if off.is_empty() {
-            return;
+            return false;
         }
         let pinned = self.pinned_points();
         let reading = Reading {
@@ -70,23 +116,28 @@ impl Sketch {
             scale,
             pinned,
         };
-        let tied = self.tied_rows(&ends, &reading);
-        let mut done: Vec<usize> = Vec::new();
-        for end in off {
-            let figure = tied[end.row];
-            if done.contains(&figure) {
-                continue;
-            }
-            done.push(figure);
-            let rows: Vec<usize> = (0..tied.len()).filter(|row| tied[*row] == figure).collect();
-            let ends: Vec<&SharedEnd> = ends.iter().filter(|e| tied[e.row] == figure).collect();
-            self.square_figure(&rows, &ends, &reading);
+        let figures = self.figures(&ends, &reading);
+        let asked = asked(&figures);
+        let to_square: BTreeSet<usize> = (off.iter().map(|end| figures.of_row[end.row]))
+            .filter(|figure| asked.contains(figure))
+            .collect();
+        let mut squared = false;
+        for figure in to_square {
+            let rows: Vec<usize> = (0..figures.of_row.len())
+                .filter(|row| figures.of_row[*row] == figure)
+                .collect();
+            let ends: Vec<&SharedEnd> = (ends.iter())
+                .filter(|end| figures.of_row[end.row] == figure)
+                .collect();
+            squared |= self.square_figure(&rows, &ends, &reading);
         }
+        squared
     }
 
-    fn square_figure(&mut self, rows: &[usize], ends: &[&SharedEnd], reading: &Reading) {
+    /// Squares one figure, or puts it back as it stood and says no.
+    fn square_figure(&mut self, rows: &[usize], ends: &[&SharedEnd], reading: &Reading) -> bool {
         let before = self.places();
-        let (was, flipped) = (self.errors(reading), self.has_a_flipped_tangent());
+        let (was, flipped) = (self.errors(rows, reading), self.flipped(rows));
         let worst = |sketch: &Self| {
             let off = ends.iter().map(|end| sketch.off_square(end));
             off.fold(0.0, f64::max)
@@ -104,22 +155,73 @@ impl Sketch {
                     }
                 }
             }
-            if !self.stepped_along(&equations, reading.scale) || worst(self) <= SQUARE {
+            if !self.stepped_along(&equations, reading.scale) {
+                break;
+            }
+            // Two outlines laid on one place are told as one by the kernel only
+            // where their other rules are met as finely as the ends are square.
+            let settled = (self.errors(rows, reading).iter().zip(&was))
+                .all(|(is, was)| *is < SOLVED * SETTLED_ALREADY || *was >= SOLVED);
+            if settled && worst(self) <= SQUARE {
                 break;
             }
         }
         let furthest = (before.0.iter().zip(self.points()))
             .map(|(was, is)| was.distance(*is))
             .fold(0.0, f64::max);
-        let holds =
-            (self.errors(reading).iter().zip(&was)).all(|(is, was)| *is < SOLVED || is <= was);
+        let holds = (self.errors(rows, reading).iter().zip(&was))
+            .all(|(is, was)| *is < SOLVED || is <= was);
         let kept = worst(self) < started
             && furthest <= reading.scale * FURTHEST
             && holds
-            && (flipped || !self.has_a_flipped_tangent());
+            && self.flipped(rows).iter().all(|row| flipped.contains(row));
         if !kept {
             self.restore(&before);
         }
+        kept
+    }
+
+    /// The tangencies among these entries whose contact stands off its trait.
+    fn flipped(&self, rows: &[usize]) -> Vec<usize> {
+        let flips = |row: &usize| match self.row(*row) {
+            Row::Rule(at) => self.is_a_flipped_tangent(self.constraints()[at]),
+            _ => false,
+        };
+        rows.iter().copied().filter(flips).collect()
+    }
+
+    /// The unknowns these curves are drawn from.
+    fn unknowns_of(&self, curves: &BTreeSet<CurveId>) -> BTreeSet<usize> {
+        let mut points: Vec<PointId> = Vec::new();
+        let mut unknowns = BTreeSet::new();
+        for curve in curves {
+            let mut leans_on = |element| points.extend(self.points_it_leans_on(element));
+            match *curve {
+                CurveId::Segment(segment) => leans_on(Element::Segment(segment)),
+                CurveId::Arc(arc) => leans_on(Element::Arc(arc)),
+                CurveId::Ellipse(ellipse) => leans_on(Element::Ellipse(ellipse)),
+                CurveId::Circle(circle) => {
+                    leans_on(Element::Circle(circle));
+                    unknowns.extend(self.radius_column(circle));
+                }
+                CurveId::Corner(cut) => {
+                    let sides = self.corner_cuts().get(cut.0).map(|cut| cut.sides);
+                    for side in sides.into_iter().flatten() {
+                        leans_on(match side {
+                            CutSide::Trait(segment) => Element::Segment(segment),
+                            CutSide::Arc(arc) => Element::Arc(arc),
+                            CutSide::ArcOfEllipse(ellipse) => Element::Ellipse(ellipse),
+                        });
+                    }
+                }
+            }
+        }
+        unknowns.extend(
+            points
+                .iter()
+                .flat_map(|point| [point.0 * 2, point.0 * 2 + 1]),
+        );
+        unknowns
     }
 
     fn shared_ends(&self) -> Vec<SharedEnd> {
@@ -189,9 +291,9 @@ impl Sketch {
         }
     }
 
-    /// Which figure each entry of the system belongs to: two that speak of one
-    /// unknown are of the same, and so are those tied through others.
-    fn tied_rows(&self, ends: &[SharedEnd], reading: &Reading) -> Vec<usize> {
+    /// Two entries that speak of one unknown are of the same figure, and so are
+    /// those tied through others.
+    fn figures(&self, ends: &[SharedEnd], reading: &Reading) -> Figures {
         let ends: Vec<&SharedEnd> = ends.iter().collect();
         let mut tied: Vec<usize> = (0..self.equation_count()).collect();
         let mut speaks: Vec<Option<usize>> = vec![None; self.variables()];
@@ -216,16 +318,21 @@ impl Sketch {
                 equation.recycle();
             }
         }
-        (0..tied.len()).map(|row| root(&tied, row)).collect()
+        Figures {
+            of_row: (0..tied.len()).map(|row| root(&tied, row)).collect(),
+            of_unknown: (speaks.into_iter())
+                .map(|row| row.map(|row| root(&tied, row)))
+                .collect(),
+        }
     }
 
-    /// How far off each entry of the system stands, as the solver writes them.
-    fn errors(&self, reading: &Reading) -> Vec<f64> {
+    /// How far off each of these entries stands, as the solver writes them.
+    fn errors(&self, rows: &[usize], reading: &Reading) -> Vec<f64> {
         let mut entry = Vec::new();
-        (0..self.equation_count())
+        rows.iter()
             .map(|row| {
                 self.any_equation(
-                    row,
+                    *row,
                     reading.millimeters_per_unit,
                     reading.scale,
                     &reading.pinned,
