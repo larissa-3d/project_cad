@@ -239,3 +239,6 @@ impl Sketch {
             .collect()
     }
 }
+
+#[cfg(test)]
+mod tests;

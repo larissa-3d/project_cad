@@ -5,7 +5,7 @@
 //! - The drag itself is not slower to the hand —
 //!   `a_frame_of_a_drag_settles_in_no_more_sweeps`; what a dragged outline is
 //!   once dropped, and once raised, is held in
-//!   `crates/part/tests/an_outline_held_tangent_is_tangent_once_dragged.rs`
+//!   `crates/part/tests/an_outline_held_tangent_is_raised_tangent.rs`
 
 use glam::DVec2;
 
