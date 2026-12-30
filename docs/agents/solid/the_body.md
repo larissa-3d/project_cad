@@ -48,6 +48,17 @@ It can:
   loop with other runs; and, by a turn, any profile passing twice through one
   corner.
 
+## A free form behind a plane
+
+`Drawn::filled_behind` (`body/drawn/caps.rs`, #1469) clips the triangles and lays
+a flat, the cap, over the cut. Both triangles along a side cut it at one place to
+the bit, its ends taken in one order; a corner within `Scale::eps` of the plane is
+on it, and two such corners that near are made one, or a needle's two cuts could
+cross the outline by a few ulps. The sweep that cuts a face fills the outline; one
+it cannot follow stays open. A triangle lying on the plane gives way to the cap, so
+a flat of the body there is not named while it is cut along. An analytic body the
+kernel declines to cut is still clipped open.
+
 ## The body
 
 - **Geometry is canonical.** A plane keeps the point nearest the origin and a

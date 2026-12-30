@@ -20,7 +20,7 @@ pub enum NotExported {
     OfTriangles,
     #[error("a curve of the part cannot be written closely enough in a STEP file: use export_stl")]
     CurveNotHeld,
-    #[error("a B-spline surface or edge is not written in a STEP file yet: use export_stl")]
+    #[error("an edge of the part is a B-spline, not written in a STEP file yet: use export_stl")]
     OfFreeForm,
     #[error("the triangles do not cover the part at fineness {asked}: fineness {fits} does")]
     NotCovered {

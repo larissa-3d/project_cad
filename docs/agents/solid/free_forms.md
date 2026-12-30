@@ -8,8 +8,8 @@ Back to the [`larissa_solid` index](README.md).
 
 A face may lie on a `Surface::Spline`, an edge run along a `Curve::Spline`
 (#1406, the second step of #1266). No step makes either. A face on a patch is
-read from a STEP file (#1457), and not written to one (`Unwritten::FreeForm`);
-an edge along a free-form curve is neither. A face on one is bounded, and its body
+read from a STEP file (#1457) and written to one (#1469); an edge along a
+free-form curve is neither (`Unwritten::FreeForm`). A face on one is bounded, and its body
 boxed and weighed (#1415); a line meets it, and it is drawn (#1432). What is not
 there yet:
 
@@ -244,8 +244,8 @@ fan.
 and no curve of which is a free form, and `Declined::FreeForm` for any other.
 The boolean takes two `Analytic`s, so it cannot be asked of another body; a
 chamfer and a fillet ask for one before they read anything, since some of their
-ways never reach the boolean. A section falls back to the clipped drawing. A
-union with an empty body hands the body back as it is. The relation of a free
-form with any surface but itself, and its crossings with any curve, are
-`Unsupported` by their first arm: the STEP reader and the drawing ask them
-without the witness.
+ways never reach the boolean. A section is the clipped drawing, filled
+([`the_body.md`](the_body.md#a-free-form-behind-a-plane)). A union with an empty
+body hands the body back as it is. The relation of a free form with any surface
+but itself, and its crossings with any curve, are `Unsupported` by their first
+arm: the STEP reader and the drawing ask them without the witness.

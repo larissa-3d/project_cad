@@ -3,8 +3,8 @@
 Where the body, the exact kernel, the profile it is handed, the numbers of faces and edges, how surfaces meet, join and cut live, and the tests held on them.
 Back to the [crate page](README.md).
 
-- The matter as every crate above sees it: raised, turned, joined, cut, drawn, pointed at — the one
-  thing that leaves `larissa_solid`. It holds the exact kernel's body or, behind a plane the kernel
+- The matter as every crate above sees it: raised, turned, joined, cut, drawn, pointed at, all that
+  leaves `larissa_solid`. It holds the exact kernel's body or, behind a plane the kernel
   declines to cut along, a `Clipped` drawing of it that no step takes (`solid/src/body/section.rs`),
   and a step the kernel cannot make is declined (#579, #632)
   File: `solid/src/body.rs`
@@ -32,10 +32,10 @@ Back to the [crate page](README.md).
   Way in: `Body::triangles_with_normals`, `CornerNormals`, `smoothed`, `flat`
 - What is left of a body behind a plane, to look inside rather than to cut: an exact body cut by the
   kernel and closed by a true face on the plane, or, where the kernel declines, its triangles
-  clipped there as a `Clipped` drawing, open and no solid, which is not saved and no step takes; and
-  a face number's lookup through the solid it was clipped from
-  File: `solid/src/body/section.rs`
-  Way in: `Body::behind`, `in_front`, `parted`, `on_a_plane`, `Clipped`
+  clipped there as a `Clipped` drawing, not saved, which no step takes, open or, for a free form,
+  filled; a face is looked up in the solid it was clipped from
+  File: `solid/src/body/section.rs`, `body/drawn/caps.rs`
+  Way in: `Body::behind`, `in_front`, `parted`, `on_a_plane`, `Clipped`, `Cap`
 
 | What one is after | File | Way in |
 | --- | --- | --- |

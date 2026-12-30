@@ -146,12 +146,12 @@ impl Body {
     }
 
     /// Whether the body's surface leaves no hole: an exact solid's always, a
-    /// drawing clipped behind a plane's never, and a mesh's when every edge
-    /// of it is run by as many triangles one way as the other.
+    /// mesh's or a drawing's clipped behind a plane when every edge of it is
+    /// run by as many triangles one way as the other.
     pub fn is_closed(&self) -> bool {
         match &self.matter {
             Matter::Exact(_) => true,
-            Matter::Clipped(_) => false,
+            Matter::Clipped(clipped) => clipped.drawn.is_closed(),
             Matter::Facets(facets) => facets.is_closed(),
         }
     }
@@ -303,8 +303,8 @@ impl Body {
         }
     }
 
-    /// The matter the body encloses; for a drawing clipped behind a plane,
-    /// which is open, or a mesh, what its triangles sweep from the origin.
+    /// The matter the body encloses; for a drawing clipped behind a plane
+    /// or a mesh, what its triangles sweep from the origin.
     pub fn volume(&self) -> f64 {
         match &self.matter {
             Matter::Exact(exact) => exact.volume(),

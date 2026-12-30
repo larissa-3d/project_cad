@@ -119,6 +119,13 @@ Which parts and which forms of a STEP file are held, and by which test. The code
   `solid/tests/an_edge_standing_off_its_b_spline_face_declines_the_step_solid.rs`,
   `solid/tests/every_step_fixture_opens_as_the_body_it_was.rs`, `solid/tests/patches/*.rs`
   Way in: `step::read`, `Unread::UnheldPatch`
+- Those solids cut behind a plane and written: the cut filled wherever the plane goes, its filling no
+  face of the body, and the surfaces in the file as they were read, weights and knots included; with
+  the parts of no free form cut and written to the bit as they were (#1469)
+  File: `solid/tests/the_section_of_a_part_with_a_b_spline_face_is_filled.rs`,
+  `solid/tests/a_b_spline_face_written_to_step.rs`,
+  `solid/tests/a_part_of_analytic_faces_is_cut_and_written_as_it_was.rs`
+  Way in: `Body::behind`, `step::of`, `Unwritten`
 - A STEP file that bites back — a surface curve naming itself, two naming each other, a B-spline of
   an absurd degree or multiplicity, a rational B-spline weighing a pole by nought, by less than
   nought or past any number the machine holds, or one weight short of its poles, a trimmed curve

@@ -54,7 +54,7 @@ pub use stretch::Stretch;
 pub use surface::{
     Cone, Cylinder, EllipticCylinder, Plane, Sphere, SplineSurface, Surface, Torus, WrittenSurface,
 };
-pub(crate) use tessellation::{Cutting, closed};
+pub(crate) use tessellation::{Cutting, closed, place, region, unmet};
 pub use topology::{
     Body, Coedge, CurveId, Edge, EdgeId, Face, FaceId, SurfaceId, Vertex, VertexId,
 };

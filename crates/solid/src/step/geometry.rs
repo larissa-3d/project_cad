@@ -3,6 +3,7 @@
 //! sense.
 
 mod conic;
+mod patch;
 mod spline;
 
 use glam::DVec3;
@@ -12,8 +13,8 @@ use super::instances::{Instances, flag, real};
 use crate::brep::{Circle, Cone, Curve, Scale, Surface, Torus};
 
 /// The surface's instance, and whether its normal is the kernel's.
-pub fn surface(instances: &mut Instances, surface: &Surface) -> Result<(usize, bool), Unwritten> {
-    Ok(match surface {
+pub fn surface(instances: &mut Instances, surface: &Surface) -> (usize, bool) {
+    match surface {
         Surface::Plane(plane) => {
             let placement = instances.placement(plane.origin, plane.normal, plane.u);
             (instances.add(format!("PLANE('',#{placement})")), true)
@@ -43,8 +44,8 @@ pub fn surface(instances: &mut Instances, surface: &Surface) -> Result<(usize, b
             (instances.add(surface), true)
         }
         Surface::Torus(torus) => self::torus(instances, torus),
-        Surface::Spline(_) => return Err(Unwritten::FreeForm),
-    })
+        Surface::Spline(patch) => (patch::written(instances, patch), true),
+    }
 }
 
 /// STEP's cone opens along its axis and is placed where its radius is no

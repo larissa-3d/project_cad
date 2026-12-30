@@ -17,11 +17,11 @@ Where a body is written to and read from STL and STEP live. The tests that hold 
   solid for each in millimetres, all in one representation of one product, each face on its exact
   surface and each edge on its exact curve, the uncertainty declared that of the furthest reach, or
   the widest slack of a body itself read from a file (#1290); declined as a whole when one body is
-  empty, of facets or of a free form (#1457), or when a curve no STEP entity holds would take a
+  empty, of facets or has an edge along a free form (#1469), or when a curve no STEP entity holds would take a
   B-spline of more pieces than the tolerance allows (#688, #1216)
   File: `solid/src/step.rs`, `solid/src/step/instances.rs`, `solid/src/step/product.rs`,
   `solid/src/step/shell.rs`, `solid/src/step/geometry.rs`, `solid/src/step/geometry/spline.rs`,
-  `solid/src/step/geometry/conic.rs`
+  `solid/src/step/geometry/conic.rs`, `solid/src/step/geometry/patch.rs`
   Way in: `step::of`, `step::of_bodies`, `Unwritten`, `Instances`, `surface`, `curve`, `written`, `context`,
   `shaped_by`
 - A STEP file read back into a body for each instance of each manifold solid it holds, the solids

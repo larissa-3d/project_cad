@@ -28,8 +28,8 @@ const WIDEST_SLACK: f64 = 5e-3;
 /// nothing to the program that opens it; it is a drawing clipped behind a plane,
 /// or a mesh an STL file held, made of facets rather than of exact surfaces;
 /// one of its curves no STEP entity holds would take a B-spline of more pieces
-/// than the cap to stand within the tolerance; or one of its faces or edges is a
-/// free form, which is not written yet.
+/// than the cap to stand within the tolerance; or one of its edges is a free form,
+/// which is not written yet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Unwritten {
     Empty,
