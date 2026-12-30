@@ -83,6 +83,8 @@ impl Sketch {
     /// than what a projection leftover can ask for is a leap off a flat
     /// system, refused whole.
     fn newton_step(&mut self, millimeters_per_unit: f64, scale: f64) -> bool {
+        #[cfg(test)]
+        super::effort::a_step();
         let pinned = self.pinned_points();
         let pulled = self.pulled_elsewhere(millimeters_per_unit, scale, &pinned);
         let mut equations: Vec<Equation> = Vec::new();
