@@ -81,6 +81,8 @@ mod taking;
 mod tool;
 mod trimming;
 mod turning;
+#[cfg(any(test, feature = "test-support"))]
+pub mod walks;
 
 pub use aim::{Aim, ChainAnchor, LockedInput, rectangle_corner};
 pub use angle_arm::{AngleArm, angle_arm};

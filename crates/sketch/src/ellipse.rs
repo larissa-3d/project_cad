@@ -25,7 +25,7 @@ pub struct EllipseId(pub usize);
 ///
 /// Nothing else is kept. The size, the direction and the way round are all
 /// read off the axes, so none of them can disagree with what is drawn.
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Hash, Serialize, Deserialize)]
 pub struct Ellipse {
     pub center: PointId,
     pub first: SegmentId,

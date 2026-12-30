@@ -145,7 +145,7 @@ impl Sketch {
     /// What a measure reads of the closed area a place falls in, in the
     /// drawing's own units. `None` where nothing closes round it.
     pub fn read_inside(&self, place: DVec2) -> Option<Reading> {
-        let regions = self.regions();
+        let regions = self.shared_regions();
         Some(regions[crate::naming::area_under(&regions, place)?].read())
     }
 }

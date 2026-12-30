@@ -33,7 +33,7 @@ fn tint_regions(
     active: bool,
     seen: Seen,
 ) {
-    for (rank, region) in sketch.regions().into_iter().enumerate() {
+    for (rank, region) in sketch.shared_regions().iter().enumerate() {
         let lit = seen.lights(|row| matches!(row, Points::Area { rank: lit, .. } if lit == rank));
         if seen.hidden && !lit {
             continue;
@@ -46,7 +46,7 @@ fn tint_regions(
             (false, true) => tint_at(theme.region_fill, shade),
             (false, false) => tint_at(theme.sketch_inactive, shade * 0.6),
         };
-        for [a, b, c] in region.triangles {
+        for [a, b, c] in region.triangles.iter().copied() {
             for corner in [a, b, c] {
                 surfaces.push(larissa_render::Vertex::solid(
                     sketch.plane.to_world(corner).as_vec3(),

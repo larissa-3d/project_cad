@@ -54,7 +54,7 @@ pub(super) fn renamed(
     let (Some(map), Some(drawing)) = (maps.get(sketch), old.sketches.get(sketch)) else {
         return areas.to_vec();
     };
-    let regions = drawing.regions();
+    let regions = drawing.shared_regions();
     areas
         .iter()
         .map(|area| {
