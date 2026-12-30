@@ -7,9 +7,9 @@ Back to the [`larissa_solid` index](README.md).
 ## What there is, and what is not there yet
 
 A face may lie on a `Surface::Spline`, an edge run along a `Curve::Spline`
-(#1406, the second step of #1266). Neither is made by any step nor read from any
-file yet: the STEP reader still declines a B-spline face, and a STEP file is not
-written with one (`Unwritten::Unfitted`). A face on one is bounded, and its body
+(#1406, the second step of #1266). No step makes either. A face on a patch is
+read from a STEP file (#1457), and not written to one (`Unwritten::FreeForm`);
+an edge along a free-form curve is neither. A face on one is bounded, and its body
 boxed and weighed (#1415); a line meets it, and it is drawn (#1432). What is not
 there yet:
 
@@ -17,7 +17,8 @@ there yet:
   (`Outline::cut_of`): the curve is not sampled on the grid of the wall, and a
   triangle could reach over more than a step of it. A plane and a patch are drawn
   along the curve.
-- An edge standing off its faces by a distance of its own.
+- An edge standing off its faces by a distance of its own: a STEP file with an
+  edge off its patch by more than the tolerance is declined.
 
 ## How it is held
 
@@ -45,6 +46,29 @@ there yet:
   (`Creased`), two opposite sides are one (`Closed`). A knot's multiplicity
   tells nothing of a crease: files hold knots of full multiplicity where the
   surface is smooth.
+
+## Read from a STEP file
+
+`step/read/patch.rs` (#1457) reads a `B_SPLINE_SURFACE_WITH_KNOTS`, or a complex
+instance of it, with its weights where it has any, for the face that lies on it.
+
+- **What it costs is told first** (`cost`), from its degrees and its count of
+  pieces, before a pole is cut: past `MOST` it is `PatchFlaw::Costly`. The bound
+  is on the whole of what opening the part takes, not on the holding alone, which
+  is the lesser share up to degree five: the volume is summed on each piece
+  several times over. Some thousands of cubic pieces are read, or half a dozen of
+  degree 25, in ten seconds or so. A strip is held to about a thousand, its long
+  edges being cut at each of its knots.
+- **One not held** is `Unread::UnheldPatch`, by its face and its `PatchFlaw`. One
+  of no area is `Unread::UnheldSurface` by its keyword, and one whose counts do
+  not agree `Unread::Malformed`.
+- **An edge is held to its patch all along** (`ListedEdge::stands_on`), by the
+  same shadow the body reads, at the solid's own tolerance: past it the file is
+  declined by that edge, `Unread::EdgeOffItsFaces`. It is not given the thousand
+  uncertainties an edge between two analytic surfaces is, which the kernel cuts
+  itself. A corner off it is held to what one off a plane is. An edge written as
+  anything but a line or a circle is `Unread::Unheld`: no curve of a patch and
+  another surface is cut.
 
 ## Proven, not sampled
 
@@ -78,7 +102,8 @@ refused.
   found, its slope there and its least bend hold it so; otherwise it is halved.
   Newton's method only proposes feet: nothing rests on its finding one. The
   answer is proven to a billionth of a millimetre, and `Declined::Unproven`
-  past a count of boxes. Rounding is not counted there: it adds under a
+  past a count of boxes, the lower the more poles a box has once a piece is past
+  degree seven each way (`Pieces::boxes`). Rounding is not counted there: it adds under a
   billionth more for a patch and a point within a metre of each other, and
   grows with the distance. `Surface::distance` and `Surface::parameters` cannot
   decline, and answer with the nearest foot found.
@@ -86,7 +111,9 @@ refused.
   that the two are not one; without one, the patch is refused. "Away", like the
   length of a side and the width of a patch, is by more than a billionth of a
   millimetre, or than rounding where the patch stands far from the origin
-  (`Pieces::hair`).
+  (`Pieces::hair`): a patch does not know the part it is of. The STEP reader asks
+  again at the tolerance of the solid, once its corners tell it
+  (`SplineSurface::open_within`).
 
 ## An edge on a face: the shadow
 

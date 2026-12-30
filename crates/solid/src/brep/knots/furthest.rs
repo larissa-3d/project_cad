@@ -3,7 +3,7 @@
 
 use glam::{DVec2, DVec3, Vec4Swizzles};
 
-use super::nearest::{BOXES, halves, placed};
+use super::nearest::{boxes_by_poles, halves, placed};
 use super::quotient::Quotient;
 use super::{HAIR, Piece};
 
@@ -57,11 +57,12 @@ pub fn furthest(
             [low.min(ends[0]), high.max(ends[1])]
         })
     });
+    let most = (pieces.first()).map_or(0, |piece| boxes_by_poles(piece.net.poles.len()));
     for piece in pieces {
         let mut left = vec![(piece.net.clone(), piece.spans)];
         while let Some((net, spans)) = left.pop() {
             seen += 1;
-            if seen > BOXES {
+            if seen > most {
                 return past_all(pieces, direction);
             }
             let quotient =

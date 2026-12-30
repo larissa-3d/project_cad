@@ -72,7 +72,8 @@ edge leans. The six configurations read at twenty times `EPS` stay at twenty
 times `1e-9 · reach`, or at the slack where it is wider (`Scale::hair`): they
 say how far matter is moved, and twenty slacks would move it by a depth the
 part may have been drawn with. A body of our own has no slack, and is written
-and read without one.
+and read without one. Nor is one given for an edge off a B-spline patch, which
+declines the file (#1457, [`free_forms.md`](free_forms.md)).
 
 So a length taken from the tolerance covers the slack once: `scale.hair()`,
 never `Scale::HAIR * eps`, which the two are to the bit where there is no

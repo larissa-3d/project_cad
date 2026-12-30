@@ -262,11 +262,10 @@
 //!   of a B-spline curve, and an offset of a B-spline surface, are declined by
 //!   the face that lies on them —
 //!   `a_surface_of_revolution_of_a_b_spline_curve_is_declined_by_name`,
-//!   `an_offset_of_a_b_spline_surface_is_declined_by_name`; and so is a face
-//!   on a rational B-spline surface, the commonest free-form face, which
-//!   OpenCascade writes as a complex instance, by the face and the keyword
-//!   that says which kind of surface it is —
-//!   `a_face_on_a_rational_b_spline_surface_is_declined_by_its_number_its_name_and_its_surface`
+//!   `an_offset_of_a_b_spline_surface_is_declined_by_name`; a face on a
+//!   rational B-spline surface, the commonest free-form face, which OpenCascade
+//!   writes as a complex instance, was declined too until #1457 (#1266), and is
+//!   read exact since — `a_cube_whose_top_is_a_rational_dome_opens_exact`
 //! - found by the mutants campaign: a trim's point and a sweep's facing are
 //!   read round a circle wherever a file starts it, its sine and its cosine
 //!   both at work — `a_rim_trimmed_from_where_its_circle_does_not_start_reads_exact`,
@@ -1152,9 +1151,11 @@ fn a_b_spline_edge_used_by_more_than_two_faces_is_declined_by_name() {
 /// named 'Dome' and set on a rational B-spline surface written the way
 /// OpenCascade writes one: a complex instance of seven records in
 /// alphabetical order, of degree two each way over the top's square, its
-/// edges the square's own and its middle raised 10 and weighed 2.
+/// edges the square's own and its middle raised 10 and weighed 2. What it
+/// holds over the 40 cube less the void's 10 cube, and its area, are integrals
+/// worked out apart, by Gauss's rule at 24 places each way.
 #[test]
-fn a_face_on_a_rational_b_spline_surface_is_declined_by_its_number_its_name_and_its_surface() {
+fn a_cube_whose_top_is_a_rational_dome_opens_exact() {
     let (face, plane) = (
         "#88 = ADVANCED_FACE('',(#89),#107,.T.);",
         "#107 = PLANE('',#108);",
@@ -1187,16 +1188,27 @@ fn a_face_on_a_rational_b_spline_surface_is_declined_by_its_number_its_name_and_
         &poles,
     );
 
-    let unread = step::read(&text, 1.0).err();
+    let read = read_solid(&text, 1.0)
+        .unwrap_or_else(|unread| panic!("the cube under its dome is not read: {unread:?}"));
 
-    assert_eq!(
-        unread,
-        Some(Unread::UnheldSurface {
-            face: 88,
-            name: "Dome".to_owned(),
-            keyword: "B_SPLINE_SURFACE".to_owned(),
-        }),
-        "the box is not declined at its top, #88 'Dome', on a rational B-spline surface"
+    let (volume, dome) = (65_686.108_472_885, 1_640.520_470_744_667);
+    assert!(read.is_exact(), "the cube under its dome is on the flats");
+    assert_eq!(faces(&read), 12, "the cube's six faces and its void's six");
+    assert!(
+        (read.volume() - volume).abs() <= 1e-9 * volume,
+        "the cube under its dome encloses {} mm³, not {volume}",
+        read.volume()
+    );
+    assert!(
+        (0..read.faces_end())
+            .filter_map(|face| read.area_of(face))
+            .any(|area| (area - dome).abs() <= 1e-9 * dome),
+        "no face of the cube measures the dome's {dome} mm²"
+    );
+    let (low, high) = read.bounds().expect("the cube holds matter");
+    assert!(
+        low.length() <= 1e-6 && high.distance(DVec3::new(40.0, 40.0, 44.0)) <= 1e-6,
+        "the cube under its dome spans {low} to {high}"
     );
 }
 

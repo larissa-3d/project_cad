@@ -10,7 +10,6 @@ mod spline;
 use glam::{DVec2, DVec3};
 
 use crate::brep::curve::Line;
-use crate::brep::knots::BOXES;
 use crate::brep::scale::Scale;
 use crate::brep::surface::{Cone, Cylinder, EllipticCylinder, Plane, Sphere, Surface, Torus};
 pub(super) use spline::on_spline;
@@ -64,7 +63,9 @@ pub(super) fn hits(
         Surface::Elliptic(wall) => on_elliptic(wall, origin, direction, eps),
         Surface::Sphere(sphere) => on_sphere(sphere, origin, direction),
         Surface::Torus(torus) => on_torus(torus, origin, direction),
-        Surface::Spline(patch) => on_spline(patch, origin, direction, eps, &mut { BOXES }),
+        Surface::Spline(patch) => {
+            on_spline(patch, origin, direction, eps, &mut patch.pieces().boxes())
+        }
     }
 }
 

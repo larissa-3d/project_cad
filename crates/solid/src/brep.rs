@@ -41,6 +41,7 @@ pub(crate) use combine::VIEWED;
 pub use conic::{Arm, Conic, On, Round};
 pub use curve::{Circle, Curve, Line, Meet, SplineCurve, Wall, WrittenCurve};
 pub use domain::Location;
+pub(crate) use knots::{Broken, HIGHEST};
 pub(crate) use listed::Unlaid;
 pub use listing::{ListedEdge, ListedFace, Listing};
 pub use meet::{Configuration, Meeting, Node};

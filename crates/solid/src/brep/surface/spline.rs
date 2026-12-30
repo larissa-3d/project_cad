@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::brep::Declined;
 use crate::brep::knots::bent::Bent;
-use crate::brep::knots::{BOXES, Broken, Foot, Pieces, Written, solved};
+use crate::brep::knots::{Broken, Foot, Pieces, Written, solved};
 
 /// A B-spline patch: `counts[0]` rows of `counts[1]` poles, row by row, each
 /// knot with how many times it counts, and weights where it is rational.
@@ -95,7 +95,7 @@ impl SplineSurface {
     /// to be the nearest to a billionth of a millimetre; [`Declined::Unproven`]
     /// where the proof runs out.
     pub fn nearest(&self, point: DVec3, within: f64) -> Result<Option<Foot>, Declined> {
-        self.nearest_in(point, within, &mut { BOXES })
+        self.nearest_in(point, within, &mut self.pieces().boxes())
     }
 
     /// The same, the boxes looked at taken off those left.
@@ -109,6 +109,12 @@ impl SplineSurface {
             (foot, true) => Ok(foot.filter(|foot| foot.distance <= within)),
             (_, false) => Err(Declined::Unproven),
         }
+    }
+
+    /// Whether no side of the patch is a single point and no two opposite ones
+    /// are one, where two places are one within `eps`.
+    pub fn open_within(&self, eps: f64) -> Result<(), Broken> {
+        sound::open(self.pieces(), eps.max(self.pieces().hair()))
     }
 
     /// The place the patch comes nearest `point` by from `at`, Newton's method

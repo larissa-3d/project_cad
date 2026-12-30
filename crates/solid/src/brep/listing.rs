@@ -8,7 +8,9 @@
 
 use glam::DVec3;
 
+use super::Declined;
 use super::curve::Curve;
+use super::domain::traced;
 use super::surface::Surface;
 use super::topology::Body;
 
@@ -42,6 +44,14 @@ pub struct ListedEdge {
     pub to: f64,
     pub ends: Option<[usize; 2]>,
     pub sides: Vec<(usize, bool)>,
+}
+
+impl ListedEdge {
+    /// [`Declined::Unsupported`] where the edge leaves `surface` by more than
+    /// `eps` anywhere along it, [`Declined::Unproven`] where that is not told.
+    pub(crate) fn stands_on(&self, surface: &Surface, eps: f64) -> Result<(), Declined> {
+        traced(&self.curve, surface, self.from, self.to, eps).map(|_| ())
+    }
 }
 
 impl Body {
