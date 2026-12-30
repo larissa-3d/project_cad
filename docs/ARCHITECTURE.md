@@ -134,8 +134,10 @@ versions. See [history.md](history.md).
   where the geometry it rebuilds to would go: invalidated when that step's own
   operations change, and always rebuildable from them.
 - **How much of the drawing is read to know what is settled.** The reading is
-  a cubic pass (`settled_points` and `null_space`,
-  [`crates/sketch/src/settled.rs`](../crates/sketch/src/settled.rs)). It is now
+  a pass (`settled_points` and `null_space`,
+  [`crates/sketch/src/settled.rs`](../crates/sketch/src/settled.rs)) that grows
+  as the square of the drawing for shapes apart, and as its cube for one long
+  connected outline. It is
   taken once per state of the drawing rather than once per frame, which was the
   first of the three ways out and the only one decided. The two others are
   still open: splitting the drawing into the groups that are genuinely joined,

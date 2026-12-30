@@ -140,8 +140,8 @@ move.
 
 The reading is taken **once per state of the drawing**, not once per image
 drawn. Painting the sketch asks which points are held on every frame, and the
-answer costs a cubic pass over the whole drawing — tens of milliseconds on a
-few hundred points, which is several frames' worth. It is kept until the
+answer costs a pass over the whole drawing, cubic at worst: too much for a
+frame. It is kept until the
 drawing it was read from changes, and the drawing is recognised by a print
 taken of everything the reading answers to. Positions are part of that print:
 a trait lying square to the sketch is what lets its group keep the direction it
@@ -152,9 +152,11 @@ of what the equations already hold, and whatever survives is a move still
 possible. A direction found that way is itself something the next one must be
 stripped of, so it joins the basis instead of being kept beside it — the two
 were once held apart and reconciled by copying the basis on every column, which
-cost as many copies as the drawing has unknowns squared. The arithmetic behind
-the answer is cubic and stays cubic; a drawing of a few hundred points is read
-in tens of milliseconds.
+cost as many copies as the drawing has unknowns squared. Each row of the basis
+keeps the list of its columns that are not nought, and only those are read when
+it is taken away from another: shapes drawn apart cost the square of the
+drawing. The rows of one long connected outline fill up, and there the pass is
+still cubic.
 
 ### A frozen point no longer moves with the mouse
 
