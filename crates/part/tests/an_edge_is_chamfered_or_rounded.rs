@@ -67,9 +67,6 @@
 //!   `a_chamfer_whose_edge_is_lost_is_an_alert_saying_so_in_the_user_s_words`
 //!   and its sentences in `crates/app/src/wording/outcome/tests.rs` by
 //!   `a_chamfer_or_a_fillet_broken_on_a_later_replay_says_why_in_the_user_s_words`
-//! - found when the step was first made: compacting the history keeps it, on
-//!   its edge and with both its values —
-//!   `a_history_compacted_keeps_its_chamfer_or_fillet`
 //! - A decline of the kernel at « Appliquer » records nothing: the panel stays
 //!   open and shows the reason in French — the part's half, the history and
 //!   the body left as they were and the kernel's reason handed back with the
@@ -603,33 +600,6 @@ fn an_edge_a_change_upstream_parts_in_two_makes_its_chamfer_or_fillet_a_broken_s
             BLOCK - NOTCH,
             &format!("{what}: the notched block alone"),
         );
-    }
-}
-
-#[test]
-fn a_history_compacted_keeps_its_chamfer_or_fillet() {
-    let asked = 50.0;
-    for shape in [BlendShape::Chamfer, BlendShape::Fillet] {
-        let mut part = a_block();
-        applied_on_the_top_front_edge(&mut part, shape, asked);
-
-        part.compact_history();
-        let what = format!("{shape:?}, the history compacted");
-
-        let step = part
-            .history
-            .steps()
-            .iter()
-            .find(|step| step.kind() == StepKind::Blend)
-            .unwrap_or_else(|| panic!("{what}: the step is gone"))
-            .operations()[0];
-        assert_eq!(part.declined_because(step), None, "{what}: built");
-        assert_near(
-            part.body().volume(),
-            BLOCK - taken_off(shape, BREADTH, LENGTH),
-            &what,
-        );
-        assert_reduced(part.reduced_at(step), asked, BREADTH, &what);
     }
 }
 

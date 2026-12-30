@@ -46,8 +46,6 @@ pub enum Unheld {
     ComesLater(String),
     #[error("{asked} is left alone while you hold {held}: release first, or hold {asked}")]
     LeftAlone { asked: String, held: String },
-    #[error("the history is compacted whole, and you hold {0}: release it first")]
-    Compacting(String),
     #[error("the user did this elsewhere, leave it: {line}; {possible} can be undone before it")]
     DoneByTheUser { line: String, possible: usize },
     #[error("the user undid this elsewhere, which you leave so: {0}; release first to redo it")]

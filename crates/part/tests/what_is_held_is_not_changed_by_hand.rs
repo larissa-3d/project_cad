@@ -56,8 +56,6 @@
 //!   `an_undo_further_down_is_free_and_one_that_touches_what_is_held_is_refused`,
 //!   `a_redo_further_down_is_free_and_one_that_touches_what_is_held_is_refused`,
 //!   `going_back_past_what_is_held_is_refused_whole`
-//! - compacting writes every step again, and is refused while anything is held —
-//!   `the_history_is_not_compacted_while_a_step_is_held`
 //! - the whole part — `the_whole_part_held_nothing_is_changed`
 //! - taken back — `released_the_part_is_free_again`
 //! - the step going away, and one not there —
@@ -740,18 +738,6 @@ fn going_back_past_what_is_held_is_refused_whole() {
 }
 
 #[test]
-fn the_history_is_not_compacted_while_a_step_is_held() {
-    let bracket = a_bracket();
-    let part = held(&bracket.part, bracket.on_the_cut);
-
-    assert_refused(
-        &part,
-        Hold::Step(bracket.on_the_cut),
-        vec![gesture("compacting", PartDocument::compact_history)],
-    );
-}
-
-#[test]
 fn the_whole_part_held_nothing_is_changed() {
     let mut part = a_bracket().part;
     done(&mut part, a_line(1));
@@ -776,7 +762,6 @@ fn the_whole_part_held_nothing_is_changed() {
                 assert!(!part.redo());
             }),
             gesture("going back", |part| part.rewind_to(3)),
-            gesture("compacting", PartDocument::compact_history),
             change("a variable nothing uses", set(SPARE, "spare", 7.0)),
             change("a variable added", added(&part, "more", "1")),
             gesture("the eye of a section", |part| {

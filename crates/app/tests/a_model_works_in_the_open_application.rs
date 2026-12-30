@@ -28,7 +28,7 @@
 //! - A step made by the model is marked in the history. —
 //!   `a_command_lands_on_the_screen_marked_and_saved_and_the_view_stays`; the word
 //!   on each line, in `a_model_s_step_in_the_history.rs`; the mark kept through
-//!   undo, compacting and the file, in
+//!   undo and the file, in
 //!   `crates/part/tests/a_model_s_step_is_marked.rs`; every command marking what
 //!   it makes, in `crates/mcp/tests/a_command_marks_what_it_makes.rs`
 //! - The application shows that a model is working, and a button stops it. The

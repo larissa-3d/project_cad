@@ -44,10 +44,6 @@
 //!   `an_undo_or_a_redo_puts_the_light_out`; a sketch drawn anew after an undo
 //!   took one away is neither lit nor marked in the tree by its light —
 //!   `a_sketch_drawn_anew_after_an_undo_takes_no_light_from_the_one_undone`
-//! - found in review: the light goes out on compaction —
-//!   `compacting_the_history_puts_the_light_out`; decided in review: compaction
-//!   puts every eye back to its default —
-//!   `compacting_the_history_puts_every_eye_back_to_its_default`
 //!
 //! Closes #728 — the whole transcription is in `crates/app/tests/view_bar.rs`;
 //! this is the bullet a command answers. What « Recadrer » does to the camera
@@ -56,22 +52,15 @@
 //! - the ribbon's own « Matière devant » stays and keeps cycling —
 //!   `the_matter_in_front_button_moves_the_open_sketch_to_the_next_state`,
 //!   written for #319 and left as it is
-//!
-//! Closes #734 — the whole transcription is in
-//! `crates/app/src/screens/part_tree/state/tests.rs`; this is the bullet a
-//! change to the history answers.
-//! - found in review: compaction puts every volume back to opaque, as it puts
-//!   every eye back to its default, and changes no other —
-//!   `compacting_the_history_puts_every_volume_back_to_opaque`
 
 use chrono::Utc;
 use glam::DVec2;
-use larissa_part::{ExtrusionMode, Operation, PartDocument, PointRef, VolumeState};
+use larissa_part::{ExtrusionMode, Operation, PartDocument, PointRef};
 use larissa_prefs::Command;
 use larissa_render::MatterInFront;
 use larissa_sketch::{DimensionTarget, Element, SegmentId, WorkPlane};
 
-use super::{compact_history, run};
+use super::run;
 use crate::export::{ExportRequest, export_request};
 use crate::lang::Catalogue;
 use crate::screens::SketchContext;
@@ -406,106 +395,5 @@ fn a_sketch_drawn_anew_after_an_undo_takes_no_light_from_the_one_undone() {
             the_first_trait_of(1),
         ),
         "a trait of a sketch just drawn is marked in the tree by the light of the sketch undone",
-    );
-}
-
-/// The history compacted, the way the panel of operations does it once its
-/// warning is confirmed.
-fn compacted(document: &mut PartDocument, viewport: &mut ViewportState) {
-    compact_history(document, &mut SketchEditor::default(), viewport);
-    assert_eq!(
-        document.sketches().len(),
-        2,
-        "the compaction dropped a sketch the part still holds",
-    );
-}
-
-#[test]
-fn compacting_the_history_puts_the_light_out() {
-    let mut document = a_raised_block_and_a_sketch_never_used();
-    let mut viewport = ViewportState::default();
-    viewport.light(the_first_trait_of(1));
-
-    compacted(&mut document, &mut viewport);
-
-    assert_eq!(
-        viewport.lit(),
-        None,
-        "a compaction leaves a row of the tree lit"
-    );
-}
-
-#[test]
-fn compacting_the_history_puts_every_eye_back_to_its_default() {
-    let mut document = a_raised_block_and_a_sketch_never_used();
-    let mut viewport = ViewportState::default();
-    viewport.toggle_eye(&document, 0);
-    viewport.toggle_eye(&document, 1);
-    assert!(
-        viewport.eye_lit(&document, 0) && !viewport.eye_lit(&document, 1),
-        "the fixture wants the used sketch's eye lit and the other's put out",
-    );
-
-    compacted(&mut document, &mut viewport);
-
-    assert!(
-        !viewport.eye_lit(&document, 0),
-        "after a compaction, the sketch the block was raised from keeps the eye lit by hand",
-    );
-    assert!(
-        viewport.eye_lit(&document, 1),
-        "after a compaction, the sketch never used keeps the eye put out by hand",
-    );
-}
-
-/// Where the volumes stand in the history: its extrusions.
-fn volumes_of(document: &PartDocument) -> Vec<usize> {
-    document
-        .history
-        .applied_operations()
-        .iter()
-        .enumerate()
-        .filter(|(_, operation)| matches!(operation, Operation::Extrude { .. }))
-        .map(|(step, _)| step)
-        .collect()
-}
-
-#[test]
-fn compacting_the_history_puts_every_volume_back_to_opaque() {
-    let mut document = a_raised_block(None);
-    document.apply(Operation::AddRectangle {
-        sketch: 0,
-        corner: PointRef::New(DVec2::new(20.0, 0.0)),
-        opposite: PointRef::New(DVec2::new(30.0, 20.0)),
-        construction: false,
-    });
-    document.apply(Operation::Extrude {
-        sketch: 0,
-        areas: document.areas_at(0, &[DVec2::new(25.0, 10.0)]),
-        distance: 4.0.into(),
-        mode: ExtrusionMode::Add,
-    });
-    let [first, second] = volumes_of(&document)[..] else {
-        panic!("the fixture wants two blocks");
-    };
-    let mut viewport = ViewportState::default();
-    viewport.next_volume_mode(&document, first);
-    viewport.next_volume_mode(&document, first);
-    assert_eq!(
-        [first, second].map(|step| viewport.volume_mode(&document, step)),
-        [VolumeState::Invisible, VolumeState::Opaque],
-        "the fixture wants the first block hidden and the second left opaque",
-    );
-
-    compact_history(&mut document, &mut SketchEditor::default(), &mut viewport);
-
-    let after: Vec<VolumeState> = volumes_of(&document)
-        .into_iter()
-        .map(|step| viewport.volume_mode(&document, step))
-        .collect();
-    assert_eq!(
-        after,
-        [VolumeState::Opaque, VolumeState::Opaque],
-        "after a compaction, the hidden block stays hidden or the opaque one changes",
     );
 }

@@ -1,5 +1,5 @@
 //! A point laid on a trait, an arc, a circle or an axis is held there, and
-//! stays held through a replay, an undo and a compaction.
+//! stays held through a replay and an undo.
 //!
 //! Closes #342.
 //! - a point born on a trait, an arc, a circle or an axis is held on it —
@@ -19,8 +19,6 @@
 //!   `a_point_dragged_with_the_let_go_key_comes_off_what_held_it`
 //! - undo takes back the point and the rule holding it in one step —
 //!   `one_undo_takes_back_both_the_point_and_the_rule_that_holds_it`
-//! - compacting the history carries the new rules along —
-//!   `compacting_the_history_carries_what_holds_a_point`
 //! - a held point dragged slides along what holds it and cannot leave it — no
 //!   test: it is `Sketch::slide`, held beside the rule it reads by
 //!   `a_point_held_on_a_trait_slides_along_it_when_it_is_pulled_off`
@@ -219,27 +217,4 @@ fn one_undo_takes_back_both_the_point_and_the_rule_that_holds_it() {
         before,
         "the rule went back with the point, in one step",
     );
-}
-
-#[test]
-fn compacting_the_history_carries_what_holds_a_point() {
-    let mut document = a_trait_and_a_circle();
-    document.apply(Operation::AddPoint {
-        sketch: 0,
-        position: DVec2::new(30.0, 20.0),
-        on: vec![Support::Segment(SegmentId(0))],
-    });
-    let held = |document: &PartDocument| {
-        let drawing = &document.sketches()[0];
-        drawing
-            .live_points()
-            .filter(|(id, _)| !drawing.holds_on(*id).is_empty())
-            .count()
-    };
-    let before = held(&document);
-
-    document.compact_history();
-
-    assert_eq!(before, 1, "one point is held before compaction");
-    assert_eq!(held(&document), before, "and the same one after it");
 }

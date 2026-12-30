@@ -9,9 +9,8 @@
 //!   measures — `a_corner_angle_dragged_into_another_quarter_still_measures_its_own`
 //! - a value typed drives the traits on the side the dimension measures —
 //!   `a_value_typed_on_a_trait_and_a_prolongation_turns_that_angle`
-//! - trimming carries the angle over to the piece kept, its quarter with it;
-//!   compaction keeps it too —
-//!   `a_cut_and_a_compaction_carry_a_corner_quarter_over_to_what_is_kept`
+//! - trimming carries the angle over to the piece kept, its quarter with it —
+//!   `a_cut_carries_a_corner_quarter_over_to_what_is_kept`
 //! - a T opens four ways, like an X: the stem is prolonged past its end —
 //!   `a_t_opens_four_ways_its_stem_prolonged_past_its_foot`, and the cut keeps
 //!   an angle read along that prolongation —
@@ -26,10 +25,10 @@
 //!   `the_same_corner_put_down_in_another_quarter_lays_a_read_only_angle_there`
 //!
 //! Closes #567, with `crates/app/src/screens/viewport/input/measure/tests.rs`.
-//! - what must not break: trimming, compaction and the corner tools carry
+//! - what must not break: trimming and the corner tools carry
 //!   every angle with its quarter — a driving one and a read-only one on the
 //!   same corner, each with its arms and which of them drives —
-//!   `a_cut_and_a_compaction_carry_a_driving_and_a_read_only_angle_of_one_corner`,
+//!   `a_cut_carries_a_driving_and_a_read_only_angle_of_one_corner`,
 //!   `a_fillet_on_the_corner_keeps_both_its_angles_and_which_one_drives`
 //! - an X and two traits apart keep their four ways — no test: #406's and
 //!   #407's own, run under the line test this issue gives them, hold it —
@@ -230,7 +229,7 @@ fn a_value_typed_on_a_trait_and_a_prolongation_turns_that_angle() {
 }
 
 #[test]
-fn a_cut_and_a_compaction_carry_a_corner_quarter_over_to_what_is_kept() {
+fn a_cut_carries_a_corner_quarter_over_to_what_is_kept() {
     let mut document = a_corner();
     let (target, _) = put_down(&mut document, CORNER + DVec2::new(20.0, -30.0));
     document.apply(Operation::AddPoint {
@@ -247,8 +246,6 @@ fn a_cut_and_a_compaction_carry_a_corner_quarter_over_to_what_is_kept() {
         to: far,
     });
     assert_carries_both_prolongations(&document, target, "cut");
-    document.compact_history();
-    assert_carries_both_prolongations(&document, target, "compacted");
 }
 
 fn assert_carries_both_prolongations(document: &PartDocument, was: DimensionTarget, said: &str) {
@@ -488,7 +485,7 @@ fn assert_carries_both_quarters(document: &PartDocument, said: &str) {
 }
 
 #[test]
-fn a_cut_and_a_compaction_carry_a_driving_and_a_read_only_angle_of_one_corner() {
+fn a_cut_carries_a_driving_and_a_read_only_angle_of_one_corner() {
     let mut document = a_corner_with_a_driving_and_a_read_only_angle();
     assert_carries_both_quarters(&document, "laid");
     document.apply(Operation::AddPoint {
@@ -505,8 +502,6 @@ fn a_cut_and_a_compaction_carry_a_driving_and_a_read_only_angle_of_one_corner() 
         to: far,
     });
     assert_carries_both_quarters(&document, "cut");
-    document.compact_history();
-    assert_carries_both_quarters(&document, "compacted");
 }
 
 #[test]
@@ -526,6 +521,4 @@ fn a_fillet_on_the_corner_keeps_both_its_angles_and_which_one_drives() {
         "the corner is rounded"
     );
     assert_carries_both_quarters(&document, "rounded");
-    document.compact_history();
-    assert_carries_both_quarters(&document, "rounded and compacted");
 }

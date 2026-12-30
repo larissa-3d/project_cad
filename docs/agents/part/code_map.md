@@ -7,7 +7,7 @@ Back to the [crate page](README.md).
 | --- | --- | --- |
 | List of operations, undo, redo | `part/src/history.rs` | `History`, `Operation` |
 | The number each operation is given, the next one to be given, and the one at a place in the list | `part/src/history/numbering.rs` | `History::next_number`, `number_at` |
-| Which operations a command of a model made: signed once recorded, kept through undo, a fold and a compaction | `part/src/history/authorship.rs` | `History::sign_as_a_model`, `is_by_a_model`, `signed_as` |
+| Which operations a command of a model made: signed once recorded, kept through undo and a fold | `part/src/history/authorship.rs` | `History::sign_as_a_model`, `is_by_a_model` |
 | Several operations folded into one gesture, which one undo takes back | `part/src/history/gesture.rs` | `History::mark`, `fold_into_one_gesture` |
 | What a point laid at a place refers to: one already there, or a new one held on what it lands on; what a dragged one is held by once dropped | `part/src/landing.rs` | `joined_or_born`, `born_at`, `landed_on`, `held_at_drop` |
 | What a drag writes, by hand or by command: whether a point can be taken, what its drop joins or is held by, the step of a selection moved, a side pulled, a shape turned, a curve resized; nothing for a point or a selection the drawing did not take | `part/src/dragging.rs` | `can_take`, `pull_of`, `PointDrag::settled`, `PointDrag::dropped`, `group_operation`, `reshaped`, `side_operation`, `turn_operation`, `curve_turn_operation`, `resize_operation` |
@@ -34,7 +34,6 @@ Back to the [crate page](README.md).
 
 | What one is after | File | Way in |
 | --- | --- | --- |
-| Laying every cut still standing again after compaction, one operation per group so the corners keep changing together | `part/src/compaction/cuts.rs` | `add_cuts` |
 | A cut changed in place after it was laid, as one step: the operation, and its replay | `part/src/history/cut_change.rs`, `part/src/recutting.rs` | `CutChange`, `CutAsked`, `PartState::change_cut`, `PartDocument::cut_written` |
 | A circle, an arc or an ellipse laid down again as the history replays it | `part/src/curves.rs` | `PartState::add_circle`, `add_arc`, `add_ellipse` |
 | A selection dragged, a side moved across or a shape turned, replayed | `part/src/pulled.rs` | `PartState::move_many`, `move_segment`, `turn_shape` |
@@ -66,10 +65,9 @@ Back to the [crate page](README.md).
   through the faces' numbers as a drawing's face is, a step put in before it included; the value
   asked and the value taken kept when the faces gave less; the face it lays noted as a step of
   matter's, and one the kernel declines on a replay broken and counted past the one number per edge
-  it would have given — applied by hand, recorded not at all; written in the part file and kept by a
-  compaction (#920)
+  it would have given — applied by hand, recorded not at all; written in the part file (#920)
   File: `part/src/blending.rs`, `part/src/history/blend.rs`, `part/src/document.rs`,
-  `part/src/document/design/opening.rs`, `part/src/compaction.rs`; the count in
+  `part/src/document/design/opening.rs`; the count in
   `solid/src/body/chamfer.rs`
   Way in: `Operation::Blend`, `BlendShape`, `StepKind::Blend`, `PartState::blend`, `Reduced`,
   `PartDocument::reduced_at`, `Outcome::BlendDeclined`, `Body::count_past_cut`
@@ -77,13 +75,11 @@ Back to the [crate page](README.md).
   in its step; its edges named against the change's own number, the part as it stood when the change
   was made, and offered again as the part before the step still holds them; the block of face
   numbers it was first laid with kept when the change needs no more; a change the kernel declines
-  recorded not at all; compaction writing it with its new values, or as first laid then changed when
-  edges were taken out or a step was put in before it since (#988)
+  recorded not at all (#988)
   File: `part/src/history/matter_change.rs`, `part/src/blending.rs`, `part/src/replay.rs`,
-  `part/src/showing.rs`, `part/src/document/matter.rs`, `part/src/compaction/matter.rs`
+  `part/src/showing.rs`, `part/src/document/matter.rs`
   Way in: `History::stands_for`, `changes_named_by`, `blends_first_laid`,
-  `PartState::named_against`, `PartDocument::edges_before`, `blend_stands_as`, `shown_before`, `change_matter`,
-  `blend_written`, `put_in_before`
+  `PartState::named_against`, `PartDocument::edges_before`, `blend_stands_as`, `shown_before`, `change_matter`
 - A blend step reopened, laid alone as it changes: the part before it replayed once, every volume
   opaque, and kept; the changed blend laid on a copy of it under the step's number, in the block of
   face numbers it was first laid with, its edges named against the number the change would be
@@ -95,7 +91,7 @@ Back to the [crate page](README.md).
 
 | What one is after | File | Way in |
 | --- | --- | --- |
-| A blend step changed and held against the part laid that way: a new size, kind or set of edges, one undo, a decline, an edge taken out leaving later faces their numbers, an edge of a step put in before it, a compaction, a change made twice | `part/tests/changing_a_blend_step.rs` | |
+| A blend step changed and held against the part laid that way: a new size, kind or set of edges, one undo, a decline, an edge taken out leaving later faces their numbers, an edge of a step put in before it, a change made twice | `part/tests/changing_a_blend_step.rs` | |
 | A revolution: the axis in the sketch, an area across it cut into its sides, each turned and joined | `part/src/revolution.rs` | `PartState::revolve`, `axis_in_sketch`, `sides_of` |
 | The volume a step of matter would raise or take away, alone, for its panel to show before it is applied | `part/src/extrusion.rs`, `part/src/revolution.rs`, `part/src/document/matter.rs` | `PartDocument::tool_of`, `PartState::tool_of`, `turned_tool` |
 | A part raised, joined and cut by the exact kernel, held to the arithmetic, and kept exact after a revolution of an ellipse, a broken step since #632 | `part/tests/the_exact_kernel_computes_the_part.rs`, `part/tests/an_exact_body_comes_back_from_json.rs` | |
@@ -112,4 +108,3 @@ Back to the [crate page](README.md).
 
 | What one is after | File | Way in |
 | --- | --- | --- |
-| A part cut at a slant by the exact kernel, held to the arithmetic: a hole drilled through a slanted face, a shaft cut at a slant, a flat on a chamfer, a point cut through its tip or parallel to its slope; a skew bore still declined | `part/tests/the_exact_kernel_cuts_at_a_slant.rs` | |

@@ -24,10 +24,9 @@ use crate::symmetry::{CircleSymmetry, Symmetry};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum LaidFrom {
     /// Nothing was clicked: the drawing laid the rule for itself — a fillet,
-    /// what a cut leaves of a circle, a point born on a trait or a curve, a
-    /// rule a compaction lays again — or the point was a free one, which comes
-    /// onto the trait whichever was clicked first (#548). There is no order to
-    /// read.
+    /// what a cut leaves of a circle, a point born on a trait or a curve — or
+    /// the point was a free one, which comes onto the trait whichever was
+    /// clicked first (#548). There is no order to read.
     #[default]
     Nowhere,
     /// The curve came first: the trait moves to graze it, or the point comes

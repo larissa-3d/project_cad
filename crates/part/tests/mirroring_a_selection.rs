@@ -11,8 +11,8 @@
 //!   `erasing_a_trait_mirrored_twice_erases_its_three_images`
 //! - A mirror is still one step in the history, undone in one go —
 //!   `undoing_a_mirror_takes_back_its_copy_and_its_symmetry`
-//! - Compacting the history (#191) carries the symmetry along —
-//!   `a_compacted_mirror_keeps_its_copy_symmetric`
+//! - The copy a part lays stays symmetric to its original, and carries its
+//!   rules — `a_half_profile_mirrored_keeps_its_copy_symmetric`
 
 use glam::DVec2;
 use larissa_part::history::{MirrorAsked, Operation, PointRef};
@@ -384,7 +384,7 @@ fn drag(sketch: &mut Sketch, point: PointId, by: DVec2) {
     sketch.settle_pulled(&pull, landing, 1.0);
 }
 
-fn a_half_profile_mirrored_and_compacted() -> Sketch {
+fn a_half_profile_mirrored() -> Sketch {
     let mut document = PartDocument::new("part", chrono::Utc::now());
     document.apply(Operation::CreateSketch {
         plane: WorkPlane::XY,
@@ -417,8 +417,6 @@ fn a_half_profile_mirrored_and_compacted() -> Sketch {
         axis: ChosenAxis::Sketch(SketchAxis::V),
     }));
 
-    document.compact_history();
-
     document.sketches()[0].clone()
 }
 
@@ -443,10 +441,10 @@ fn trait_in(sketch: &Sketch, from: DVec2, to: DVec2) -> SegmentId {
 }
 
 #[test]
-fn a_compacted_mirror_keeps_its_copy_symmetric() {
-    let compacted = a_half_profile_mirrored_and_compacted();
+fn a_half_profile_mirrored_keeps_its_copy_symmetric() {
+    let laid = a_half_profile_mirrored();
 
-    let mut sketch = compacted.clone();
+    let mut sketch = laid.clone();
     let (corner, its_twin) = (
         point_in(&sketch, DVec2::new(3.0, 4.0)),
         point_in(&sketch, DVec2::new(-3.0, 4.0)),
@@ -455,30 +453,30 @@ fn a_compacted_mirror_keeps_its_copy_symmetric() {
     let image = sketch.point(corner) * DVec2::new(-1.0, 1.0);
     assert!(
         sketch.point(its_twin).distance(image) < 1e-6,
-        "after a compaction the copy no longer follows: the corner went to {}, its twin \
+        "the copy no longer follows: the corner went to {}, its twin \
          stands at {}",
         sketch.point(corner),
         sketch.point(its_twin)
     );
 
-    let mut sketch = compacted.clone();
+    let mut sketch = laid.clone();
     let head = point_in(&sketch, DVec2::new(0.0, 4.0));
     drag(&mut sketch, head, DVec2::new(1.0, 1.0));
     assert!(
         sketch.point(head).x.abs() < 1e-6,
-        "after a compaction the point shared on the axis left it for {}",
+        "the point shared on the axis left it for {}",
         sketch.point(head)
     );
 
-    let copied_base = trait_in(&compacted, DVec2::new(0.0, 1.0), DVec2::new(-3.0, 1.0));
-    let copied_side = trait_in(&compacted, DVec2::new(-3.0, 1.0), DVec2::new(-3.0, 4.0));
+    let copied_base = trait_in(&laid, DVec2::new(0.0, 1.0), DVec2::new(-3.0, 1.0));
+    let copied_side = trait_in(&laid, DVec2::new(-3.0, 1.0), DVec2::new(-3.0, 4.0));
     assert!(
-        compacted.carries(Constraint::Perpendicular {
+        laid.carries(Constraint::Perpendicular {
             first: copied_base,
             second: copied_side,
         }),
-        "after a compaction the copy lost the rule it carried: {:?}",
-        compacted.constraints()
+        "the copy lost the rule it carried: {:?}",
+        laid.constraints()
     );
 }
 

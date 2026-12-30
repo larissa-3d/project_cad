@@ -94,7 +94,7 @@ fn the_extrusion(part: &PartDocument) -> u32 {
 #[test]
 fn every_change_raises_the_version() {
     type Change = (&'static str, fn(&mut PartDocument));
-    let changes: [Change; 10] = [
+    let changes: [Change; 9] = [
         ("a stroke in an earlier step", |part| {
             part.apply(a_square_at(20.0));
         }),
@@ -122,7 +122,6 @@ fn every_change_raises_the_version() {
             part.change_variable(size_at(5.0))
                 .expect("nothing to refuse");
         }),
-        ("compacting", PartDocument::compact_history),
     ];
 
     let mut part = a_block();

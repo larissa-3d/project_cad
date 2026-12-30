@@ -100,7 +100,6 @@ embedded! {
     CLOSE = "close";
     COINCIDENT = "coincident";
     COLLINEAR = "collinear";
-    COMPACT_HISTORY = "compact-history";
     CONCENTRIC = "concentric";
     CONSTRUCTION = "construction";
     DIMENSION = "dimension";

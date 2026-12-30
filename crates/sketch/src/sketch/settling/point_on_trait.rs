@@ -76,8 +76,7 @@ enum Placing {
 impl Sketch {
     /// Lands a point laid on a trait or a curve in the order of the clicks,
     /// when it was laid in one: nothing when it was not — a point born on what
-    /// holds it, a free point on a trait, a rule a compaction lays again on a
-    /// drawing that already holds it. When the second thing clicked cannot
+    /// holds it, a free point on a trait. When the second thing clicked cannot
     /// come — the trait is fixed, say — the first comes to it; when neither
     /// can, the rule is refused rather than anything else moving. Nothing
     /// either for a point the curve stands on.

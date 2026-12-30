@@ -9,8 +9,6 @@
 //! - dragging an arc's curve changes its reach and keeps the sweep it was
 //!   drawn with — `an_arc_drawn_to_a_new_size_keeps_its_sweep`
 //! - the step undoes in one — `one_undo_takes_back_a_size_drawn_by_hand`
-//! - and survives compaction —
-//!   `compacting_the_history_keeps_the_size_the_shape_ends_at`
 //! - a click on either still selects it — no test: a click is not a drag, and
 //!   only `response.drag_started()` reaches the grab (the canvas has no net,
 //!   see docs/code-map.md)
@@ -133,25 +131,4 @@ fn one_undo_takes_back_a_size_drawn_by_hand() {
 
     let radius = document.sketches()[0].circle(CircleId(0)).radius;
     assert!((radius - 10.0).abs() < 1e-9, "back to {radius}");
-}
-
-#[test]
-fn compacting_the_history_keeps_the_size_the_shape_ends_at() {
-    let mut document = a_circle_and_an_arc();
-    document.apply(Operation::ResizeCircle {
-        sketch: 0,
-        circle: CircleId(0),
-        reach: 16.0,
-    });
-    document.apply(Operation::ResizeArc {
-        sketch: 0,
-        arc: ArcId(0),
-        reach: 25.0,
-    });
-
-    document.compact_history();
-
-    let drawing = &document.sketches()[0];
-    assert!((drawing.circle(CircleId(0)).radius - 16.0).abs() < 1e-6);
-    assert!((drawing.arc_radius(ArcId(0)) - 25.0).abs() < 1e-6);
 }

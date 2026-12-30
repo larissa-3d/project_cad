@@ -92,15 +92,14 @@ Back to the [crate page](README.md).
 | Canvas: what a ray meets of the part as drawn, read on the part by where it meets it — a see-through face the part has nothing of lets the ray go on, an opaque one stops it on nothing, a curved one stops it | `app/src/screens/viewport/matter/on_the_part.rs` | `met_on_the_part`, `Met`, `nearness` |
 
 - Canvas: which sketches are drawn — one an extrusion or a revolution was made from only with its
-  eye lit, the eyes kept by the number of the operation that created their sketch and put back to
-  their defaults by a compaction — the row lit from the tree, and each volume opaque, see-through or
-  invisible, by the number of its operation; the part those states show, replayed by `larissa_part`
-  only when the history or a state changes, drawn and picked with the ghosts of the volumes shown
-  see-through
+  eye lit, the eyes kept by the number of the operation that created their sketch — the row lit from
+  the tree, and each volume opaque, see-through or invisible, by the number of its operation; the
+  part those states show, replayed by `larissa_part` only when the history or a state changes, drawn
+  and picked with the ghosts of the volumes shown see-through
   File: `app/src/screens/viewport/visibility.rs`, `app/src/screens/viewport/visibility/shown.rs`,
-  `app/src/screens/viewport/matter.rs`, `app/src/commands/compaction.rs`
+  `app/src/screens/viewport/matter.rs`
   Way in: `eye_lit`, `toggle_eye`, `light`, `volume_mode`, `next_volume_mode`, `all_opaque`,
-  `make_all_opaque`, `part_shown`, `seen`, `drawn_under`, `sketches_seen`; `compact_history`
+  `make_all_opaque`, `part_shown`, `seen`, `drawn_under`, `sketches_seen`
 
 | What one is after | File | Way in |
 | --- | --- | --- |

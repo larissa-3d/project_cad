@@ -127,25 +127,6 @@ impl Formula {
         }
     }
 
-    /// The same formula with every variable said by another rank — nothing
-    /// when one of them has none to go by.
-    pub fn renumbered(&self, rank: impl Fn(VariableId) -> Option<VariableId>) -> Option<Self> {
-        self.renumbered_by(&rank)
-    }
-
-    fn renumbered_by(&self, rank: &impl Fn(VariableId) -> Option<VariableId>) -> Option<Self> {
-        Some(match self {
-            Self::Number(number) => Self::Number(*number),
-            Self::Variable(variable) => Self::Variable(rank(*variable)?),
-            Self::Negative(inside) => Self::Negative(Box::new(inside.renumbered_by(rank)?)),
-            Self::Combined(operator, left, right) => Self::Combined(
-                *operator,
-                Box::new(left.renumbered_by(rank)?),
-                Box::new(right.renumbered_by(rank)?),
-            ),
-        })
-    }
-
     /// The variables it is written from, each once, in the order they are
     /// read.
     pub fn variables(&self) -> Vec<VariableId> {

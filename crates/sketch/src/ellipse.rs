@@ -145,28 +145,6 @@ impl Sketch {
         }
     }
 
-    /// Whether the stretch running from one point round to the other lies on
-    /// what an ellipse has drawn — which is what says the cut of that stretch
-    /// is this piece's to give up.
-    pub fn ellipse_holds_the_stretch(&self, id: EllipseId, from: PointId, to: PointId) -> bool {
-        // A curve nothing has cut yet has no ends to run past: either way round
-        // between two points on it is a stretch it can give up.
-        if self.ellipse_ends(id).is_none() {
-            return true;
-        }
-        let drawn = self.ellipse_draft(id);
-        let (opens, sweep) = self.ellipse_run(id);
-        let along = |point: PointId| {
-            self.points()
-                .get(point.0)
-                .map(|place| (drawn.turn_on(*place) - opens).rem_euclid(std::f64::consts::TAU))
-        };
-        let (Some(near), Some(far)) = (along(from), along(to)) else {
-            return false;
-        };
-        near <= far && far <= sweep + ON_THE_CURVE
-    }
-
     /// Whether a turn, as a fraction of a whole one, falls on the stretch of
     /// an ellipse that is drawn.
     pub(crate) fn ellipse_holds_the_turn(&self, id: EllipseId, fraction: f64) -> bool {

@@ -136,8 +136,7 @@
 //!   one — no test: in this file; held in
 //!   `crates/app/src/screens/viewport/input/planes/tests.rs`, under its own
 //!   block for this issue
-//! - found in review: the light goes out on undo, redo and compaction, and a
-//!   compaction puts every eye back to its default — no test: in this file;
+//! - found in review: the light goes out on undo and redo — no test: in this file;
 //!   held in `crates/app/src/commands/tests.rs`, under its own block for this
 //!   issue; that it goes out when the tree is closed — no test: the tree is
 //!   closed by a `toggle_value` in `ribbon/view.rs`, which no presenter sees

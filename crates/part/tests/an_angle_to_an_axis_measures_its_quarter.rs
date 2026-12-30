@@ -20,8 +20,8 @@
 //! - a value typed drives the trait on the side the dimension measures —
 //!   `a_value_typed_on_the_obtuse_angle_makes_that_one_what_was_typed`
 //! - trimming carries the dimension over to the piece kept, its quarter with
-//!   it, and compaction keeps it too —
-//!   `a_cut_and_a_compaction_carry_the_quarter_over_to_what_is_kept`
+//!   it —
+//!   `a_cut_carries_the_quarter_over_to_what_is_kept`
 //! - a trait whose middle lies on the axis draws no line along it — no test:
 //!   held in `crates/sketch/tests/annotation.rs` too
 //! - the redundancy check reads the value measured —
@@ -226,7 +226,7 @@ fn a_value_typed_on_the_obtuse_angle_makes_that_one_what_was_typed() {
 }
 
 #[test]
-fn a_cut_and_a_compaction_carry_the_quarter_over_to_what_is_kept() {
+fn a_cut_carries_the_quarter_over_to_what_is_kept() {
     let mut document = a_trait_from(LEFT, RIGHT);
     let (target, _) = put_down(&mut document, SketchAxis::V, QUARTERS[0].0);
     document.apply(Operation::AddPoint {
@@ -243,8 +243,6 @@ fn a_cut_and_a_compaction_carry_the_quarter_over_to_what_is_kept() {
         to: middle,
     });
     assert_carries_the_obtuse_quarter(&document, target, "cut");
-    document.compact_history();
-    assert_carries_the_obtuse_quarter(&document, target, "compacted");
 }
 
 fn arms_of(target: DimensionTarget) -> Option<(Toward, AxisToward)> {

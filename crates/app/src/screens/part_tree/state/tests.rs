@@ -329,7 +329,7 @@
 //!   by `a_hand_choice_is_no_step_of_the_history_and_undo_leaves_it_alone`
 //! - decided before the red step, turned in review: a choice is read only while
 //!   its section stands, and forgotten only once its rank can be given again,
-//!   by a new operation dropping what was undone or by a compaction, so that
+//!   by a new operation dropping what was undone, so that
 //!   the next section saved comes with none; it survives an undo redone and a
 //!   rewind brought forward, which criterion 2 asks of an eye shut by hand —
 //!   no test: here; held in

@@ -47,8 +47,7 @@
 //!   `pattern_that_laid_knows_a_copy_and_a_copy_s_point_never_an_original`
 //! - All of it survives save and reopening, replay, undo and redo; the mirror
 //!   and the rectangular pattern keep their panel —
-//!   `a_changed_pattern_is_the_same_saved_and_opened_replayed_undone_and_redone`,
-//!   `a_changed_pattern_written_from_a_variable_is_the_same_once_the_history_is_compacted`;
+//!   `a_changed_pattern_is_the_same_saved_and_opened_replayed_undone_and_redone`;
 //!   the mirror and the rectangular pattern are held by `patterning_a_selection.rs`
 //!
 //! What must not break:
@@ -1266,43 +1265,6 @@ fn a_changed_pattern_is_the_same_saved_and_opened_replayed_undone_and_redone() {
     assert!(document.redo());
     assert!(document.redo());
     assert_eq!(stands(&document), was);
-}
-
-#[test]
-fn a_changed_pattern_written_from_a_variable_is_the_same_once_the_history_is_compacted() {
-    let mut document = a_trait_beside_two_centres();
-    let number = lay(&mut document, &ring(60.0, 4));
-    document
-        .change_variable(VariableChange::Added {
-            name: "n".to_string(),
-            formula: Formula::Number(3.0),
-        })
-        .expect("a variable");
-    let held = document.variables().read("n").expect("it reads");
-    document.apply(Operation::PatternChange(PatternChange {
-        laid_by: number,
-        sketch: 0,
-        elements: vec![ORIGINAL],
-        centre: Sketch::ORIGIN,
-        degrees: 60.0.into(),
-        count: held,
-    }));
-    let was = stands(&document);
-    assert_eq!(was.copies.len(), 2);
-
-    document.compact_history();
-
-    let now = stands(&document);
-    assert_eq!(now.drawing, was.drawing);
-    assert_eq!(now.copies.len(), 2);
-    assert_eq!(now.patterns.len(), 1);
-    let values = now.values.expect("the values in effect");
-    let before = was.values.expect("the values in effect");
-    assert_eq!(
-        (values.degrees, values.count),
-        (before.degrees, before.count)
-    );
-    assert_eq!(values.laid_by, now.patterns[0]);
 }
 
 fn both_traits() -> Ring {

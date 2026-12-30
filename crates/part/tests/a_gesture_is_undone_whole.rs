@@ -5,8 +5,6 @@
 //!   `one_undo_takes_back_everything_one_gesture_laid`
 //! - what the gesture lays is what its operations lay, in order —
 //!   `a_gesture_lays_what_its_operations_lay`
-//! - compacting the history still works —
-//!   `compacting_a_gesture_keeps_everything_it_laid`
 //! - a gesture is folded at its close, since its later operations are written
 //!   against what its earlier ones laid —
 //!   `everything_recorded_after_a_mark_becomes_one_gesture`
@@ -91,23 +89,6 @@ fn one_undo_takes_back_everything_one_gesture_laid() {
     assert!(
         sketch.dimensions().is_empty(),
         "one undo left the angle behind, measuring a trait that is gone",
-    );
-}
-
-#[test]
-fn compacting_a_gesture_keeps_everything_it_laid() {
-    let compacted = PartState::rebuild(&larissa_part::compact(&a_sketch_with_the_gesture()));
-    let sketch = &compacted.sketches[0];
-
-    assert_eq!(
-        sketch.live_segments().count(),
-        2,
-        "compaction lost a piece of the gesture",
-    );
-    assert_eq!(
-        sketch.dimensions().len(),
-        1,
-        "compaction lost the angle the gesture wrote down",
     );
 }
 

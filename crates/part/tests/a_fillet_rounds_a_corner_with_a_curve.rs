@@ -16,7 +16,7 @@
 //!   the sketch crate
 //!   `two_sides_sharing_both_ends_name_a_corner_only_with_its_point`, and keep
 //!   their fillet once a third side ends there —
-//!   `a_d_rounded_at_an_end_a_trait_is_then_drawn_from_keeps_its_fillet_once_compacted`,
+//!   `a_d_rounded_at_an_end_a_trait_is_then_drawn_from_keeps_its_fillet`,
 //!   named again by its point and its sides in the sketch crate, by
 //!   `a_cut_between_two_sides_sharing_both_ends_is_named_by_its_point_and_its_sides`,
 //!   and reshaped in place when its value is retyped, in `larissa_app`, by
@@ -99,8 +99,6 @@
 //!   `trimming_an_arc_of_ellipse_side_keeps_its_cut_on_the_piece_at_the_corner`
 //! - a mirror, and a pattern, copy a fillet standing beside an arc or an arc
 //!   of ellipse — `a_corner_rounded_beside_an_arc_mirrored_is_rounded_on_its_copy`
-//! - compacting the history keeps a fillet beside an arc, its sides followed
-//!   through what they became — `a_compacted_part_keeps_a_fillet_beside_an_arc`
 //!
 //! Hanging on a fillet beside a curve, which the owner set aside here on
 //! 2026-11-04, is #675's, held in
@@ -2005,29 +2003,6 @@ fn a_corner_rounded_beside_an_arc_mirrored_is_rounded_on_its_copy() {
     assert!(drawn.iter().all(|cut| cut.fits), "{drawn:?}");
 }
 
-#[test]
-fn a_compacted_part_keeps_a_fillet_beside_an_arc() {
-    let [(beside_an_arc, _, _, _), (beside_an_ellipse, _, _, _)] = corners_rounded_beside_a_curve();
-    let mut divided = beside_an_arc.clone();
-    divided.push(Operation::Split {
-        sketch: 0,
-        segments: Vec::new(),
-        arcs: vec![ArcId(0)],
-        at: on_the_arc(60.0),
-    });
-    for (history, what) in [
-        (beside_an_arc, "beside an arc"),
-        (beside_an_ellipse, "beside an arc of ellipse"),
-        (divided, "beside an arc divided since"),
-    ] {
-        let before = the_fillet(&history, what);
-
-        let compacted = larissa_part::compact(&history);
-
-        drawn_as_before(&compacted, before, &format!("{what}, compacted"));
-    }
-}
-
 /// A D: a trait from (10, 10) to (30, 10), and the arc round (20, 10) of
 /// radius 10 closing it over the top, from (30, 10) round to (10, 10) — two
 /// sides sharing both their ends, which are two corners.
@@ -2184,21 +2159,19 @@ fn trimming_an_arc_of_ellipse_side_keeps_its_cut_on_the_piece_at_the_corner() {
 }
 
 #[test]
-fn a_d_rounded_at_an_end_a_trait_is_then_drawn_from_keeps_its_fillet_once_compacted() {
+fn a_d_rounded_at_an_end_a_trait_is_then_drawn_from_keeps_its_fillet() {
     let (mut history, left, _) = a_d();
     round(&mut history, Corner::At(left), 2.0);
+    let before = the_fillet(&history, "the D rounded at one end");
     a_trait(
         &mut history,
         PointRef::Existing(left),
         PointRef::New(DVec2::new(0.0, 0.0)),
     );
-    let before = the_fillet(&history, "a third side drawn from the rounded end");
-
-    let compacted = larissa_part::compact(&history);
 
     drawn_as_before(
-        &compacted,
+        &history,
         before,
-        "the D compacted, a third side ending at its rounded end",
+        "the D, a third side ending at its rounded end",
     );
 }

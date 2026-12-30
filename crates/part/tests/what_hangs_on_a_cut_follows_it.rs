@@ -53,10 +53,8 @@
 //! - a change to a cut that what hangs on it cannot follow is refused, as a
 //!   value that cannot be held is, and nothing moves —
 //!   `a_cut_change_what_hangs_cannot_follow_is_refused`
-//! - what hangs on a cut is kept through a compaction of the history, and
-//!   through a part written and read back, a corner merged into another
-//!   point included —
-//!   `a_compacted_part_keeps_what_hangs_on_its_cuts`,
+//! - what hangs on a cut is kept through a corner merged into another point,
+//!   and through a part written and read back —
 //!   `a_corner_merged_into_another_point_keeps_what_hangs_on_its_cut`,
 //!   `a_part_read_back_keeps_what_hangs_on_its_cuts`
 //! - a line tangent to the arc — no test: not done here, the constraint tool
@@ -64,7 +62,7 @@
 
 use glam::DVec2;
 use larissa_part::history::{ChamferAsked, CutAsked, CutChange, Operation, PointRef};
-use larissa_part::{History, Outcome, PartDocument, PartState, compact};
+use larissa_part::{History, Outcome, PartDocument, PartState};
 use larissa_sketch::{
     Chamfer, Constraint, Corner, CornerCutId, CutPoint, CutSide, DimensionTarget, Element, PointId,
     Rule, RulePick, SegmentId, Sketch, Support, WorkPlane, rule_intent,
@@ -475,14 +473,11 @@ fn a_corner_merged_into_another_point_keeps_what_hangs_on_its_cut() {
         kept: PointId(6),
         dropped: CORNER,
     });
+
     let merged = the_drawing(&history);
+
     assert_eq!(merged.cuts_standing_at(PointId(6)), vec![CUT]);
-
-    let compacted = compact(&history);
-
-    let sketch = the_drawing(&compacted);
-    assert_eq!(what_hangs(&sketch).len(), 1);
-    assert_eq!(what_hangs(&sketch), what_hangs(&merged));
+    assert_eq!(what_hangs(&merged).len(), 1);
 }
 
 #[test]
@@ -608,28 +603,6 @@ fn what_hangs(sketch: &Sketch) -> Vec<(DVec2, Support)> {
             .then(one.0.y.total_cmp(&other.0.y))
     });
     hung
-}
-
-#[test]
-fn a_compacted_part_keeps_what_hangs_on_its_cuts() {
-    let history = a_corner_carrying_all_three();
-    let before = what_hangs(&the_drawing(&history));
-    assert_eq!(before.len(), 3);
-
-    let mut compacted = compact(&history);
-    let after = what_hangs(&the_drawing(&compacted));
-    assert_eq!(after.len(), 3, "{after:?}");
-    for ((was, _), (is, _)) in before.iter().zip(&after) {
-        assert!(was.distance(*is) < SAME, "{was} came out at {is}");
-    }
-
-    rounded_to(&mut compacted, 8.0);
-    let sketch = the_drawing(&compacted);
-    for (place, on) in what_hangs(&sketch) {
-        if let Support::CutPoint(cut, at) = on {
-            assert!(place.distance(sketch.cut_point(cut, at).unwrap()) < SAME);
-        }
-    }
 }
 
 #[test]

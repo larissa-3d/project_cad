@@ -1,5 +1,5 @@
 //! A blend step holding several edges, as the part keeps it: laid in one
-//! step, written and read back, undone and redone, and compacted whole.
+//! step, written and read back, undone and redone.
 //!
 //! Closes #979 — the whole transcription is in
 //! `crates/app/tests/several_edges_in_one_step.rs`; this is the part's half of
@@ -11,9 +11,8 @@
 //!   `a_blend_of_the_four_top_edges_lays_one_step_and_the_body_the_kernel_gives`;
 //!   written and opened again, its design alone and with its cache, by
 //!   `a_blend_of_the_four_top_edges_opens_again_as_it_was_saved_or_put_away`
-//! - Undo, redo and the history's compaction of a blend step, which must not
-//!   break — by `undo_takes_a_blend_of_four_edges_off_whole_and_redo_lays_it_again`
-//!   and `a_history_compacted_keeps_a_blend_of_four_edges_whole`
+//! - Undo and redo of a blend step, which must not break — by
+//!   `undo_takes_a_blend_of_four_edges_off_whole_and_redo_lays_it_again`
 //! - found in review, beyond the issue's eight: a blend of the three edges
 //!   meeting at a corner lays more faces than it has edges, and a sketch on a
 //!   face raised after it stays on that face whatever becomes of the blend —
@@ -275,41 +274,6 @@ fn undo_takes_a_blend_of_four_edges_off_whole_and_redo_lays_it_again() {
         assert!(part.redo(), "{shape:?}: something to redo");
         let what = format!("{shape:?} redone");
         assert_eq!(part.history.steps(), laid.as_slice(), "{what}");
-        assert_eq!(part.declined_because(step), None, "{what}: built");
-        assert_same_body(part.body(), &expected, &what);
-    }
-}
-
-#[test]
-fn a_history_compacted_keeps_a_blend_of_four_edges_whole() {
-    for shape in [BlendShape::Chamfer, BlendShape::Fillet] {
-        let mut part = a_block();
-        let expected = what_the_kernel_gives(part.body(), shape);
-        let edges = the_four_top_edges(part.body());
-        blended_on_the_four_top_edges(&mut part, shape);
-
-        part.compact_history();
-        let what = format!("{shape:?} on the four top edges, the history compacted");
-
-        let blends: Vec<&Operation> = part
-            .history
-            .operations()
-            .iter()
-            .filter(|operation| matches!(operation, Operation::Blend { .. }))
-            .collect();
-        assert_eq!(blends.len(), 1, "{what}: one blend left, {blends:?}");
-        assert!(
-            matches!(blends[0], Operation::Blend { edges: kept, .. } if *kept == edges),
-            "{what}: the blend no longer names the four top edges, {:?}",
-            blends[0],
-        );
-        let step = part
-            .history
-            .steps()
-            .iter()
-            .find(|step| step.kind() == StepKind::Blend)
-            .unwrap_or_else(|| panic!("{what}: the step is gone"))
-            .operations()[0];
         assert_eq!(part.declined_because(step), None, "{what}: built");
         assert_same_body(part.body(), &expected, &what);
     }

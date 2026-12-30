@@ -185,17 +185,6 @@ impl<'a> Attempt<'a> {
         }
     }
 
-    /// Rewrites the history as the steps that still describe the part.
-    /// Refused with anything held, whose steps would be numbered again.
-    pub fn compact(&mut self) -> Result<(), Refusal> {
-        if let Some(held) = &self.held {
-            return Err(Unheld::Compacting(held.called(&self.document)).into());
-        }
-        self.document.compact_history();
-        self.here.take();
-        Ok(())
-    }
-
     /// The names of what the attempt drew in a sketch; a refusal when it drew
     /// nothing, which the part records without a word.
     pub fn drawn_in(&self, sketch: usize) -> Result<Vec<String>, Refusal> {

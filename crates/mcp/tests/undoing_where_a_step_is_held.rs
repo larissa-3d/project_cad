@@ -1,5 +1,5 @@
-//! Slice 2 of #1370: what `undo`, `redo`, `go_back_to_step` and
-//! `compact_history` do while a step is held. `hold` is in `a_step_is_held.rs`.
+//! Slice 2 of #1370: what `undo`, `redo` and `go_back_to_step`
+//! do while a step is held. `hold` is in `a_step_is_held.rs`.
 //!
 //! The history is taken back from its end, whoever did what is there. Under a
 //! hold a model goes over what was done in what it holds and what a model did,
@@ -11,8 +11,6 @@
 //! - `the_last_thing_the_user_did_further_down_is_not_undone`, nor gone back past
 //! - `what_the_model_did_since_is_undone_and_no_further`
 //! - `what_the_user_undid_further_down_is_not_redone`
-//! - compacting writes every step again: `release` it first —
-//!   `the_history_is_not_compacted_under_a_hold`
 
 mod a_model_at_work;
 mod an_application_running;
@@ -107,14 +105,4 @@ fn what_the_user_undid_further_down_is_not_redone() {
 
         says(&said, &["the user", "circle, sketch 3"]);
     }
-}
-
-#[test]
-fn the_history_is_not_compacted_under_a_hold() {
-    let [_, mut in_the_file] = everywhere(a_plate_a_square_and_a_slab);
-    in_the_file.holds("sketch 2");
-    let said = in_the_file.refused("compact_history", json!({}));
-    says(&said, &["release", "first"]);
-    in_the_file.done("release", json!({}));
-    in_the_file.done("compact_history", json!({}));
 }

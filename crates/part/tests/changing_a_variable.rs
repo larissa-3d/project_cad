@@ -36,10 +36,10 @@
 //!   `a_value_laid_inside_a_gesture_is_named_as_the_value_and_not_as_the_gesture`
 //! - changing a variable is one step of the history —
 //!   `a_variable_added_through_the_part_is_one_step_undo_takes_back`
-//! - compacting the history keeps the variables and the formulas that refer
-//!   to them — `compacting_keeps_the_variables_and_what_is_written_from_them`,
-//!   `compacting_leaves_an_erased_variable_out_and_the_others_still_answer`,
-//!   `compacting_keeps_a_pattern_written_from_a_variable_following_it`
+//! - found in review: a size written from a variable follows it, a variable
+//!   made before that one and erased since included —
+//!   `a_length_and_a_step_follow_the_variables_they_are_written_from`,
+//!   `an_erased_variable_leaves_the_others_answering`
 
 use glam::{DVec2, DVec3};
 use larissa_part::history::{
@@ -317,13 +317,12 @@ fn thickness(document: &PartDocument) -> f64 {
 }
 
 #[test]
-fn compacting_keeps_the_variables_and_what_is_written_from_them() {
+fn a_length_and_a_step_follow_the_variables_they_are_written_from() {
     let mut document = plate();
 
-    document.compact_history();
     document
         .change_variable(edited(0, "height", Formula::Number(60.0)))
-        .expect("the variable is still there to change");
+        .expect("the height is there to change");
     document
         .change_variable(edited(1, "thickness", Formula::Number(10.0)))
         .expect("and so is the other");
@@ -334,7 +333,7 @@ fn compacting_keeps_the_variables_and_what_is_written_from_them() {
 }
 
 #[test]
-fn compacting_leaves_an_erased_variable_out_and_the_others_still_answer() {
+fn an_erased_variable_leaves_the_others_answering() {
     let mut document = PartDocument::new("Plate", at_nine());
     document
         .change_variable(added("old", Formula::Number(1.0)))
@@ -370,8 +369,6 @@ fn compacting_leaves_an_erased_variable_out_and_the_others_still_answer() {
         value: height,
         placement: None,
     });
-
-    document.compact_history();
 
     assert_eq!(document.variables().live().count(), 1);
     assert_eq!(document.formula_of(0, HEIGHT), Some("height".to_string()));
@@ -860,27 +857,6 @@ fn a_count_on_the_last_thing_drawn_changes_how_many_copies_stand() {
         .change_variable(edited(0, "copies", Formula::Number(5.0)))
         .expect("nothing was drawn after the pattern");
 
-    assert_eq!(document.sketches()[0].live_segments().count(), 5);
-}
-
-#[test]
-fn compacting_keeps_a_pattern_written_from_a_variable_following_it() {
-    let mut document = a_pattern_counted_by_a_variable(false);
-
-    document.compact_history();
-
-    let copies = document.variables().named("copies").expect("still there");
-    assert!(
-        !document.uses_of(copies).is_empty(),
-        "the pattern still counts on it"
-    );
-    document
-        .change_variable(VariableChange::Edited {
-            variable: copies,
-            name: "copies".to_string(),
-            formula: Formula::Number(5.0),
-        })
-        .expect("the count still follows it");
     assert_eq!(document.sketches()[0].live_segments().count(), 5);
 }
 

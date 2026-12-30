@@ -141,9 +141,7 @@ fn click_the_history_s_header(app: &mut driver::App) {
 }
 
 /// The sketch the detail under a line of the history names: a text just below
-/// the top of the line, within its width. Not `driver::detail_of`, which takes
-/// the nearest text there and, under the last line, finds « Compacter
-/// l'historique… » as readily.
+/// the top of the line, within its width.
 fn the_sketch_under(app: &driver::App, line: &str) -> Option<String> {
     let at = texts(app).into_iter().find(|(_, text, _)| text == line)?.0;
     texts(app)

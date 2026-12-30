@@ -438,7 +438,7 @@ fn the_list_holds_the_commands_outside_the_bar_under_their_family_in_the_order_o
         read(&families),
         [
             "Esquisse: Terminer, Recadrer, Vue d'origine, Matière devant, Vue en coupe",
-            "Édition: Compacter l'historique, Tout sélectionner",
+            "Édition: Tout sélectionner",
             "Outils de dessin: Inverser les côtés",
             "Cotes: Cote intelligente, Cote point à point, Cote de trait, Cote d'angle, \
              Cote de rayon",
@@ -578,14 +578,7 @@ fn the_search_keeps_the_names_holding_it_whatever_the_case_and_the_accents() {
         ("cote", dimensions.as_slice()),
         ("COTÉ", dimensions.as_slice()),
         ("selectionner", ["Édition: Tout sélectionner"].as_slice()),
-        (
-            "HISTORIQUE",
-            [
-                "Édition: Compacter l'historique",
-                "Fenêtre: Panneau Historique",
-            ]
-            .as_slice(),
-        ),
+        ("HISTORIQUE", ["Fenêtre: Panneau Historique"].as_slice()),
     ] {
         editor.search = search.to_string();
         assert_eq!(

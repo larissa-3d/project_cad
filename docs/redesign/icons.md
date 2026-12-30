@@ -112,7 +112,6 @@ The designer's ids were French; each file was renamed to the English id below (#
 | `variables` | `variables` | « Variables » |
 | `files` | `fichiers` | « Fichiers » |
 | `preferences` | `preferences` | « Préférences » |
-| `compact-history` | `compacter-historique` | « Compacter l'historique » |
 | `dock-toolbar` | `ancrer-barre` | « Ancrer / détacher la barre » |
 | `warning` | `avertissement` | « Avertissement » |
 | `error` | `erreur` | « Erreur » |

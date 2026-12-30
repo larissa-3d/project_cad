@@ -36,7 +36,7 @@ In the application:
 | The part a command made put in the place of the one shown, whose holds it takes over | `app/src/commands/landing.rs` | `land`, `follow_the_history`, which Undo calls too |
 | The pills, and what their buttons ask | `app/src/screens/model_pill/`, `app/src/models_at_work/pills.rs` | `pills`, `Asks`, `room_for`, `show_the_pills` |
 | Where what floats over the view stands, for the pills to keep clear of it | `app/src/ui/over_the_view.rs` | `stands`, `all` |
-| The question before a model is interrupted | `app/src/screens/interruption/`, `app/src/screens/ribbon/questions.rs` | `Interruption`, `asks_to_interrupt`, `ask_to_compact` |
+| The question before a model is interrupted | `app/src/screens/interruption/`, `app/src/screens/ribbon/questions.rs` | `Interruption`, `asks_to_interrupt` |
 | The holds against the gestures of a frame: the pills, the answer, the refusal said | `app/src/app/what_is_held.rs` | `settle` |
 | The names of what is held, and the sentences about it | `app/src/wording/hold.rs` | `what`, `refused`, `broke` |
 
@@ -68,7 +68,6 @@ In the application:
   goes on; a command on the part shown is refused after 20 seconds, `InADialog`.
   A window at rest draws no frame either: the watch wakes it halfway, and only
   one that does not come is taken for held.
-- `compact_history` is refused: it cannot be undone, and the user does it.
 - In a file, what is there is compared whole, byte for byte, with what the
   session last read or wrote, just before the write. When it differs, be it by the
   eye of a section, the command is done again on the part read afresh, three times

@@ -174,15 +174,6 @@ impl ViewportState {
         self.visibility.hovered = row;
     }
 
-    /// Puts the light out, every eye back to its default and every volume
-    /// back to opaque, once the history is numbered anew and no operation is
-    /// named the way it was.
-    pub(crate) fn forget_the_numbers(&mut self) {
-        self.visibility.eyes.clear();
-        self.visibility.volumes.clear();
-        self.light_out();
-    }
-
     pub(crate) fn lit(&self) -> Option<Points> {
         self.visibility.lit
     }

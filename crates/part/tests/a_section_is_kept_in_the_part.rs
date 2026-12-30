@@ -647,7 +647,7 @@ fn deleting_a_section_on_a_face_leaves_the_sketch_on_it_where_the_face_had_taken
 }
 
 #[test]
-fn a_sketch_on_a_section_still_follows_it_after_the_lpart_and_a_compaction() {
+fn a_sketch_on_a_section_still_follows_it_after_the_lpart() {
     let mut document = block(10.0);
     document.apply(Operation::SaveSection(across(4.0)));
     a_pocket_on_the_section(&mut document, 4.0);
@@ -656,30 +656,26 @@ fn a_sketch_on_a_section_still_follows_it_after_the_lpart_and_a_compaction() {
     document
         .save(&files, path, at_nine())
         .expect("the part is saved");
-    let reopened = PartDocument::load(&files, path).expect("the part opens again");
-    let mut compacted = reopened.clone();
-    compacted.compact_history();
+    let mut part = PartDocument::load(&files, path).expect("the part opens again");
 
-    for (how, mut part) in [("reopened", reopened), ("compacted", compacted)] {
-        let section = part.sections()[0].id;
-        assert_eq!(
-            part.section_under(1),
-            Some(section),
-            "{how}: the sketch no longer stands on the section",
-        );
-        part.apply(Operation::EditSection {
-            section,
-            to: across(6.0),
-        });
-        assert!(
-            (part.sketches()[1].plane.origin.z - 6.0).abs() < TOLERANCE,
-            "{how}: the section moved to 6 and the sketch stayed on {:?}",
-            part.sketches()[1].plane,
-        );
-        assert!(
-            (part.body().volume() - (8000.0 - 800.0)).abs() < TOLERANCE,
-            "{how}: the pocket did not follow the section to 6: the block holds {}",
-            part.body().volume(),
-        );
-    }
+    let section = part.sections()[0].id;
+    assert_eq!(
+        part.section_under(1),
+        Some(section),
+        "the sketch no longer stands on the section",
+    );
+    part.apply(Operation::EditSection {
+        section,
+        to: across(6.0),
+    });
+    assert!(
+        (part.sketches()[1].plane.origin.z - 6.0).abs() < TOLERANCE,
+        "the section moved to 6 and the sketch stayed on {:?}",
+        part.sketches()[1].plane,
+    );
+    assert!(
+        (part.body().volume() - (8000.0 - 800.0)).abs() < TOLERANCE,
+        "the pocket did not follow the section to 6: the block holds {}",
+        part.body().volume(),
+    );
 }

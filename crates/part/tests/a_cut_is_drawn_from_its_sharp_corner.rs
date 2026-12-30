@@ -111,8 +111,6 @@
 //! What #316 asked that still stands:
 //! - a cut's values are typed lengths, so the first of them fixes what the
 //!   part measures — `the_first_cut_a_part_is_given_fixes_its_scale`
-//! - compacting the history keeps the cuts, a group still one group —
-//!   `a_compacted_part_keeps_its_cuts_and_their_groups`
 
 use std::f64::consts::PI;
 
@@ -743,41 +741,4 @@ fn the_first_cut_a_part_is_given_fixes_its_scale() {
     });
 
     assert!(state.has_scale());
-}
-
-#[test]
-fn a_compacted_part_keeps_its_cuts_and_their_groups() {
-    let mut history = a_plate(40.0, 20.0);
-    history.push(round(
-        vec![
-            Corner::Between(SegmentId(0).into(), SegmentId(1).into()),
-            Corner::Between(SegmentId(1).into(), SegmentId(2).into()),
-        ],
-        5.0,
-    ));
-    history.push(Operation::Chamfer {
-        sketch: 0,
-        corners: vec![Corner::Between(SegmentId(2).into(), SegmentId(3).into())],
-        mode: Chamfer::Equal(2.0).into(),
-        construction: false,
-    });
-
-    let compacted = PartState::rebuild(&larissa_part::compact(&history));
-    let live = PartState::rebuild(&history);
-
-    let groups = |state: &PartState| {
-        let mut groups: Vec<usize> = state.sketches[0]
-            .live_corner_cuts()
-            .map(|(_, cut)| cut.group)
-            .collect();
-        groups.dedup();
-        groups.len()
-    };
-    assert_eq!(compacted.sketches[0].drawn_cuts().len(), 3);
-    assert_eq!(groups(&compacted), groups(&live));
-    near(
-        the_one_area(&compacted.sketches[0]),
-        the_one_area(&live.sketches[0]),
-        "the same rounded and chamfered plate",
-    );
 }

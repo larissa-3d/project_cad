@@ -60,9 +60,6 @@ pub enum TreeAction {
     ToggleHistory,
     /// Put the part back to this many applied operations.
     RewindTo(usize),
-    /// Ask whether to rewrite the history down to the steps that still
-    /// describe the part.
-    AskToCompact,
     /// Read the part through this box of the step reader, among this many.
     ReadTo(usize, usize),
     /// Read the part one box back, or one box on, among this many boxes.

@@ -13,7 +13,7 @@ pub struct Interruption {
 /// What goes back over the steps already made.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GoingBack {
-    /// Undoing, redoing or compacting.
+    /// Undoing or redoing.
     By(Command),
     /// A click on a line of the history, by how many operations it leaves.
     RewindTo(usize),

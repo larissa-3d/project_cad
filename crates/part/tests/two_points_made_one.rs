@@ -11,8 +11,6 @@
 //! - (3) « Concentrique »: the arc's centre is the kept one, and its radius,
 //!   opening and rotation are unchanged —
 //!   `a_circle_made_concentric_carries_the_arc_on_its_centre_whole`
-//! - (4) as many points after compacting as before —
-//!   `compacting_after_an_arc_end_was_dropped_on_a_corner_lays_no_point_again`
 //! - (5) the corner carries `OnArc`, has not moved, and the arc passes through
 //!   it — `a_corner_made_one_with_a_point_held_on_an_arc_keeps_it_on_the_arc`;
 //!   a point held on a trait hands its `OnSegment` to the corner the same way —
@@ -294,21 +292,6 @@ fn a_circle_made_concentric_carries_the_arc_on_its_centre_whole() {
     assert!(
         (turned + 90.0).abs() < 1e-6,
         "the arc turned to start at {turned}°"
-    );
-}
-
-#[test]
-fn compacting_after_an_arc_end_was_dropped_on_a_corner_lays_no_point_again() {
-    let (mut document, d) = an_open_d();
-    drop_on(&mut document, d.loose_end, d.top);
-    let before = document.sketches()[0].live_points().count();
-
-    document.compact_history();
-
-    let after = document.sketches()[0].live_points().count();
-    assert_eq!(
-        after, before,
-        "compacting laid {after} points where there were {before}"
     );
 }
 

@@ -362,10 +362,6 @@ pub enum Refusal {
     NothingToRedo,
     #[error("the part already stands at step {0}")]
     AlreadyAtStep(usize),
-    #[error("there is nothing to compact: nothing was done to the part")]
-    NothingToCompact,
-    #[error("the user alone compacts the history of a part on the screen, in the application")]
-    CompactedByTheUser,
     #[error("the command stopped on a bug and nothing was changed: try it another way")]
     Crashed,
 }

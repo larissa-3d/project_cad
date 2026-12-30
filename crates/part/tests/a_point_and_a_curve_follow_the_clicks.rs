@@ -43,13 +43,13 @@
 //!   still comes onto what is drawn, or the arc still lengthens to it —
 //!   `a_point_on_the_circle_of_an_arc_past_its_end_still_lands_in_order`
 //! - a point held past the end of an arc, where a drag may take it, stays
-//!   there when the history is compacted —
-//!   `a_point_held_past_the_end_of_an_arc_stays_there_when_the_history_is_compacted`
+//!   there when the part is built again from its history —
+//!   `a_point_held_past_the_end_of_an_arc_stays_there_when_the_part_is_built_again`
 //! - nothing else moves — no test: every test above holds a trait apart and
 //!   asserts it did not move
 
 use glam::DVec2;
-use larissa_part::{Operation, Outcome, PartDocument, PointRef};
+use larissa_part::{Operation, Outcome, PartDocument, PartState, PointRef};
 use larissa_sketch::{
     ArcId, CLEAR_OF_AN_END, CircleId, Constraint, Element, EllipseId, PointId, Rule, RuleIntent,
     RulePick, SegmentId, Sketch, WorkPlane, rule_intent,
@@ -824,7 +824,7 @@ fn a_point_on_the_circle_of_an_arc_past_its_end_still_lands_in_order() {
 }
 
 #[test]
-fn a_point_held_past_the_end_of_an_arc_stays_there_when_the_history_is_compacted() {
+fn a_point_held_past_the_end_of_an_arc_stays_there_when_the_part_is_built_again() {
     let mut document = blank();
     let arc = an_arc(&mut document);
     let tip = around(CENTRE, 45.0, 50.0);
@@ -846,9 +846,9 @@ fn a_point_held_past_the_end_of_an_arc_stays_there_when_the_history_is_compacted
         "the drag did not take the point past the end of the arc"
     );
 
-    document.compact_history();
+    let rebuilt = PartState::rebuild(&document.history);
 
-    let sketch = &document.sketches()[0];
+    let sketch = &rebuilt.sketches[0];
     let gone: Vec<DVec2> = before
         .live_points()
         .map(|(_, place)| place)
@@ -856,6 +856,6 @@ fn a_point_held_past_the_end_of_an_arc_stays_there_when_the_history_is_compacted
         .collect();
     assert!(
         gone.is_empty(),
-        "the compaction moved the points at {gone:?}"
+        "built again, the part moved the points at {gone:?}"
     );
 }

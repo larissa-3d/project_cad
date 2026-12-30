@@ -20,7 +20,7 @@
 //!   the format
 //! - decided in review: a choice is read only while its section stands, and
 //!   is forgotten only once its rank can be given again — a new operation
-//!   dropping what was undone, or a compaction; the next section saved, which
+//!   dropping what was undone; the next section saved, which
 //!   takes that rank, comes with none, in memory and through the file —
 //!   `a_hand_choice_leaves_with_its_section_and_never_passes_to_the_next_one_saved`
 //! - decided in review, criterion 2 read through the history: a choice
@@ -152,17 +152,12 @@ fn each_section_comes_back_from_the_lpart_shut_open_or_unset_as_the_hand_left_it
 type Gesture = (&'static str, fn(&mut PartDocument));
 
 /// The ways a section can be taken back so that the next one saved is given
-/// its rank again: an undo, a rewind to before it, and an undo the history is
-/// then compacted after.
-const TAKEN_BACK: [Gesture; 3] = [
+/// its rank again: an undo and a rewind to before it.
+const TAKEN_BACK: [Gesture; 2] = [
     ("undone", |document| {
         document.undo();
     }),
     ("rewound to before it", |document| document.rewind_to(0)),
-    ("undone then compacted", |document| {
-        document.undo();
-        document.compact_history();
-    }),
 ];
 
 #[test]

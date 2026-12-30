@@ -23,19 +23,24 @@
 //!   `erasing_a_border_of_an_extruded_shape_leaves_no_matter`
 //! - the name is taken at the click and never worked out again later —
 //!   `an_area_drawn_after_the_click_is_not_the_one_that_was_clicked`
-//! - compaction re-emits a sketch whose curves carry the names the extrusions
-//!   after it point at — `compaction_hands_an_extrusion_its_area_back`,
-//!   `compaction_hands_back_an_area_whose_corners_were_cut`
 //! - a revolution follows its area the way an extrusion does —
 //!   `a_revolution_follows_its_area_out_from_under_the_place_clicked`
+//! - found on the way: a revolution whose axis trait is erased afterwards
+//!   keeps its matter —
+//!   `a_revolution_keeps_its_matter_once_its_axis_trait_is_erased`
 //! - undo, redo and going back to a step are unchanged — no test:
 //!   `crates/part/src/history/tests.rs` walks the cursor, and nothing here
 //!   touches it; a name lives in the operation, which the cursor only
 //!   includes or leaves out
 
+use std::cell::RefCell;
+use std::f64::consts::PI;
+use std::path::Path;
+
+use chrono::Utc;
 use glam::DVec2;
 use larissa_part::history::{ExtrusionMode, Operation, PointRef, RevolutionAxis};
-use larissa_part::{History, PartState};
+use larissa_part::{FileError, Files, History, PartDocument, PartState};
 use larissa_sketch::{
     Chamfer, Corner, DimensionTarget, Element, PointId, SegmentId, SketchAxis, WorkPlane,
 };
@@ -356,70 +361,88 @@ fn a_revolution_follows_its_area_out_from_under_the_place_clicked() {
     );
 }
 
-#[test]
-fn compaction_hands_back_an_area_whose_corners_were_cut() {
-    let mut history = a_rectangle();
-    // A second, smaller shape drawn after it. Compaction renumbers from
-    // nothing, and what the chamfers leave of the first shape is numbered
-    // after this one — so a name still speaking of the traits the chamfers
-    // took out would land on this rectangle instead.
-    history.push(Operation::AddRectangle {
-        sketch: 0,
-        corner: PointRef::New(DVec2::new(30.0, 0.0)),
-        opposite: PointRef::New(DVec2::new(40.0, 10.0)),
-        construction: false,
-    });
-    raise(&mut history, DVec2::new(5.0, 10.0));
-    for (first, second) in [(0, 1), (2, 3)] {
-        history.push(Operation::Chamfer {
-            sketch: 0,
-            corners: vec![Corner::Between(
-                SegmentId(first).into(),
-                SegmentId(second).into(),
-            )],
-            mode: Chamfer::Equal(2.0).into(),
-            construction: false,
-        });
+/// One file that never leaves the process.
+#[derive(Default)]
+struct OneFile(RefCell<Option<Vec<u8>>>);
+
+impl Files for OneFile {
+    fn read(&self, path: &Path) -> Result<Vec<u8>, FileError> {
+        self.0
+            .borrow()
+            .clone()
+            .ok_or_else(|| FileError::Absent(path.to_path_buf()))
     }
-    let before = volume(&PartState::rebuild(&history).body);
-    assert!(before > 780.0, "the big rectangle was raised: {before}");
 
-    let compacted = larissa_part::compact(&history);
+    fn write(&self, _: &Path, bytes: &[u8]) -> Result<(), FileError> {
+        *self.0.borrow_mut() = Some(bytes.to_vec());
+        Ok(())
+    }
 
-    let after = volume(&PartState::rebuild(&compacted).body);
-    assert!(
-        (after - before).abs() < 1.0,
-        "compaction drops the chamfers and re-emits what they left, so a \
-         name still speaking of the traits they took out names the other \
-         rectangle: {before} before, {after} after",
-    );
+    fn exists(&self, _: &Path) -> bool {
+        self.0.borrow().is_some()
+    }
 }
 
 #[test]
-fn compaction_hands_an_extrusion_its_area_back() {
-    let mut history = a_rectangle();
-    // A second shape, drawn first and erased afterwards, so that compaction
-    // really does hand the numbers it freed to the shape that is left.
-    history.push(Operation::AddRectangle {
+fn a_revolution_keeps_its_matter_once_its_axis_trait_is_erased() {
+    let mut document = PartDocument::new("part", Utc::now());
+    document.apply(Operation::CreateSketch {
+        plane: WorkPlane::XY,
+        on: None,
+    });
+    document.apply(Operation::AddSegment {
         sketch: 0,
-        corner: PointRef::New(DVec2::new(30.0, 0.0)),
-        opposite: PointRef::New(DVec2::new(40.0, 10.0)),
+        start: PointRef::New(DVec2::new(0.0, -10.0)),
+        end: PointRef::New(DVec2::new(0.0, 10.0)),
+        construction: true,
+    });
+    document.apply(Operation::AddRectangle {
+        sketch: 0,
+        corner: PointRef::New(DVec2::new(3.0, 0.0)),
+        opposite: PointRef::New(DVec2::new(5.0, 2.0)),
         construction: false,
     });
-    raise(&mut history, DVec2::new(5.0, 10.0));
-    history.push(Operation::EraseMany {
+    document.apply(Operation::Revolve {
         sketch: 0,
-        elements: (4..8).map(SegmentId).map(Element::Segment).collect(),
+        areas: document.areas_at(0, &[DVec2::new(4.0, 1.0)]),
+        axis: RevolutionAxis::Segment(SegmentId(0)),
+        angle: 360.0.into(),
+        mode: ExtrusionMode::Add,
+    });
+    let ring = PI * (5.0 * 5.0 - 3.0 * 3.0) * 2.0;
+    let assert_the_ring = |body: &Body, when: &str| {
+        assert!(
+            (volume(body) - ring).abs() < 1e-6 * ring,
+            "{when}, the ring holds {}, not {ring}",
+            volume(body),
+        );
+    };
+    assert_the_ring(document.body(), "its axis still drawn");
+    let traits = document.sketches()[0].live_segments().count();
+
+    document.apply(Operation::EraseMany {
+        sketch: 0,
+        elements: vec![Element::Segment(SegmentId(0))],
         dimensions: Vec::new(),
         constraints: Vec::new(),
     });
 
-    let compacted = larissa_part::compact(&history);
+    assert_eq!(
+        document.sketches()[0].live_segments().count(),
+        traits - 1,
+        "the fixture wants the axis gone from the drawing",
+    );
+    assert_the_ring(document.body(), "its axis erased, live");
 
-    let after = volume(&PartState::rebuild(&compacted).body);
-    assert!(
-        (after - 800.0).abs() < 1.0,
-        "the re-emitted curves carry the name the extrusion points at: \
-         {after} raised out of a rectangle of 800",
+    let files = OneFile::default();
+    let path = Path::new("/parts/ring.lpart");
+    document
+        .save(&files, path, Utc::now())
+        .expect("the part is saved");
+    let reopened = PartDocument::load(&files, path).expect("the part opens again");
+    // A part opens on its cache, which would answer without replaying a step.
+    assert_the_ring(
+        &PartState::rebuild(&reopened.history).body,
+        "its axis erased, replayed from the file",
     );
 }

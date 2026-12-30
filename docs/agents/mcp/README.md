@@ -30,7 +30,7 @@ Back to the [index](../README.md).
 | The part written out as a STEP or an STL file | `mcp/src/command/exporting.rs` | `ExportStep`, `ExportStl`, `Workplace::export`, over `larissa_part::Fineness` |
 | Why a file is not opened, an import not made editable, a part not exported, a sentence for each case | `mcp/src/file_words.rs`, `mcp/src/not_made_editable.rs`, `mcp/src/not_exported.rs` | `FileWhy`, `StepWhy`, `StlWhy`, `NotMadeEditable`, `NotExported` |
 | The sections kept, changed and deleted, and what they are called | `mcp/src/command/sections.rs`, `mcp/src/section_names.rs` | `SaveSection`, `ChangeSection`, `DeleteSection`, over `larissa_part::middle_of`, `to_the_middle` and `pivot_of` |
-| Undo, redo, going back to a step, compacting | `mcp/src/command/history.rs` | `Undo`, `Redo`, `GoBackToStep`, `CompactHistory` |
+| Undo, redo, going back to a step | `mcp/src/command/history.rs` | `Undo`, `Redo`, `GoBackToStep` |
 | What a step number names, both ways, and what a step is called | `mcp/src/steps.rs` | `of`, `in_effect`, `line`, `operation`, `name`, `named`, over `History::lines` |
 | What is measured of a drawing or of the matter | `mcp/src/command/measuring.rs`, `measuring/of_the_body.rs` | `Measure`, over `Sketch::read`, `gap_between_parallels` and `Body::nearest_points_between` |
 | The closed areas a place names, and a place inside each | `mcp/src/areas.rs` | `asked`, `inside` |

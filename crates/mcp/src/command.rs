@@ -60,7 +60,7 @@ use ellipses::{DrawEllipse, DrawHalfEllipse};
 use erasing::Erase;
 use exporting::{ExportStep, ExportStl};
 use extruding::{Extrude, Revolve};
-use history::{CompactHistory, GoBackToStep, Redo, Undo};
+use history::{GoBackToStep, Redo, Undo};
 use holding::{Hold, Release};
 use looking::{LookAtPart, ReadPart};
 use measuring::Measure;
@@ -210,7 +210,6 @@ commands! {
     undo: Undo,
     redo: Redo,
     go_back_to_step: GoBackToStep,
-    compact_history: CompactHistory,
     export_step: ExportStep,
     export_stl: ExportStl,
 }

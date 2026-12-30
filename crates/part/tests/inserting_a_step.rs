@@ -66,13 +66,6 @@
 //!   `a_dimension_and_an_alert_on_a_later_sketch_still_find_it_after_an_insertion`
 //! - Must not break: undo and redo across an insertion leave the part as it was
 //!   before it — `undoing_and_redoing_an_insertion_gives_back_the_part_as_it_was`
-//! - decided with the insertion: « Compacter l'historique » leaves a part with
-//!   an insertion as it was — its steps in the order of the part, read through
-//!   each the same, its sketches numbered as before —
-//!   `compacting_a_part_with_an_insertion_keeps_the_order_of_its_part`
-//! - decided with the insertion: a sketch compaction lays down again as it was
-//!   drawn, a corner rounded by a variable, is still the sketch that corner
-//!   was rounded on — `compacting_keeps_a_size_written_from_a_variable_on_its_own_sketch`
 //! - decided with the insertion: a section kept on a face made after the
 //!   insertion stays on that face, and what is drawn on its cut with it —
 //!   `a_section_on_a_face_made_after_an_insertion_stays_on_that_face`
@@ -80,6 +73,9 @@
 //!   is the same part — its steps in the order of the part, read through each
 //!   the same, its sketches numbered as before, its undo walking the same —
 //!   `a_part_with_an_insertion_saved_and_reopened_is_the_same_part`
+//! - found on the way: a corner rounded from a variable, on a sketch drawn
+//!   after the steps put in, keeps its size and follows the variable —
+//!   `a_corner_rounded_from_a_variable_follows_it_after_an_insertion`
 //!
 //! Closes #968 — the whole transcription is in
 //! `crates/app/src/screens/part_tree/state/tests/reader.rs`; this bullet is
@@ -94,15 +90,20 @@
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
+use std::f64::consts::PI;
 use std::path::{Path, PathBuf};
 
 use chrono::Utc;
 use glam::{DVec2, DVec3};
 use larissa_part::history::{FaceAnchor, SectionAsked, SideDrawing, StepKind};
 use larissa_part::{
-    ExtrusionMode, FileError, Files, Operation, PartDocument, PointRef, VariableChange,
+    ExtrusionMode, FileError, Files, Operation, PartDocument, PartState, PointRef, VariableChange,
+    VariableId,
 };
-use larissa_sketch::{Area, Corner, DimensionTarget, Element, SegmentId, WorkPlane};
+use larissa_sketch::{
+    Area, Corner, CutShape, DimensionTarget, Element, SegmentId, Sketch, WorkPlane,
+};
+use larissa_solid::Body;
 
 /// How far from the arithmetic a volume of flat-sided matter may stand.
 const VOLUME: f64 = 1e-6;
@@ -1096,70 +1097,6 @@ fn a_sketch_on_a_face_made_after_an_insertion_stays_on_that_face() {
     );
 }
 
-#[test]
-fn compacting_a_part_with_an_insertion_keeps_the_order_of_its_part() {
-    let mut document = a_part_of_six_steps();
-    insert_a_block_after_the_second_sketch(&mut document);
-    let inserted = seen(&document);
-
-    document.compact_history();
-
-    assert_seen_alike(&seen(&document), &inserted, "the part compacted");
-}
-
-/// What each sketch has drawn, sketch by sketch: its traits, and the corners
-/// it has cut.
-fn drawings(document: &PartDocument) -> Vec<(usize, usize)> {
-    document
-        .sketches()
-        .iter()
-        .map(|sketch| {
-            (
-                sketch.live_segments().count(),
-                sketch.live_corner_cuts().count(),
-            )
-        })
-        .collect()
-}
-
-#[test]
-fn compacting_keeps_a_size_written_from_a_variable_on_its_own_sketch() {
-    let mut document = a_part_of_six_steps();
-    let two = document.variables().read("2").expect("it reads");
-    document
-        .change_variable(VariableChange::Added {
-            name: "rounding".to_string(),
-            formula: two,
-        })
-        .expect("nothing to refuse");
-    let rounding = document.variables().read("rounding").expect("it reads");
-    document.apply(Operation::Fillet {
-        sketch: 2,
-        corners: vec![Corner::Between(SegmentId(0).into(), SegmentId(1).into())],
-        radius: rounding,
-        construction: false,
-    });
-    insert_a_block_after_the_second_sketch(&mut document);
-    let (drawn, inserted) = (drawings(&document), seen(&document));
-    assert_eq!(
-        drawn.iter().map(|(_, cut)| *cut).collect::<Vec<_>>(),
-        [0, 0, 1, 0],
-        "the fixture wants one corner of the third sketch rounded by `rounding`, and none \
-         of the sketch put in",
-    );
-
-    document.compact_history();
-
-    assert_eq!(
-        drawings(&document),
-        drawn,
-        "compacted, the third sketch, laid down again as it was drawn for its corner \
-         rounded by `rounding`, or the sketch put in, no longer holds what it held, as \
-         (traits, corners cut) sketch by sketch",
-    );
-    assert_seen_alike(&seen(&document), &inserted, "the part compacted");
-}
-
 /// A section kept on the face a ray coming down on `place` meets first, as a
 /// click there keeps one: held by that face, cutting along it.
 fn keep_a_section_on_the_face_over(document: &mut PartDocument, place: DVec2) {
@@ -1282,4 +1219,94 @@ fn a_part_with_an_insertion_saved_and_reopened_is_the_same_part() {
             &format!("reopened from {path:?} and undone twice, the part"),
         );
     }
+}
+
+/// The corners cut in each sketch, and the matter: `radius` rounds one corner
+/// of the third square, raised by 2, and nothing else is cut.
+fn assert_rounded_by((sketches, body): (&[Sketch], &Body), radius: f64, what: &str) {
+    let cuts: Vec<Vec<CutShape>> = sketches
+        .iter()
+        .map(|sketch| {
+            sketch
+                .live_corner_cuts()
+                .map(|(_, cut)| cut.shape)
+                .collect()
+        })
+        .collect();
+    assert_eq!(
+        cuts,
+        [vec![], vec![], vec![CutShape::Fillet { radius }], vec![]],
+        "{what}: the third sketch alone has a corner rounded, by {radius}",
+    );
+    assert_volume(
+        body.volume(),
+        2300.0 - 2.0 * (1.0 - PI / 4.0) * radius * radius,
+        what,
+    );
+}
+
+/// The part saved, opened again, and its history replayed from nothing: a part
+/// opens on its cache, which would answer without replaying a step.
+fn replayed_from_the_file(document: &PartDocument) -> PartState {
+    let files = Memory::default();
+    let path = Path::new("/parts/replayed.lpart");
+    document
+        .save(&files, path, Utc::now())
+        .expect("the part is saved");
+    let reopened = PartDocument::load(&files, path).expect("the part opens again");
+    PartState::rebuild(&reopened.history)
+}
+
+#[test]
+fn a_corner_rounded_from_a_variable_follows_it_after_an_insertion() {
+    let mut document = a_part_of_six_steps();
+    let two = document.variables().read("2").expect("it reads");
+    document
+        .change_variable(VariableChange::Added {
+            name: "rounding".to_string(),
+            formula: two,
+        })
+        .expect("nothing to refuse");
+    let rounding = document.variables().read("rounding").expect("it reads");
+    document.apply(Operation::Fillet {
+        sketch: 2,
+        corners: vec![Corner::Between(SegmentId(0).into(), SegmentId(1).into())],
+        radius: rounding,
+        construction: false,
+    });
+
+    insert_a_block_after_the_second_sketch(&mut document);
+
+    assert_rounded_by(
+        (document.sketches(), document.body()),
+        2.0,
+        "live, after the insertion",
+    );
+    let replayed = replayed_from_the_file(&document);
+    assert_rounded_by(
+        (&replayed.sketches, &replayed.body),
+        2.0,
+        "replayed from the file, after the insertion",
+    );
+
+    let three = document.variables().read("3").expect("it reads");
+    document
+        .change_variable(VariableChange::Edited {
+            variable: VariableId(0),
+            name: "rounding".to_string(),
+            formula: three,
+        })
+        .expect("nothing to refuse");
+
+    assert_rounded_by(
+        (document.sketches(), document.body()),
+        3.0,
+        "live, `rounding` now 3",
+    );
+    let replayed = replayed_from_the_file(&document);
+    assert_rounded_by(
+        (&replayed.sketches, &replayed.body),
+        3.0,
+        "replayed from the file, `rounding` now 3",
+    );
 }

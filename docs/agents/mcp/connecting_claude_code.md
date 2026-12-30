@@ -29,7 +29,7 @@ session is needed.
   face or on a section.
 - Hold a step, `hold`, to work on it or put others in right after it while the
   user carries on further on, and give it back, `release`.
-- Change an earlier step, undo, redo, go back to a step, compact the history.
+- Change an earlier step, undo, redo, go back to a step.
 - Read all of it back, and measure it: `read_part` tells the whole part in one
   text.
 - See it: `look_at_part` gives pictures from the front, the top, the side and
@@ -73,7 +73,7 @@ A part open in the application is worked on there: each command shows as it land
 marked « modèle » in the history, and is saved. `open_part` with no path takes the
 part on the screen, and `selected` names what the user selected in it. A command
 waits for the gesture under way to end, and is refused while a dialog stays open.
-The history is compacted by the user alone. While a model works a pill says so,
+While a model works a pill says so,
 and its « Arrêter » button stops it, until « Laisser continuer » or a new
 conversation, even when the application is closed meanwhile. While it holds a step
 the pill names it, and « Reprendre » gives it back without stopping the model;

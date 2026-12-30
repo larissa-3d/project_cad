@@ -164,7 +164,6 @@ fn whatever_changes() -> Vec<(&'static str, serde_json::Value)> {
         ("set_variable", json!({"name": "width", "value": 5.0})),
         ("save_section", json!({"plane": "xy"})),
         ("undo", json!({})),
-        ("compact_history", json!({})),
         ("create_part", json!({"name": "Other"})),
         ("export_step", json!({"path": "/exports/b.step"})),
     ]

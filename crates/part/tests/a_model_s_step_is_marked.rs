@@ -15,22 +15,12 @@
 //! the field is absent when there are none. The version of the part does not
 //! change: an application before the field opens the part without its marks.
 //!
-//! Compacting lays a sketch again from what it is, not line for line. What it
-//! says of the author is therefore said of the step: every line laid for a
-//! sketch is a model's as soon as a model made one of the operations in effect
-//! under that sketch; the line of a volume or a blend, as soon as a model
-//! raised it or changed it; the line of a variable, as soon as a model added it
-//! or changed it. What was undone is dropped, and counts for nothing.
-//!
 //! Slice 1 of #1369; the whole transcription is in
 //! `crates/app/tests/a_model_works_in_the_open_application.rs`.
 //! - recorded — `a_line_recorded_as_a_model_s_says_so_and_one_by_hand_does_not`
 //! - undone and redone — `undoing_and_redoing_leave_each_line_to_its_author`
 //! - dropped — `what_is_recorded_after_a_model_s_line_was_dropped_is_not_a_model_s`
 //! - folded — `a_gesture_folded_from_what_a_model_made_is_a_model_s`
-//! - compacted — `compacting_marks_a_step_as_soon_as_a_model_made_any_of_it`,
-//!   `compacting_drops_the_mark_of_what_was_undone`,
-//!   `compacting_marks_a_variable_as_soon_as_a_model_wrote_it`
 //! - edited — `a_model_s_step_changed_by_hand_stays_a_model_s_and_the_change_does_not`
 //! - moved — `a_model_s_step_put_in_among_the_others_keeps_its_mark`
 //! - saved — `the_marks_are_there_when_the_part_is_opened_again`
@@ -47,7 +37,6 @@ use std::path::Path;
 use glam::DVec2;
 use larissa_part::{
     ExtrusionMode, FileError, Files, History, Operation, PartDocument, PointRef, VariableChange,
-    VariableId,
 };
 use larissa_sketch::WorkPlane;
 use serde_json::{Value, json};
@@ -291,106 +280,6 @@ fn a_gesture_folded_from_what_a_model_made_is_a_model_s() {
     );
 }
 
-/// Sketch 1 by hand but for one line, sketch 2 by hand alone, sketch 3 of a
-/// model alone, then sketch 2's square raised by hand and raised again by a
-/// model.
-fn four_steps_of_two_authors() -> PartDocument {
-    let mut part = an_empty_part();
-    by_hand(&mut part, a_sketch_on(WorkPlane::XY));
-    by_hand(&mut part, a_line_in(0, 0.0));
-    by_a_model(&mut part, a_line_in(0, 10.0));
-    by_hand(&mut part, a_sketch_on(WorkPlane::XY));
-    by_hand(&mut part, a_square_in(1));
-    by_a_model(&mut part, a_sketch_on(WorkPlane::XZ));
-    by_a_model(&mut part, a_line_in(2, 0.0));
-    let raised = the_square_raised(&part, 1, 10.0);
-    by_hand(&mut part, raised);
-    let change = Operation::EditMatter {
-        raised_by: part.history.number_at(7).expect("the extrusion"),
-        to: Box::new(the_square_raised(&part, 1, 15.0)),
-    };
-    by_a_model(&mut part, change);
-    part
-}
-
-#[test]
-fn compacting_marks_a_step_as_soon_as_a_model_made_any_of_it() {
-    let mut part = four_steps_of_two_authors();
-
-    part.compact_history();
-
-    let steps = marks_by_step(&part.history);
-    let of_a_model: Vec<(bool, bool)> = steps
-        .iter()
-        .map(|lines| {
-            (
-                lines.iter().any(|marked| *marked),
-                lines.iter().all(|marked| *marked),
-            )
-        })
-        .collect();
-    assert_eq!(
-        of_a_model,
-        [(true, true), (false, false), (true, true), (true, true)],
-        "of the sketch of both, the one by hand, the one of a model and the extrusion a model \
-         changed, whether a line and whether every line is a model's: {steps:?}",
-    );
-}
-
-#[test]
-fn compacting_drops_the_mark_of_what_was_undone() {
-    let mut part = an_empty_part();
-    by_hand(&mut part, a_sketch_on(WorkPlane::XY));
-    by_hand(&mut part, a_line_in(0, 0.0));
-    by_a_model(&mut part, a_sketch_on(WorkPlane::XZ));
-    by_a_model(&mut part, a_line_in(0, 10.0));
-    part.undo();
-
-    part.compact_history();
-
-    assert_eq!(
-        marks_by_step(&part.history),
-        [vec![false, false], vec![true]],
-        "the line undone in the sketch by hand, and the sketch of a model left in effect",
-    );
-}
-
-#[test]
-fn compacting_marks_a_variable_as_soon_as_a_model_wrote_it() {
-    let mut part = an_empty_part();
-    by_hand(&mut part, variable("by_hand"));
-    by_hand(&mut part, variable("changed"));
-    by_a_model(&mut part, variable("added"));
-    by_a_model(
-        &mut part,
-        Operation::Variable(VariableChange::Edited {
-            variable: VariableId(1),
-            name: "changed".to_string(),
-            formula: 8.0.into(),
-        }),
-    );
-
-    part.compact_history();
-
-    let named: Vec<(String, bool)> = part
-        .history
-        .operations()
-        .iter()
-        .enumerate()
-        .map(|(position, operation)| match operation {
-            Operation::Variable(VariableChange::Added { name, .. }) => {
-                (name.clone(), part.history.is_by_a_model(position))
-            }
-            other => panic!("only variables are laid again: {other:?}"),
-        })
-        .collect();
-    assert_eq!(
-        named,
-        [("by_hand", false), ("changed", true), ("added", true)]
-            .map(|(name, marked)| (name.to_string(), marked)),
-    );
-}
-
 #[test]
 fn a_model_s_step_changed_by_hand_stays_a_model_s_and_the_change_does_not() {
     let mut part = an_empty_part();
@@ -427,8 +316,6 @@ fn a_model_s_step_put_in_among_the_others_keeps_its_mark() {
     assert_eq!(marks_by_step(&part.history), in_the_middle, "put in");
     let again = opened(&saved(&part));
     assert_eq!(marks_by_step(&again.history), in_the_middle, "opened again");
-    part.compact_history();
-    assert_eq!(marks_by_step(&part.history), in_the_middle, "compacted");
 }
 
 #[test]
