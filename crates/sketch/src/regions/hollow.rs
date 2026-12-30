@@ -12,6 +12,8 @@ use super::{Outline, Region, lies_within};
 /// the outside of a piece of the drawing, that outside takes their place, so
 /// that no wall stands between two windows sharing a side or a corner.
 pub(super) fn nest(regions: &mut [Region], outsides: Vec<Outline>) {
+    #[cfg(any(test, feature = "test-support"))]
+    crate::walks::areas_nested();
     // `within[inner][outer]`, read once: depth and holes both ask it.
     let within: Vec<Vec<bool>> = regions
         .iter()

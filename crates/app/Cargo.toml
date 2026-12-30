@@ -43,6 +43,7 @@ test-support = []
 larissa_app = { path = ".", features = ["test-support"] }
 larissa_part = { path = "../part", features = ["test-support"] }
 larissa_prefs = { path = "../prefs", features = ["test-support"] }
+larissa_sketch = { path = "../sketch", features = ["test-support"] }
 egui_kittest.workspace = true
 serde_json.workspace = true
 

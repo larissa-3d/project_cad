@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+# How many times a drawing was walked, for the tests that hold it is once.
+test-support = []
+
 [dependencies]
 glam = { workspace = true, features = ["serde"] }
 serde.workspace = true

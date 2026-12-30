@@ -42,6 +42,8 @@
 //!   `a_shape_inside_a_hole_is_not_a_hole_of_the_outer_one` and
 //!   `two_circles_make_a_tube`, already here
 
+mod kept;
+
 use super::*;
 use crate::plane::WorkPlane;
 use crate::sketch::PointId;

@@ -251,6 +251,8 @@ impl Sketch {
     /// points first, then one for each crossing — and where each of them has
     /// to be cut apart.
     fn cut(&self) -> Cut {
+        #[cfg(any(test, feature = "test-support"))]
+        crate::walks::curves_cut();
         let touch = crate::precision::SAME * crate::precision::drawing_size(self);
         let live: Vec<PointId> = self.live_points().map(|(point, _)| point).collect();
         let mut places: Vec<DVec2> = live.iter().map(|point| self.point(*point)).collect();
