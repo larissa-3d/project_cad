@@ -24,6 +24,7 @@
 //!   outline with two sharp corners answer as before —
 //!   `a_run_with_something_in_the_matter_its_tip_gives_is_declined`,
 //!   `a_run_with_something_clear_of_its_tip_is_blended`,
+//!   `a_hollow_a_chamfer_of_the_tip_reaches_and_a_fillet_does_not_declines_the_chamfer_alone`,
 //!   `an_outline_with_no_run_or_with_two_sharp_corners_answers_as_before`; and
 //!   the corners that are no such tip by
 //!   `a_run_ending_at_a_corner_that_is_no_tip_of_two_lines_is_declined`
@@ -34,6 +35,9 @@
 //!   `a_teardrop_asked_for_its_round_s_radius_is_declined`, and where a line is
 //!   too short for what the tip takes of it by
 //!   `a_line_shorter_than_what_its_tip_takes_of_it_is_never_blended_crossed`
+//!   and `a_line_in_two_pieces_the_one_at_the_tip_too_short_is_never_blended_crossed`;
+//!   an arc all but gone is held by
+//!   `a_run_with_a_tip_is_blended_though_an_arc_all_but_as_tight_as_the_least_is_left`
 
 mod step_reader;
 mod tangent_runs;
@@ -47,6 +51,7 @@ use larissa_solid::{Declined, EdgeName};
 
 use tangent_runs::at_random::built_right;
 use tangent_runs::in_the_way::measured;
+use tangent_runs::shut_in::Void;
 use tangent_runs::tip::{rounded_or_sharp, set_back, teardrop};
 use tangent_runs::{BOTH, Blend, Part, carried, circle, ground, square, tool};
 
@@ -395,16 +400,76 @@ fn a_line_shorter_than_what_its_tip_takes_of_it_is_never_blended_crossed() {
                 part.blended(&edge, blend, 0.9 * most, &what);
                 for asked in [1.02 * most, (most + radius) / 2.0, radius, 11.0, 30.0] {
                     let what = format!("{what}, {blend:?} of {asked}");
-                    match blend.on(&part.body, &edge, asked) {
-                        Err(declined) => assert_eq!(declined, Declined::Unsupported, "{what}"),
-                        Ok(laid) => {
-                            assert!(laid.taken <= most + 1e-6, "{what}: at {}", laid.taken);
-                            let after = part.less_a_blend(laid.body, (blend, laid.taken));
-                            after.is_sound(&what);
-                            after.written(&what);
-                        }
-                    }
+                    never_crossed(&part, &edge, (blend, asked), most, &what);
                 }
+            }
+        }
+    }
+}
+
+/// The teardrop's first line in two, a piece of `first` at the tip and the rest
+/// all but straight on: 6e-8 out where they meet, enough for a raise to keep
+/// two walls there, and few enough for the run to go on. The tip takes 4/3 of
+/// the value off that piece alone.
+#[test]
+fn a_line_in_two_pieces_the_one_at_the_tip_too_short_is_never_blended_crossed() {
+    for first in [0.4, 2.0] {
+        let mut outline = teardrop();
+        let way = (outline.corners[1] - outline.corners[0]).normalize();
+        outline
+            .corners
+            .insert(1, outline.corners[0] + way * first - way.perp() * 6e-8);
+        outline.runs.insert(0, Run::Straight);
+        let part = Part::block(ground(), outline, HIGH);
+        let most = first * 0.75;
+        for blend in BOTH {
+            for run in 0..4 {
+                let edge = [part.edge(run)];
+                let what = format!("a first piece of {first}, run {run}");
+                part.blended(&edge, blend, 0.9 * most, &what);
+                for asked in [1.02 * most, 1.5 * most, 4.0 * most, 40.0] {
+                    let what = format!("{what}, {blend:?} of {asked}");
+                    never_crossed(&part, &edge, (blend, asked), most, &what);
+                }
+            }
+        }
+    }
+}
+
+/// Holds a blend of more than a line of the run gives declined by its name,
+/// or made at no more than that.
+fn never_crossed(
+    part: &Part,
+    edge: &[EdgeName],
+    (blend, asked): (Blend, f64),
+    most: f64,
+    what: &str,
+) {
+    match blend.on(&part.body, edge, asked) {
+        Err(declined) => assert_eq!(declined, Declined::Unsupported, "{what}"),
+        Ok(laid) => {
+            assert!(laid.taken <= most + 1e-6, "{what}: at {}", laid.taken);
+            let after = part.less_a_blend(laid.body, (blend, laid.taken));
+            after.is_sound(what);
+            after.written(what);
+        }
+    }
+}
+
+/// Made at the radius of its least round, a blend leaves the next one, wider
+/// by a hair, an arc that short: the kernel holds it down to four of the
+/// lengths it tells two cuts apart by, some 2e-6 of a plate this size.
+#[test]
+fn a_run_with_a_tip_is_blended_though_an_arc_all_but_as_tight_as_the_least_is_left() {
+    let plate = Contour::rectangle(DVec2::ZERO, DVec2::new(20.0, 16.0)).corners;
+    for wider in [1e-2, 5e-4, 1e-5, 3e-6] {
+        let outline = rounded_or_sharp(&plate, &[0.0, 1.0, 1.0 + wider, 2.0]);
+        assert!(set_back(&outline, 1.0).is_some(), "{wider}: room");
+        let part = Part::block(ground(), outline, HIGH);
+        for blend in BOTH {
+            for run in [0, 3] {
+                let what = format!("a round wider by {wider}, {blend:?}");
+                built_right(&part, &part.edge(run), (blend, 1.7), 0.0, &what);
             }
         }
     }
@@ -460,8 +525,9 @@ fn outlines_with_one_tip_drawn_at_random_are_built_right_or_declined() {
     );
 }
 
-/// Within 0.5 of the tip's two walls, under the top: a bore, a hollow shut in,
-/// and matter raised on the top or against a wall.
+/// In the matter either blend of 0.5 takes at the tip: a bore, upright or
+/// leaning, a hollow or a ball shut in, and matter raised on the top or against
+/// a wall.
 #[test]
 fn a_run_with_something_in_the_matter_its_tip_gives_is_declined() {
     let at_the_tip = |back: f64| DVec2::new(35.0 - back, 20.0);
@@ -482,11 +548,11 @@ fn a_run_with_something_in_the_matter_its_tip_gives_is_declined() {
         ),
         (
             "a hollow shut in",
-            less(drop(), square(at_the_tip(0.6), 0.08), [5.7, 5.9]),
+            less(drop(), square(at_the_tip(0.3), 0.04), [5.7, 5.95]),
         ),
         (
             "a blind hole from below",
-            less(drop(), square(at_the_tip(0.6), 0.08), [-1.0, 5.8]),
+            less(drop(), square(at_the_tip(0.3), 0.04), [-1.0, 5.95]),
         ),
         (
             "a raise on the top",
@@ -500,10 +566,62 @@ fn a_run_with_something_in_the_matter_its_tip_gives_is_declined() {
             "a raise against a wall, up to the blend",
             against([0.0, 5.8]),
         ),
+        (
+            "a ball shut in",
+            drop().around(
+                Void::Ball { radius: 0.08 },
+                at_the_tip(0.4).extend(HIGH - 0.12),
+            ),
+        ),
+        (
+            "a leaning bore",
+            bored_leaning(at_the_tip(0.5).extend(HIGH - 0.1), 0.08),
+        ),
     ] {
         // The third run is the one the raise against a wall cuts in two.
         for run in [0, 1] {
             declined(&part, &[part.edge(run)], 0.5, &format!("{what}, run {run}"));
+        }
+    }
+}
+
+/// The teardrop less a bore through `at`, leaning by 0.4 for 1 away from the
+/// tip as it goes down.
+fn bored_leaning(at: DVec3, radius: f64) -> Part {
+    let part = a_teardrop();
+    let across = Frame {
+        origin: at,
+        u: DVec3::Y,
+        v: DVec3::new(-1.0, 0.0, 0.4).normalize(),
+    };
+    let bore = tool(
+        &part.body,
+        across,
+        circle(DVec2::ZERO, radius),
+        [-20.0, 20.0],
+    );
+    // Cut by two level planes, it holds a cylinder's matter all the same.
+    let long = HIGH * 1.0f64.hypot(0.4);
+    Part {
+        body: part.body.difference(&bore).expect("bored"),
+        volume: part.volume - PI * radius * radius * long,
+        curved: part.curved + 2.0 * PI * radius * long,
+        ..part
+    }
+}
+
+/// Its top 0.1 or 0.2 down and its nearest corner 0.248 back from the wall,
+/// where a chamfer of 0.5 goes 0.252 deep and a fillet no more than 0.068.
+#[test]
+fn a_hollow_a_chamfer_of_the_tip_reaches_and_a_fillet_does_not_declines_the_chamfer_alone() {
+    for span in [[5.7, 5.9], [-1.0, 5.8]] {
+        let part = less(a_teardrop(), square(DVec2::new(34.4, 20.0), 0.08), span);
+        for run in 0..3 {
+            let (edge, what) = ([part.edge(run)], format!("a hollow at {span:?}, run {run}"));
+            let laid = Blend::Chamfer.on(&part.body, &edge, 0.5);
+            let taken = laid.map(|laid| laid.taken).err();
+            assert_eq!(taken, Some(Declined::Unsupported), "{what}: the chamfer");
+            part.blended(&edge, Blend::Fillet, 0.5, &what);
         }
     }
 }
@@ -523,7 +641,14 @@ fn a_run_with_something_clear_of_its_tip_is_blended() {
             ..body
         }
     };
-    for (what, part) in [("a bore clear of it", bored), ("a blind hole", hollowed)] {
+    let ball = a_teardrop().around(Void::Ball { radius: 0.3 }, DVec3::new(32.5, 20.0, 5.0));
+    let leaning = bored_leaning(DVec3::new(32.5, 20.0, 5.0), 0.3);
+    for (what, part) in [
+        ("a bore clear of it", bored),
+        ("a blind hole", hollowed),
+        ("a ball shut in", ball),
+        ("a leaning bore", leaning),
+    ] {
         for blend in BOTH {
             for run in [0, 1] {
                 part.blended(&[part.edge(run)], blend, 0.5, &format!("{what}, run {run}"));

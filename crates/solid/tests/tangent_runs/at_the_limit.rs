@@ -17,7 +17,7 @@ const STEPS: usize = 100;
 /// A value nearer than this under the most a run gives, as a share of how far the
 /// part reaches, may be taken at that: four of the lengths the kernel
 /// tells two cuts apart by.
-const HAIR: f64 = 1e-7;
+pub const HAIR: f64 = 1e-7;
 
 /// No edge a step leaves is as short as this: a sliver in place of a point.
 const SLIVER: f64 = 1e-4;

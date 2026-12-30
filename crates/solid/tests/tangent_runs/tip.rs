@@ -8,6 +8,7 @@ use glam::{DVec2, DVec3};
 use larissa_solid::Body;
 use larissa_solid::profile::{Contour, Run};
 
+use super::at_the_limit::HAIR;
 use super::{Blend, PLACE, Part, along, off_the_outline, rounded};
 
 /// How far an outline turns at a corner to have a tip there: what is left of a
@@ -99,7 +100,8 @@ fn quarter_of_an_ellipse(half: [f64; 2]) -> f64 {
 }
 
 /// The outline as the flat face keeps it once blended at `value`, an arc of
-/// that very radius a point of it; none where a line or an arc is left less, or it comes nearer than that to
+/// that very radius a point of it; none where a line or an arc is left shorter
+/// than the kernel tells two cuts apart by, or it comes nearer than the value to
 /// another part of the outline.
 pub fn set_back(outline: &Contour, value: f64) -> Option<Contour> {
     let count = outline.runs.len();
@@ -113,7 +115,8 @@ pub fn set_back(outline: &Contour, value: f64) -> Option<Contour> {
         }
     };
     let is_a_point = |run: usize| outline.runs[run] != Run::Straight && left(run).abs() < 1e-9;
-    if (0..count).any(|run| left(run) <= 1e-3 && !is_a_point(run)) {
+    let reach = (outline.corners.iter()).fold(0.0, |far: f64, at| far.max(at.abs().max_element()));
+    if (0..count).any(|run| left(run) <= HAIR * reach && !is_a_point(run)) {
         return None;
     }
     let corners = (0..count).map(|corner| stands_back(outline, corner, value).0);

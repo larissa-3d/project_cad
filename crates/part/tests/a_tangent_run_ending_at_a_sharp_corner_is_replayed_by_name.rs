@@ -18,6 +18,8 @@
 //!   `a_teardrop_s_blend_is_read_again_and_what_is_laid_after_it_keeps_its_face_and_its_edge`
 //! - The same for a rounded rectangle with one corner left sharp —
 //!   `a_plate_with_one_sharp_corner_is_blended_again_as_its_rounds_change_and_once_opened`
+//! - A later blend of another edge of that run is told lost —
+//!   `a_later_blend_of_another_edge_of_the_run_is_told_lost_and_the_body_stands_without_it`
 //! - A part saved with such a step declined opens with it built —
 //!   `a_part_saved_while_such_a_blend_was_declined_opens_with_it_built`
 
@@ -29,7 +31,7 @@ use std::path::{Path, PathBuf};
 use glam::{DVec2, DVec3};
 use larissa_part::history::{BlendShape, FaceAnchor, Operation, PointRef};
 use larissa_part::{
-    ExtrusionMode, FileError, Files, Formula, PartDocument, VariableChange, VariableId,
+    ExtrusionMode, FileError, Files, Formula, Outcome, PartDocument, VariableChange, VariableId,
 };
 use larissa_sketch::{ArcId, Constraint, Corner, LaidFrom, SegmentId, WorkPlane};
 use larissa_solid::{Body, Declined, EdgeName};
@@ -492,6 +494,54 @@ fn the_part_the_fixture_was_saved_from() -> (PartDocument, [u32; 2], [usize; 2])
     let on_the_top = a_sketch_on_the_top(&mut part);
     let (chamfer, on_the_block) = a_block_beside(&mut part);
     (part, [run, chamfer], [on_the_top, on_the_block])
+}
+
+/// Two edges of the top chamfered apart while the corners were sharp: once the
+/// rounds make one run of both, the first step goes round it all and the edge
+/// the second named is gone.
+#[test]
+fn a_later_blend_of_another_edge_of_the_run_is_told_lost_and_the_body_stands_without_it() {
+    for shape in SHAPES {
+        let what = format!("{shape:?}");
+        let (mut part, sketch) = a_sharp_plate();
+        let at_the = |part: &PartDocument, side: f64| {
+            let level = |at: &DVec3| (at.y - side).abs() < NEAR && at.z > HIGH - NEAR;
+            let edges = part.body().drawn_edges().into_iter();
+            let mut found = edges.filter(|edge| edge.points.iter().all(level));
+            found.next().expect("a top edge along X").name
+        };
+        let [front, back] = [0.0, 16.0].map(|side| at_the(&part, side));
+        let run = blended(&mut part, &[front], shape, &what);
+        let later = blended(&mut part, &[back], shape, &what);
+        three_corners_rounded(&mut part, sketch);
+
+        let outline = the_plate(CORNER);
+        let left = outline.raised(HIGH) - outline.taken_off(shape, SIZE);
+        assert_eq!(part.declined_because(run), None, "{what}: the run");
+        let declined = part.declined_because(later);
+        assert!(
+            matches!(declined, Some(Declined::Lost(_))),
+            "{what}: the later blend, {declined:?}"
+        );
+        holds(&part, left, &what);
+
+        let (mut part, sketch) = a_sharp_plate();
+        three_corners_rounded(&mut part, sketch);
+        let edges = edges_at(part.body(), DVec3::Z, HIGH);
+        blended(&mut part, &[edges[0].0.clone()], shape, &what);
+        for (name, length) in &edges {
+            let outcome = part.apply(Operation::Blend {
+                edges: vec![name.clone()],
+                shape,
+                size: 0.2.into(),
+            });
+            assert!(
+                matches!(outcome, Some(Outcome::BlendDeclined(Declined::Lost(_)))),
+                "{what}: the edge {length} long blended again, {outcome:?}"
+            );
+            holds(&part, left, &what);
+        }
+    }
 }
 
 struct Fixture;
