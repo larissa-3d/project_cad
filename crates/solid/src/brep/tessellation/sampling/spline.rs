@@ -15,7 +15,7 @@ use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::collections::btree_map::Entry;
 
-use glam::DVec3;
+use glam::{DVec2, DVec3};
 
 use super::Samples;
 use super::chords::{halved_until, straight};
@@ -72,6 +72,14 @@ fn halve(body: &Body, samples: &mut Samples, id: EdgeId, patches: &[&Bends], tol
         run.push(run[0]);
     }
     let left = Cell::new(STRETCHES);
+    let eps = body.scale().eps();
+    let feet: Vec<Foot> = (patches.iter())
+        .map(|bends| Foot {
+            bends,
+            last: Cell::default(),
+            eps,
+        })
+        .collect();
     let first = samples.count();
     let mut halved = Vec::new();
     for (pair, marks) in run.windows(2).zip(marks.windows(2)) {
@@ -83,7 +91,7 @@ fn halve(body: &Body, samples: &mut Samples, id: EdgeId, patches: &[&Bends], tol
             Curve::Line(_) => ends[0].lerp(ends[1], (at - from) / (to - from)),
             _ => curve.point(at),
         };
-        for at in within(curve, [from, to], &point, patches, (tolerance, &left)) {
+        for at in within(curve, [from, to], &point, &feet, (tolerance, &left)) {
             halved.push(samples.added(point(at)));
         }
     }
@@ -96,13 +104,35 @@ fn halve(body: &Body, samples: &mut Samples, id: EdgeId, patches: &[&Bends], tol
     samples.edges[id.0 as usize] = halved;
 }
 
+/// Where the points of an edge stand on a patch beside it, one after the other.
+struct Foot<'a> {
+    bends: &'a Bends<'a>,
+    last: Cell<DVec2>,
+    eps: f64,
+}
+
+impl Foot<'_> {
+    /// Looked for from the last one: a place the point stands on is the nearest.
+    fn of(&self, point: DVec3) -> DVec2 {
+        let patch = self.bends.patch;
+        let near = patch.near(point, self.last.get());
+        let at = if patch.point(near).distance(point) <= self.eps {
+            near
+        } else {
+            patch.parameters(point)
+        };
+        self.last.set(at);
+        at
+    }
+}
+
 /// The places a stretch is cut at, in order: the knots of a free-form curve,
 /// then as many halves as it takes, each looked at taken off those `left`.
 fn within(
     curve: &Curve,
     [from, to]: [f64; 2],
     point: &dyn Fn(f64) -> DVec3,
-    patches: &[&Bends],
+    feet: &[Foot],
     (tolerance, left): (f64, &Cell<usize>),
 ) -> Vec<f64> {
     let mut cuts = vec![from];
@@ -121,9 +151,9 @@ fn within(
         }
         let ends = [from, to].map(point);
         straight(point, from, to, tolerance)
-            && patches.iter().all(|bends| {
-                let [from, to] = ends.map(|end| bends.patch.parameters(end));
-                bends.holds(from, to)
+            && feet.iter().all(|foot| {
+                let [from, to] = ends.map(|end| foot.of(end));
+                foot.bends.holds(from, to)
             })
     };
     let mut places = Vec::new();

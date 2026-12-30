@@ -4,6 +4,7 @@
 //! a part 3 m away reads as well as one beside it. A curve is a surface that
 //! does not run its second way.
 
+pub mod bent;
 mod furthest;
 mod near;
 mod nearest;

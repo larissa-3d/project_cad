@@ -177,16 +177,27 @@ fan.
   the parameters run, from the places of the patch under its corners. Along its
   own normal, the patch less its plane is a polynomial over a positive one, nought
   at the three corners: no more than an eighth of that sum, each `M` bounded by the
-  poles of what its box holds of each piece. A knot the patch runs through at two
-  speeds adds its kink. That holds each place of the triangle the patch is seen at
-  along the normal. A place it is not seen at is left out by the image of a side,
-  bowed past it: the same bound square to that side says by how much, and the place
-  is within the hypotenuse of the two. The header of `bends.rs` has the argument.
-  Rounding is not counted.
-- **The work is bounded.** A patch that asks for more than some hundreds of
-  thousands of cells is not drawn, asks nothing of its edges, and leaves the faces
-  beside it drawn. An edge looked at in more than some tens of thousands of
-  stretches has no sample at all, and no face along it is drawn.
+  poles of what its box holds of each piece, all over the lightest of them. Each
+  knot the patch runs through at two speeds adds its kink. That holds each place of
+  the triangle the patch is seen at along the normal. A place it is not seen at is
+  left out by the image of a side, bowed past it: the same bound square to that
+  side says by how much, and the place is within the hypotenuse of the two. The
+  header of `bends.rs` has the argument. Rounding is not counted.
+- **A place slid along the patch has not left it** (`bends/cover.rs`). Where the
+  pieces run at unlike speeds or the poles weigh unlike, the image of a side bows
+  far without leaving the plane, and the bound above would cut for nothing. The
+  second one takes a box of parameters a little wider than the triangle, proves by
+  its poles that its four sides are seen all round the triangle, and so that the
+  box has a place over each of it, then reads how far its poles stand from the
+  plane. A triangle neither bound holds is parted in four, twice at most, before
+  it is cut. A chord on the boundary may be held so too, within four fifths of the
+  tolerance: the triangles along it need the rest.
+- **The work is bounded.** A patch that asks for more than some tens of thousands
+  of cells is not drawn, asks nothing of its edges, and leaves the faces beside it
+  drawn; one refined into more points than half as many again is given up. An edge
+  looked at in more than some tens of thousands of stretches has no sample at all,
+  and no face along it is drawn. How each piece bends (`knots/bent.rs`) is found
+  once for all the drawings of a patch.
 - **What a corner stands off the patch is not charged to the triangle**, or no
   cut would end. A drawing is within the tolerance of the surface, and what the
   body's own corner stands off it more.
