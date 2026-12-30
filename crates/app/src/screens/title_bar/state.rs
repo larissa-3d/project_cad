@@ -230,7 +230,7 @@ fn blends_not_built<'a>(
     document: &'a PartDocument,
     lang: &'a Catalogue,
 ) -> impl Iterator<Item = Alert> + 'a {
-    let applied = document.history.applied_operations().iter().enumerate();
+    let applied = document.history.in_effect();
     applied.filter_map(move |(step, operation)| {
         let number = document.history.number_at(step)?;
         let operation = document.raised_as(number).unwrap_or(operation);

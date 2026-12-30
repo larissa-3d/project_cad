@@ -1515,7 +1515,7 @@ fn a_block_with_a_hole() -> PartDocument {
         distance: 4.0.into(),
         mode: ExtrusionMode::Cut,
     });
-    let steps = document.history.applied_operations();
+    let steps = document.history.operations();
     assert!(
         matches!(steps.get(THE_BLOCK), Some(Operation::Extrude { .. }))
             && matches!(steps.get(THE_HOLE), Some(Operation::Extrude { .. })),

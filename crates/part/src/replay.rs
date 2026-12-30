@@ -15,7 +15,9 @@
 //! so is never seen leaving. Before anything is decided, it is tried against
 //! the table it was written with: that shows whether it leaves, and where.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::borrow::Cow;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::ops::Range;
 
 use larissa_sketch::Sketch;
 
@@ -24,7 +26,11 @@ use crate::history::{History, Operation, StepKind};
 use crate::outcome::Outcome;
 use crate::showing::Showing;
 use crate::state::PartState;
-use crate::variables::Variables;
+
+use reading::{ReadUnder, Reading};
+
+mod laid_by;
+mod reading;
 
 /// Which value a replay set: the number of the operation, and the rank of the
 /// value among those the operation set — a gesture sets several.
@@ -37,6 +43,8 @@ pub(crate) struct Replay {
     setting: u32,
     /// Every operation that edits a sketch, in the order they replayed.
     pub(crate) laid: Vec<Laid>,
+    /// The same for those done since the replay, on the part as it stood.
+    drawn: Vec<Laid>,
     /// Every step of matter, by number, with the sketch it was raised from.
     pub(crate) raised: Vec<(u32, usize)>,
     /// Every value set from a calculation, with the calculation.
@@ -58,10 +66,18 @@ pub(crate) struct Replay {
     /// The number of the change in effect of each step changed, by the number
     /// of the step.
     pub(crate) changes_named_by: BTreeMap<u32, u32>,
+    /// What some operations were recorded under.
+    under: ReadUnder,
+    /// What those are read as, where it is not as they were recorded.
+    pub(crate) read: BTreeMap<u32, Operation>,
+    /// The operations in effect left undone, for something they name is not there.
+    pub(crate) waiting: BTreeSet<u32>,
+    /// The numbers of the pieces each step of matter parted from faces.
+    pub(crate) pieces: Vec<(u32, Range<usize>)>,
 }
 
-/// How many of each element — points, traits, circles, arcs, ellipses — a
-/// sketch held before and after one operation that edits it.
+/// How many of each element, as `Sketch::places` counts them, a sketch held
+/// before and after one operation that edits it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Laid {
     pub(crate) number: u32,
@@ -69,13 +85,19 @@ pub(crate) struct Laid {
     /// The number its own faults are noted under: a circular pattern's, for a
     /// change to it.
     pub(crate) faults_under: u32,
-    before: [usize; 5],
-    after: [usize; 5],
+    before: [usize; 6],
+    after: [usize; 6],
 }
 
 impl Laid {
-    /// How many of each element the operation laid.
+    /// How many of each element the operation laid, the cuts left out.
     pub(crate) fn count(&self) -> [usize; 5] {
+        let [points, segments, circles, arcs, ellipses, _] = self.places();
+        [points, segments, circles, arcs, ellipses]
+    }
+
+    /// How many of each it laid.
+    fn places(&self) -> [usize; 6] {
         std::array::from_fn(|kind| self.after[kind].saturating_sub(self.before[kind]))
     }
 }
@@ -83,7 +105,7 @@ impl Laid {
 /// What a sketch holds at one moment of a replay: how many of each element,
 /// and which values written from the variables stand on it.
 struct Held {
-    elements: [usize; 5],
+    elements: [usize; 6],
     set: HashSet<SetBy>,
 }
 
@@ -143,6 +165,8 @@ impl PartState {
         state.replay.sections_made = history.made(StepKind::Section);
         state.replay.blends_first_laid = history.blends_first_laid();
         state.replay.changes_named_by = history.changes_named_by();
+        state.read_under(history);
+        let reading = Reading::of(history);
         state.showing = showing;
         state.read_variables(history);
         if history.first_size_is_off_the_drawing() {
@@ -151,22 +175,40 @@ impl PartState {
         // Step by step, each step whole — not in the order things were typed.
         // A corner of a sketch dragged long after an extrusion was raised from
         // it is played with that sketch, so the extrusion is raised again.
-        for (number, operation) in history.replay_order() {
+        for (number, operation, in_effect) in history.laying_order() {
             if state.stops_at(number) {
                 break;
             }
             state.replaying = number;
             state.replay.setting = 0;
+            let read = match &reading {
+                Some(reading) => state.read_now(history, reading, (operation, in_effect)),
+                None => Some(Cow::Borrowed(operation)),
+            };
+            let Some(operation) = read else {
+                continue;
+            };
             let before = operation
                 .edits()
                 .and_then(|sketch| Some((sketch, state.held_by(sketch)?)));
-            state.apply(operation);
-            state.note(number, operation, before);
+            state.replay_one(&operation);
+            state.note(number, &operation, before);
         }
         // What is applied from here on is applied live, not replayed.
         state.replaying = 0;
         state.note_broken_variables();
         state
+    }
+
+    /// Does an operation, or of a step of matter only what the drawings after it
+    /// feel, when they are all that is looked at.
+    fn replay_one(&mut self, operation: &Operation) {
+        let is_matter = StepKind::opened_by(operation).is_some_and(StepKind::is_matter);
+        if !(is_matter && self.showing.drawings_only) {
+            self.apply(operation);
+        } else if !matches!(operation, Operation::Blend { .. }) {
+            self.fix_a_unit_at_a_millimetre();
+        }
     }
 
     /// Applies an operation as it is made, under the number the history is
@@ -175,15 +217,39 @@ impl PartState {
     pub(crate) fn applied_live(&mut self, number: u32, operation: &Operation) -> Option<Outcome> {
         self.replaying = number;
         self.replay.setting = 0;
+        let edited = operation.edits();
+        let places = |state: &Self| Some(state.sketches.get(edited?)?.places());
+        let before = places(self);
         let outcome = self.apply(operation);
+        // One refused gave its number back.
+        self.replay.drawn.retain(|laid| laid.number != number);
+        if let (Some(sketch), Some(before), Some(after)) = (edited, before, places(self)) {
+            self.replay.drawn.push(Laid {
+                number,
+                sketch,
+                faults_under: number,
+                before,
+                after,
+            });
+        }
         self.replaying = 0;
         outcome
+    }
+
+    /// The numbers of what opened the sketches or the sections, for the ranks of
+    /// what is about to be made: `made` as the history finds them.
+    pub(crate) fn about_to_make(&mut self, kind: StepKind, made: Vec<u32>) {
+        match kind {
+            StepKind::Sketch => self.replay.sketches_made = made,
+            StepKind::Section => self.replay.sections_made = made,
+            _ => {}
+        }
     }
 
     /// The rank the sketch about to be made is named by: its place in the
     /// order the sketches were made, which a step put in among the others
     /// makes another order than the one they replay in. One made live comes
-    /// after every other.
+    /// after every other, those undone and kept in the list included.
     pub(crate) fn sketch_being_made(&self) -> usize {
         self.replay
             .sketches_made
@@ -233,13 +299,7 @@ impl PartState {
     fn held_by(&self, sketch: usize) -> Option<Held> {
         let drawing = self.sketches.get(sketch)?;
         Some(Held {
-            elements: [
-                drawing.points().len(),
-                drawing.segments().len(),
-                drawing.circles().len(),
-                drawing.arcs().len(),
-                drawing.ellipses().len(),
-            ],
+            elements: drawing.places(),
             set: drawing
                 .dimensions()
                 .iter()
@@ -277,9 +337,5 @@ impl PartState {
 /// The variables as the changes made before the operation of that number
 /// leave them.
 fn table_before(history: &History, number: u32) -> Vec<f64> {
-    let mut table = Variables::default();
-    for change in history.variable_changes_before(number) {
-        table.change(change);
-    }
-    table.values()
+    history.table_before(number).values()
 }

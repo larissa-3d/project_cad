@@ -12,7 +12,7 @@ use crate::wording::toolbar::group;
 
 use super::super::state::{Ribbon, Run, SPREAD_OUT, runs};
 use super::split::split_button;
-use super::{Context, Shown, button, menu};
+use super::{Answering, Shown, button, menu};
 
 const NAME_SIZE: f32 = 10.0;
 /// 0.08 em of `NAME_SIZE`.
@@ -30,7 +30,7 @@ const INSIDE_A_GROUP: usize = SPREAD_OUT + 1;
 
 /// What every entry of the bar needs in order to be drawn and to answer.
 pub(super) struct Bar<'a> {
-    pub(super) state: &'a Context<'a>,
+    pub(super) state: &'a Answering<'a>,
     pub(super) asked: &'a mut Vec<Command>,
     pub(super) ribbon: &'a mut Ribbon,
 }
@@ -41,7 +41,7 @@ pub(super) struct Bar<'a> {
 pub(super) fn open_tab(
     ui: &mut Ui,
     items: &[Item],
-    state: &Context<'_>,
+    state: &Answering<'_>,
     asked: &mut Vec<Command>,
     ribbon: &mut Ribbon,
     side: bool,

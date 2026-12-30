@@ -20,18 +20,20 @@ impl PartDocument {
 
     /// The kept section a drawing was laid on, when it was laid on one.
     pub fn section_under(&self, sketch: usize) -> Option<usize> {
-        match self.sketch_openings().nth(sketch)? {
-            Operation::CreateSketchOnSection { section, .. } => Some(*section),
-            _ => None,
-        }
+        let mut laid = self.drawings_on_sections();
+        laid.find(|(drawing, _)| *drawing == sketch)
+            .map(|(_, section)| section)
     }
 
     /// Each drawing laid on a kept section, with that section, found in one
     /// pass over the openings rather than one per drawing.
     pub fn drawings_on_sections(&self) -> impl Iterator<Item = (usize, usize)> + '_ {
-        self.sketch_openings()
+        let listed = self.history.operations().iter().enumerate();
+        listed
+            .filter(|(_, operation)| StepKind::opened_by(operation) == Some(StepKind::Sketch))
             .enumerate()
-            .filter_map(|(sketch, opening)| match opening {
+            .filter(|(_, (position, _))| !self.history.is_undone(*position))
+            .filter_map(|(sketch, (_, opening))| match opening {
                 Operation::CreateSketchOnSection { section, .. } => Some((sketch, *section)),
                 _ => None,
             })
@@ -40,9 +42,8 @@ impl PartDocument {
     /// Whether a drawing stands on that section, which deleting it would leave
     /// following nothing more.
     pub fn is_stood_on(&self, section: usize) -> bool {
-        self.sketch_openings().any(|opening| {
-            matches!(opening, Operation::CreateSketchOnSection { section: under, .. } if *under == section)
-        })
+        self.drawings_on_sections()
+            .any(|(_, under)| under == section)
     }
 
     /// What the hand chose for a section's eye: `Some(true)` opened,
@@ -94,10 +95,15 @@ impl PartDocument {
         }
     }
 
-    /// How many sections the part has made, when a redo would bring more:
-    /// taken before an operation is recorded, which drops what was undone.
+    /// How many sections the part has made, when recording would drop some that
+    /// were undone: taken before an operation is recorded.
     pub(super) fn sections_made_if_undone(&self) -> Option<usize> {
-        self.history.can_redo().then_some(self.state.sections.len())
+        if !self.history.has_something_to_drop() {
+            return None;
+        }
+        let mut left = self.history.clone();
+        left.drop_what_was_undone();
+        Some(left.made(StepKind::Section).len())
     }
 
     /// What recording an operation does to the hand's choices: what was
@@ -121,12 +127,5 @@ impl PartDocument {
 
     fn none_opened_by_hand(&mut self) {
         self.section_choices.retain(|_, shown| !*shown);
-    }
-
-    fn sketch_openings(&self) -> impl Iterator<Item = &Operation> {
-        self.history
-            .applied_operations()
-            .iter()
-            .filter(|operation| StepKind::opened_by(operation) == Some(StepKind::Sketch))
     }
 }

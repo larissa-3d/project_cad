@@ -759,7 +759,7 @@ fn a_pattern_changed_is_not_counted_in_the_actions() {
 fn going_back_to_the_pattern_s_line_keeps_the_change() {
     let mut document = a_ring_laid(THE_RING_AS_LAID);
     change_the_ring(&mut document, THE_RING_CHANGED);
-    let applied = document.history.applied();
+    let applied = document.history.in_effect().count();
 
     let history = History::of(&document, &french());
 
@@ -805,7 +805,7 @@ fn after_an_undo_of_the_change_the_pattern_s_line_is_current_and_reads_its_forme
         history.actions, "3 actions",
         "an undone change is no action"
     );
-    assert_eq!(line.back_to, document.history.applied());
+    assert_eq!(line.back_to, document.history.in_effect().count());
 }
 
 #[test]
@@ -813,7 +813,7 @@ fn a_change_belongs_to_the_line_before_it_whatever_stands_between_it_and_the_pat
     let mut document = a_ring_laid(THE_RING_AS_LAID);
     a_trait(&mut document, DVec2::new(30.0, 0.0), DVec2::new(40.0, 0.0));
     change_the_ring(&mut document, THE_RING_CHANGED);
-    let applied = document.history.applied();
+    let applied = document.history.in_effect().count();
 
     let history = History::of(&document, &french());
 

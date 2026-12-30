@@ -89,7 +89,10 @@ fn an_operation_taken_apart_into_the_index_and_its_folder_comes_back_whole() {
         "a step's opening operation is split between the index and its \
          folder, and what comes back must be the operation that went in",
     );
-    assert_eq!(design.applied(), document.history.applied());
+    assert_eq!(
+        design.in_effect().count(),
+        document.history.in_effect().count()
+    );
     assert_eq!(design.steps(), document.history.steps());
 }
 

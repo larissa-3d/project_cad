@@ -163,7 +163,7 @@ impl Workplace for OnTheScreen<'_> {
         let who = (self.beside.by, self.held.as_ref());
         let mut tried = tried(self.lent, who, work)?;
         on_disk::bytes_that_read_back(&tried.document, DateTime::UNIX_EPOCH)?;
-        tried.document.take_holds_of(self.lent);
+        tried.document.keep_holds_of(self.lent);
         if let Some(held) = &tried.held {
             held.may_be_held(&tried.document, self.beside.by)?;
         }

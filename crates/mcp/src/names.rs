@@ -32,8 +32,7 @@ pub(crate) fn sketch(document: &PartDocument, number: u32) -> Result<usize, Refu
     if step.is_some_and(|step| document.comes_later(step)) {
         return Err(Unheld::ComesLater(format!("sketch {number}")).into());
     }
-    let mut standing = 0..document.sketches().len();
-    standing
+    standing_sketches(document)
         .find(|rank| document.sketch_number(*rank) == Some(number))
         .ok_or_else(|| Refusal::NoSuchSketch {
             number,
@@ -41,8 +40,13 @@ pub(crate) fn sketch(document: &PartDocument, number: u32) -> Result<usize, Refu
         })
 }
 
+/// The ranks of the sketches there are, one out of effect keeping its own.
+pub(crate) fn standing_sketches(document: &PartDocument) -> impl Iterator<Item = usize> {
+    (0..document.sketches().len()).filter(|rank| document.has_sketch(*rank))
+}
+
 fn numbers_of_sketches(document: &PartDocument) -> String {
-    let numbers: Vec<String> = (0..document.sketches().len())
+    let numbers: Vec<String> = standing_sketches(document)
         .map(|rank| sketch_number(document, rank).to_string())
         .collect();
     match numbers.is_empty() {

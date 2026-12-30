@@ -45,8 +45,10 @@ pub(crate) fn between<'a>(
         .areas
         .into_iter()
         .flat_map(|areas| of_the_areas(after, areas));
-    let matter = (0..after.history.applied())
-        .filter_map(|at| after.history.number_at(at))
+    let matter = after
+        .history
+        .in_effect()
+        .filter_map(|(at, _)| after.history.number_at(at))
         .flat_map(|number| {
             let step = steps::of(after, number);
             let declined = declined_now(number).then_some(Note::StepNotBuilt { step });

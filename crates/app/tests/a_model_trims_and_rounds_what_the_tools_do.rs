@@ -42,8 +42,9 @@ fn put_away(app: &mut driver::App, test: &str) -> Vec<Operation> {
     driver::click_exactly(app, "Sélection (S)");
     driver::the_part_put_away(app, test, "Plaque")
         .history
-        .applied_operations()
-        .to_vec()
+        .in_effect()
+        .map(|(_, operation)| operation.clone())
+        .collect::<Vec<_>>()
 }
 
 fn a_model_at_work() -> Session<InMemoryFiles> {
@@ -65,8 +66,9 @@ fn the_model_s_steps(session: &Session<InMemoryFiles>) -> Vec<Operation> {
         .document()
         .expect("a part is open")
         .history
-        .applied_operations()
-        .to_vec()
+        .in_effect()
+        .map(|(_, operation)| operation.clone())
+        .collect::<Vec<_>>()
 }
 
 fn rounded(step: &Operation) -> Value {

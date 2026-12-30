@@ -55,10 +55,12 @@ impl ModelsAtWork {
             SelectedByHand::follow(part);
             self.broken.takes_in(broke, &part.doc);
         }
-        part.doc.release(by);
-        if let Some(held) = held {
+        // Laid again without being let go of, it is one hold, and what is done
+        // under it one task.
+        match held {
             // It was asked just above whether it may be.
-            let _ = held.laid_on(&mut part.doc, by);
+            Some(held) => drop(held.laid_on(&mut part.doc, by)),
+            None => part.doc.release(by),
         }
         // An eye opened meanwhile is a change too.
         done.report.version = Some(part.doc.version());

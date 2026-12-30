@@ -317,7 +317,7 @@ fn corners_laid_together_follow_one_value() {
         name: "arrondi".to_string(),
         formula: Formula::Number(5.0),
     }));
-    for operation in a_plate(40.0, 20.0).applied_operations() {
+    for (_, operation) in a_plate(40.0, 20.0).in_effect() {
         document.apply(operation.clone());
     }
     let radius = document
@@ -652,7 +652,7 @@ fn a_raised_rounded_plate() -> PartDocument {
         name: "arrondi".to_string(),
         formula: Formula::Number(5.0),
     }));
-    for operation in a_plate(40.0, 20.0).applied_operations() {
+    for (_, operation) in a_plate(40.0, 20.0).in_effect() {
         document.apply(operation.clone());
     }
     let radius = document

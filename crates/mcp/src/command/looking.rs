@@ -85,7 +85,7 @@ impl LookAtPart {
             let step = part.step_of_sketch(rank);
             step.is_some_and(|step| part.comes_later(step))
         };
-        let (not_drawn, sketches): (Vec<usize>, Vec<usize>) = (0..part.sketches().len())
+        let (not_drawn, sketches): (Vec<usize>, Vec<usize>) = names::standing_sketches(part)
             .filter(|rank| Some(*rank) != sketch && !is_later(*rank))
             .partition(|rank| in_matter.contains(rank));
         let asked = Asked {

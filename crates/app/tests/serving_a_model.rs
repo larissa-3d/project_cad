@@ -117,7 +117,11 @@ fn serving_over_stdio_a_line_is_drawn_and_undone() {
     );
 
     let part = the_part_in(&folder);
-    let operations = part.history.applied_operations();
+    let operations = part
+        .history
+        .in_effect()
+        .map(|(_, operation)| operation)
+        .collect::<Vec<_>>();
     assert_eq!(
         operations.len(),
         2,
@@ -357,14 +361,17 @@ fn serving_over_stdio_a_whole_part_is_built_changed_and_undone() {
         "the file holds {held} mm3, not {expected}"
     );
     let operations = part.history.operations();
-    assert_eq!(part.history.applied(), operations.len() - 1);
+    assert_eq!(part.history.in_effect().count(), operations.len() - 1);
     assert!(
         matches!(operations.last(), Some(Operation::Blend { .. })),
         "the chamfer undone can be redone: {operations:?}"
     );
     assert!(
         matches!(
-            part.history.applied_operations().last(),
+            part.history
+                .in_effect()
+                .map(|(_, operation)| operation)
+                .last(),
             Some(Operation::EditMatter { .. })
         ),
         "the edit is the last step in effect: {operations:?}"
@@ -503,6 +510,7 @@ fn scroll_the_history_to(app: &mut driver::App, line: &str) {
 /// bar may stand too: what is under a line starts where it does under the first.
 fn the_history_read(app: &mut driver::App) -> Vec<(String, String)> {
     driver::open_the_history(app);
+    driver::unfold_the_blocks(app);
     let under = |line: &str| -> Vec<(f32, String)> {
         let at = driver::where_it_reads(app, line).expect("the line");
         app.get_all_by(|_| true)
@@ -587,5 +595,8 @@ fn the_part_built_over_stdio_opens_with_the_history_of_the_one_drawn_by_hand() {
             .collect()
     };
     assert_eq!(steps(&model_s), steps(&hand_s), "by command, then by hand");
-    assert_eq!(model_s.history.applied(), hand_s.history.applied());
+    assert_eq!(
+        model_s.history.in_effect().count(),
+        hand_s.history.in_effect().count()
+    );
 }

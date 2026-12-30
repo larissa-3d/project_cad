@@ -320,7 +320,7 @@ fn zero_ninety_and_a_half_turn_typed_against_an_axis_lay_its_rule() {
         ),
     ] {
         let (mut document, target) = a_trait_at_thirty_to_the_axis();
-        let steps = document.history.applied();
+        let steps = document.history.in_effect().count();
 
         assert!(type_into(&mut document, target, typed), "{typed} is laid");
 
@@ -330,7 +330,7 @@ fn zero_ninety_and_a_half_turn_typed_against_an_axis_lay_its_rule() {
             sketch.dimension_of(target).is_none(),
             "{typed} typed, no dimension reads it"
         );
-        assert_eq!(document.history.applied(), steps + 1, "one step");
+        assert_eq!(document.history.in_effect().count(), steps + 1, "one step");
 
         document.undo();
         let sketch = &document.sketches()[0];
@@ -418,7 +418,7 @@ fn zero_ninety_and_a_half_turn_typed_between_two_traits_lay_their_rule() {
                 document.sketches()[0].dimension_of(target).is_some(),
                 "{name}: the angle is laid to begin with",
             );
-            let steps = document.history.applied();
+            let steps = document.history.in_effect().count();
 
             assert!(type_into(&mut document, target, typed), "{name}, {typed}");
 
@@ -429,7 +429,11 @@ fn zero_ninety_and_a_half_turn_typed_between_two_traits_lay_their_rule() {
                 sketch.constraints(),
             );
             assert!(sketch.dimension_of(target).is_none(), "{name}, {typed}");
-            assert_eq!(document.history.applied(), steps + 1, "{name}, {typed}");
+            assert_eq!(
+                document.history.in_effect().count(),
+                steps + 1,
+                "{name}, {typed}"
+            );
 
             document.undo();
             let sketch = &document.sketches()[0];

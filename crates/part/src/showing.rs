@@ -62,9 +62,19 @@ pub(crate) struct Showing {
     planes: Vec<WorkPlane>,
     ghosts: Vec<Ghost>,
     pub(crate) stops_at: Option<u32>,
+    /// Leaves the matter out: what the drawings hold is all that is looked at.
+    pub(crate) drawings_only: bool,
 }
 
 impl Showing {
+    /// A part replayed for what its operations lay to be counted.
+    pub(crate) fn to_be_counted(drawings_only: bool) -> Self {
+        Self {
+            drawings_only,
+            ..Self::default()
+        }
+    }
+
     pub(crate) fn through(stop: u32) -> Self {
         Self {
             stops_at: Some(stop),
@@ -136,6 +146,7 @@ impl PartDocument {
                 ghosts: Vec::new(),
                 // A part read through a step is shown no further.
                 stops_at: stops_at.or(self.stops_at()),
+                drawings_only: false,
             },
         );
         Shown {

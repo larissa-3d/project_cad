@@ -703,7 +703,7 @@ fn going_back_past_what_is_held_is_refused_whole() {
     done(&mut part, a_line(0));
     done(&mut part, a_line(1));
     done(&mut part, a_line(3));
-    let whole = part.history.applied();
+    let whole = part.history.in_effect().count();
     let part = held(&part, bracket.block);
 
     assert_free(

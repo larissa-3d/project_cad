@@ -33,7 +33,7 @@ mod seen;
 mod volumes;
 pub use clicks::*;
 pub use flagged::{About, Flagged};
-pub use history::History;
+pub use history::{Block, BlockLine, Blocks, Entry, History, HistoryLine, Selected, moved_by};
 use marks::experimental;
 pub use marks::{held, mark};
 pub use reader::{KeyStep, StepReader, key_steps};
@@ -199,15 +199,18 @@ impl PartTree {
             experimental: experimental(document, lang),
             ..Self::default()
         };
-        let mut sketches = 0;
-        let mut saved = Vec::new();
+        let ranks = history::ranks(document);
         let changed = document.history.changes_in_effect();
 
-        for (step, operation) in document.history.applied_operations().iter().enumerate() {
+        for (step, operation) in document.history.in_effect() {
+            let rank = ranks.get(&step).copied().unwrap_or_default();
             let number = document.history.number_at(step);
             // A step of matter changed since it was raised reads as it stands.
             let operation = number
-                .and_then(|number| changed.get(&number).copied())
+                .and_then(|number| {
+                    let read = document.read_as(number);
+                    read.or_else(|| changed.get(&number).copied())
+                })
                 .unwrap_or(operation);
             let declined = number.is_some_and(|number| document.is_declined(number));
             let unstable = number
@@ -218,23 +221,21 @@ impl PartTree {
                     tree.import = Some(wording::history::label(lang, variables, operation));
                 }
                 Operation::CreateSketch { .. } | Operation::CreateSketchOnSection { .. } => {
-                    let sketch = sketches;
-                    sketches += 1;
-                    let Some(drawing) = document.sketches().get(sketch) else {
+                    let sketch = rank;
+                    if !document.has_sketch(sketch) {
                         continue;
-                    };
+                    }
+                    let drawing = &document.sketches()[sketch];
                     let mut shown = drawn(lang, document, drawing, sketch, step);
                     shown.badge = document.is_adrift(sketch).then_some(Problem::FaceLost);
                     shown.plane = laid_on(document, sketch, drawing, lang, plane::short);
                     tree.sketches.push(shown);
                 }
                 Operation::Extrude { .. } | Operation::Revolve { .. } => {
-                    let rank = tree.bodies.len() + 1;
                     let problems = (declined, unstable);
-                    let made = volume(lang, document, (step, rank), operation, problems);
+                    let made = volume(lang, document, (step, rank + 1), operation, problems);
                     tree.bodies.extend(made);
                 }
-                Operation::SaveSection(_) => saved.push(step),
                 _ => {}
             }
         }
@@ -244,7 +245,9 @@ impl PartTree {
             .filter_map(|kept| {
                 Some(Kept {
                     id: kept.id,
-                    step: *saved.get(kept.id)?,
+                    step: document
+                        .history
+                        .position_of(document.step_of_section(kept.id)?)?,
                     name: numbered(lang, "part_tree.section", kept.id + 1),
                     badge: kept.broken.then_some(Problem::FaceLost),
                     shown: false,

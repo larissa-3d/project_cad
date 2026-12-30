@@ -1,13 +1,13 @@
 # larissa_part — the history, the operations and the tests held on them
 
 Where the list of operations, undo and redo, the replay of the history, the operations on a part and the tests held on them live.
-Back to the [crate page](README.md).
+Back to the [crate page](README.md). Whose work is whose, and what is out of effect: [its own page](code_map_whose_work.md).
 
 | What one is after | File | Way in |
 | --- | --- | --- |
 | List of operations, undo, redo | `part/src/history.rs` | `History`, `Operation` |
+| What the file keeps of a history beside its operations, and a history put back together from it | `part/src/history/index.rs` | `Index`, `History::index`, `restore` |
 | The number each operation is given, the next one to be given, and the one at a place in the list | `part/src/history/numbering.rs` | `History::next_number`, `number_at` |
-| Which operations a command of a model made: signed once recorded, kept through undo and a fold | `part/src/history/authorship.rs` | `History::sign_as_a_model`, `is_by_a_model` |
 | Several operations folded into one gesture, which one undo takes back | `part/src/history/gesture.rs` | `History::mark`, `fold_into_one_gesture` |
 | What a point laid at a place refers to: one already there, or a new one held on what it lands on; what a dragged one is held by once dropped | `part/src/landing.rs` | `joined_or_born`, `born_at`, `landed_on`, `held_at_drop` |
 | What a drag writes, by hand or by command: whether a point can be taken, what its drop joins or is held by, the step of a selection moved, a side pulled, a shape turned, a curve resized; nothing for a point or a selection the drawing did not take | `part/src/dragging.rs` | `can_take`, `pull_of`, `PointDrag::settled`, `PointDrag::dropped`, `group_operation`, `reshaped`, `side_operation`, `turn_operation`, `curve_turn_operation`, `resize_operation` |
@@ -15,7 +15,7 @@ Back to the [crate page](README.md).
 | The major steps a design is grouped into | `part/src/history/step.rs` | `Step`, `StepKind` |
 | Which sketch an operation edits, and so which step it is filed under | `part/src/history/edits.rs` | `Operation::edits` |
 | Which step an operation that opens none is filed under: the sketch it edits, or the section it changes | `part/src/history/step.rs` | `StepKind::owner`, `StepKind::opened_by` |
-| The history as it is read, one numbered line per action, undone or not, and how far going back to a line rewinds: for the panel and for a command | `part/src/history/lines.rs` | `History::lines` → `Line`, `line_after` |
+| The history as it is read, one numbered line per action, undone or not, and how far going back to a line rewinds: for the panel and for a command | `part/src/history/lines.rs` | `History::lines` → `Line`, `line_after`, `current_line` |
 | Where a step begins and ends in the list, which no screen reads since the history became a flat list | `part/src/feature.rs` | `Feature::all` |
 | A step put in among the others, a blend included: after the key step read through and the blends standing on it, undone first all the same; a blend declined there records nothing | `part/src/history/insertion.rs`, `part/src/document/insertion.rs` | `PartDocument::insert_after`, `History::place_after`; `part/tests/inserting_a_step.rs`, `a_blend_is_put_in_among_the_steps.rs` |
 | Replaying the history for the geometry | `part/src/replay.rs`, `part/src/state.rs` | `PartState::rebuild`, `PartState::apply` → `Outcome` |

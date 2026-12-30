@@ -1121,7 +1121,7 @@ fn a_block_and_a_post_beside_it() -> PartDocument {
     );
     assert!(
         matches!(
-            document.history.applied_operations().get(THE_POST),
+            document.history.operations().get(THE_POST),
             Some(Operation::Extrude { .. })
         ),
         "the fixture wants the post raised at step {THE_POST}",
@@ -1262,7 +1262,7 @@ fn a_block_and_a_u_beside_it() -> PartDocument {
     });
     assert!(
         matches!(
-            document.history.applied_operations().get(THE_U),
+            document.history.operations().get(THE_U),
             Some(Operation::Extrude { .. })
         ),
         "the fixture wants the U raised at step {THE_U}",
@@ -1475,7 +1475,7 @@ fn two_blocks_slotted_across() -> PartDocument {
     extruded(&mut document, &slot, 10.0, true);
     assert!(
         matches!(
-            document.history.applied_operations().get(THE_LOW_BLOCK),
+            document.history.operations().get(THE_LOW_BLOCK),
             Some(Operation::Extrude { .. })
         ),
         "the fixture wants the low block raised at step {THE_LOW_BLOCK}",
@@ -1555,7 +1555,7 @@ fn a_block_notched_past_its_top() -> PartDocument {
     );
     assert!(
         matches!(
-            document.history.applied_operations().get(THE_NOTCH),
+            document.history.operations().get(THE_NOTCH),
             Some(Operation::Extrude { .. })
         ),
         "the fixture wants the notch cut at step {THE_NOTCH}",
@@ -1673,7 +1673,7 @@ fn a_cylinder_beside_a_long_block() -> PartDocument {
     extruded(&mut document, &[DVec2::new(50.0, 0.0)], 20.0, false);
     assert!(
         matches!(
-            document.history.applied_operations().get(THE_LONG_BLOCK),
+            document.history.operations().get(THE_LONG_BLOCK),
             Some(Operation::Extrude { .. })
         ),
         "the fixture wants the long block raised at step {THE_LONG_BLOCK}",
@@ -1756,7 +1756,7 @@ fn a_block_pocketed_from_halfway_up() -> PartDocument {
     });
     assert!(
         matches!(
-            document.history.applied_operations().get(THE_POCKET),
+            document.history.operations().get(THE_POCKET),
             Some(Operation::Extrude { .. })
         ),
         "the fixture wants the pocket cut at step {THE_POCKET}",
@@ -1844,7 +1844,7 @@ fn a_boss_on_a_tall_block() -> PartDocument {
     });
     assert!(
         matches!(
-            document.history.applied_operations().get(THE_BOSS),
+            document.history.operations().get(THE_BOSS),
             Some(Operation::Extrude { .. })
         ),
         "the fixture wants the boss raised at step {THE_BOSS}",

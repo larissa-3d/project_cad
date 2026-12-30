@@ -70,9 +70,9 @@ impl ViewportState {
         let from = self.swings.asked_from.take().unwrap_or(self.view());
         let history = &document.history;
         let Some(number) = history
-            .applied()
-            .checked_sub(1)
-            .and_then(|last| history.number_at(last))
+            .last_in_effect()
+            .next()
+            .and_then(|(last, _)| history.number_at(last))
         else {
             return;
         };
@@ -83,38 +83,39 @@ impl ViewportState {
         self.swings.kept.insert(number, swing);
     }
 
-    /// Follows the part once `moved`, an undo or a redo, has moved it and the
-    /// editor has caught up, `open` being the sketch it still edits. With
-    /// none open, the undo of a sketch started on a face turns the view back
-    /// to the one the sketch was asked from, and its redo swings the view
-    /// onto its plane again, the sketch left closed. Any other step, or any
-    /// step while a sketch is open, leaves the view where it is.
+    /// Where what an undo or a redo is about to move stands in the part's list.
+    pub(crate) fn about_to_move(document: &PartDocument, asked: Command) -> Option<usize> {
+        match asked {
+            Command::Undo => document.history.left_to_undo().next(),
+            Command::Redo => document.history.next_to_redo(),
+            _ => None,
+        }
+    }
+
+    /// Follows the part once an undo or a redo has moved the operation at the
+    /// place [`Self::about_to_move`] gave and the editor has caught up, `open`
+    /// being the sketch it still edits. With none open, the undo of a sketch
+    /// started on a face turns the view back to the one the sketch was asked
+    /// from, and its redo swings the view onto its plane again, the sketch left
+    /// closed. Any other step, or any step while a sketch is open, leaves the
+    /// view where it is.
     pub(crate) fn history_moved(
         &mut self,
         document: &PartDocument,
-        moved: Command,
+        (asked, moved): (Command, Option<usize>),
         open: Option<usize>,
     ) {
         if open.is_some() {
             return;
         }
-        let history = &document.history;
-        match moved {
-            Command::Undo => {
-                if let Some(swing) = self.swings.at(history, history.applied()) {
-                    self.turn_back_to(swing.from);
-                }
-            }
-            Command::Redo => {
-                let brought_back = history.applied().checked_sub(1);
-                if let Some(Swing {
-                    onto: (plane, center, radius),
-                    ..
-                }) = brought_back.and_then(|last| self.swings.at(history, last))
-                {
-                    self.look_at_plane(plane, center, radius);
-                }
-            }
+        let swing = moved.and_then(|moved| self.swings.at(&document.history, moved));
+        let Some(swing) = swing else {
+            return;
+        };
+        let (plane, center, radius) = swing.onto;
+        match asked {
+            Command::Undo => self.turn_back_to(swing.from),
+            Command::Redo => self.look_at_plane(plane, center, radius),
             _ => {}
         }
     }

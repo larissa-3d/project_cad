@@ -150,6 +150,7 @@ fn the_pill_the_lines_and_the_rows_say_what_is_held() {
 
     model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
     assert_eq!(held(&app), ["l'extrusion 2"]);
+    driver::unfold_the_blocks(&mut app);
     assert_eq!(lines_held(&app).len(), 4, "the sketch it put in is held");
 
     model.done(&mut app, "release", json!({}));
@@ -175,6 +176,7 @@ fn the_pill_names_each_kind_of_step() {
         model.done(&mut app, "hold", asked);
         assert_eq!(held(&app), [what]);
     }
+    driver::unfold_the_blocks(&mut app);
     assert_eq!(lines_held(&app), driver::steps(&app), "the whole part");
 }
 
@@ -616,6 +618,7 @@ fn a_hold_taken_in_the_file_is_not_laid_on_a_step_the_user_is_in() {
             part: the_block,
             step: "step 4",
             goes_in: |app| {
+                driver::unfold_the_blocks(app);
                 let line = driver::steps(app).pop().expect("the line of the fillet");
                 driver::right_click(app, &line);
                 driver::click_the_button(app, "Modifier le congé");

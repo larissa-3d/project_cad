@@ -5,14 +5,28 @@ use std::collections::BTreeMap;
 use super::{History, Operation};
 
 impl History {
+    /// Every change in effect of each step of matter, by the number of the step,
+    /// each with its own, the last first.
+    pub(crate) fn every_change_in_effect(&self) -> BTreeMap<u32, Vec<(u32, &Operation)>> {
+        let mut changes: BTreeMap<u32, Vec<(u32, &Operation)>> = BTreeMap::new();
+        for (position, operation) in self.last_in_effect() {
+            if let Operation::EditMatter { raised_by, to } = operation
+                && self.stands_for(*raised_by, to)
+            {
+                let changes = changes.entry(*raised_by).or_default();
+                changes.push((self.numbers[position], to));
+            }
+        }
+        changes
+    }
+
     /// The latest change in effect of each step of matter changed since it
     /// was raised, by the number of the operation that raised it. A change
     /// that would turn the step into another shape, which a file can carry,
     /// is no change of it.
     pub fn changes_in_effect(&self) -> BTreeMap<u32, &Operation> {
-        self.applied_operations()
-            .iter()
-            .filter_map(|operation| match operation {
+        self.in_effect()
+            .filter_map(|(_, operation)| match operation {
                 Operation::EditMatter { raised_by, to } => Some((*raised_by, &**to)),
                 _ => None,
             })
@@ -31,10 +45,7 @@ impl History {
                 .iter()
                 .all(|one| !matches!(one, Operation::Import(_)) && self.takes(one)),
             Operation::EditMatter { raised_by, to } => {
-                let in_effect = self
-                    .position_of(*raised_by)
-                    .is_some_and(|at| at < self.applied);
-                in_effect && self.stands_for(*raised_by, to)
+                self.is_in_effect(*raised_by) && self.stands_for(*raised_by, to)
             }
             Operation::PatternChange(change) => self.holds_the_pattern_of(change),
             _ => true,
@@ -56,12 +67,10 @@ impl History {
     /// since it was raised, by the number of the operation that raised it:
     /// what the faces the change names were numbered against.
     pub(crate) fn changes_named_by(&self) -> BTreeMap<u32, u32> {
-        self.numbers[..self.applied]
-            .iter()
-            .zip(self.applied_operations())
+        self.numbered_in_effect()
             .filter_map(|(number, operation)| match operation {
                 Operation::EditMatter { raised_by, to } if self.stands_for(*raised_by, to) => {
-                    Some((*raised_by, *number))
+                    Some((*raised_by, number))
                 }
                 _ => None,
             })
@@ -84,7 +93,7 @@ impl History {
     /// The operation of that number, as the step it opened is replayed now:
     /// its latest change in effect, or itself. Nothing while it is undone.
     pub fn raised_as(&self, number: u32) -> Option<&Operation> {
-        let at = self.position_of(number).filter(|at| *at < self.applied)?;
+        let at = self.position_of(number).filter(|at| !self.is_undone(*at))?;
         let changed = self.changes_in_effect().remove(&number);
         Some(changed.unwrap_or(&self.operations[at]))
     }

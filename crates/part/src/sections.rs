@@ -92,6 +92,9 @@ pub(crate) struct Kept {
     /// The number of the operation that last asked it, which named its face.
     #[serde(default)]
     asked_by: u32,
+    /// Its making is out of effect: it cuts nothing.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    out: bool,
 }
 
 impl PartState {
@@ -99,24 +102,7 @@ impl PartState {
     /// touches the matter.
     pub(crate) fn apply_to_sections(&mut self, operation: &Operation) {
         match operation {
-            Operation::SaveSection(asked) => {
-                let kept = Kept {
-                    asked: *asked,
-                    deleted: false,
-                    asked_by: self.replaying,
-                };
-                let at = self.section_being_made();
-                // Sections made earlier and replayed later stand for nothing
-                // until they come.
-                let blank = Kept {
-                    deleted: true,
-                    ..kept
-                };
-                if self.sections.len() <= at {
-                    self.sections.resize(at + 1, blank);
-                }
-                self.sections[at] = kept;
-            }
+            Operation::SaveSection(asked) => self.lay_section(self.kept(asked)),
             Operation::EditSection { section, to } => {
                 let by = self.replaying;
                 if let Some(kept) = self.sections.get_mut(*section).filter(|kept| !kept.deleted) {
@@ -137,6 +123,7 @@ impl PartState {
                     .or_else(|| {
                         self.sections
                             .get(*section)
+                            .filter(|kept| !kept.out)
                             .and_then(|kept| self.found(*section, kept).cutting_plane())
                             .map(|cut| facing_as(cut, plane))
                     });
@@ -147,6 +134,38 @@ impl PartState {
             }
             _ => {}
         }
+    }
+
+    fn kept(&self, asked: &SectionAsked) -> Kept {
+        Kept {
+            asked: *asked,
+            deleted: false,
+            asked_by: self.replaying,
+            out: false,
+        }
+    }
+
+    /// Leaves nothing at the rank of a section whose making is out of effect.
+    pub(crate) fn lay_no_section(&mut self, asked: &SectionAsked) {
+        self.lay_section(Kept {
+            deleted: true,
+            out: true,
+            ..self.kept(asked)
+        });
+    }
+
+    fn lay_section(&mut self, kept: Kept) {
+        let at = self.section_being_made();
+        // Sections made earlier and replayed later stand for nothing until they
+        // come.
+        let blank = Kept {
+            deleted: true,
+            ..kept
+        };
+        if self.sections.len() <= at {
+            self.sections.resize(at + 1, blank);
+        }
+        self.sections[at] = kept;
     }
 
     /// Whether the part has made that section and not deleted it.

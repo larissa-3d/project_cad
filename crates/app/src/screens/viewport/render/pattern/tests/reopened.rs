@@ -629,7 +629,7 @@ fn values_that_lay_nothing_show_the_pattern_as_it_was_laid() {
 fn the_preview_leaves_the_document_untouched() {
     let mut rig = Rig::reopened();
     let before = format!("{:?}", rig.drawing());
-    let operations = rig.document.history.applied_operations().len();
+    let operations = rig.document.history.in_effect().count();
     rig.type_value(0, "7");
     rig.type_value(1, "50");
 
@@ -642,7 +642,7 @@ fn the_preview_leaves_the_document_untouched() {
         "the drawing is as it was"
     );
     assert_eq!(
-        rig.document.history.applied_operations().len(),
+        rig.document.history.in_effect().count(),
         operations,
         "and so is the history"
     );

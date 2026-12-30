@@ -5,7 +5,7 @@
 //! the place of the detail, when there is none.
 
 use egui::{
-    Align, Align2, FontId, Label, Layout, Rect, Response, RichText, Sense, Ui, UiBuilder,
+    Align, Align2, FontId, Label, Layout, Rect, Response, RichText, Sense, Stroke, Ui, UiBuilder,
     WidgetInfo, WidgetType, pos2, vec2,
 };
 
@@ -30,6 +30,8 @@ pub struct HistoryLine<'a> {
     pub detail: &'a str,
     pub current: bool,
     pub undone: bool,
+    /// Undone for good: struck through, for a click does not bring it back.
+    pub gone: bool,
     pub warned: bool,
     /// A quiet word on the whole line.
     pub mark: Option<&'a str>,
@@ -74,6 +76,9 @@ pub fn history_line(ui: &mut Ui, line: HistoryLine<'_>) -> Response {
         FontId::proportional(TYPOGRAPHY_SIZES_BUTTON),
         ink,
     );
+    if line.gone {
+        painter.hline(named.x_range(), named.center().y, Stroke::new(1.0, ink));
+    }
     let quietly = |said: &str| {
         let text = RichText::new(said)
             .size(TYPOGRAPHY_SIZES_DETAIL)

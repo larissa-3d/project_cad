@@ -32,6 +32,7 @@
 
 #![allow(dead_code)]
 
+pub mod blocks;
 pub mod held;
 
 use std::collections::BTreeSet;
@@ -345,7 +346,7 @@ pub fn in_the_file(test: &str, named: &str) -> PartDocument {
 /// made it.
 pub fn what_stands(test: &str, named: &str) -> Vec<(&'static str, bool)> {
     let part = in_the_file(test, named);
-    let steps = part.history.applied_operations().iter().enumerate();
+    let steps = part.history.in_effect();
     steps
         .map(|(position, step)| (called(step), part.history.is_by_a_model(position)))
         .collect()

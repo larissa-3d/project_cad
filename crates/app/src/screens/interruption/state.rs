@@ -17,4 +17,7 @@ pub enum GoingBack {
     By(Command),
     /// A click on a line of the history, by how many operations it leaves.
     RewindTo(usize),
+    /// A model's task taken out of the part, or put back, by its number.
+    TakeBack(u32),
+    PutBack(u32),
 }

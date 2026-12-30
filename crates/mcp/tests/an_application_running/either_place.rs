@@ -10,6 +10,7 @@ use larissa_mcp::Report;
 use larissa_part::{Files, PartDocument};
 use serde_json::{Value, json};
 
+use super::by_hand::what_was_done_in;
 use super::pictured::{Noting, Order, Orders};
 use super::{AnApplication, Drawer, on_the_screen, sentence};
 use crate::a_model_at_work::Model;
@@ -31,15 +32,22 @@ pub fn a_plate_and_a_square() -> Model {
     model
 }
 
-/// Three steps more: a rectangle of 60 by 30 from the origin, in a sketch of
-/// its own on the xy plane that is to have that number, raised by 4.
+/// Three steps more, by hand: a rectangle of 60 by 30 from the origin, in a
+/// sketch of its own on the xy plane that is to have that number, raised by 4.
+/// The model reads its file again since.
 pub fn a_slab_across(model: &mut Model, sketch: u32) {
-    model.done("start_sketch", json!({"plane": "xy"}));
-    rectangle(model, sketch, (0.0, 0.0), (60.0, 30.0));
-    model.done(
+    let mut hand = model.copy();
+    hand.done("start_sketch", json!({"plane": "xy"}));
+    rectangle(&mut hand, sketch, (0.0, 0.0), (60.0, 30.0));
+    hand.done(
         "extrude",
         json!({"sketch": sketch, "distance": 4.0, "mode": "add"}),
     );
+    let mut part = model.in_the_file();
+    what_was_done_in(&hand.in_the_file())(&mut part);
+    let saved = part.save(&model.disk, model.path(), Utc::now());
+    saved.expect("the part is saved");
+    model.done("open_part", json!({"path": model.path()}));
 }
 
 /// The eight steps, the slab in sketch 3 raised by step 8.
@@ -154,7 +162,7 @@ impl Placed {
         let part = self.part();
         Left {
             operations: part.history.operations().len(),
-            in_effect: part.history.applied(),
+            in_effect: part.history.in_effect().count(),
             bytes: self.model.disk.read(self.model.path()).expect("the file"),
         }
     }
@@ -174,11 +182,12 @@ impl Placed {
 
 pub fn order_of(part: &PartDocument) -> Vec<usize> {
     let history = &part.history;
+    let in_effect: Vec<usize> = history.in_effect().map(|(place, _)| place).collect();
     let opened = history.steps().iter().filter_map(|step| {
         let opening = step.operations().first()?;
         history.position_of(*opening)
     });
-    opened.filter(|place| *place < history.applied()).collect()
+    opened.filter(|place| in_effect.contains(place)).collect()
 }
 
 /// Where the names and the measures of a report are of, as the model reads it.

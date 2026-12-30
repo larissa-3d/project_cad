@@ -439,15 +439,15 @@ fn the_extrusion_offers_a_sketch_by_its_number_and_raises_that_one() {
     driver::finish_the_sketch(&mut app);
 
     let part = driver::the_part_put_away(&mut app, test, "Bloc");
-    let raised =
-        part.history
-            .applied_operations()
-            .iter()
-            .rev()
-            .find_map(|operation| match operation {
-                larissa_part::Operation::Extrude { sketch, .. } => Some(*sketch),
-                _ => None,
-            });
+    let raised = part
+        .history
+        .in_effect()
+        .map(|(_, operation)| operation)
+        .filter_map(|operation| match operation {
+            larissa_part::Operation::Extrude { sketch, .. } => Some(*sketch),
+            _ => None,
+        })
+        .last();
     assert_eq!(
         (
             offered,

@@ -15,7 +15,7 @@ impl History {
             .filter(|(_, step)| step.kind().is_key() && !self.is_deleted(step))
             .filter_map(|(at, step)| {
                 let opened_at = self.position_of(*step.operations().first()?)?;
-                (opened_at < self.applied).then_some((at, opened_at))
+                (!self.is_undone(opened_at)).then_some((at, opened_at))
             })
     }
 
@@ -25,7 +25,7 @@ impl History {
         step.kind() == StepKind::Section
             && step.operations().iter().any(|number| {
                 self.position_of(*number)
-                    .filter(|at| *at < self.applied)
+                    .filter(|at| !self.is_undone(*at))
                     .and_then(|at| self.operations.get(at))
                     .is_some_and(|operation| matches!(operation, Operation::DeleteSection { .. }))
             })
@@ -49,16 +49,10 @@ impl History {
     /// Whether the operation of that number opened a step the part has: in
     /// effect, and not a section deleted since.
     pub fn has_step(&self, number: u32) -> bool {
-        self.in_effect(number)
+        self.is_in_effect(number)
             && self
                 .place_opened_by(number)
                 .is_some_and(|place| !self.is_deleted(&self.steps[place]))
-    }
-
-    /// Whether the operation of that number is in effect: recorded, and not
-    /// undone.
-    pub(crate) fn in_effect(&self, number: u32) -> bool {
-        self.position_of(number).is_some_and(|at| at < self.applied)
     }
 
     /// The rank among the key steps in effect of the one that opened that

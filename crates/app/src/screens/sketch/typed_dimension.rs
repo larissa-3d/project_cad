@@ -157,7 +157,9 @@ fn take_back_the_first_placing(
         .editing
         .as_ref()
         .is_some_and(|editing| editing.placed_the_scale);
-    let last = document.history.applied_operations().last();
+    let history = &document.history;
+    let last = history.left_to_undo().next();
+    let last = last.map(|last| &history.operations()[last]);
     let placing = matches!(last, Some(Operation::SetDimension { sketch, target: set, .. })
         if *sketch == index && *set == target);
     if !placed || !placing || value <= 0.0 {

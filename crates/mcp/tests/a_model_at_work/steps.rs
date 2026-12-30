@@ -1,10 +1,13 @@
 //! The history as a model is told it, step by step.
 
+use std::path::PathBuf;
+
+use larissa_part::PartDocument;
 use serde_json::{Value, json};
 
-use super::Model;
 use super::copies::a_short_line;
 use super::matter::part;
+use super::{Disk, FOLDER, Model};
 
 /// The steps of `describe_part`, each its number and its kind, the ones undone
 /// left out.
@@ -20,6 +23,22 @@ pub fn steps_told(model: &mut Model) -> Vec<(u64, String)> {
             (step["step"].as_u64().expect("a number"), kind.to_string())
         })
         .collect()
+}
+
+/// The same part made by hand: each operation of `made` recorded as a tool
+/// records it, then the file opened by a model that has done nothing yet.
+pub fn by_the_user(made: Model) -> Model {
+    let mut part = PartDocument::new("Bracket", chrono::Utc::now());
+    for operation in made.in_the_file().history.operations() {
+        part.apply(operation.clone());
+    }
+    let disk = Disk::empty();
+    let path = PathBuf::from(FOLDER).join("Bracket.lpart");
+    part.save(&disk, &path, chrono::Utc::now())
+        .expect("the part is laid");
+    let mut model = Model::on(disk);
+    model.done("open_part", json!({"path": path}));
+    model
 }
 
 /// The step of that number in `describe_part`.

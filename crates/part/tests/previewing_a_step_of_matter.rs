@@ -130,7 +130,7 @@ fn assert_bounds(body: &Body, low: DVec3, high: DVec3, what: &str) {
 #[test]
 fn an_extrusion_previewed_across_a_block_is_its_volume_alone_whatever_its_mode() {
     let document = a_block_with_a_square_across_its_half();
-    let steps = document.history.applied_operations().len();
+    let steps = document.history.in_effect().count();
 
     for mode in [ExtrusionMode::Add, ExtrusionMode::Cut] {
         let extrusion = extruded(&document, &ACROSS_THE_BLOCK_S_HALF, 30.0, mode);
@@ -150,7 +150,7 @@ fn an_extrusion_previewed_across_a_block_is_its_volume_alone_whatever_its_mode()
     }
     assert_volume(document.body(), 1000.0, "the block, once previewed across");
     assert_eq!(
-        document.history.applied_operations().len(),
+        document.history.in_effect().count(),
         steps,
         "previewing an extrusion recorded a step",
     );
@@ -160,7 +160,7 @@ fn an_extrusion_previewed_across_a_block_is_its_volume_alone_whatever_its_mode()
 fn a_revolution_previewed_across_a_block_is_its_turn_alone_whatever_its_mode() {
     let mut document = a_block_with_a_square_across_its_half();
     let drawn = a_trait_along_v_at_20(&mut document);
-    let steps = document.history.applied_operations().len();
+    let steps = document.history.in_effect().count();
 
     for (axis, turn, low, high) in [
         (
@@ -196,7 +196,7 @@ fn a_revolution_previewed_across_a_block_is_its_turn_alone_whatever_its_mode() {
     }
     assert_volume(document.body(), 1000.0, "the block, once previewed across");
     assert_eq!(
-        document.history.applied_operations().len(),
+        document.history.in_effect().count(),
         steps,
         "previewing a revolution recorded a step",
     );

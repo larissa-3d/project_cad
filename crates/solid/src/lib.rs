@@ -24,6 +24,6 @@ pub use body::distance::Element;
 pub use body::fillet::Filleted;
 pub use body::listed_whole::{EdgeLaid, FaceKind, FacePoint};
 pub use body::names::{DrawnEdge, DrawnVertex};
-pub use body::{Body, FaceHit, FacePlane};
+pub use body::{Body, FIRST_PIECE, FaceHit, FacePlane};
 pub use brep::{Declined, EdgeName, Lean, Lost, Unstable, VertexName};
 pub use profile::Loop;

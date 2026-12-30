@@ -37,6 +37,7 @@ impl<F: Files + Folders> Workplace for Session<F> {
         changeable(in_its_file(&mut self.open)?.document())?;
         let further_on = self.is_as_the_model_knows_it(false)?;
         let open = in_its_file(&mut self.open)?;
+        open.holds(ALONE, self.known.held.as_ref());
         let Tried {
             document,
             held,
@@ -63,6 +64,7 @@ impl<F: Files + Folders> Workplace for Session<F> {
         let held = asked(part)?;
         let told = held.told(part);
         self.is_still_wanted()?;
+        in_its_file(&mut self.open)?.holds(ALONE, Some(&held));
         self.known.held = Some(held);
         self.done_here(Report::answering(told), None)
     }
@@ -71,8 +73,9 @@ impl<F: Files + Folders> Workplace for Session<F> {
     /// left for the next command.
     fn release(&mut self) -> Result<Report, Refusal> {
         self.read_from_its_file()?;
-        let part = in_its_file(&mut self.open)?.document();
-        let report = held::released(&mut self.known.held, part)?;
+        let open = in_its_file(&mut self.open)?;
+        let report = held::released(&mut self.known.held, open.document())?;
+        open.holds(ALONE, None);
         self.said_here(report)
     }
 

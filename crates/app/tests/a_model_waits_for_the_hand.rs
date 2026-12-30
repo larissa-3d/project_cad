@@ -20,7 +20,9 @@
 //!   refused once, with what changed, and done when it is given again; one that
 //!   changed nothing has it done at once — the same tests, each saying which
 //! - `a_change_of_the_user_s_is_told_once_to_a_model_that_holds_nothing`: the same
-//!   of what was done between two commands, an undo included, told together
+//!   of what was done between two commands, going back over the model's own work
+//!   included, told together. That is a click on a line since #1436, Ctrl+Z
+//!   going over the user's alone, and what it took back keeps its line
 //! - `what_the_user_changed_in_a_part_opened_again_is_told_once`: the same of what
 //!   was done since the part went from its file to the screen, was closed and
 //!   opened again, or opened on an application started since;
@@ -34,6 +36,8 @@
 //!   which is no wait
 //! - `a_change_of_the_user_s_while_a_command_computes_is_kept_with_it`: the
 //!   command is done again on the part as it became, off the thread of the window
+//! - a task taken back meanwhile stays out: the command is refused, saying what was
+//!   undone, and given again it does not bring it back (#1436) — `a_task_taken_back_while_a_command_computes_stays_out`
 //! - `a_user_who_keeps_changing_the_part_is_never_overwritten`: tried three times,
 //!   then refused
 //! - `a_gesture_begun_while_a_command_computes_goes_to_its_end`
@@ -63,6 +67,7 @@ mod meeting;
 
 use std::time::Duration;
 
+use a_model_beside::blocks::{PUT_BACK, TAKE_BACK, stands};
 use a_model_beside::held::{AServer, started_again_on_the_part};
 use a_model_beside::{
     AModel, Gate, ON_THE_TOP, a_block_open, a_sketch_by_hand, a_sketch_of_the_model_s, answered,
@@ -401,11 +406,10 @@ fn a_change_of_the_user_s_is_told_once_to_a_model_that_holds_nothing() {
     let model = AModel::at_work_on_the_screen(&mut app, &at);
     model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
 
-    driver::press_with_command(&mut app, egui::Key::Z);
-    a_sketch_by_hand(&mut app);
+    a_sketch_in_place_of_the_model_s(&mut app);
     let said = model.refused(&mut app, "start_sketch", a_sketch_of_the_model_s());
 
-    is_told(&said, &["undone: step 4: sketch 2", "; step 4: sketch 3"]);
+    is_told(&said, &["undone: step 4: sketch 2", "; step 5: sketch 3"]);
     let by_hand = the_block_then(&[("sketch", false)]);
     assert_eq!(what_stands(test, "Bloc"), by_hand);
     for _ in 0..2 {
@@ -426,9 +430,11 @@ fn open_the_part(app: &mut App) {
     driver::open_the_recent_part(app, "Bloc");
 }
 
-/// The model's sketch undone, and one of the user's in its place.
+/// The user goes back over the model's sketch, by a click on the last line of
+/// the block, and lays one in its place.
 fn a_sketch_in_place_of_the_model_s(app: &mut App) {
-    driver::press_with_command(app, egui::Key::Z);
+    driver::open_the_history(app);
+    driver::click_the_button(app, "3. Extrusion 1");
     a_sketch_by_hand(app);
 }
 
@@ -478,7 +484,7 @@ fn what_the_user_changed_in_a_part_opened_again_is_told_once() {
         let read = model.asks(&mut app, "start_sketch", a_sketch_of_the_model_s());
 
         let said = read.expect_err(way);
-        is_told(&said, &["undone: step 4: sketch 2", "; step 4: sketch"]);
+        is_told(&said, &["undone: step 4: sketch 2", "; step 5: sketch"]);
         let by_hand = the_block_then(&[("sketch", false)]);
         assert_eq!(what_stands(&test, "Bloc"), by_hand, "{way}");
         for _ in 0..2 {
@@ -499,7 +505,7 @@ fn what_the_user_changed_is_told_in_the_file_once_the_part_is_closed() {
 
     let said = model.refused(&mut app, "start_sketch", a_sketch_of_the_model_s());
 
-    is_told(&said, &["undone: step 4: sketch 2", "; step 4: sketch"]);
+    is_told(&said, &["undone: step 4: sketch 2", "; step 5: sketch"]);
     let by_hand = the_block_then(&[("sketch", false)]);
     assert_eq!(what_stands(test, "Bloc"), by_hand, "refused, and done");
     for _ in 0..2 {
@@ -608,6 +614,41 @@ fn a_change_of_the_user_s_while_a_command_computes_is_kept_with_it() {
 }
 
 #[test]
+fn a_task_taken_back_while_a_command_computes_stays_out() {
+    let line = json!({"sketch": 2, "from": {"x": 0, "y": 0}, "to": {"x": 30, "y": 0}});
+    for (command, arguments, lands) in [
+        ("start_sketch", a_sketch_of_the_model_s(), true),
+        ("draw_line", line, false),
+    ] {
+        let (test, at) = (format!("taken_back_as_{command}_computes"), Meeting::new());
+        let mut app = reached(a_block_open(&test), &at);
+        let model = AModel::at_work_on_the_screen(&mut app, &at);
+        model.done(&mut app, "start_sketch", a_sketch_of_the_model_s());
+        assert_eq!(stands(&test), [1, 2, 3, 4], "the fixture");
+        let gate = Gate::on(&mut app);
+        let given = model.gives(command, arguments.clone());
+        gate.wait_for_try(&mut app, 1);
+
+        driver::click_the_block(&mut app, 0);
+        driver::click_in_the_history(&mut app, TAKE_BACK);
+        assert_eq!(stands(&test), [1, 2, 3], "{command}: taken back at once");
+        gate.let_go_of_all();
+        let read = answered(&mut app, given);
+
+        let said = read.expect_err("it is told what was undone");
+        assert!(said.contains("undone: step 4"), "{command}: {said}");
+        assert_eq!(stands(&test), [1, 2, 3], "{command}: nothing lands");
+        let again = model.asks(&mut app, command, arguments);
+        assert_eq!(again.is_ok(), lands, "{command}, given again: {again:?}");
+        let left = stands(&test);
+        assert_eq!(left.len(), 3 + usize::from(lands), "{command}: {left:?}");
+        assert!(!left.contains(&4), "{command}: it came back: {left:?}");
+        driver::click_in_the_history(&mut app, PUT_BACK);
+        assert_eq!(stands(&test)[..4], [1, 2, 3, 4], "{command}: put back");
+    }
+}
+
+#[test]
 fn a_user_who_keeps_changing_the_part_is_never_overwritten() {
     let (test, at) = ("a_user_who_keeps_changing", Meeting::new());
     let mut app = reached(a_block_open(test), &at);
@@ -686,7 +727,8 @@ fn a_part_left_for_another_while_a_command_computes_is_the_only_one_changed() {
     let part = in_the_file(test, "Bloc");
     assert!(
         part.history
-            .applied_operations()
+            .in_effect()
+            .map(|(_, operation)| operation)
             .last()
             .is_some_and(sketched_on)
     );

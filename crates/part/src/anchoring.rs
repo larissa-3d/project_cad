@@ -6,6 +6,7 @@
 //! then stands.
 
 use larissa_sketch::WorkPlane;
+use larissa_solid::FIRST_PIECE;
 
 use crate::history::FaceAnchor;
 use crate::state::PartState;
@@ -42,19 +43,27 @@ impl PartState {
     /// named against the steps made before the operation naming it, in the
     /// order of the part: found again among those, it is the face standing at
     /// the same place of the same step now. With no step put in, that is the
-    /// number as it was named.
-    pub(crate) fn face_named_by(&self, face: usize, recorded_by: u32) -> usize {
+    /// number as it was named. Nothing when it was named among faces of which it
+    /// is not there any more.
+    pub(crate) fn face_named_by(&self, face: usize, recorded_by: u32) -> Option<usize> {
         let mut then = self.made.first().map_or(0, |(_, range)| range.start);
+        let (kind, rank) = match face.checked_sub(FIRST_PIECE) {
+            Some(piece) => (1, piece),
+            None => (0, face.saturating_sub(then)),
+        };
+        if let Some(read) = self.face_read_as(recorded_by, kind, rank) {
+            return read;
+        }
         for (number, now) in &self.made {
             if *number >= recorded_by {
                 continue;
             }
             if face < then + now.len() {
-                return now.start + face.saturating_sub(then);
+                return Some(now.start + face.saturating_sub(then));
             }
             then += now.len();
         }
-        face
+        Some(face)
     }
 
     /// The plane the anchored face offers as the part stands now, the face
@@ -62,7 +71,7 @@ impl PartState {
     pub(crate) fn face_now(&self, anchor: &FaceAnchor, recorded_by: u32) -> Option<WorkPlane> {
         let face = self
             .body
-            .plane_of(self.face_named_by(anchor.face, recorded_by))?;
+            .plane_of(self.face_named_by(anchor.face, recorded_by)?)?;
         Some(WorkPlane::from_face(&face.corners, face.normal, anchor.up))
     }
 }

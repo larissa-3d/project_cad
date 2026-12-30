@@ -7,12 +7,14 @@ use larissa_part::history::BlendShape;
 
 use super::reader::reader;
 use crate::lang::Catalogue;
-use crate::screens::part_tree::state::{History, TreeAction};
+use crate::screens::part_tree::state::{Blocks, Entry, History, HistoryLine as Action, TreeAction};
 use crate::screens::viewport::ViewportState;
 use crate::ui::history_line::{self, HistoryLine, history_line};
 use crate::ui::reader_card;
 use crate::ui::theme::tokens::SPACING_S;
 use crate::ui::tree_row::{self, TreeRow, tree_row};
+
+mod blocks;
 
 /// How many lines the unfolded list shows before it scrolls, and how few
 /// while they fit in the panel: for those, the tree gives way.
@@ -53,7 +55,13 @@ pub(super) fn at_the_bottom(
                 let floor = bottom - THE_TREE_KEEPS;
                 let read = reader(ui, document, viewport, lang);
                 ui.separator();
-                match history(ui, document, unfolded, [floor, bottom], lang) {
+                match history(
+                    ui,
+                    document,
+                    unfolded.then_some(&viewport.blocks),
+                    [floor, bottom],
+                    lang,
+                ) {
                     TreeAction::None => read,
                     asked => asked,
                 }
@@ -86,14 +94,14 @@ fn frame() -> egui::Frame {
     egui::Frame::NONE.inner_margin(egui::Margin::symmetric(0, SPACING_S as i8))
 }
 
-/// The header, and the lines under it while `unfolded`, their list ending on a
-/// whole line above `floor`, or above `bottom` while [`FEWEST_LINES`] fit
-/// there; what was asked of them. Nothing at all while nothing was done to the
-/// part. Folded, the lines are not even worked out.
+/// The header, and the list under it while `unfolded`, as its blocks stand: as
+/// tall as whole lines above `floor`, or above `bottom` while [`FEWEST_LINES`]
+/// fit there; what was asked of them. Nothing at all while nothing was done to
+/// the part. Folded, the lines are not even worked out.
 fn history(
     ui: &mut egui::Ui,
     document: &PartDocument,
-    unfolded: bool,
+    unfolded: Option<&Blocks>,
     [floor, bottom]: [f32; 2],
     lang: &Catalogue,
 ) -> TreeAction {
@@ -105,23 +113,23 @@ fn history(
     let title = lang.t("part_tree.history.title");
     let header = TreeRow {
         name: &title,
-        unfolded: Some(unfolded),
+        unfolded: Some(unfolded.is_some()),
         value: Some(&actions),
         ..TreeRow::default()
     };
     if tree_row(ui, header).row.clicked() {
         action = TreeAction::ToggleHistory;
     }
-    if !unfolded {
+    let Some(blocks) = unfolded else {
         return action;
-    }
+    };
     let history = History::of(document, lang);
     let fitting = |limit: f32| ((limit - ui.cursor().top()) / history_line::HEIGHT).floor();
     let lines = fitting(floor)
         .max(fitting(bottom).min(FEWEST_LINES))
         .clamp(0.0, MOST_LINES);
     let margin = ui.spacing().scroll.content_margin;
-    let all_of_it = history.lines.len() as f32 <= lines;
+    let all_of_it = blocks::height(&history, blocks) <= lines * history_line::HEIGHT;
     let tallest = lines * history_line::HEIGHT
         + margin.topf()
         + if all_of_it { margin.bottomf() } else { 0.0 };
@@ -130,46 +138,60 @@ fn history(
         .max_height(tallest)
         .min_scrolled_height(tallest)
         .show(ui, |ui| {
-            for line in &history.lines {
-                let shown = HistoryLine {
-                    number: line.number,
-                    name: &line.name,
-                    detail: &line.detail,
-                    current: line.current,
-                    undone: line.undone,
-                    warned: line.capped.is_some(),
-                    mark: line.mark.as_deref(),
-                };
-                let mut response = history_line(ui, shown);
-                if let Some(said) = &line.capped {
-                    response = response.on_hover_text(said);
-                }
-                if response.clicked() {
-                    action = TreeAction::RewindTo(line.back_to);
-                }
-                let offered = match (line.sketch, line.blend) {
-                    (Some(sketch), _) => Some((
-                        "part_tree.history.edit_sketch",
-                        TreeAction::EditSketch(sketch),
-                    )),
-                    (None, Some((step, BlendShape::Fillet))) => {
-                        Some(("part_tree.history.edit_fillet", TreeAction::EditBlend(step)))
+            for entry in &history.entries {
+                let asked = match entry {
+                    Entry::Line(place) => line(ui, &history.lines[*place], lang),
+                    Entry::Block(block) => {
+                        blocks::block(ui, document, (&history, block), blocks, lang)
                     }
-                    (None, Some((step, BlendShape::Chamfer))) => Some((
-                        "part_tree.history.edit_chamfer",
-                        TreeAction::EditBlend(step),
-                    )),
-                    (None, None) => None,
                 };
-                if let Some((key, asked)) = offered {
-                    response.context_menu(|ui| {
-                        if ui.button(lang.t(key)).clicked() {
-                            action = asked;
-                            ui.close();
-                        }
-                    });
-                }
+                action = asked.unwrap_or(action);
             }
         });
+    action
+}
+
+/// One action, and what was asked of it.
+fn line(ui: &mut egui::Ui, line: &Action, lang: &Catalogue) -> Option<TreeAction> {
+    let mut action = None;
+    let shown = HistoryLine {
+        number: line.number,
+        name: &line.name,
+        detail: &line.detail,
+        current: line.current,
+        undone: line.undone,
+        gone: line.gone,
+        warned: line.capped.is_some(),
+        mark: line.mark.as_deref(),
+    };
+    let mut response = history_line(ui, shown);
+    if let Some(said) = &line.capped {
+        response = response.on_hover_text(said);
+    }
+    if response.clicked() {
+        action = Some(TreeAction::RewindTo(line.back_to));
+    }
+    let offered = match (line.sketch, line.blend) {
+        (Some(sketch), _) => Some((
+            "part_tree.history.edit_sketch",
+            TreeAction::EditSketch(sketch),
+        )),
+        (None, Some((step, BlendShape::Fillet))) => {
+            Some(("part_tree.history.edit_fillet", TreeAction::EditBlend(step)))
+        }
+        (None, Some((step, BlendShape::Chamfer))) => Some((
+            "part_tree.history.edit_chamfer",
+            TreeAction::EditBlend(step),
+        )),
+        (None, None) => None,
+    };
+    if let Some((key, asked)) = offered {
+        response.context_menu(|ui| {
+            if ui.button(lang.t(key)).clicked() {
+                action = Some(asked);
+                ui.close();
+            }
+        });
+    }
     action
 }

@@ -82,16 +82,16 @@ fn undo_and_redo_walk_the_list() {
         on: None,
     });
     history.push(segment_op(0));
-    assert_eq!(history.applied(), 2);
+    assert_eq!(history.in_effect().count(), 2);
     assert!(!history.can_redo());
 
     assert!(history.undo());
-    assert_eq!(history.applied(), 1);
+    assert_eq!(history.in_effect().count(), 1);
     assert!(history.can_redo());
     assert_eq!(history.operations().len(), 2, "the tail is kept for redo");
 
     assert!(history.redo());
-    assert_eq!(history.applied(), 2);
+    assert_eq!(history.in_effect().count(), 2);
     assert!(!history.redo());
 }
 
@@ -116,7 +116,7 @@ fn a_new_operation_drops_what_was_undone() {
     history.push(point_op(0));
 
     assert_eq!(history.operations().len(), 2);
-    assert_eq!(history.applied(), 2);
+    assert_eq!(history.in_effect().count(), 2);
     assert!(!history.can_redo());
     assert_eq!(history.operations()[1], point_op(0));
 }
@@ -131,8 +131,8 @@ fn rewinding_keeps_everything_for_redo() {
 
     history.rewind_to(2);
 
-    assert_eq!(history.applied(), 2);
-    assert_eq!(history.applied_operations().len(), 2);
+    assert_eq!(history.in_effect().count(), 2);
+    assert_eq!(history.in_effect().count(), 2);
     assert_eq!(history.operations().len(), 5);
     assert!(history.can_redo());
 }
@@ -209,7 +209,7 @@ fn rewinding_past_the_end_is_clamped() {
     let mut history = History::default();
     history.push(create_sketch());
     history.rewind_to(99);
-    assert_eq!(history.applied(), 1);
+    assert_eq!(history.in_effect().count(), 1);
 }
 
 /// A design written before an operation belonged to the step it edits comes
@@ -223,15 +223,15 @@ fn a_design_read_back_is_grouped_by_what_each_operation_edits() {
     filed.push(create_sketch());
     // As a part written before #364 holds it: filed under the step that was
     // open, though it edits the first sketch.
-    let stray = filed.last_operation_number + 1;
-    filed.last_operation_number = stray;
-    filed.operations.push(point_op(0));
-    filed.numbers.push(stray);
-    filed.applied = filed.operations.len();
-    filed.steps.last_mut().expect("a step").record(stray);
+    let mut index = filed.index();
+    let stray = index.last_operation_number + 1;
+    index.last_operation_number = stray;
+    index.applied += 1;
+    index.steps.last_mut().expect("a step").record(stray);
+    let mut operations = grouped(&filed);
+    operations.push(point_op(0));
 
-    let read_back =
-        History::restore(filed.index(), grouped(&filed)).expect("the design answers to itself");
+    let read_back = History::restore(index, operations).expect("the design answers to itself");
 
     assert_eq!(
         read_back.steps()[0].operations(),

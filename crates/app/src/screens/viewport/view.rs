@@ -62,6 +62,9 @@ pub fn show(
     state.canvas = Some(rect);
 
     advance_transition(ui, state);
+    if response.clicked() {
+        state.blocks.let_go();
+    }
     handle_escape(ui, state, sketch);
     let handled_cube = handle_navigation(ui, state, &response, cube_rect);
     let scale = ViewScale::of(
@@ -228,6 +231,7 @@ fn handle_escape(ui: &egui::Ui, state: &mut ViewportState, context: &mut SketchC
     {
         return;
     }
+    state.blocks.let_go();
     if context.editor.active_sketch().is_none() {
         let waiting = state.part_measure.first.is_some();
         state.part_measure = PartMeasure::default();

@@ -506,7 +506,7 @@ fn undoing_a_sketch_on_an_origin_plane_laid_where_an_undone_face_sketch_stood_le
     let mut screen = the_block_seen_turned_away();
     a_sketch_started_on_the_top(&mut screen);
     screen.asks(Command::Undo);
-    let where_it_stood = screen.document.history.applied();
+    let where_it_stood = screen.document.history.in_effect().count();
 
     screen.asks(Command::NewSketch);
     assert!(

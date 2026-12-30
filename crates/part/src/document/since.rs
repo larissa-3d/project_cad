@@ -64,7 +64,8 @@ impl PartDocument {
     /// What the last thing done to this part did besides, `before` being the
     /// same part before it.
     pub fn since(&self, before: &Self) -> Since {
-        let last = self.history.applied_operations().last();
+        let last = self.history.last_in_effect().next();
+        let last = last.map(|(_, operation)| operation);
         let raised = self.steps_raising();
         let edited = last.and_then(Operation::edits);
         let variable = match last {
@@ -110,15 +111,17 @@ impl PartDocument {
         self.history
             .replay_order()
             .into_iter()
-            .filter_map(|(step, operation)| match operation {
-                Operation::Extrude { sketch, areas, .. }
-                | Operation::Revolve { sketch, areas, .. } => Some(Raised {
-                    step,
-                    sketch: *sketch,
-                    areas,
-                }),
-                _ => None,
-            })
+            .filter_map(
+                |(step, operation)| match self.read_as(step).unwrap_or(operation) {
+                    Operation::Extrude { sketch, areas, .. }
+                    | Operation::Revolve { sketch, areas, .. } => Some(Raised {
+                        step,
+                        sketch: *sketch,
+                        areas,
+                    }),
+                    _ => None,
+                },
+            )
             .collect()
     }
 

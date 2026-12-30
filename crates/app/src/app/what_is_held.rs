@@ -6,7 +6,7 @@ use larissa_part::Holder;
 use larissa_prefs::Command;
 
 use crate::models_at_work::ModelsAtWork;
-use crate::panels::carry_out;
+use crate::panels::answer_the_tree;
 use crate::screens::SketchContext;
 use crate::screens::blend::BlendState;
 use crate::screens::interruption::{self, GoingBack, Interruption};
@@ -89,6 +89,8 @@ fn answer(
     match before {
         GoingBack::By(command) => run(command, part, around),
         GoingBack::RewindTo(step) => ask_the_tree(TreeAction::RewindTo(step), part, around),
+        GoingBack::TakeBack(task) => ask_the_tree(TreeAction::TakeBack(task), part, around),
+        GoingBack::PutBack(task) => ask_the_tree(TreeAction::PutBack(task), part, around),
     }
 }
 
@@ -118,16 +120,10 @@ fn run(command: Command, part: &mut SketchContext<'_>, around: &mut Around<'_>) 
 }
 
 fn ask_the_tree(action: TreeAction, part: &mut SketchContext<'_>, around: &mut Around<'_>) -> bool {
-    let SketchContext {
-        document,
-        editor,
-        extrusion,
-        ..
-    } = part;
     let Around {
         ribbon,
         viewport,
         blend,
     } = around;
-    carry_out(action, document, editor, extrusion, blend, viewport, ribbon)
+    answer_the_tree(action, part, blend, viewport, ribbon)
 }

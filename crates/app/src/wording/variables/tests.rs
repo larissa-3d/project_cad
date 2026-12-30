@@ -280,7 +280,7 @@ fn a_step_changed_to_lean_on_a_variable_is_named_as_it_now_stands() {
     document.apply(raised_as_first.clone());
     let raised = document
         .history
-        .number_at(document.history.applied() - 1)
+        .number_at(document.history.in_effect().count() - 1)
         .expect("the plate is raised");
     let depth = document.variables().read("depth").expect("it reads");
     document.apply(Operation::EditMatter {

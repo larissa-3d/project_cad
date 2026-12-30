@@ -33,21 +33,47 @@ impl Operation {
     }
 }
 
+impl PatternChange {
+    /// The values an operation gives the pattern of that number: the one that
+    /// laid it, or a change to it.
+    pub(crate) fn of(laid_by: u32, operation: &Operation) -> Option<Self> {
+        match operation {
+            Operation::CircularPattern {
+                sketch,
+                elements,
+                centre,
+                degrees,
+                count,
+            } => Some(Self {
+                laid_by,
+                sketch: *sketch,
+                elements: elements.clone(),
+                centre: *centre,
+                degrees: degrees.clone(),
+                count: count.clone(),
+            }),
+            Operation::PatternChange(change) if change.laid_by == laid_by => Some(change.clone()),
+            _ => None,
+        }
+    }
+}
+
 impl History {
-    /// The values the circular pattern of that number has now: those of its
-    /// latest change in effect, or the ones it was laid with. Nothing while it
-    /// is undone, nor for the number of anything else.
-    pub fn pattern_as_it_stands(&self, number: u32) -> Option<PatternChange> {
-        let laid = self.pattern_as_laid(number)?;
-        let changed =
-            self.applied_operations()
-                .iter()
-                .rev()
-                .find_map(|operation| match operation {
-                    Operation::PatternChange(change) if change.laid_by == number => Some(change),
-                    _ => None,
-                });
-        Some(changed.cloned().unwrap_or(laid))
+    /// The operations in effect that gave the circular pattern of that number
+    /// its values, the last first, each by its own: its changes, then the one
+    /// that laid it. None while it is undone, nor for the number of anything
+    /// else.
+    pub(crate) fn given_to_the_pattern(&self, number: u32) -> Vec<(u32, &Operation)> {
+        if self.pattern_as_laid(number).is_none() {
+            return Vec::new();
+        }
+        let given = self.last_in_effect();
+        let given = given.map(|(position, operation)| (self.numbers[position], operation));
+        let given = given.filter(|(given_by, operation)| match operation {
+            Operation::PatternChange(change) => change.laid_by == number,
+            _ => *given_by == number,
+        });
+        given.collect()
     }
 
     /// Whether the change names a circular pattern in effect in its sketch.
@@ -57,22 +83,9 @@ impl History {
     }
 
     fn pattern_as_laid(&self, number: u32) -> Option<PatternChange> {
-        let at = self.position_of(number)?;
-        match self.applied_operations().get(at)? {
-            Operation::CircularPattern {
-                sketch,
-                elements,
-                centre,
-                degrees,
-                count,
-            } => Some(PatternChange {
-                laid_by: number,
-                sketch: *sketch,
-                elements: elements.clone(),
-                centre: *centre,
-                degrees: degrees.clone(),
-                count: count.clone(),
-            }),
+        let at = self.position_of(number).filter(|at| !self.is_undone(*at))?;
+        match &self.operations[at] {
+            laying @ Operation::CircularPattern { .. } => PatternChange::of(number, laying),
             _ => None,
         }
     }

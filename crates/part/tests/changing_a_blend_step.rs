@@ -222,8 +222,8 @@ fn how_the_bodies_differ(made: &Body, expected: &Body, expected_is: &str) -> Vec
 
 fn changes_recorded(part: &PartDocument) -> usize {
     part.history
-        .applied_operations()
-        .iter()
+        .in_effect()
+        .map(|(_, operation)| operation)
         .filter(|operation| matches!(operation, Operation::EditMatter { .. }))
         .count()
 }

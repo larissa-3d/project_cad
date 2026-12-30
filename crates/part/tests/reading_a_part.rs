@@ -110,7 +110,7 @@ fn a_part_whose_first_sketch_was_edited_last() -> PartDocument {
     });
     length_of_the_first_side(&mut document, 20.0);
 
-    let operations = document.history.applied_operations();
+    let operations = document.history.operations();
     assert!(
         matches!(operations.get(THE_BLOCK), Some(Operation::Extrude { .. }))
             && matches!(operations.get(THE_SLAB), Some(Operation::Extrude { .. })),

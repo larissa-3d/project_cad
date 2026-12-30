@@ -146,7 +146,12 @@ fn the_edges_chosen_for_conge_are_said_after_its_panel_is_closed_and_rounded_by_
     let rounded = json!({"edges": ["selected"], "shape": "fillet", "size": 3});
     model.done(&mut app, "blend_edges", rounded);
     let part = in_the_file(test, "Bloc");
-    let last = part.history.applied_operations().last().cloned();
+    let last = part
+        .history
+        .in_effect()
+        .map(|(_, operation)| operation)
+        .last()
+        .cloned();
     assert!(
         matches!(&last, Some(Operation::Blend { edges, .. }) if edges.len() == 2),
         "{last:?}"

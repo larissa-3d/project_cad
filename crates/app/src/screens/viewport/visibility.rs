@@ -12,7 +12,6 @@ mod shown;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
-use larissa_part::history::StepKind;
 use larissa_part::{Operation, PartDocument, VolumeState};
 use larissa_sketch::Sketch;
 
@@ -102,8 +101,9 @@ impl Seen {
 
 impl ViewportState {
     pub(crate) fn eye_lit(&self, document: &PartDocument, sketch: usize) -> bool {
-        let chosen =
-            created_by(document, sketch).and_then(|number| self.visibility.eyes.get(&number));
+        let chosen = document
+            .step_of_sketch(sketch)
+            .and_then(|number| self.visibility.eyes.get(&number));
         chosen
             .copied()
             .unwrap_or_else(|| !self.used(document, sketch))
@@ -121,7 +121,7 @@ impl ViewportState {
 
     pub(crate) fn toggle_eye(&mut self, document: &PartDocument, sketch: usize) {
         let lit = self.eye_lit(document, sketch);
-        if let Some(number) = created_by(document, sketch) {
+        if let Some(number) = document.step_of_sketch(sketch) {
             self.visibility.eyes.insert(number, !lit);
         }
     }
@@ -266,8 +266,9 @@ fn faded(mode: VolumeState) -> VolumeState {
 
 /// Where the volumes stand in the history: its extrusions and revolutions.
 fn volumes(document: &PartDocument) -> impl Iterator<Item = usize> + '_ {
-    let operations = document.history.applied_operations().iter().enumerate();
-    operations
+    document
+        .history
+        .in_effect()
         .filter(|(_, operation)| {
             matches!(
                 operation,
@@ -275,17 +276,6 @@ fn volumes(document: &PartDocument) -> impl Iterator<Item = usize> + '_ {
             )
         })
         .map(|(step, _)| step)
-}
-
-fn created_by(document: &PartDocument, sketch: usize) -> Option<u32> {
-    let history = &document.history;
-    let (step, _) = history
-        .applied_operations()
-        .iter()
-        .enumerate()
-        .filter(|(_, operation)| StepKind::opened_by(operation) == Some(StepKind::Sketch))
-        .nth(sketch)?;
-    history.number_at(step)
 }
 
 #[cfg(test)]

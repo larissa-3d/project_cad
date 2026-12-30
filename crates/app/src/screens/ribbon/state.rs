@@ -2,6 +2,8 @@ use crate::lang::Catalogue;
 use crate::screens::blend::BlendState;
 use crate::screens::extrusion::ExtrusionState;
 use crate::screens::interruption::Interruption;
+use crate::screens::part_tree::state::Selected;
+use crate::screens::rested_on::RestedOn;
 use crate::screens::sketch::{SketchEditor, Tool};
 use crate::ui::icon::Icon;
 use crate::wording::{command as wording, matter};
@@ -44,10 +46,14 @@ pub struct Ribbon {
     /// What is asked before a model that holds what the user goes back over is
     /// interrupted, held here for the same reason.
     pub interruption: Option<Interruption>,
+    /// What is asked before what a model did, and something rests on, is taken back.
+    pub rested_on: Option<RestedOn>,
     /// Whether the viewport's section view is on, so its button shows pressed.
     pub section_on: bool,
     /// Whether the part, as it is read, holds matter to take an edge of.
     pub reads_matter: bool,
+    /// The block of the history selected, which undo and redo act on first.
+    pub block_selected: Option<Selected>,
     /// The command last picked from each menu, by group, for the session.
     last_used: HashMap<String, Command>,
     /// How wide what a floating bar holds came out last frame.
@@ -71,8 +77,10 @@ impl Ribbon {
             variables_open: false,
             section_delete_confirm: None,
             interruption: None,
+            rested_on: None,
             section_on: false,
             reads_matter: true,
+            block_selected: None,
             last_used: HashMap::new(),
             floating_width: 0.0,
             short_of_the_tallest_tab: 0.0,

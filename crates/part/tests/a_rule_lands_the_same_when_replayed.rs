@@ -103,8 +103,7 @@ fn touched_from_the_trait() -> History {
 /// What the part file keeps of a history is its operations; read back, they
 /// are replayed from scratch.
 fn saved_and_read_back(history: &History) -> History {
-    let written =
-        serde_json::to_string(history.applied_operations()).expect("the operations write out");
+    let written = serde_json::to_string(history.operations()).expect("the operations write out");
     let read: Vec<Operation> = serde_json::from_str(&written).expect("and read back");
     let mut reopened = History::default();
     for operation in read {

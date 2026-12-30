@@ -351,7 +351,7 @@ fn a_part_saved_while_read_to_step_three_opens_read_to_the_end() {
 
     let saved = driver::the_part_put_away(&mut app, test, "Bloc");
     assert_eq!(
-        saved.history.applied(),
+        saved.history.in_effect().count(),
         saved.history.operations().len(),
         "the part was put away with part of its history taken back",
     );

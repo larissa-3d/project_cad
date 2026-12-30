@@ -37,8 +37,9 @@
 //!   button, and the steps that stay, by
 //!   `stopped_a_model_changes_nothing_more_until_it_is_let_go_on` in
 //!   `a_model_is_seen_and_stopped.rs`
-//! - Ctrl+Z takes back the last thing done, whoever did it. —
-//!   `undoing_takes_back_the_last_thing_done_whoever_did_it`
+//! - Ctrl+Z takes back the last thing done, whoever did it. — changed since by
+//!   #1436, below: the user's own, by
+//!   `undoing_takes_back_the_user_s_own_whatever_the_model_did_since`
 //! - With no model connected, working by hand is unchanged. —
 //!   `drawing_dimensioning_extruding_and_undoing_by_hand_are_what_they_were`,
 //!   listening against not listening; at rest,
@@ -48,6 +49,18 @@
 //!   the file of a part made by hand,
 //!   `a_part_made_by_hand_is_written_as_it_was_before_the_marks` in
 //!   `crates/part/tests/a_model_s_step_is_marked.rs`
+//!
+//! #1436, slice 1; the whole transcription is in
+//! `crates/part/tests/each_undoes_their_own.rs`.
+//! - Ctrl+Z, pressed after both worked, takes back the user's last change and
+//!   leaves the model's; redo brings the user's back, and what the model undid
+//!   itself is not the user's to redo. —
+//!   `undoing_takes_back_the_user_s_own_whatever_the_model_did_since`; over what a
+//!   model holds it asks as before, in `the_hand_off_what_a_model_holds.rs`
+//! - « Annuler » is greyed when nothing is the user's, and Ctrl+Z does nothing; a
+//!   click on a line of the history still goes back over the model's, and
+//!   « Rétablir » forward. —
+//!   `with_nothing_of_the_user_s_undo_is_greyed_and_a_click_still_goes_back`
 
 mod a_model_beside;
 mod driver;
@@ -57,7 +70,7 @@ mod meeting;
 
 use a_model_beside::{
     AModel, BLOCK, a_block_open, a_sketch_by_hand, a_sketch_of_the_model_s, in_the_file,
-    lines_and_their_mark, reached, the_block_then, what_stands,
+    lines_and_their_mark, open_on, reached, the_block, the_block_then, what_stands,
 };
 use driver::App;
 use glam::DVec3;
@@ -97,6 +110,8 @@ fn a_command_lands_on_the_screen_marked_and_saved_and_the_view_stays() {
         let lines = driver::steps(&app).len();
         let report = model.done(&mut app, name, arguments);
         assert_eq!(report["done"], "on the screen", "{name}");
+        // One block, folded as the first of them lands.
+        driver::unfold_the_blocks(&mut app);
         assert_eq!(
             driver::steps(&app).len(),
             lines + 1,
@@ -148,11 +163,21 @@ fn redo(app: &mut App) {
 }
 
 #[test]
-fn undoing_takes_back_the_last_thing_done_whoever_did_it() {
+fn undoing_takes_back_the_user_s_own_whatever_the_model_did_since() {
     let (by_hand, by_the_model) = (("sketch", false), ("sketch", true));
-    for (test, first, second) in [
-        ("undoing_the_user_s_then_the_model_s", by_the_model, by_hand),
-        ("undoing_the_model_s_then_the_user_s", by_hand, by_the_model),
+    for (test, first, second, [the_model_s, the_user_s]) in [
+        (
+            "undoing_after_the_model_s",
+            by_the_model,
+            by_hand,
+            ["Esquisse 2", "Esquisse 3"],
+        ),
+        (
+            "undoing_before_the_model_s",
+            by_hand,
+            by_the_model,
+            ["Esquisse 3", "Esquisse 2"],
+        ),
     ] {
         let at = Meeting::new();
         let mut app = reached(a_block_open(test), &at);
@@ -167,20 +192,59 @@ fn undoing_takes_back_the_last_thing_done_whoever_did_it() {
         }
         let stands = |steps: &[(&'static str, bool)], app: &App, when: &str| {
             assert_eq!(what_stands(test, "Bloc"), the_block_then(steps), "{when}");
-            let shown = ["Esquisse 2", "Esquisse 3"].map(|name| driver::in_the_tree(app, name));
-            assert_eq!(shown, [!steps.is_empty(), steps.len() == 2], "{when}");
+            let shown = [the_model_s, the_user_s].map(|name| driver::in_the_tree(app, name));
+            let expected = [by_the_model, by_hand].map(|step| steps.contains(&step));
+            assert_eq!(shown, expected, "{when}");
         };
         stands(&[first, second], &app, "both done");
+        assert!(!driver::is_enabled(&app, "Rétablir"));
 
         undo(&mut app);
-        stands(&[first], &app, "undone once");
-        undo(&mut app);
-        stands(&[], &app, "undone twice");
+        stands(&[by_the_model], &app, "undone");
         redo(&mut app);
-        stands(&[first], &app, "redone once");
+        stands(&[first, second], &app, "redone");
+        driver::click(&mut app, "Annuler");
+        stands(&[by_the_model], &app, "undone by the button");
         redo(&mut app);
-        stands(&[first, second], &app, "redone twice");
+        stands(&[first, second], &app, "redone again");
+
+        model.done(&mut app, "describe_part", json!({}));
+        model.done(&mut app, "undo", json!({}));
+        stands(&[by_hand], &app, "undone by the model");
+        assert!(
+            !driver::is_enabled(&app, "Rétablir"),
+            "what the model undid is the user's to redo"
+        );
+        model.done(&mut app, "redo", json!({}));
+        stands(&[first, second], &app, "redone by the model");
     }
+}
+
+#[test]
+fn with_nothing_of_the_user_s_undo_is_greyed_and_a_click_still_goes_back() {
+    let (test, at) = ("nothing_of_the_user_s", Meeting::new());
+    let mut part = the_block();
+    part.history.sign_as_a_model(0);
+    let mut app = reached(open_on(test, part), &at);
+    let block = [("sketch", true), ("rectangle", true), ("extrusion", true)];
+    assert_eq!(what_stands(test, "Bloc"), block);
+
+    assert!(!driver::is_enabled(&app, "Annuler"), "it is offered");
+    undo(&mut app);
+    assert_eq!(what_stands(test, "Bloc"), block, "the model's was undone");
+
+    driver::unfold_the_blocks(&mut app);
+    driver::click_in_the_history(&mut app, "2. Rectangle");
+    assert_eq!(what_stands(test, "Bloc"), block[..2]);
+    assert!(!driver::is_enabled(&app, "Annuler"));
+    redo(&mut app);
+    assert_eq!(what_stands(test, "Bloc"), block, "the user undid it");
+
+    a_sketch_by_hand(&mut app);
+    assert!(driver::is_enabled(&app, "Annuler"), "one is the user's");
+    undo(&mut app);
+    assert_eq!(what_stands(test, "Bloc"), block);
+    assert!(!driver::is_enabled(&app, "Annuler"), "none is any more");
 }
 
 /// What the user reads and what the file holds, the history unfolded.
@@ -217,7 +281,7 @@ fn worked_by_hand(app: &mut App, test: &str) -> Worked {
         on_screen: driver::on_screen(app),
         said: driver::said(app),
         operations: part.history.operations().to_vec(),
-        in_effect: part.history.applied(),
+        in_effect: part.history.in_effect().count(),
     }
 }
 
@@ -338,6 +402,7 @@ mod the_real_process {
         let (client, told) = done(&mut app, client, "start_sketch", face);
 
         assert_eq!(told["done"], "on the screen", "{told}");
+        driver::unfold_the_blocks(&mut app);
         assert_eq!(
             lines_and_their_mark(&app).last(),
             Some(&("4. Esquisse 2".to_string(), true))

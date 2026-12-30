@@ -1,3 +1,4 @@
+use larissa_part::History;
 use larissa_prefs::{Command, CommandFamily};
 
 use crate::lang::Catalogue;
@@ -169,6 +170,13 @@ pub fn hint_on_the_part(lang: &Catalogue, command: Command) -> Option<String> {
         _ => return None,
     };
     Some(lang.t(key))
+}
+
+/// Why a command that is greyed out is, where that would not be guessed.
+pub fn why_not(lang: &Catalogue, command: Command, history: &History) -> Option<String> {
+    let taken = history.name_redo_would_double();
+    let taken = taken.filter(|_| command == Command::Redo);
+    taken.map(|name| lang.t_with("command.hint.redo_name_taken", &[("name", name)]))
 }
 
 /// The heading a run of the palette is listed under.

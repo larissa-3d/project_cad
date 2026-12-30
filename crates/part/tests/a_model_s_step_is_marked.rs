@@ -2,10 +2,9 @@
 //! it is there.
 //!
 //! The names asserted, all on `larissa_part::History`:
-//! - `sign_as_a_model(&mut self, since: usize)`: everything recorded from that
-//!   place of the list on is a model's. `since` is what `History::mark` gave,
-//!   or `History::applied` before a command that drops what was undone. What
-//!   stands before it is left as it was, and so is a list that ends before it;
+//! - `sign_as_a_model(&mut self, since: u32)`: everything recorded from that
+//!   number on is a model's. `since` is what `History::mark` gave. What was
+//!   recorded before is left as it was, and so is a list with nothing since;
 //! - `is_by_a_model(&self, position: usize) -> bool`: whether the operation at
 //!   that place of the list, a `Line::position`, is a model's. A place past the
 //!   end is nobody's: `false`.
@@ -19,7 +18,7 @@
 //! `crates/app/tests/a_model_works_in_the_open_application.rs`.
 //! - recorded — `a_line_recorded_as_a_model_s_says_so_and_one_by_hand_does_not`
 //! - undone and redone — `undoing_and_redoing_leave_each_line_to_its_author`
-//! - dropped — `what_is_recorded_after_a_model_s_line_was_dropped_is_not_a_model_s`
+//! - dropped — `the_mark_of_a_line_the_model_undid_and_replaced_goes_with_it`
 //! - folded — `a_gesture_folded_from_what_a_model_made_is_a_model_s`
 //! - edited — `a_model_s_step_changed_by_hand_stays_a_model_s_and_the_change_does_not`
 //! - moved — `a_model_s_step_put_in_among_the_others_keeps_its_mark`
@@ -36,7 +35,8 @@ use std::path::Path;
 
 use glam::DVec2;
 use larissa_part::{
-    ExtrusionMode, FileError, Files, History, Operation, PartDocument, PointRef, VariableChange,
+    ExtrusionMode, FileError, Files, History, Holder, Operation, PartDocument, PointRef,
+    VariableChange,
 };
 use larissa_sketch::WorkPlane;
 use serde_json::{Value, json};
@@ -124,6 +124,16 @@ fn by_a_model(part: &mut PartDocument, operation: Operation) {
     let since = part.history.mark();
     by_hand(part, operation);
     part.history.sign_as_a_model(since);
+}
+
+/// The model works in its copy, which then takes the place of the part.
+fn in_its_copy(part: &mut PartDocument, works: impl FnOnce(&mut PartDocument)) {
+    let mut copy = part.copy_to_work_on_as(Holder(1));
+    let since = copy.history.mark();
+    works(&mut copy);
+    copy.history.sign_as_a_model(since);
+    copy.take_holds_of(part);
+    *part = copy;
 }
 
 /// Of each operation of the list, whether it is a model's.
@@ -222,23 +232,20 @@ fn undoing_and_redoing_leave_each_line_to_its_author() {
 }
 
 #[test]
-fn what_is_recorded_after_a_model_s_line_was_dropped_is_not_a_model_s() {
+fn the_mark_of_a_line_the_model_undid_and_replaced_goes_with_it() {
     let mut part = an_empty_part();
     by_hand(&mut part, a_sketch_on(WorkPlane::XY));
-    by_a_model(&mut part, a_line_in(0, 10.0));
-    let marked_first = marks(&part.history);
 
-    part.undo();
-    part.apply(a_line_in(0, 20.0));
+    in_its_copy(&mut part, |copy| {
+        by_hand(copy, a_line_in(0, 10.0));
+        assert!(copy.undo(), "the model undoes its line");
+        copy.apply(a_line_in(0, 20.0));
+    });
 
+    assert_eq!(marks(&part.history), [false, true]);
     assert_eq!(
-        (marked_first, marks(&part.history)),
-        (vec![false, true], vec![false, false]),
-        "a line drawn by hand where a model's was",
-    );
-    assert_eq!(
-        the_index(&saved(&part)).get("by_a_model"),
-        None,
+        the_index(&saved(&part))["by_a_model"],
+        json!([3]),
         "the file names a line that is no longer there",
     );
 }
@@ -322,9 +329,7 @@ fn a_model_s_step_put_in_among_the_others_keeps_its_mark() {
 fn the_marks_are_there_when_the_part_is_opened_again() {
     let mut part = a_line_of_a_model_between_two_by_hand();
     by_a_model(&mut part, variable("width"));
-    part.undo();
-    part.undo();
-    part.undo();
+    part.rewind_to(2);
     let files = saved(&part);
 
     let mut again = opened(&files);

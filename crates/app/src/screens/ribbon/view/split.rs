@@ -4,7 +4,7 @@ use larissa_prefs::{Command, Item};
 use crate::ui::tool_button::{CHEVRON_WIDTH, chevron_button, menu_row, ribbon_menu, tooltip};
 use crate::wording::{command as wording, toolbar};
 
-use super::super::state::{Split, active, any_entry_enabled, enabled, icon, label};
+use super::super::state::{Split, active, icon, label};
 use super::groups::Bar;
 use super::{Shown, key_of, menu, named_button};
 
@@ -28,7 +28,7 @@ pub(super) fn split_button(ui: &mut Ui, split: &Split<'_>, shown: Shown, bar: &m
     } else {
         group_name.clone()
     };
-    let openable = any_entry_enabled(&entries, bar.state);
+    let openable = bar.state.is_any_enabled(&entries);
 
     let mut body = |ui: &mut Ui| {
         named_button(
@@ -89,7 +89,7 @@ fn menu_entry_row(ui: &mut Ui, command: Command, group: &str, bar: &mut Bar<'_>)
     let hint = toolbar::stl_level_hint(state.lang, command).or_else(|| key.clone());
     let response = menu_row(
         ui,
-        enabled(command, state),
+        state.is_enabled(command),
         active(command, state),
         icon(command, state),
         &label(command, state),

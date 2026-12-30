@@ -23,6 +23,9 @@ impl PartDocument {
         if self.held_off_by(&touched).is_some() {
             return None;
         }
+        if self.history.is_done_where_all_is_out(&operation) {
+            return None;
+        }
         let number = self.history.next_number();
         let made = self.sections_made_if_undone();
         let before = (kind == StepKind::Blend).then(|| self.clone());

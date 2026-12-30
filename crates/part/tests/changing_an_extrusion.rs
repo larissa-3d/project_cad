@@ -165,7 +165,7 @@ fn an_extrusion_changed_after_it_was_raised_is_raised_again_from_its_new_values_
 fn one_undo_takes_back_a_change_of_extrusion() {
     let mut document = two_blocks(4.0);
     let raised = number_of(&document, THE_FIRST_BLOCK);
-    let as_raised = document.history.applied_operations()[THE_FIRST_BLOCK].clone();
+    let as_raised = document.history.operations()[THE_FIRST_BLOCK].clone();
     let before = document.body().volume();
     let changed = the_first_block_raised(&document, 10.0);
     document.apply(Operation::EditMatter {

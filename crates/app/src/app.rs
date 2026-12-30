@@ -6,6 +6,7 @@ use larissa_render::SceneRenderer;
 use crate::adapters::window_place::WindowKeeper;
 use crate::remembered::Remembered;
 use crate::screens::explorer::Explorer;
+use crate::screens::part_tree::state::moved_by;
 use crate::screens::{self, OpenPart, Screen};
 use crate::shortcuts::shortcuts_pressed;
 use crate::{MSAA_SAMPLES, adapters::files::DiskFiles, wording};
@@ -174,6 +175,7 @@ impl CaoApp {
         };
         ribbon.section_on = viewport.section().is_some();
         ribbon.reads_matter = reads_matter;
+        ribbon.block_selected = viewport.blocks.selection(doc);
         asked.extend(ribbon.show(ui, &settings, &mut drawn, lang));
         if std::mem::take(&mut ribbon.about_asked) {
             self.about_open = !self.about_open;
@@ -199,7 +201,7 @@ impl CaoApp {
                     extrusion,
                     blend,
                     reads_matter,
-                )
+                ) || moved_by(*command, viewport.blocks.selection(doc), doc).is_some()
             }),
         );
         let mut worked_on = screens::SketchContext {

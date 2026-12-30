@@ -12,6 +12,7 @@
 pub mod alerts;
 pub mod arc;
 pub mod blend;
+pub mod block;
 pub mod circle;
 pub mod command;
 pub mod constraints;

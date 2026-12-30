@@ -397,7 +397,7 @@ fn two_typed_traits() -> PartDocument {
 }
 
 fn steps(document: &PartDocument) -> usize {
-    document.history.applied_operations().len()
+    document.history.in_effect().count()
 }
 
 #[test]

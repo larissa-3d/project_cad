@@ -306,7 +306,7 @@ fn over_stdio_a_part_made_has_its_thumbnail() {
     assert!(client.close_and_wait(), "the server ended on a failure");
 
     let part = PartDocument::load(&DiskFiles, &folder.the_part()).expect("the part opens");
-    assert_eq!(part.history.applied(), 5);
+    assert_eq!(part.history.in_effect().count(), 5);
     if !can_draw {
         assert_eq!(part.picture(), None);
         return;

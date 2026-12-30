@@ -36,7 +36,7 @@ impl PartState {
             return;
         };
         let Some(turning) = self.turning(index, areas, axis, degrees) else {
-            return;
+            return self.broke(Broken::Operation(self.replaying));
         };
         let profiles = turning.profiles();
         let past_turns = |body: &mut Body| {

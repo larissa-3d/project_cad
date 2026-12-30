@@ -1,22 +1,26 @@
-//! Everything done to a part, in order, and the cursor that says how much
-//! of it is in effect.
+//! Everything done to a part, in order, and what of it is in effect.
 
-use std::collections::BTreeSet;
-
-use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
 
 mod authorship;
 mod blend;
+mod counting;
 mod cut_change;
+mod dropping;
 mod edits;
 mod ellipse_resize;
 mod gesture;
 mod import;
+mod index;
 mod insertion;
 mod key_steps;
+mod layouts;
 mod lines;
+mod listed;
+mod marks;
 mod matter_change;
 mod mirror_asked;
+mod names;
 mod numbering;
 mod operation;
 mod pattern_change;
@@ -27,13 +31,22 @@ mod sizes;
 mod sketch_numbers;
 mod step;
 mod table;
+mod tasks;
 pub use blend::BlendShape;
 pub use cut_change::{CutAsked, CutChange};
 pub use ellipse_resize::EllipseResize;
 pub(crate) use import::NoBody;
 pub use import::{Import, LONGEST_IMPORT};
+pub(crate) use index::Index;
+use layouts::Remembered;
+pub(crate) use layouts::{Count, Counts, Layout};
 pub use lines::Line;
+pub use listed::{Block, Listed};
+pub use marks::Author;
+pub(crate) use marks::Out;
+use marks::{NextRedo, WorkedBy};
 pub use mirror_asked::MirrorAsked;
+pub(crate) use names::NamesIn;
 pub use operation::Operation;
 pub use pattern_change::PatternChange;
 pub use point_ref::PointRef;
@@ -42,13 +55,14 @@ pub use section::{SectionAsked, SideDrawing};
 pub(crate) use sizes::FirstValue;
 pub use sizes::{ChamferAsked, RepeatsAsked};
 pub use step::{Step, StepKind};
+pub use tasks::Task;
+pub(crate) use tasks::UnderAHold;
 
-/// Everything done to a part, in order, with a cursor separating what is
-/// applied from what can be redone.
+/// Everything done to a part, in order, with what of it is out of effect.
 ///
 /// The part's geometry is not stored: it is rebuilt by replaying this list. So
-/// undo, redo and "go back to this step" are all the same operation — moving
-/// the cursor — and the redo tail survives being saved and reopened.
+/// undo, redo and "go back to this step" are all the same operation — marking
+/// what is out — and what can be redone survives being saved and reopened.
 ///
 /// The list is also grouped into the major steps of the design — a sketch and
 /// what was drawn on it, an extrusion — and that grouping is recorded rather
@@ -68,31 +82,18 @@ pub struct History {
     variables: Vec<u32>,
     /// The numbers of the operations a command of a model made.
     by_a_model: BTreeSet<u32>,
-    applied: usize,
+    /// What a model did in one go, in the order it was begun.
+    tasks: Vec<Task>,
+    /// What is out of effect, by number, and why.
+    out: BTreeMap<u32, Out>,
+    /// What operations were recorded under, where that is not what is out now.
+    layouts: Vec<Layout>,
+    remembered: Remembered,
+    author: WorkedBy,
+    to_redo: NextRedo,
     last_operation_number: u32,
     /// The highest number a sketch was ever given, its sketch dropped or not.
     last_sketch_number: u32,
-}
-
-/// A design with its operations taken out: the ordered index of the steps,
-/// the cursor, and the numbers already handed out.
-///
-/// This is what `design/history.json` holds, and it is enough on its own to
-/// say what the part is made of and in what order — the operations of a step
-/// are read from that step's folder, and only when they are wanted.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub(crate) struct Index {
-    pub steps: Vec<Step>,
-    /// The numbers of the changes made to the variables.
-    #[serde(default)]
-    pub variables: Vec<u32>,
-    /// The numbers of the operations a command of a model made.
-    #[serde(default)]
-    pub by_a_model: BTreeSet<u32>,
-    pub applied: usize,
-    pub last_operation_number: u32,
-    #[serde(default)]
-    pub last_sketch_number: u32,
 }
 
 impl History {
@@ -118,7 +119,7 @@ impl History {
             .collect()
     }
 
-    fn at(&self, number: u32) -> Option<&Operation> {
+    pub(crate) fn at(&self, number: u32) -> Option<&Operation> {
         let at = self.numbers.iter().position(|given| *given == number)?;
         self.operations.get(at)
     }
@@ -136,8 +137,9 @@ impl History {
         }
     }
 
-    /// The operations in the order they are replayed: each step whole, in the
-    /// order the steps were made, rather than in the order things were typed.
+    /// The operations in effect in the order they are replayed: each step whole,
+    /// in the order the steps were made, rather than in the order things were
+    /// typed.
     ///
     /// That is what makes an extrusion rebuild when the sketch it stands on is
     /// edited long afterwards. Undo walks the other order, which is the one
@@ -147,15 +149,26 @@ impl History {
     /// not hold once the part is rebuilt. A step of matter changed since it
     /// was raised comes as its latest change in effect, under its own number.
     pub fn replay_order(&self) -> Vec<(u32, &Operation)> {
-        let in_effect: BTreeSet<u32> = self.numbers[..self.applied].iter().copied().collect();
+        let laid = self.laying_order().into_iter();
+        laid.filter(|(_, _, in_effect)| *in_effect)
+            .map(|(number, operation, _)| (number, operation))
+            .collect()
+    }
+
+    /// The same with what is out before something done since: whether each is in
+    /// effect.
+    pub(crate) fn laying_order(&self) -> Vec<(u32, &Operation, bool)> {
+        let last = self.last_in_effect().next();
+        let listed = last.map_or(0, |(last, _)| last + 1);
+        let listed: BTreeSet<u32> = self.numbers[..listed].iter().copied().collect();
         let changed = self.changes_in_effect();
         self.steps
             .iter()
             .flat_map(|step| step.operations())
-            .filter(|number| in_effect.contains(number))
+            .filter(|number| listed.contains(number))
             .filter_map(|number| {
                 let replayed = changed.get(number).copied().or_else(|| self.at(*number));
-                Some((*number, replayed?))
+                Some((*number, replayed?, !self.out.contains_key(number)))
             })
             .collect()
     }
@@ -164,105 +177,6 @@ impl History {
     /// place the history shows it at.
     pub fn position_of(&self, number: u32) -> Option<usize> {
         self.numbers.iter().position(|given| *given == number)
-    }
-
-    /// The index alone, as it goes into the file.
-    pub(crate) fn index(&self) -> Index {
-        Index {
-            steps: self.steps.clone(),
-            variables: self.variables.clone(),
-            by_a_model: self.by_a_model.clone(),
-            applied: self.applied,
-            last_operation_number: self.last_operation_number,
-            last_sketch_number: self.last_sketch_number,
-        }
-    }
-
-    /// Puts a history back together from its index and the operations of every
-    /// step, run together in the order the index names them.
-    ///
-    /// Returns nothing when the two do not answer to each other — a step
-    /// whose folder holds another number of operations than the index says,
-    /// or a cursor past the end. The part then fails to open rather than
-    /// opening on a design nobody can vouch for.
-    pub(crate) fn restore(index: Index, operations: Vec<Operation>) -> Option<Self> {
-        let counted: usize =
-            index.steps.iter().map(Step::len).sum::<usize>() + index.variables.len();
-        if counted != operations.len() || index.applied > operations.len() {
-            return None;
-        }
-        // Each step's operations come back from its own folder, so what is
-        // handed over is grouped by step, the table's changes last. The list
-        // itself is kept in the order things were done, which is what the
-        // numbers say and what undo walks.
-        let mut taken = operations.into_iter();
-        let mut numbered: Vec<(u32, Operation)> = Vec::with_capacity(counted);
-        for number in index
-            .steps
-            .iter()
-            .flat_map(Step::operations)
-            .chain(&index.variables)
-        {
-            numbered.push((*number, taken.next()?));
-        }
-        numbered.sort_by_key(|(number, _)| *number);
-        let (numbers, operations) = numbered.into_iter().unzip();
-        let mut history = Self {
-            operations,
-            numbers,
-            steps: index.steps,
-            variables: Vec::new(),
-            by_a_model: index.by_a_model,
-            applied: index.applied,
-            last_operation_number: index.last_operation_number,
-            last_sketch_number: index.last_sketch_number,
-        };
-        history.regroup();
-        let listed: BTreeSet<u32> = history.numbers.iter().copied().collect();
-        history.by_a_model.retain(|number| listed.contains(number));
-        history.number_the_unnumbered();
-        history.stands_on_what_it_lists().then_some(history)
-    }
-
-    /// Puts every operation back under the step it edits.
-    ///
-    /// Which step an operation belongs to is worked out from the operation
-    /// itself, so it is never read back wrong: a design written before that
-    /// was decided comes back grouped the way it is replayed, rather than the
-    /// way it happened to be filed. Only an operation opening a step is taken
-    /// at the index's word, which lists it first in that step: a step put in
-    /// among the others stands in the index where it is in the part, not where
-    /// its number would put it.
-    fn regroup(&mut self) {
-        let mut steps: Vec<Step> = self.steps.iter().map(Step::emptied).collect();
-        let mut variables = Vec::new();
-        for (number, operation) in self.numbers.iter().zip(&self.operations) {
-            if matches!(operation, Operation::Variable(_)) {
-                variables.push(*number);
-                continue;
-            }
-            let owner = match StepKind::opened_by(operation) {
-                Some(_) => self
-                    .steps
-                    .iter()
-                    .position(|step| step.operations().first() == Some(number)),
-                None => StepKind::owner(&steps, operation),
-            };
-            if let Some(step) = owner.and_then(|owner| steps.get_mut(owner)) {
-                step.record(*number);
-            }
-        }
-        self.steps = steps;
-        self.variables = variables;
-    }
-
-    /// How many operations are currently in effect.
-    pub fn applied(&self) -> usize {
-        self.applied
-    }
-
-    pub fn applied_operations(&self) -> &[Operation] {
-        &self.operations[..self.applied]
     }
 
     /// Whether the first size this part was ever given is one with nothing
@@ -274,9 +188,8 @@ impl History {
     /// it. Chronology is what "the part's first value" means, and a replay that
     /// asked its own order would hand the scale to the dimension every time.
     pub(crate) fn first_size_is_off_the_drawing(&self) -> bool {
-        self.applied_operations()
-            .iter()
-            .find_map(Operation::first_value)
+        self.in_effect()
+            .find_map(|(_, operation)| operation.first_value())
             == Some(FirstValue::OffTheDrawing)
     }
 
@@ -284,38 +197,33 @@ impl History {
         self.operations.is_empty()
     }
 
-    pub fn can_undo(&self) -> bool {
-        self.applied > self.floor()
-    }
-
-    pub fn can_redo(&self) -> bool {
-        self.applied < self.operations.len()
-    }
-
-    /// Records a new operation. Anything that had been undone is dropped: the
-    /// part has taken a different turn, and keeping the old branch would leave
-    /// a redo that no longer follows from what is on screen. An operation the
-    /// history does not take records nothing, and drops nothing.
+    /// Records a new operation. What its author had undone can no longer be
+    /// redone: the part has taken a different turn, and keeping the old branch
+    /// would leave a redo that no longer follows from what is on screen. What
+    /// the other had undone still can. An operation the history does not take
+    /// records nothing, and drops nothing.
     pub fn push(&mut self, operation: Operation) {
         if !self.takes(&operation) {
             return;
         }
         self.drop_what_was_undone();
+        let recorded = self.recorded();
+        self.record(operation);
+        self.settle_layouts(recorded, None);
+    }
+
+    fn record(&mut self, operation: Operation) {
         if matches!(operation, Operation::Variable(_)) {
             let number = self.number(operation);
             self.variables.push(number);
             return;
         }
-        let opens = StepKind::opened_by(&operation);
-        // An operation that opens no step names the sketch it belongs to, and
-        // that sketch is the step still open. With none open it names a sketch
-        // the part does not have: `PartState` makes nothing of it either, so
-        // recording it would leave a step in the file with nothing to say what
-        // it stands on. Nothing happened, and the two stay in step.
-        if opens.is_none() && self.steps.is_empty() {
-            return;
-        }
-        let owner = match opens {
+        // An operation that opens no step names the sketch it belongs to. With
+        // none of that name it is of a sketch the part does not have:
+        // `PartState` makes nothing of it either, so recording it would leave a
+        // step in the file with nothing to say what it stands on. Nothing
+        // happened, and the two stay in step.
+        let owner = match StepKind::opened_by(&operation) {
             Some(kind) => {
                 let opened = self.open(kind);
                 self.steps.push(opened);
@@ -330,17 +238,8 @@ impl History {
         self.steps[owner].record(number);
     }
 
-    pub(crate) fn drop_what_was_undone(&mut self) {
-        if self.applied == self.operations.len() {
-            return;
-        }
-        self.operations.truncate(self.applied);
-        self.numbers.truncate(self.applied);
-        self.forget_what_left_the_list();
-    }
-
-    /// Takes out of the steps, the variables and what a model made every
-    /// number that names no operation of the list any more.
+    /// Takes out of the steps, the variables, the marks and what a model made
+    /// every number that names no operation of the list any more.
     fn forget_what_left_the_list(&mut self) {
         let left: BTreeSet<u32> = self.numbers.iter().copied().collect();
         self.steps.retain_mut(|step| {
@@ -348,30 +247,16 @@ impl History {
             !step.is_empty()
         });
         self.variables.retain(|number| left.contains(number));
-        self.by_a_model.retain(|number| left.contains(number));
+        self.keep_marks_of_what_is_listed();
     }
 
-    pub fn undo(&mut self) -> bool {
-        if !self.can_undo() {
-            return false;
-        }
-        self.applied -= 1;
-        true
-    }
-
-    pub fn redo(&mut self) -> bool {
-        if !self.can_redo() {
-            return false;
-        }
-        self.applied += 1;
-        true
-    }
-
-    /// Moves the cursor anywhere in the list, which is how the history tree
-    /// puts the part back the way it was at a given step, short of the import a
-    /// part stands on.
-    pub fn rewind_to(&mut self, applied: usize) {
-        self.applied = self.nearest_to(applied);
+    fn keep_marks_of_what_is_listed(&mut self) {
+        let listed: BTreeSet<u32> = self.numbers.iter().copied().collect();
+        self.by_a_model.retain(|number| listed.contains(number));
+        self.out.retain(|number, _| listed.contains(number));
+        self.keep_tasks_of_what_is_listed(&listed);
+        self.keep_layouts_of_what_is_listed(&listed);
+        self.to_redo = NextRedo::default();
     }
 }
 

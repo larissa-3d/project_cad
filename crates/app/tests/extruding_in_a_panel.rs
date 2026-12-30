@@ -271,13 +271,13 @@ const ON_THE_BLOCK_S_AREA: DVec3 = DVec3::new(0.0, 57.5, -4.05);
 /// The mode of the last straight extrusion the part records.
 fn the_last_raise(part: &PartDocument) -> Option<ExtrusionMode> {
     part.history
-        .applied_operations()
-        .iter()
-        .rev()
-        .find_map(|operation| match operation {
+        .in_effect()
+        .map(|(_, operation)| operation)
+        .filter_map(|operation| match operation {
             Operation::Extrude { mode, .. } => Some(*mode),
             _ => None,
         })
+        .last()
 }
 
 /// Where the floating panel titled this stands: the bounds of everything
@@ -320,13 +320,13 @@ fn a_part_with_a_thickness_of_15(test: &str) -> driver::App {
 /// The last revolution the part records.
 fn the_last_turn(part: &PartDocument) -> Option<(RevolutionAxis, ExtrusionMode)> {
     part.history
-        .applied_operations()
-        .iter()
-        .rev()
-        .find_map(|operation| match operation {
+        .in_effect()
+        .map(|(_, operation)| operation)
+        .filter_map(|operation| match operation {
             Operation::Revolve { axis, mode, .. } => Some((*axis, *mode)),
             _ => None,
         })
+        .last()
 }
 
 /// Every text on screen, as a name or as a label's value, with whether it

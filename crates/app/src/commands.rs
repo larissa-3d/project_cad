@@ -6,7 +6,6 @@ use larissa_sketch::Rule;
 use crate::screens::SketchContext;
 use crate::screens::blend::{BlendState, apply_blend_with};
 use crate::screens::extrusion::apply_extrusion_with;
-use crate::screens::interruption::GoingBack;
 use crate::screens::ribbon::{Ribbon, changes_the_part};
 use crate::screens::sketch::SketchEditor;
 use crate::screens::viewport::{
@@ -18,10 +17,12 @@ use crate::wording;
 mod asked;
 mod clamping;
 mod framing;
+mod going_back;
 mod landing;
 pub(crate) use asked::Asked;
 pub(crate) use clamping::clamp_editor_to_document;
 pub(crate) use framing::sketch_framing;
+pub(crate) use going_back::{ask_what_rests_on_a_task, move_a_task};
 use landing::follow_the_history;
 pub(crate) use landing::land;
 
@@ -117,20 +118,7 @@ pub(crate) fn run(
             false
         }
         Command::Undo | Command::Redo => {
-            let changed = if command == Command::Undo {
-                doc.undo()
-            } else {
-                doc.redo()
-            };
-            if ribbon.asks_to_interrupt(doc, GoingBack::By(command)) {
-                return false;
-            }
-            if changed {
-                clamp_editor_to_document(editor, doc);
-                viewport.history_moved(doc, command, editor.active_sketch());
-            }
-            follow_the_history(doc, viewport, extrusion, blend);
-            changed
+            going_back::go_back(command, part, ribbon, viewport, blend)
         }
         Command::ToolSelect => {
             tool(editor, Tool::Select);

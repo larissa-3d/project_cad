@@ -60,8 +60,9 @@ fn put_away(app: &mut driver::App, test: &str) -> Vec<Operation> {
     driver::click_exactly(app, "Sélection (S)");
     driver::the_part_put_away(app, test, "Plaque")
         .history
-        .applied_operations()
-        .to_vec()
+        .in_effect()
+        .map(|(_, operation)| operation.clone())
+        .collect::<Vec<_>>()
 }
 
 /// A part named Plaque with one sketch on YZ, given to a model.
@@ -84,8 +85,9 @@ fn the_model_s_steps(session: &Session<InMemoryFiles>) -> Vec<Operation> {
         .document()
         .expect("a part is open")
         .history
-        .applied_operations()
-        .to_vec()
+        .in_effect()
+        .map(|(_, operation)| operation.clone())
+        .collect::<Vec<_>>()
 }
 
 /// Every number rounded to the hundredth, so that a click and a command that
@@ -314,7 +316,11 @@ fn a_dimension_typed_by_command_is_that_of_the_tool() {
     );
     driver::click_exactly(&mut app, "Sélection (S)");
     let part = driver::the_part_put_away(&mut app, test, "Plaque");
-    let by_hand = part.history.applied_operations().to_vec();
+    let by_hand = part
+        .history
+        .in_effect()
+        .map(|(_, operation)| operation.clone())
+        .collect::<Vec<_>>();
     assert!(
         matches!(
             by_hand.last().map(without_placement),
@@ -394,7 +400,11 @@ fn a_perpendicular_by_command_is_that_of_the_tool() {
     app.run();
     driver::click_exactly(&mut app, "Sélection (S)");
     let part = driver::the_part_put_away(&mut app, test, "Plaque");
-    let by_hand = part.history.applied_operations().to_vec();
+    let by_hand = part
+        .history
+        .in_effect()
+        .map(|(_, operation)| operation.clone())
+        .collect::<Vec<_>>();
     drew(&by_hand, |step| matches!(step, Operation::Constrain { .. }));
 
     let mut session = a_model_at_work();

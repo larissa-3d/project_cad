@@ -79,7 +79,7 @@ fn applying_live_matches_replaying() {
     });
 
     let mut live = PartState::default();
-    for operation in history.applied_operations() {
+    for (_, operation) in history.in_effect() {
         live.apply(operation);
     }
     let replayed = PartState::rebuild(&history);

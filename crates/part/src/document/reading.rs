@@ -50,6 +50,9 @@ impl PartDocument {
             let end = read.iter().position(|(number, _)| *number == stop);
             read.truncate(end.unwrap_or(read.len()));
         }
+        for (number, operation) in &mut read {
+            *operation = self.read_as(*number).unwrap_or(operation);
+        }
         read
     }
 

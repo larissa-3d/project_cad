@@ -1,8 +1,8 @@
 use egui::{Id, Pos2, RawInput, Rect, Ui, UiBuilder, ViewportId, vec2};
 use larissa_prefs::Item;
 
-use super::super::state::{Context, Ribbon};
-use super::groups;
+use super::super::state::Ribbon;
+use super::{Answering, groups};
 
 /// How many times the tabs are laid out at most in one frame: a block goes to
 /// the next line on the size it came out at the time before.
@@ -16,7 +16,7 @@ const SETTLED_WITHIN: usize = 4;
 pub(super) fn tallest(
     ui: &Ui,
     items: &[Item],
-    state: &Context<'_>,
+    state: &Answering<'_>,
     ribbon: &mut Ribbon,
     bar_width: f32,
 ) -> f32 {
@@ -59,7 +59,7 @@ pub(super) fn tallest(
 fn tab_heights(
     ui: &mut Ui,
     items: &[Item],
-    state: &Context<'_>,
+    state: &Answering<'_>,
     ribbon: &mut Ribbon,
     bar_width: f32,
 ) -> Vec<f32> {

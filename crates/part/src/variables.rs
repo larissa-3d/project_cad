@@ -216,6 +216,17 @@ impl Variables {
         false
     }
 
+    /// Plays one change that is out of effect: a variable it added keeps its
+    /// rank, erased from the start.
+    pub(crate) fn leave_out(&mut self, change: &VariableChange) {
+        if let VariableChange::Added { .. } = change {
+            self.change(change);
+            self.change(&VariableChange::Erased {
+                variable: VariableId(self.all.len() - 1),
+            });
+        }
+    }
+
     /// Plays one change of the history onto the table.
     pub fn change(&mut self, change: &VariableChange) {
         match change {

@@ -52,7 +52,7 @@ impl StepCounts {
 }
 
 /// The numbers of the operations in effect: the first `applied` of them in the
-/// order they were handed out, the cursor `History::replay_order` replays to.
+/// order they were handed out, but for those marked out.
 fn in_effect(index: &Index) -> BTreeSet<u32> {
     let mut numbers: Vec<u32> = index
         .steps
@@ -62,5 +62,8 @@ fn in_effect(index: &Index) -> BTreeSet<u32> {
         .copied()
         .collect();
     numbers.sort_unstable();
-    numbers.into_iter().take(index.applied).collect()
+    let listed = numbers.into_iter().take(index.applied);
+    listed
+        .filter(|number| !index.out.contains_key(number))
+        .collect()
 }

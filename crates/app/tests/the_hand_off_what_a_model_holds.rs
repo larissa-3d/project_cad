@@ -14,7 +14,8 @@
 //!   and Escape alike; no button of the question reads « Annuler », which is the
 //!   undo's name
 //! - `interrupted_the_model_loses_its_hold_and_the_undo_is_done`, the model being
-//!   told both by one refusal
+//!   told both by one refusal; what it does after stays when the user undoes
+//!   again, which goes on with their own work (#1436: it took back the model's)
 //! - `redoing_and_going_back_ask_too`
 //! - `a_command_waits_while_the_question_is_asked`: what would be undone does not
 //!   change under the question
@@ -109,6 +110,7 @@ fn gestures() -> Vec<Gesture> {
         Gesture {
             part: the_block,
             ..gesture("a_fillet", "step 4", "l'étape 4", |app| {
+                driver::unfold_the_blocks(app);
                 let line = driver::steps(app).pop().expect("the line of the fillet");
                 from_its_menu(app, &line, "Modifier le congé");
             })
@@ -260,7 +262,13 @@ fn interrupted_the_model_loses_its_hold_and_the_undo_is_done() {
     model.done(&mut app, "draw_circle", a_circle_in(3));
     driver::press_with_command(&mut app, egui::Key::Z);
     assert!(!asks(&app), "nothing is held any more");
-    assert_eq!(what_stands(test, "Bloc").len(), 8, "the circle is undone");
+    assert!(
+        !driver::in_the_tree(&app, "Esquisse 3"),
+        "the user's next is undone, the sketch"
+    );
+    let stands = what_stands(test, "Bloc");
+    let of_the_model_s = stands.iter().filter(|(_, by_a_model)| *by_a_model);
+    assert_eq!(of_the_model_s.count(), 1, "the circle is undone");
 }
 
 /// Sketch 3 is held, its line undone: 8 steps in effect, and one to redo.

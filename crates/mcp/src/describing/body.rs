@@ -75,8 +75,9 @@ fn steps_by_face(
     faces_made_by: impl Fn(u32) -> Vec<usize>,
 ) -> BTreeMap<usize, usize> {
     let history = &document.history;
-    (0..history.applied())
-        .filter_map(|position| history.number_at(position))
+    history
+        .in_effect()
+        .filter_map(|(position, _)| history.number_at(position))
         .flat_map(|number| {
             let step = steps::of(document, number);
             let made = faces_made_by(number);

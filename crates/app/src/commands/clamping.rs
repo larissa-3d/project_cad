@@ -10,7 +10,7 @@ pub(crate) fn clamp_editor_to_document(editor: &mut SketchEditor, doc: &PartDocu
     let Some(index) = editor.active_sketch() else {
         return;
     };
-    match doc.sketches().get(index) {
+    match doc.sketches().get(index).filter(|_| doc.has_sketch(index)) {
         Some(sketch) => editor.plane = Some(sketch.plane),
         None => editor.close(),
     }
