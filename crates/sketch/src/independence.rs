@@ -65,6 +65,8 @@ pub(crate) fn is_dependent(equations: &[Equation], candidate: &Equation) -> bool
 /// implicit rule on top of it would take away a freedom twice and report a
 /// drawing as more settled than it is.
 pub(crate) fn turns_nothing(equation: &Equation, gauge: &Equation) -> bool {
+    #[cfg(test)]
+    counting::read(equation.gradient.len());
     let projection: f64 = equation
         .gradient
         .iter()
@@ -101,11 +103,15 @@ fn reduce(row: &[f64], basis: &[Vec<f64>]) -> Option<Vec<f64>> {
     }
 
     for existing in basis {
+        #[cfg(test)]
+        counting::read(residual.len());
         let projection: f64 = residual
             .iter()
             .zip(existing)
             .map(|(value, base)| value * base)
             .sum();
+        #[cfg(test)]
+        counting::read(residual.len());
         for (value, base) in residual.iter_mut().zip(existing) {
             *value -= projection * base;
         }
@@ -117,6 +123,8 @@ fn reduce(row: &[f64], basis: &[Vec<f64>]) -> Option<Vec<f64>> {
     if length / original < 1e-4 {
         return None;
     }
+    #[cfg(test)]
+    counting::read(residual.len());
     for value in &mut residual {
         *value /= length;
     }
@@ -124,7 +132,26 @@ fn reduce(row: &[f64], basis: &[Vec<f64>]) -> Option<Vec<f64>> {
 }
 
 pub(crate) fn norm(row: &[f64]) -> f64 {
+    #[cfg(test)]
+    counting::read(row.len());
     row.iter().map(|value| value * value).sum::<f64>().sqrt()
+}
+
+/// The columns of rows gone through on this thread, for the tests that hold how
+/// the work grows. What is counted is said in `independence/tests.rs`.
+#[cfg(test)]
+pub(crate) mod counting {
+    use std::cell::Cell;
+
+    thread_local!(static READ: Cell<usize> = const { Cell::new(0) });
+
+    pub(crate) fn read(columns: usize) {
+        READ.set(READ.get() + columns);
+    }
+
+    pub(crate) fn so_far() -> usize {
+        READ.get()
+    }
 }
 
 #[cfg(test)]

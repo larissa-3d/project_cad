@@ -159,6 +159,8 @@ impl Sketch {
             // Every group the equation speaks of, not only those it turns: an
             // arc's centre standing on the point its group turns about turns
             // nothing, and still has to go round with the arc's ends.
+            #[cfg(test)]
+            crate::independence::counting::read(joined.len() * 2);
             let mut spoken = (0..joined.len())
                 .filter(|index| !pinned[*index])
                 .filter(|index| {
