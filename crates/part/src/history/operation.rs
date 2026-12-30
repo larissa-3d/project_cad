@@ -101,8 +101,7 @@ pub enum Operation {
     ///
     /// `drawn` is the stretch of the curve that is drawn, as the two points it
     /// runs between; nothing at all when the whole of it is. The tool writes it
-    /// when it places half a curve, and compaction writes it so that an arc of
-    /// ellipse comes back as the one it is rather than as the whole curve.
+    /// when it places half a curve.
     ///
     /// The same reference twice names the same point. Half a curve stands on
     /// its centre twice — as the centre, and as the end its second axis is laid

@@ -22,7 +22,7 @@
 //! - found in review: nothing done to a reference part through the document
 //!   changes its history, its variables, its sketches or its body — an
 //!   operation applied or inserted, a step of matter changed, a variable
-//!   added, an undo, a redo, a rewind, a compaction —
+//!   added, an undo, a redo, a rewind —
 //!   `nothing_done_to_a_reference_part_changes_its_history_its_variables_or_its_body`;
 //!   laying a rule in a dimension's place needs a sketch, which a reference
 //!   part never has
@@ -408,7 +408,7 @@ fn a_sketch() -> Operation {
 }
 
 /// Everything that changes a part of one's own through the document.
-fn attempts() -> [Attempt; 8] {
+fn attempts() -> [Attempt; 7] {
     [
         ("apply", |part| {
             part.apply(a_sketch());
@@ -435,7 +435,6 @@ fn attempts() -> [Attempt; 8] {
             part.redo();
         }),
         ("rewind_to", |part| part.rewind_to(0)),
-        ("compact_history", |part| part.compact_history()),
     ]
 }
 

@@ -21,18 +21,14 @@
 //!   dimming is a colour, held as a flag by the presenter
 //! - « Modifier l'esquisse » stays on the right click of a sketch's line —
 //!   `a_right_click_on_a_sketch_s_line_offers_to_edit_it_and_reopens_it`
-//! - « Compacter l'historique… » is a quiet link at the bottom of the unfolded
-//!   list, and its confirmation stays —
-//!   `the_compact_link_at_the_bottom_asks_before_compacting`
 //! - The separate history panel is gone —
 //!   `no_history_panel_of_its_own_opens_beside_the_part`
-//! - `rewind_to`, undo, redo and compacting behave as before, reached from the
-//!   panel — `a_click_on_a_line_puts_the_part_back_to_that_action`,
-//!   `the_compact_link_at_the_bottom_asks_before_compacting`
+//! - `rewind_to`, undo and redo behave as before, reached from the panel —
+//!   `a_click_on_a_line_puts_the_part_back_to_that_action`
 //! - found in review: folded again, the header goes back where it stood
-//!   folded, after a long history was compacted too —
+//!   folded, under a long history too —
 //!   `folding_the_history_again_puts_its_header_back_where_it_stood`,
-//!   `folding_a_long_history_after_compacting_it_puts_its_header_back`
+//!   `folding_a_long_history_again_puts_its_header_back`
 //! - found in review: H with the Part panel closed opens it on the history
 //!   unfolded, rather than folding a history nobody sees —
 //!   `h_with_the_part_panel_closed_opens_it_on_the_history_unfolded`
@@ -183,50 +179,6 @@ fn a_click_on_a_line_puts_the_part_back_to_that_action() {
     );
 }
 
-#[test]
-fn the_compact_link_at_the_bottom_asks_before_compacting() {
-    let mut app = a_part_with_a_segment("the_compact_link_asks");
-    driver::click(&mut app, "Annuler");
-    driver::open_the_history(&mut app);
-    let link = driver::where_it_reads(&app, "Compacter l'historique…").unwrap_or_else(|| {
-        panic!(
-            "no « Compacter l'historique… » under the unfolded history: {:?}",
-            driver::on_screen(&app),
-        )
-    });
-    let last = driver::where_it_reads(&app, "2. Trait").expect("the undone segment's line");
-    assert!(
-        link.top() >= last.top(),
-        "the link stands at {link:?}, above the last line at {last:?}",
-    );
-
-    driver::click_the_button(&mut app, "Compacter l'historique…");
-
-    assert!(
-        driver::says(&app, "Compacter l'historique ?"),
-        "nothing asked before compacting: {:?}",
-        driver::said(&app),
-    );
-    assert_eq!(
-        driver::steps(&app),
-        THE_TWO_LINES,
-        "the history was compacted before the question was answered",
-    );
-
-    driver::click_exactly(&mut app, "Compacter");
-
-    assert_eq!(
-        driver::steps(&app),
-        ["1. Esquisse 1"],
-        "compacting drops the undone segment, as it always did",
-    );
-    assert!(
-        driver::reads(&app, "1 action"),
-        "{:?}",
-        driver::on_screen(&app)
-    );
-}
-
 /// Fifteen traits drawn in one run of the line tool, zigzagging across the
 /// sketch: a history far taller than its cap once unfolded.
 fn a_part_with_a_long_history(test: &str) -> driver::App {
@@ -253,23 +205,21 @@ fn a_long_history_unfolds_no_taller_than_230_points() {
     );
 
     let header = the_header(&app);
-    let link = driver::where_it_reads(&app, "Compacter l'historique…")
-        .expect("the link at the foot of the list");
+    let window = app.ctx.content_rect();
 
     assert!(
-        link.top() - header.bottom() <= 230.0 + LINK_SPACING,
-        "the list runs {} points from its header to the link under it",
-        link.top() - header.bottom(),
+        window.bottom() - header.bottom() <= 230.0 + UNDER_THE_LIST,
+        "the list runs {} points from its header to the bottom of the window",
+        window.bottom() - header.bottom(),
     );
     assert!(
-        app.ctx.content_rect().contains(link.center()),
-        "the link under the list is pushed off the screen, at {link:?} of {:?}",
-        app.ctx.content_rect(),
+        window.contains_rect(header),
+        "the header over the list is pushed off the screen, at {header:?} of {window:?}",
     );
 }
 
-/// Room the link may take from the list above it, beyond the list's own cap.
-const LINK_SPACING: f32 = 8.0;
+/// Room the panel keeps under the list, beyond the list's own cap.
+const UNDER_THE_LIST: f32 = 8.0;
 
 #[test]
 fn a_right_click_on_a_sketch_s_line_offers_to_edit_it_and_reopens_it() {
@@ -300,16 +250,14 @@ fn folding_the_history_again_puts_its_header_back_where_it_stood() {
 }
 
 #[test]
-fn folding_a_long_history_after_compacting_it_puts_its_header_back() {
-    let mut app = a_part_with_a_long_history("folding_after_compacting");
+fn folding_a_long_history_again_puts_its_header_back() {
+    let mut app = a_part_with_a_long_history("folding_a_long_history_again");
     let folded = the_header(&app);
     driver::open_the_history(&mut app);
 
-    driver::click_the_button(&mut app, "Compacter l'historique…");
-    driver::click_exactly(&mut app, "Compacter");
     click_the_header(&mut app);
 
-    assert_eq!(the_header(&app), folded, "compacted, then folded again");
+    assert_eq!(the_header(&app), folded, "unfolded then folded again");
 }
 
 #[test]

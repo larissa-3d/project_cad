@@ -39,8 +39,7 @@ fn reopens_a_step(part: &OpenPart) -> bool {
 }
 
 /// The view of a section is no panel to wait for until it changes one kept; a
-/// question asked before something is deleted or compacted, or a model
-/// interrupted, is.
+/// question asked before something is deleted, or a model interrupted, is.
 fn is_in_a_panel(part: &OpenPart) -> bool {
     let section = part.viewport.section();
     part.extrusion.is_active()
@@ -48,7 +47,6 @@ fn is_in_a_panel(part: &OpenPart) -> bool {
         || part.editor.copy_panel().is_some()
         || section.is_some_and(|section| section.editing.is_some())
         || part.ribbon.section_delete_confirm.is_some()
-        || part.ribbon.history_compact_confirm
         || part.ribbon.interruption.is_some()
 }
 

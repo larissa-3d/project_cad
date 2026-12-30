@@ -704,7 +704,6 @@ fn the_commands_outside_the_default_bar_follow_the_order_of_all() {
             C::OriginView,
             C::NextMatterInFront,
             C::SectionView,
-            C::CompactHistory,
             C::SelectAll,
             C::SwapChamferSides,
             C::DimensionAuto,

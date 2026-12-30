@@ -16,8 +16,8 @@
 //!   the history, and the body afterwards is the one `Body::fillet_edges`
 //!   (resp. `chamfer_edges`) gives for those four edges at that size —
 //!   `apply_on_the_four_top_edges_lays_one_step_and_the_body_the_kernel_gives_for_all_four`;
-//!   the step as the part lays, writes, reads, undoes, redoes and compacts
-//!   it, in `crates/part/tests/several_edges_blended_in_one_step.rs`
+//!   the step as the part lays, writes, reads, undoes and redoes it,
+//!   in `crates/part/tests/several_edges_blended_in_one_step.rs`
 //! - A choice the kernel declines lays nothing, shows the reason in the panel
 //!   — in the plural with several edges — and keeps every edge chosen —
 //!   `a_choice_the_kernel_declines_lays_nothing_says_why_in_the_plural_and_keeps_every_edge_chosen`

@@ -15,8 +15,7 @@
 //!   undo's name
 //! - `interrupted_the_model_loses_its_hold_and_the_undo_is_done`, the model being
 //!   told both by one refusal
-//! - `redoing_going_back_and_compacting_ask_too`: compacting asks this first, then
-//!   its own question
+//! - `redoing_and_going_back_ask_too`
 //! - `a_command_waits_while_the_question_is_asked`: what would be undone does not
 //!   change under the question
 //! - `what_is_not_held_stays_free_while_the_model_works_and_both_land`
@@ -274,19 +273,14 @@ fn a_line_undone_in_what_is_held(test: &str, at: &Meeting) -> (App, AModel) {
 }
 
 #[test]
-fn redoing_going_back_and_compacting_ask_too() {
-    // How many steps each leaves; compacting writes them otherwise.
-    let ways: [(&str, Hand, usize); 3] = [
+fn redoing_and_going_back_ask_too() {
+    // How many steps each leaves.
+    let ways: [(&str, Hand, usize); 2] = [
         ("redo", |app| driver::click(app, "Rétablir"), 9),
         (
             "going_back",
             |app| driver::click_the_button(app, LINES[3]),
             4,
-        ),
-        (
-            "compacting",
-            |app| driver::click_the_button(app, "Compacter l'historique…"),
-            8,
         ),
     ];
     for (way, hand, left) in ways {
@@ -303,12 +297,6 @@ fn redoing_going_back_and_compacting_ask_too() {
         hand(&mut app);
         answer(&mut app, "Interrompre");
         assert!(held(&app).is_empty(), "{way}");
-        if way == "compacting" {
-            assert!(driver::reads(&app, "Compacter l'historique ?"));
-            driver::click_exactly(&mut app, "Compacter");
-            assert!(!driver::is_enabled(&app, "Rétablir"), "nothing compacted");
-            continue;
-        }
         assert_eq!(what_stands(&test, "Bloc").len(), left, "{way}");
     }
 }

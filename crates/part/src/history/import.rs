@@ -146,12 +146,6 @@ impl History {
         applied.min(self.operations.len()).max(self.floor())
     }
 
-    /// Whether there is anything to compact: something was done to the part,
-    /// undone or not, other than laying the import it stands on.
-    pub fn can_compact(&self) -> bool {
-        self.operations.len() > self.floor()
-    }
-
     /// Whether an import listed first is the first thing done, and in effect:
     /// a file altered by hand may say otherwise.
     pub(super) fn stands_on_what_it_lists(&self) -> bool {

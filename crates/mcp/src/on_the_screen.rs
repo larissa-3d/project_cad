@@ -188,10 +188,6 @@ impl Workplace for OnTheScreen<'_> {
         held::released(&mut self.held, self.lent)
     }
 
-    fn may_compact(&self) -> Result<(), Refusal> {
-        Err(Refusal::CompactedByTheUser)
-    }
-
     fn look_with(
         &mut self,
         work: impl FnOnce(&PartRead<'_>, &mut dyn Pictures) -> Result<Report, Refusal>,

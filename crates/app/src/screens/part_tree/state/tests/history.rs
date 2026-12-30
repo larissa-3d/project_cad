@@ -42,17 +42,13 @@
 //!   test: here, the menu is the view's; held in
 //!   `crates/app/tests/the_history.rs` by
 //!   `a_right_click_on_a_sketch_s_line_offers_to_edit_it_and_reopens_it`
-//! - « Compacter l'historique… » is a quiet link at the bottom of the unfolded
-//!   list, and its confirmation stays — no test: here, the link and its
-//!   question are the view's; held in `crates/app/tests/the_history.rs` by
-//!   `the_compact_link_at_the_bottom_asks_before_compacting`
 //! - The separate history panel is gone — no test: here, the presenter never
 //!   drew a panel; held in `crates/app/tests/the_history.rs` by
 //!   `no_history_panel_of_its_own_opens_beside_the_part`
-//! - `rewind_to`, undo, redo and compacting behave as before — no test: here;
+//! - `rewind_to`, undo and redo behave as before — no test: here;
 //!   the document's own are unchanged and held by `rewinding_reproduces_the_earlier_state`
 //!   in `crates/part/tests/replaying.rs`, `one_undo_takes_back_everything_one_gesture_laid`
-//!   and `compacting_a_gesture_keeps_everything_it_laid` in
+//!   in
 //!   `crates/part/tests/a_gesture_is_undone_whole.rs`, among others; reached
 //!   from the panel, in `crates/app/tests/the_history.rs`
 //! - found in review: a sketch named in a detail counts from one, as its

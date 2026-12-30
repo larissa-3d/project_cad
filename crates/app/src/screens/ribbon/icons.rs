@@ -17,7 +17,6 @@ pub(crate) fn of(command: Command) -> Icon {
         Command::SectionView => icon::SECTION_VIEW,
         Command::Undo => icon::UNDO,
         Command::Redo => icon::REDO,
-        Command::CompactHistory => icon::COMPACT_HISTORY,
         Command::SelectAll | Command::ToolSelect => icon::SELECT,
         Command::ToolLine => icon::LINE,
         Command::ToolLineSymmetric => icon::LINE_SYMMETRIC,

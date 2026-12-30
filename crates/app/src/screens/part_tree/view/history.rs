@@ -10,8 +10,6 @@ use crate::lang::Catalogue;
 use crate::screens::part_tree::state::{History, TreeAction};
 use crate::screens::viewport::ViewportState;
 use crate::ui::history_line::{self, HistoryLine, history_line};
-use crate::ui::question::{Question, ask};
-use crate::ui::quiet_link::quiet_link;
 use crate::ui::reader_card;
 use crate::ui::theme::tokens::SPACING_S;
 use crate::ui::tree_row::{self, TreeRow, tree_row};
@@ -70,16 +68,15 @@ pub(super) fn at_the_bottom(
 }
 
 /// How tall the Part panel stands at the least: the tree's share, then the
-/// card at its tallest, the header, [`FEWEST_LINES`] and the link, as
-/// [`at_the_bottom`] lays them.
+/// card at its tallest, the header and [`FEWEST_LINES`], as [`at_the_bottom`]
+/// lays them.
 pub(super) fn least_height(ctx: &egui::Context) -> f32 {
     let style = ctx.global_style();
     let spacing = &style.spacing;
     let separator = style.separator_style(&Default::default(), Default::default());
     let history = tree_row::HEIGHT
         + FEWEST_LINES * history_line::HEIGHT
-        + spacing.scroll.content_margin.topf()
-        + link(spacing);
+        + spacing.scroll.content_margin.topf();
     let stacked = [reader_card::tallest(ctx), separator.spacing, history];
     let between = (stacked.len() - 1) as f32 * spacing.item_spacing.y;
     THE_TREE_KEEPS + frame().total_margin().sum().y + stacked.iter().sum::<f32>() + between
@@ -87,11 +84,6 @@ pub(super) fn least_height(ctx: &egui::Context) -> f32 {
 
 fn frame() -> egui::Frame {
     egui::Frame::NONE.inner_margin(egui::Margin::symmetric(0, SPACING_S as i8))
-}
-
-/// The room « Compacter l'historique… » takes under the lines.
-fn link(spacing: &egui::Spacing) -> f32 {
-    SPACING_S + spacing.interact_size.y
 }
 
 /// The header, and the lines under it while `unfolded`, their list ending on a
@@ -124,8 +116,7 @@ fn history(
         return action;
     }
     let history = History::of(document, lang);
-    let link = link(ui.spacing());
-    let fitting = |limit: f32| ((limit - ui.cursor().top() - link) / history_line::HEIGHT).floor();
+    let fitting = |limit: f32| ((limit - ui.cursor().top()) / history_line::HEIGHT).floor();
     let lines = fitting(floor)
         .max(fitting(bottom).min(FEWEST_LINES))
         .clamp(0.0, MOST_LINES);
@@ -180,25 +171,5 @@ fn history(
                 }
             }
         });
-    ui.add_space(SPACING_S);
-    let compact = lang.t("part_tree.history.compact");
-    let link = ui.add_enabled_ui(document.history.can_compact(), |ui| {
-        quiet_link(ui, &compact)
-    });
-    if link.inner.clicked() {
-        action = TreeAction::AskToCompact;
-    }
     action
-}
-
-/// The question asked before compacting: `Some(true)` once confirmed,
-/// `Some(false)` once backed out of, `None` while it is still asked.
-pub fn compact_confirm(ui: &egui::Ui, lang: &Catalogue) -> Option<bool> {
-    let question = Question {
-        title: lang.t("part_tree.history.compact_confirm_title"),
-        body: lang.t("part_tree.history.compact_confirm_body"),
-        yes: lang.t("part_tree.history.compact_confirm_ok"),
-        no: lang.t("part_tree.history.compact_confirm_cancel"),
-    };
-    ask(ui, "history_compact_confirm", &question)
 }

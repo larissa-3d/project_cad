@@ -45,9 +45,9 @@ sur l'esquisse 2 », with « Reprendre », which gives the step back at once; tw
 models have a pill each. What is kept, and what it stands on, reads « réservé » in
 the panel and in the history. Opening it, changing a variable it is written from
 or deleting it does nothing, and the message says « Le modèle travaille sur
-l'esquisse 2 »; the rest of the part stays free. « Annuler », « Rétablir », a
-click back in the history and « Compacter l'historique… » ask « Interrompre le
-modèle ? » when they would touch it.
+l'esquisse 2 »; the rest of the part stays free. « Annuler », « Rétablir » and a
+click back in the history ask « Interrompre le modèle ? » when they would touch
+it.
 
 When what the model does breaks a step the user made, a pill says « Le modèle a
 cassé Extrusion 3 », with « Montrer », which lights its row. It names two steps

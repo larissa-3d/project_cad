@@ -157,7 +157,6 @@ fn what_changes_a_part() -> Vec<(&'static str, Value)> {
         ("undo", json!({})),
         ("redo", json!({})),
         ("go_back_to_step", json!({"step": 1})),
-        ("compact_history", json!({})),
         ("hold", json!({"whole_part": true})),
     ]
 }

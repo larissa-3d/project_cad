@@ -471,6 +471,9 @@ fn the_whole_part_by_hand(test: &str) -> driver::App {
     app
 }
 
+/// The room the Part panel keeps under the history's list.
+const UNDER_THE_LIST: f32 = 8.0;
+
 /// The history rolled down until that line stands wholly in the window: its
 /// list is short, and a line past its end takes no click.
 fn scroll_the_history_to(app: &mut driver::App, line: &str) {
@@ -479,9 +482,9 @@ fn scroll_the_history_to(app: &mut driver::App, line: &str) {
     let list = driver::where_it_reads(app, &first).expect("its first line");
     app.hover_at(egui::pos2(over.center().x, list.center().y));
     for _ in 0..40 {
-        let end = driver::where_it_reads(app, "Compacter l'historique…").expect("its end");
+        let end = app.ctx.content_rect().bottom() - UNDER_THE_LIST;
         let at = driver::where_it_reads(app, line).expect("the line");
-        if at.bottom() <= end.top() {
+        if at.bottom() <= end {
             return;
         }
         app.event(egui::Event::MouseWheel {

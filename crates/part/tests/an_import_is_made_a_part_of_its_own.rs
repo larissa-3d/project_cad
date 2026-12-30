@@ -48,8 +48,7 @@
 //!   `a_file_name_that_climbs_out_of_its_folder_is_only_a_label`,
 //!   `a_part_on_an_import_renamed_keeps_its_step_file`
 //! - the import is always the first step —
-//!   `an_import_out_of_first_place_or_in_a_version_1_part_is_a_broken_design`,
-//!   `compacting_a_part_on_an_import_keeps_the_import_first`; undone past or
+//!   `an_import_out_of_first_place_or_in_a_version_1_part_is_a_broken_design`; undone past or
 //!   dropped by what is drawn after an undo, it would leave a part that has
 //!   lost its STEP file —
 //!   `an_import_is_neither_undone_nor_rewound_past`,
@@ -1567,54 +1566,5 @@ fn an_import_off_its_own_edges_is_cut_and_reopened_with_the_same_faces() {
         chamfer_the_upright_edge(&mut part);
         let when = format!("{when}, then chamfered");
         assert_encloses(part.body(), volume - 500.0 - CHAMFERED_OFF, &when);
-    });
-}
-
-#[test]
-fn compacting_a_part_on_an_import_keeps_the_import_first() {
-    let mut part = a_square_as_high_as_a_variable();
-    part.apply(a_sketch_on(WorkPlane::XZ));
-    assert!(part.undo(), "the last sketch is undone");
-
-    part.compact_history();
-
-    assert!(
-        !part.history.can_redo(),
-        "compacted, the part still holds the sketch undone"
-    );
-    live_and_reopened(&part, &|part, when| {
-        let when = format!("compacted, {when}");
-        assert_eq!(
-            step_kinds(part),
-            [StepKind::Import, StepKind::Sketch, StepKind::Extrusion],
-            "{when}"
-        );
-        assert_eq!(
-            part.stands_on_an_import(),
-            Some("box_with_a_hole.step"),
-            "{when}, the part has lost the file it stands on"
-        );
-        assert_the_square_reaches(part, 25.0, &when);
-        assert!(
-            (part.to_millimeters(1.0) - 1.0).abs() <= EXACT,
-            "{when}, a unit of the part is no longer worth a millimetre"
-        );
-        for (way, writing) in WRITINGS {
-            let when = format!("{when}, then {way}");
-            assert_holds_the_step_file(&written(part, writing), BOX_WITH_A_HOLE, &when);
-        }
-
-        let mut undone = part.clone();
-        while undone.undo() {}
-        assert_eq!(
-            undone.stands_on_an_import(),
-            Some("box_with_a_hole.step"),
-            "{when}, undo goes past the import"
-        );
-        assert_is_the_box_with_a_hole(undone.body(), &format!("{when}, undone to the import"));
-
-        let mut higher = part.clone();
-        set_the_height(&mut higher, 8.0, &when);
-        assert_the_square_reaches(&higher, 28.0, &format!("{when}, the height changed"));
     });
 }

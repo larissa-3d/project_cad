@@ -44,7 +44,7 @@ The designer's `backlog.md` — 27 proposed tickets (UI-01 … UI-42), with depe
 2. **« Recadrer », « Vue en coupe » and « Matière devant »** move into a view bar at the bottom right of the 3D. **« Terminer »** moves into a context pill at the top of the view.
 3. **Alerts**: a dedicated button and a list, with two levels (yellow warning, red error), separate from the help messages.
 4. **Visibility per volume** with 3 states (opaque / see-through / hidden). « Corps » becomes « Tout le corps ».
-5. **History folded** by default. Compacting becomes a simple link.
+5. **History folded** by default.
 6. **Step reader**: a new tool distinct from the history, which keeps only the main steps and colours them after the alerts.
 7. **Tool panel in steps**: a common model for the tools with several fields.
 8. **Orientation cube** in real 3D, with the sketch's face highlighted.

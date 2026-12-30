@@ -166,18 +166,6 @@ impl History {
         self.numbers.iter().position(|given| *given == number)
     }
 
-    /// A history with nothing in it, going on handing out the numbers this
-    /// one left off at.
-    ///
-    /// What compaction writes: it rewrites the steps, and a number that named
-    /// one of them must not come back naming another.
-    pub(crate) fn following(&self) -> Self {
-        Self {
-            last_operation_number: self.last_operation_number,
-            ..Self::default()
-        }
-    }
-
     /// The index alone, as it goes into the file.
     pub(crate) fn index(&self) -> Index {
         Index {

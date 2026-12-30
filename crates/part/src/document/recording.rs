@@ -97,23 +97,6 @@ impl PartDocument {
         self.rebuild()
     }
 
-    /// Rewrites the history down to the steps that still describe the part,
-    /// dropping the redo tail with it. Refused while a model holds anything:
-    /// every step is written again.
-    pub fn compact_history(&mut self) {
-        if self.held_off_whole().is_some() {
-            return;
-        }
-        let made = self.sections_made_if_undone();
-        let compacted = crate::compaction::compact(&self.history);
-        if compacted != self.history {
-            self.changed();
-        }
-        self.history = compacted;
-        self.forget_choices_past(made);
-        self.rebuild();
-    }
-
     /// Builds the part again from its history — all but a reference, whose
     /// scale was read with its bodies, and which no history gives back.
     pub(super) fn rebuild(&mut self) -> bool {

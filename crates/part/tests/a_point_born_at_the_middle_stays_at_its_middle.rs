@@ -1,5 +1,5 @@
 //! A point born at the middle of a trait carries the midpoint rule, and the
-//! rule survives a replay, an undo and a compaction.
+//! rule survives a replay and an undo.
 //!
 //! Closes #480.
 //! - a point born at the middle of a trait carries the midpoint rule and
@@ -29,8 +29,7 @@
 //!   once — no test: `a_symmetric_segment_is_one_step_holding_its_middle`
 //!   already holds it, in `drawn_shapes.rs` beside the operation
 //! - the point and its rule are one step of the history —
-//!   `one_undo_takes_back_both_the_point_and_its_midpoint_rule` and
-//!   `compacting_the_history_carries_the_midpoint_rule`
+//!   `one_undo_takes_back_both_the_point_and_its_midpoint_rule`
 //! - the "1/2" mark shows on the point straight away — no test: `rule_marks`
 //!   already marks a midpoint rule, and what draws the mark is the canvas,
 //!   which has no net
@@ -168,27 +167,4 @@ fn one_undo_takes_back_both_the_point_and_its_midpoint_rule() {
         rules,
         "and its rule went back with it, in the same step",
     );
-}
-
-#[test]
-fn compacting_the_history_carries_the_midpoint_rule() {
-    let mut document = a_flat_trait();
-    document.apply(Operation::AddPoint {
-        sketch: 0,
-        position: DVec2::new(30.0, 10.0),
-        on: vec![Support::Middle(SegmentId(0))],
-    });
-    let held = |document: &PartDocument| {
-        document.sketches()[0]
-            .constraints()
-            .iter()
-            .filter(|rule| matches!(rule, larissa_sketch::Constraint::Midpoint { .. }))
-            .count()
-    };
-    let before = held(&document);
-
-    document.compact_history();
-
-    assert_eq!(before, 1, "one midpoint rule before compaction");
-    assert_eq!(held(&document), before, "and the same one after it");
 }

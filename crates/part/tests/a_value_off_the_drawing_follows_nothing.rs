@@ -9,8 +9,7 @@
 //!   it — `a_value_whose_trait_is_erased_keeps_what_it_came_to`,
 //!   `a_radius_a_cut_carried_then_erased_keeps_what_it_came_to`,
 //!   `a_value_typed_again_and_refused_goes_on_following_its_variable`,
-//!   `compacting_a_sketch_laid_again_as_drawn_keeps_an_erased_value_where_it_was`,
-//!   `compacting_keeps_a_value_set_second_in_a_gesture_where_it_was_once_erased`;
+//!   `a_value_set_second_in_a_gesture_then_erased_keeps_what_it_came_to`;
 //!   and a value gone is not held against a change it could not have taken —
 //!   `an_erased_value_is_not_held_against_a_change_it_could_not_have_taken`,
 //!   `a_value_gone_with_its_trait_is_not_held_against_a_change_it_could_not_have_taken`
@@ -277,61 +276,11 @@ fn a_radius_a_cut_carried_then_erased_keeps_what_it_came_to() {
 }
 
 #[test]
-fn compacting_a_sketch_laid_again_as_drawn_keeps_an_erased_value_where_it_was() {
-    let mut document = a_corner();
-    document
-        .change_variable(added("copies", 3.0))
-        .expect("a count");
-    let from_a = written(&document, "a");
-    document.apply(Operation::SetDimension {
-        sketch: 0,
-        target: SIDE,
-        value: from_a,
-        placement: None,
-    });
-    document.apply(Operation::EraseMany {
-        sketch: 0,
-        elements: Vec::new(),
-        dimensions: vec![SIDE],
-        constraints: Vec::new(),
-    });
-    document
-        .change_variable(edited(0, "a", 70.0))
-        .expect("nothing on the drawing is written from a any more");
-    let count = written(&document, "copies");
-    document.apply(Operation::CircularPattern {
-        sketch: 0,
-        elements: vec![Element::Segment(SegmentId(0))],
-        centre: Sketch::ORIGIN,
-        degrees: 90.0.into(),
-        count,
-    });
-    let length = |document: &PartDocument| {
-        document.sketches()[0].segment_length(SegmentId(1)) * document.scale()
-    };
-
-    document.compact_history();
-    let compacted = length(&document);
-    document
-        .change_variable(edited(0, "a", 90.0))
-        .expect("still nothing written from a");
-
-    assert!(
-        (compacted - 50.0).abs() < TOLERANCE && (length(&document) - 50.0).abs() < TOLERANCE,
-        "the trait kept the 50 it had when its value was erased: {compacted}, then {}",
-        length(&document)
-    );
-}
-
-#[test]
-fn compacting_keeps_a_value_set_second_in_a_gesture_where_it_was_once_erased() {
+fn a_value_set_second_in_a_gesture_then_erased_keeps_what_it_came_to() {
     let mut document = PartDocument::new("Plate", at_nine());
     document
         .change_variable(added("a", 50.0))
         .expect("a length");
-    document
-        .change_variable(added("copies", 3.0))
-        .expect("a count");
     document.apply(Operation::CreateSketch {
         plane: WorkPlane::XY,
         on: None,
@@ -378,28 +327,19 @@ fn compacting_keeps_a_value_set_second_in_a_gesture_where_it_was_once_erased() {
     document
         .change_variable(edited(0, "a", 70.0))
         .expect("nothing on the drawing is written from a any more");
-    let count = written(&document, "copies");
-    document.apply(Operation::CircularPattern {
-        sketch: 0,
-        elements: vec![Element::Segment(SegmentId(0))],
-        centre: Sketch::ORIGIN,
-        degrees: 90.0.into(),
-        count,
-    });
     let length = |document: &PartDocument| {
         document.sketches()[0].segment_length(SegmentId(1)) * document.scale()
     };
 
-    document.compact_history();
-    let compacted = length(&document);
+    let at_seventy = length(&document);
     document
         .change_variable(edited(0, "a", 90.0))
         .expect("still nothing written from a");
 
     assert!(
-        (compacted - 50.0).abs() < TOLERANCE && (length(&document) - 50.0).abs() < TOLERANCE,
+        (at_seventy - 50.0).abs() < TOLERANCE && (length(&document) - 50.0).abs() < TOLERANCE,
         "the side kept the 50 it had when its value, the second of its gesture, \
-         was erased: {compacted}, then {}",
+         was erased: {at_seventy}, then {}",
         length(&document)
     );
 }

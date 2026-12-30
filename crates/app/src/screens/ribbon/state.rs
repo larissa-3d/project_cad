@@ -37,12 +37,9 @@ pub struct Ribbon {
     pub history_unfolded: bool,
     /// The panel the variables are edited in, waiting to be asked for.
     pub variables_open: bool,
-    /// Whether the history is asking to confirm a compaction. Held here
-    /// rather than only in the panel's own frame, so the warning survives to
-    /// the next one instead of closing the moment the mouse moves.
-    pub history_compact_confirm: bool,
-    /// The kept section the tree is asking to confirm the deletion of, held
-    /// here for the reason the compaction's question is.
+    /// The kept section the tree is asking to confirm the deletion of. Held
+    /// here rather than only in the panel's own frame, so the warning survives
+    /// to the next one instead of closing the moment the mouse moves.
     pub section_delete_confirm: Option<usize>,
     /// What is asked before a model that holds what the user goes back over is
     /// interrupted, held here for the same reason.
@@ -72,7 +69,6 @@ impl Ribbon {
             part_tree_open: true,
             history_unfolded: false,
             variables_open: false,
-            history_compact_confirm: false,
             section_delete_confirm: None,
             interruption: None,
             section_on: false,
@@ -217,7 +213,6 @@ pub fn is_enabled(
     match command {
         Command::Undo => document.history.can_undo(),
         Command::Redo => document.history.can_redo(),
-        Command::CompactHistory => document.history.can_compact(),
         Command::SelectAll => drawing && editor.tool == Tool::Select,
         Command::FinishSketch | Command::NextMatterInFront => drawing,
         Command::ToolSelect
@@ -283,7 +278,7 @@ fn holds_matter(document: &PartDocument) -> bool {
 }
 
 /// Whether a command, carried out, changes the part — draws in it, raises or
-/// cuts matter, blends an edge, moves through its history or rewrites it —
+/// cuts matter, blends an edge, moves through its history —
 /// rather than how it is seen, where it is exported, or the window around it.
 /// What a reference part is never offered. No arm stands for the rest, so a
 /// command added later is put on one side before it compiles.
@@ -293,7 +288,6 @@ pub(crate) fn changes_the_part(command: Command) -> bool {
         | Command::FinishSketch
         | Command::Undo
         | Command::Redo
-        | Command::CompactHistory
         | Command::SelectAll
         | Command::ToolSelect
         | Command::ToolLine

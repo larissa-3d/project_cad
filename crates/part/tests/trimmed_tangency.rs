@@ -2,12 +2,11 @@
 //!
 //! The contact point is the one thing `Sketch::erase` takes with a tangency,
 //! so a trim that stops on it used to leave the surviving piece standing on a
-//! point the drawing had erased — which compaction then quietly repaired,
-//! changing the drawing.
+//! point the drawing had erased.
 
 use glam::DVec2;
 use larissa_part::history::{Operation, PointRef};
-use larissa_part::{History, PartState, compact};
+use larissa_part::{History, PartState};
 use larissa_sketch::{CircleId, Constraint, PointId, SegmentId, WorkPlane};
 
 fn a_circle_brushing_a_trait() -> History {
@@ -54,18 +53,6 @@ fn contact_of(state: &PartState) -> PointId {
         .expect("a tangency keeps a point where the two touch")
 }
 
-fn drawing_of(state: &PartState) -> (usize, Vec<(DVec2, DVec2)>, usize) {
-    let sketch = &state.sketches[0];
-    (
-        sketch.live_points().count(),
-        sketch
-            .live_segments()
-            .map(|(id, _)| sketch.endpoints(id))
-            .collect(),
-        sketch.live_circles().count(),
-    )
-}
-
 fn trimmed_to_the_contact() -> History {
     let mut history = a_circle_brushing_a_trait();
     let contact = contact_of(&PartState::rebuild(&history));
@@ -90,14 +77,4 @@ fn a_piece_cut_to_the_contact_stands_on_a_point_the_drawing_still_has() {
             "{id:?} stands on a point that is gone",
         );
     }
-}
-
-#[test]
-fn compacting_that_history_leaves_the_drawing_exactly_as_it_was() {
-    let history = trimmed_to_the_contact();
-
-    assert_eq!(
-        drawing_of(&PartState::rebuild(&history)),
-        drawing_of(&PartState::rebuild(&compact(&history))),
-    );
 }

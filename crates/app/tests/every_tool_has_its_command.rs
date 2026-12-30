@@ -29,6 +29,20 @@
 //!   of a sketch, the camera: nothing, being ways to look
 //! - several things selected before an action: nothing, a command naming what it
 //!   takes. `SelectAll` is the one of them that is a command of the application
+//!
+//! Closes #1445.
+//! - No button, link, command or shortcut of the application offers to compact
+//!   the history, and no sentence speaks of it —
+//!   `nothing_offers_to_compact_the_history`: read on the commands, which are
+//!   what the ribbon, the toolbar and the shortcuts offer; the link under the
+//!   history went with its code and its sentences
+//! - A model has no `compact_history` among its tools —
+//!   `nothing_offers_to_compact_the_history`
+//! - No code or test of compacting is left, and the documents no longer
+//!   describe it as something the software does — no test: what is not there is
+//!   read in the diff
+//! - The tests that used compacting to check something else still check that
+//!   other thing — no test: they are those tests, read in the diff
 
 use std::collections::BTreeSet;
 
@@ -78,7 +92,6 @@ answered!(for_a_command, the_commands, Command, {
     Command::SectionView => By(&[("save_section", "plane"), ("save_section", "face")]),
     Command::Undo => By(&[("undo", "times")]),
     Command::Redo => By(&[("redo", "")]),
-    Command::CompactHistory => By(&[("compact_history", "")]),
     Command::SelectAll => Nothing("nothing is selected: a command names what it takes"),
     Command::ToolSelect => By(&[
         ("move_point", "to"), ("move_elements", "by"), ("move_line", "by"),
@@ -313,6 +326,19 @@ fn every_command_of_a_model_is_accounted_for() {
         unaccounted.is_empty() && not_there.is_empty(),
         "answering nothing said here: {unaccounted:?}; said here and no command: {not_there:?}"
     );
+}
+
+#[test]
+fn nothing_offers_to_compact_the_history() {
+    let of_the_application = Command::ALL.iter().map(|command| format!("{command:?}"));
+    let of_a_model = OfAModel::tools()
+        .into_iter()
+        .map(|tool| format!("{}: {}", tool.name, tool.description));
+    let offering: Vec<String> = of_the_application
+        .chain(of_a_model)
+        .filter(|said| said.to_lowercase().contains("compact"))
+        .collect();
+    assert!(offering.is_empty(), "{offering:?}");
 }
 
 #[test]

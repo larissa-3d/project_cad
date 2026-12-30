@@ -31,7 +31,6 @@
 //! - declined — `a_blend_declined_where_it_is_put_in_records_nothing`
 //! - undone and redone — `undo_takes_the_blend_out_and_redo_puts_it_back_in_its_place`
 //! - saved — `a_part_with_a_blend_put_in_opens_as_it_was_saved_or_put_away`
-//! - compacted — `compacting_keeps_the_blend_in_its_place`
 //! - the numbers and the ranks the others are named by do not move —
 //!   `what_the_other_steps_are_named_by_does_not_move`
 
@@ -506,21 +505,6 @@ fn a_part_with_a_blend_put_in_opens_as_it_was_saved_or_put_away() {
         opened.undo();
         assert_the_same_part(&opened, &undone, &format!("{what} and undone"));
     }
-}
-
-#[test]
-fn compacting_keeps_the_blend_in_its_place() {
-    let (mut part, _) = a_blend_put_in_before_the_boss(BlendShape::Chamfer);
-    let before = part.clone();
-    assert_eq!(
-        kinds(&part)[2],
-        StepKind::Blend,
-        "the chamfer is not in its place"
-    );
-
-    part.compact_history();
-
-    assert_the_same_part(&part, &before, "the part compacted");
 }
 
 /// The block, the boss, a section along XZ, and a sketch on the boss's top with

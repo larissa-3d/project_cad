@@ -74,7 +74,6 @@ icons_drawn! {
     SectionView => "section-view",
     Undo => "undo",
     Redo => "redo",
-    CompactHistory => "compact-history",
     SelectAll => "select",
     ToolSelect => "select",
     ToolLine => "line",

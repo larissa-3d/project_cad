@@ -29,11 +29,6 @@ impl PartDocument {
         })
     }
 
-    /// The same for what rewrites every step of the part.
-    pub(super) fn held_off_whole(&mut self) -> Option<HeldOff> {
-        self.held_off_where(|_, _| true)
-    }
-
     /// Whether the hand may open that step to change it. When a model holds it,
     /// or holds one that rests on it, why not is kept for
     /// [`Self::take_held_off`].

@@ -849,7 +849,7 @@ const OUTSIDE_THE_DEFAULT_BAR: [(&str, &[&str]); 6] = [
             "Vue en coupe",
         ],
     ),
-    ("Édition", &["Compacter l'historique", "Tout sélectionner"]),
+    ("Édition", &["Tout sélectionner"]),
     ("Outils de dessin", &["Inverser les côtés"]),
     (
         "Cotes",

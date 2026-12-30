@@ -30,7 +30,7 @@
 //!   — `a_click_past_the_end_of_an_arc_takes_the_stretch_it_opens_with_and_not_the_whole_of_it`;
 //!   and a division is offered again where the cut took the curve away —
 //!   `a_division_is_offered_again_where_the_cut_took_the_curve_away`
-//! - the history, the file and compaction take it — no test: not in this file,
+//! - the history and the file take it — no test: not in this file,
 //!   since they are the part layer's, held by its own a_cut_of_an_ellipse
 
 use glam::DVec2;

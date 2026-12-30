@@ -78,7 +78,6 @@ From top to bottom:
   - each row: number in monospace, name, then the detail line;
   - a click goes back to that action;
   - « Modifier l'esquisse » stays available.
-- **« Compacter » is no longer a header button**: it is a quiet link « Compacter l'historique… » at the bottom of the unfolded list (the existing confirmation is kept).
 > Decided otherwise in #722 (inventory T7): H folds and unfolds the history.
 
 ## P7 — Step reader (new, a tool distinct from the history)

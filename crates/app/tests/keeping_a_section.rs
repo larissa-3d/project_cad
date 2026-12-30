@@ -39,8 +39,8 @@
 //! - A sketch made on a section moves with it when the section's offset is
 //!   edited, and what was extruded from it is rebuilt — no test: held by
 //!   `a_sketch_on_a_section_moves_with_its_offset_and_what_was_cut_from_it_is_rebuilt`
-//!   and, through the file and a compaction,
-//!   `a_sketch_on_a_section_still_follows_it_after_the_lpart_and_a_compaction`,
+//!   and, through the file,
+//!   `a_sketch_on_a_section_still_follows_it_after_the_lpart`,
 //!   in `crates/part/tests/a_section_is_kept_in_the_part.rs`
 //! - Opening that sketch switches its section on; leaving it puts the sections
 //!   back as they were —

@@ -23,8 +23,6 @@
 //!   `erasing_a_side_that_lies_wholly_along_the_neighbour_keeps_the_matter`
 //! - a border really lost still loses the area —
 //!   `erasing_a_side_of_its_own_still_leaves_no_matter`
-//! - compacting the history keeps both curves in the name —
-//!   `a_compacted_history_still_answers_to_either_curve_of_a_shared_border`
 
 use glam::DVec2;
 use larissa_part::history::{ExtrusionMode, Operation, PointRef};
@@ -267,30 +265,4 @@ fn erasing_a_side_of_its_own_still_leaves_no_matter() {
         "the second rectangle has lost its top: the step stands on nothing, \
          rather than on some other area — {after}",
     );
-}
-
-#[test]
-fn a_compacted_history_still_answers_to_either_curve_of_a_shared_border() {
-    let mut history = two_rectangles(
-        [DVec2::ZERO, DVec2::new(1.0, 3.0)],
-        [DVec2::new(1.0, 1.0), DVec2::new(2.0, 2.0)],
-    );
-    raise(&mut history, DVec2::new(1.5, 1.5));
-    let compacted = larissa_part::compact(&history);
-    assert!(
-        (raised(&compacted) - DEPTH).abs() < 1e-6,
-        "compaction leaves the step where it was: {}",
-        raised(&compacted),
-    );
-
-    for erased in [vec![0, 1, 2, 3], vec![7]] {
-        let mut after = compacted.clone();
-        erase(&mut after, erased.iter().copied());
-        assert!(
-            (raised(&after) - DEPTH).abs() < 1e-6,
-            "with traits {erased:?} erased after the compaction, the other side \
-             still closes the short rectangle: {}",
-            raised(&after),
-        );
-    }
 }

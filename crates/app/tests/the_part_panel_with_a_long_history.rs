@@ -8,14 +8,14 @@
 //! - No widget of the Part panel is drawn over another, whatever the history's
 //!   length — `no_widget_of_the_tree_is_drawn_under_the_reader_or_the_history_however_long_it_grows`;
 //!   read as the widgets of the tree — its headings, its rows and their
-//!   buttons — against the reader's card and the history's header, lines and
-//!   link, at every length the fixture passes through from none to ten, folded
+//!   buttons — against the reader's card and the history's header and lines,
+//!   at every length the fixture passes through from none to ten, folded
 //!   and unfolded
 //! - found in review: the tree keeps three rows in view above the longest
 //!   history, the history's list scrolling rather than take them —
 //!   `at_the_frames_height_the_tree_keeps_three_rows_in_view_above_a_long_history`
-//! - found in review: wherever the reader's card, the history's header, two
-//!   lines and the link fit in the panel — a window of 520 points and up —
+//! - found in review: wherever the reader's card, the history's header and two
+//!   lines fit in the panel — a window of 480 points and up —
 //!   the history's list keeps two lines in view, the tree giving way first,
 //!   and a click on one goes back to it —
 //!   `on_a_short_window_the_history_keeps_two_lines_in_view_and_a_click_on_one_goes_back_to_it`;
@@ -33,14 +33,13 @@
 //! Closes #998.
 //! - The native window's minimum inner height is the height the Part panel
 //!   needs for its title, three tree rows, the reader's card, the history
-//!   header, two history lines and the « Compacter » link, plus the ribbon
-//!   above it — computed from the same constants the panel uses, not a number
-//!   typed twice —
+//!   header and two history lines, plus the ribbon above it —
+//!   computed from the same constants the panel uses, not a number typed twice —
 //!   `the_window_asks_for_the_height_the_part_panel_needs_and_no_more`: read
 //!   as the minimum the application asks of its native window, at which, the
 //!   ribbon on top, ten lines of history unfolded, the panel shows its title,
-//!   three rows' worth of the tree, the card, the header, two whole lines and
-//!   the link, nothing drawn over anything, while a row less loses some of
+//!   three rows' worth of the tree, the card, the header and two whole
+//!   lines, nothing drawn over anything, while a row less loses some of
 //!   it. That no number is typed twice is read at review
 //! - found in review: the minimum follows the ribbon's tab during the session,
 //!   taller under the sketch's tab whose groups wrap on two rows than under the
@@ -162,10 +161,10 @@ use larissa_app::theme::tokens::BACKGROUND_CARD;
 const THE_FRAMES_WINDOW: egui::Vec2 = egui::vec2(1280.0, 713.0);
 
 /// The shortest window whose Part panel holds the reader's card, the
-/// history's header, two of its lines and its link, as measured on the branch.
-const A_SHORT_WINDOW: egui::Vec2 = egui::vec2(1280.0, 520.0);
+/// history's header and two of its lines, as measured on the branch.
+const A_SHORT_WINDOW: egui::Vec2 = egui::vec2(1280.0, 480.0);
 
-/// A window too short for the card, the header, two lines and the link.
+/// A window too short for the card, the header and two lines.
 const A_WINDOW_TOO_SHORT_FOR_TWO_LINES: egui::Vec2 = egui::vec2(1280.0, 450.0);
 
 /// A window tall enough for six lines of history under the card, and the tree.
@@ -281,7 +280,6 @@ fn in_the_part_panel(app: &driver::App, rect: egui::Rect) -> bool {
 
 fn is_the_history_s(label: &str) -> bool {
     label == "Historique"
-        || label.starts_with("Compacter")
         || label
             .split_once(". ")
             .is_some_and(|(rank, _)| rank.parse::<usize>().is_ok())
@@ -658,10 +656,7 @@ fn the_history_s_lines(app: &driver::App) -> Vec<(String, egui::Rect)> {
     app.query_all_by_role(Role::Button)
         .filter_map(|node| Some((node.accesskit_node().label()?, node.rect())))
         .filter(|(label, rect)| {
-            is_the_history_s(label)
-                && label != "Historique"
-                && !label.starts_with("Compacter")
-                && in_the_part_panel(app, *rect)
+            is_the_history_s(label) && label != "Historique" && in_the_part_panel(app, *rect)
         })
         .collect()
 }
@@ -852,16 +847,16 @@ fn on_a_window_too_short_for_two_lines_nothing_of_the_history_runs_off_its_botto
             .filter(|(_, rect)| !outside(*rect, list))
             .collect()
     });
-    let link = driver::where_it_reads(&app, "Compacter l'historique…").unwrap_or_else(|| {
+    let header = driver::where_it_reads(&app, "Historique").unwrap_or_else(|| {
         panic!(
-            "no « Compacter l'historique… » under the unfolded history: {:?}",
+            "no « Historique » over the unfolded history: {:?}",
             driver::on_screen(&app),
         )
     });
 
     let off: Vec<String> = drawn
         .into_iter()
-        .chain([("Compacter l'historique…".to_string(), link)])
+        .chain([("Historique".to_string(), header)])
         .filter(|(_, rect)| rect.bottom() > window.bottom() + TOLERANCE)
         .map(|(what, rect)| format!("« {what} » at {rect:?}"))
         .collect();
@@ -897,8 +892,8 @@ fn on_a_tall_window_six_lines_of_history_show_whole() {
 }
 
 /// What the Part panel fails to hold of its title, three rows of the tree, the
-/// reader's card, the history's header, two whole lines and the link, and what
-/// of it is drawn over something else.
+/// reader's card, the history's header and two whole lines, and what of it is
+/// drawn over something else.
 fn what_the_part_panel_misses(app: &driver::App) -> Vec<String> {
     let window = app.ctx.content_rect();
     let mut missed = Vec::new();
@@ -913,7 +908,7 @@ fn what_the_part_panel_misses(app: &driver::App) -> Vec<String> {
         ));
     }
     let bottom = the_bottom(app);
-    for wanted in ["the reader's card", "Historique", "Compacter l'historique…"] {
+    for wanted in ["the reader's card", "Historique"] {
         match bottom.iter().find(|(what, _)| what == wanted) {
             Some((_, rect)) if window.contains_rect(*rect) => {}
             found => missed.push(format!("« {wanted} » at {found:?}")),

@@ -112,10 +112,10 @@ change.
   the end of each frame; the panel of the variables says its own and takes it.
   The code that asked for a change reads `was_held_off` to keep its panel open and
   to take nothing for recorded, a new sketch above all.
-- Undoing, redoing, going back and compacting ask « Interrompre le modèle ? ». The
-  question is on the `Ribbon`, as that of the compaction is, and commands wait
-  under it. When two models stand in the way, it is asked for each in turn; when
-  the model lets go meanwhile, it goes away and nothing is done.
+- Undoing, redoing and going back ask « Interrompre le modèle ? ». The question
+  is on the `Ribbon`, and commands wait under it. When two models stand in the
+  way, it is asked for each in turn; when the model lets go meanwhile, it goes
+  away and nothing is done.
 - A step of the user's that a command leaves broken is said over the view, « Le
   modèle a cassé Extrusion 3 », two named at most and the others counted, until « Montrer », which shows them one at a
   time, or until it is built again or gone. It is worked out on the thread that

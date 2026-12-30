@@ -1,7 +1,6 @@
-//! What is asked before the history is gone back over, or written again.
+//! What is asked before the history is gone back over.
 
 use larissa_part::PartDocument;
-use larissa_prefs::Command;
 
 use super::state::Ribbon;
 use crate::screens::interruption::{GoingBack, Interruption};
@@ -16,19 +15,5 @@ impl Ribbon {
             self.interruption = Some(Interruption { by, before });
         }
         held_off.is_some()
-    }
-
-    /// Asks to confirm a compaction, once no model holds anything: every step
-    /// is written again.
-    pub fn ask_to_compact(&mut self, document: &PartDocument) {
-        match document.holders().first() {
-            Some(by) => {
-                self.interruption = Some(Interruption {
-                    by: *by,
-                    before: GoingBack::By(Command::CompactHistory),
-                });
-            }
-            None => self.history_compact_confirm = true,
-        }
     }
 }

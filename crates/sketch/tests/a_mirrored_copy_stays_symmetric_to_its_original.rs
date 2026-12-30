@@ -69,8 +69,6 @@
 //! - A mirror is still one step in the history, undone in one go — no test:
 //!   the history is `larissa_part`'s, out of this crate's reach; answered under a
 //!   `Closes #320` block of its own in `crates/part/tests/mirroring_a_selection.rs`
-//! - Compacting the history (#191) carries the symmetry along — no test: same,
-//!   answered under that block in `crates/part/tests/mirroring_a_selection.rs`
 //! - The mirror's panel (#321) — no test: held unchanged by
 //!   `enter_on_validate_lays_the_mirror_as_one_step` and
 //!   `an_arc_mirrored_from_the_panel_comes_back_an_arc`, in

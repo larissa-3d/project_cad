@@ -76,8 +76,7 @@ before anything is done:
 - a stroke, a change, a variable, a section's eye, a deletion;
 - matter put in under a held step laid on a face or an edge;
 - an undo, a redo or a step back in the history, judged on every operation it
-  would cross;
-- compacting, while anything at all is held.
+  would cross.
 
 So is opening a held step to change it, which the application asks before it opens
 anything. What goes back over a held step asks first whether to interrupt the
@@ -118,8 +117,11 @@ list, one numbered line per operation, its detail under its name; a sketch and
 a volume are named as their rows above name them. Undone steps stay listed,
 dimmed, and the current one stands lit. Clicking a line puts the part back in
 the state it was in just after that step; a sketch's line reopens it from its
-menu, and a link at the foot asks before compacting. A line a command of a model
-made reads « modèle », and one a model keeps the hand off « réservé ».
+menu. A line a command of a model made reads « modèle », and one a model keeps
+the hand off « réservé ».
+
+« Compacter l'historique », which rewrote the list as the steps that still
+describe the part, was taken out by #1445; it would come back as a new feature.
 
 ## Extrusion in the history
 
@@ -302,8 +304,7 @@ What sets it apart from the other steps:
   than a part keeps is not made a part.
 - **It is never undone.** Undo and a click in the history stop at it: undone, it
   would be dropped by the next thing drawn, and the part would have lost the
-  file it stands on. A compaction keeps it as it is, before the variables, and
-  is not offered while the import is all there is.
+  file it stands on.
 - **It fixes the scale**, a unit of the drawing being a millimetre: the solid has
   its size already, so no first dimension gives the part its own.
 - **It is marked experimental, and so is every step over it**: a quiet
@@ -453,9 +454,8 @@ A choice is read only while its section stands, and is kept while it does not:
 a section undone, rewound away or deleted reads no choice, and comes back with
 its own when it is redone, brought forward or its deleting undone. The file
 carries those kept choices as well. A choice is forgotten only once its rank
-can be given again — a new operation dropping what was undone, or a
-compaction — so that the next section saved, which takes that rank, comes with
-none.
+can be given again — a new operation dropping what was undone — so that the
+next section saved, which takes that rank, comes with none.
 
 A part written before this carries no such field and opens with no section set
 by hand, so no version was bumped for it.
@@ -475,10 +475,7 @@ without its marks.
 
 An operation keeps its author while it is undone, and loses it with its number
 when something new drops it. A gesture folded from several operations is a
-model's as soon as one of them was. A compaction lays the steps again from what
-they are, so it speaks of the step: every line of it is a model's when a model
-made one of the operations in effect under it, a change to a volume or a blend
-included, and a variable is a model's when a model added it or changed it.
+model's as soon as one of them was.
 
 ### Earlier versions are not converted
 

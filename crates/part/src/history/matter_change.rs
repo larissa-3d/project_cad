@@ -81,18 +81,6 @@ impl History {
             .collect()
     }
 
-    /// The operations in effect, in the order they were done, each step of
-    /// matter as it now stands: what compaction writes the part down from.
-    pub(crate) fn applied_as_raised(&self) -> Vec<Operation> {
-        let changed = self.changes_in_effect();
-        self.numbers[..self.applied]
-            .iter()
-            .zip(self.applied_operations())
-            .map(|(number, operation)| changed.get(number).copied().unwrap_or(operation))
-            .cloned()
-            .collect()
-    }
-
     /// The operation of that number, as the step it opened is replayed now:
     /// its latest change in effect, or itself. Nothing while it is undone.
     pub fn raised_as(&self, number: u32) -> Option<&Operation> {

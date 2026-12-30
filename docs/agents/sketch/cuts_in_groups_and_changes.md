@@ -20,8 +20,7 @@ A side divided or trimmed after the cut keeps its cut on the piece that still
 runs into the corner, however that piece is dragged afterwards. A cut whose
 corner or either side is erased is gone for good: a trait drawn again from the
 corner later is a corner nobody has cut. « Symétrie » and the two patterns cut the copy of a corner whose two sides
-are copied, in a group of its own. Compaction lays every cut again, one
-operation per group.
+are copied, in a group of its own.
 
 The values live in the drawing's units, as its points do; the history records
 millimetres and converts on the way in, in `Operation::Fillet` and

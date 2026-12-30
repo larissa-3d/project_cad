@@ -74,20 +74,6 @@ pub(crate) fn beside_the_part(
         }
     }
 
-    if ribbon.history_compact_confirm
-        && let Some(confirmed) = screens::part_tree::view::compact_confirm(ui, lang)
-    {
-        ribbon.history_compact_confirm = false;
-        if confirmed && !doc.holders().is_empty() {
-            ribbon.ask_to_compact(doc);
-        } else if confirmed {
-            commands::compact_history(doc, editor, viewport);
-            extrusion.history_moved();
-            blend.history_moved();
-            changed = true;
-        }
-    }
-
     let mut beside_ends = None;
     if ribbon.variables_open {
         let asked = screens::variables::run(variables, ui, doc, lang);
@@ -212,7 +198,6 @@ pub(crate) fn carry_out(
             blend.history_moved();
             changed = true;
         }
-        TreeAction::AskToCompact => ribbon.ask_to_compact(doc),
         TreeAction::ReadTo(rank, boxes) => viewport.read_to(rank, boxes),
         TreeAction::ReadPrevious(boxes) => viewport.read_previous(boxes),
         TreeAction::ReadNext(boxes) => viewport.read_next(boxes),

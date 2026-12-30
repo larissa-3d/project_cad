@@ -18,7 +18,7 @@ Back to the [crate page](README.md).
   with its kind, its size as written and the edges the part before it still holds; the view drawing
   the part as it stood before the step and naming, lighting and picking its edges there, every
   volume opaque; « Appliquer » recording one change, or nothing when nothing changed; « Annuler »,
-  an undo, a rewind or a compaction closing it (#988)
+  an undo or a rewind closing it (#988)
   File: `app/src/screens/blend.rs`, `app/src/panels.rs`, `app/src/app.rs`,
   `app/src/screens/viewport/visibility/shown.rs`, `app/src/screens/viewport/view.rs`
   Way in: `BlendState::reopened`, `history_moved`, `TreeAction::EditBlend`,
@@ -61,15 +61,14 @@ Back to the [crate page](README.md).
   kept and dimmed; H or its header unfolds it, a click on a line rewinds to it, a sketch's line and
   a chamfer's or a fillet's reopen them from their menus, a blend step changed reading its new
   values and its change a line of its own, each line opening a step marked « expérimental » in a
-  part made from an import and each line a model made « modèle », each one held « réservé », and a quiet link asks before compacting, greyed while the import is all
-  there is; with the reader's card it is a bottom panel that keeps the tree its title and three rows
-  and itself two lines where they fit, both lists ending on whole rows (`THE_TREE_KEEPS`, the tree's
-  row ends kept between frames in `part_tree/view.rs`)
+  part made from an import and each line a model made « modèle », each one held « réservé »; with
+  the reader's card it is a bottom panel that keeps the tree its title and three rows and itself two
+  lines where they fit, both lists ending on whole rows (`THE_TREE_KEEPS`, the tree's row ends kept
+  between frames in `part_tree/view.rs`)
   File: `app/src/screens/part_tree/state/history.rs`, `app/src/screens/part_tree/view/history.rs`,
   `app/src/panels.rs`
-  Way in: `History::of`, over `larissa_part`'s `History::lines`, `HistoryLine`; `history`,
-  `compact_confirm`; `TreeAction::ToggleHistory`,
-  `RewindTo`, `AskToCompact`, `EditBlend`
+  Way in: `History::of`, over `larissa_part`'s `History::lines`, `HistoryLine`; `history`;
+  `TreeAction::ToggleHistory`, `RewindTo`, `EditBlend`
 - The step reader of the Part panel: one box per key step of the history, those applied, in the
   part's order — the import a part is made from, each sketch, each volume, each section kept —, the
   rank of a box being the rank of its key step, named as their rows are, each wearing the level of

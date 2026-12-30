@@ -134,7 +134,7 @@
 //!   the part keeps its steps, the step reads its new values and the alert and
 //!   its count go — `modify_on_an_extrusion_s_alert_reopens_it_with_its_values`.
 //!   Held apart besides: the part's half, a step of matter changed after it
-//!   was raised and raised again in its own step, compaction included, in
+//!   was raised and raised again in its own step, in
 //!   `crates/part/tests/changing_an_extrusion.rs`; what the button asks, for an
 //!   extrusion and a revolution alike, by
 //!   `modify_asks_to_reopen_the_extrusion_or_revolution_the_alert_is_about_and_closes_the_list`
@@ -147,8 +147,8 @@
 //!   only the extrusion is driven: a revolution reopens through the same panel
 //!   and the same step, held below the screen
 //! - found in review: the panel « Modifier » reopened closes when the history
-//!   moves under it — an undo, a redo, going back to a line of the history, a
-//!   compaction — since the step it names may no longer be the one in effect —
+//!   moves under it — an undo, a redo, going back to a line of the
+//!   history — since the step it names may no longer be the one in effect —
 //!   `the_panel_reopened_on_a_step_closes_when_the_history_moves`. What applying
 //!   one left open anyway does is held in
 //!   `crates/app/src/screens/extrusion/state/tests.rs`, and what the part does with a
@@ -834,7 +834,7 @@ fn the_panel_reopened_on_a_step_closes_when_the_history_moves() {
         driver::steps(&app),
     );
 
-    let ways: [(&str, Gesture); 4] = [
+    let ways: [(&str, Gesture); 3] = [
         ("an undo", |app| {
             driver::press_with_command(app, egui::Key::Z)
         }),
@@ -849,10 +849,6 @@ fn the_panel_reopened_on_a_step_closes_when_the_history_moves() {
             let lines = driver::steps(app);
             let back_to = lines[lines.len() - 2].clone();
             press_brought_into_view(app, &back_to);
-        }),
-        ("a compaction", |app| {
-            driver::click_the_button(app, "Compacter l'historique…");
-            driver::click_the_button(app, "Compacter");
         }),
     ];
     let mut wrong = Vec::new();

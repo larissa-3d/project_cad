@@ -4,8 +4,6 @@
 //! Closes #290.
 //! - a trim of a circle is one step in the history, undone in one go —
 //!   `a_cut_of_a_circle_is_one_step_of_the_history_and_is_undone_in_one_go`
-//! - compacting the history (#191) leaves the drawing as it was —
-//!   `compacting_a_history_that_cuts_a_circle_leaves_the_drawing_as_it_was`
 //! - a second click on that arc takes a further stretch of it, as #289 does —
 //!   `a_second_cut_takes_a_further_stretch_of_the_arc_the_first_one_left`
 //! - a tool pointed at the arc left behind answers as it would on the whole
@@ -14,7 +12,7 @@
 
 use glam::DVec2;
 use larissa_part::history::{Operation, PointRef};
-use larissa_part::{History, PartState, compact};
+use larissa_part::{History, PartState};
 use larissa_sketch::{CircleId, PointId, Sketch, WorkPlane};
 
 const CUT: CircleId = CircleId(0);
@@ -89,16 +87,6 @@ fn a_cut_of_a_circle_is_one_step_of_the_history_and_is_undone_in_one_go() {
         drawn(&PartState::rebuild(&history)),
         (1, 0),
         "the round is back, and one step back is all it took",
-    );
-}
-
-#[test]
-fn compacting_a_history_that_cuts_a_circle_leaves_the_drawing_as_it_was() {
-    let history = a_round_cut_once();
-
-    assert_eq!(
-        drawn(&PartState::rebuild(&history)),
-        drawn(&PartState::rebuild(&compact(&history))),
     );
 }
 

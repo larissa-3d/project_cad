@@ -47,8 +47,6 @@
 //!   `a_side_trimmed_keeps_its_line_tangent_to_the_fillet`
 //!
 //! Surfaced by review:
-//! - a part holding a line tangent to a fillet is compacted without losing the
-//!   rule — `a_compacted_part_keeps_its_line_tangent_to_a_fillet`
 //! - a fillet clicked first under « Tangence » is drawn as picked, as a line
 //!   clicked first is — no test: the drawing is `larissa_app`'s, held there by
 //!   `a_fillet_shown_to_a_tangent_is_drawn_as_picked` in
@@ -80,17 +78,10 @@
 //!   `the_line_clicked_first_leaves_a_rounded_rectangle_its_shape_and_its_corner`
 //! - a fixed corner stays where it is —
 //!   `the_line_clicked_first_leaves_a_fixed_corner_where_it_is`
-//! - compacting the part moves nothing, whichever was clicked first, though
-//!   the line was dragged along itself past the touch —
-//!   `a_compacted_part_whose_line_was_dragged_past_the_touch_moves_nothing`
-//! - the same compaction moved a line tangent to an arc too, and moves it no
-//!   more — no test: an arc is no fillet; held in
-//!   `a_compacted_tangency_moves_nothing.rs` by
-//!   `a_compacted_part_whose_line_was_dragged_past_an_arc_s_touch_moves_nothing`
 
 use glam::DVec2;
 use larissa_part::history::{ChamferAsked, CutAsked, CutChange, Operation, PointRef};
-use larissa_part::{History, PartDocument, PartState, compact};
+use larissa_part::{History, PartDocument, PartState};
 use larissa_sketch::{
     ArcDraft, Chamfer, Constraint, Corner, CornerCutId, CutCurve, CutSide, Element, PointId, Rule,
     RuleIntent, RulePick, SegmentId, Sketch, Support, WorkPlane, rectangle_corners, rule_intent,
@@ -735,28 +726,6 @@ fn a_side_trimmed_keeps_its_line_tangent_to_the_fillet() {
 }
 
 #[test]
-fn a_compacted_part_keeps_its_line_tangent_to_a_fillet() {
-    let history = a_line_held_tangent();
-    let before = the_drawing(&history);
-
-    let mut compacted = compact(&history);
-
-    let sketch = the_drawing(&compacted);
-    assert!(
-        a_line_is_held_on_a_cut(&sketch),
-        "compacted, the line is no longer held on the fillet: {:?}",
-        sketch.constraints(),
-    );
-    let line_moved = moved(the_line(&before), the_line(&sketch));
-    assert!(
-        line_moved < SAME,
-        "compacted, the line moved by {line_moved}"
-    );
-    assert_tangent(&sketch, "compacted");
-    assert_follows_a_new_radius(&mut compacted, "compacted");
-}
-
-#[test]
 fn a_line_short_of_a_fillet_slides_along_itself_to_touch_it() {
     let history = a_rounded_corner_beside_a_short_line();
     let before = the_drawing(&history);
@@ -1021,61 +990,4 @@ fn the_line_clicked_first_leaves_a_fixed_corner_where_it_is() {
         sketch.point(CORNER),
     );
     assert_tangent(&sketch, "the line clicked first, the corner fixed");
-}
-
-/// Every point of the drawing, in an order that does not depend on how the
-/// points are numbered.
-fn every_place(sketch: &Sketch) -> Vec<DVec2> {
-    let mut places: Vec<DVec2> = sketch.live_points().map(|(_, place)| place).collect();
-    places.sort_by(|one, other| one.x.total_cmp(&other.x).then(one.y.total_cmp(&other.y)));
-    places
-}
-
-#[test]
-fn a_compacted_part_whose_line_was_dragged_past_the_touch_moves_nothing() {
-    for line_first in [false, true] {
-        let (mut history, _, line) = a_rectangle_rounded_at_its_first_corner(
-            PointRef::New(DVec2::new(10.0, 10.0)),
-            DVec2::new(60.0, 40.0),
-            [DVec2::new(0.0, 18.0), DVec2::new(18.0, 0.0)],
-        );
-        let case = match line_first {
-            true => "the line clicked first",
-            false => "the fillet clicked first",
-        };
-        lay_the_tangent(&mut history, line, line_first);
-        let laid = the_drawing(&history);
-        let (start, end) = laid.endpoints(line);
-        history.push(Operation::MoveMany {
-            sketch: 0,
-            points: vec![laid.segments()[line.0].start, laid.segments()[line.0].end],
-            by: (start - end).normalize() * 40.0,
-        });
-        let before = the_drawing(&history);
-        assert_tangent_of(&before, line, case);
-        assert!(
-            past_the_end_of(&before, line) > 1.0,
-            "{case}: the line was to be dragged along itself past the touch"
-        );
-
-        let compacted = compact(&history);
-
-        let after = the_drawing(&compacted);
-        assert!(
-            a_line_is_held_on_a_cut(&after),
-            "{case}: compacted, the line is no longer held on the fillet"
-        );
-        let (was, is) = (every_place(&before), every_place(&after));
-        assert_eq!(
-            was.len(),
-            is.len(),
-            "{case}: compacted, points came or went"
-        );
-        for (was, is) in was.into_iter().zip(is) {
-            assert!(
-                was.distance(is) < SAME,
-                "{case}: compacted, a point at {was} moved to {is}"
-            );
-        }
-    }
 }

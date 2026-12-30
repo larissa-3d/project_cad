@@ -86,11 +86,6 @@ impl Variables {
             .map(|(rank, variable)| (VariableId(rank), variable))
     }
 
-    /// Whether the part has this variable now.
-    pub fn is_live(&self, variable: VariableId) -> bool {
-        self.get(variable).is_some_and(|found| !found.erased)
-    }
-
     /// Any variable the part has had, erased ones included.
     pub fn get(&self, variable: VariableId) -> Option<&Variable> {
         self.all.get(variable.0)

@@ -14,8 +14,8 @@
 //!   stays the user's —
 //!   `a_pattern_of_the_user_changed_by_a_model_stays_the_user_s`
 //! - a command that records nothing signs nothing: undo, redo, going back to a
-//!   step, compacting —
-//!   `going_back_over_the_user_s_lines_or_compacting_them_marks_none`
+//!   step —
+//!   `going_back_over_the_user_s_lines_marks_none`
 //! - what the user had undone is dropped by a command, and its line is the
 //!   model's — `a_command_given_after_an_undo_marks_its_line_alone`
 
@@ -231,7 +231,7 @@ fn a_pattern_of_the_user_changed_by_a_model_stays_the_user_s() {
 }
 
 #[test]
-fn going_back_over_the_user_s_lines_or_compacting_them_marks_none() {
+fn going_back_over_the_user_s_lines_marks_none() {
     let mut model = by_the_user(two_lines_at_a_corner());
 
     model.done("undo", json!({}));
@@ -239,9 +239,6 @@ fn going_back_over_the_user_s_lines_or_compacting_them_marks_none() {
     model.done("go_back_to_step", json!({"step": 1}));
     model.done("go_back_to_step", json!({"step": 3}));
     assert_eq!(marks(&model), [false; 3], "gone back over");
-
-    model.done("compact_history", json!({}));
-    assert_eq!(marks(&model), [false; 3], "compacted");
 
     model.done("draw_line", line((0.0, 60.0), (30.0, 60.0)));
     assert_eq!(marks(&model), [false, false, false, true]);

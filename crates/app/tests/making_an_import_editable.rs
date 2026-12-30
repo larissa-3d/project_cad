@@ -98,10 +98,6 @@
 //!   `a_sketch_drawn_while_an_import_is_read_to_a_box_goes_right_after_the_step_it_names`;
 //!   every box, with no window, in
 //!   `crates/app/src/screens/part_tree/state/tests/on_an_import.rs`
-//! - compacting was offered on a part holding its import alone, from the ribbon
-//!   and from the history — the history's link,
-//!   `compacting_is_not_asked_of_a_part_holding_its_import_alone`; the command,
-//!   held in `crates/app/src/screens/ribbon/state/tests.rs`
 
 mod driver;
 
@@ -123,8 +119,6 @@ const THE_IMPORT: &str = "Import — bracket.step";
 const NOTICE: &str = "Pièce construite sur un import (expérimental) : bracket.step";
 
 const THE_MARK: &str = "expérimental";
-
-const COMPACT: &str = "Compacter l'historique…";
 
 /// The bracket: a block of 30 by 20 by 10 from the origin, in mm³.
 const THE_BRACKET_S_VOLUME: f64 = 6000.0;
@@ -596,37 +590,6 @@ fn undo_is_greyed_once_only_the_import_is_left() {
         (Some("bracket.step"), THE_BRACKET_S_VOLUME),
         "undone as far as it goes, from the ribbon then from the keyboard, the part has lost \
          the file it stands on or its matter",
-    );
-}
-
-/// Whether the history's link asks before compacting, the link absent, greyed
-/// or doing nothing all being a no.
-fn compacting_is_asked(app: &mut driver::App) -> bool {
-    driver::open_the_history(app);
-    let offered =
-        driver::the_row(app, COMPACT).is_some_and(|link| !link.accesskit_node().is_disabled());
-    if offered {
-        driver::click_the_button(app, COMPACT);
-    }
-    driver::says(app, "Compacter l'historique ?")
-}
-
-#[test]
-fn compacting_is_not_asked_of_a_part_holding_its_import_alone() {
-    let mut alone = opened(
-        "compacting_is_not_asked_of_an_import_alone",
-        the_bracket_made_editable(),
-    );
-    let mut with_steps = opened("compacting_is_asked_with_steps", four_key_steps());
-
-    assert_eq!(
-        [
-            compacting_is_asked(&mut alone),
-            compacting_is_asked(&mut with_steps)
-        ],
-        [false, true],
-        "the history's link does not ask to compact a part from the first step made on its \
-         import and not before, as [the import alone, with steps on it]",
     );
 }
 

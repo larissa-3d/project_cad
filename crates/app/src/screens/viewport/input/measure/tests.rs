@@ -118,9 +118,9 @@
 //!   hair past its edge, it stays and opens; past the margin, the next quarter
 //!   is laid read-only —
 //!   `a_hand_a_hair_past_the_driving_quarter_keeps_it_and_opens_it`
-//! - Trimming, compaction and the corner tools carry every angle with its
-//!   quarter — no test: held in larissa_part, where the trim, the compaction and
-//!   the fillet run, by the corner-angle tests that file transcribes for this
+//! - Trimming and the corner tools carry every angle with its
+//!   quarter — no test: held in larissa_part, where the trim and the fillet
+//!   run, by the corner-angle tests that file transcribes for this
 //!   issue
 
 use chrono::Utc;

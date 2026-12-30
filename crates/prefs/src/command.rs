@@ -15,7 +15,6 @@ pub enum Command {
     SectionView,
     Undo,
     Redo,
-    CompactHistory,
     SelectAll,
 
     ToolSelect,
@@ -114,7 +113,7 @@ pub enum CommandFamily {
 
 impl Command {
     /// Every command, in the order the settings screen offers them.
-    pub const ALL: [Self; 68] = [
+    pub const ALL: [Self; 67] = [
         Self::NewSketch,
         Self::FinishSketch,
         Self::Reframe,
@@ -123,7 +122,6 @@ impl Command {
         Self::SectionView,
         Self::Undo,
         Self::Redo,
-        Self::CompactHistory,
         Self::SelectAll,
         Self::ToolSelect,
         Self::ToolLine,
@@ -195,9 +193,7 @@ impl Command {
             | Self::OriginView
             | Self::NextMatterInFront
             | Self::SectionView => CommandFamily::Sketch,
-            Self::Undo | Self::Redo | Self::CompactHistory | Self::SelectAll => {
-                CommandFamily::Editing
-            }
+            Self::Undo | Self::Redo | Self::SelectAll => CommandFamily::Editing,
             Self::ToolSelect
             | Self::ToolLine
             | Self::ToolLineSymmetric

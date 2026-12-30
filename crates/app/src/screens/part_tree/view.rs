@@ -19,7 +19,6 @@ mod pattern;
 mod read_only;
 mod reader;
 mod section;
-pub use history::compact_confirm;
 pub use section::section_delete_confirm;
 
 /// What the tree reads to mark its rows, and the one thing asked of it.

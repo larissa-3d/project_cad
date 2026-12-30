@@ -35,17 +35,4 @@ impl History {
             }
         }
     }
-
-    /// Gives each sketch the number the sketch of the same rank bears in
-    /// `old`, and goes on numbering from where `old` left off: what compaction
-    /// writes keeps the names the part had.
-    pub(crate) fn numbered_as(&mut self, old: &History) {
-        let made = StepKind::Sketch.in_the_order_made(&self.steps);
-        for (rank, (_, place)) in made.into_iter().enumerate() {
-            if let Some(number) = old.sketch_number(rank) {
-                self.steps[place].number_as(number);
-            }
-        }
-        self.last_sketch_number = old.last_sketch_number;
-    }
 }
