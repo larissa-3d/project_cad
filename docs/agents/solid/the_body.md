@@ -55,9 +55,10 @@ a flat, the cap, over the cut. Both triangles along a side cut it at one place t
 the bit, its ends taken in one order; a corner within `Scale::eps` of the plane is
 on it, and two such corners that near are made one, or a needle's two cuts could
 cross the outline by a few ulps. The sweep that cuts a face fills the outline; one
-it cannot follow stays open. A triangle lying on the plane gives way to the cap, so
-a flat of the body there is not named while it is cut along. An analytic body the
-kernel declines to cut is still clipped open.
+it cannot follow stays open. A triangle lying on the plane is kept when it faces the
+front, so a flat of the body there stays its own beside the cap, and dropped when it
+faces the other way. An analytic body the kernel declines to cut is still clipped
+open.
 
 ## The body
 

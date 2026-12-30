@@ -46,8 +46,12 @@ impl Drawn {
             normals: CornerNormals::default(),
         };
         for (triangle, &id) in self.triangles.iter().zip(&self.faces) {
-            // One lying on the plane is dropped too: the cap covers its place.
-            if triangle.iter().all(|&corner| off(corner) >= 0.0) {
+            // One lying on the plane bounds what is behind when it faces the
+            // front, and stays its face's; the other way, it bounds what is
+            // taken away.
+            let on_the_plane = triangle.iter().all(|&corner| off(corner) == 0.0);
+            let bounds_behind = on_the_plane && facing(triangle).dot(normal) > 0.0;
+            if !bounds_behind && triangle.iter().all(|&corner| off(corner) >= 0.0) {
                 continue;
             }
             let kept = kept(triangle, off);
@@ -88,6 +92,10 @@ impl Drawn {
             }
         }
     }
+}
+
+fn facing([a, b, c]: &[DVec3; 3]) -> DVec3 {
+    (b - a).cross(c - a)
 }
 
 fn in_order(corners: &mut Vec<DVec3>) {
