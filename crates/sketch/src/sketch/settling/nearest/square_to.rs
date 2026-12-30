@@ -1,6 +1,8 @@
 //! A distance from a point to a trait, landed by one of the two going square
 //! to the other.
 
+use std::f64::consts::PI;
+
 use glam::DVec2;
 
 use super::Carry;
@@ -8,27 +10,16 @@ use crate::constraints::DimensionTarget;
 use crate::equation::Equation;
 use crate::length::LengthOutcome;
 use crate::precision::USE;
-use crate::sketch::{Circle, PointId, SegmentId, Sketch};
+use crate::sketch::{Circle, PointId, Segment, SegmentId, Sketch};
 
 type Shapes = (Vec<DVec2>, Vec<Circle>);
 
 impl Sketch {
     /// Settles a distance to a trait, which either the point or the whole
     /// trait may answer by going square to it (#1434). The one with the point
-    /// nearest the origin stays, unless only the other stays for good. In order:
-    ///
-    /// - the other goes, if that is clean;
-    /// - where the solver alone leaves on its line what stays, the better of
-    ///   its landing and of the other going with the rest, the one that turns
-    ///   least, then changes the fewest sizes (#1439);
-    /// - the solver lands it with both ends of a trait that stays held, if
-    ///   that is better than alone;
-    /// - what was to stay goes, if that is clean;
-    /// - the other goes with the rest, if that is better than the solver alone,
-    ///   or what the solver gave alone stands.
-    ///
-    /// The other goes with the rest when all that is tied to it goes too, if
-    /// that is clean, or else with the solver mending what it leaves.
+    /// nearest the origin stays, unless only the other stays for good, and the
+    /// other goes. Where that turns something and what was to stay turns less
+    /// by going itself, and cleanly, it is what goes (#1439).
     pub(super) fn land_square_to(
         &mut self,
         point: PointId,
@@ -48,7 +39,45 @@ impl Sketch {
             true => (the_trait, the_point, vec![point]),
             false => (the_point, the_trait, ends),
         };
-        if self.land_carried(&first, true, millimeters_per_unit) {
+        let drawn = self.shapes_now();
+        let both = [&first, &second];
+        let outcome = self.land_the_other(target, line, both, &stay, millimeters_per_unit);
+        let landed = self.shapes_now();
+        let (turned, _) = self.disturbed(&drawn, &landed);
+        if turned <= USE {
+            return outcome;
+        }
+        self.give_back(drawn.clone());
+        if self.land_carried(&second, true, millimeters_per_unit)
+            && self.disturbed(&drawn, &self.shapes_now()).0 < turned - USE
+        {
+            return LengthOutcome::Exact;
+        }
+        self.give_back(landed);
+        outcome
+    }
+
+    /// Lands the distance by `first`, `stay` left where it is, in this order:
+    ///
+    /// - `first` goes, if that is clean;
+    /// - where the solver alone leaves on its line what stays, the better of
+    ///   its landing and of `first` going with the rest, the one that turns
+    ///   least, then changes the fewest sizes;
+    /// - `second`, what was to stay, goes, if that is clean;
+    /// - `first` goes with the rest, if that is better than the solver alone,
+    ///   or what the solver gave alone stands.
+    ///
+    /// `first` goes with the rest when all that is tied to it goes too, if
+    /// that is clean, or else with the solver mending what it leaves.
+    fn land_the_other(
+        &mut self,
+        target: DimensionTarget,
+        line: Segment,
+        [first, second]: [&Carry; 2],
+        stay: &[PointId],
+        millimeters_per_unit: f64,
+    ) -> LengthOutcome {
+        if self.land_carried(first, true, millimeters_per_unit) {
             return LengthOutcome::Exact;
         }
 
@@ -60,24 +89,24 @@ impl Sketch {
         let outcome = self.land_from_the_nearest(Some(target), millimeters_per_unit);
         let taken = outcome == LengthOutcome::Exact;
         let alone = self.shapes_now();
+        let stood = stands(self);
         let across = (drawn.0[line.end.0] - drawn.0[line.start.0]).normalize_or_zero();
         let [start, end] =
             [line.start, line.end].map(|end| across.perp_dot(self.point(end) - drawn.0[end.0]));
         let left_on_its_line = taken
             && (start - end).abs() < near
-            && match point_stays {
-                true => stands(self),
-                false => start.abs() < near && end.abs() < near,
+            && match stay.contains(&line.start) {
+                true => start.abs() < near,
+                false => stood,
             };
-        let stood = stands(self);
         self.give_back(drawn.clone());
 
         let in_place = |sketch: &Self| stands(sketch) && !sketch.is_turned_over_since(&drawn.0);
         // What the solver refuses alone, it bends a drawing to take once a part
         // of it is moved: only a clean carry takes that.
-        let mended = taken.then_some(&first);
+        let mended = taken.then_some(first);
         let goes_with_the_rest = |sketch: &mut Self| {
-            let tied = sketch.with_what_is_tied(&first, &stay, millimeters_per_unit);
+            let tied = sketch.with_what_is_tied(first, stay, millimeters_per_unit);
             for (carry, clean) in [(tied.as_ref(), true), (mended, false)] {
                 if carry
                     .is_some_and(|carry| sketch.land_carried(carry, clean, millimeters_per_unit))
@@ -97,16 +126,7 @@ impl Sketch {
             }
             return outcome;
         }
-        if taken && !point_stays {
-            self.held.stays = stay.clone();
-            let landed = self.settle_held(Vec::new(), Vec::new(), millimeters_per_unit);
-            self.held.stays.clear();
-            if landed && in_place(self) && beats_the_solver(self) {
-                return LengthOutcome::Exact;
-            }
-            self.give_back(drawn.clone());
-        }
-        if self.land_carried(&second, true, millimeters_per_unit)
+        if self.land_carried(second, true, millimeters_per_unit)
             || goes_with_the_rest(self) && beats_the_solver(self)
         {
             return LengthOutcome::Exact;
@@ -203,6 +223,9 @@ impl Sketch {
                 return None;
             }
             for point in added {
+                if goes.contains(&point) {
+                    continue;
+                }
                 match bound(point) {
                     true => goes.push(point),
                     false => goes.extend(
@@ -223,31 +246,37 @@ impl Sketch {
     }
 
     /// Whether `one` turns the traits drawn less than `other` does or, as
-    /// much, changes less the length of the traits and the size of the curves.
+    /// much, changes fewer sizes.
     fn disturbs_less(&self, drawn: &Shapes, one: &Shapes, other: &Shapes) -> bool {
-        let lines = self.live_segments().map(|(_, line)| (line.start, line.end));
-        let radii = self.live_arcs().map(|(_, arc)| (arc.center, arc.start));
-        let (lines, radii): (Vec<_>, Vec<_>) = (lines.collect(), radii.collect());
-        let [one, other] = [one, other].map(|landed| {
-            let ways = |(from, to): &(PointId, PointId)| {
-                [drawn, landed].map(|shapes| shapes.0[to.0] - shapes.0[from.0])
-            };
-            let turned = lines.iter().map(ways);
-            let turned: f64 = turned.map(|[was, is]| was.angle_to(is).abs()).sum();
-            let sized = lines.iter().chain(&radii).map(ways);
-            let sized: f64 = sized
-                .map(|[was, is]| (was.length() - is.length()).abs())
-                .sum();
-            let circles = drawn.1.iter().zip(&landed.1);
-            let circles: f64 = circles
-                .map(|(was, is)| (was.radius - is.radius).abs())
-                .sum();
-            (turned, sized + circles)
-        });
+        let [one, other] = [one, other].map(|landed| self.disturbed(drawn, landed));
         match (one.0 - other.0).abs() < USE {
             true => one.1 < other.1 - USE * self.drawing_size(),
             false => one.0 < other.0,
         }
+    }
+
+    /// How much the traits have turned since `drawn`, in radians, and how much
+    /// their lengths and the radii of the curves have changed. A trait reversed
+    /// lies along the way it did, and has not turned.
+    fn disturbed(&self, drawn: &Shapes, landed: &Shapes) -> (f64, f64) {
+        let ways = |from: PointId, to: PointId| {
+            [drawn, landed].map(|shapes| shapes.0[to.0] - shapes.0[from.0])
+        };
+        let resized = |[was, is]: [DVec2; 2]| (was.length() - is.length()).abs();
+        let (mut turned, mut sized) = (0.0, 0.0);
+        for (_, line) in self.live_segments() {
+            let [was, is] = ways(line.start, line.end);
+            let angle = was.angle_to(is).abs();
+            turned += angle.min(PI - angle);
+            sized += resized([was, is]);
+        }
+        for (_, arc) in self.live_arcs() {
+            sized += resized(ways(arc.center, arc.start));
+        }
+        for (was, is) in drawn.1.iter().zip(&landed.1) {
+            sized += (was.radius - is.radius).abs();
+        }
+        (turned, sized)
     }
 
     /// Whether a trait has been reversed since the points stood at `drawn`, or

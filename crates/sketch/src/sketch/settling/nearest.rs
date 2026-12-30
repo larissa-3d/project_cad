@@ -86,7 +86,7 @@ impl Sketch {
     fn land_carried(&mut self, carry: &Carry, clean: bool, millimeters_per_unit: f64) -> bool {
         let held: Vec<PointId> = carry.far.iter().map(|(point, _)| *point).collect();
         let stays = self.points_that_stay();
-        if clean && held.iter().any(|point| stays[point.0]) {
+        if held.iter().any(|point| stays[point.0]) {
             return false;
         }
         let kept = self.shapes_now();

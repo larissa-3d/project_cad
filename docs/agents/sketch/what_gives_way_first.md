@@ -67,13 +67,15 @@ From what never gives to what gives first:
      where the other goes with the rest. The rest is all a rule or a value
      ties to it — a circle resting on the side, the side across typed to the
      same hole — or, where that is not clean, what the solver mends;
-   - the solver, with both ends of a trait that stays held, if that turns
-     less than the solver alone, or as much and changes fewer sizes;
    - what was to stay goes, if that is clean;
-   - the other goes with the rest, on the same condition; and last, whatever
-     the solver gave.
+   - the other goes with the rest, if that is better than the solver alone;
+     and last, whatever the solver gave.
 
-   A value the solver refuses alone is taken only by a landing that is clean.
+   Turning nothing comes before staying: where what was landed turns a trait
+   and what was to stay turns less by going itself, cleanly, it goes. A free
+   trait nearest the origin goes straight rather than have the point swing the
+   arm it hangs on. A point held for good is never carried, and a value the
+   solver refuses alone is taken only by a landing that is clean.
 
    Of two points as near the origin, the one drawn first stays. Construction
    geometry is ordinary here: it settles like the profile, and gives neither
