@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use super::layouts::{Layout, Remembered};
+use super::layouts::{Remembered, Written};
 use super::marks::{Author, NextRedo, Out, WorkedBy};
 use super::step::{Step, StepKind};
 use super::{History, Operation, Task};
@@ -33,7 +33,7 @@ pub(crate) struct Index {
     #[serde(default)]
     pub out: BTreeMap<u32, Out>,
     #[serde(default)]
-    pub layouts: Vec<Layout>,
+    pub layouts: Vec<Written>,
     pub last_operation_number: u32,
     #[serde(default)]
     pub last_sketch_number: u32,
@@ -50,7 +50,7 @@ impl History {
             tasks: self.tasks.clone(),
             applied,
             out: self.out_before(applied),
-            layouts: self.layouts.clone(),
+            layouts: self.written_layouts(),
             last_operation_number: self.last_operation_number,
             last_sketch_number: self.last_sketch_number,
         }
@@ -96,7 +96,8 @@ impl History {
             by_a_model: index.by_a_model,
             tasks: index.tasks,
             out,
-            layouts: index.layouts,
+            layouts: Vec::new(),
+            stood: None,
             remembered: Remembered::default(),
             author: WorkedBy::default(),
             to_redo: NextRedo::default(),
@@ -104,6 +105,7 @@ impl History {
             last_sketch_number: index.last_sketch_number,
         };
         history.regroup();
+        history.layouts = history.layouts_read(index.layouts);
         history.keep_marks_of_what_is_listed();
         history.group_into_tasks();
         history.number_the_unnumbered();

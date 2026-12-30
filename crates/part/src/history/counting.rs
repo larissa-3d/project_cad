@@ -3,17 +3,14 @@
 //! replaying the history as far as that one.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
-use larissa_solid::FIRST_PIECE;
-
-use super::layouts::{Count, Counts, Layout, Under};
-use super::{History, NamesIn, Operation, Out, StepKind};
+use super::disturbing::Disturbers;
+use super::layouts::{Count, Counts, Layout, Under, is_told};
+use super::settling::Stood;
+use super::{History, NamesIn, Out, StepKind};
 use crate::showing::Showing;
 use crate::state::PartState;
-use crate::variables::VariableChange;
-
-/// A history, and the part it comes to.
-pub(crate) type Replayed<'a> = (&'a History, &'a PartState);
 
 /// A part whose things were counted.
 struct Known {
@@ -21,189 +18,114 @@ struct Known {
     out: BTreeSet<u32>,
     /// It was replayed from the operations below that number.
     below: u32,
-    /// Which counts are of its drawings, or of the one it was replayed for, and
-    /// which of its matter.
-    drawings: Option<usize>,
+    /// The drawing it was replayed for, when it was for one alone.
     replayed_for: Option<NamesIn>,
-    matter: Option<usize>,
-    /// Whether the pieces parted from faces were counted too.
-    pieces: bool,
+    laid: Arc<Counts>,
 }
 
 pub(super) struct Counting<'a> {
     history: History,
     under: &'a BTreeMap<u32, Under>,
-    counts: Vec<Counts>,
-    /// Which counts each operation was recorded under, for those looked at.
-    of: BTreeMap<u32, usize>,
+    disturbers: Disturbers,
+    /// What each operation was recorded under, for those it is known of.
+    of: BTreeMap<u32, Arc<Counts>>,
     known: Vec<Known>,
 }
 
 impl<'a> Counting<'a> {
-    pub(super) fn new<'l>(
+    /// `said` is what was said in that history until then, and `stood` how the
+    /// part stood.
+    pub(super) fn new(
         history: &History,
         under: &'a BTreeMap<u32, Under>,
-        said: impl Iterator<Item = &'l Layout>,
+        said: &[Layout],
+        stood: Option<&Stood>,
     ) -> Self {
-        let mut counting = Self {
-            history: history.clone(),
-            under,
-            counts: Vec::new(),
-            of: BTreeMap::new(),
-            known: Vec::new(),
-        };
-        for layout in said {
-            if let Some(laid) = &layout.laid {
-                let at = counting.keep(laid.clone());
-                let recorded = layout.recorded.iter();
-                counting.of.extend(recorded.map(|number| (*number, at)));
+        let mut of = history.remembered.0.clone();
+        let below = history.next_number();
+        if let Some(Stood { laid, out, .. }) = stood {
+            // What was in effect was read right among what was there.
+            let read = under.keys().filter(|number| !out.contains(number));
+            for number in read {
+                of.entry(*number).or_insert_with(|| laid.clone());
             }
         }
-        counting
-    }
-
-    fn keep(&mut self, counts: Counts) -> usize {
-        self.counts.push(counts);
-        self.counts.len() - 1
-    }
-
-    pub(super) fn knows(&mut self, (history, part): Replayed) {
-        if part.showing.stops_at.is_some() {
-            return;
+        for layout in said {
+            if let Some(laid) = &layout.laid {
+                let recorded = layout.recorded.iter();
+                of.extend(recorded.map(|number| (*number, laid.clone())));
+            }
         }
-        let drawings = part.laid_in_drawings(&history.numbers);
-        let drawings = drawings.map(|laid| self.keep(laid));
-        let matter = self.keep(part.laid_in_matter());
-        let known = Known {
-            out: history.numbers_out().collect(),
-            below: history.next_number(),
-            drawings,
+        let known = stood.into_iter().map(|stood| Known {
+            out: stood.out.clone(),
+            below,
             replayed_for: None,
-            matter: Some(matter),
-            pieces: !part.broken_unread,
-        };
-        self.known.push(known);
+            laid: stood.laid.clone(),
+        });
+        Self {
+            history: history.clone(),
+            under,
+            disturbers: history.disturbers(),
+            of,
+            known: known.collect(),
+        }
     }
 
-    /// The layouts to say in that history, for what it reads otherwise than it
-    /// was recorded and is `asked`.
+    /// The layouts to say in that history for what is `asked`: what is not
+    /// recorded under what is out of effect there, and what is `to_be_said`.
     pub(super) fn layouts_of(
         &mut self,
         history: &History,
         asked: impl Fn(NamesIn) -> bool,
+        to_be_said: &BTreeSet<u32>,
     ) -> Vec<Layout> {
+        let last = history.numbers.last().copied().unwrap_or_default();
+        let there = |done| done <= last && !history.out.contains_key(&done);
         let by_default = history.under_by_default();
-        let otherwise = by_default
-            .into_iter()
-            .filter(|(number, under)| asked(under.names) && self.under[number].out != under.out);
+        let otherwise = by_default.into_iter().filter(|(number, by_default)| {
+            let Under { names, out } = by_default;
+            asked(*names)
+                && (self.under[number].out != *out || there(*number) && to_be_said.contains(number))
+        });
         let numbers: Vec<u32> = otherwise.map(|(number, _)| number).collect();
         // The last first: a part replayed for one counts for those before it.
         for number in numbers.iter().rev() {
-            if history.is_in_effect(*number) {
+            if there(*number) {
                 self.count(*number);
             }
         }
-        let mut said: Vec<(NamesIn, Option<usize>, Layout)> = Vec::new();
-        for number in numbers {
-            let Under { names, out } = &self.under[&number];
-            let counts = history.is_in_effect(number).then(|| self.of[&number]);
-            let same = said.iter_mut().find(|(of, by, layout)| {
-                let last = layout.recorded.last().copied().unwrap_or_default();
-                *of == *names
-                    && layout.out.iter().eq(out.range(..last))
-                    && match (*by, counts) {
-                        (Some(by), Some(counts)) => {
-                            by == counts
-                                || self.laid(by, *names, out, last)
-                                    == self.laid(counts, *names, out, last)
-                        }
-                        (by, counts) => by == counts,
-                    }
-            });
-            match same {
-                Some((_, by, layout)) => {
-                    layout.recorded.insert(number);
-                    layout.out.clone_from(out);
-                    *by = counts;
-                }
-                None => said.push((
-                    *names,
-                    counts,
-                    Layout {
-                        recorded: BTreeSet::from([number]),
-                        out: out.clone(),
-                        laid: None,
-                    },
-                )),
-            }
-        }
-        let said = said.into_iter().map(|(names, counts, mut layout)| {
-            let last = layout.recorded.last().copied().unwrap_or_default();
-            layout.laid = counts.map(|counts| self.laid(counts, names, &layout.out, last));
-            layout
+        let to_say = numbers.into_iter().map(|number| {
+            let laid = there(number).then(|| self.of[&number].clone());
+            (number, self.under[&number].clone(), laid)
         });
-        said.collect()
-    }
-
-    /// What was laid there by the operations before that number, but for those
-    /// out.
-    fn laid(&self, counts: usize, names: NamesIn, out: &BTreeSet<u32>, below: u32) -> Counts {
-        let laid = self.counts[counts].range(..below);
-        let laid = laid.filter(|(number, count)| {
-            let is_there = || match names {
-                NamesIn::Matter => true,
-                NamesIn::Drawing(sketch) => {
-                    let laid_by = self.history.at(**number);
-                    laid_by.and_then(Operation::edits) == Some(sketch)
-                }
-            };
-            **count != Count::default() && !out.contains(number) && is_there()
-        });
-        laid.map(|(number, count)| (*number, *count)).collect()
+        history.grouped(to_say.collect())
     }
 
     fn count(&mut self, number: u32) {
         if self.of.contains_key(&number) {
             return;
         }
-        let names = self.under[&number].names;
         let known = self.known.iter().rev();
         let mut known = known.filter(|known| self.tells(known, number));
-        let counts = known.find_map(|known| match names {
-            NamesIn::Drawing(_) => known.drawings,
-            NamesIn::Matter => known.matter,
-        });
-        let counts = counts.unwrap_or_else(|| self.replay_before(number));
-        self.of.insert(number, counts);
+        let laid = known.next().map(|known| known.laid.clone());
+        let laid = laid.unwrap_or_else(|| self.replay_before(number));
+        self.of.insert(number, laid);
     }
 
     /// Whether the operations before that one laid in that part what they had
     /// laid when it was recorded.
     fn tells(&self, known: &Known, number: u32) -> bool {
         let Under { names, out } = &self.under[&number];
-        let names_a_piece = self.names_a_piece(number);
         let bearing = known.out.range(..number).filter(|out| {
             let operation = self.history.at(**out);
             operation.is_some_and(|operation| operation.bears_on(*names))
         });
-        let since = self.history.numbered().filter(|(since, _)| {
-            (number + 1..known.below).contains(since) && !known.out.contains(since)
-        });
+        let there = |done| done < known.below && !known.out.contains(&done);
         number <= known.below
             && self.has_its_drawing(known, *names)
             && known.replayed_for.is_none_or(|drawing| drawing == *names)
-            && (known.pieces || !names_a_piece)
             && bearing.eq(out)
-            && since.into_iter().all(|(_, operation)| match names {
-                _ if changes_a_variable(operation) => false,
-                NamesIn::Drawing(_) => true,
-                NamesIn::Matter => {
-                    let sketch = operation.edits();
-                    !matches!(operation, Operation::EditMatter { .. })
-                        && !sketch.is_some_and(|sketch| self.is_raised_before(sketch, number))
-                        && !(names_a_piece && opens_a_step_of_matter(operation))
-                }
-            })
+            && !self.disturbers.reach(number, *names, there)
     }
 
     /// Nothing is laid in a drawing that is out of effect itself.
@@ -217,64 +139,31 @@ impl<'a> Counting<'a> {
         }
     }
 
-    fn is_raised_before(&self, sketch: usize, number: u32) -> bool {
-        let before = self.history.numbered().take_while(|(at, _)| *at < number);
-        before
-            .into_iter()
-            .any(|(_, operation)| operation.is_made_from(sketch))
-    }
-
-    fn names_a_piece(&self, number: u32) -> bool {
-        let anchor = match self.history.at(number) {
-            Some(Operation::CreateSketch { on, .. }) => *on,
-            Some(Operation::SaveSection(asked) | Operation::EditSection { to: asked, .. }) => {
-                asked.on
-            }
-            _ => None,
-        };
-        anchor.is_some_and(|anchor| anchor.face >= FIRST_PIECE)
-    }
-
-    /// Replays what was before that operation as it was recorded, and gives
-    /// which counts those are.
-    fn replay_before(&mut self, number: u32) -> usize {
+    /// Replays what was before that operation as it was recorded, and gives what
+    /// that laid.
+    fn replay_before(&mut self, number: u32) -> Arc<Counts> {
         let Under { names, out } = self.under[&number].clone();
         let mut then = self.history.before(number, &out);
-        then.layouts = self.layouts_of(&then, |other| names == NamesIn::Matter || other == names);
+        let asked = |other| names == NamesIn::Matter || other == names;
+        let there = |done| done < number && !out.contains(&done);
+        let named = self.under.range(..number);
+        let reached = named.filter(|(one, under)| self.disturbers.reach(**one, under.names, there));
+        let reached = reached.map(|(one, _)| *one).collect();
+        then.layouts = self.layouts_of(&then, asked, &reached);
         let drawings_only = names != NamesIn::Matter;
         let part = PartState::rebuild_showing(&then, Showing::to_be_counted(drawings_only));
-        let drawings = part.laid_in_drawings(&then.numbers).unwrap_or_default();
-        let drawings = self.keep(drawings);
-        let matter = (!drawings_only).then(|| self.keep(part.laid_in_matter()));
+        let laid = Arc::new(part.counted(&then.numbers).unwrap_or_default());
         self.known.push(Known {
             out,
             below: number,
-            drawings: Some(drawings),
             replayed_for: drawings_only.then_some(names),
-            matter,
-            pieces: true,
+            laid: laid.clone(),
         });
-        matter.unwrap_or(drawings)
+        laid
     }
-}
-
-fn opens_a_step_of_matter(operation: &Operation) -> bool {
-    StepKind::opened_by(operation).is_some_and(StepKind::is_matter)
-}
-
-fn changes_a_variable(operation: &Operation) -> bool {
-    use VariableChange::{Edited, Erased};
-    matches!(
-        operation,
-        Operation::Variable(Edited { .. } | Erased { .. })
-    )
 }
 
 impl History {
-    fn numbered(&self) -> impl Iterator<Item = (u32, &Operation)> {
-        self.numbers.iter().copied().zip(&self.operations)
-    }
-
     /// What was done before that number, with that alone out of effect.
     fn before(&self, number: u32, out: &BTreeSet<u32>) -> Self {
         let mut then = self.clone();
@@ -283,7 +172,74 @@ impl History {
         then.numbers.truncate(left);
         then.out = out.iter().map(|out| (*out, Out::ForGood)).collect();
         then.layouts.clear();
+        then.stood = None;
         then.forget_what_left_the_list();
         then
     }
+
+    /// The layouts that say it of each, by number, those that can share one
+    /// sharing it.
+    pub(super) fn grouped(&self, to_say: Vec<(u32, Under, Option<Arc<Counts>>)>) -> Vec<Layout> {
+        let counted = self.counted_in();
+        let mut said: Vec<(NamesIn, Layout)> = Vec::new();
+        for (number, Under { names, out }, laid) in to_say {
+            let last = said.iter_mut().rev().find(|(of, _)| *of == names);
+            let same = last.filter(|(_, layout)| {
+                let last = layout.recorded.last().copied().unwrap_or_default();
+                let told = |laid| told_of(laid, &counted, names, &out, last);
+                layout.out.iter().eq(out.range(..last))
+                    && match (&layout.laid, &laid) {
+                        (Some(one), Some(other)) => {
+                            Arc::ptr_eq(one, other) || told(one).eq(told(other))
+                        }
+                        (one, other) => one.is_none() && other.is_none(),
+                    }
+            });
+            match same {
+                Some((_, layout)) => {
+                    layout.recorded.insert(number);
+                    (layout.out, layout.laid) = (out, laid);
+                }
+                None => {
+                    let recorded = BTreeSet::from([number]);
+                    said.push((
+                        names,
+                        Layout {
+                            recorded,
+                            out,
+                            laid,
+                        },
+                    ));
+                }
+            }
+        }
+        let said = said.into_iter().map(|(names, mut layout)| {
+            let last = layout.recorded.last().copied().unwrap_or_default();
+            layout.laid = layout.laid.map(|laid| {
+                let told = told_of(&laid, &counted, names, &layout.out, last);
+                let told: Counts = told.map(|(number, count)| (*number, *count)).collect();
+                match told.len() == laid.len() {
+                    true => laid,
+                    false => Arc::new(told),
+                }
+            });
+            layout
+        });
+        said.collect()
+    }
+}
+
+/// What was laid there by the operations before that number, but for those out.
+fn told_of<'a>(
+    laid: &'a Counts,
+    counted: &'a BTreeMap<u32, NamesIn>,
+    names: NamesIn,
+    out: &'a BTreeSet<u32>,
+    below: u32,
+) -> impl Iterator<Item = (&'a u32, &'a Count)> {
+    laid.range(..below).filter(move |(number, count)| {
+        let laid_in = counted.get(number);
+        **count != Count::default()
+            && laid_in.is_some_and(|laid_in| is_told(**number, *laid_in, names, out))
+    })
 }

@@ -31,6 +31,7 @@ impl PartDocument {
         let before = (kind == StepKind::Blend).then(|| self.clone());
         self.choices_on_recording(&operation, made);
         self.history.insert_after(key_step, kind, operation);
+        self.history.notes_how_it_stood(&self.state);
         self.rebuild();
         if let (Some(reason), Some(before)) = (self.declined_because(number), before) {
             *self = before;

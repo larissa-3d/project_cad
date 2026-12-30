@@ -121,7 +121,7 @@ fn flat(at: DVec2) -> String {
     format!("({:.4}, {:.4})", at.x + 0.0, at.y + 0.0).replace("-0.0000", "0.0000")
 }
 
-fn solid(at: DVec3) -> String {
+pub fn solid(at: DVec3) -> String {
     format!(
         "{} {}",
         flat(DVec2::new(at.x, at.y)),

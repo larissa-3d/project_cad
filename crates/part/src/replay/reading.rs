@@ -12,16 +12,18 @@
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Range;
 
 use larissa_sketch::{Sketch, WorkPlane};
 
 use super::Laid;
 use crate::broken::Broken;
-use crate::history::{Count, Counts, History, Operation, StepKind};
+use crate::history::{Count, Counts, History, NamesIn, Operation, StepKind, thing_at};
 use crate::state::PartState;
 
 /// What a history has the replay read, besides its operations.
 pub(super) struct Reading<'a> {
+    out: BTreeSet<u32>,
     sketches_out: BTreeSet<usize>,
     sections_out: BTreeSet<usize>,
     /// The changes in effect of each step of matter, by its number, each by its
@@ -29,17 +31,37 @@ pub(super) struct Reading<'a> {
     changes: BTreeMap<u32, Vec<(u32, &'a Operation)>>,
 }
 
+/// What each operation had laid, in the order of the part.
+type Laying = Vec<(u32, Count)>;
+
 /// What the operations read otherwise than the history gives were recorded
-/// under: what each other had laid, in the order it was numbered.
+/// under.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct ReadUnder {
-    layouts: Vec<Vec<(u32, Count)>>,
+    layouts: Vec<Laying>,
     of: BTreeMap<u32, usize>,
+    /// How the part stood before what it is replayed with, which all the others
+    /// are read under.
+    stood: Option<AsItStood>,
+}
+
+#[derive(Clone, Debug)]
+struct AsItStood {
+    laid: BTreeMap<NamesIn, Laying>,
+    counted: BTreeMap<u32, (NamesIn, Count)>,
+    /// What is not read so: out of effect then, or as it was recorded.
+    but_for: BTreeSet<u32>,
+    /// Where something was laid already in another number: until then, every rank
+    /// is as it was.
+    moved: BTreeSet<NamesIn>,
 }
 
 impl ReadUnder {
     fn of(history: &History) -> Self {
-        let mut under = Self::default();
+        let mut under = Self {
+            stood: AsItStood::of(history),
+            ..Self::default()
+        };
         let steps = history.steps().iter();
         let in_the_part: Vec<u32> = steps.flat_map(|step| step.operations()).copied().collect();
         for layout in history.layouts() {
@@ -54,24 +76,59 @@ impl ReadUnder {
         under
     }
 
+    /// What the one of number `recorded` counts what it names there among;
+    /// nothing when that is what is in effect.
+    fn counting(&self, recorded: u32, names: NamesIn) -> Option<&Laying> {
+        if let Some(layout) = self.of.get(&recorded) {
+            return Some(&self.layouts[*layout]);
+        }
+        let stood = self.stood.as_ref()?;
+        let is_moved = stood.moved.contains(&names) && !stood.but_for.contains(&recorded);
+        is_moved.then(|| stood.laid.get(&names)).flatten()
+    }
+
     /// Which thing of which operation the one of number `recorded` names so,
-    /// `first` being the rank of the first thing any laid: nothing when it was
+    /// `rank` being counted from the first thing any laid: nothing when it was
     /// recorded under what is in effect, and as `Err` how far past all of them.
     pub(super) fn named_by(
         &self,
         recorded: u32,
+        names: NamesIn,
         kind: usize,
         rank: usize,
     ) -> Option<Result<(u32, usize), usize>> {
-        let laid = &self.layouts[*self.of.get(&recorded)?];
-        let mut left = rank;
-        for (number, count) in laid.iter().filter(|(number, _)| *number < recorded) {
-            match left.checked_sub(count[kind]) {
-                Some(past) => left = past,
-                None => return Some(Ok((*number, left))),
-            }
+        let laid = self.counting(recorded, names)?.iter().copied();
+        let before = laid.filter(|(number, _)| *number < recorded);
+        Some(thing_at(before, kind, rank))
+    }
+}
+
+impl AsItStood {
+    fn of(history: &History) -> Option<Self> {
+        let stood = history.stood()?;
+        let laid = history.in_the_order_of_the_part(&stood.laid);
+        let counted = laid.iter().flat_map(|(names, laid)| {
+            let laid = laid.iter();
+            laid.map(|(number, count)| (*number, (*names, *count)))
+        });
+        Some(Self {
+            counted: counted.collect(),
+            laid,
+            but_for: stood.out.union(&stood.undisturbed).copied().collect(),
+            moved: BTreeSet::new(),
+        })
+    }
+
+    /// Notes what an operation just laid, against what it had.
+    fn compare(&mut self, number: u32, now: Option<(NamesIn, Count)>) {
+        let nothing = Count::default();
+        let was = self.counted.get(&number).copied();
+        let count = |laid: Option<(NamesIn, Count)>| laid.map_or(nothing, |(_, count)| count);
+        if count(was) != count(now)
+            && let Some((names, _)) = now.or(was)
+        {
+            self.moved.insert(names);
         }
-        Some(Err(left))
     }
 }
 
@@ -84,7 +141,7 @@ type Read<'a> = Result<Option<Cow<'a, Operation>>, Waits>;
 impl<'a> Reading<'a> {
     /// Nothing for a history whose every name is read as it stands.
     pub(super) fn of(history: &'a History) -> Option<Self> {
-        if history.is_read_as_recorded() {
+        if history.is_read_as_recorded() && history.stood().is_none() {
             return None;
         }
         let out = |kind: StepKind| {
@@ -92,7 +149,11 @@ impl<'a> Reading<'a> {
             let out = made.filter(|(_, number)| !history.is_in_effect(*number));
             out.map(|(rank, _)| rank).collect()
         };
+        let numbers = history.numbers().iter().copied();
         Some(Self {
+            out: numbers
+                .filter(|number| !history.is_in_effect(*number))
+                .collect(),
             sketches_out: out(StepKind::Sketch),
             sections_out: out(StepKind::Section),
             changes: history.every_change_in_effect(),
@@ -101,8 +162,31 @@ impl<'a> Reading<'a> {
 }
 
 impl PartState {
-    pub(super) fn read_under(&mut self, history: &History) {
+    pub(crate) fn read_under(&mut self, history: &History) {
         self.replay.under = ReadUnder::of(history);
+    }
+
+    /// Holds what the operation of that number just laid against what it had laid
+    /// when the part stood as it did.
+    pub(super) fn notes_what_moved(&mut self, number: u32) {
+        let Some(stood) = &mut self.replay.under.stood else {
+            return;
+        };
+        let last = |laid: Option<&(u32, Range<usize>)>| {
+            let laid = laid.filter(|(by, _)| *by == number);
+            laid.map(|(_, laid)| laid.len())
+        };
+        let faces = last(self.made.last());
+        let drawn = self.replay.laid.last().filter(|laid| laid.number == number);
+        let now = match (faces, drawn) {
+            (Some(faces), _) => {
+                let pieces = last(self.replay.pieces.last()).unwrap_or_default();
+                Some((NamesIn::Matter, [faces, pieces, 0, 0, 0, 0]))
+            }
+            (None, Some(laid)) => Some((NamesIn::Drawing(laid.sketch), laid.places())),
+            (None, None) => None,
+        };
+        stood.compare(number, now);
     }
 
     /// The operation of that number as it is to be done now; nothing when it is
@@ -142,6 +226,11 @@ impl PartState {
             }
             Ok(None) => {
                 self.replay.waiting.insert(number);
+            }
+            // The kernel says itself that the edges it is given are not there, and
+            // numbers what follows as if they were.
+            Err(Waits) if matches!(raised, Operation::Blend { .. }) => {
+                return Some(Cow::Borrowed(raised));
             }
             Err(Waits) => {
                 self.replay.waiting.insert(number);
@@ -183,7 +272,10 @@ impl PartState {
             _ => None,
         };
         let changes_none = |operation: &Operation| match operation {
-            Operation::PatternChange(change) => !self.patterns.contains_key(&change.laid_by),
+            Operation::PatternChange(change) => {
+                let by = &change.laid_by;
+                reading.out.contains(by) || self.replay.waiting.contains(by)
+            }
             _ => false,
         };
         if sketch.is_some_and(|sketch| reading.sketches_out.contains(&sketch))
@@ -195,7 +287,8 @@ impl PartState {
                 false => Err(Waits),
             };
         }
-        if !self.replay.under.of.contains_key(&recorded) {
+        let names = sketch.map_or(NamesIn::Matter, NamesIn::Drawing);
+        if self.replay.under.counting(recorded, names).is_none() {
             return Ok(Some(Cow::Borrowed(operation)));
         }
         if let Operation::Blend { edges, .. } = operation {
@@ -236,7 +329,8 @@ impl PartState {
         let Some(past) = rank.checked_sub(Sketch::new(WorkPlane::XY).places()[kind]) else {
             return Some(rank);
         };
-        match self.replay.under.named_by(recorded, kind, past)? {
+        let names = NamesIn::Drawing(sketch);
+        match self.replay.under.named_by(recorded, names, kind, past)? {
             Ok((number, nth)) => {
                 let laid = self.replay.laid.iter();
                 let mut laid = laid.filter(|laid| laid.number == number && laid.sketch == sketch);
@@ -256,7 +350,8 @@ impl PartState {
         kind: usize,
         rank: usize,
     ) -> Option<Option<usize>> {
-        let named = self.replay.under.named_by(recorded, kind, rank)?;
+        let under = &self.replay.under;
+        let named = under.named_by(recorded, NamesIn::Matter, kind, rank)?;
         let Ok((number, nth)) = named else {
             return Some(None);
         };
@@ -268,11 +363,12 @@ impl PartState {
         Some(laid.and_then(|mut laid| laid.nth(nth)))
     }
 
-    /// How many elements each operation listed laid, as this part was replayed
-    /// then drawn in. What was folded into a gesture since is counted with it.
-    /// Nothing for a part that was read rather than replayed.
-    pub(crate) fn laid_in_drawings(&self, listed: &[u32]) -> Option<Counts> {
-        if self.broken_unread {
+    /// How many things each operation listed laid: elements of its drawing, or
+    /// the faces a step of matter made and the pieces it parted from them. What
+    /// was folded into a gesture since is counted with it. Nothing for a part that
+    /// was read rather than replayed, nor for one replayed in part.
+    pub(crate) fn counted(&self, listed: &[u32]) -> Option<Counts> {
+        if self.broken_unread || self.showing.stops_at.is_some() {
             return None;
         }
         let mut counts = Counts::new();
@@ -286,19 +382,13 @@ impl PartState {
                 *count += laid;
             }
         }
-        Some(counts)
-    }
-
-    /// How many faces each step of matter made, and how many pieces it parted,
-    /// known only of a part replayed.
-    pub(crate) fn laid_in_matter(&self) -> Counts {
-        let mut counts = Counts::new();
         for (kind, laid) in [&self.made, &self.replay.pieces].into_iter().enumerate() {
             for (number, laid) in laid {
                 counts.entry(*number).or_default()[kind] = laid.len();
             }
         }
-        counts
+        counts.retain(|_, count| *count != Count::default());
+        Some(counts)
     }
 }
 

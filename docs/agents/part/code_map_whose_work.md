@@ -1,6 +1,6 @@
 # larissa_part — whose work is whose, and what is out of effect
 
-Where undo and redo tell the user's work from a model's, where a model's task is kept, and how a name is read once something before it is out.
+Where undo and redo tell the user's work from a model's, where a model's task is kept, and how a name is read once something before it is out, or lays another number of things.
 Back to the [crate page](README.md). The reasons are in [`history.md`](../../history.md).
 
 | What one is after | File | Way in |
@@ -14,7 +14,9 @@ Back to the [crate page](README.md). The reasons are in [`history.md`](../../his
 | What goes of a task when some of its lines are kept, or all that is rested on, and what each line needs | `part/src/document/keeping.rs` | `PartDocument::rest_of`, `rest_nothing_stands_on`, `staying_for`, over `History::lines_of_task` |
 | Which operations laid what one names | `part/src/replay/laid_by.rs` | `PartState::laid_what_is_named` |
 | A size, a rule or a move left on something erased | `part/src/broken.rs` | `PartState::is_left_on_nothing`, over `Sketch::is_erased` |
-| What operations were recorded under, said where the history no longer gives it of itself | `part/src/history/layouts.rs` | `Layout`, `History::recorded`, `settle_layouts`, `is_read_as_recorded` |
-| How many things the operations before one had laid as it was recorded, read on the part at hand or replayed | `part/src/history/counting.rs` | `Counting`; `part/tests/one_rebuild_for_each_undo.rs` |
+| What operations were recorded under, said where the history no longer gives it of itself, and how the file holds it | `part/src/history/layouts.rs`, `part/src/history/layouts/written.rs` | `Layout`, `History::recorded`, `settle_layouts`, `is_read_as_recorded`, `written_layouts`; `part/tests/a_change_beneath_is_little_in_the_file.rs` |
+| Every name kept on its thing when an earlier step comes to lay another number of them: how the part stood, noted before the rebuild, and what is said after it | `part/src/history/settling.rs` | `Stood`, `History::notes_how_it_stood`, `rebuilt`; `part/tests/a_name_stays_on_its_thing_when_an_earlier_step_changes.rs`, `part/tests/an_earlier_step_changed_in_any_way_moves_no_name.rs` |
+| Which operations may have earlier ones lay another number of things | `part/src/history/disturbing.rs` | `History::disturbers` → `Disturbers::reach` |
+| How many things the operations before one had laid as it was recorded, read on the part at hand or replayed | `part/src/history/counting.rs` | `Counting`, `History::grouped`; `part/tests/one_rebuild_for_each_undo.rs` |
 | Every element an operation names, said another way, and what is done to the rest when some are gone | `part/src/history/names.rs` | `Operation::renamed`, `names_in`, `is_done_to_the_rest` |
 | Reading an operation as the part now numbers its things, or leaving it out, waiting | `part/src/replay/reading.rs` | `PartState::read_now`, `face_read_as`; `part/tests/a_name_stays_on_its_thing_whoever_undoes.rs`, `part/tests/two_at_work_in_any_order.rs` |

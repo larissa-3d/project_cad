@@ -1,7 +1,10 @@
 //! Two at work on one part in an order drawn from a seed, and what has to hold
 //! after each step of it.
 
+#![allow(dead_code)]
+
 pub mod acting;
+pub mod campaign;
 mod keeping;
 pub mod naming;
 pub mod remade;
@@ -15,12 +18,16 @@ use larissa_part::{ExtrusionMode, NotMoved, Operation, PartDocument, PointRef};
 use larissa_sketch::{DimensionTarget, SegmentId};
 use larissa_solid::soundness::Random;
 
+use crate::a_change_beneath::put_away_and_opened;
 use crate::two_at_work::{
     THE_MODEL, a_sketch, an_empty_part, as_the_model, in_effect, is_there, reopened, standing,
 };
 use acting::{Acting, ODDS, What, drawn};
 use naming::{ELEMENTS, Kind, Said, renamed};
 use remade::{Recorded, Remade, Thing};
+
+/// How many of theirs one takes out before the other undoes and redoes.
+const UNDER_THE_OTHER: usize = 4;
 
 /// Who asks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -117,12 +124,8 @@ pub struct Tally {
     pub steps: usize,
     /// The steps after which the part was found to be what it is made anew as.
     pub same: usize,
-    /// The orders left at a step where one hand gets as much today.
-    pub older: usize,
-    /// The orders left at a step where neither tells.
-    pub undecided: usize,
     /// The operations said broken where something of what they name is there: see
-    /// `verdict`.
+    /// `made_anew`.
     pub may_wait_and_do: usize,
     pub waiting: usize,
     pub out_of_order: usize,
@@ -133,8 +136,6 @@ impl Tally {
     pub fn add(&mut self, other: Self) {
         self.steps += other.steps;
         self.same += other.same;
-        self.older += other.older;
-        self.undecided += other.undecided;
         self.may_wait_and_do += other.may_wait_and_do;
         self.waiting += other.waiting;
         self.out_of_order += other.out_of_order;
@@ -142,13 +143,6 @@ impl Tally {
             *self.did.entry(what).or_default() += times;
         }
     }
-}
-
-enum Verdict {
-    Same(Box<Remade>),
-    Older,
-    Undecided,
-    Wrong(String),
 }
 
 struct Played {
@@ -173,21 +167,23 @@ pub fn plays(order: &[Asked]) -> Result<Tally, String> {
         match goes {
             Err(why) => return Err(format!("{}: it panics: {}", step(), said_by(&*why))),
             Ok(Err(wrong)) => return Err(format!("{}: {wrong}", step())),
-            Ok(Ok(false)) => break,
-            Ok(Ok(true)) => {}
+            Ok(Ok(())) => {}
         }
     }
     Ok(played.tally)
 }
 
-fn said_by(panic: &(dyn std::any::Any + Send)) -> String {
+pub fn said_by(panic: &(dyn std::any::Any + Send)) -> String {
     let text = panic.downcast_ref::<String>().cloned();
     let text = text.or_else(|| panic.downcast_ref::<&str>().map(|one| one.to_string()));
     text.unwrap_or_default()
 }
 
 /// The fewest steps of an order that still go wrong, and how.
-pub fn smallest(order: &[Asked]) -> (Vec<Asked>, String) {
+pub fn smallest(
+    order: &[Asked],
+    plays: impl Fn(&[Asked]) -> Result<Tally, String>,
+) -> (Vec<Asked>, String) {
     let mut left = order.to_vec();
     let mut wrong = plays(&left).expect_err("it goes wrong");
     let mut size = left.len().div_ceil(2);
@@ -237,16 +233,14 @@ impl Played {
         };
         for operation in [a_sketch(), line, size] {
             played.records(U, operation);
-            if !played.judged()? {
-                return Err("the start is no start".to_string());
-            }
+            played.judged()?;
         }
         played.floor = played.part.history.operations().len();
         Ok(played)
     }
 
-    /// Whether the order goes on after this step.
-    fn goes(&mut self, rank: usize, who: Who, what: What, from: u16) -> Result<bool, String> {
+    /// Does a step, when there is something to do it to.
+    fn goes(&mut self, rank: usize, who: Who, what: What, from: u16) -> Result<(), String> {
         let mut random = Random::seeded(u64::from(from) + 1);
         let did = match what {
             What::Undo => self.may_undo(who) && self.as_asked_by(who, PartDocument::undo),
@@ -257,10 +251,18 @@ impl Played {
                 self.part.rewind_to(place);
                 true
             }
+            What::SaveAndOpen => {
+                self.part = reopened(&self.part);
+                true
+            }
+            What::PutAwayAndOpen => {
+                self.part = put_away_and_opened(&self.part);
+                true
+            }
             What::TakeTaskBack | What::PutTaskBack | What::KeepSome | What::TakeBackAllTheSame => {
                 let tasks = self.part.history.tasks();
                 if tasks.is_empty() {
-                    return Ok(true);
+                    return Ok(());
                 }
                 let task = &tasks[random.below(tasks.len())];
                 let task: BTreeSet<u32> = task.operations.iter().copied().collect();
@@ -284,16 +286,28 @@ impl Played {
                     }
                     _ => acting.operation(what),
                 };
-                operation.is_some_and(|operation| self.records(who, operation))
+                operation.is_some_and(|operation| match what {
+                    What::PutIn => {
+                        let among = acting.among(&operation);
+                        among.is_some_and(|after| self.puts_in(who, operation, after))
+                    }
+                    _ => self.records(who, operation),
+                })
             }
         };
         if !did {
-            return Ok(true);
+            return Ok(());
         }
         self.tally.steps += 1;
         *self.tally.did.entry(what).or_default() += 1;
         self.tally.out_of_order += usize::from(is_out_of_order(&self.part));
-        Ok(self.judged()? && self.opened_again()? && self.there_and_back()?)
+        self.judged()?;
+        self.opened_again()?;
+        self.there_and_back()?;
+        match what {
+            What::PutAwayAndOpen => self.there_and_back_around_the_other(),
+            _ => Ok(()),
+        }
     }
 
     /// Takes a task back, unless something rests on it: what is left holds as it
@@ -359,16 +373,32 @@ impl Played {
     /// Records it, unless the part refuses it, and notes what it names: read in
     /// the part as it was last found to be.
     fn records(&mut self, who: Who, operation: Operation) -> bool {
+        self.records_so(who, operation, |part, asked| match asked {
+            Operation::Variable(change) => part.change_variable(change).is_ok(),
+            other => part.apply(other).is_some(),
+        })
+    }
+
+    /// The same, a step put in after that key step.
+    fn puts_in(&mut self, who: Who, operation: Operation, after: usize) -> bool {
+        self.records_so(who, operation, |part, asked| {
+            part.insert_after(after, asked).is_some()
+        })
+    }
+
+    fn records_so(
+        &mut self,
+        who: Who,
+        operation: Operation,
+        does: impl FnOnce(&mut PartDocument, Operation) -> bool,
+    ) -> bool {
         let on = self.recorded_on_by(who);
         let Some(names) = self.things_named(&on, &operation) else {
             return false;
         };
         let number = self.part.history.next_number();
         let asked = operation.clone();
-        as_done_by(&mut self.part, who, |part| match asked {
-            Operation::Variable(change) => part.change_variable(change).is_ok(),
-            other => part.apply(other).is_some(),
-        });
+        as_done_by(&mut self.part, who, |part| does(part, asked));
         if self.part.history.next_number() == number {
             return false;
         }
@@ -377,6 +407,7 @@ impl Played {
             operation,
             names,
             laid: BTreeMap::new(),
+            before: opened_after(&self.part, number),
         });
         true
     }
@@ -477,33 +508,22 @@ impl Played {
     }
 
     /// Whether every operation in effect acts on the very things it was recorded
-    /// on, or is said broken, and the order can go on.
-    fn judged(&mut self) -> Result<bool, String> {
-        match self.verdict() {
-            Verdict::Same(made) => {
-                for one in &mut self.recorded {
-                    if let Some(laid) = made.laid.get(&one.number).filter(|_| one.laid.is_empty()) {
-                        one.laid = laid.clone();
-                    }
-                }
-                self.tally.same += 1;
-                self.tally.waiting += made.waiting.len();
-                self.as_made = *made;
-                Ok(true)
+    /// on, or is said broken.
+    fn judged(&mut self) -> Result<(), String> {
+        let made = self.made_anew()?;
+        for one in &mut self.recorded {
+            if let Some(laid) = made.laid.get(&one.number).filter(|_| one.laid.is_empty()) {
+                one.laid = laid.clone();
             }
-            Verdict::Older => {
-                self.tally.older += 1;
-                Ok(false)
-            }
-            Verdict::Undecided => {
-                self.tally.undecided += 1;
-                Ok(false)
-            }
-            Verdict::Wrong(why) => Err(why),
         }
+        self.tally.same += 1;
+        self.tally.waiting += made.waiting.len();
+        self.as_made = made;
+        Ok(())
     }
 
-    fn verdict(&mut self) -> Verdict {
+    /// The part made anew, which the one under test has to be.
+    fn made_anew(&mut self) -> Result<Remade, String> {
         let effect = in_effect(&self.part);
         let said = self.part.broken_steps();
         let whole = Remade::step_by_step(&self.recorded, &effect, &BTreeSet::new());
@@ -533,16 +553,9 @@ impl Played {
             true => whole,
             false => Remade::step_by_step(&self.recorded, &effect, &left_out),
         };
-        let Some(differs) = self.differs(&made, &left_out) else {
-            return Verdict::Same(Box::new(made));
-        };
-        let one_hand = Remade::in_the_order_done(&self.recorded, &effect);
-        if self.differs(&one_hand, &BTreeSet::new()).is_none() {
-            return Verdict::Older;
-        }
-        match seen(&one_hand.at_rest()) == seen(&made.at_rest()) {
-            true => Verdict::Wrong(differs),
-            false => Verdict::Undecided,
+        match self.differs(&made, &left_out) {
+            None => Ok(made),
+            Some(wrong) => Err(wrong),
         }
     }
 
@@ -586,26 +599,57 @@ impl Played {
         (!wrong.is_empty()).then(|| wrong.join("\n  "))
     }
 
-    /// Whether the part opened again is the live one, and the order goes on.
-    fn opened_again(&mut self) -> Result<bool, String> {
-        let again = reopened(&self.part);
-        let wrong = apart(&self.part, &again, "opened again");
-        if wrong.is_empty() {
-            return Ok(true);
+    /// The part opened again is the live one.
+    fn opened_again(&self) -> Result<(), String> {
+        let wrong = apart(&self.part, &reopened(&self.part), "opened again");
+        match wrong.is_empty() {
+            true => Ok(()),
+            false => Err(wrong.join("\n  ")),
         }
-        // One hand at work that gets as much: drawn live and replayed, some
-        // drawings settle a hair apart.
-        let effect = in_effect(&self.part);
-        let one_hand = Remade::in_the_order_done(&self.recorded, &effect);
-        if apart(&one_hand.part, &one_hand.at_rest(), "").is_empty() {
-            return Err(wrong.join("\n  "));
-        }
-        self.tally.older += 1;
-        Ok(false)
     }
 
-    /// Whether an undo then a redo of either gives the same part back.
-    fn there_and_back(&self) -> Result<bool, String> {
+    /// Takes the last of theirs out, and says its number; nothing when there is
+    /// none, or when it is not what they would redo next.
+    fn takes_out(&self, part: &mut PartDocument, who: Who) -> Option<u32> {
+        let place = as_done_by(part, who, |part| part.history.left_to_undo().next())?;
+        let gone = part.history.number_at(place)?;
+        (place >= self.floor && as_done_by(part, who, PartDocument::undo)).then_some(())?;
+        let next = as_done_by(part, who, |part| {
+            let next = part.history.next_to_redo();
+            next.and_then(|place| part.history.number_at(place))
+        });
+        (next == Some(gone)).then_some(gone)
+    }
+
+    /// One undoes up to so many, the other undoes then redoes, and the first redoes
+    /// them all: it is the same part, just opened from what it showed.
+    fn there_and_back_around_the_other(&self) -> Result<(), String> {
+        for (first, other) in [(U, M), (M, U)] {
+            let mut part = self.part.clone();
+            let out = (0..UNDER_THE_OTHER).map_while(|_| self.takes_out(&mut part, first));
+            let out = out.count();
+            if out == 0 || self.takes_out(&mut part, other).is_none() {
+                continue;
+            }
+            let back = std::iter::once(other).chain(std::iter::repeat_n(first, out));
+            for who in back {
+                if !as_done_by(&mut part, who, PartDocument::redo) {
+                    return Err(format!("{who:?} cannot redo, {first:?} undone first"));
+                }
+            }
+            let wrong = apart(&part, &self.part, "before");
+            if !wrong.is_empty() {
+                let all = wrong.join("\n  ");
+                return Err(format!(
+                    "{other:?} there and back while {first:?} is:\n  {all}"
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// An undo then a redo of either gives the same part back.
+    fn there_and_back(&self) -> Result<(), String> {
         for who in [U, M] {
             let mut part = self.part.clone();
             if !self.may_undo(who) || !as_done_by(&mut part, who, PartDocument::undo) {
@@ -632,11 +676,11 @@ impl Played {
                 return Err(format!("{who:?} undoes, then redoes:\n  {all}"));
             }
         }
-        Ok(true)
+        Ok(())
     }
 }
 
-fn as_done_by<T>(
+pub fn as_done_by<T>(
     part: &mut PartDocument,
     who: Who,
     does: impl FnOnce(&mut PartDocument) -> T,
@@ -645,6 +689,14 @@ fn as_done_by<T>(
         U => does(part),
         M => as_the_model(part, does),
     }
+}
+
+/// What opened the step after the one that number opened, in the part.
+fn opened_after(part: &PartDocument, number: u32) -> Option<u32> {
+    let steps = part.history.steps().iter();
+    let mut opened = steps.filter_map(|step| step.operations().first().copied());
+    opened.find(|one| *one == number)?;
+    opened.next()
 }
 
 /// The ranks of what is there of that kind, in the order it was laid.
@@ -752,7 +804,7 @@ fn differences(one: &[String], other: &[String], called: &str) -> Vec<String> {
 }
 
 /// What tells two states of the same part apart.
-fn apart(part: &PartDocument, other: &PartDocument, called: &str) -> Vec<String> {
+pub fn apart(part: &PartDocument, other: &PartDocument, called: &str) -> Vec<String> {
     let mut wrong = differences(&seen(part), &seen(other), called);
     if part.history != other.history {
         wrong.push(format!("{called}, another history"));
@@ -771,7 +823,7 @@ fn apart(part: &PartDocument, other: &PartDocument, called: &str) -> Vec<String>
 }
 
 /// Whether something is out with something in effect after it.
-fn is_out_of_order(part: &PartDocument) -> bool {
+pub fn is_out_of_order(part: &PartDocument) -> bool {
     let last = part.history.last_in_effect().next();
     last.is_some_and(|(last, _)| (0..last).any(|place| part.history.is_undone(place)))
 }

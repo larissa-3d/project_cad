@@ -122,24 +122,30 @@ done to nothing (`broken.rs`): so reads what a redone erase leaves.
 
 An operation names what others laid by a rank: a point, a line, a face, an edge by
 its faces. That rank is kept as it was recorded, in memory and in the file. It
-counts what the operations then in effect had laid, so it is only good among them;
-undoing out of order changes which they are.
+counts what the operations then in effect had laid, so two things make it another
+thing's: undoing out of order, which changes which they are, and a change of an
+earlier step (#1435), which has one of them lay another number. A hole added to the
+first sketch gives the block raised from it one more face, and every face of the
+steps after it goes up by one.
 
 So a name is read as a thing: **the operation that laid it, and the how-manieth it
 laid**. The replay finds the rank that thing has now (`replay/reading.rs`). To do
 so it needs the *layout* the name was recorded under: what was out of effect, and
 how many things each other operation had laid (`history/layouts.rs`). A layout is
-said only where it is not what the history gives of itself, that is, where what was
-out of effect then is not what is out before the operation now. Operations
-recorded under one layout share it. With nothing ever out of order none is said,
-nothing is translated, and a rank moved by a later change of an earlier step reads
-as it always did.
+said only where it is not what the history gives of itself: where what was out of
+effect then is not what is out before the operation now, or where the rank, counted
+among what each lays now, would be of another thing. Operations recorded under one
+layout share it. With neither, none is said and nothing is translated: a hole no
+name feels says nothing, nor does one undone since.
 
-How many things each had laid is read on the part as it stands before the undo or
-the redo, so each rebuilds the part once (`history/counting.rs`). What that part
-cannot tell is replayed as far as the operation, the drawings alone where it names
-elements: a part just opened on its cached geometry, or an operation redone after
-what it was recorded with went out.
+How many things each had laid is read once on the part as it stands before the
+change, the undo or the redo. The part is then rebuilt with every name read through
+that, and what it lays now is held against it to tell which names need a layout
+(`history/settling.rs`). So a change rebuilds the part once, however many names stand
+on it. What that part cannot tell is replayed (`history/counting.rs`): the whole of
+it once, for a part just opened on its cached geometry; or as far as the operation,
+the drawings alone where it names elements, for one redone after what it was
+recorded with went out or was changed.
 
 What is out lays nothing. Sketches, sections and variables are ranked among all
 that were made rather than among what is laid, so their ranks never move: one out
@@ -152,13 +158,19 @@ A thing not there names nothing, and **never another thing instead**:
   said broken;
 - what lays something — a mirror, a pattern, a fillet, a split, a blend — or needs
   the one thing it names waits whole, is said broken, and is done again once the
-  thing is back. A gesture waits as one;
+  thing is back. A gesture waits as one. A blend is still handed to the kernel, which
+  declines it, so that its row says why;
 - a drawing on a face or a section that is gone stays on its plane, adrift;
 - a change of a step of matter that cannot be read is said broken, and the step
   stands as the change before it had it.
 
 An operation that lays another number of things than it did is taken at its word:
-the third is the third it lays now, and is not there if it lays two.
+the third is the third it lays now, and is not there if it lays two. Which is the
+third may change inside the step whose own outline changes (#1443). A name that had
+moved before #1435, in a part already saved so, is not put back; the part taken back
+to before the change that moved it has it right again, whatever was done between,
+and keeps it from there on: what nothing done since moves is read as it was recorded,
+and what was said or remembered of it is forgotten.
 
 A model and the panel are told of an operation under the ranks things have now
 (`PartDocument::read_as`, `raised_as`).
@@ -312,10 +324,14 @@ are not read. `.lassem` is reserved for the assembly, which does not exist yet:
 no code reads or writes it.
 
 **Version 3 is said only while something is out before something else, was
-undone by a model, or is named as it was then** (#1436): `out` in the index, by operation number, with who
-undid it, and `layouts`, what some operations were recorded under: `recorded`, their
-numbers; `out`, what was out of effect then; `laid`, how many things of each kind
-every other had laid, left out while those recorded are out themselves. An older
+undone by a model, or is named as it was then** (#1436, #1435): `out` in the index, by
+operation number, with who undid it, and `layouts`, what some operations were recorded
+under. Each layout holds `of`, their numbers, and what sets it apart from the one
+before it, so that fifty changes under fifty names weigh little: `out`, what was out of
+effect then and not in the one before, or the other way round; `laid`, how many things
+of each kind those had laid that had not laid as many in the ones before, the noughts at
+the end left out. The first is set apart from nothing. `laid` is left out while those
+recorded are out themselves. An older
 application would show what is out, or read the names wrong, so it refuses the
 file. `applied` leaves out what the user undid at the end, as ever. Once nothing is
 marked nor recorded otherwise both fields are gone, and the part is written at 1 or

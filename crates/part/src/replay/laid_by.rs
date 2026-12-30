@@ -3,9 +3,8 @@
 use std::collections::BTreeSet;
 
 use larissa_sketch::{Sketch, WorkPlane};
-use larissa_solid::FIRST_PIECE;
 
-use crate::history::Operation;
+use crate::history::{NamesIn, Operation, face_ranked};
 use crate::state::PartState;
 
 /// The first of the operations listed that number was folded in: itself but for
@@ -46,7 +45,11 @@ impl PartState {
         rank: usize,
     ) -> Option<u32> {
         let past = rank.checked_sub(Sketch::new(WorkPlane::XY).places()[kind])?;
-        if let Some(named) = self.replay.under.named_by(recorded, kind, past) {
+        if let Some(named) =
+            self.replay
+                .under
+                .named_by(recorded, NamesIn::Drawing(sketch), kind, past)
+        {
             return named.ok().map(|(by, _)| by);
         }
         let mut laid = self.replay.laid.iter().chain(&self.replay.drawn);
@@ -57,12 +60,9 @@ impl PartState {
     }
 
     fn face_laid_by(&self, recorded: u32, face: usize) -> Option<u32> {
-        let first = self.made.first().map_or(0, |(_, range)| range.start);
-        let (kind, rank) = match face.checked_sub(FIRST_PIECE) {
-            Some(piece) => (1, piece),
-            None => (0, face.saturating_sub(first)),
-        };
-        if let Some(named) = self.replay.under.named_by(recorded, kind, rank) {
+        let (kind, rank) = face_ranked(face);
+        let under = &self.replay.under;
+        if let Some(named) = under.named_by(recorded, NamesIn::Matter, kind, rank) {
             return named.ok().map(|(by, _)| by);
         }
         let now = self.face_named_by(face, recorded)?;
@@ -73,6 +73,16 @@ impl PartState {
 }
 
 impl Operation {
+    /// The same, and those at the ends of its edges, which may be gone.
+    pub(crate) fn every_face_named(&self) -> Vec<usize> {
+        let mut faces = self.faces_named();
+        if let Self::Blend { edges, .. } = self {
+            let ends = edges.iter().flat_map(|edge| edge.ends.iter().flatten());
+            faces.extend(ends.flatten().map(|face| *face as usize));
+        }
+        faces
+    }
+
     /// The faces it names, as they were numbered when it was recorded.
     fn faces_named(&self) -> Vec<usize> {
         match self {

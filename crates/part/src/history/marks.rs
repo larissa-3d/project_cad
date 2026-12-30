@@ -14,7 +14,6 @@ use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
 
-use super::counting::Replayed;
 use super::{History, Operation, StepKind, UnderAHold};
 use crate::state::PartState;
 use crate::variables::VariableChange;
@@ -369,8 +368,8 @@ impl History {
     ) {
         let (before, recorded) = (self.clone(), self.recorded());
         self.marked(change);
-        let standing = standing.map(|part| -> Replayed { (&before, part) });
-        self.settle_layouts(recorded, standing);
+        let stood = standing.and_then(|part| self.as_it_stood_before(&before, part));
+        self.settle_layouts(recorded, stood);
     }
 
     fn marked(&mut self, change: impl FnOnce(&mut BTreeMap<u32, Out>, &[u32])) {

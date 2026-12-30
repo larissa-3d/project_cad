@@ -113,7 +113,7 @@ impl PartDocument {
         history.take_back(&going, Some(&self.state));
         let numbers = going.iter().filter_map(|at| self.history.number_at(*at));
         Without {
-            part: PartState::rebuild(&history),
+            part: history.rebuilt(),
             going: numbers.collect(),
             history,
         }

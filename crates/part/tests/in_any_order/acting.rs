@@ -55,6 +55,7 @@ pub enum What {
     SketchOnFace,
     SketchOnSection,
     Raise,
+    PutIn,
     RaiseAgain,
     Blend,
     Variable,
@@ -69,12 +70,14 @@ pub enum What {
     PutTaskBack,
     KeepSome,
     TakeBackAllTheSame,
+    SaveAndOpen,
+    PutAwayAndOpen,
 }
 
 use What::*;
 
 /// Each, and how many times out of all it is drawn.
-pub const ODDS: [(What, usize); 47] = [
+pub const ODDS: [(What, usize); 50] = [
     (Line, 6),
     (LineFrom, 5),
     (Lines, 2),
@@ -108,6 +111,7 @@ pub const ODDS: [(What, usize); 47] = [
     (SketchOnFace, 7),
     (SketchOnSection, 3),
     (Raise, 9),
+    (PutIn, 5),
     (RaiseAgain, 4),
     (Blend, 6),
     (Variable, 3),
@@ -122,6 +126,8 @@ pub const ODDS: [(What, usize); 47] = [
     (PutTaskBack, 10),
     (KeepSome, 10),
     (TakeBackAllTheSame, 6),
+    (SaveAndOpen, 5),
+    (PutAwayAndOpen, 12),
 ];
 
 pub struct Acting<'a> {
@@ -254,10 +260,10 @@ impl Acting<'_> {
         let (place, own) = (self.place(), self.own());
         let new = |x: f64, y: f64| PointRef::New(place + DVec2::new(x, y));
         Some(match what {
-            // The last two are written again from what was recorded, where the
-            // orders are played.
+            // `AroundAgain` and `RaiseAgain` are written again from what was
+            // recorded, where the orders are played.
             Undo | Redo | Click | TakeTaskBack | PutTaskBack | KeepSome | TakeBackAllTheSame
-            | AroundAgain | RaiseAgain => {
+            | SaveAndOpen | PutAwayAndOpen | AroundAgain | RaiseAgain => {
                 return None;
             }
             Line => {
@@ -624,7 +630,7 @@ impl Acting<'_> {
                     plane: one.cutting_plane()?,
                 }
             }
-            Raise => {
+            Raise | PutIn => {
                 let (sketch, inside) = self.an_area()?;
                 let areas = self.part.areas_at(sketch, &[inside]);
                 (areas.len() == 1).then_some(())?;
@@ -677,6 +683,18 @@ impl Acting<'_> {
                 }
             }
         })
+    }
+
+    /// The key step an extrusion of that drawing is put in after: its own, or a
+    /// later one, and never the last.
+    pub fn among(&mut self, raised: &Operation) -> Option<usize> {
+        let Operation::Extrude { sketch, .. } = raised else {
+            return None;
+        };
+        let history = &self.part.history;
+        let own = history.key_step_of_sketch(*sketch)?;
+        let after = history.key_steps().count().checked_sub(own + 1)?;
+        (after > 0).then(|| own + self.random.below(after))
     }
 
     /// A count of three or so that a variable says: set again, it stays one.

@@ -1,0 +1,315 @@
+== design/history.json
+{
+  "steps": [
+    {
+      "kind": "sketch",
+      "plane": {
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "u": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "v": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      },
+      "on": null,
+      "operations": [
+        1,
+        2,
+        8,
+        9
+      ],
+      "number": 1
+    },
+    {
+      "kind": "extrusion",
+      "sketch": 0,
+      "areas": [
+        {
+          "bounds": [
+            [
+              {
+                "Segment": 0
+              }
+            ],
+            [
+              {
+                "Segment": 1
+              }
+            ],
+            [
+              {
+                "Segment": 2
+              }
+            ],
+            [
+              {
+                "Segment": 3
+              }
+            ]
+          ],
+          "inside": [
+            1.0,
+            1.0
+          ]
+        }
+      ],
+      "operations": [
+        3,
+        10
+      ]
+    },
+    {
+      "kind": "sketch",
+      "plane": {
+        "origin": [
+          0.0,
+          0.0,
+          10.0
+        ],
+        "u": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "v": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      },
+      "on": {
+        "face": 1,
+        "up": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      },
+      "operations": [
+        4,
+        5
+      ],
+      "number": 2
+    },
+    {
+      "kind": "extrusion",
+      "sketch": 1,
+      "areas": [
+        {
+          "bounds": [
+            [
+              {
+                "Segment": 0
+              }
+            ],
+            [
+              {
+                "Segment": 1
+              }
+            ],
+            [
+              {
+                "Segment": 2
+              }
+            ],
+            [
+              {
+                "Segment": 3
+              }
+            ]
+          ],
+          "inside": [
+            30.0,
+            30.0
+          ]
+        }
+      ],
+      "operations": [
+        6
+      ]
+    },
+    {
+      "kind": "blend",
+      "edges": [
+        {
+          "between": [
+            [
+              7
+            ],
+            [
+              8
+            ]
+          ],
+          "ends": [
+            [
+              [
+                11
+              ]
+            ],
+            [
+              [
+                9
+              ]
+            ]
+          ],
+          "among": 1,
+          "rank": 0,
+          "of": 1
+        }
+      ],
+      "operations": [
+        7
+      ]
+    }
+  ],
+  "applied": 10,
+  "last_operation_number": 10,
+  "last_sketch_number": 2
+}
+== design/sketch-0/steps.json
+{
+  "operations": [
+    {
+      "AddRectangle": {
+        "sketch": 0,
+        "corner": {
+          "New": [
+            0.0,
+            0.0
+          ]
+        },
+        "opposite": {
+          "New": [
+            100.0,
+            80.0
+          ]
+        },
+        "construction": false
+      }
+    },
+    {
+      "AddSegment": {
+        "sketch": 0,
+        "start": {
+          "New": [
+            200.0,
+            0.0
+          ]
+        },
+        "end": {
+          "New": [
+            230.0,
+            0.0
+          ]
+        },
+        "construction": false
+      }
+    },
+    {
+      "SetDimension": {
+        "sketch": 0,
+        "target": {
+          "Length": 0
+        },
+        "value": 100.0,
+        "placement": [
+          0.0,
+          -10.0
+        ]
+      }
+    }
+  ]
+}
+== design/extrusion-0/steps.json
+{
+  "opening": {
+    "opens": "extrusion",
+    "distance": 10.0,
+    "mode": "Add"
+  },
+  "operations": [
+    {
+      "EditMatter": {
+        "raised_by": 3,
+        "to": {
+          "Extrude": {
+            "sketch": 0,
+            "areas": [
+              {
+                "bounds": [
+                  [
+                    {
+                      "Segment": 0
+                    }
+                  ],
+                  [
+                    {
+                      "Segment": 1
+                    }
+                  ],
+                  [
+                    {
+                      "Segment": 2
+                    }
+                  ],
+                  [
+                    {
+                      "Segment": 3
+                    }
+                  ]
+                ],
+                "inside": [
+                  1.0,
+                  1.0
+                ]
+              }
+            ],
+            "distance": 12.0,
+            "mode": "Add"
+          }
+        }
+      }
+    }
+  ]
+}
+== design/sketch-1/steps.json
+{
+  "operations": [
+    {
+      "AddRectangle": {
+        "sketch": 1,
+        "corner": {
+          "New": [
+            20.0,
+            20.0
+          ]
+        },
+        "opposite": {
+          "New": [
+            40.0,
+            40.0
+          ]
+        },
+        "construction": false
+      }
+    }
+  ]
+}
+== design/blend-0/steps.json
+{
+  "opening": {
+    "opens": "blend",
+    "shape": "Chamfer",
+    "size": 1.0
+  },
+  "operations": []
+}

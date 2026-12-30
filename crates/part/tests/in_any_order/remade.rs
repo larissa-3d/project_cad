@@ -29,6 +29,9 @@ pub struct Recorded {
     pub names: Vec<Thing>,
     /// How many of each kind it laid when it was recorded.
     pub laid: BTreeMap<Kind, usize>,
+    /// The number that opened the step it was put in before, when it was not put
+    /// after them all.
+    pub before: Option<u32>,
 }
 
 impl Recorded {
@@ -54,6 +57,18 @@ impl Recorded {
             _ => self.names[0].by,
         }
     }
+}
+
+/// The steps in the order of the part, by the numbers that opened them.
+fn in_the_order_of_the_part(recorded: &[Recorded]) -> Vec<u32> {
+    let mut order = vec![0];
+    for one in recorded.iter().filter(|one| one.step() == one.number) {
+        let before = one
+            .before
+            .and_then(|next| order.iter().position(|step| *step == next));
+        order.insert(before.unwrap_or(order.len()), one.number);
+    }
+    order
 }
 
 #[derive(Clone, Default)]
@@ -126,27 +141,13 @@ impl Remade {
             .filter(|one| !left_out.contains(&one.number))
             .filter(|one| in_effect.contains(&one.number) || one.adds_a_variable())
             .collect();
-        kept.sort_by_key(|one| (one.step(), one.number));
+        let order = in_the_order_of_the_part(recorded);
+        let place = |step: u32| order.iter().position(|one| *one == step);
+        kept.sort_by_key(|one| (place(one.step()), one.number));
         let mut remade = Self::empty();
         for one in kept {
             let layout = remade.layout.clone();
             remade.records(one, &layout, in_effect);
-        }
-        remade
-    }
-
-    /// In the order they were done, by one hand that never undid anything: what
-    /// a rank moved by a later change of an earlier step, today and with no model
-    /// at work, does to the names after it. Each name is said by the rank its
-    /// thing had as it was named.
-    pub fn in_the_order_done(recorded: &[Recorded], in_effect: &[u32]) -> Self {
-        let mut remade = Self::empty();
-        for (place, one) in recorded.iter().enumerate() {
-            if !in_effect.contains(&one.number) && !one.adds_a_variable() {
-                continue;
-            }
-            let then = Self::step_by_step(&recorded[..place], in_effect, &BTreeSet::new());
-            remade.records(one, &then.layout, in_effect);
         }
         remade
     }
