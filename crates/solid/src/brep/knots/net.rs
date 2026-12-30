@@ -83,26 +83,39 @@ impl<T: Pole> Net<T> {
     /// What stands before the `share` of the way along `way`, and what stands
     /// after it.
     pub fn parted(&self, way: usize, share: f64) -> [Net<T>; 2] {
-        let mean = |one: T, other: T| one * (1.0 - share) + other * share;
-        let first = self.along(way, |line| {
-            let mut held = line.to_vec();
-            for round in 1..held.len() {
-                for at in (round..held.len()).rev() {
-                    held[at] = mean(held[at - 1], held[at]);
+        [false, true].map(|after| {
+            let mut net = self.clone();
+            net.keep(way, share, after);
+            net
+        })
+    }
+
+    /// Keeps only what stands before the `share` of the way along `way`, or
+    /// `after` it.
+    pub fn keep(&mut self, way: usize, share: f64, after: bool) {
+        let [rows, columns] = self.counts;
+        let (long, lines, step, next) = if way == 0 {
+            (rows, columns, columns, 1)
+        } else {
+            (columns, rows, 1, columns)
+        };
+        for line in 0..lines {
+            let rank = |at: usize| line * next + at * step;
+            for round in 1..long {
+                let mean = |poles: &[T], at: usize| {
+                    poles[rank(at)] * (1.0 - share) + poles[rank(at + 1)] * share
+                };
+                if after {
+                    for at in 0..long - round {
+                        self.poles[rank(at)] = mean(&self.poles, at);
+                    }
+                } else {
+                    for at in (round..long).rev() {
+                        self.poles[rank(at)] = mean(&self.poles, at - 1);
+                    }
                 }
             }
-            held
-        });
-        let second = self.along(way, |line| {
-            let mut held = line.to_vec();
-            for round in 1..held.len() {
-                for at in 0..held.len() - round {
-                    held[at] = mean(held[at], held[at + 1]);
-                }
-            }
-            held
-        });
-        [first, second]
+        }
     }
 
     /// The product, `of` multiplying one value by another.

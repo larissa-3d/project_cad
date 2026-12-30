@@ -2,12 +2,13 @@
 
 mod sound;
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use glam::{DVec2, DVec3};
 use serde::{Deserialize, Serialize};
 
 use crate::brep::Declined;
+use crate::brep::knots::bent::Bent;
 use crate::brep::knots::{BOXES, Broken, Foot, Pieces, Written, solved};
 
 /// A B-spline patch: `counts[0]` rows of `counts[1]` poles, row by row, each
@@ -31,6 +32,8 @@ pub struct SplineSurface(Arc<Patch>);
 struct Patch {
     written: WrittenSurface,
     pieces: Pieces,
+    /// Found by the first drawing.
+    bent: OnceLock<Bent>,
 }
 
 impl TryFrom<WrittenSurface> for SplineSurface {
@@ -48,7 +51,11 @@ impl TryFrom<WrittenSurface> for SplineSurface {
             knots: written.knots.each_ref().map(Vec::as_slice),
         })?;
         sound::checked(&pieces, &slack)?;
-        Ok(SplineSurface(Arc::new(Patch { written, pieces })))
+        Ok(SplineSurface(Arc::new(Patch {
+            written,
+            pieces,
+            bent: OnceLock::new(),
+        })))
     }
 }
 
@@ -113,6 +120,10 @@ impl SplineSurface {
     /// The polynomial pieces the patch is made of.
     pub fn pieces(&self) -> &Pieces {
         &self.0.pieces
+    }
+
+    pub fn bent(&self) -> &Bent {
+        self.0.bent.get_or_init(|| Bent::of(&self.0.pieces))
     }
 
     /// How fast the parameters of the foot run while the point `at` is the foot

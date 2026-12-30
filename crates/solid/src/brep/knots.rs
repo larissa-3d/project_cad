@@ -4,6 +4,7 @@
 //! a part 3 m away reads as well as one beside it. A curve is a surface that
 //! does not run its second way.
 
+pub mod bent;
 mod furthest;
 mod near;
 mod nearest;
@@ -16,7 +17,7 @@ use glam::{DVec2, DVec3, DVec4, Vec4Swizzles};
 
 pub use furthest::{Bounded, Whole, furthest};
 pub use near::solved;
-pub use nearest::{BOXES, Foot, nearest};
+pub use nearest::{BOXES, Foot, halves, nearest, placed};
 use net::shares_and_under;
 pub use net::{Net, Pole, binomials};
 

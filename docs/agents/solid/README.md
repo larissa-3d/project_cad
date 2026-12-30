@@ -30,7 +30,7 @@ below; read [`extrusion.md`](../../extrusion.md) for the drawn area becoming a v
 The design and the state of the exact kernel, one page per subject. Read the one you need, not the others:
 
 - [`the_body.md`](the_body.md): read it when the work touches what `Body` holds, how a profile is raised into the exact kernel's solid, a profile whose loops touch at one point, or how the body's surfaces, curves and faces are kept canonical.
-- [`free_forms.md`](free_forms.md): read it when the work touches a B-spline surface or curve: how it is held and refused, how its nearest place is proven, and why no step is taken on a body holding one.
+- [`free_forms.md`](free_forms.md): read it when the work touches a B-spline surface or curve: how it is held and refused, how its nearest place is proven, how a line meets it, how it is drawn, and why no step is taken on a body holding one.
 - [`the_volume.md`](the_volume.md): read it when the work touches the exact volume of a body or the area of a face, the gaps of a boundary closed before they are read, or the volume of a body read from a STEP file held against its drawing.
 - [`turning.md`](turning.md): read it when the work touches a revolution in the exact kernel: a profile of straight runs and arcs turned about an axis, the cones, spheres and tori it makes, a partial turn, or what a turn declines.
 - [`face_and_edge_names.md`](face_and_edge_names.md): read it when a drawing laid on a face, or a step pointing at an edge or a vertex, must find it again after a size changes: the numbering of faces, the names of edges and vertices, and what they do not catch.
